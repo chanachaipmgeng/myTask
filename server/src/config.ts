@@ -70,8 +70,13 @@ export interface AppConfig {
   tokenEncKey: string;
   tokenEncKeyPrev: string[];
   geminiApiKey: string;
-  /** Shared ai-core-service base URL. Cutover on only when both URL + API key are set. */
+  /**
+   * Shared ai-core-service gateway base. Cutover on when API key is set and a
+   * gateway URL resolves from AI_CORE_URL or AI_CORE_MGMT_URL (explicit wins).
+   */
   aiCoreUrl: string;
+  /** Optional mgmt BFF (:8093). Empty AI_CORE_URL → `{mgmt}/v1/core/gateway`. */
+  aiCoreMgmtUrl: string;
   aiCoreApiKey: string;
   gitlab: {
     url: string;
@@ -127,6 +132,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     tokenEncKeyPrev: list(env['TOKEN_ENC_KEY_PREV']),
     geminiApiKey: (env['GEMINI_API_KEY'] ?? '').trim(),
     aiCoreUrl: trimSlash(env['AI_CORE_URL'] ?? ''),
+    aiCoreMgmtUrl: trimSlash(env['AI_CORE_MGMT_URL'] ?? ''),
     aiCoreApiKey: (env['AI_CORE_API_KEY'] ?? '').trim(),
     gitlab: {
       url: trimSlash(env['GITLAB_URL'] ?? ''),

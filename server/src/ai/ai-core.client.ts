@@ -1,6 +1,7 @@
 /**
  * Minimal fetch client for shared ai-core-service (Phase 1 LLM generate).
- * Enabled only when both AI_CORE_URL and AI_CORE_API_KEY are set (2A flag).
+ * Enabled when AI_CORE_API_KEY is set and a gateway base resolves from
+ * AI_CORE_URL or AI_CORE_MGMT_URL (explicit URL wins) — dual-path cutover.
  */
 
 export type AiCoreLlmMessage = {
@@ -23,8 +24,26 @@ export type AiCoreGenerateResult = {
   provider: string;
 };
 
-export function aiCoreEnabled(url?: string | null, apiKey?: string | null): boolean {
-  return Boolean((url ?? '').trim() && (apiKey ?? '').trim());
+export type AiCoreUrlParts = {
+  url?: string | null;
+  mgmtUrl?: string | null;
+};
+
+/** Explicit AI_CORE_URL wins; else `{AI_CORE_MGMT_URL}/v1/core/gateway`. */
+export function resolveAiCoreGatewayUrl(parts: AiCoreUrlParts): string {
+  const explicit = (parts.url ?? '').trim().replace(/\/+$/, '');
+  if (explicit) return explicit;
+  const mgmt = (parts.mgmtUrl ?? '').trim().replace(/\/+$/, '');
+  if (!mgmt) return '';
+  return `${mgmt}/v1/core/gateway`;
+}
+
+export function aiCoreEnabled(
+  url?: string | null,
+  apiKey?: string | null,
+  mgmtUrl?: string | null,
+): boolean {
+  return Boolean(resolveAiCoreGatewayUrl({ url, mgmtUrl }) && (apiKey ?? '').trim());
 }
 
 export class AiCoreClient {
@@ -80,4 +99,16 @@ export class AiCoreClient {
 
 export function createAiCoreClient(url: string, apiKey: string): AiCoreClient {
   return new AiCoreClient(url.trim(), apiKey.trim());
+}
+
+/** Build a client from config; null when cutover flag is off. */
+export function createAiCoreClientFromConfig(cfg: {
+  aiCoreUrl: string;
+  aiCoreMgmtUrl: string;
+  aiCoreApiKey: string;
+}): AiCoreClient | null {
+  const base = resolveAiCoreGatewayUrl({ url: cfg.aiCoreUrl, mgmtUrl: cfg.aiCoreMgmtUrl });
+  const key = (cfg.aiCoreApiKey ?? '').trim();
+  if (!base || !key) return null;
+  return createAiCoreClient(base, key);
 }

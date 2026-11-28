@@ -9,7 +9,7 @@ import { APP_CONFIG, AppConfig } from '../config';
 import { connectionToken, getConnection, getSettings } from '../data/settings.repo';
 import { finishSyncRun, listWorkItems, startSyncRun } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
-import { aiCoreEnabled, createAiCoreClient } from './ai-core.client';
+import { aiCoreEnabled, createAiCoreClientFromConfig } from './ai-core.client';
 
 export interface AiChatHistoryItem {
   role: 'user' | 'assistant';
@@ -376,9 +376,9 @@ export class AiCopilotService {
     return (this.config.geminiApiKey || process.env['GEMINI_API_KEY'] || '').trim();
   }
 
-  /** 2A flag: route LLM through ai-core only when URL + API key are both set. */
+  /** Dual-path flag: AI_CORE_API_KEY + resolved gateway (URL or MGMT_URL). */
   private aiCoreOn(): boolean {
-    return aiCoreEnabled(this.config.aiCoreUrl, this.config.aiCoreApiKey);
+    return aiCoreEnabled(this.config.aiCoreUrl, this.config.aiCoreApiKey, this.config.aiCoreMgmtUrl);
   }
 
   private canUseLlm(): boolean {
@@ -393,7 +393,8 @@ export class AiCopilotService {
     maxOutputTokens?: number;
     timeoutMs?: number;
   }): Promise<string | null> {
-    const client = createAiCoreClient(this.config.aiCoreUrl, this.config.aiCoreApiKey);
+    const client = createAiCoreClientFromConfig(this.config);
+    if (!client) return null;
     const result = await client.generate(opts.messages, {
       system: opts.system,
       mode: opts.mode ?? 'answer',
