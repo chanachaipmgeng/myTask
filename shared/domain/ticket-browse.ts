@@ -1,0 +1,211 @@
+import { Person, Ticket, WorkflowStatus } from './models';
+import { resolvePersonTeamId } from './work-views';
+import { workflowStatusOf } from './workflow';
+
+/**
+ * ตัวกรองดูใบงานแบบหน้า — คน (ของฉัน / ของทีม / เลือกหลายคน) และชิปสถานะ
+ * ไม่เขียนทับ Global Filter หรือสัปดาห์/ถังวันของ WorkHubFilter
+ *
+ * ชิปสถานะละเอียดกว่าภาพรวม cockpit (รอ / กำลังทำรวม QA / เสร็จ):
+ * เปิด = ยังไม่ Done · งานรอจัด = Backlog/Reopened · กำลังทำ = In Progress
+ * · ตรวจ = Code Review / Ready for QA / In QA · เสร็จ = Done หรือปิดแล้ว
+ * ใบที่ติด blocker แต่ยังอยู่ขั้นกำลังทำ/ตรวจ คงอยู่ในชิปขั้นนั้น
+ * (ภาพรวม glance จะนับใบติดบล็อกเป็น «รอ»)
+ */
+
+export type TicketPeopleScope = 'mine' | 'team' | 'people';
+
+export type TicketBrowseStatus = 'open' | 'upNext' | 'progress' | 'review' | 'done' | 'all';
+
+export type TicketBrowseBucket = Exclude<TicketBrowseStatus, 'open' | 'all'>;
+
+export const TICKET_PEOPLE_SCOPE_OPTIONS: readonly { id: TicketPeopleScope; label: string }[] = [
+  { id: 'mine', label: 'ของฉัน' },
+  { id: 'team', label: 'ของทีม' },
+  { id: 'people', label: 'เลือกคน' },
+];
+
+export const TICKET_BROWSE_STATUS_OPTIONS: readonly { id: TicketBrowseStatus; label: string }[] = [
+  { id: 'open', label: 'เปิด' },
+  { id: 'upNext', label: 'งานรอจัด' },
+  { id: 'progress', label: 'กำลังทำ' },
+  { id: 'review', label: 'ตรวจ' },
+  { id: 'done', label: 'เสร็จ' },
+  { id: 'all', label: 'ทั้งหมด' },
+];
+
+const REVIEW_STATUSES: readonly WorkflowStatus[] = ['Code Review', 'Ready for QA', 'In QA'];
+
+export function parseTicketPeopleScope(value: string): TicketPeopleScope | null {
+  if (value === 'mine' || value === 'team' || value === 'people') {
+    return value;
+  }
+  return null;
+}
+
+export function parseTicketBrowseStatus(value: string): TicketBrowseStatus | null {
+  if (
+    value === 'open' ||
+    value === 'upNext' ||
+    value === 'progress' ||
+    value === 'review' ||
+    value === 'done' ||
+    value === 'all'
+  ) {
+    return value;
+  }
+  return null;
+}
+
+export function isTicketDone(ticket: Ticket): boolean {
+  return Boolean(ticket.closed) || workflowStatusOf(ticket) === 'Done';
+}
+
+export function ticketBrowseBucket(ticket: Ticket): TicketBrowseBucket {
+  if (isTicketDone(ticket)) {
+    return 'done';
+  }
+  const status = workflowStatusOf(ticket);
+  if (status === 'In Progress') {
+    return 'progress';
+  }
+  if (REVIEW_STATUSES.includes(status)) {
+    return 'review';
+  }
+  return 'upNext';
+}
+
+export function ticketMatchesBrowseStatus(ticket: Ticket, status: TicketBrowseStatus): boolean {
+  if (status === 'all') {
+    return true;
+  }
+  if (status === 'open') {
+    return !isTicketDone(ticket);
+  }
+  return ticketBrowseBucket(ticket) === status;
+}
+
+/** ทีมของผู้ใช้ที่ล็อกอิน — ของทีมไม่ตามทีมใน Global Filter */
+export function viewerTeamId(people: readonly Person[], selfId: string): string {
+  const self = people.find((person) => person.id === selfId.trim());
+  return resolvePersonTeamId(self);
+}
+
+export interface TicketBrowseQuery {
+  peopleScope: TicketPeopleScope;
+  personIds: readonly string[];
+  status: TicketBrowseStatus;
+  selfId: string;
+  /** ทีมของผู้ใช้ที่ล็อกอิน สำหรับโหมดของทีม */
+  teamId: string;
+}
+
+export function browseAssigneeIds(
+  people: readonly Person[],
+  query: Pick<TicketBrowseQuery, 'peopleScope' | 'personIds' | 'selfId' | 'teamId'>,
+): Set<string> {
+  if (query.peopleScope === 'mine') {
+    const id = query.selfId.trim();
+    return id ? new Set([id]) : new Set();
+  }
+  if (query.peopleScope === 'people') {
+    return new Set(query.personIds.map((id) => id.trim()).filter((id) => id.length > 0));
+  }
+  const teamId = query.teamId.trim();
+  const ids = new Set<string>();
+  if (!teamId) {
+    const self = query.selfId.trim();
+    if (self) {
+      ids.add(self);
+    }
+    return ids;
+  }
+  for (const person of people) {
+    if (person.active === false) {
+      continue;
+    }
+    if (resolvePersonTeamId(person) === teamId) {
+      ids.add(person.id);
+    }
+  }
+  return ids;
+}
+
+export function filterTicketsByPeople<T extends Ticket>(
+  tickets: readonly T[],
+  people: readonly Person[],
+  query: Pick<TicketBrowseQuery, 'peopleScope' | 'personIds' | 'selfId' | 'teamId'>,
+): T[] {
+  const allowed = browseAssigneeIds(people, query);
+  if (allowed.size === 0) {
+    return [];
+  }
+  return tickets.filter((ticket) => allowed.has((ticket.assigneeId ?? '').trim()));
+}
+
+export function filterTicketsForBrowse<T extends Ticket>(
+  tickets: readonly T[],
+  people: readonly Person[],
+  query: TicketBrowseQuery,
+): T[] {
+  return filterTicketsByPeople(tickets, people, query).filter((ticket) =>
+    ticketMatchesBrowseStatus(ticket, query.status),
+  );
+}
+
+export function countTicketBrowseStatuses(tickets: readonly Ticket[]): Record<TicketBrowseStatus, number> {
+  const counts: Record<TicketBrowseStatus, number> = {
+    open: 0,
+    upNext: 0,
+    progress: 0,
+    review: 0,
+    done: 0,
+    all: tickets.length,
+  };
+  for (const ticket of tickets) {
+    const bucket = ticketBrowseBucket(ticket);
+    counts[bucket] += 1;
+    if (bucket !== 'done') {
+      counts.open += 1;
+    }
+  }
+  return counts;
+}
+
+/** พารามิเตอร์ list API ที่ใกล้เคียงที่สุด — ชิปขั้นละเอียดและเลือกหลายคนกรองซ้ำฝั่งหน้า */
+export function browseRemoteQuery(query: TicketBrowseQuery): {
+  assigneeId?: string;
+  teamId?: string;
+  statusScope: 'unclosed' | 'closed' | 'all';
+  clientNarrows: boolean;
+  emptySelection: boolean;
+} {
+  const statusScope: 'unclosed' | 'closed' | 'all' =
+    query.status === 'all' ? 'all' : query.status === 'done' ? 'closed' : 'unclosed';
+  const stageNarrows =
+    query.status === 'upNext' || query.status === 'progress' || query.status === 'review';
+  if (query.peopleScope === 'mine') {
+    return {
+      assigneeId: query.selfId.trim() || undefined,
+      statusScope,
+      clientNarrows: stageNarrows,
+      emptySelection: !query.selfId.trim(),
+    };
+  }
+  if (query.peopleScope === 'team') {
+    return {
+      teamId: query.teamId.trim() || undefined,
+      statusScope,
+      clientNarrows: stageNarrows,
+      emptySelection: false,
+    };
+  }
+  const ids = query.personIds.map((id) => id.trim()).filter((id) => id.length > 0);
+  if (ids.length === 0) {
+    return { statusScope, clientNarrows: true, emptySelection: true };
+  }
+  if (ids.length === 1) {
+    return { assigneeId: ids[0], statusScope, clientNarrows: stageNarrows, emptySelection: false };
+  }
+  return { statusScope, clientNarrows: true, emptySelection: false };
+}

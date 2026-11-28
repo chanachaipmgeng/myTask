@@ -199,6 +199,17 @@
       [items]="isMine() ? [{ template: searchTemplate }, { template: typeTemplate }] : [{ template: searchTemplate }, { template: trackTemplate }, { template: typeTemplate }]"
       [options]="{ id: 'ticket-toolbar', cssClass: 'page-toolbar m-0', overflowMode: 'Scrollable' }"
     />
+    <app-ticket-browse-bar
+      class="mt-2"
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [people]="browsePersonOptions()"
+      [statusCounts]="useRemote() ? null : statusCounts()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
+      (statusChange)="onBrowseStatus($event)"
+    />
     @if (!useRemote()) {
       <app-filter-chips
         class="mt-2"

@@ -4,6 +4,17 @@
   [badge]="rows().length + ' ใบ'"
   badgeTone="info"
 >
+  <app-ticket-browse-bar
+    [peopleScope]="browse.peopleScope()"
+    [personIds]="browse.personIds()"
+    [status]="browse.status()"
+    [people]="personOptions()"
+    [statusCounts]="useRemote() ? null : statusCounts()"
+    (peopleScopeChange)="onBrowsePeopleScope($event)"
+    (personIdsChange)="onBrowsePeople($event)"
+    (statusChange)="onBrowseStatus($event)"
+  />
+
   @if (!useRemote()) {
     <button
       actions
