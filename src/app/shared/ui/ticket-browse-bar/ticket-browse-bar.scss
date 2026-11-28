@@ -1,0 +1,34 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ticket-browse-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ticket-browse-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.ticket-browse-bar__status {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ticket-browse-bar__picker {
+  max-width: 420px;
+}
+
+.ticket-browse-bar__empty {
+  margin: 6px 0 0;
+  color: var(--muted, #94a3b8);
+  font-size: 12px;
+}
