@@ -1,4 +1,14 @@
 <div class="page work-summary flex flex-col gap-3">
+  <app-ticket-browse-bar
+    [peopleScope]="browse.peopleScope()"
+    [personIds]="browse.personIds()"
+    [status]="browse.status()"
+    [people]="personOptions()"
+    [statusCounts]="statusCounts()"
+    (peopleScopeChange)="onBrowsePeopleScope($event)"
+    (personIdsChange)="onBrowsePeople($event)"
+    (statusChange)="onBrowseStatus($event)"
+  />
   @if (mdMandate().mdDirectCount > 0) {
     <div class="flex flex-wrap items-center gap-2">
       <span class="e-badge e-badge-warning e-badge-pill">MD MANDATE</span>

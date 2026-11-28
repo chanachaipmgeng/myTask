@@ -21,6 +21,10 @@ export class TicketBrowseBarComponent {
   readonly status = input<TicketBrowseStatus>('open');
   readonly people = input<{ text: string; value: string }[]>([]);
   readonly statusCounts = input<Record<TicketBrowseStatus, number> | null>(null);
+  /** หน้าที่มีคนตายตัว (งานของฉัน / ห้องคน) ซ่อนชิปของฉัน-ของทีม-เลือกคน */
+  readonly showPeopleScope = input(true);
+  /** หน้าที่เป็นคิวอยู่แล้ว (งานรอจัด / จ่ายงาน / ตรวจคุณภาพ) ซ่อนชิปสถานะ */
+  readonly showStatus = input(true);
 
   readonly peopleScopeChange = output<string>();
   readonly personIdsChange = output<string[]>();
@@ -40,8 +44,10 @@ export class TicketBrowseBarComponent {
     }));
   });
 
-  protected readonly showPeoplePicker = computed(() => this.peopleScope() === 'people');
+  protected readonly showPeoplePicker = computed(
+    () => this.showPeopleScope() && this.peopleScope() === 'people',
+  );
   protected readonly peopleEmpty = computed(
-    () => this.peopleScope() === 'people' && this.personIds().length === 0,
+    () => this.showPeopleScope() && this.peopleScope() === 'people' && this.personIds().length === 0,
   );
 }

@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { openprojectProjectCatalog } from '../../core/admin-settings';
+import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
+import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { countTicketBrowseStatuses, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { groupOpenWorkByDueBucket, workSummaryStats } from '../../core/work-views';
 import {
@@ -13,6 +16,7 @@ import {
   HeroBandMetric,
   SectionCardComponent,
   StatusBadgeComponent,
+  TicketBrowseBarComponent,
   prismChartPalette,
   trackHexColor,
   wipLoadHexColor,
@@ -22,6 +26,7 @@ import {
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { workHubBaseOptions, workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
 @Component({
@@ -32,6 +37,7 @@ import { WorkHubFilter } from './work-hub-filter';
     FilterChipsComponent,
     HeroBandComponent,
     SectionCardComponent,
+    TicketBrowseBarComponent,
     ButtonModule,
     StatusBadgeComponent,
     SfChartComponent,
@@ -44,6 +50,7 @@ import { WorkHubFilter } from './work-hub-filter';
 export class WorkSummary {
   private readonly scorecard = inject(ScorecardService);
   private readonly hub = inject(WorkHubFilter);
+  protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
   protected readonly theme = inject(ThemeService);
   protected readonly workflowStatusToneMap = workflowStatusToneMap;
@@ -60,21 +67,65 @@ export class WorkSummary {
     { id: 'charts', label: 'กราฟสถานะ · สายงาน · WIP' },
   ]);
 
-  protected readonly view = computed(() =>
-    workSummaryStats(
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
+  );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people()));
+
+  private readonly peopleTickets = computed(() =>
+    workHubPeopleTickets(
       this.scorecard.tickets(),
       this.scorecard.people(),
-      this.hub.filterOptions(this.scorecard.people()),
+      this.hubOptions(),
+      this.browseQuery(),
+    ),
+  );
+
+  protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
+
+  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
+
+  private readonly browsedTickets = computed(() =>
+    workHubBrowsedTickets(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      this.hubOptions(),
+      this.browseQuery(),
+    ),
+  );
+
+  protected readonly view = computed(() =>
+    workSummaryStats(
+      this.browsedTickets(),
+      this.scorecard.people(),
+      workHubBaseOptions(this.hubOptions()),
     ),
   );
 
   protected readonly openGrouped = computed(() =>
     groupOpenWorkByDueBucket(
-      this.scorecard.tickets(),
+      this.browsedTickets(),
       this.scorecard.people(),
-      this.hub.filterOptions(this.scorecard.people()),
+      workHubBaseOptions(this.hubOptions()),
     ),
   );
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+  }
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+  }
 
   private readonly projectNameMap = computed(() => {
     const map = new Map<string, string>();

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core/ticket-browse';
 import { buildAnalyticsReport } from '../../core/analytics';
 import { personDashboard } from '../../core/person-dashboard';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -15,6 +17,7 @@ import {
   FilterChipsComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  TicketBrowseBarComponent,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
@@ -61,7 +64,9 @@ interface SmartCoachReply {
     SfDonutChartComponent,
     SfGridComponent,
     SfMessageComponent,
+    TicketBrowseBarComponent,
   ],
+  providers: [TicketBrowseState],
   templateUrl: './my-workspace.html',
   styleUrl: './my-workspace.scss',
 })
@@ -70,6 +75,12 @@ export class MyWorkspacePage {
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
+  protected readonly browse = inject(TicketBrowseState);
+
+  constructor() {
+    this.browse.peopleScope.set('mine');
+    this.browse.status.set('all');
+  }
 
   protected readonly activeTab = signal<'bento' | 'open' | 'closed' | 'trend'>('bento');
   protected readonly coachQuery = signal('');
@@ -85,8 +96,8 @@ export class MyWorkspacePage {
 
   protected readonly tabOptions = computed<FilterChipOption[]>(() => [
     { id: 'bento', label: 'ภาพรวม Bento' },
-    { id: 'open', label: 'ตารางงานเปิด', count: this.view().openWork.length },
-    { id: 'closed', label: 'ประวัติงานปิด', count: this.view().closedWork.length },
+    { id: 'open', label: 'ตารางงานเปิด', count: this.openRows().length },
+    { id: 'closed', label: 'ประวัติงานปิด', count: this.closedRows().length },
     { id: 'trend', label: 'แนวโน้มดัชนี' },
   ]);
 
@@ -198,6 +209,37 @@ export class MyWorkspacePage {
     excelExport: true,
     exportFileName: 'my-closed-work',
   });
+
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
+  );
+
+  protected readonly statusCounts = computed(() =>
+    countTicketBrowseStatuses(
+      this.scorecard.tickets().filter((ticket) => ticket.assigneeId === this.selfId()),
+    ),
+  );
+
+  private readonly visibleIds = computed(() => {
+    const status = this.browse.status();
+    const ids = this.scorecard
+      .tickets()
+      .filter((ticket) => ticket.assigneeId === this.selfId() && ticketMatchesBrowseStatus(ticket, status))
+      .map((ticket) => ticket.id);
+    return new Set(ids);
+  });
+
+  protected readonly openRows = computed(() =>
+    this.view().openWork.filter((row) => this.visibleIds().has(row.id)),
+  );
+
+  protected readonly closedRows = computed(() =>
+    this.view().closedWork.filter((row) => this.visibleIds().has(row.id)),
+  );
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+  }
 
   protected readonly activePerson = computed(() => {
     const sess = currentSession();
