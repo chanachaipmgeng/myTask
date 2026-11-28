@@ -79,6 +79,9 @@
           severity="Warning"
           content="ตรวจอัตโนมัติว่ามีลิงก์ MR, Unit Test ผ่าน และผล Staging ครบหรือไม่ — หากไม่ครบ QA กดตีกลับ Dev ได้ทันที"
         />
+        <p class="fine m-0">
+          ดาวความพร้อมส่งมอบเป็นความเห็นของ QA 1–5 ดาว บันทึกบนใบงาน และไม่แทนดัชนีคะแนนที่ระบบคำนวณ
+        </p>
 
         <ng-template #dodTicketTpl let-data>
           <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
@@ -109,6 +112,16 @@
             [tone]="data.isComplete ? 'success' : 'warning'"
           ></app-status-badge>
         </ng-template>
+        <ng-template #readinessTpl let-data>
+          <app-sf-rating
+            label="ความพร้อมส่งมอบ"
+            [compact]="true"
+            [showLabel]="true"
+            [readOnly]="role() !== 'admin' && role() !== 'lead'"
+            [value]="data.qaReadinessStars"
+            (valueChange)="setReadiness(data.ticketId, $event)"
+          />
+        </ng-template>
         <ng-template #dodActionTpl let-data>
           @if (!data.isComplete && (role() === 'admin' || role() === 'lead')) {
             <button
@@ -134,6 +147,7 @@
             ciStatusLabel: dodCiTpl,
             stagingVerified: dodStagingTpl,
             dodStatus: dodStatusTpl,
+            qaReadinessStars: readinessTpl,
             action: dodActionTpl
           }"
         />

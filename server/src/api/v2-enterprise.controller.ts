@@ -21,6 +21,7 @@ import {
   simulateDisputeImpact,
 } from '../../../shared/domain/multi-team';
 import { EmployeeLeave, TicketAllocation, TicketDispute } from '../../../shared/domain/models';
+import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { compareByField, parseListQuery, toListPageResult } from '../common/list-query';
@@ -288,6 +289,7 @@ export class V2EnterpriseController {
       requestedFlag: 'REQ' | 'BLK' | 'ENV';
       reason: string;
       evidenceUrl?: string;
+      opinionStars?: number;
     },
     @Req() req: AuthedRequest,
   ) {
@@ -302,6 +304,10 @@ export class V2EnterpriseController {
     const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
     if (!reason || reason.length > 2000) {
       throw new BadRequestException('reason is required (max 2000 characters)');
+    }
+    const opinionStars = opinionStarsOrNull(body.opinionStars);
+    if (opinionStars == null) {
+      throw new BadRequestException('opinionStars must be an integer from 1 to 5');
     }
     const ticket = await getWorkItem(this.db, ticketId);
     if (!ticket) {
@@ -334,12 +340,14 @@ export class V2EnterpriseController {
       scoreProjected: sim.scoreProjected,
       status: 'PENDING',
       createdAt: new Date().toISOString(),
+      opinionStars,
     };
 
     await insertDispute(this.db, dispute);
     await this.db.audit(ctx.selfId, 'dispute.created', dispute.disputeCode, {
       ticketId,
       flag: body.requestedFlag,
+      opinionStars,
     });
 
     return { ok: true, dispute, simulation: sim };

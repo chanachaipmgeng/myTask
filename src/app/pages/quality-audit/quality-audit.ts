@@ -27,6 +27,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { SfRatingComponent } from '../../shared/sf/sf-rating/sf-rating';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 
 export interface ParetoCausePoint {
@@ -50,6 +51,7 @@ export interface ParetoCausePoint {
     SfChartComponent,
     SfGridComponent,
     SfMessageComponent,
+    SfRatingComponent,
     SfTabsComponent,
   ],
   providers: [TicketBrowseState],
@@ -190,10 +192,11 @@ export class QualityAuditPage {
     { field: 'ciStatusLabel', headerText: 'CI Pipeline', width: 120, cellType: 'badge' },
     { field: 'stagingVerified', headerText: 'ผล Staging', width: 110, cellType: 'boolean', trueLabel: 'ผ่าน', falseLabel: 'รอตรวจ' },
     { field: 'dodStatus', headerText: 'สถานะหลักฐานส่งมอบ', width: 145, cellType: 'badge' },
+    { field: 'qaReadinessStars', headerText: 'ความพร้อมส่งมอบ', width: 210 },
     { field: 'action', headerText: 'การจัดการ', width: 110, textAlign: 'Center' },
   ];
   protected readonly dodGridOptions: SfGridOptions = listGridOptions({
-    id: 'quality-dod-grid',
+    id: 'quality-dod-grid-v2',
     excelExport: true,
     exportFileName: 'dod-checklist',
   });
@@ -298,6 +301,19 @@ export class QualityAuditPage {
       this.ticketDetail.open(first.ticketId);
     } else {
       this.notice.info(`กรองสาเหตุ: ${cause} (ยังไม่มีใบในชุดข้อมูลปัจจุบัน)`);
+    }
+  }
+
+  protected async setReadiness(ticketId: string, stars: number): Promise<void> {
+    const ticket = this.scorecard.tickets().find((item) => item.id === ticketId);
+    if (!ticket) {
+      this.notice.error(`ไม่พบใบงาน ${ticketId}`);
+      return;
+    }
+    if (ticket.qaReadinessStars === stars) return;
+    const ok = await this.scorecard.setQaReadiness(ticketId, stars);
+    if (ok) {
+      this.notice.success(`บันทึกความพร้อมส่งมอบ ${stars} จาก 5 ดาวบนใบ ${ticketId}`);
     }
   }
 

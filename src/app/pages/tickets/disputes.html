@@ -41,6 +41,15 @@
             {{ data.scoreBefore }} → <strong class="text-emerald-600">{{ data.scoreProjected }}</strong>
           </span>
         </ng-template>
+        <ng-template #opinionStarsTpl let-data>
+          <app-sf-rating
+            label="ความรู้สึกต่อคะแนน"
+            [compact]="true"
+            [showLabel]="true"
+            [readOnly]="true"
+            [value]="data.opinionStars ?? null"
+          />
+        </ng-template>
         <ng-template #statusTpl let-data>
           <app-status-badge
             [label]="data.status === 'PENDING' ? 'รอพิจารณา' : data.status === 'APPROVED' ? 'อนุมัติแล้ว' : 'ปฏิเสธ'"
@@ -57,6 +66,7 @@
             ticketId: ticketTpl,
             requestedFlag: flagTpl,
             scoreDiff: scoreDiffTpl,
+            opinionStars: opinionStarsTpl,
             status: statusTpl
           }"
           (rowSelected)="onRowSelected($event)"
@@ -103,6 +113,14 @@
         </div>
         @if (selectedDispute(); as sel) {
           <div class="flex flex-col gap-3 text-sm">
+            <app-form-field label="ความรู้สึกต่อคะแนน" hint="ความเห็นของผู้ยื่น ไม่แทนดัชนีที่คำนวณ">
+              <app-sf-rating
+                label="ความรู้สึกต่อคะแนน"
+                [readOnly]="true"
+                [value]="sel.opinionStars ?? null"
+              />
+            </app-form-field>
+
             <app-section-card variant="nested" title="เหตุผลที่ยื่นขอ">
               <p class="m-0 text-xs leading-relaxed">{{ sel.reason }}</p>
             </app-section-card>
@@ -240,6 +258,17 @@
           [value]="newTicketId()"
           [options]="{ allowFiltering: true }"
           (valueChange)="newTicketId.set($event)"
+        />
+      </app-form-field>
+
+      <app-form-field
+        label="ความรู้สึกต่อคะแนน"
+        hint="ให้ 1–5 ดาวตามความรู้สึกที่มีต่อคะแนนนี้ ไม่แทนดัชนีที่ระบบคำนวณ"
+      >
+        <app-sf-rating
+          label="ความรู้สึกต่อคะแนน"
+          [value]="newOpinionStars()"
+          (valueChange)="newOpinionStars.set($event)"
         />
       </app-form-field>
 
