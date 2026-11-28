@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { DragEventArgs, SwimlaneSettingsModel } from '@syncfusion/ej2-kanban';
-import { effectiveRole } from '../../core/admin-settings';
+import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { buildDeliveryTimeline } from '../../core/delivery-timeline';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -56,6 +56,15 @@ import {
   workflowStatusOf,
 } from '../../core/workflow';
 import { filterWorkTickets, resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import {
+  countTicketBrowseStatuses,
+  filterTicketsByPeople,
+  filterTicketsForBrowse,
+  viewerTeamId,
+} from '../../core/ticket-browse';
+import { currentSession } from '../../core/session';
+import { TicketBrowseBarComponent } from '../../shared/ui';
 import { WorkHubFilter } from './work-hub-filter';
 
 type SwimlaneMode = 'none' | 'assignee' | 'track' | 'project';
@@ -79,6 +88,7 @@ type SwimlaneMode = 'none' | 'assignee' | 'track' | 'project';
     SfTextBoxComponent,
     SfTimelineComponent,
     StatusBadgeComponent,
+    TicketBrowseBarComponent,
   ],
   templateUrl: './work-board.html',
 })
@@ -87,6 +97,7 @@ export class WorkBoard {
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
   private readonly hub = inject(WorkHubFilter);
+  protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
   protected readonly theme = inject(ThemeService);
   private readonly boardRevision = signal(0);
@@ -189,9 +200,54 @@ export class WorkBoard {
   protected readonly pocResult = signal<string>('');
   protected readonly bugCause = signal<string>('');
 
-  protected readonly visibleTickets = computed(() =>
-    filterWorkTickets(this.scorecard.tickets(), this.hub.filterOptions(this.scorecard.people())),
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
   );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  private readonly hubTickets = computed(() => {
+    const people = this.scorecard.people();
+    const options = this.hub.filterOptions(people);
+    return filterWorkTickets(this.scorecard.tickets(), {
+      ...options,
+      assigneeId: undefined,
+      statusScope: 'all',
+    });
+  });
+
+  private readonly peopleTickets = computed(() =>
+    filterTicketsByPeople(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
+  );
+
+  protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
+
+  protected readonly personOptions = computed(() =>
+    this.scorecard
+      .people()
+      .filter((person) => person.active !== false)
+      .slice()
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
+      .map((person) => ({ text: person.nickname, value: person.id })),
+  );
+
+  protected readonly visibleTickets = computed(() =>
+    filterTicketsForBrowse(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
+  );
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+  }
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+  }
 
   protected readonly cards = computed(() => {
     this.boardRevision();

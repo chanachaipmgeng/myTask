@@ -18,6 +18,14 @@ import { parseClosedTicketCsv, parseClosedTicketJson } from '../../core/ticket-f
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ViewportService } from '../../core/viewport.service';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import {
+  browseRemoteQuery,
+  countTicketBrowseStatuses,
+  filterTicketsByPeople,
+  filterTicketsForBrowse,
+  viewerTeamId,
+} from '../../core/ticket-browse';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { todayInBangkok } from '../../core/workflow';
 import { REFERENCE_BUG_ID, REFERENCE_SPIKE_ID } from '../../data/seed';
@@ -27,6 +35,7 @@ import {
   SectionCardComponent,
   FilterChipOption,
   FilterChipsComponent,
+  TicketBrowseBarComponent,
   StatusBadgeComponent,
   blockerToneMap,
   closedToneMap,
@@ -59,7 +68,11 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { SfToolbarComponent } from '../../shared/sf/sf-toolbar/sf-toolbar';
 import { SfUploaderComponent } from '../../shared/sf/sf-uploader/sf-uploader';
 import type { WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
-import { listWorkspaceTrackChipOptions, parseWorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
+import {
+  filterTicketsByWorkspace,
+  listWorkspaceTrackChipOptions,
+  parseWorkspaceTrackFilter,
+} from '../../../../shared/domain/workspace-scope';
 
 /** ฟิลด์เรียงที่ API รองรับบน Ticket ดิบ (คะแนนคำนวณฝั่ง client หลังโหลดหน้า) */
 const TICKET_REMOTE_SORT_FIELDS = new Set([
@@ -97,6 +110,7 @@ type TypeFilter = string;
     SfDialogComponent,
     SfDropdownComponent,
     FilterChipsComponent,
+    TicketBrowseBarComponent,
     SfGridComponent,
     SfMessageComponent,
     SfNumberComponent,
@@ -105,6 +119,7 @@ type TypeFilter = string;
     SfUploaderComponent,
   ],
   templateUrl: './tickets.html',
+  providers: [TicketBrowseState],
 })
 export class TicketsPage {
   private readonly route = inject(ActivatedRoute);
@@ -115,6 +130,7 @@ export class TicketsPage {
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
   protected readonly viewport = inject(ViewportService);
 
   @ViewChild('selfUpdateDialog') private selfUpdateDialog?: SfDialogComponent;
@@ -125,6 +141,44 @@ export class TicketsPage {
   protected readonly role = effectiveRole;
   protected readonly activePersonId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
+  );
+
+  constructor() {
+    const mine = this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member';
+    this.browse.peopleScope.set(mine ? 'mine' : 'team');
+  }
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(
+      this.activePersonId(),
+      viewerTeamId(this.scorecard.people(), this.activePersonId()),
+    ),
+  );
+
+  /** ขอบเขต Global (ทีม/สาย/โปรเจกต์/งวด) โดยไม่ล็อกคนและสถานะ — แถบดูใบงานเป็นเจ้าของสองมิตินั้น */
+  private readonly workspaceTickets = computed(() => {
+    const scope = this.workspace.scope();
+    return filterTicketsByWorkspace(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      { ...scope, personId: '', statusScope: 'all' },
+      this.workspace.activeCycle(),
+    );
+  });
+
+  private readonly peopleTickets = computed(() =>
+    filterTicketsByPeople(this.workspaceTickets(), this.scorecard.people(), this.browseQuery()),
+  );
+
+  protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
+
+  protected readonly browsePersonOptions = computed(() =>
+    this.scorecard
+      .people()
+      .filter((person) => person.active !== false)
+      .slice()
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
+      .map((person) => ({ text: person.nickname, value: person.id })),
   );
   protected readonly activePerson = computed(
     () => this.scorecard.roster().find((p) => p.id === this.activePersonId()) ?? null,
@@ -357,9 +411,9 @@ export class TicketsPage {
     this.typeFilter();
     this.query();
     this.workspace.teamId();
-    this.workspace.personId();
-    this.workspace.statusScope();
     this.workspace.opProject();
+    this.workspace.opType();
+    this.browseQuery();
     this.isMine();
     this.activePersonId();
     this.remotePage();
@@ -460,12 +514,14 @@ export class TicketsPage {
     const track = this.trackFilter();
     const type = this.typeFilter();
     const query = this.query();
-    const selfId = this.activePersonId();
-    const scopedIds = new Set(this.workspace.applyToTickets(this.scorecard.tickets()).map((t) => t.id));
+    const scopedIds = new Set(
+      filterTicketsForBrowse(this.workspaceTickets(), this.scorecard.people(), this.browseQuery()).map(
+        (ticket) => ticket.id,
+      ),
+    );
     return this.scorecard
       .ticketRows()
       .filter((row) => scopedIds.has(row.id))
-      .filter((row) => (!this.isMine() ? true : row.assigneeId === selfId))
       .filter(
         (row) =>
           (track === 'All' || normalizeTrack(row.track) === normalizeTrack(track)) &&
@@ -550,10 +606,30 @@ export class TicketsPage {
     }
   }
 
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+    this.remotePage.set(1);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+    this.remotePage.set(1);
+  }
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+    this.remotePage.set(1);
+  }
+
   private buildRemoteQuery(): ListQueryParams {
     const track = this.trackFilter();
     const type = this.typeFilter();
-    const selfId = this.activePersonId();
+    const remote = browseRemoteQuery(this.browseQuery());
+    const globalTeam = (this.workspace.scope().teamId ?? '').trim();
+    const teamId =
+      remote.teamId && globalTeam && remote.teamId !== globalTeam
+        ? undefined
+        : remote.teamId || globalTeam || undefined;
     return {
       page: Math.max(1, this.remotePage()),
       pageSize: Math.max(1, this.remotePageSize()),
@@ -562,25 +638,36 @@ export class TicketsPage {
       q: this.query().trim() || undefined,
       track: track !== 'All' ? track : undefined,
       opType: type !== 'All' ? type : undefined,
-      teamId: this.workspace.teamId() || undefined,
-      assigneeId: this.isMine()
-        ? selfId
-        : this.workspace.personId() || undefined,
-      statusScope: this.workspace.statusScope(),
+      teamId,
+      assigneeId: remote.assigneeId,
+      statusScope: remote.statusScope,
       project: this.workspace.opProject() || undefined,
     };
   }
 
   private async loadRemoteTickets(): Promise<void> {
     if (!this.api || !this.useRemote()) return;
+    const query = this.browseQuery();
+    const remote = browseRemoteQuery(query);
+    const globalTeam = (this.workspace.scope().teamId ?? '').trim();
+    const teamClash = Boolean(remote.teamId && globalTeam && remote.teamId !== globalTeam);
+    if (remote.emptySelection || teamClash) {
+      this.remoteRows.set([]);
+      this.remoteTotal.set(0);
+      this.remoteOpenCount.set(0);
+      this.remoteClosedCount.set(0);
+      return;
+    }
     const seq = ++this.remoteLoadSeq;
     try {
       const res = await this.api.listWorkItems(this.buildRemoteQuery());
       if (seq !== this.remoteLoadSeq) return;
       const tickets = res.tickets ?? res.items ?? res.result ?? [];
-      const rows = this.scorecard.mapTicketsToRows(tickets);
+      const browsed = filterTicketsForBrowse(tickets, this.scorecard.people(), query);
+      const rows = this.scorecard.mapTicketsToRows(browsed);
       this.remoteRows.set(rows);
-      this.remoteTotal.set(res.count ?? res.total ?? rows.length);
+      const serverTotal = res.count ?? res.total ?? rows.length;
+      this.remoteTotal.set(remote.clientNarrows ? rows.length : serverTotal);
       const meta = res as { unclosedCount?: number; closedCount?: number };
       this.remoteOpenCount.set(meta.unclosedCount ?? rows.filter((r) => r.score === null).length);
       this.remoteClosedCount.set(meta.closedCount ?? rows.filter((r) => r.score !== null).length);
