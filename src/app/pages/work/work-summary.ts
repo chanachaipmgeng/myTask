@@ -236,10 +236,15 @@ export class WorkSummary {
 
   protected projectRoute(key: string): string[] | null {
     if (!key) return null;
+    const needle = key.toLowerCase();
     const hit = openprojectProjectCatalog().find(
-      (project) => String(project.id) === key || project.identifier.toLowerCase() === key.toLowerCase(),
+      (project) =>
+        String(project.id) === key ||
+        project.identifier.toLowerCase() === needle ||
+        project.name.toLowerCase() === needle,
     );
-    return ['/org/projects', hit?.identifier || key];
+    if (!hit) return null;
+    return ['/org/projects', String(hit.id)];
   }
 
   protected progressId(key: string): string {

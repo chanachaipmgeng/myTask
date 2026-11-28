@@ -5,6 +5,7 @@ import {
   SEED_PEOPLE,
   SEED_STAGE_LOGS,
   SEED_TICKETS,
+  seedProjectCatalog,
 } from '../../../shared/seed';
 import {
   insertDispute,
@@ -13,7 +14,7 @@ import {
   upsertLeave,
 } from '../data/multi-team.repo';
 import { peopleCount, upsertDepartment, upsertPerson, upsertTeam } from '../data/people.repo';
-import { defaultSettings, saveSettings } from '../data/settings.repo';
+import { defaultSettings, getSettings, saveSettings } from '../data/settings.repo';
 import { upsertWorkItem } from '../data/work-items.repo';
 import { Queryable } from './db.service';
 
@@ -31,11 +32,10 @@ export async function seedIfEmpty(db: Queryable, log: (line: string) => void = (
 
   for (const person of SEED_PEOPLE) {
     const teamId = person.track === 'RD' ? 'rd' : 'implement';
-    const access = person.id === 'paweena' ? 'admin' : 'member';
     await upsertPerson(db, {
       ...person,
       teamId,
-      access,
+      access: person.access ?? 'member',
     });
   }
 
@@ -68,7 +68,9 @@ export async function seedIfEmpty(db: Queryable, log: (line: string) => void = (
     });
   }
 
-  await saveSettings(db, defaultSettings(), null);
+  const settings = defaultSettings();
+  settings.openprojectProjectCatalog = seedProjectCatalog();
+  await saveSettings(db, settings, null);
   log(
     `seeded ${SEED_PEOPLE.length} people, ${SEED_TICKETS.length} tickets, ${SEED_DISPUTES.length} disputes, ${SEED_LEAVES.length} leaves`,
   );
@@ -117,4 +119,40 @@ export async function seedEnterpriseIfEmpty(
   }
   log(`enterprise backfill: ${SEED_DISPUTES.length} disputes, ${SEED_LEAVES.length} leaves`);
   return true;
+}
+
+/**
+ * Demo databases seeded before access came from shared/seed stored everyone
+ * except paweena as member. Restore only those flattened rows, and fill an
+ * empty project catalog so health-card links resolve to a real id.
+ */
+export async function repairDemoSeed(
+  db: Queryable,
+  log: (line: string) => void = () => undefined,
+): Promise<void> {
+  let accessFixes = 0;
+  for (const person of SEED_PEOPLE) {
+    const seededAccess = person.access ?? 'member';
+    if (seededAccess === 'member') continue;
+    const updated = await db.query<{ id: string }>(
+      `UPDATE people SET access = $2
+       WHERE id = $1 AND access = 'member'
+       RETURNING id`,
+      [person.id, seededAccess],
+    );
+    accessFixes += updated.length;
+  }
+  if (accessFixes > 0) {
+    log(`restored seed access on ${accessFixes} people`);
+  }
+
+  const settings = await getSettings(db);
+  if ((settings.openprojectProjectCatalog ?? []).length === 0) {
+    await saveSettings(
+      db,
+      { ...settings, openprojectProjectCatalog: seedProjectCatalog() },
+      null,
+    );
+    log(`seeded ${seedProjectCatalog().length} demo projects into an empty catalog`);
+  }
 }

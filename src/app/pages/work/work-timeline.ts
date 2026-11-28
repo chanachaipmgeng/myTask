@@ -186,13 +186,17 @@ export class WorkTimeline {
   private readonly projectRoutes = computed(() => {
     const map = new Map<string, { name: string; routeId: string }>();
     for (const project of openprojectProjectCatalog()) {
-      const routeId = project.identifier || String(project.id ?? '');
+      const routeId = String(project.id ?? project.identifier ?? '');
       const name = project.name || routeId;
       const entry = { name, routeId };
       if (project.id != null) map.set(String(project.id), entry);
       if (project.identifier) {
         map.set(project.identifier, entry);
         map.set(project.identifier.toLowerCase(), entry);
+      }
+      if (project.name) {
+        map.set(project.name, entry);
+        map.set(project.name.toLowerCase(), entry);
       }
     }
     return map;
@@ -206,7 +210,8 @@ export class WorkTimeline {
   protected projectLink(key: string): string[] | null {
     if (!key) return null;
     const hit = this.projectRoutes().get(key) ?? this.projectRoutes().get(key.toLowerCase());
-    return ['/org/projects', hit?.routeId || key];
+    if (!hit?.routeId) return null;
+    return ['/org/projects', hit.routeId];
   }
 
   protected readonly tasks = computed(() =>

@@ -13,7 +13,7 @@ import {
 import { loadEnv, readConfig } from './config';
 import { Db, poolAsQueryable } from './db/db.service';
 import { migrate } from './db/migrate';
-import { seedEnterpriseIfEmpty, seedIfEmpty } from './db/seed';
+import { repairDemoSeed, seedEnterpriseIfEmpty, seedIfEmpty } from './db/seed';
 
 async function bootstrap(): Promise<void> {
   loadEnv();
@@ -63,8 +63,10 @@ async function bootstrap(): Promise<void> {
         : 'skip auto-seed (DISABLE_AUTO_SEED=true)',
     );
   } else {
-    await seedIfEmpty(poolAsQueryable(db.pool), (line) => console.log(line));
-    await seedEnterpriseIfEmpty(poolAsQueryable(db.pool), (line) => console.log(line));
+    const queryable = poolAsQueryable(db.pool);
+    await seedIfEmpty(queryable, (line) => console.log(line));
+    await seedEnterpriseIfEmpty(queryable, (line) => console.log(line));
+    await repairDemoSeed(queryable, (line) => console.log(line));
   }
 
   await app.listen(config.port, config.host);

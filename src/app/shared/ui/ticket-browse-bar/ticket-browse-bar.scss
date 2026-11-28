@@ -8,6 +8,7 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .ticket-browse-bar__row {
@@ -19,6 +20,7 @@
 }
 
 .ticket-browse-bar__status {
+  flex: 1 1 100%;
   min-width: 0;
   max-width: 100%;
 }

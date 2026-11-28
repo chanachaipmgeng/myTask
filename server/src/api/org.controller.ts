@@ -473,7 +473,7 @@ export class OrgController {
       next_due: string | null;
     }>(
       `SELECT
-         COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), '') AS project_key,
+         COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), NULLIF(data->>'module', ''), '') AS project_key,
          COUNT(id) AS total,
          COUNT(id) FILTER (WHERE closed = true) AS closed,
          COUNT(id) FILTER (WHERE closed = false) AS open_count,
@@ -516,10 +516,10 @@ export class OrgController {
     }>(
       `SELECT project_key, assignee_id FROM (
          SELECT
-           COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), '') AS project_key,
+           COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), NULLIF(data->>'module', ''), '') AS project_key,
            NULLIF(data->>'assigneeId', '') AS assignee_id,
            ROW_NUMBER() OVER (
-             PARTITION BY COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), '')
+             PARTITION BY COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), NULLIF(data->>'module', ''), '')
              ORDER BY id
            ) AS rn
          FROM work_items
@@ -539,16 +539,19 @@ export class OrgController {
       assigneeMap.set(row.project_key, list);
     }
 
+    const emptyAgg = (): ProjectAgg => ({
+      total: 0,
+      closed: 0,
+      open: 0,
+      closedEst: 0,
+      totalEst: 0,
+      nextDue: null,
+    });
     const resolveAgg = (p: OpenProjectCatalogEntry): ProjectAgg =>
+      statsMap.get(String(p.id)) ??
       statsMap.get(p.identifier) ??
-      statsMap.get(String(p.id)) ?? {
-        total: 0,
-        closed: 0,
-        open: 0,
-        closedEst: 0,
-        totalEst: 0,
-        nextDue: null,
-      };
+      statsMap.get(p.name) ??
+      emptyAgg();
 
     let projectsWithStats: OpenProjectCatalogEntry[] = catalog.map((p) => {
       const agg = resolveAgg(p);
@@ -559,7 +562,10 @@ export class OrgController {
             ? Math.round((agg.closed / agg.total) * 100)
             : 0;
       const sampleAssigneeIds =
-        assigneeMap.get(p.identifier) ?? assigneeMap.get(String(p.id)) ?? [];
+        assigneeMap.get(String(p.id)) ??
+        assigneeMap.get(p.identifier) ??
+        assigneeMap.get(p.name) ??
+        [];
       return {
         ...p,
         activeTicketsCount: agg.open,
@@ -662,9 +668,10 @@ export class OrgController {
       data: any;
     }>(
       `SELECT id, closed, assignee_id, data FROM work_items
-       WHERE data->>'opProject' = $1 OR data->>'opProject' = $2
-          OR data->>'project' = $1 OR data->>'project' = $2`,
-      [projectIdStr, projectIdent],
+       WHERE data->>'opProject' = $1 OR data->>'opProject' = $2 OR data->>'opProject' = $3
+          OR data->>'project' = $1 OR data->>'project' = $2
+          OR (COALESCE(data->>'opProject', '') = '' AND data->>'module' = $3)`,
+      [projectIdStr, projectIdent, project.name],
     );
     const items =
       ctx.isAdmin || ctx.allowedPersonIds === null
