@@ -1,11 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { computeHandoffSlaSummary } from '../../../../shared/domain/multi-team';
-import { listWorkspaceTrackChipOptions } from '../../../../shared/domain/workspace-scope';
-import { effectiveRole } from '../../core/admin-settings';
+import { filterTicketsByWorkspace, listWorkspaceTrackChipOptions } from '../../../../shared/domain/workspace-scope';
+import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
+import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import {
+  browseTeamClashes,
+  countTicketBrowseStatuses,
+  filterTicketsByPeople,
+  filterTicketsForBrowse,
+  listBrowsePersonOptions,
+  viewerTeamId,
+} from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
@@ -16,6 +26,7 @@ import {
   PageHeadComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  TicketBrowseBarComponent,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
@@ -35,6 +46,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     SectionCardComponent,
     StatusBadgeComponent,
     FilterChipsComponent,
+    TicketBrowseBarComponent,
     SfChartComponent,
     SfGridComponent,
     SfMessageComponent,
@@ -47,6 +59,7 @@ export class WorkHandoffPage {
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
 
   protected readonly role = effectiveRole;
   protected readonly onlyOverSla = signal<boolean>(false);
@@ -72,12 +85,57 @@ export class WorkHandoffPage {
   ];
   protected readonly slaChipValue = computed(() => (this.onlyOverSla() ? 'over' : 'all'));
 
-  /** ฐานรายงานตาม Global Filter (ทีม/คน/สาย/สถานะ) */
-  protected readonly report = computed(() => {
-    const people = this.workspace.applyToPeople(this.scorecard.people());
-    const tickets = this.workspace.applyToTickets(this.scorecard.tickets(), this.scorecard.people());
-    return computeHandoffSlaSummary(tickets, this.scorecard.stageLogs(), people);
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
+  );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
+
+  /** Global ยังเป็นเจ้าของทีม/สาย/งวด — คนกับสถานะใบเป็นของแถบนี้ */
+  private readonly baseTickets = computed(() => {
+    const scope = this.workspace.scope();
+    return filterTicketsByWorkspace(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      { ...scope, personId: '', statusScope: 'all' },
+      this.workspace.activeCycle(),
+    );
   });
+
+  private readonly peopleTickets = computed(() => {
+    const query = this.browseQuery();
+    if (browseTeamClashes(query, this.workspace.teamId())) {
+      return [];
+    }
+    return filterTicketsByPeople(this.baseTickets(), this.scorecard.people(), query);
+  });
+
+  protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
+
+  /** ฐานรายงานตาม Global Filter แล้วค่อยตัดด้วยแถบดูใบงาน (ชิป SLA ของหน้ายังอยู่) */
+  protected readonly report = computed(() => {
+    const query = this.browseQuery();
+    const tickets = browseTeamClashes(query, this.workspace.teamId())
+      ? []
+      : filterTicketsForBrowse(this.baseTickets(), this.scorecard.people(), query);
+    return computeHandoffSlaSummary(tickets, this.scorecard.stageLogs(), this.scorecard.people());
+  });
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+  }
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+  }
   protected readonly kpis = computed(() => this.report().kpis);
   protected readonly stageAgingData = computed(() => this.report().stageAging);
   protected readonly blockerMatrix = computed(() => this.report().blockerMatrix);

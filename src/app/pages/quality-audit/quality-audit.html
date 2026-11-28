@@ -6,6 +6,21 @@
     periodBadge="งวดปัจจุบัน: 2026-11"
   ></app-page-head>
 
+  <app-ticket-browse-bar
+    class="mb-3"
+    [showStatus]="false"
+    [peopleScope]="browse.peopleScope()"
+    [personIds]="browse.personIds()"
+    [status]="'all'"
+    [people]="personOptions()"
+    (peopleScopeChange)="onBrowsePeopleScope($event)"
+    (personIdsChange)="onBrowsePeople($event)"
+  />
+  <p class="fine mb-3">
+    ชิปคนกรองชุดใบที่ใช้คำนวณคุณภาพ ขั้นตรวจดูบน
+    <a routerLink="/work/board" class="font-semibold text-primary">บอร์ด</a>
+  </p>
+
   <!-- Bento KPI Metrics Row -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
     <app-kpi-stat
