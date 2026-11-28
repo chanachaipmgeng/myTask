@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Post, Req } from '@nestjs/common';
-import { aiCoreEnabled, createAiCoreClient } from '../ai/ai-core.client';
+import { aiCoreEnabled, createAiCoreClientFromConfig } from '../ai/ai-core.client';
 import { AiChatRequest, AiCopilotService } from '../ai/ai-copilot.service';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
@@ -140,7 +140,11 @@ export class AiController {
     }
 
     const promptQuestion = (body.prompt?.trim() || 'สรุปประเด็นสำหรับคุย 1-on-1 สิ้นเดือนนี้').slice(0, 500);
-    const viaCore = aiCoreEnabled(this.config.aiCoreUrl, this.config.aiCoreApiKey);
+    const viaCore = aiCoreEnabled(
+      this.config.aiCoreUrl,
+      this.config.aiCoreApiKey,
+      this.config.aiCoreMgmtUrl,
+    );
     const apiKey = (this.config.geminiApiKey || process.env['GEMINI_API_KEY'] || '').trim();
 
     if (viaCore || apiKey) {
@@ -194,9 +198,9 @@ export class AiController {
 3. 💬 คำถามชวนคุย 1-on-1 (Suggested Questions)
 4. 🎯 ข้อตกลงและเป้าหมาย Sprint ถัดไป (Next Sprint Agreements)`;
 
-    if (aiCoreEnabled(this.config.aiCoreUrl, this.config.aiCoreApiKey)) {
-      const client = createAiCoreClient(this.config.aiCoreUrl, this.config.aiCoreApiKey);
-      const result = await client.generate([{ role: 'user', content: ctx.promptQuestion }], {
+    const coreClient = createAiCoreClientFromConfig(this.config);
+    if (coreClient) {
+      const result = await coreClient.generate([{ role: 'user', content: ctx.promptQuestion }], {
         system: systemText,
         timeoutMs: 15_000,
       });
