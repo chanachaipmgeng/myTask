@@ -75,3 +75,7 @@ export {
 export { CARD_PAGE_SIZE, totalPages, pageSlice, type CardSortMode } from './list-page';
 export * from './palette';
 export * from '../motion';
+
+export * from './kpi-strip/kpi-strip';
+export * from './filter-bar/filter-bar';
+export * from './detail-drawer/detail-drawer';

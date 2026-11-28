@@ -194,7 +194,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   protected readonly gridOptions: SfGridOptions = listGridOptions({
     id: 'admin-projects-catalog-grid-v3',
     height: 520,
-    search: true,
+    search: false,
     filtering: false,
     paging: true,
     pageSize: DEFAULT_PAGE_SIZE,
