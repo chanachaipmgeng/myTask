@@ -5,22 +5,26 @@
   [attr.data-people-count]="personIds().length"
 >
   <div class="ticket-browse-bar__row">
-    <div aria-label="ขอบเขตคน">
-      <app-filter-chips
-        [options]="peopleScopeOptions"
-        [value]="peopleScope()"
-        (valueChange)="peopleScopeChange.emit($event)"
-      />
-    </div>
-    <div class="ticket-browse-bar__status" aria-label="สถานะใบงาน">
-      <app-filter-chips
-        [options]="statusOptions()"
-        [value]="status()"
-        [nowrap]="true"
-        tone="ink"
-        (valueChange)="statusChange.emit($event)"
-      />
-    </div>
+    @if (showPeopleScope()) {
+      <div aria-label="ขอบเขตคน">
+        <app-filter-chips
+          [options]="peopleScopeOptions"
+          [value]="peopleScope()"
+          (valueChange)="peopleScopeChange.emit($event)"
+        />
+      </div>
+    }
+    @if (showStatus()) {
+      <div class="ticket-browse-bar__status" aria-label="สถานะใบงาน">
+        <app-filter-chips
+          [options]="statusOptions()"
+          [value]="status()"
+          [nowrap]="true"
+          tone="ink"
+          (valueChange)="statusChange.emit($event)"
+        />
+      </div>
+    }
   </div>
   @if (showPeoplePicker()) {
     <div class="ticket-browse-bar__picker">

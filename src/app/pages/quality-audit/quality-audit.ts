@@ -1,14 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { effectiveRole } from '../../core/admin-settings';
+import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
+import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { computeQualityAuditSummary } from '../../core/multi-team';
 import { ScorecardService } from '../../core/scorecard.service';
+import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import {
+  browseTeamClashes,
+  filterTicketsByPeople,
+  listBrowsePersonOptions,
+  viewerTeamId,
+} from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
-import { PageHeadComponent, SectionCardComponent, StatusBadgeComponent } from '../../shared/ui';
+import { PageHeadComponent, SectionCardComponent, StatusBadgeComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
   SfGridColumn,
@@ -34,17 +44,25 @@ export interface ParetoCausePoint {
     PageHeadComponent,
     SectionCardComponent,
     StatusBadgeComponent,
+    TicketBrowseBarComponent,
+    RouterLink,
     KpiStatCardComponent,
     SfChartComponent,
     SfGridComponent,
     SfMessageComponent,
     SfTabsComponent,
   ],
+  providers: [TicketBrowseState],
   templateUrl: './quality-audit.html',
 })
 export class QualityAuditPage {
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
+
+  constructor() {
+    this.browse.peopleScope.set(effectiveRole() === 'member' ? 'mine' : 'team');
+  }
   protected readonly theme = inject(ThemeService);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
@@ -58,12 +76,39 @@ export class QualityAuditPage {
   protected readonly role = effectiveRole;
   /** สาเหตุที่เลือกจาก Pareto — กรองตาราง reopen */
   protected readonly selectedCause = signal('');
-  protected readonly report = computed(() =>
-    computeQualityAuditSummary(
-      this.workspace.applyToTickets(this.scorecard.tickets()),
-      this.workspace.applyToPeople(this.scorecard.roster()),
-    ),
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
   );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
+
+  /** ชิปคนกรองชุดใบที่ใช้คิดคุณภาพ ชิปสถานะไม่เข้ามาแทนเช็กลิสต์ DoD */
+  protected readonly report = computed(() => {
+    const scope = this.workspace.scope();
+    const query = this.browseQuery();
+    const base = filterTicketsByWorkspace(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      { ...scope, personId: '', statusScope: 'all' },
+      this.workspace.activeCycle(),
+    );
+    const tickets = browseTeamClashes(query, scope.teamId ?? '')
+      ? []
+      : filterTicketsByPeople(base, this.scorecard.people(), query);
+    return computeQualityAuditSummary(tickets, this.scorecard.people());
+  });
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+  }
   protected readonly kpis = computed(() => this.report().kpis);
   protected readonly dodChecklist = computed(() => this.report().dodChecklist);
   protected readonly allReopenEscapes = computed(() => this.report().reopenEscapes);

@@ -15,15 +15,19 @@ import {
   ToolbarService,
 } from '@syncfusion/ej2-angular-gantt';
 import { MessageModule } from '@syncfusion/ej2-angular-notifications';
-import { canAssignWork } from '../../core/admin-settings';
+import { canAssignWork, currentViewer } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
+import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { countTicketBrowseStatuses, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { workGanttTasks } from '../../core/work-views';
-import { FilterChipOption, FilterChipsComponent, SectionCardComponent } from '../../shared/ui';
+import { FilterChipOption, FilterChipsComponent, SectionCardComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import { SfGanttComponent, SfGanttOptions } from '../../shared/sf/sf-gantt/sf-gantt';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { workHubBaseOptions, workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
 type GanttViewMode = 'project' | 'resource';
@@ -31,12 +35,13 @@ type GanttViewMode = 'project' | 'resource';
 @Component({
   selector: 'app-work-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SectionCardComponent, FilterChipsComponent, SfGanttComponent, SfMessageComponent],
+  imports: [SectionCardComponent, FilterChipsComponent, TicketBrowseBarComponent, SfGanttComponent, SfMessageComponent],
   templateUrl: './work-timeline.html',
 })
 export class WorkTimeline {
   private readonly scorecard = inject(ScorecardService);
   private readonly hub = inject(WorkHubFilter);
+  protected readonly browse = inject(TicketBrowseState);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
   protected readonly theme = inject(ThemeService);
@@ -138,13 +143,53 @@ export class WorkTimeline {
   protected readonly workWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
   protected readonly splitterSettings = { position: '42%' };
 
-  protected readonly tasks = computed(() =>
-    workGanttTasks(
-      this.scorecard.tickets(),
-      this.scorecard.people(),
-      this.hub.filterOptions(this.scorecard.people()),
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
+  );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people()));
+
+  protected readonly statusCounts = computed(() =>
+    countTicketBrowseStatuses(
+      workHubPeopleTickets(
+        this.scorecard.tickets(),
+        this.scorecard.people(),
+        this.hubOptions(),
+        this.browseQuery(),
+      ),
     ),
   );
+
+  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
+
+  protected readonly tasks = computed(() =>
+    workGanttTasks(
+      workHubBrowsedTickets(
+        this.scorecard.tickets(),
+        this.scorecard.people(),
+        this.hubOptions(),
+        this.browseQuery(),
+      ),
+      this.scorecard.people(),
+      workHubBaseOptions(this.hubOptions()),
+    ),
+  );
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+  }
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+  }
 
   /** เปิด virtualization เมื่อเกินเกณฑ์ — ไม่ตัดทิ้งเงียบอีกต่อไป */
   private static readonly VIRTUALIZE_THRESHOLD = 150;

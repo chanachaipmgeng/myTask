@@ -100,6 +100,23 @@ export interface TicketBrowseQuery {
   teamId: string;
 }
 
+export function listBrowsePersonOptions(
+  people: readonly Person[],
+): { text: string; value: string }[] {
+  return people
+    .filter((person) => person.active !== false)
+    .slice()
+    .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
+    .map((person) => ({ text: person.nickname, value: person.id }));
+}
+
+/** ของทีมชนกับทีมที่ล็อกใน Global — รายการต้องว่าง ไม่โชว์คนอีกทีมแทน */
+export function browseTeamClashes(query: Pick<TicketBrowseQuery, 'peopleScope' | 'teamId'>, globalTeamId: string): boolean {
+  const globalTeam = globalTeamId.trim();
+  const viewerTeam = query.teamId.trim();
+  return query.peopleScope === 'team' && viewerTeam.length > 0 && globalTeam.length > 0 && viewerTeam !== globalTeam;
+}
+
 export function browseAssigneeIds(
   people: readonly Person[],
   query: Pick<TicketBrowseQuery, 'peopleScope' | 'personIds' | 'selfId' | 'teamId'>,
@@ -151,6 +168,42 @@ export function filterTicketsForBrowse<T extends Ticket>(
   return filterTicketsByPeople(tickets, people, query).filter((ticket) =>
     ticketMatchesBrowseStatus(ticket, query.status),
   );
+}
+
+/**
+ * งานรอจัดคงความหมายของหน้า:
+ * ของฉัน / เลือกคน = เฉพาะ Backlog ที่มอบให้คนนั้น (ไม่มีผู้รับไม่ถูกดึงมาแทน)
+ * ของทีม = Backlog ของคนในทีมผู้ใช้ + ใบที่ยังไม่มีผู้รับ
+ * ถ้าของทีมชนกับทีมใน Global รายการว่าง
+ */
+export function filterBacklogForBrowse<T extends Ticket>(
+  tickets: readonly T[],
+  people: readonly Person[],
+  query: TicketBrowseQuery,
+  globalTeamId = '',
+): T[] {
+  if (browseTeamClashes(query, globalTeamId)) {
+    return [];
+  }
+  const personal = query.peopleScope !== 'team';
+  const allowed = browseAssigneeIds(people, query);
+  if (personal && allowed.size === 0) {
+    return [];
+  }
+  return tickets.filter((ticket) => {
+    if (ticket.closed) {
+      return false;
+    }
+    const assignee = (ticket.assigneeId ?? '').trim();
+    const status = workflowStatusOf(ticket);
+    if (!assignee) {
+      return !personal;
+    }
+    if (!allowed.has(assignee) || status !== 'Backlog') {
+      return false;
+    }
+    return true;
+  });
 }
 
 export function countTicketBrowseStatuses(tickets: readonly Ticket[]): Record<TicketBrowseStatus, number> {

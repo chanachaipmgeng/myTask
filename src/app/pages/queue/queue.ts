@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { canAssignWork, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
+import { canAssignWork, currentViewer, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { ApiClient, AssigneeRecommendation } from '../../core/api-client';
 import { planNewWork, QueuePlan } from '../../core/capacity';
 import { normalizeTrack } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
+import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { browseAssigneeIds, browseTeamClashes, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
@@ -17,6 +20,7 @@ import {
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  TicketBrowseBarComponent,
   WorkspaceAsidebarComponent,
 } from '../../shared/ui';
 import {
@@ -36,6 +40,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     PersonAvatarComponent,
     SectionCardComponent,
     StatusBadgeComponent,
+    TicketBrowseBarComponent,
     FlashMessagesComponent,
     ConfirmDialogComponent,
     WorkspaceAsidebarComponent,
@@ -47,6 +52,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 export class QueuePage {
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly api = inject(ApiClient, { optional: true });
@@ -159,45 +165,73 @@ export class QueuePage {
     return `รับ ${item.ticket.id} ให้ ${item.personLabel} และ PATCH ผู้รับผิดชอบกลับ myProject (OpenProject) เพราะเปิด OPENPROJECT_WRITEBACK อยู่`;
   });
 
-  private readonly scopedPeople = computed(() => this.workspace.applyToPeople(this.scorecard.roster()));
-
-  protected readonly plan = computed(() =>
-    planNewWork(
-      this.scopedPeople(),
-      this.scorecard.tickets(),
-      { ...weeklyQuotas() },
-      this.scorecard.leaves(),
-    ),
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
   );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
+
+  /** ชิปคนตัดกำลังคนที่รับงานได้ คิวใบที่ยังไม่มีผู้รับยังเป็นของหน้านี้ */
+  private readonly scopedPeople = computed(() => {
+    const query = this.browseQuery();
+    if (browseTeamClashes(query, this.workspace.teamId())) {
+      return [];
+    }
+    const allowed = browseAssigneeIds(this.scorecard.people(), query);
+    if (allowed.size === 0) {
+      return [];
+    }
+    return this.workspace.applyToPeople(this.scorecard.roster()).filter((person) => allowed.has(person.id));
+  });
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+    this.planPage.set(1);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+    this.planPage.set(1);
+  }
+
+  protected readonly plan = computed(() => {
+    const people = this.scopedPeople();
+    if (people.length === 0) {
+      return { rows: [], plans: [] };
+    }
+    return planNewWork(people, this.scorecard.tickets(), { ...weeklyQuotas() }, this.scorecard.leaves());
+  });
   protected readonly freePeople = computed(() => this.plan().rows.filter((row) => row.available));
   protected readonly freeChips = computed(() =>
     this.freePeople().map((person) => `${person.personLabel} ว่าง ${person.freeMd} MD`),
   );
   protected readonly implementQueue = computed(() => {
-    const tracks = new Set(this.scopedPeople().map((person) => normalizeTrack(person.track)));
-    const teamScoped = !!this.workspace.teamId();
+    const people = this.scopedPeople();
+    if (people.length === 0) {
+      return [];
+    }
+    const tracks = new Set(people.map((person) => normalizeTrack(person.track)));
     return this.scorecard
       .ticketRows()
       .filter((row) => {
         const canonical = normalizeTrack(row.track);
-        if (!row.unassigned || canonical === 'RND') {
-          return false;
-        }
-        return !teamScoped || tracks.has(canonical);
+        return row.unassigned && canonical !== 'RND' && tracks.has(canonical);
       })
       .slice(0, 150);
   });
   protected readonly researchQueue = computed(() => {
-    const tracks = new Set(this.scopedPeople().map((person) => normalizeTrack(person.track)));
-    const teamScoped = !!this.workspace.teamId();
+    const people = this.scopedPeople();
+    if (people.length === 0) {
+      return [];
+    }
+    const tracks = new Set(people.map((person) => normalizeTrack(person.track)));
     return this.scorecard
       .ticketRows()
-      .filter((row) => {
-        if (!row.unassigned || normalizeTrack(row.track) !== 'RND') {
-          return false;
-        }
-        return !teamScoped || tracks.has('RND');
-      })
+      .filter((row) => row.unassigned && normalizeTrack(row.track) === 'RND' && tracks.has('RND'))
       .slice(0, 150);
   });
 
