@@ -18,6 +18,16 @@
   >
     <!-- LEFT MAIN: Tabbed Queue & Paginated Proposals -->
     <div main class="flex flex-col gap-3 min-w-0">
+      <app-ticket-browse-bar
+        [showStatus]="false"
+        [peopleScope]="browse.peopleScope()"
+        [personIds]="browse.personIds()"
+        [status]="browse.status()"
+        [people]="personOptions()"
+        (peopleScopeChange)="onBrowsePeopleScope($event)"
+        (personIdsChange)="onBrowsePeople($event)"
+      />
+      <p class="fine m-0">ชิปคนกรองกำลังคนและคิวตามสายของคนนั้น ใบในคิวยังเป็นงานที่ไม่มีผู้รับ</p>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <app-filter-chips
           [options]="queueTabOptions()"

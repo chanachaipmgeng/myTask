@@ -16,7 +16,7 @@
     <!-- Page Header -->
     <app-page-head
       [title]="p.name"
-      [description]="'รหัส: ' + p.identifier + ' · ' + (p.active ? 'กำลังเปิดใช้งาน' : 'ปิดใช้งาน')"
+      [description]="headDescription(p.identifier, p.active)"
       breadcrumb="แคตตาล็อกโปรเจกต์"
     >
       <div actions class="flex flex-wrap items-center gap-2">
@@ -243,6 +243,52 @@
             <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
               ยอดเยี่ยม! ไม่พบใบงานที่ติดขัดหรือค้างนานเกินเกณฑ์
             </div>
+          }
+        </app-section-card>
+      </div>
+
+      <div class="project-work-extra">
+        <app-section-card title="ใบงานตามสถานะ" subtitle="ไม่เกิน 6 ใบต่อสถานะ">
+          <a
+            actions
+            ejs-button
+            cssClass="e-outline e-small"
+            [routerLink]="['/work/board']"
+            [queryParams]="{ project: p.identifier }"
+          >
+            บอร์ด
+          </a>
+          <div class="stage-board">
+            @for (column of stageColumns(); track column.status) {
+              <section class="stage-col">
+                <header class="stage-col__head">
+                  <span [style.color]="stageColor(column.status)">{{ column.label }}</span>
+                  <span class="tabular-nums">{{ column.total }}</span>
+                </header>
+                @for (item of column.items; track item.id) {
+                  <button type="button" class="stage-col__item" (click)="ticketDetail.open(item.id)">
+                    <span class="stage-col__title">{{ item.title }}</span>
+                    <span class="stage-col__who">{{ assigneeName(item.assigneeId) }}</span>
+                  </button>
+                }
+                @if (column.more > 0) {
+                  <p class="stage-col__more">+{{ column.more }}</p>
+                }
+              </section>
+            }
+          </div>
+        </app-section-card>
+
+        <app-section-card title="MD รายสัปดาห์" subtitle="Man-day ที่ปิดในแต่ละสัปดาห์ (actual MD)">
+          @if (weekSeries().empty) {
+            <p class="text-xs text-[color:var(--text-muted)] text-center py-6">{{ weekSeries().note }}</p>
+          } @else {
+            <app-sf-chart
+              [series]="weekChartSeries()"
+              [primaryXAxis]="weekXAxis"
+              [primaryYAxis]="weekYAxis"
+              [options]="weekChartOptions"
+            />
           }
         </app-section-card>
       </div>

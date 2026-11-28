@@ -42,6 +42,7 @@ export { FormFieldComponent } from './form-field/form-field';
 export { FlashMessagesComponent } from './flash-messages/flash-messages';
 export type { FilterChipOption } from './filter-chips/filter-chips';
 export { FilterChipsComponent } from './filter-chips/filter-chips';
+export { TicketBrowseBarComponent } from './ticket-browse-bar/ticket-browse-bar';
 export { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog';
 export { PersonAvatarComponent, type PersonAvatarSize } from './person-avatar/person-avatar';
 export { TicketDetailDialogComponent } from './ticket-detail-dialog/ticket-detail-dialog';

@@ -16,6 +16,7 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { TooltipModule } from '@syncfusion/ej2-angular-popups';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { HeroBandComponent, HeroBandMetric } from '../../shared/ui';
+import { OverviewGlanceComponent } from './overview-glance/overview-glance';
 import { BentoSpotlightDirective } from '../../shared/motion/bento-spotlight.directive';
 import {
   SfChartComponent,
@@ -32,6 +33,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
+import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
 
 export type BentoMaximizeType = 'workload' | 'trend' | 'combo' | 'quality' | 'stage' | 'bottlenecks' | null;
@@ -63,6 +65,7 @@ interface QualityPiePoint {
     SfChartComponent,
     SfDonutChartComponent,
     SfDialogComponent,
+    OverviewGlanceComponent,
   ],
   templateUrl: './cockpit.html',
   styleUrl: './cockpit.scss',
@@ -117,6 +120,44 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly filterHint = computed(() =>
     this.workspace.hasActiveFilter() ? `กำลังกรอง: ${this.workspace.filterSummary()}` : '',
   );
+
+  /**
+   * การ์ดสรุปต้องเห็นงานที่ปิดแล้วด้วย — ตัวกรองสถานะเริ่มต้นของทั้งแอปคือเฉพาะที่ยังไม่ปิด
+   * จึงคงทีม/คน/สาย/ช่วงเวลา แต่ไม่ตัดสถานะปิดออกจากการ์ดนี้
+   */
+  protected readonly glanceTickets = computed<readonly Ticket[]>(() => {
+    const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
+    const filtered = filterTicketsByWorkspace(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      scope,
+      this.workspace.activeCycle(),
+    );
+    if (!this.isMine()) {
+      return filtered;
+    }
+    const myId = this.activePerson().id;
+    return filtered.filter((ticket) => ticket.assigneeId === myId);
+  });
+
+  protected readonly glancePeople = computed(() => {
+    const people = this.workspace.applyToPeople(this.scorecard.people());
+    if (!this.isMine()) {
+      return people;
+    }
+    const myId = this.activePerson().id;
+    return people.filter((person) => person.id === myId);
+  });
+
+  protected readonly glanceScopeLabel = computed(() => {
+    if (this.isMine()) {
+      return 'งานของฉัน';
+    }
+    const team = this.workspace.teamOptions().find((row) => row.value === this.workspace.teamId());
+    return team?.value ? team.text : 'ทุกทีม';
+  });
+
+  protected readonly canOpenHandoff = computed(() => this.role() !== 'member');
 
   // ==========================================
   // Hero KPI Calculations

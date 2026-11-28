@@ -1,0 +1,165 @@
+<section class="glance-grid" aria-label="สรุปสถานะงานแบบย่อ">
+  <app-section-card
+    title="สถานะงานตอนนี้"
+    subtitle="รวมทุกสถานะในทีมที่เลือก รวมงานที่ปิดแล้ว"
+    variant="nested"
+  >
+    <div class="stance-legend" aria-hidden="true">
+      <span class="swatch is-done">เสร็จ</span>
+      <span class="swatch is-moving">กำลังทำ</span>
+      <span class="swatch is-waiting">รอ</span>
+    </div>
+    <ul class="stance-list">
+      @for (row of glance().rows; track row.id) {
+        <li
+          class="stance-row"
+          [attr.data-glance-row]="row.id"
+          [attr.data-total]="row.counts.total"
+          [attr.data-done]="row.counts.done"
+          [attr.data-moving]="row.counts.moving"
+          [attr.data-waiting]="row.counts.waiting"
+        >
+          <div class="stance-copy">
+            <span class="stance-ico" [attr.data-kind]="row.id" aria-hidden="true">
+              @switch (row.id) {
+                @case ('projects') {
+                  <svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 4.5h5l1 1.5h6v7H2z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                }
+                @case ('reviews') {
+                  <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.2 6.2 11.5 13 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                }
+                @case ('sla') {
+                  <svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 5.2V8l2 1.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                }
+                @default {
+                  <svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 4.5h10M3 8h10M3 11.5h7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                }
+              }
+            </span>
+            <div class="stance-text">
+              <span class="stance-label">{{ row.label }}</span>
+              <span class="stance-detail">{{ row.detail }}</span>
+            </div>
+            <div class="stance-figure">
+              <strong class="tabular-nums">{{ row.counts.total }}</strong>
+              <span class="tabular-nums">{{ row.counts.done }} เสร็จ</span>
+            </div>
+          </div>
+          <div class="stance-track">
+            <div
+              class="stance-bar"
+              [class.stance-bar--empty]="row.counts.total === 0"
+              role="img"
+              [attr.aria-label]="rowLabel(row)"
+            >
+              @for (seg of segments(row.counts); track seg.key) {
+                <span
+                  class="stance-seg"
+                  [class.is-done]="seg.key === 'done'"
+                  [class.is-moving]="seg.key === 'moving'"
+                  [class.is-waiting]="seg.key === 'waiting'"
+                  [style.flex-grow]="seg.count"
+                  [attr.title]="seg.count"
+                >
+                  <span class="tabular-nums">{{ seg.count }}</span>
+                </span>
+              }
+            </div>
+            <button type="button" class="stance-jump" [attr.aria-label]="'เปิด' + row.label" (click)="open(row.route)">
+              ›
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </app-section-card>
+
+  <app-section-card title="สถานะใบงาน" subtitle="สัดส่วนเดียวกับแถบใบงาน" variant="nested">
+    <button
+      actions
+      ejs-button
+      cssClass="e-outline e-small"
+      type="button"
+      title="เปิดบอร์ดตามตัวกรองปัจจุบัน"
+      (click)="open('/work/board')"
+    >
+      บอร์ด
+    </button>
+    <div
+      class="task-status"
+      [attr.data-done]="glance().taskStatus.done"
+      [attr.data-total]="glance().taskStatus.total"
+      [attr.data-pct]="glance().taskStatus.donePct"
+    >
+      <div class="task-donut">
+        @if (taskDonutData().length > 0) {
+          <app-sf-donut-chart
+            [data]="taskDonutData()"
+            xName="label"
+            yName="count"
+            [options]="taskDonutOptions()"
+          />
+        } @else {
+          <p class="task-empty">ยังไม่มีใบงานในช่วงนี้</p>
+        }
+      </div>
+      <ul class="task-legend">
+        @for (slice of glance().taskStatus.slices; track slice.id) {
+          <li [attr.data-slice]="slice.id" [attr.data-count]="slice.count">
+            <i [style.background]="sliceColor(slice.id)"></i>
+            <span>{{ slice.label }}</span>
+            <strong class="tabular-nums">{{ slice.count }}</strong>
+          </li>
+        }
+      </ul>
+    </div>
+  </app-section-card>
+
+  <app-section-card title="จังหวะทีม" subtitle="ภาระ man-day เทียบโควตาสุทธิ" variant="nested">
+    <div
+      class="pulse"
+      [attr.data-effort]="glance().pulse.effortMd"
+      [attr.data-capacity]="glance().pulse.capacityMd"
+      [attr.data-pct]="glance().pulse.bookedPct"
+      [attr.data-bars]="glance().pulse.bars.length"
+    >
+      <div class="pulse-head">
+        <p class="pulse-figure">
+          <strong class="tabular-nums">{{ formatMd(glance().pulse.effortMd) }} MD</strong>
+          <span>
+            จาก {{ formatMd(glance().pulse.capacityMd) }} MD โควตา ·
+            {{ glance().pulse.bookedPct }}% ใช้แล้ว
+          </span>
+        </p>
+        <p class="pulse-note">{{ glance().pulse.note }}</p>
+        <div class="pulse-tools">
+          <app-filter-chips
+            [options]="pulseRanges"
+            [value]="pulseRange()"
+            (valueChange)="onPulseRange($event)"
+          />
+          <span class="pulse-scope" [attr.title]="'ตามตัวกรองทีม'">{{ scopeLabel() }}</span>
+        </div>
+      </div>
+      @if (people().length === 0 && tickets().length === 0) {
+        <p class="task-empty">ไม่มีคนหรือใบงานในทีมนี้</p>
+      } @else {
+        <div class="pulse-plot" aria-hidden="true">
+          <svg class="pulse-line" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polyline [attr.points]="pulseLine()" />
+          </svg>
+          @for (bar of glance().pulse.bars; track trackBar($index, bar)) {
+            <div class="pulse-col" [class.is-partial]="bar.partial">
+              <span class="pulse-val tabular-nums">{{ formatMd(bar.effortMd) }}</span>
+              <div class="pulse-stack">
+                <span class="pulse-cap" [style.height.%]="barHeight(bar.capacityMd)"></span>
+                <span class="pulse-effort" [style.height.%]="barHeight(bar.effortMd)"></span>
+              </div>
+              <span class="pulse-day">{{ bar.label }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </app-section-card>
+</section>

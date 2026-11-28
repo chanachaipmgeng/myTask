@@ -162,14 +162,19 @@ export class OpenProjectClient {
     offset?: number;
     updatedSince?: string | null;
     projects?: string[];
+    assigneeIds?: string[];
   }): Promise<OpCollection<OpWorkPackage>> {
     const filters: unknown[] = [];
     if (params.updatedSince) {
       const now = new Date().toISOString();
       filters.push({ updatedAt: { operator: '<>d', values: [params.updatedSince, now] } });
     }
-    if (params.projects && params.projects.length > 0) {
+    // Only pass project list if reasonable in size (<= 30) to avoid HTTP 414 Request-URI Too Large
+    if (params.projects && params.projects.length > 0 && params.projects.length <= 30) {
       filters.push({ project: { operator: '=', values: params.projects } });
+    }
+    if (params.assigneeIds && params.assigneeIds.length > 0) {
+      filters.push({ assignee: { operator: '=', values: params.assigneeIds } });
     }
     const query = new URLSearchParams({
       pageSize: String(params.pageSize ?? 100),
@@ -184,6 +189,7 @@ export class OpenProjectClient {
   async *paginateWorkPackages(params: {
     updatedSince?: string | null;
     projects?: string[];
+    assigneeIds?: string[];
     pageSize?: number;
   }): AsyncGenerator<OpWorkPackage> {
     const pageSize = params.pageSize ?? 100;

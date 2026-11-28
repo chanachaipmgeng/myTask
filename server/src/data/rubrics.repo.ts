@@ -33,14 +33,16 @@ export async function updateRubric(
   updatedBy: string | null,
 ): Promise<RubricDefinition | null> {
   const existing = await getRubric(db, rubricId);
-  if (!existing) {
-    return null;
-  }
 
-  const updatedParams = patch.params !== undefined ? JSON.stringify(patch.params) : JSON.stringify(existing.params);
-  const updatedTitle = patch.title ?? existing.title;
-  const updatedDesc = patch.description ?? existing.description;
-  const updatedActive = patch.is_active !== undefined ? patch.is_active : existing.is_active;
+  const updatedParams = patch.params !== undefined
+    ? JSON.stringify(patch.params)
+    : existing ? JSON.stringify(existing.params) : JSON.stringify({});
+  const updatedTitle = patch.title ?? existing?.title ?? rubricId;
+  const updatedDesc = patch.description ?? existing?.description ?? '';
+  const updatedActive = patch.is_active !== undefined ? patch.is_active : (existing?.is_active ?? true);
+  const updatedCategory = patch.category ?? existing?.category ?? 'SIZING';
+  const updatedTrack = patch.applicable_track ?? existing?.applicable_track ?? 'ALL';
+  const updatedVersion = patch.version ?? existing?.version ?? 'v2026.4';
 
   const result = await db.pool.query<RubricDefinition>(
     `INSERT INTO rubric_registry (
@@ -50,16 +52,18 @@ export async function updateRubric(
        params = EXCLUDED.params,
        title = EXCLUDED.title,
        description = EXCLUDED.description,
+       applicable_track = EXCLUDED.applicable_track,
+       category = EXCLUDED.category,
        is_active = EXCLUDED.is_active,
        updated_by = EXCLUDED.updated_by,
        updated_at = NOW()
      RETURNING rubric_id, version, category, title, applicable_track, params, description, is_active, updated_by, updated_at`,
     [
       rubricId,
-      existing.version ?? 'v2026.4',
-      existing.category,
+      updatedVersion,
+      updatedCategory,
       updatedTitle,
-      existing.applicable_track ?? 'ALL',
+      updatedTrack,
       updatedParams,
       updatedDesc,
       updatedActive,

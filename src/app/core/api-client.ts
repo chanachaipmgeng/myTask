@@ -1066,6 +1066,13 @@ export class ApiClient {
     return api('/api/rubrics');
   }
 
+  createRubric(data: any): Promise<{ ok: boolean; rubric: any }> {
+    return api('/api/rubrics', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   updateRubric(rubricId: string, patch: any): Promise<{ ok: boolean; rubric: any }> {
     return api(`/api/rubrics/${encodeURIComponent(rubricId)}`, {
       method: 'PUT',

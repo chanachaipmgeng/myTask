@@ -104,6 +104,18 @@
     </div>
   </div>
 
+  @if (activeTab() === 'open' || activeTab() === 'closed') {
+    <app-ticket-browse-bar
+      [showPeopleScope]="false"
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [statusCounts]="statusCounts()"
+      (statusChange)="onBrowseStatus($event)"
+    />
+    <p class="fine m-0">ชิปสถานะใช้กับตารางงานของคุณ ดัชนีภาพรวมไม่เปลี่ยน และหน้านี้ไม่สลับเป็นของทีม</p>
+  }
+
   @if (activeTab() === 'bento') {
     <!-- Row 2: Overview Donut (5) + What to do (7) -->
     <div class="me-bento-row me-bento-row--mid">
@@ -400,11 +412,14 @@
       <app-section-card
         title="ตารางงานที่กำลังทำของฉัน"
         subtitle="รายการใบงานที่ยังเปิดอยู่และผู้รับผิดชอบเป็นคุณ"
-        [badge]="view().openWork.length + ' ใบ'"
+        [badge]="openRows().length + ' ใบ'"
         badgeTone="info"
       >
-        @if (view().openWork.length === 0) {
-          <app-sf-message content="ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ" severity="Success" />
+        @if (openRows().length === 0) {
+          <app-sf-message
+            [content]="view().openWork.length === 0 ? 'ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ' : 'ไม่มีใบงานเปิดที่ตรงกับชิปสถานะ'"
+            severity="Success"
+          />
         } @else {
           <ng-template #openActionsTpl let-data>
             <div class="flex flex-wrap items-center gap-1.5">
@@ -413,7 +428,7 @@
             </div>
           </ng-template>
           <app-sf-grid
-            [data]="view().openWork"
+            [data]="openRows()"
             [columns]="openWorkColumns"
             [options]="openWorkGridOptions"
             [cellTemplates]="{ actions: openActionsTpl }"
@@ -426,14 +441,17 @@
       <app-section-card
         title="ประวัติใบงานที่ปิดแล้วของฉัน"
         subtitle="สรุปผลคะแนนใบงานที่ปิดแล้ว พร้อมผลรวม MD และค่าเฉลี่ยคะแนนท้ายตาราง"
-        [badge]="'ปิดแล้ว ' + view().closedWork.length + ' ใบ'"
+        [badge]="'ปิดแล้ว ' + closedRows().length + ' ใบ'"
         badgeTone="success"
       >
-        @if (view().closedWork.length === 0) {
-          <app-sf-message content="ยังไม่มีใบงานที่ปิดแล้ว" severity="Info" />
+        @if (closedRows().length === 0) {
+          <app-sf-message
+            [content]="view().closedWork.length === 0 ? 'ยังไม่มีใบงานที่ปิดแล้ว' : 'ไม่มีใบงานที่ปิดแล้วตรงกับชิปสถานะ'"
+            severity="Info"
+          />
         } @else {
           <app-sf-grid
-            [data]="view().closedWork"
+            [data]="closedRows()"
             [columns]="closedWorkColumns"
             [aggregates]="closedWorkAggregates"
             [options]="closedWorkGridOptions"

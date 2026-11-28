@@ -75,6 +75,14 @@
     }
   </app-hero-band>
 
+  <app-overview-glance
+    [tickets]="glanceTickets()"
+    [people]="glancePeople()"
+    [leaves]="scorecard.leaves()"
+    [scopeLabel]="glanceScopeLabel()"
+    [canOpenHandoff]="canOpenHandoff()"
+  />
+
   <!-- ========================================== -->
   <!-- Brisko Overview: main column + side rail -->
   <!-- ========================================== -->

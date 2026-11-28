@@ -2,6 +2,38 @@
   display: block;
 }
 
+.health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.health-card__count,
+.health-card__due {
+  margin: 0 0 0.45rem;
+}
+
+.health-card__people {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+  margin-top: 0.55rem;
+}
+
+.health-card__more {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-card__link {
+  display: inline-block;
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .stuck-buckets {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));

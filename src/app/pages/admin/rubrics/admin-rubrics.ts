@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { ApiClient } from '../../../core/api-client';
-import { DEFAULT_RUBRICS, RubricDefinition } from '../../../core/rubrics';
+import { DEFAULT_RUBRICS, RubricCategory, RubricDefinition } from '../../../core/rubrics';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { ThemeService } from '../../../core/theme.service';
@@ -11,6 +12,7 @@ import { PageHeadComponent } from '../../../shared/ui/page-head/page-head';
 import { SectionCardComponent } from '../../../shared/ui/section-card/section-card';
 import { FlashMessagesComponent } from '../../../shared/ui/flash-messages/flash-messages';
 import { KpiStatCardComponent } from '../../../shared/kpi-stat-card/kpi-stat-card';
+import { FilterChipsComponent, FilterChipOption } from '../../../shared/ui/filter-chips/filter-chips';
 import {
   SfGridColumn,
   SfGridComponent,
@@ -24,6 +26,7 @@ import { DEFAULT_TRACK_WEIGHTS, scorePerson } from '../../../core/scoring';
 interface RubricGridRow {
   rubric_id: string;
   category: string;
+  applicable_track: string;
   title: string;
   description: string;
   paramsSummary: string;
@@ -32,17 +35,123 @@ interface RubricGridRow {
   version: string;
 }
 
+export interface TrackSizingGuideline {
+  size: 'XS' | 'S' | 'M' | 'L' | 'XL';
+  sp: number;
+  baseMd: number;
+  focusHours: number;
+  tolerance: string;
+  badgeTone: 'teal' | 'info' | 'primary' | 'warning' | 'coral';
+  trackTitle: string;
+  examples: Record<string, string>;
+}
+
+export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
+  {
+    size: 'XS',
+    sp: 1,
+    baseMd: 0.25,
+    focusHours: 1.5,
+    tolerance: '±0.5 MD หรือ [0.5 - 2.0] เท่า',
+    badgeTone: 'teal',
+    trackTitle: 'Quick Fix / เล็กมาก',
+    examples: {
+      ALL: 'แก้งานจุดเล็กๆ ปรับ Config หรือแก้คำผิด ใช้เวลาไม่เกิน 1.5 ชม.',
+      IMP: 'แก้ไข Custom Report เล็กน้อย, ปรับแก้ Script Query ในรายงานลูกค้า',
+      RND: 'แก้ไข SQL Index/Query, ปรับแก้ Config ระบบ หรือ Refactor โค้ดจุดเล็ก',
+      QA: 'Re-test ตรวจสอบการแก้ไขบั๊ก 1-2 จุด และบันทึกผลปิดเคส',
+      UXBA: 'ปรับแก้ Copywriting หรือ Asset Icon ใน Design System',
+      SUP: 'ตอบเคส Support ทั่วไป, ตรวจสอบสิทธิ์ผู้ใช้ และ Reset ข้อมูลเบื้องต้น',
+      INFRA: 'อัปเดต Environment Variable, ปรับเพิ่มโควตา Memory หรือ CPU บนคอนเทนเนอร์',
+    },
+  },
+  {
+    size: 'S',
+    sp: 2,
+    baseMd: 0.5,
+    focusHours: 3.0,
+    tolerance: '±0.5 MD หรือ [0.5 - 2.0] เท่า',
+    badgeTone: 'info',
+    trackTitle: 'Standard Small / ขนาดเล็ก',
+    examples: {
+      ALL: 'สร้าง Component ย่อย 1 ตัว หรือทำฟังก์ชันย่อย ใช้เวลาประมาณครึ่งวัน',
+      IMP: 'พัฒนาฟอร์มกรอกข้อมูลย่อย 1 หน้า หรือปรับแต่งตารางตามข้อตกลงเฉพาะของลูกค้า',
+      RND: 'สร้าง Micro-component หรือพัฒนา RESTful API Endpoint ใหม่ 1 เส้น',
+      QA: 'ออกแบบ Test Case และจัดทำคู่มือทดสอบมาตรฐาน 3-5 รายการ',
+      UXBA: 'วาด Wireframe สำหรับหน้าจอ Form 1-2 หน้า พร้อม Interaction States',
+      SUP: 'วิเคราะห์และแก้ไขปัญหาข้อมูลผิดพลาด (Data Inconsistency) เฉพาะจุด',
+      INFRA: 'เขียน Dockerfile สำหรับ Service ใหม่ หรือปรับแก้ Nginx Reverse Proxy Config',
+    },
+  },
+  {
+    size: 'M',
+    sp: 3,
+    baseMd: 1.0,
+    focusHours: 6.0,
+    tolerance: '[0.8 - 1.5] เท่า',
+    badgeTone: 'primary',
+    trackTitle: 'Feature Module / ขนาดกลาง',
+    examples: {
+      ALL: 'พัฒนา 1 หน้าจอใหม่พร้อมฟังก์ชันหลัก หรือทำ API + Database 1 ชุดเต็มวัน',
+      IMP: 'พัฒนาโมดูลปรับแต่งเฉพาะทาง (Custom Feature) พร้อมเชื่อมโยงกับฐานข้อมูล',
+      RND: 'พัฒนา Feature Screen ใหม่พร้อม Reactive State และ Business Logic ครบวงจร',
+      QA: 'ดำเนินการ Regression Test รอบใหญ่สำหรับ 1 โมดูลหลัก และรายงานผลบั๊ก',
+      UXBA: 'จัดทำ User Journey, PRD, และ High-Fidelity Prototype สำหรับ 1 Feature',
+      SUP: 'ดำเนินการ Root Cause Analysis (RCA) ของปัญหาพร้อมจัดทำ Data Patch',
+      INFRA: 'จัดทำและทดสอบ Automated CI/CD Pipeline สำหรับไมโครเซอร์วิสใหม่',
+    },
+  },
+  {
+    size: 'L',
+    sp: 5,
+    baseMd: 2.0,
+    focusHours: 12.0,
+    tolerance: '[0.85 - 1.3] เท่า',
+    badgeTone: 'warning',
+    trackTitle: 'Complex Module / ขนาดใหญ่',
+    examples: {
+      ALL: 'โมดูลขนาดใหญ่ เชื่อมต่อหลายระบบ หรือทำรายงานวิเคราะห์ซับซ้อน (2 วันทำการ)',
+      IMP: 'ติดตั้งและเชื่อมต่อระบบ ERP ภายนอก หรือปรับปรุงโครงสร้างข้อมูลสำหรับลูกค้ารายใหญ่',
+      RND: 'ออกแบบสถาปัตยกรรมเชื่อมโยงข้ามโมดูล (Cross-Domain Integration) และ State กลาง',
+      QA: 'พัฒนา Automation Test Suite ครอบคลุมการทำงาน End-to-End ทั้งระบบ',
+      UXBA: 'ทำ Product Discovery รอบใหญ่ + วิจัยผู้ใช้ข้ามแผนก และ User Journey Map',
+      SUP: 'แก้ไขปัญหา Incident ระดับรุนแรงที่กระทบหลายระบบ พร้อมคู่มือป้องกันปัญหาซ้ำ',
+      INFRA: 'ติดตั้งและตั้งค่า Kubernetes Cluster หรือทำ Database High Availability (HA)',
+    },
+  },
+  {
+    size: 'XL',
+    sp: 8,
+    baseMd: 3.0,
+    focusHours: 18.0,
+    tolerance: '[0.85 - 1.3] เท่า',
+    badgeTone: 'coral',
+    trackTitle: 'Major Spike / ขนาดใหญ่มาก',
+    examples: {
+      ALL: 'งานวิจัยค้นคว้า Spike หรือ Major Refactor ขนานใหญ่ที่ต้องควบคุมด้วย Timebox (3+ วัน)',
+      IMP: 'โครงการขึ้นระบบสาขาใหญ่ (Major Go-Live) หรือ Customization ระดับ Core Workflow',
+      RND: 'ทำงานวิจัย Architecture Spike, ค้นคว้า POC ระบบใหม่ที่ควบคุมด้วย Timebox เข้มงวด',
+      QA: 'ดำเนินการ Security Penetration Testing หรือ Performance Stress Testing ขนานใหญ่',
+      UXBA: 'ออกแบบสถาปัตยกรรม UX/UI โครงสร้างหลักของแอปพลิเคชันใหม่ทั้งระบบ (Design Revamp)',
+      SUP: 'ปรับปรุงกระบวนการสนับสนุนและการเฝ้าระวังระบบแบบยกเครื่อง หลังเกิด Major Outage',
+      INFRA: 'วางแผนและซ้อมแผนกู้คืนระบบจากภัยพิบัติ (Disaster Recovery Drill) และ Zero-Downtime Migration',
+    },
+  },
+];
+
 @Component({
   selector: 'app-admin-rubrics',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
+    FormsModule,
     ButtonModule,
     PageHeadComponent,
     KpiStatCardComponent,
     RouterLink,
     SectionCardComponent,
     FlashMessagesComponent,
+    FilterChipsComponent,
     SfGridComponent,
     SfDialogComponent,
     SfDropdownComponent,
@@ -53,6 +162,8 @@ export class AdminRubricsPage implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly theme = inject(ThemeService);
 
@@ -61,6 +172,78 @@ export class AdminRubricsPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly saveNotice = signal<string | null>(null);
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Track filter state (supports ?track=IMP, ?track=RND, etc.)
+  protected readonly selectedTrack = signal<string>('ALL');
+
+  // Sizing Guidelines Reference
+  protected readonly sizingGuidelines = TRACK_SIZING_GUIDELINES;
+
+  // Track Filter Chips
+  protected readonly trackOptions = computed<FilterChipOption[]>(() => {
+    const all = this.rawRubrics();
+    const countTrack = (t: string) => {
+      if (t === 'ALL') return all.length;
+      return all.filter((r) => {
+        const app = (r.applicable_track ?? 'ALL').toUpperCase();
+        return app === 'ALL' || app === t || app.includes(t);
+      }).length;
+    };
+
+    return [
+      { id: 'ALL', label: 'ทุกสายงาน', count: countTrack('ALL') },
+      { id: 'IMP', label: 'Implement (IMP)', count: countTrack('IMP') },
+      { id: 'RND', label: 'R&D (RND)', count: countTrack('RND') },
+      { id: 'QA', label: 'QA / Tester', count: countTrack('QA') },
+      { id: 'UXBA', label: 'UX / BA', count: countTrack('UXBA') },
+      { id: 'SUP', label: 'Support (SUP)', count: countTrack('SUP') },
+      { id: 'INFRA', label: 'Infra / DevOps', count: countTrack('INFRA') },
+    ];
+  });
+
+  // Filtered Rubrics computed by selectedTrack
+  protected readonly filteredRubrics = computed(() => {
+    const track = this.selectedTrack();
+    const list = this.rubrics();
+    if (track === 'ALL') return list;
+    return list.filter((r) => {
+      const app = (r.applicable_track ?? 'ALL').toUpperCase();
+      return app === 'ALL' || app === track || app.includes(track);
+    });
+  });
+
+  // Drawer (Side-over Panel) State
+  protected readonly drawerOpen = signal<boolean>(false);
+  protected readonly drawerMode = signal<'create' | 'edit'>('create');
+  protected readonly drawerSaving = signal<boolean>(false);
+  protected readonly drawerRubricId = signal<string>('');
+  protected readonly drawerCategory = signal<RubricCategory>('SIZING');
+  protected readonly drawerTitle = signal<string>('');
+  protected readonly drawerTrack = signal<string>('ALL');
+  protected readonly drawerDescription = signal<string>('');
+  protected readonly drawerIsActive = signal<boolean>(true);
+
+  // Drawer Sizing Params
+  protected readonly drawerStoryPoint = signal<number>(1);
+  protected readonly drawerBaseMd = signal<number>(0.25);
+  protected readonly drawerFocusHours = signal<number>(1.5);
+  protected readonly drawerToleranceMode = signal<'RATIO' | 'ABSOLUTE'>('RATIO');
+  protected readonly drawerTolMd = signal<number>(0.5);
+  protected readonly drawerMinRatio = signal<number>(0.5);
+  protected readonly drawerMaxRatio = signal<number>(2.0);
+
+  // Drawer Ticket Scoring Params
+  protected readonly drawerOnTimeWeight = signal<number>(40);
+  protected readonly drawerAccuracyWeight = signal<number>(20);
+  protected readonly drawerReviewWeight = signal<number>(20);
+  protected readonly drawerReopenWeight = signal<number>(20);
+  protected readonly drawerReopenPenalty = signal<number>(10);
+
+  // Drawer Person Index Params
+  protected readonly drawerDodWeight = signal<number>(40);
+  protected readonly drawerSpikeWeight = signal<number>(25);
+  protected readonly drawerQuotaWeight = signal<number>(20);
+  protected readonly drawerTargetScore = signal<number>(75);
 
   // Dry-Run Simulator State
   protected readonly simDialogOpen = signal(false);
@@ -120,29 +303,48 @@ export class AdminRubricsPage implements OnInit {
   }
 
   protected readonly columns: SfGridColumn[] = [
-    { field: 'rubric_id', headerText: 'รหัส Rubric', width: 125, isPrimaryKey: true, cellType: 'code' },
-    { field: 'category', headerText: 'หมวดหมู่', width: 115, allowEditing: false, textAlign: 'Center', cellType: 'badge' },
+    { field: 'rubric_id', headerText: 'รหัส Rubric', width: 130, isPrimaryKey: true, cellType: 'code' },
+    { field: 'category', headerText: 'หมวดหมู่', width: 110, allowEditing: false, textAlign: 'Center', cellType: 'badge' },
+    { field: 'applicable_track', headerText: 'สายงาน', width: 95, textAlign: 'Center', cellType: 'code' },
     { field: 'title', headerText: 'ชื่อเกณฑ์', width: 180 },
-    { field: 'paramsSummary', headerText: 'สรุปพารามิเตอร์คำนวณ', width: 210, allowEditing: false },
-    { field: 'paramsJson', headerText: 'พารามิเตอร์ JSON (แก้ไขได้)', width: 210, cellType: 'code' },
-    { field: 'is_active', headerText: 'เปิดใช้งาน', width: 95, displayAsCheckBox: true, type: 'boolean', textAlign: 'Center' },
-    { field: 'version', headerText: 'เวอร์ชัน', width: 90, allowEditing: false, textAlign: 'Center', cellType: 'code' },
+    { field: 'paramsSummary', headerText: 'สรุปพารามิเตอร์คำนวณ', width: 220, allowEditing: false },
+    { field: 'paramsJson', headerText: 'พารามิเตอร์ JSON (Inline)', width: 180, cellType: 'code' },
+    { field: 'is_active', headerText: 'เปิดใช้งาน', width: 90, displayAsCheckBox: true, type: 'boolean', textAlign: 'Center' },
+    { field: 'version', headerText: 'เวอร์ชัน', width: 85, allowEditing: false, textAlign: 'Center', cellType: 'code' },
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'admin-rubrics-grid',
+    id: 'admin-rubrics-grid-v2',
     paging: true,
     pageSize: 20,
     allowTextWrap: true,
     excelExport: true,
     gridLines: 'Both',
     exportFileName: 'rubric-registry',
-    editSettings: { allowEditing: true, mode: 'Normal', allowEditOnDblClick: true },
+    editSettings: { allowEditing: true, mode: 'Normal', allowEditOnDblClick: false },
     extraToolbar: ['Edit', 'Update', 'Cancel'],
   });
 
   async ngOnInit(): Promise<void> {
+    // Read ?track= query param
+    this.route.queryParamMap.subscribe((params) => {
+      const trackParam = params.get('track');
+      if (trackParam) {
+        this.selectedTrack.set(trackParam.toUpperCase());
+      } else {
+        this.selectedTrack.set('ALL');
+      }
+    });
+
     await this.loadRubrics();
+  }
+
+  protected selectTrack(trackId: string): void {
+    this.selectedTrack.set(trackId);
+    this.router.navigate([], {
+      queryParams: { track: trackId === 'ALL' ? null : trackId },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected async loadRubrics(): Promise<void> {
@@ -161,6 +363,166 @@ export class AdminRubricsPage implements OnInit {
       this.loading.set(false);
     }
   }
+
+  protected onRowDoubleClick(args: any): void {
+    const id = args?.rowData?.rubric_id;
+    if (id) {
+      this.openEditDrawer(id);
+    }
+  }
+
+  // --- Drawer Actions (Create & Edit) ---
+
+  protected openCreateDrawer(category: RubricCategory = 'SIZING', defaultTrack?: string, sizeKey?: string): void {
+    this.drawerMode.set('create');
+    const track = defaultTrack ?? (this.selectedTrack() === 'ALL' ? 'ALL' : this.selectedTrack());
+    this.drawerTrack.set(track);
+    this.drawerCategory.set(category);
+    this.drawerIsActive.set(true);
+
+    if (category === 'SIZING') {
+      const sKey = sizeKey ?? 'M';
+      const g = TRACK_SIZING_GUIDELINES.find((x) => x.size === sKey) ?? TRACK_SIZING_GUIDELINES[2];
+      this.drawerRubricId.set(track === 'ALL' ? `RUB-SIZE-${sKey}` : `RUB-SIZE-${track}-${sKey}`);
+      this.drawerTitle.set(`${g.trackTitle} (${track === 'ALL' ? 'ทุกสายงาน' : track})`);
+      this.drawerDescription.set(g.examples[track] ?? g.examples['ALL'] ?? '');
+      this.drawerStoryPoint.set(g.sp);
+      this.drawerBaseMd.set(g.baseMd);
+      this.drawerFocusHours.set(g.focusHours);
+      this.drawerToleranceMode.set(sKey === 'XS' || sKey === 'S' ? 'ABSOLUTE' : 'RATIO');
+      this.drawerTolMd.set(0.5);
+      this.drawerMinRatio.set(sKey === 'XS' || sKey === 'S' ? 0.5 : sKey === 'M' ? 0.8 : 0.85);
+      this.drawerMaxRatio.set(sKey === 'XS' || sKey === 'S' ? 2.0 : sKey === 'M' ? 1.5 : 1.3);
+    } else {
+      this.drawerRubricId.set(`RUB-NEW-${Date.now().toString().slice(-4)}`);
+      this.drawerTitle.set('เกณฑ์ใหม่');
+      this.drawerDescription.set('');
+    }
+
+    this.drawerOpen.set(true);
+  }
+
+  protected openEditDrawer(rubricId: string): void {
+    const r = this.rawRubrics().find((item) => item.rubric_id === rubricId) ?? DEFAULT_RUBRICS[rubricId];
+    if (!r) return;
+
+    this.drawerMode.set('edit');
+    this.drawerRubricId.set(r.rubric_id);
+    this.drawerCategory.set(r.category);
+    this.drawerTrack.set(r.applicable_track ?? 'ALL');
+    this.drawerTitle.set(r.title);
+    this.drawerDescription.set(r.description);
+    this.drawerIsActive.set(r.is_active);
+
+    const p = (r.params ?? {}) as any;
+    if (r.category === 'SIZING') {
+      this.drawerStoryPoint.set(Number(p.story_point ?? 1));
+      this.drawerBaseMd.set(Number(p.base_md ?? 0.25));
+      this.drawerFocusHours.set(Number(p.focus_hours ?? 1.5));
+      this.drawerToleranceMode.set(p.tolerance_mode ?? 'RATIO');
+      this.drawerTolMd.set(Number(p.tol_md ?? 0.5));
+      this.drawerMinRatio.set(Number(p.min_ratio ?? 0.5));
+      this.drawerMaxRatio.set(Number(p.max_ratio ?? 2.0));
+    } else if (r.category === 'TICKET_SCORE') {
+      this.drawerOnTimeWeight.set(Number(p.ontime_weight ?? 40));
+      this.drawerAccuracyWeight.set(Number(p.accuracy_weight ?? 20));
+      this.drawerReviewWeight.set(Number(p.review_weight ?? 20));
+      this.drawerReopenWeight.set(Number(p.reopen_weight ?? 20));
+      this.drawerReopenPenalty.set(Number(p.reopen_penalty ?? 10));
+    } else if (r.category === 'PERSON_INDEX') {
+      this.drawerDodWeight.set(Number(p.dod_weight !== undefined ? (p.dod_weight > 1 ? p.dod_weight : p.dod_weight * 100) : 40));
+      this.drawerSpikeWeight.set(Number(p.spike_weight !== undefined ? (p.spike_weight > 1 ? p.spike_weight : p.spike_weight * 100) : 25));
+      this.drawerQuotaWeight.set(Number(p.quota_weight !== undefined ? (p.quota_weight > 1 ? p.quota_weight : p.quota_weight * 100) : 20));
+      this.drawerTargetScore.set(Number(p.target_score ?? 75));
+    }
+
+    this.drawerOpen.set(true);
+  }
+
+  protected closeDrawer(): void {
+    this.drawerOpen.set(false);
+  }
+
+  protected async saveRubricFromDrawer(): Promise<void> {
+    const id = this.drawerRubricId().trim();
+    if (!id) {
+      this.notice.error('กรุณาระบุรหัส Rubric ID');
+      return;
+    }
+    if (!this.drawerTitle().trim()) {
+      this.notice.error('กรุณาระบุชื่อเกณฑ์');
+      return;
+    }
+
+    this.drawerSaving.set(true);
+    try {
+      const cat = this.drawerCategory();
+      let builtParams: Record<string, unknown> = {};
+
+      if (cat === 'SIZING') {
+        builtParams = {
+          story_point: Number(this.drawerStoryPoint()),
+          base_md: Number(this.drawerBaseMd()),
+          focus_hours: Number(this.drawerFocusHours()),
+          tolerance_mode: this.drawerToleranceMode(),
+          tol_md: Number(this.drawerTolMd()),
+          min_ratio: Number(this.drawerMinRatio()),
+          max_ratio: Number(this.drawerMaxRatio()),
+        };
+      } else if (cat === 'TICKET_SCORE') {
+        builtParams = {
+          ontime_weight: Number(this.drawerOnTimeWeight()),
+          accuracy_weight: Number(this.drawerAccuracyWeight()),
+          review_weight: Number(this.drawerReviewWeight()),
+          reopen_weight: Number(this.drawerReopenWeight()),
+          reopen_penalty: Number(this.drawerReopenPenalty()),
+        };
+      } else if (cat === 'PERSON_INDEX') {
+        builtParams = {
+          dod_weight: Number(this.drawerDodWeight()) / 100,
+          spike_weight: Number(this.drawerSpikeWeight()) / 100,
+          quota_weight: Number(this.drawerQuotaWeight()) / 100,
+          quality_weight: 0.15,
+          target_score: Number(this.drawerTargetScore()),
+          spike_band_min: 0.15,
+          spike_band_max: 0.35,
+        };
+      }
+
+      const payload: Partial<RubricDefinition> = {
+        rubric_id: id,
+        category: cat,
+        applicable_track: this.drawerTrack(),
+        title: this.drawerTitle().trim(),
+        description: this.drawerDescription().trim(),
+        is_active: this.drawerIsActive(),
+        params: builtParams,
+        version: 'v2026.4',
+      };
+
+      const res = this.drawerMode() === 'create'
+        ? await this.api.createRubric(payload)
+        : await this.api.updateRubric(id, payload);
+
+      if (res?.ok) {
+        const msg = `บันทึกเกณฑ์ ${id} (${payload.title}) สำเร็จเรียบร้อยแล้ว`;
+        this.saveNotice.set(msg);
+        this.notice.success(msg);
+        if (this.noticeTimer) clearTimeout(this.noticeTimer);
+        this.noticeTimer = setTimeout(() => this.saveNotice.set(null), 4000);
+        await this.loadRubrics();
+        this.drawerOpen.set(false);
+      } else {
+        this.notice.error('บันทึกเกณฑ์ไม่สำเร็จ');
+      }
+    } catch (err: any) {
+      this.notice.error(err?.message || 'เกิดข้อผิดพลาดในการบันทึกเกณฑ์');
+    } finally {
+      this.drawerSaving.set(false);
+    }
+  }
+
+  // --- Simulator Actions ---
 
   protected openSimulator(rubricId?: string): void {
     const id = rubricId ?? this.selectedRubricId();
@@ -332,6 +694,7 @@ export class AdminRubricsPage implements OnInit {
     return list.map((r) => ({
       rubric_id: r.rubric_id,
       category: r.category,
+      applicable_track: r.applicable_track ?? 'ALL',
       title: r.title,
       description: r.description,
       paramsSummary: this.formatParamsSummary(r.category, r.params),
@@ -383,6 +746,7 @@ export class AdminRubricsPage implements OnInit {
           title: row.title,
           description: row.description,
           is_active: row.is_active,
+          applicable_track: row.applicable_track,
           params: parsedParams as Record<string, unknown>,
         };
         const res = await this.api.updateRubric(row.rubric_id, patch);
