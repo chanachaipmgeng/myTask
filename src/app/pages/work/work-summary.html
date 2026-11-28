@@ -22,6 +22,70 @@
 
   <app-hero-band ariaLabel="สรุปงาน" [metrics]="summaryMetrics()"></app-hero-band>
 
+  <app-section-card
+    title="สุขภาพโปรเจกต์"
+    subtitle="ทุกโปรเจกต์ในช่วงตัวกรอง รวมใบที่ปิดแล้ว"
+    [badge]="filteredHealth().length + ' โปรเจกต์'"
+    badgeTone="info"
+  >
+    @if (healthTotalPages() > 1) {
+      <div actions class="inline-flex items-center gap-1.5">
+        <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="healthPage() <= 1" (click)="setHealthPage(healthPage() - 1)">«</button>
+        <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ healthPage() }} / {{ healthTotalPages() }}</span>
+        <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="healthPage() >= healthTotalPages()" (click)="setHealthPage(healthPage() + 1)">»</button>
+      </div>
+    }
+    <app-filter-chips
+      [options]="healthChips()"
+      [value]="healthFilter()"
+      (valueChange)="setHealthFilter($event)"
+    ></app-filter-chips>
+    @if (filteredHealth().length === 0) {
+      <p class="fine mt-3">ไม่มีโปรเจกต์ตามตัวกรองปัจจุบัน</p>
+    } @else {
+      <div class="health-grid">
+        @for (row of pagedHealth(); track row.projectKey) {
+          <app-section-card
+            [title]="resolveProjectTitle(row.projectKey, row.label)"
+            [badge]="healthLabel(row.health)"
+            [badgeTone]="healthTone(row.health)"
+            variant="nested"
+          >
+            <p class="health-card__count fine">
+              ปิดแล้ว
+              <strong class="tabular-nums">{{ row.closed }}/{{ row.total }}</strong>
+              · ค้าง {{ row.open }}
+            </p>
+            <app-sf-progress
+              [id]="progressId(row.projectKey)"
+              [value]="row.closedPct"
+              height="8"
+              tone="auto"
+            />
+            <p class="health-card__due fine">
+              กำหนดส่งถัดไป
+              <span class="tabular-nums">{{ formatDue(row.nextDueOn) }}</span>
+            </p>
+            <div class="health-card__people">
+              @for (id of visibleAssignees(row.openAssigneeIds); track id) {
+                <app-person-avatar [personId]="id" [name]="personName(id)" size="sm" />
+              }
+              @if (assigneeOverflow(row.openAssigneeIds) > 0) {
+                <span class="health-card__more">+{{ assigneeOverflow(row.openAssigneeIds) }}</span>
+              }
+              @if (row.openAssigneeIds.length === 0) {
+                <span class="fine">ไม่มีผู้รับใบเปิด</span>
+              }
+            </div>
+            @if (projectRoute(row.projectKey); as link) {
+              <a class="health-card__link" [routerLink]="link">รายละเอียด</a>
+            }
+          </app-section-card>
+        }
+      </div>
+    }
+  </app-section-card>
+
   <div class="flex flex-wrap items-center justify-between gap-2">
     <app-filter-chips
       [options]="summaryTabOptions()"
