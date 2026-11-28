@@ -908,6 +908,46 @@ export const SEED_TICKETS: readonly Ticket[] = [
   }),
 ];
 
+export interface SeedProject {
+  id: number;
+  identifier: string;
+  name: string;
+  active: true;
+  assignedTeamIds: string[];
+}
+
+function projectIdentifier(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'project';
+}
+
+/** Stable demo catalog. Ids stay in the 91xx range so a later myProject sync can merge real ids beside them. */
+export function seedProjectCatalog(
+  tickets: readonly { module: string; track: string }[] = SEED_TICKETS,
+): SeedProject[] {
+  const teamsByName = new Map<string, Set<string>>();
+  for (const ticket of tickets) {
+    const name = ticket.module.trim();
+    if (!name) continue;
+    const teams = teamsByName.get(name) ?? new Set<string>();
+    teams.add(ticket.track === 'RD' ? 'rd' : 'implement');
+    teamsByName.set(name, teams);
+  }
+  return [...teamsByName.keys()]
+    .sort((left, right) => left.localeCompare(right, 'en'))
+    .map((name, index) => ({
+      id: 9101 + index,
+      identifier: projectIdentifier(name),
+      name,
+      active: true as const,
+      assignedTeamIds: [...(teamsByName.get(name) ?? [])].sort(),
+    }));
+}
+
 export const SEED_TRACK_CONFIGS = [
   {
     trackCode: 'RND',

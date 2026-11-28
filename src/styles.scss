@@ -1152,6 +1152,9 @@ app-section-card:hover .e-card.section-card,
   display: flex;
   align-items: center;
   gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   border-bottom: 1px solid var(--line, rgba(148, 163, 184, 0.18));
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -1480,6 +1483,7 @@ body:not(.e-dark-mode) .hub-underline-tab {
 
   /* Data grids scroll inside their card, not the whole page */
   .e-grid.e-control {
+    min-width: 0;
     max-width: 100%;
   }
 

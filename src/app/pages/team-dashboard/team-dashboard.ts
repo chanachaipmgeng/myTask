@@ -12,7 +12,6 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { INDEX_TARGET, formatMd, sampleWorkloadPoints } from '../../core/scoring';
 import { ShellNotice } from '../../core/shell-notice';
 import { todayInBangkok } from '../../core/workflow';
-import { TEAM_CONTEXT_2568 } from '../../data/team-context';
 import {
   FilterChipOption,
   FilterChipsComponent,
@@ -75,7 +74,6 @@ export class TeamDashboard {
   protected readonly theme = inject(ThemeService);
 
   protected readonly canCapture = canCaptureKpi;
-  protected readonly context = TEAM_CONTEXT_2568;
   protected readonly captureTypeOptions = [
     { text: 'เดือน', value: 'month' },
     { text: 'ไตรมาส', value: 'quarter' },
@@ -87,6 +85,12 @@ export class TeamDashboard {
       this.track.set(track);
     }
   });
+  /** ใบที่ใช้คิดดัชนีบนการ์ด — รวมใบปิด ไม่ตามชิปสถานะเปิดของ Global Filter */
+  private readonly scoredTickets = computed(() => {
+    const ids = new Set(this.scopedPeople().map((person) => person.id));
+    return this.scorecard.tickets().filter((ticket) => ids.has(ticket.assigneeId));
+  });
+
   /** คน/ใบสำหรับชาร์ต — member ใช้ทั้งทีมตัวเอง (ไม่ force person=self) */
   private readonly scopedPeople = computed(() => {
     if (effectiveRole() === 'member') {
@@ -301,8 +305,8 @@ export class TeamDashboard {
     height: '260px',
     innerRadius: '64%',
     radius: '84%',
-    centerLabel: TEAM_CONTEXT_2568.tasks.toLocaleString('en-US'),
-    centerSubLabel: 'ใบงานทั้งปี',
+    centerLabel: this.liveContext().tasksLabel,
+    centerSubLabel: 'ใบงานในช่วงนี้',
     palettes: this.palette(),
     legend: { visible: true, position: 'Bottom', alignment: 'Center' },
     tooltip: { enable: true, format: '${point.x}: <b>${point.y}%</b>' },
@@ -455,7 +459,44 @@ export class TeamDashboard {
       }));
   });
 
-  protected readonly tasksLabel = TEAM_CONTEXT_2568.tasks.toLocaleString('en-US');
+  /** Hero and the workload donut use the same people and closed work as the member cards. */
+  protected readonly liveContext = computed(() => {
+    const tickets = this.scoredTickets();
+    const members = this.teamMembers();
+    const dated = tickets.filter((ticket) => ticket.firstDueOn && ticket.devDeliveredOn);
+    const onTimeHit = dated.filter((ticket) => (ticket.devDeliveredOn ?? '') <= (ticket.firstDueOn ?? '')).length;
+    const closed = tickets.filter((ticket) => ticket.closed);
+    const firstPass = closed.filter((ticket) => (ticket.reopenCount ?? 0) <= 0).length;
+    const indexed = members.filter((member) => member.index > 0);
+    const avgIndex = indexed.length
+      ? Math.round((indexed.reduce((sum, member) => sum + member.index, 0) / indexed.length) * 10) / 10
+      : 0;
+    const year = Number(todayInBangkok().slice(0, 4)) + 543;
+    return {
+      yearLabel: String(year),
+      tasks: tickets.length,
+      tasksLabel: tickets.length.toLocaleString('th-TH'),
+      onTimePct: dated.length ? Math.round((onTimeHit / dated.length) * 1000) / 10 : 0,
+      firstPassQaPct: closed.length ? Math.round((firstPass / closed.length) * 1000) / 10 : 0,
+      avgIndex,
+    };
+  });
+
+  protected readonly typeShare = computed(() => {
+    const counts = new Map<string, number>();
+    for (const ticket of this.scoredTickets()) {
+      const key = ticket.type?.trim() || 'อื่น ๆ';
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    return [...counts.entries()]
+      .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], 'th'))
+      .map(([label, count]) => ({
+        x: label,
+        y: total > 0 ? Math.round((count / total) * 1000) / 10 : 0,
+        text: String(count),
+      }));
+  });
 
   constructor() {
     void this.scorecard.whenReady().then(() => this.reloadPeriods());
