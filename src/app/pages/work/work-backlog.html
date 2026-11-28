@@ -1,10 +1,6 @@
 <app-section-card
-  [title]="isMine() ? 'งานรอจัดของฉัน' : 'งานรอจัด'"
-  [subtitle]="
-    isMine()
-      ? 'ใบที่รับผิดชอบแล้วยังรอเริ่มงาน · เปิดบอร์ดเพื่อเริ่มได้'
-      : 'ใบที่ยังรอจัดผู้รับ · จัดคิวเต็มรูปแบบได้ที่คิวจ่ายงาน'
-  "
+  [title]="backlogTitle()"
+  [subtitle]="backlogSubtitle()"
   [badge]="rows().length + ' ใบ'"
   badgeTone="info"
 >
@@ -13,6 +9,17 @@
   } @else {
     <a actions ejs-button cssClass="e-outline e-small" routerLink="/work/queue">เปิดคิวงานใหม่</a>
   }
+
+  <app-ticket-browse-bar
+    class="mb-3"
+    [showStatus]="false"
+    [peopleScope]="browse.peopleScope()"
+    [personIds]="browse.personIds()"
+    [status]="browse.status()"
+    [people]="personOptions()"
+    (peopleScopeChange)="onBrowsePeopleScope($event)"
+    (personIdsChange)="onBrowsePeople($event)"
+  />
 
   @if (rows().length === 0) {
     <p class="fine">{{ isMine() ? 'ยังไม่มีงานรอจัดที่มอบหมายให้คุณ' : 'ไม่มีงานรอจัดตามตัวกรองปัจจุบัน' }}</p>

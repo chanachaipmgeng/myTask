@@ -9,6 +9,8 @@ import {
   browseAssigneeIds,
   browseRemoteQuery,
   countTicketBrowseStatuses,
+  browseTeamClashes,
+  filterBacklogForBrowse,
   filterTicketsForBrowse,
   isTicketDone,
   ticketBrowseBucket,
@@ -147,5 +149,36 @@ const remoteEmpty = browseRemoteQuery({
 });
 assert.equal(remoteEmpty.emptySelection, true);
 assert.equal(remoteEmpty.clientNarrows, true);
+
+const unassigned = ticket({ id: 'U', assigneeId: '', workflowStatus: 'Backlog' });
+const mineBacklog = ticket({ id: 'MB', assigneeId: 'itsara', workflowStatus: 'Backlog' });
+const otherTeamBacklog = ticket({ id: 'OB', assigneeId: 'chanachai', workflowStatus: 'Backlog' });
+const mineProgress = ticket({ id: 'PM', assigneeId: 'itsara', workflowStatus: 'In Progress' });
+const backlogPool = [unassigned, mineBacklog, otherTeamBacklog, mineProgress];
+const backlogQuery = {
+  personIds: [] as string[],
+  status: 'all' as const,
+  selfId: 'itsara',
+  teamId: itsaraTeam,
+};
+
+const mineQueue = filterBacklogForBrowse(backlogPool, people, { ...backlogQuery, peopleScope: 'mine' });
+assert.deepEqual(mineQueue.map((row) => row.id), ['MB']);
+
+const teamQueue = filterBacklogForBrowse(backlogPool, people, { ...backlogQuery, peopleScope: 'team' });
+assert.deepEqual(teamQueue.map((row) => row.id).sort(), ['MB', 'U']);
+
+const nobody = filterBacklogForBrowse(backlogPool, people, {
+  ...backlogQuery,
+  peopleScope: 'people',
+  personIds: [],
+});
+assert.deepEqual(nobody, []);
+
+assert.equal(browseTeamClashes({ peopleScope: 'team', teamId: itsaraTeam }, 'another-team'), true);
+assert.deepEqual(
+  filterBacklogForBrowse(backlogPool, people, { ...backlogQuery, peopleScope: 'team' }, 'another-team'),
+  [],
+);
 
 console.log('verify-ticket-browse ok');

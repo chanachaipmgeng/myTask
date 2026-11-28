@@ -100,15 +100,23 @@
       }
 
       @if (activeTab() === 'work') {
-        <app-section-card title="งานของคนนี้" subtitle="กำลังเปิดรายการงานที่กรองตามคนนี้">
-          <p class="person-ws__hint">ใบเปิด {{ openTickets().length }} ใบ · กดเพื่อไปฮับงานพร้อมตัวกรองคนนี้</p>
+        <app-section-card title="งานของคนนี้" subtitle="คนนี้มาจากหน้ารายคน ชิปสถานะกรองตารางนี้โดยไม่สลับเป็นของทีม">
+          <app-ticket-browse-bar
+            [showPeopleScope]="false"
+            [peopleScope]="'mine'"
+            [personIds]="[]"
+            [status]="browse.status()"
+            [statusCounts]="statusCounts()"
+            (statusChange)="onBrowseStatus($event)"
+          />
+          <p class="person-ws__hint">ใบที่ตรงชิป {{ openWorkRows().length }} ใบ · เปิดทั้งหมด {{ openTickets().length }} ใบ · กดเพื่อไปฮับงานพร้อมตัวกรองคนนี้</p>
           <div class="flex flex-wrap gap-2">
             <button ejs-button cssClass="e-primary" type="button" (click)="openWorkList()">ไปรายการงาน</button>
             <a ejs-button cssClass="e-outline" routerLink="/work/board" queryParamsHandling="preserve">บอร์ดทีม</a>
             <a ejs-button cssClass="e-outline" routerLink="/work/queue" queryParamsHandling="preserve">คิวจ่ายงาน</a>
           </div>
           @if (openWorkRows().length === 0) {
-            <p class="person-ws__empty m-0 mt-3">ไม่มีใบเปิด</p>
+            <p class="person-ws__empty m-0 mt-3">ไม่มีใบงานที่ตรงกับชิปสถานะ</p>
           } @else {
             <div class="mt-3">
               <app-sf-grid

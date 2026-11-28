@@ -1,10 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { currentViewer } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
+import { currentSession } from '../../core/session';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { filterBacklogForBrowse, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
+import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workBacklogRows } from '../../core/work-views';
-import { SectionCardComponent } from '../../shared/ui';
+import { SectionCardComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import {
   SfGridAggregate,
   SfGridColumn,
@@ -12,28 +17,68 @@ import {
   SfGridOptions,
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
+import { workHubBaseTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
 @Component({
   selector: 'app-work-backlog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, RouterLink, SectionCardComponent, SfGridComponent],
+  imports: [ButtonModule, RouterLink, SectionCardComponent, TicketBrowseBarComponent, SfGridComponent],
   templateUrl: './work-backlog.html',
 })
 export class WorkBacklog {
   private readonly scorecard = inject(ScorecardService);
   private readonly hub = inject(WorkHubFilter);
+  private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
 
-  protected readonly isMine = computed(() => this.hub.scope() === 'mine');
-  protected readonly boardLink = computed(() => '/work/board');
-  protected readonly rows = computed(() =>
-    workBacklogRows(
-      this.scorecard.tickets(),
-      this.scorecard.people(),
-      this.hub.filterOptions(this.scorecard.people()),
-    ),
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
   );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
+
+  protected readonly isMine = computed(() => this.browse.peopleScope() === 'mine');
+
+  protected readonly backlogTitle = computed(() => {
+    if (this.browse.peopleScope() === 'people') {
+      return 'งานรอจัดของคนที่เลือก';
+    }
+    return this.isMine() ? 'งานรอจัดของฉัน' : 'งานรอจัด';
+  });
+
+  protected readonly backlogSubtitle = computed(() => {
+    if (this.browse.peopleScope() === 'people') {
+      return 'เฉพาะใบ Backlog ของคนที่เลือก · ยังไม่เลือกคนจะว่าง ไม่ดึงคิวทั้งทีมมาแทน';
+    }
+    return this.isMine()
+      ? 'ใบที่รับผิดชอบแล้วยังรอเริ่มงาน · เปิดบอร์ดเพื่อเริ่มได้'
+      : 'ใบ Backlog ของทีมคุณ และใบที่ยังไม่มีผู้รับ · จัดคิวเต็มรูปแบบได้ที่คิวจ่ายงาน';
+  });
+
+  protected readonly boardLink = computed(() => '/work/board');
+
+  protected readonly rows = computed(() => {
+    const people = this.scorecard.people();
+    const options = this.hub.filterOptions(people);
+    const base = workHubBaseTickets(this.scorecard.tickets(), people, options);
+    const globalTeam = this.hub.teamId() || this.workspace.teamId();
+    const backlog = filterBacklogForBrowse(base, people, this.browseQuery(), globalTeam);
+    return workBacklogRows(backlog, people, { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' });
+  });
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+  }
 
   protected readonly columns = computed<SfGridColumn[]>(() => [
     { field: 'id', headerText: 'รหัส', width: 120, cellType: 'ticket-link' },
