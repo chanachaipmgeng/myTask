@@ -164,7 +164,7 @@ export class DisputesPage implements OnInit {
   ];
   protected readonly disputeGridOptions: SfGridOptions = listGridOptions({
     id: 'disputes-list-grid-v2',
-    height: '380',
+    height: '330',
     filtering: 'Excel',
     columnChooser: true,
     excelExport: true,

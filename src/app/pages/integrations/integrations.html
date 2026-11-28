@@ -692,6 +692,251 @@
         </app-section-card>
       </div>
       }
+
+      @if (intSection() === 'sync-blocklist') {
+      <div class="flex flex-col gap-4">
+        <!-- Master Source Toggles -->
+        <app-section-card
+          variant="nested"
+          title="สวิตช์เปิด/ปิดการซิงก์ระดับระบบ (Source Sync Lifecycle)"
+          subtitle="เปิดหรือระงับการซิงก์ข้อมูลจากระบบภายนอกทั้งองค์กร (เมื่อระงับ ระบบจะไม่ดึงข้อมูลอัตโนมัติหรือดึงผ่าน Cron)"
+        >
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- OpenProject Sync Toggle -->
+            <div class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] flex items-center justify-between shadow-xs">
+              <div class="flex flex-col gap-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-[color:var(--text)]">OpenProject Auto-Sync</span>
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-bold font-mono"
+                    [class.bg-emerald-500/20]="syncSources().openproject"
+                    [class.text-emerald-400]="syncSources().openproject"
+                    [class.bg-rose-500/20]="!syncSources().openproject"
+                    [class.text-rose-400]="!syncSources().openproject"
+                  >
+                    {{ syncSources().openproject ? 'ACTIVE' : 'DISABLED' }}
+                  </span>
+                </div>
+                <span class="text-[11px] text-muted">ซิงก์ Work Packages, สมาชิก และสถานะจาก myProject</span>
+              </div>
+              <button
+                ejs-button
+                [cssClass]="syncSources().openproject ? 'e-danger e-small' : 'e-success e-small'"
+                type="button"
+                [disabled]="!canEdit()"
+                (click)="toggleSyncSource('openproject', !syncSources().openproject)"
+              >
+                {{ syncSources().openproject ? 'ระงับซิงก์' : 'เปิดซิงก์' }}
+              </button>
+            </div>
+
+            <!-- GitLab Sync Toggle -->
+            <div class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] flex items-center justify-between shadow-xs">
+              <div class="flex flex-col gap-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-[color:var(--text)]">GitLab Auto-Sync</span>
+                  <span
+                    class="px-2 py-0.5 rounded text-[10px] font-bold font-mono"
+                    [class.bg-emerald-500/20]="syncSources().gitlab"
+                    [class.text-emerald-400]="syncSources().gitlab"
+                    [class.bg-rose-500/20]="!syncSources().gitlab"
+                    [class.text-rose-400]="!syncSources().gitlab"
+                  >
+                    {{ syncSources().gitlab ? 'ACTIVE' : 'DISABLED' }}
+                  </span>
+                </div>
+                <span class="text-[11px] text-muted">ซิงก์ MR, กิ่งโค้ด (Branches) และ CI/CD จาก mygit</span>
+              </div>
+              <button
+                ejs-button
+                [cssClass]="syncSources().gitlab ? 'e-danger e-small' : 'e-success e-small'"
+                type="button"
+                [disabled]="!canEdit()"
+                (click)="toggleSyncSource('gitlab', !syncSources().gitlab)"
+              >
+                {{ syncSources().gitlab ? 'ระงับซิงก์' : 'เปิดซิงก์' }}
+              </button>
+            </div>
+          </div>
+        </app-section-card>
+
+        <!-- Archived Items & Blocklist Section -->
+        <app-section-card
+          variant="nested"
+          title="ถังขยะและข้อมูลระงับการซิงก์ (Archived & Sync Blocklist)"
+          subtitle="รายการที่ถูกลบ/เก็บเข้าถังขยะ หรือบล็อกไม่ให้ระบบดึงกลับมาทับซ้ำจาก OpenProject"
+        >
+          <!-- Filter Buttons -->
+          <div class="flex items-center gap-2 mb-3 pb-2 border-b border-[color:var(--line)]">
+            <button
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              [class.bg-blue-600]="blocklistFilter() === 'archived_tickets'"
+              [class.text-white]="blocklistFilter() === 'archived_tickets'"
+              [class.text-muted]="blocklistFilter() !== 'archived_tickets'"
+              (click)="blocklistFilter.set('archived_tickets')"
+            >
+              ใบงานในถังขยะ ({{ archivedTickets().length }})
+            </button>
+            <button
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              [class.bg-blue-600]="blocklistFilter() === 'blocked_entities'"
+              [class.text-white]="blocklistFilter() === 'blocked_entities'"
+              [class.text-muted]="blocklistFilter() !== 'blocked_entities'"
+              (click)="blocklistFilter.set('blocked_entities')"
+            >
+              บล็อกลิสต์โปรเจกต์ &amp; รายการ ({{ syncBlocklist().length }})
+            </button>
+          </div>
+
+          @if (blocklistFilter() === 'archived_tickets') {
+            @if (archivedTickets().length === 0) {
+              <div class="p-6 rounded-xl border border-dashed border-[color:var(--border)] text-center text-xs text-muted">
+                ไม่มีใบงานในถังขยะ (ถังขยะว่างเปล่า)
+              </div>
+            } @else {
+              <div class="overflow-x-auto w-full">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-[color:var(--line)] text-muted font-semibold bg-slate-500/5">
+                      <th class="p-2.5">รหัสใบงาน</th>
+                      <th class="p-2.5">หัวข้อใบงาน</th>
+                      <th class="p-2.5">โปรเจกต์</th>
+                      <th class="p-2.5">ผู้รับผิดชอบ</th>
+                      <th class="p-2.5">วันเวลาที่ลบ</th>
+                      <th class="p-2.5">เหตุผล</th>
+                      <th class="p-2.5 text-right">การจัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of archivedTickets(); track item.id) {
+                      <tr class="border-b border-[color:var(--line)] hover:bg-slate-500/5">
+                        <td class="p-2.5 font-mono font-bold">{{ item.id }}</td>
+                        <td class="p-2.5 font-medium max-w-xs truncate">{{ item.title }}</td>
+                        <td class="p-2.5 text-muted">{{ item.projectKey || '—' }}</td>
+                        <td class="p-2.5 text-muted">{{ item.assigneeName || item.assigneeId || '—' }}</td>
+                        <td class="p-2.5 text-muted font-mono">{{ item.deletedAt | dateTime }}</td>
+                        <td class="p-2.5 text-muted">{{ item.reason || '—' }}</td>
+                        <td class="p-2.5 text-right flex items-center justify-end gap-1.5">
+                          <button
+                            ejs-button
+                            cssClass="e-small e-outline"
+                            type="button"
+                            (click)="restoreArchivedTicket(item.id)"
+                          >
+                            กู้คืน
+                          </button>
+                          @if (canEdit()) {
+                            <button
+                              ejs-button
+                              cssClass="e-small e-danger"
+                              type="button"
+                              (click)="openPurgeDialog(item)"
+                            >
+                              ลบถาวร
+                            </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          } @else {
+            @if (syncBlocklist().length === 0) {
+              <div class="p-6 rounded-xl border border-dashed border-[color:var(--border)] text-center text-xs text-muted">
+                ไม่มีรายการบล็อกลิสต์
+              </div>
+            } @else {
+              <div class="overflow-x-auto w-full">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-[color:var(--line)] text-muted font-semibold bg-slate-500/5">
+                      <th class="p-2.5">แหล่งข้อมูล</th>
+                      <th class="p-2.5">ประเภท</th>
+                      <th class="p-2.5">External ID</th>
+                      <th class="p-2.5">เหตุผล</th>
+                      <th class="p-2.5">ผู้ดำเนินการ</th>
+                      <th class="p-2.5">วันที่บล็อก</th>
+                      <th class="p-2.5 text-right">การจัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (b of syncBlocklist(); track b.id) {
+                      <tr class="border-b border-[color:var(--line)] hover:bg-slate-500/5">
+                        <td class="p-2.5 font-mono font-bold">{{ b.source }}</td>
+                        <td class="p-2.5 uppercase font-mono text-[10px]">{{ b.entityType }}</td>
+                        <td class="p-2.5 font-mono font-bold">{{ b.externalId }}</td>
+                        <td class="p-2.5 text-muted">{{ b.reason || '—' }}</td>
+                        <td class="p-2.5 text-muted">{{ b.deletedBy || 'System' }}</td>
+                        <td class="p-2.5 text-muted font-mono">{{ b.deletedAt | dateTime }}</td>
+                        <td class="p-2.5 text-right">
+                          <button
+                            ejs-button
+                            cssClass="e-small e-outline"
+                            type="button"
+                            (click)="unblockEntity(b.externalId)"
+                          >
+                            ปลดบล็อก
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        </app-section-card>
+      </div>
+      }
   </app-workspace-asidebar>
   }
+
+  <!-- Hard Purge Confirmation Dialog -->
+  <app-sf-dialog
+    [visible]="purgeDialogOpen()"
+    title="ยืนยันการลบใบงานถาวร (Hard Purge)"
+    width="480px"
+    [showCloseIcon]="true"
+    [hasFooter]="true"
+    (closed)="purgeDialogOpen.set(false)"
+  >
+    <div class="flex flex-col gap-3 py-2 text-xs">
+      <div class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 flex flex-col gap-1">
+        <span class="font-bold">คำเตือน: การลบถาวร (Hard Purge) จะไม่สามารถกู้คืนข้อมูลได้</span>
+        <span>ระบบจะลบแถวออกจากฐานข้อมูล แต่จะคงค่ารหัสใบงานไว้ใน Blocklist เพื่อป้องกัน OpenProject ซิงก์กลับมาทับซ้ำ</span>
+      </div>
+
+      @if (purgeTargetTicket(); as t) {
+        <div class="flex flex-col gap-1 text-muted">
+          <span>ใบงาน: <strong class="text-[color:var(--text)] font-mono">{{ t.id }}</strong> ({{ t.title }})</span>
+        </div>
+      }
+
+      <div class="flex flex-col gap-1 mt-2">
+        <label class="font-semibold text-[color:var(--text)]">พิมพ์คำว่า "PURGE" เพื่อยืนยัน:</label>
+        <app-sf-textbox
+          placeholder="พิมพ์ PURGE"
+          [value]="purgeConfirmInput()"
+          (valueChange)="purgeConfirmInput.set($event)"
+        />
+      </div>
+    </div>
+
+    <div sf-dialog-footer class="flex items-center justify-end gap-2">
+      <button ejs-button cssClass="e-outline e-small" type="button" (click)="purgeDialogOpen.set(false)">ยกเลิก</button>
+      <button
+        ejs-button
+        cssClass="e-danger e-small"
+        type="button"
+        [disabled]="purgeConfirmInput().trim() !== 'PURGE' || purgeLoading()"
+        (click)="confirmPurgeTicket()"
+      >
+        {{ purgeLoading() ? 'กำลังลบ...' : 'ยืนยันลบถาวร' }}
+      </button>
+    </div>
+  </app-sf-dialog>
 </section>

@@ -35,6 +35,7 @@ import {
   startSyncRun,
   upsertWorkItem,
 } from '../../data/work-items.repo';
+import { getBlockedExternalIds, getSyncSourcesEnabled } from '../../data/sync-blocklist.repo';
 import { OpenProjectClient } from './openproject.client';
 import {
   idFromHref,
@@ -132,6 +133,19 @@ export class OpenProjectSyncService implements OnModuleInit {
     if (this.running) {
       throw new Error('OpenProject sync already running');
     }
+    const syncSources = await getSyncSourcesEnabled(this.db);
+    if (!syncSources.openproject) {
+      this.log.log('OpenProject sync skipped: sync is currently disabled by Admin.');
+      return {
+        runId: 0,
+        status: 'failed',
+        added: 0,
+        updated: 0,
+        unchanged: 0,
+        errors: ['OpenProject sync ถูกปิดการใช้งานโดยผู้ดูแลระบบ (Disabled by Admin)'],
+      };
+    }
+
     const lock = await this.db.withAdvisoryLock(727101, async (): Promise<SyncResult> => {
       const creds = await this.resolveCredentials();
       if (!creds) {
@@ -257,11 +271,22 @@ export class OpenProjectSyncService implements OnModuleInit {
           : windowDays > 0
             ? new Date(Date.now() - windowDays * 86_400_000).toISOString()
             : null;
+        const blockedTickets = await getBlockedExternalIds(this.db, 'openproject', 'ticket');
+        const blockedProjects = await getBlockedExternalIds(this.db, 'openproject', 'project');
+
         for await (const wp of client.paginateWorkPackages({
           updatedSince,
           projects: syncProjects,
         })) {
           try {
+            if (blockedTickets.has(String(wp.id))) {
+              continue;
+            }
+            const projId = idFromHref(singleLink(wp._links?.['project'])?.href);
+            if (projId !== null && blockedProjects.has(String(projId))) {
+              continue;
+            }
+
             const assigneeUser = idFromHref(singleLink(wp._links?.['assignee'])?.href);
             // โหมด rd (POC): ข้ามใบที่ assignee ยังไม่อยู่ในคน active
             // โหมด all: ซิงก์ทุกใบในโปรเจกต์ที่เลือก แม้ยังไม่แมปคน (จำ op_users_seen แทน)

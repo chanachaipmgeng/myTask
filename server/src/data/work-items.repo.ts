@@ -4,7 +4,7 @@ import { Queryable } from '../db/db.service';
 import { SyncRunRow, WorkItemRow, ticketFromRow } from './types';
 
 export async function listWorkItems(db: Queryable): Promise<Ticket[]> {
-  const rows = await db.query<WorkItemRow>('SELECT * FROM work_items ORDER BY id');
+  const rows = await db.query<WorkItemRow>('SELECT * FROM work_items WHERE deleted_at IS NULL ORDER BY id');
   return rows.map(ticketFromRow);
 }
 
@@ -34,6 +34,7 @@ export async function listWorkItemsForWorkspace(
   const maxRows = Math.max(100, Math.min(10_000, opts.maxRows ?? 2_500));
   const params: unknown[] = [closedDays, openDays];
   const where: string[] = [
+    'deleted_at IS NULL',
     `(
       (closed = true AND closed_on >= (CURRENT_DATE - ($1::int * INTERVAL '1 day')))
       OR (

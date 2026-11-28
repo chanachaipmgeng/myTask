@@ -65,7 +65,7 @@ export function requireSelfOrManager(): CanActivateFn {
     }
 
     const role = effectiveRole();
-    if (role === 'admin' || role === 'lead') {
+    if (role === 'admin' || role === 'executive' || role === 'manager' || role === 'lead') {
       return true;
     }
 

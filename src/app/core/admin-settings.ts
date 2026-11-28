@@ -51,7 +51,7 @@ function readStoredWorkspaceMode(): AccessRole | null {
   }
   try {
     const raw = window.localStorage.getItem(WORKSPACE_MODE_STORAGE_KEY);
-    if (raw === 'admin' || raw === 'lead' || raw === 'member') {
+    if (raw === 'admin' || raw === 'executive' || raw === 'manager' || raw === 'lead' || raw === 'member') {
       return raw;
     }
   } catch {
@@ -132,10 +132,10 @@ export const canEditAdmin = computed(() => {
   return role === 'admin' || actual === 'admin' || (!currentSession() && role === 'lead');
 });
 
-/** Assign / accept queue proposals: admin or lead (API rejects member). */
+/** Assign / accept queue proposals: admin, manager, or lead (API rejects member and executive). */
 export const canAssignWork = computed(() => {
   const role = effectiveRole();
-  return role === 'admin' || role === 'lead';
+  return role === 'admin' || role === 'manager' || role === 'lead';
 });
 
 /** Capture KPI snapshots for a period: same gate as assign. */
@@ -158,7 +158,11 @@ export function setViewer(id: string): SampleViewer {
 }
 
 export function setPersonAccess(personId: string, access: AccessRole): boolean {
-  if (!canEditAdmin() || !['admin', 'lead', 'member'].includes(access) || personId.trim() === '') {
+  if (
+    !canEditAdmin() ||
+    !['admin', 'executive', 'manager', 'lead', 'member'].includes(access) ||
+    personId.trim() === ''
+  ) {
     return false;
   }
   accessOverrides.update((current) => ({ ...current, [personId]: access }));

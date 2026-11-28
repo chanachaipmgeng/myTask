@@ -1,6 +1,10 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { AccessRole, Person, Ticket } from '../../../shared/domain/models';
-import { computeEffectiveAllowedTeams, VisibilityConfig } from '../../../shared/domain/team-visibility';
+import {
+  computeEffectiveAllowedTeams,
+  findSubordinatePersonIds,
+  VisibilityConfig,
+} from '../../../shared/domain/team-visibility';
 import { resolvePersonTeamId } from '../../../shared/domain/work-views';
 import { filterPeopleByWorkspace } from '../../../shared/domain/workspace-scope';
 import { TtlCache } from '../common/ttl-cache';
@@ -53,14 +57,32 @@ export class VisibilityScopeService {
     });
     const access = authUser.access;
     const isAdmin = access === 'admin';
+    const isExecutive = access === 'executive';
     const selfId = authUser.person.id;
     const allowedTeams = computeEffectiveAllowedTeams(authUser.person, visibility);
-    const visiblePeople =
-      allowedTeams === null
-        ? allPeople
-        : filterPeopleByWorkspace(allPeople, { allowedTeams });
-    const allowedPersonIds =
-      allowedTeams === null ? null : new Set(visiblePeople.map((p) => p.id));
+
+    let visiblePeople: Person[];
+    let allowedPersonIds: Set<string> | null;
+
+    if (isAdmin || isExecutive || allowedTeams === null) {
+      visiblePeople = allPeople;
+      allowedPersonIds = null;
+    } else {
+      const teamPeople = filterPeopleByWorkspace(allPeople, { allowedTeams });
+      const personIdSet = new Set<string>(teamPeople.map((p) => p.id));
+      personIdSet.add(selfId);
+
+      // Hybrid Reporting Line: Manager and Lead can see all direct and indirect reportees
+      if (access === 'manager' || access === 'lead') {
+        const subordinates = findSubordinatePersonIds(selfId, allPeople);
+        for (const subId of subordinates) {
+          personIdSet.add(subId);
+        }
+      }
+
+      visiblePeople = allPeople.filter((p) => personIdSet.has(p.id));
+      allowedPersonIds = personIdSet;
+    }
 
     return {
       isAdmin,
@@ -83,7 +105,7 @@ export class VisibilityScopeService {
         return allowedPersonIds ? [...allowedPersonIds] : null;
       },
       assertCanAccessPerson: (personId: string, opts?: { selfOnlyForMember?: boolean }): void => {
-        if (isAdmin) return;
+        if (isAdmin || isExecutive) return;
         const target = personId.trim();
         if (access === 'member' && opts?.selfOnlyForMember) {
           if (target !== selfId) {
@@ -92,11 +114,11 @@ export class VisibilityScopeService {
           return;
         }
         if (allowedPersonIds && !allowedPersonIds.has(target)) {
-          throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงข้อมูลพนักงานนอกทีม');
+          throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงข้อมูลพนักงานนอกสายงานหรือทีม');
         }
       },
       canAccessTicket: (ticket: Ticket): boolean => {
-        if (isAdmin || allowedPersonIds === null) return true;
+        if (isAdmin || isExecutive || allowedPersonIds === null) return true;
         const assignee = ticket.assigneeId?.trim() ?? '';
         if (!assignee) {
           return true;
@@ -104,7 +126,7 @@ export class VisibilityScopeService {
         return allowedPersonIds.has(assignee);
       },
       assertCanAccessTicket: (ticket: Ticket, opts?: { allowUnassignedForMember?: boolean }): void => {
-        if (isAdmin || allowedPersonIds === null) return;
+        if (isAdmin || isExecutive || allowedPersonIds === null) return;
         const assignee = ticket.assigneeId?.trim() ?? '';
         if (!assignee) {
           if (access === 'member' && opts?.allowUnassignedForMember === false) {
@@ -113,7 +135,7 @@ export class VisibilityScopeService {
           return;
         }
         if (!allowedPersonIds.has(assignee)) {
-          throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงใบงานนอกขอบเขตทีม');
+          throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงใบงานนอกขอบเขตทีมหรือสายงาน');
         }
       },
     };

@@ -5,14 +5,16 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-angular-inputs';
 import { map } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
-import { currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { canEditAdmin, currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { AccessRole, Level, Track, Person } from '../../core/models';
+import { ShellNotice } from '../../core/shell-notice';
 import { accuracyScatterPoints, mdCompositionTrend, scoreWaterfall } from '../../core/dashboard-charts';
 import { personDashboard } from '../../core/person-dashboard';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { PageHeadComponent, SectionCardComponent, prismChartPalette } from '../../shared/ui';
+import { PageHeadComponent, SectionCardComponent, StatusBadgeComponent, prismChartPalette } from '../../shared/ui';
 import {
   SfChartComponent,
   SfChartOptions,
@@ -30,6 +32,8 @@ import {
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
+import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
   defaultThaiSpeechButtonSettings,
   mergeSpeechTranscript,
@@ -61,6 +65,8 @@ interface OlsSummaryInfo {
     SfGridComponent,
     SfMessageComponent,
     SfTextBoxComponent,
+    SfDialogComponent,
+    SfDropdownComponent,
   ],
   templateUrl: './person-dashboard.html',
 })
@@ -70,8 +76,83 @@ export class PersonDashboard {
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
   private readonly workspace = inject(WorkspaceFilter);
+  private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
   private readonly isHubOls = !!this.route.snapshot.data['hubOls'];
+
+  // Manage Employee State
+  protected readonly manageDialogOpen = signal(false);
+  protected readonly manageSaving = signal(false);
+  protected readonly manageAccess = signal<AccessRole>('member');
+  protected readonly manageLevel = signal<Level>('Mid');
+  protected readonly manageTrack = signal<Track>('Implement');
+  protected readonly manageTeamId = signal<string>('');
+  protected readonly manageManagerId = signal<string>('');
+  protected readonly manageGitlab = signal<string>('');
+  protected readonly manageOpId = signal<string>('');
+  protected readonly manageActive = signal<boolean>(true);
+  protected readonly manageAllowedTeams = signal<string[]>([]);
+  protected readonly manageTab = signal<'profile' | 'teams'>('profile');
+
+  protected readonly currentPerson = computed(() => {
+    const id = this.personId();
+    return this.scorecard.people().find((p) => p.id === id);
+  });
+
+  protected readonly canManagePerson = computed(() => {
+    if (canEditAdmin() || effectiveRole() === 'admin') return true;
+    const role = effectiveRole();
+    const me = currentSession()?.person.id ?? currentViewer().id;
+    const p = this.currentPerson();
+    if (role === 'manager' && p && (p.managerId === me || (p.teamId && this.scorecard.teams().some((t) => t.id === p.teamId && t.leadId === me)))) {
+      return true;
+    }
+    return false;
+  });
+
+  protected readonly managerDropdownOptions = computed(() => {
+    const opts = [{ value: '', text: '-- ไม่มีผู้จัดการสายตรง --' }];
+    const meId = this.personId();
+    const candidates = this.scorecard.people().filter((p) => p.id !== meId && (p.access === 'admin' || p.access === 'executive' || p.access === 'manager' || p.access === 'lead'));
+    for (const c of candidates) {
+      opts.push({ value: c.id, text: `${c.nickname} (${c.fullName || c.role || c.access})` });
+    }
+    return opts;
+  });
+
+  protected readonly teamDropdownOptions = computed(() => {
+    const opts = [{ value: '', text: '-- ไม่มีสังกัดทีม --' }];
+    for (const t of this.scorecard.teams()) {
+      opts.push({ value: t.id, text: `${t.name} (${t.id})` });
+    }
+    return opts;
+  });
+
+  protected readonly roleDropdownOptions = computed(() => [
+    { value: 'admin', text: 'Admin (ผู้ดูแลระบบ)' },
+    { value: 'executive', text: 'Executive (ผู้บริหาร)' },
+    { value: 'manager', text: 'Manager (ผู้จัดการฝ่าย)' },
+    { value: 'lead', text: 'Lead (หัวหน้าทีม)' },
+    { value: 'member', text: 'Member (พนักงานทั่วไป)' },
+  ]);
+
+  protected readonly levelDropdownOptions = computed(() => [
+    { value: 'Senior', text: 'Senior' },
+    { value: 'Mid', text: 'Mid-Level' },
+    { value: 'Junior', text: 'Junior' },
+    { value: 'FirstMonth', text: 'First Month' },
+  ]);
+
+  protected readonly trackDropdownOptions = computed(() => [
+    { value: 'Implement', text: 'Implement (IMP)' },
+    { value: 'RD', text: 'R&D (RND)' },
+    { value: 'QA', text: 'QA (ทดสอบระบบ)' },
+    { value: 'UXBA', text: 'UX/BA' },
+    { value: 'SUP', text: 'Support' },
+    { value: 'INFRA', text: 'Infra / DevOps' },
+  ]);
+
+  protected readonly allTeams = computed(() => this.scorecard.teams());
   private readonly routePersonId = toSignal(this.route.paramMap.pipe(map((params) => params.get('personId') ?? '')), {
     initialValue: this.route.snapshot.paramMap.get('personId') ?? '',
   });
@@ -528,6 +609,80 @@ export class PersonDashboard {
     this.aiPrompt.set('');
     this.aiInputText.set('');
     this.aiError.set(null);
+  }
+
+  protected openManageDialog(): void {
+    const p = this.currentPerson();
+    if (!p) return;
+    this.manageAccess.set(p.access ?? 'member');
+    this.manageLevel.set(p.level ?? 'Mid');
+    this.manageTrack.set(p.track ?? 'Implement');
+    this.manageTeamId.set(p.teamId ?? '');
+    this.manageManagerId.set(p.managerId ?? '');
+    this.manageGitlab.set(p.gitlabUsername ?? '');
+    this.manageOpId.set(p.openprojectUserId ? String(p.openprojectUserId) : '');
+    this.manageActive.set(p.active ?? true);
+    this.manageAllowedTeams.set([...(p.allowedTeams ?? [])]);
+    this.manageTab.set('profile');
+    this.manageDialogOpen.set(true);
+  }
+
+  protected closeManageDialog(): void {
+    this.manageDialogOpen.set(false);
+  }
+
+  protected toggleAllowedTeam(teamId: string): void {
+    const cur = this.manageAllowedTeams();
+    if (cur.includes(teamId)) {
+      this.manageAllowedTeams.set(cur.filter((id) => id !== teamId));
+    } else {
+      this.manageAllowedTeams.set([...cur, teamId]);
+    }
+  }
+
+  protected async saveManagePerson(): Promise<void> {
+    const id = this.personId();
+    if (!id || this.manageSaving()) return;
+    this.manageSaving.set(true);
+    try {
+      const opIdNum = this.manageOpId().trim() ? parseInt(this.manageOpId().trim(), 10) : null;
+      const res = await this.api.updatePersonAccess(id, {
+        access: this.manageAccess(),
+        level: this.manageLevel(),
+        track: this.manageTrack(),
+        teamId: this.manageTeamId() || null,
+        managerId: this.manageManagerId() || null,
+        gitlabUsername: this.manageGitlab().trim() || null,
+        openprojectUserId: isNaN(opIdNum as number) ? null : opIdNum,
+        active: this.manageActive(),
+        allowedTeams: this.manageAllowedTeams(),
+      });
+      if (res.ok) {
+        this.notice.success(`บันทึกข้อมูลและสิทธิ์ของ ${this.view().name} เรียบร้อยแล้ว`);
+        const p = this.currentPerson();
+        if (p) {
+          this.scorecard.updatePersonLocal({
+            ...p,
+            access: this.manageAccess(),
+            level: this.manageLevel(),
+            track: this.manageTrack(),
+            teamId: this.manageTeamId() || null,
+            managerId: this.manageManagerId() || null,
+            gitlabUsername: this.manageGitlab().trim() || null,
+            openprojectUserId: isNaN(opIdNum as number) ? null : opIdNum,
+            active: this.manageActive(),
+            allowedTeams: this.manageAllowedTeams(),
+          });
+        }
+        this.manageDialogOpen.set(false);
+      } else {
+        this.notice.error(res.message || 'ไม่สามารถบันทึกข้อมูลพนักงานได้');
+      }
+    } catch (err: any) {
+      this.notice.error(err?.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+    } finally {
+      this.manageSaving.set(false);
+    }
   }
 
   protected goToPerson(id: string): void {

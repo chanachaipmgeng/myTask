@@ -7,6 +7,7 @@ import { BootstrapController } from './api/bootstrap.controller';
 import { IntegrationsController } from './api/integrations.controller';
 import { KpiSnapshotsController } from './api/kpi-snapshots.controller';
 import { OrgController } from './api/org.controller';
+import { RbacController } from './api/rbac.controller';
 import { RubricsController } from './api/rubrics.controller';
 import { ScorecardCyclesController } from './api/scorecard-cycles.controller';
 import { SettingsController } from './api/settings.controller';
@@ -37,6 +38,7 @@ import { KpiSnapshotService } from './kpi/kpi-snapshot.service';
     AnalyticsController,
     AiController,
     V2EnterpriseController,
+    RbacController,
   ],
   providers: [
     AiCopilotService,

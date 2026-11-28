@@ -23,7 +23,7 @@ export interface SfDialogOptions {
     <ejs-dialog
       #dlg
       [id]="id()"
-      [header]="header()"
+      [header]="resolvedHeader()"
       [width]="resolvedWidth()"
       [height]="options().height ?? 'auto'"
       [minHeight]="options().minHeight ?? ''"
@@ -57,6 +57,7 @@ export class SfDialogComponent {
 
   readonly id = input<string>('');
   readonly header = input<string>('');
+  readonly title = input<string>('');
   readonly width = input<string>('560px');
   readonly visible = input<boolean>(false);
   readonly isModal = input<boolean>(true);
@@ -69,6 +70,8 @@ export class SfDialogComponent {
 
   readonly opened = output<void>();
   readonly closed = output<void>();
+
+  protected readonly resolvedHeader = computed(() => this.header() || this.title());
 
   protected readonly resolvedWidth = computed(() => {
     if (this.viewport.isMobile()) {

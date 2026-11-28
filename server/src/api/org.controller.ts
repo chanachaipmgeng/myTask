@@ -13,7 +13,15 @@ import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { compareByField, paginateItems, parseListQuery } from '../common/list-query';
 import { APP_CONFIG, AppConfig } from '../config';
 import { listGitBranches } from '../data/git.repo';
-import { getPerson, listDepartments, listPeople, listTeams, upsertPerson } from '../data/people.repo';
+import {
+  getPerson,
+  listDepartments,
+  listPeople,
+  listTeams,
+  upsertDepartment,
+  upsertPerson,
+  upsertTeam,
+} from '../data/people.repo';
 import { deleteSessionsByPerson } from '../data/sessions.repo';
 import {
   connectionToken,
@@ -136,7 +144,7 @@ export class OrgController {
     };
   }
 
-  @Roles('admin')
+  @Roles('admin', 'executive', 'manager')
   @Put('people/:id')
   async updatePerson(
     @Param('id') id: string,
@@ -145,18 +153,34 @@ export class OrgController {
       access?: AccessRole;
       level?: Level;
       track?: Track;
+      teamId?: string | null;
+      active?: boolean;
       gitlabUsername?: string | null;
       openprojectUserId?: number | null;
+      managerId?: string | null;
       allowedTeams?: string[];
     },
     @Req() req: AuthedRequest,
   ) {
+    const callerRole = req.authUser?.access ?? 'member';
+    if (callerRole === 'executive') {
+      return { ok: false, message: 'สิทธิ์ Executive มีหน้าที่ดูภาพรวม ไม่สามารถแก้ไขข้อมูลพนักงานได้' };
+    }
     const existing = await getPerson(this.db, id);
     if (!existing) {
       return { ok: false, message: 'ไม่พบพนักงาน' };
     }
+    if (callerRole === 'manager') {
+      if (body.access === 'admin' || body.access === 'executive') {
+        return { ok: false, message: 'ผู้จัดการไม่สามารถแต่งตั้งสิทธิ์ระดับ Admin หรือ Executive ได้' };
+      }
+    }
     const nextAccess: AccessRole =
-      body.access === 'admin' || body.access === 'lead' || body.access === 'member'
+      body.access === 'admin' ||
+      body.access === 'executive' ||
+      body.access === 'manager' ||
+      body.access === 'lead' ||
+      body.access === 'member'
         ? body.access
         : (existing.access ?? 'member');
     const nextLevel: Level =
@@ -181,6 +205,10 @@ export class OrgController {
         access: nextAccess,
         level: nextLevel,
         track: nextTrack,
+        teamId: body.teamId !== undefined ? (body.teamId ? body.teamId.trim() : null) : existing.teamId,
+        active: body.active !== undefined ? Boolean(body.active) : (existing.active ?? true),
+        managerId:
+          body.managerId !== undefined ? (body.managerId ? body.managerId.trim() : null) : existing.managerId,
         gitlabUsername:
           body.gitlabUsername !== undefined ? body.gitlabUsername?.trim() || null : existing.gitlabUsername,
         openprojectUserId:
@@ -198,11 +226,91 @@ export class OrgController {
       access: nextAccess,
       level: nextLevel,
       track: nextTrack,
+      managerId: saved.managerId,
       gitlabUsername: saved.gitlabUsername,
       allowedTeams: body.allowedTeams,
     });
     this.scope.invalidateCache();
     return { ok: true, person: saved };
+  }
+
+  @Get('structure')
+  async getStructure() {
+    const [departments, teams, people] = await Promise.all([
+      listDepartments(this.db),
+      listTeams(this.db),
+      listPeople(this.db, false),
+    ]);
+
+    const company = {
+      name: 'myHR Information Technology Co., Ltd.',
+      workHoursPerDay: 6,
+      workDaysPerWeek: 5,
+      standardQuota: {
+        Senior: 5,
+        Mid: 5,
+        Junior: 5,
+        FirstMonth: 3,
+      },
+      headquarters: 'Bangkok, Thailand',
+    };
+
+    return {
+      company,
+      departments,
+      teams,
+      peopleCount: people.length,
+      activePeopleCount: people.filter((p) => p.active).length,
+    };
+  }
+
+  @Roles('admin')
+  @Post('departments')
+  async createOrUpdateDepartment(
+    @Body() body: { id: string; name: string },
+    @Req() req: AuthedRequest,
+  ) {
+    const cleanId = body.id?.trim();
+    const cleanName = body.name?.trim();
+    if (!cleanId || !cleanName) {
+      return { ok: false, message: 'รหัสและชื่อแผนกห้ามว่าง' };
+    }
+    await upsertDepartment(this.db, { id: cleanId, name: cleanName });
+    await this.db.audit(req.authUser?.person.id ?? null, 'org.upsert_department', cleanId, {
+      name: cleanName,
+    });
+    this.scope.invalidateCache();
+    return { ok: true, department: { id: cleanId, name: cleanName } };
+  }
+
+  @Roles('admin', 'manager')
+  @Post('teams')
+  async createOrUpdateTeam(
+    @Body() body: { id: string; departmentId: string; name: string; leadId?: string | null },
+    @Req() req: AuthedRequest,
+  ) {
+    const cleanId = body.id?.trim();
+    const cleanDept = body.departmentId?.trim();
+    const cleanName = body.name?.trim();
+    if (!cleanId || !cleanDept || !cleanName) {
+      return { ok: false, message: 'รหัสทีม แผนก และชื่อทีมห้ามว่าง' };
+    }
+    await upsertTeam(this.db, {
+      id: cleanId,
+      departmentId: cleanDept,
+      name: cleanName,
+      leadId: body.leadId ? body.leadId.trim() : null,
+    });
+    await this.db.audit(req.authUser?.person.id ?? null, 'org.upsert_team', cleanId, {
+      departmentId: cleanDept,
+      name: cleanName,
+      leadId: body.leadId,
+    });
+    this.scope.invalidateCache();
+    return {
+      ok: true,
+      team: { id: cleanId, departmentId: cleanDept, name: cleanName, leadId: body.leadId ?? null },
+    };
   }
 
   @Roles('admin')

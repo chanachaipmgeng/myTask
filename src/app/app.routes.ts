@@ -69,7 +69,7 @@ export const routes: Routes = [
   // บริหารทีม / ตั้งค่า: Person Workspace (Lead · Admin) — shell + directory + detail lazy
   {
     path: 'workspace/people',
-    canActivate: [requireRoles('admin', 'lead')],
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
     loadChildren: () =>
       import('./pages/person-workspace/person-workspace.routes').then(
         (m) => m.PERSON_WORKSPACE_ROUTES,
@@ -172,14 +172,19 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/cockpit/cockpit').then((m) => m.CockpitPage),
   },
   {
+    path: 'org/structure',
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+    loadComponent: () => import('./pages/org-structure/org-structure').then((m) => m.OrgStructurePage),
+  },
+  {
     path: 'org/teams',
-    canActivate: [requireRoles('admin', 'lead')],
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
     loadComponent: () =>
       import('./pages/org-teams/redirect-org-teams-hub').then((m) => m.RedirectOrgTeamsHub),
   },
   {
     path: 'org/teams/:teamId',
-    canActivate: [requireRoles('admin', 'lead')],
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
     loadComponent: () => import('./pages/org-teams/team-workspace-shell').then((m) => m.TeamWorkspaceShell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'people' },
@@ -220,7 +225,7 @@ export const routes: Routes = [
   },
   {
     path: 'people',
-    canActivate: [requireRoles('admin', 'lead')],
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
     loadComponent: () => import('./pages/people-board/people-board').then((m) => m.PeopleBoard),
   },
   {
@@ -254,7 +259,7 @@ export const routes: Routes = [
   { path: 'queue', pathMatch: 'full', redirectTo: 'work/queue' },
   {
     path: 'teams',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
     loadComponent: () => import('./pages/teams/teams').then((m) => m.TeamsPage),
   },
   {
@@ -269,7 +274,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin/projects',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles('admin', 'executive', 'manager')],
     loadComponent: () => import('./pages/admin/projects/admin-projects').then((m) => m.AdminProjectsComponent),
   },
   {

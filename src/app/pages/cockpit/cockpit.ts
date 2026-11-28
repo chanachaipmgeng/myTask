@@ -388,11 +388,14 @@ export class CockpitPage implements OnInit, OnDestroy {
     }
     for (const o of overruns.slice(0, 2)) {
       if (list.some((item) => item.id === o.id)) continue;
+      const isMdOverrun = o.estimateMd > 0 && o.actualMd > o.estimateMd;
       list.push({
         id: o.id,
-        tag: 'เวลาใช้จริงเกินแผน',
+        tag: isMdOverrun ? 'เวลาใช้จริงเกินแผน' : 'เกินกำหนดส่ง',
         tone: 'warning' as const,
-        desc: `${o.id} ${o.module}: ใช้ ${o.actualMd} MD (ประมาณ ${o.estimateMd} MD)`,
+        desc: isMdOverrun
+          ? `${o.id} ${o.module}: ใช้ ${o.actualMd} MD (ประมาณ ${o.estimateMd} MD)`
+          : `${o.id} ${o.module}: เกินกำหนดส่งแล้ว ${Math.abs(o.workingDaysLeft ?? 0)} วันทำการ`,
       });
     }
     if (list.length === 0) {

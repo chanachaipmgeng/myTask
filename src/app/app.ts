@@ -39,6 +39,7 @@ import { SfDialogComponent } from './shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
+import { AiAssistantService } from './core/ai-assistant.service';
 import { TicketDetailService } from './core/ticket-detail.service';
 import {
   ADMIN_SIDEBAR_SECTION,
@@ -46,8 +47,11 @@ import {
   MANAGER_SIDEBAR_SECTION,
   NavLeaf,
   SHARED_WORKSPACE_SECTION,
+  SidebarNavItem,
   SidebarSection,
+  SidebarSubItem,
   buildContextualTabs,
+  buildSidebarSections,
   isManagerOrAdminOnlyPath,
   leavesFor,
   matchNavId,
@@ -88,6 +92,7 @@ export class App implements AfterViewInit {
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
   protected readonly ticketDetail = inject(TicketDetailService);
+  protected readonly aiAssistant = inject(AiAssistantService);
   protected readonly theme = inject(ThemeService);
   protected readonly workspaceFilter = inject(WorkspaceFilter);
   protected readonly teamStaging = teamStagingMode;
@@ -258,7 +263,7 @@ export class App implements AfterViewInit {
 
   protected readonly showGlobalFilterBar = computed(() => {
     const path = this.url().split('?')[0] || '/';
-    if (path.startsWith('/quality/mockup')) {
+    if (path === '/schedule' || path.startsWith('/quality/mockup')) {
       return false;
     }
     return (
@@ -559,25 +564,79 @@ export class App implements AfterViewInit {
     return roleOrLevel;
   });
   protected readonly toastPosition = { X: 'Right', Y: 'Bottom' };
-  protected readonly sidebarSections = computed<SidebarSection[]>(() => {
-    const role = this.role();
-    if (role === 'member') {
-      // ป้าย「งานของฉัน」— route ยังเป็น /work (scope=mine)
-      const shared: SidebarSection = {
-        ...SHARED_WORKSPACE_SECTION,
-        items: SHARED_WORKSPACE_SECTION.items.map((item) =>
-          item.id === 'hub-work' ? { ...item, text: 'งานของฉัน' } : item,
-        ),
-      };
-      return [shared];
+  protected readonly sidebarSections = computed<SidebarSection[]>(() =>
+    buildSidebarSections(this.role()),
+  );
+
+  // Hover Flyout Submenu state (works in both expanded 244px and collapsed 64px modes)
+  protected readonly flyoutItem = signal<SidebarNavItem | null>(null);
+  protected readonly flyoutPos = signal<{ top: number; left: number }>({ top: 72, left: 252 });
+  private flyoutCloseTimer: ReturnType<typeof setTimeout> | null = null;
+
+  protected onNavItemEnter(item: SidebarNavItem, event: MouseEvent): void {
+    if (this.narrow() || !item.children?.length) {
+      this.closeFlyout();
+      return;
     }
-    // Admin: 「พนักงาน & ทีม」จุดเดียวใต้ตั้งค่าระบบ — ไม่ซ้ำ「คนในทีม」ในบริหารทีม
-    if (role === 'admin') {
-      return [SHARED_WORKSPACE_SECTION, ADMIN_SIDEBAR_SECTION];
+    if (this.flyoutCloseTimer) {
+      clearTimeout(this.flyoutCloseTimer);
+      this.flyoutCloseTimer = null;
     }
-    // Lead: 「คนในทีม」ใต้บริหารทีม
-    return [SHARED_WORKSPACE_SECTION, MANAGER_SIDEBAR_SECTION];
-  });
+    const target = event.currentTarget as HTMLElement | null;
+    if (target) {
+      const rect = target.getBoundingClientRect();
+      const sidebarWidth = this.collapsed() ? 64 : 244;
+      const estimatedHeight = 56 + item.children.length * 38;
+      const maxTop = Math.max(12, window.innerHeight - estimatedHeight - 16);
+      const top = Math.min(Math.max(12, rect.top - 8), maxTop);
+      this.flyoutPos.set({ top, left: sidebarWidth + 10 });
+    }
+    this.flyoutItem.set(item);
+  }
+
+  protected onNavItemLeave(): void {
+    this.scheduleCloseFlyout();
+  }
+
+  protected onFlyoutEnter(): void {
+    if (this.flyoutCloseTimer) {
+      clearTimeout(this.flyoutCloseTimer);
+      this.flyoutCloseTimer = null;
+    }
+  }
+
+  protected onFlyoutLeave(): void {
+    this.scheduleCloseFlyout();
+  }
+
+  protected closeFlyout(): void {
+    if (this.flyoutCloseTimer) {
+      clearTimeout(this.flyoutCloseTimer);
+      this.flyoutCloseTimer = null;
+    }
+    this.flyoutItem.set(null);
+  }
+
+  private scheduleCloseFlyout(): void {
+    if (this.flyoutCloseTimer) clearTimeout(this.flyoutCloseTimer);
+    this.flyoutCloseTimer = setTimeout(() => {
+      this.flyoutItem.set(null);
+      this.flyoutCloseTimer = null;
+    }, 150);
+  }
+
+  protected isFlyoutChildActive(child: SidebarSubItem): boolean {
+    const [rawPath, rawQuery] = this.url().split('?');
+    const path = (rawPath || '/').replace(/\/$/, '') || '/';
+    if (child.queryParams?.['scope']) {
+      const qs = new URLSearchParams(rawQuery || '');
+      return path === child.route && qs.get('scope') === child.queryParams['scope'];
+    }
+    if (child.route === '/mygit' && new URLSearchParams(rawQuery || '').get('scope') === 'mine') {
+      return false;
+    }
+    return path === child.route || (child.route !== '/me' && child.route !== '/admin' && path.startsWith(child.route + '/'));
+  }
 
   /** Live numeric pills for Sidebar menu items (inspired by Agent Desk) */
   protected readonly sidebarCounts = computed<Record<string, number>>(() => {

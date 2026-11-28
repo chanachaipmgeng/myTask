@@ -1,7 +1,7 @@
 <app-section-card
   title="รายการใบงานปฏิบัติการ"
   subtitle="รายการใบงานแนวปฏิบัติงาน (ไม่ใช่ตารางคะแนน) · จัดกลุ่มตามโปรเจกต์ได้"
-  [badge]="rows().length + ' ใบ'"
+  [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
   badgeTone="info"
 >
   @if (!useRemote()) {

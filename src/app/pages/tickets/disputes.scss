@@ -3,13 +3,12 @@
 }
 
 .disputes-pane {
+  display: block;
   height: 100%;
   min-height: 0;
-  padding: 2px 4px 4px 0;
+  padding: 8px 8px 12px 2px;
   box-sizing: border-box;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
+  overflow-y: auto;
 }
 
 .disputes-pane--detail {
@@ -48,7 +47,7 @@
 }
 
 :host ::ng-deep .disputes-splitter > .e-pane {
-  overflow: hidden;
+  overflow: auto;
   background: transparent;
 }
 

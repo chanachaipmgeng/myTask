@@ -127,6 +127,44 @@
   }
 }
 
+/* AppBar AI Copilot Trigger */
+.appbar-ai-trigger {
+  color: #a78bfa !important;
+  border: 1px solid rgba(139, 92, 246, 0.35) !important;
+  background: rgba(139, 92, 246, 0.12) !important;
+}
+.appbar-ai-trigger.is-active {
+  background: linear-gradient(135deg, #2746b3, #7c3aed) !important;
+  color: #ffffff !important;
+  border-color: rgba(167, 139, 250, 0.6) !important;
+}
+body.e-light-mode .appbar-ai-trigger:not(.is-active) {
+  color: #6d28d9 !important;
+  background: rgba(124, 58, 237, 0.08) !important;
+  border-color: rgba(124, 58, 237, 0.25) !important;
+}
+
+/* Mobile input overflow guard */
+@media (max-width: 640px) {
+  .e-input-group,
+  .e-control-wrapper {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Notification badge on AppBar bell — keep solid red & prevent 99+ clipping */
+.e-badge.e-badge-notification {
+  min-width: 22px !important;
+  width: auto !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  font-size: 10.5px !important;
+  line-height: 18px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+}
+
 /* Soft-Tinted SaaS Status & Track Badges (Dark Mode Default) */
 .e-badge:not(.e-badge-notification) {
   font-weight: 700 !important;

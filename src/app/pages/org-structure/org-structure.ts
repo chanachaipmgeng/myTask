@@ -1,0 +1,203 @@
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ApiClient } from '../../core/api-client';
+import { canEditAdmin, effectiveRole } from '../../core/admin-settings';
+import { Department, Person, Team } from '../../core/models';
+import { ScorecardService } from '../../core/scorecard.service';
+import { ShellNotice } from '../../core/shell-notice';
+import { ThemeService } from '../../core/theme.service';
+import {
+  KpiStatCardComponent,
+  PageHeadComponent,
+  PersonAvatarComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+} from '../../shared/ui';
+import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
+import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
+import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+
+@Component({
+  selector: 'app-org-structure',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ButtonModule,
+    RouterLink,
+    PageHeadComponent,
+    KpiStatCardComponent,
+    SectionCardComponent,
+    PersonAvatarComponent,
+    SfDialogComponent,
+    SfDropdownComponent,
+    SfTextBoxComponent,
+  ],
+  templateUrl: './org-structure.html',
+})
+export class OrgStructurePage implements OnInit {
+  private readonly api = inject(ApiClient);
+  private readonly scorecard = inject(ScorecardService);
+  private readonly notice = inject(ShellNotice);
+  protected readonly theme = inject(ThemeService);
+
+  protected readonly canEdit = canEditAdmin;
+  protected readonly role = effectiveRole;
+
+  protected readonly loading = signal(true);
+  protected readonly departments = signal<Department[]>([]);
+  protected readonly teams = signal<Team[]>([]);
+  protected readonly people = signal<Person[]>([]);
+  protected readonly company = signal<{
+    name: string;
+    workHoursPerDay: number;
+    workDaysPerWeek: number;
+    standardQuota: Record<string, number>;
+    headquarters: string;
+  }>({
+    name: 'myHR Information Technology Co., Ltd.',
+    workHoursPerDay: 6,
+    workDaysPerWeek: 5,
+    standardQuota: { Senior: 5, Mid: 5, Junior: 5, FirstMonth: 3 },
+    headquarters: 'Bangkok, Thailand',
+  });
+
+  // Dialog State: Department
+  protected readonly deptDialogOpen = signal(false);
+  protected readonly deptFormId = signal('');
+  protected readonly deptFormName = signal('');
+  protected readonly deptSaving = signal(false);
+
+  // Dialog State: Team
+  protected readonly teamDialogOpen = signal(false);
+  protected readonly teamFormId = signal('');
+  protected readonly teamFormDept = signal('');
+  protected readonly teamFormName = signal('');
+  protected readonly teamFormLeadId = signal('');
+  protected readonly teamSaving = signal(false);
+
+  protected readonly deptOptions = computed(() =>
+    this.departments().map((d) => ({ text: `${d.name} (${d.id})`, value: d.id })),
+  );
+
+  protected readonly leadOptions = computed(() => [
+    { text: '-- ยังไม่กำหนด Lead --', value: '' },
+    ...this.people().map((p) => ({
+      text: `${p.nickname} · ${p.role || p.jobTitle || p.level} (${p.access ?? 'member'})`,
+      value: p.id,
+    })),
+  ]);
+
+  async ngOnInit(): Promise<void> {
+    await this.loadStructure();
+  }
+
+  protected async loadStructure(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const res = await this.api.getOrgStructure();
+      if (res?.company) {
+        this.company.set(res.company);
+      }
+      this.departments.set(res.departments ?? []);
+      this.teams.set(res.teams ?? []);
+      await this.scorecard.whenReady();
+      this.people.set(this.scorecard.people());
+    } catch {
+      // Fallback to scorecard cache
+      await this.scorecard.whenReady();
+      this.departments.set(this.scorecard.departments());
+      this.teams.set(this.scorecard.teams());
+      this.people.set(this.scorecard.people());
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected getTeamsForDept(deptId: string): Team[] {
+    return this.teams().filter((t) => t.departmentId === deptId);
+  }
+
+  protected getLeadPerson(leadId: string | null): Person | undefined {
+    if (!leadId) return undefined;
+    return this.people().find((p) => p.id === leadId);
+  }
+
+  protected getTeamMemberCount(teamId: string): number {
+    return this.people().filter((p) => p.teamId === teamId).length;
+  }
+
+  // --- Department Actions ---
+  protected openAddDeptDialog(): void {
+    this.deptFormId.set('');
+    this.deptFormName.set('');
+    this.deptDialogOpen.set(true);
+  }
+
+  protected async saveDepartment(): Promise<void> {
+    const id = this.deptFormId().trim();
+    const name = this.deptFormName().trim();
+    if (!id || !name) {
+      this.notice.warning('กรุณาระบุรหัสและชื่อแผนก');
+      return;
+    }
+    this.deptSaving.set(true);
+    try {
+      const res = await this.api.createOrUpdateDepartment({ id, name });
+      if (res.ok) {
+        this.notice.success(`บันทึกแผนก ${name} เรียบร้อยแล้ว`);
+        this.deptDialogOpen.set(false);
+        await this.loadStructure();
+      } else {
+        this.notice.error(res.message ?? 'บันทึกแผนกไม่สำเร็จ');
+      }
+    } catch (err) {
+      this.notice.error(`เกิดข้อผิดพลาด: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      this.deptSaving.set(false);
+    }
+  }
+
+  // --- Team Actions ---
+  protected openAddTeamDialog(defaultDeptId?: string): void {
+    this.teamFormId.set('');
+    this.teamFormDept.set(defaultDeptId ?? (this.departments()[0]?.id || ''));
+    this.teamFormName.set('');
+    this.teamFormLeadId.set('');
+    this.teamDialogOpen.set(true);
+  }
+
+  protected openEditTeamDialog(team: Team): void {
+    this.teamFormId.set(team.id);
+    this.teamFormDept.set(team.departmentId);
+    this.teamFormName.set(team.name);
+    this.teamFormLeadId.set(team.leadId ?? '');
+    this.teamDialogOpen.set(true);
+  }
+
+  protected async saveTeam(): Promise<void> {
+    const id = this.teamFormId().trim();
+    const departmentId = this.teamFormDept().trim();
+    const name = this.teamFormName().trim();
+    const leadId = this.teamFormLeadId().trim() || null;
+    if (!id || !departmentId || !name) {
+      this.notice.warning('กรุณาระบุรหัสทีม แผนก และชื่อทีม');
+      return;
+    }
+    this.teamSaving.set(true);
+    try {
+      const res = await this.api.createOrUpdateTeam({ id, departmentId, name, leadId });
+      if (res.ok) {
+        this.notice.success(`บันทึกทีม ${name} เรียบร้อยแล้ว`);
+        this.teamDialogOpen.set(false);
+        await this.loadStructure();
+        await this.scorecard.reloadFromApi();
+      } else {
+        this.notice.error(res.message ?? 'บันทึกทีมไม่สำเร็จ');
+      }
+    } catch (err) {
+      this.notice.error(`เกิดข้อผิดพลาด: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      this.teamSaving.set(false);
+    }
+  }
+}

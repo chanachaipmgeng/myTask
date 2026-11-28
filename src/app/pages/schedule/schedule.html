@@ -210,25 +210,28 @@
   [visible]="false"
   [options]="{ width: '760px', isModal: true, showCloseIcon: true, animationEffect: 'Fade', cssClass: 'schedule-load-chart-dialog' }"
   (opened)="onLoadChartDialogOpen()"
+  (closed)="loadChartOpen.set(false)"
 >
-  <div class="flex flex-col gap-3">
-    <p class="fine m-0">
-      นับใบงานที่ทับซ้อนเดือน <strong>{{ loadChartMonthLabel() }}</strong>
-      ตามสายที่กรอง · แท่งเขียว = ตรงสัปดาห์ · ส้ม = หลุดสัปดาห์
-    </p>
-    @if (loadChartRows().every((row) => row.total === 0)) {
-      <app-sf-message
-        content="ไม่มีใบงานในช่วงเดือนที่โฟกัสตามตัวกรองปัจจุบัน"
-        severity="Info"
-      />
-    } @else {
-      <app-sf-chart
-        #loadChart
-        [series]="loadChartSeries()"
-        [primaryXAxis]="chartPrimaryX"
-        [primaryYAxis]="chartPrimaryY"
-        [options]="loadChartOptions"
-      />
-    }
-  </div>
+  @if (loadChartOpen()) {
+    <div class="flex flex-col gap-3">
+      <p class="fine m-0">
+        นับใบงานที่ทับซ้อนเดือน <strong>{{ loadChartMonthLabel() }}</strong>
+        ตามสายที่กรอง · แท่งเขียว = ตรงสัปดาห์ · ส้ม = หลุดสัปดาห์
+      </p>
+      @if (loadChartRows().every((row) => row.total === 0)) {
+        <app-sf-message
+          content="ไม่มีใบงานในช่วงเดือนที่โฟกัสตามตัวกรองปัจจุบัน"
+          severity="Info"
+        />
+      } @else {
+        <app-sf-chart
+          #loadChart
+          [series]="loadChartSeries()"
+          [primaryXAxis]="chartPrimaryX"
+          [primaryYAxis]="chartPrimaryY"
+          [options]="loadChartOptions"
+        />
+      }
+    </div>
+  }
 </app-sf-dialog>

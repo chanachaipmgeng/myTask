@@ -45,12 +45,15 @@ export function alertsForTicket(
   }
 
   if (ticket.workingDaysLeft !== null && ticket.workingDaysLeft < 1) {
+    const overdue = ticket.workingDaysLeft < 0;
     alerts.push({
       id: `${ticket.id}:deadline`,
       ticketId: ticket.id,
       kind: 'deadline',
-      shortLabel: 'ใกล้หมดสัปดาห์',
-      message: `${ticket.id} เหลือ ${formatMd(ticket.workingDaysLeft)} วันทำการในสัปดาห์ที่ commit และยังไม่ปิด`,
+      shortLabel: overdue ? 'เกินกำหนดส่ง' : 'ใกล้หมดสัปดาห์',
+      message: overdue
+        ? `${ticket.id} เกินกำหนดส่งแล้ว ${formatMd(Math.abs(ticket.workingDaysLeft))} วันทำการและยังไม่ปิด`
+        : `${ticket.id} เหลือ ${formatMd(ticket.workingDaysLeft)} วันทำการในสัปดาห์ที่ commit และยังไม่ปิด`,
     });
   }
   const projected = projectedActual(ticket);

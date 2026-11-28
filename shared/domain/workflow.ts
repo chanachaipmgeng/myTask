@@ -163,21 +163,24 @@ export function canMoveWorkflowByRole(
   target: WorkflowStatus,
 ): RoleCheckResult {
   const effective: AccessRole = role ?? 'member';
-  if (effective === 'admin' || effective === 'lead') {
+  if (effective === 'admin' || effective === 'manager' || effective === 'lead') {
     return { ok: true };
   }
+  if (effective === 'executive') {
+    return { ok: false, message: 'ผู้บริหารมีสิทธิ์ดูข้อมูลเท่านั้น ไม่สามารถย้ายสถานะใบงานได้' };
+  }
   if (from === 'Done') {
-    return { ok: false, message: 'ใบที่ Done แล้ว เฉพาะหัวหน้าทีม (lead) หรือ admin เท่านั้นที่ย้ายสถานะได้' };
+    return { ok: false, message: 'ใบที่ Done แล้ว เฉพาะหัวหน้าทีม (lead), ผู้จัดการ (manager) หรือ admin เท่านั้นที่ย้ายสถานะได้' };
   }
   if (target === 'Done') {
-    return { ok: false, message: 'เฉพาะหัวหน้าทีม (lead) หรือ admin เท่านั้นที่ตรวจปิดงานเข้า Done ได้' };
+    return { ok: false, message: 'เฉพาะหัวหน้าทีม (lead), ผู้จัดการ (manager) หรือ admin เท่านั้นที่ตรวจปิดงานเข้า Done ได้' };
   }
   return { ok: true };
 }
 
-/** Only admin and lead can edit planning fields (story points, first due date, discipline, work category) on /work/board. */
+/** Only admin, manager and lead can edit planning fields (story points, first due date, discipline, work category) on /work/board. */
 export function canEditBoardPlanning(role: AccessRole | null | undefined): boolean {
-  return role === 'admin' || role === 'lead';
+  return role === 'admin' || role === 'manager' || role === 'lead';
 }
 
 export function moveWorkflow(ticket: Ticket, target: WorkflowStatus, today: string): MoveResult {

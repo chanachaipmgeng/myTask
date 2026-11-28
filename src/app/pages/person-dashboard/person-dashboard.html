@@ -36,6 +36,17 @@
             เช็กเวลา 3 ทาง
           </a>
         }
+        @if (canManagePerson()) {
+          <button
+            ejs-button
+            cssClass="e-primary"
+            iconCss="e-icons e-settings"
+            type="button"
+            (click)="openManageDialog()"
+          >
+            จัดการข้อมูล &amp; สิทธิ์
+          </button>
+        }
         @if (prevPerson(); as prev) {
           <button
             ejs-button
@@ -401,5 +412,181 @@
         </app-section-card>
       }
     </app-section-card>
+
+    <!-- Manage Employee Dialog -->
+    <app-sf-dialog
+      [visible]="manageDialogOpen()"
+      [title]="'จัดการข้อมูลและสิทธิ์พนักงาน: ' + view().name"
+      width="560px"
+      [showCloseIcon]="true"
+      [hasFooter]="true"
+      (closed)="closeManageDialog()"
+    >
+      <div class="flex flex-col gap-4 text-xs">
+        <!-- Switcher Tabs -->
+        <div class="flex items-center gap-2 border-b border-[color:var(--line)] pb-2">
+          <button
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+            [class.bg-blue-600]="manageTab() === 'profile'"
+            [class.text-white]="manageTab() === 'profile'"
+            [class.text-muted]="manageTab() !== 'profile'"
+            [class.hover:bg-slate-100]="manageTab() !== 'profile'"
+            (click)="manageTab.set('profile')"
+          >
+            ข้อมูล &amp; สายบังคับบัญชา
+          </button>
+          <button
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+            [class.bg-blue-600]="manageTab() === 'teams'"
+            [class.text-white]="manageTab() === 'teams'"
+            [class.text-muted]="manageTab() !== 'teams'"
+            [class.hover:bg-slate-100]="manageTab() !== 'teams'"
+            (click)="manageTab.set('teams')"
+          >
+            ขอบเขตทีม (Allowed Teams: {{ manageAllowedTeams().length }})
+          </button>
+        </div>
+
+        @if (manageTab() === 'profile') {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Access Role -->
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">สิทธิ์เข้าถึง (Access Role)</label>
+              <app-sf-dropdown
+                [value]="manageAccess()"
+                [items]="roleDropdownOptions()"
+                [options]="{ placeholder: 'เลือกสิทธิ์', popupWidth: '240px' }"
+                (valueChange)="manageAccess.set($any($event))"
+              />
+            </div>
+
+            <!-- Level -->
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">ระดับตำแหน่ง (Level)</label>
+              <app-sf-dropdown
+                [value]="manageLevel()"
+                [items]="levelDropdownOptions()"
+                [options]="{ placeholder: 'เลือกระดับ', popupWidth: '200px' }"
+                (valueChange)="manageLevel.set($any($event))"
+              />
+            </div>
+
+            <!-- Track -->
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">สายงานหลัก (Track)</label>
+              <app-sf-dropdown
+                [value]="manageTrack()"
+                [items]="trackDropdownOptions()"
+                [options]="{ placeholder: 'เลือกสายงาน', popupWidth: '220px' }"
+                (valueChange)="manageTrack.set($any($event))"
+              />
+            </div>
+
+            <!-- Team -->
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">ทีมสังกัด (Team)</label>
+              <app-sf-dropdown
+                [value]="manageTeamId()"
+                [items]="teamDropdownOptions()"
+                [options]="{ placeholder: 'เลือกทีม', popupWidth: '240px' }"
+                (valueChange)="manageTeamId.set($event)"
+              />
+            </div>
+
+            <!-- Manager -->
+            <div class="flex flex-col gap-1 sm:col-span-2">
+              <label class="font-medium text-muted">หัวหน้าสายงาน (Manager / Reporting Line)</label>
+              <app-sf-dropdown
+                [value]="manageManagerId()"
+                [items]="managerDropdownOptions()"
+                [options]="{ placeholder: 'เลือกหัวหน้าสายงาน', popupWidth: '320px' }"
+                (valueChange)="manageManagerId.set($event)"
+              />
+              <span class="text-[10px] text-muted">
+                กำหนดสำหรับโครงสร้างสายบังคับบัญชา เพื่อให้ Manager อนุมัติและติดตามงานของลูกทีมได้
+              </span>
+            </div>
+
+            <!-- Gitlab Username -->
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">GitLab Username</label>
+              <app-sf-textbox
+                [value]="manageGitlab()"
+                placeholder="เช่น somchai.d"
+                (valueChange)="manageGitlab.set($event)"
+              />
+            </div>
+
+            <!-- OpenProject ID -->
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">OpenProject User ID</label>
+              <app-sf-textbox
+                [value]="manageOpId()"
+                placeholder="เช่น 142"
+                (valueChange)="manageOpId.set($event)"
+              />
+            </div>
+
+            <!-- Active Status -->
+            <div class="flex items-center gap-2 sm:col-span-2 pt-2 border-t border-[color:var(--line)]">
+              <input
+                id="person-active-check"
+                type="checkbox"
+                class="rounded text-blue-600 w-4 h-4"
+                [checked]="manageActive()"
+                (change)="manageActive.set($any($event.target).checked)"
+              />
+              <label for="person-active-check" class="font-medium cursor-pointer">
+                เปิดใช้งานบัญชีพนักงานนี้ในระบบ (Active)
+              </label>
+            </div>
+          </div>
+        } @else {
+          <!-- Allowed Teams Tab -->
+          <div class="flex flex-col gap-2">
+            <span class="text-muted text-[11px]">
+              เลือกทีมที่พนักงานคนนี้ได้รับอนุญาตให้เข้าดูและจัดการงานข้ามสายงานได้ (ขอบเขต Visibility)
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+              @for (t of allTeams(); track t.id) {
+                @let isChecked = manageAllowedTeams().includes(t.id);
+                <label
+                  class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all"
+                  [class.border-blue-500]="isChecked"
+                  [class.bg-blue-500/10]="isChecked"
+                  [class.border-[color:var(--line)]]="!isChecked"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="isChecked"
+                    (change)="toggleAllowedTeam(t.id)"
+                    class="rounded text-blue-600"
+                  />
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-semibold text-xs truncate">{{ t.name }}</span>
+                    <span class="text-[10px] text-muted font-mono">{{ t.id }}</span>
+                  </div>
+                </label>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div sf-dialog-footer class="flex items-center justify-end gap-2">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="closeManageDialog()">ยกเลิก</button>
+        <button
+          ejs-button
+          cssClass="e-primary e-small"
+          type="button"
+          [disabled]="manageSaving()"
+          (click)="saveManagePerson()"
+        >
+          {{ manageSaving() ? 'กำลังบันทึก...' : 'บันทึกข้อมูล' }}
+        </button>
+      </div>
+    </app-sf-dialog>
   }
 </section>

@@ -193,7 +193,7 @@ export class WorkTimeline {
       .map((t) => (t.StartDate ? new Date(t.StartDate).getTime() : NaN))
       .filter((n) => !isNaN(n));
     if (timestamps.length === 0) return undefined;
-    const minCutoff = Date.now() - 90 * 86_400_000;
+    const minCutoff = Date.now() - 14 * 86_400_000;
     const earliestMs = Math.max(Math.min(...timestamps), minCutoff);
     const earliest = new Date(earliestMs);
     earliest.setDate(earliest.getDate() - 3);

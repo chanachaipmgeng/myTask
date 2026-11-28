@@ -9,6 +9,7 @@ export interface SfDropdownOptions {
   enableVirtualization?: boolean;
   width?: string;
   popupHeight?: string;
+  popupWidth?: string;
   cssClass?: string;
 }
 
@@ -29,6 +30,7 @@ export interface SfDropdownOptions {
       [enableVirtualization]="options().enableVirtualization ?? false"
       [width]="options().width ?? width()"
       [popupHeight]="options().popupHeight ?? '280px'"
+      [popupWidth]="options().popupWidth ?? popupWidth()"
       [cssClass]="options().cssClass ?? cssClass()"
       (change)="onChange($event)"
     ></ejs-dropdownlist>
@@ -50,6 +52,7 @@ export class SfDropdownComponent {
   readonly showClearButton = input<boolean>(false);
   readonly disabled = input<boolean>(false);
   readonly width = input<string>('100%');
+  readonly popupWidth = input<string>('auto');
   readonly cssClass = input<string>('');
   readonly options = input<SfDropdownOptions>({});
 

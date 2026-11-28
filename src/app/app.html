@@ -121,16 +121,29 @@
                 <a
                   class="saas-nav__item"
                   [class.is-active]="selectedNodes()[0] === item.id"
+                  [class.has-flyout-open]="flyoutItem()?.id === item.id"
                   [attr.aria-current]="selectedNodes()[0] === item.id ? 'page' : null"
+                  [attr.aria-haspopup]="item.children?.length ? 'menu' : null"
                   [routerLink]="item.route"
                   queryParamsHandling="preserve"
-                  [title]="item.text"
+                  [title]="collapsed() && !narrow() ? '' : item.text"
+                  (mouseenter)="onNavItemEnter(item, $event)"
+                  (mouseleave)="onNavItemLeave()"
+                  (click)="closeFlyout()"
                 >
-                  <span class="saas-nav__icon"><span [class]="item.iconCss"></span></span>
+                  <span class="saas-nav__icon">
+                    <span [class]="item.iconCss"></span>
+                    @if (!narrow() && collapsed() && sidebarCounts()[item.id]; as badgeCount) {
+                      <span class="saas-nav__rail-badge tabular-nums">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
+                    }
+                  </span>
                   @if (narrow() || !collapsed()) {
                     <span class="saas-nav__text">{{ item.text }}</span>
                     @if (sidebarCounts()[item.id]; as badgeCount) {
                       <span class="saas-nav__count tabular-nums">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
+                    }
+                    @if (item.children?.length) {
+                      <span class="saas-nav__chev e-icons e-chevron-right" aria-hidden="true"></span>
                     }
                   }
                 </a>
@@ -205,6 +218,45 @@
         </div>
       </aside>
     </ejs-sidebar>
+
+    @if (!narrow() && flyoutItem(); as hub) {
+      <div
+        class="nav-flyout"
+        role="menu"
+        [attr.aria-label]="hub.text"
+        [style.top.px]="flyoutPos().top"
+        [style.left.px]="flyoutPos().left"
+        (mouseenter)="onFlyoutEnter()"
+        (mouseleave)="onFlyoutLeave()"
+      >
+        <a
+          class="nav-flyout__head"
+          [routerLink]="hub.route"
+          queryParamsHandling="preserve"
+          (click)="closeFlyout()"
+        >
+          <span>{{ hub.text }}</span>
+          <span class="nav-flyout__arrow" aria-hidden="true">→</span>
+        </a>
+        <div class="nav-flyout__list">
+          @for (child of hub.children; track child.id) {
+            <a
+              class="nav-flyout__item"
+              role="menuitem"
+              [class.is-active]="isFlyoutChildActive(child)"
+              [routerLink]="child.route"
+              [queryParams]="child.queryParams ?? null"
+              (click)="closeFlyout()"
+            >
+              @if (child.iconCss) {
+                <span class="nav-flyout__icon" [class]="child.iconCss" aria-hidden="true"></span>
+              }
+              <span class="nav-flyout__label">{{ child.text }}</span>
+            </a>
+          }
+        </div>
+      </div>
+    }
 
     @if (narrow() && navOpen()) {
       <div class="nav-backdrop" (click)="onNavClose()" aria-hidden="true"></div>
@@ -411,6 +463,22 @@
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                 </svg>
               }
+            </button>
+
+            <button
+              type="button"
+              id="appbar-ai-btn"
+              class="navbar-icon-btn appbar-ai-trigger"
+              [class.is-active]="aiAssistant.open()"
+              title="myTask AI Copilot (แชต & เสียงภาษาไทย)"
+              aria-label="เปิดผู้ช่วย AI ถาม-ตอบและสั่งงานด้วยเสียง"
+              [attr.aria-expanded]="aiAssistant.open()"
+              (click)="aiAssistant.toggle()"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.5l-1.9-5.4L5 10.2l5.1-1.9L12 3z" fill="currentColor" fill-opacity="0.22"></path>
+                <path d="M19 3v3M20.5 4.5h-3"></path>
+              </svg>
             </button>
 
           </div>

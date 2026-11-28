@@ -36,12 +36,12 @@
 
 .ai-panel {
   position: fixed;
-  right: 20px;
-  bottom: 74px;
+  right: 16px;
+  top: 64px;
   z-index: 1180;
   width: 410px;
   max-width: calc(100vw - 24px);
-  height: min(620px, calc(100vh - 104px));
+  height: min(620px, calc(100vh - 82px));
   display: flex;
   flex-direction: column;
   border-radius: 20px;
