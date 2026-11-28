@@ -239,12 +239,14 @@ export function buildContextualTabs(url: string, role: AccessRole): ContextualTa
   const queryParams = new URLSearchParams(rawQuery || '');
   const scope = queryParams.get('scope');
 
-  // Work section (/work/*) has its own rich sub-navigation tabs inside WorkShell — avoid duplicate double tabs
+  // Work and quality shells already render their own tab bar — avoid a second hub bar.
   if (
     path === '/work' ||
     path.startsWith('/work/') ||
     path === '/queue' ||
-    path.startsWith('/queue/')
+    path.startsWith('/queue/') ||
+    path === '/quality' ||
+    path.startsWith('/quality/')
   ) {
     return [];
   }

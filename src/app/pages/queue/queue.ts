@@ -252,10 +252,12 @@ export class QueuePage {
   protected readonly backlogPlans = computed(() =>
     this.plan().plans.filter((p) => p.personId == null),
   );
-  protected readonly allOrderedPlans = computed(() => [
-    ...this.actionablePlans(),
-    ...this.backlogPlans(),
-  ]);
+  protected readonly allOrderedPlans = computed(() => {
+    const tracks = new Set(this.scopedPeople().map((person) => normalizeTrack(person.track)));
+    return [...this.actionablePlans(), ...this.backlogPlans()].filter((plan) =>
+      tracks.has(normalizeTrack(plan.ticket.track)),
+    );
+  });
   protected readonly planTotalPages = computed(() =>
     Math.max(1, Math.ceil(this.allOrderedPlans().length / this.planPageSize)),
   );

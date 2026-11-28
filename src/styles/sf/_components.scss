@@ -477,6 +477,9 @@ body.e-light-mode {
   border-radius: var(--radius-card);
   padding: 6px;
   background: rgba(15, 23, 42, 0.48);
+  display: block;
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
 }
@@ -544,6 +547,8 @@ body.e-light-mode .e-kanban.pipeline-board {
 .e-gantt.e-control,
 .e-schedule.team-schedule {
   border: 1px solid var(--line);
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
 }
 
