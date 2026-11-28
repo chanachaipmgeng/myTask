@@ -12,7 +12,8 @@ export type WorkspaceTicketMode = 'all' | 'rd';
 
 /**
  * Bootstrap / hub slice — กรองตามช่วงเวลาและไม่ SELECT * ทั้งตาราง
- * - ใบปิด: เฉพาะที่ปิดภายใน closedWithinDays (ค่าเริ่ม 180 วัน)
+ * - ใบปิดจากซิงก์: เฉพาะที่ปิดภายใน closedWithinDays (ค่าเริ่ม 180 วัน)
+ * - ใบปิดที่สร้างในสกอร์การ์ด (source = local) คงไว้เสมอ เพื่อให้ซีดเดโมและคะแนนไม่หายเมื่อวันที่ปิดเลย 180 วัน
  * - ใบเปิด: เฉพาะที่มีความเคลื่อนไหว/กำหนดส่งภายใน openWithinDays (ค่าเริ่ม 365 วัน) หรือ local
  * - ตัดใบงานจากโปรเจกต์ที่ถูกปิดใช้งานในแคตตาล็อก (inactiveProjectKeys)
  * - จำกัดจำนวนแถวสูงสุด (maxRows, ค่าเริ่ม 2,500) และตัด note ยาวออกเพื่อลดขนาด JSON payload
@@ -36,7 +37,10 @@ export async function listWorkItemsForWorkspace(
   const where: string[] = [
     'deleted_at IS NULL',
     `(
-      (closed = true AND closed_on >= (CURRENT_DATE - ($1::int * INTERVAL '1 day')))
+      (closed = true AND (
+        source = 'local'
+        OR closed_on >= (CURRENT_DATE - ($1::int * INTERVAL '1 day'))
+      ))
       OR (
         closed = false
         AND (

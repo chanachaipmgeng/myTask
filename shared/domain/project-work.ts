@@ -14,7 +14,7 @@ export type ProjectHealth = 'closed' | 'overdue' | 'moving' | 'waiting';
 export const PROJECT_HEALTH_LABEL: Record<ProjectHealth, string> = {
   closed: 'ปิดแล้ว',
   overdue: 'เลยกำหนด',
-  moving: 'กำลังทำ',
+  moving: 'เดินงาน',
   waiting: 'รอ',
 };
 
@@ -223,6 +223,7 @@ function clampBar(
   endOn: string | null,
   from: string,
   to: string,
+  today: string,
 ): { left: number; width: number } | null {
   if (!startOn || !endOn) return null;
   const span = (dayNumber(to) ?? 0) - (dayNumber(from) ?? 0);
@@ -231,13 +232,20 @@ function clampBar(
   const axisStart = dayNumber(from);
   if (span <= 0 || start == null || end == null || axisStart == null) return null;
   const axisEnd = axisStart + span - 1;
-  if (end < axisStart) return { left: 0, width: 2 };
-  if (start > axisEnd) return { left: 98, width: 2 };
+  const todayN = dayNumber(today);
+  if (end < axisStart) {
+    const through =
+      todayN != null && todayN >= axisStart
+        ? ((Math.min(todayN, axisEnd) - axisStart + 1) / span) * 100
+        : 12;
+    return { left: 0, width: Math.min(100, Math.max(12, through)) };
+  }
+  if (start > axisEnd) return { left: 88, width: 12 };
   const clampedStart = Math.max(start, axisStart);
   const clampedEnd = Math.min(end, axisEnd);
   const left = ((clampedStart - axisStart) / span) * 100;
-  const width = Math.max(2, ((clampedEnd - clampedStart + 1) / span) * 100);
-  const safeLeft = Math.min(Math.max(left, 0), 98);
+  const width = Math.max(6, ((clampedEnd - clampedStart + 1) / span) * 100);
+  const safeLeft = Math.min(Math.max(left, 0), 94);
   return { left: safeLeft, width: Math.min(width, 100 - safeLeft) };
 }
 
@@ -257,7 +265,7 @@ export function buildProjectSlate(tickets: readonly Ticket[], today = todayInBan
       rollup.startOn && rollup.endOn && rollup.startOn < window.to && rollup.endOn >= window.from,
     );
     if (!overlaps && rollup.open === 0) continue;
-    const bar = clampBar(rollup.startOn, rollup.endOn, window.from, window.to);
+    const bar = clampBar(rollup.startOn, rollup.endOn, window.from, window.to, today);
     rows.push({
       ...rollup,
       barLeft: bar?.left ?? null,

@@ -56,6 +56,7 @@ import {
   workflowStatusOf,
 } from '../../core/workflow';
 import { filterWorkTickets, resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
+import { PROJECT_STAGE_COLUMNS } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
   countTicketBrowseStatuses,
@@ -159,7 +160,7 @@ export class WorkBoard {
 
   /** WIP limit สอดคล้อง MD-DIRECT — In Progress / Code Review จำกัดการ์ดต่อคอลัมน์ */
   protected readonly columns = WORKFLOW_STATUSES.map((status) => ({
-    headerText: status,
+    headerText: PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status,
     keyField: status,
     showItemCount: true,
     showAddButton: false,

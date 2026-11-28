@@ -669,9 +669,28 @@ export class App implements AfterViewInit {
       }
     }
 
+    const me = this.scorecard.roster().find((person) => person.id === meId);
+    const myTeamId = me ? resolvePersonTeamId(me) : '';
+    const teamPeopleIds = myTeamId
+      ? new Set(
+          this.scorecard
+            .roster()
+            .filter((person) => person.active !== false && resolvePersonTeamId(person) === myTeamId)
+            .map((person) => person.id),
+        )
+      : null;
+    let teamOpen = 0;
+    if (teamPeopleIds) {
+      for (const ticket of tickets) {
+        if (!ticket.closed && teamPeopleIds.has(ticket.assigneeId)) teamOpen++;
+      }
+    }
+
     const counts: Record<string, number> = {};
     if (myOpen > 0) counts['hub-home'] = myOpen;
-    if (scopeOpen > 0) counts['hub-work'] = scopeOpen;
+    // งานทีม opens on «ของทีม», so the badge matches that chip rather than every open ticket.
+    const workBadge = this.role() === 'member' ? scopeOpen : teamOpen;
+    if (workBadge > 0) counts['hub-work'] = workBadge;
     if (pendingMr > 0) counts['hub-git'] = pendingMr;
     return counts;
   });

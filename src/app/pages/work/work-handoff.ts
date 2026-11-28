@@ -64,8 +64,14 @@ export class WorkHandoffPage {
   protected readonly role = effectiveRole;
   protected readonly onlyOverSla = signal<boolean>(false);
   protected readonly handoffTab = signal<'overview' | 'tickets'>('overview');
+  protected readonly agingTrackCount = computed(
+    () =>
+      this.stageAgingData().filter(
+        (row) => row.inProgressHours + row.reviewHours + row.qaHours + row.blockedHours > 0,
+      ).length,
+  );
   protected readonly handoffTabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'overview', label: 'กราฟ Stage Aging & Blocker', count: this.blockerMatrix().length },
+    { id: 'overview', label: 'อายุงานตามสาย', count: this.agingTrackCount() },
     { id: 'tickets', label: 'รายการใบงานค้าง SLA', count: this.filteredTickets().length },
   ]);
   protected setHandoffTab(id: string): void {
@@ -164,10 +170,10 @@ export class WorkHandoffPage {
   protected readonly stageAgingSeries = computed<SfChartSeriesConfig[]>(() => {
     const data = this.stageAgingData();
     return [
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'inProgressHours', name: 'In Progress', fill: '#2746b3', columnWidth: 0.6 },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'reviewHours', name: 'Code Review', fill: '#7c3aed', columnWidth: 0.6 },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'qaHours', name: 'In QA', fill: '#0284c7', columnWidth: 0.6 },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'blockedHours', name: 'Blocked', fill: '#e11d48', columnWidth: 0.6, cornerRadius: { topRight: 4, bottomRight: 4 } },
+      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'inProgressHours', name: 'กำลังทำ', fill: '#2746b3', columnWidth: 0.6 },
+      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'reviewHours', name: 'ตรวจโค้ด', fill: '#7c3aed', columnWidth: 0.6 },
+      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'qaHours', name: 'กำลังตรวจ QA', fill: '#0284c7', columnWidth: 0.6 },
+      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'blockedHours', name: 'ติดบล็อก', fill: '#e11d48', columnWidth: 0.6, cornerRadius: { topRight: 4, bottomRight: 4 } },
     ];
   });
 

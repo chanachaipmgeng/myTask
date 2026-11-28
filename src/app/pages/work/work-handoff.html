@@ -37,8 +37,8 @@
   <div class="tab-stage-in grid grid-cols-1 lg:grid-cols-12 gap-4">
     <app-section-card
       class="lg:col-span-7"
-      title="Stage Aging by Track"
-      subtitle="เปรียบเทียบชั่วโมงเฉลี่ยที่การ์ดค้างในแต่ละสถานะแยกตามทีม"
+      title="อายุงานค้างตามสาย"
+      subtitle="ชั่วโมงเฉลี่ยที่การ์ดค้างในแต่ละสถานะ แยกตามสายงาน"
     >
       <app-sf-chart
         [series]="stageAgingSeries()"
@@ -51,8 +51,8 @@
 
     <app-section-card
       class="lg:col-span-5"
-      title="Cross-Team Blocker Matrix"
-      subtitle="ตารางระบุทีมที่กำลังรออีกทีมปลดล็อกงาน"
+      title="งานที่ขวางข้ามทีม"
+      subtitle="ทีมที่กำลังรออีกทีมปลดล็อกงาน"
     >
       <div class="flex flex-col gap-3">
         @for (item of blockerMatrix(); track item.id) {
@@ -79,7 +79,7 @@
 
       <app-sf-message
         severity="Info"
-        content="Fair Cutoff Rule: Dev ส่งงานตรงสัปดาห์วัดจากวันที่การ์ดย้ายเข้า Ready for QA ครั้งแรกเทียบกับ first_due_on — เวลาที่รอคิวใน QA ไม่หักคะแนน Dev"
+        content="กติกาส่งตรงเวลา: วัดวันที่การ์ดเข้าพร้อมตรวจ QA ครั้งแรกเทียบกับวันส่งครั้งแรก เวลารอคิว QA ไม่หักคะแนนผู้พัฒนา"
       />
     </app-section-card>
   </div>
