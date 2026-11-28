@@ -10,10 +10,17 @@ import { countTicketBrowseStatuses, listBrowsePersonOptions, viewerTeamId } from
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { groupOpenWorkByDueBucket, workSummaryStats } from '../../core/work-views';
 import {
+  PROJECT_HEALTH_LABEL,
+  ProjectHealth,
+  buildProjectRollups,
+} from '../../../../shared/domain/project-work';
+import {
+  BadgeTone,
   FilterChipOption,
   FilterChipsComponent,
   HeroBandComponent,
   HeroBandMetric,
+  PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   TicketBrowseBarComponent,
@@ -26,6 +33,7 @@ import {
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { workHubBaseOptions, workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
@@ -38,8 +46,10 @@ import { WorkHubFilter } from './work-hub-filter';
     HeroBandComponent,
     SectionCardComponent,
     TicketBrowseBarComponent,
+    PersonAvatarComponent,
     ButtonModule,
     StatusBadgeComponent,
+    SfProgressComponent,
     SfChartComponent,
     SfDonutChartComponent,
     SfMessageComponent,
@@ -61,6 +71,9 @@ export class WorkSummary {
   protected readonly selectedBucket = signal<string>('');
   protected readonly projectPage = signal<number>(1);
   protected readonly projectPageSize = 6;
+  protected readonly healthFilter = signal<ProjectHealth | 'all'>('all');
+  protected readonly healthPage = signal(1);
+  protected readonly healthPageSize = 6;
 
   protected readonly summaryTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'buckets', label: 'งานค้างตามวันส่ง', count: this.openGrouped().totalOpen },
@@ -135,6 +148,103 @@ export class WorkSummary {
     }
     return map;
   });
+
+  protected readonly healthRollups = computed(() =>
+    buildProjectRollups(
+      workHubPeopleTickets(
+        this.scorecard.tickets(),
+        this.scorecard.people(),
+        { ...this.hubOptions(), dueBucket: 'all' },
+        this.browseQuery(),
+      ),
+    ),
+  );
+
+  protected readonly healthChips = computed<FilterChipOption[]>(() => {
+    const rows = this.healthRollups();
+    const count = (health: ProjectHealth) => rows.filter((row) => row.health === health).length;
+    return [
+      { id: 'all', label: 'ทั้งหมด', count: rows.length },
+      { id: 'moving', label: PROJECT_HEALTH_LABEL.moving, count: count('moving') },
+      { id: 'waiting', label: PROJECT_HEALTH_LABEL.waiting, count: count('waiting') },
+      { id: 'overdue', label: PROJECT_HEALTH_LABEL.overdue, count: count('overdue') },
+      { id: 'closed', label: PROJECT_HEALTH_LABEL.closed, count: count('closed') },
+    ];
+  });
+
+  protected readonly filteredHealth = computed(() => {
+    const filter = this.healthFilter();
+    const rows = this.healthRollups();
+    return filter === 'all' ? rows : rows.filter((row) => row.health === filter);
+  });
+
+  protected readonly healthTotalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredHealth().length / this.healthPageSize)),
+  );
+
+  protected readonly pagedHealth = computed(() => {
+    const page = Math.min(this.healthPage(), this.healthTotalPages());
+    const start = (page - 1) * this.healthPageSize;
+    return this.filteredHealth().slice(start, start + this.healthPageSize);
+  });
+
+  protected setHealthFilter(id: string): void {
+    if (id === 'all' || id === 'moving' || id === 'waiting' || id === 'overdue' || id === 'closed') {
+      this.healthFilter.set(id);
+      this.healthPage.set(1);
+    }
+  }
+
+  protected setHealthPage(page: number): void {
+    if (page >= 1 && page <= this.healthTotalPages()) this.healthPage.set(page);
+  }
+
+  protected healthLabel(health: ProjectHealth): string {
+    return PROJECT_HEALTH_LABEL[health];
+  }
+
+  protected healthTone(health: ProjectHealth): BadgeTone {
+    if (health === 'closed') return 'success';
+    if (health === 'overdue') return 'danger';
+    if (health === 'moving') return 'primary';
+    return 'warning';
+  }
+
+  protected visibleAssignees(ids: readonly string[]): string[] {
+    return ids.slice(0, 4);
+  }
+
+  protected assigneeOverflow(ids: readonly string[]): number {
+    return Math.max(0, ids.length - 4);
+  }
+
+  protected personName(id: string): string {
+    return this.scorecard.peopleById().get(id)?.nickname || id;
+  }
+
+  protected formatDue(iso: string | null): string {
+    if (!iso) return 'ไม่มีกำหนดส่ง';
+    const [year, month, day] = iso.split('-').map(Number);
+    if (!year || !month || !day) return iso;
+    return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('th-TH', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+
+  protected projectRoute(key: string): string[] | null {
+    if (!key) return null;
+    const hit = openprojectProjectCatalog().find(
+      (project) => String(project.id) === key || project.identifier.toLowerCase() === key.toLowerCase(),
+    );
+    return ['/org/projects', hit?.identifier || key];
+  }
+
+  protected progressId(key: string): string {
+    return `health-prog-${key.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  }
 
   protected resolveProjectTitle(projectKey: string, fallback: string): string {
     const map = this.projectNameMap();

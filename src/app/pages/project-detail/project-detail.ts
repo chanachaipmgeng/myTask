@@ -17,10 +17,15 @@ import {
   ProjectGitReleaseItem,
   ProjectGitSummary,
 } from '../../../../shared/domain/project-detail';
-import { workflowStatusOf } from '../../../../shared/domain/workflow';
+import {
+  buildProjectRollups,
+  nextDuePhrase,
+  projectClosedWeekSeries,
+  projectStageColumns,
+} from '../../../../shared/domain/project-work';
+import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { effectiveRole } from '../../core/admin-settings';
 import { ApiClient } from '../../core/api-client';
-import { Ticket } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
@@ -34,6 +39,7 @@ import {
   trackHexColor,
   workflowStageHexColor,
 } from '../../shared/ui';
+import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
   SfGridColumn,
   SfGridComponent,
@@ -69,6 +75,7 @@ const TABS: TabItem[] = [
     KpiStatCardComponent,
     SectionCardComponent,
     SfGridComponent,
+    SfChartComponent,
     SfMultiSelectComponent,
     PersonAvatarComponent,
     StatusBadgeComponent,
@@ -117,20 +124,72 @@ export class ProjectDetailPage {
   private loadSeq = 0;
 
   // Project Work Items from scorecard service
-  readonly projectTickets = computed<any[]>(() => {
+  readonly matchedTickets = computed(() => {
     const proj = this.project();
     if (!proj) return [];
     const idStr = String(proj.id);
     const ident = proj.identifier.toLowerCase();
     const name = proj.name.toLowerCase();
-    const peopleMap = this.scorecard.peopleById();
+    return this.scorecard.tickets().filter((t) => {
+      const opProj = String(t.opProject ?? '').toLowerCase();
+      return opProj === idStr || opProj === ident || opProj === name;
+    });
+  });
 
-    return this.scorecard
-      .tickets()
-      .filter((t) => {
-        const opProj = String(t.opProject ?? '').toLowerCase();
-        return opProj === idStr || opProj === ident || opProj === name;
-      })
+  readonly projectDuePhrase = computed(() => {
+    const dues = buildProjectRollups(this.matchedTickets())
+      .map((row) => row.nextDueOn)
+      .filter((due): due is string => Boolean(due))
+      .sort();
+    return nextDuePhrase(dues[0] ?? null, todayInBangkok());
+  });
+
+  readonly stageColumns = computed(() => projectStageColumns(this.matchedTickets(), 6));
+
+  readonly weekSeries = computed(() => projectClosedWeekSeries(this.matchedTickets(), todayInBangkok()));
+
+  readonly weekChartSeries = computed<SfChartSeriesConfig[]>(() => [
+    {
+      type: 'Column',
+      dataSource: this.weekSeries().bars.map((bar) => ({
+        ...bar,
+        barColor: bar.partial ? '#2746b3' : '#8aa0e8',
+      })),
+      xName: 'label',
+      yName: 'effortMd',
+      name: 'MD ที่ปิด',
+      pointColorMapping: 'barColor',
+      columnWidth: 0.5,
+      cornerRadius: { topLeft: 8, topRight: 8 },
+    },
+  ]);
+
+  readonly weekXAxis = { valueType: 'Category' as const, majorGridLines: { width: 0 } };
+  readonly weekYAxis = {
+    title: 'MD',
+    majorGridLines: { width: 1, dashArray: '4,4' },
+    lineStyle: { width: 0 },
+  };
+  readonly weekChartOptions: SfChartOptions = {
+    height: '220px',
+    legend: { visible: false },
+    exportable: true,
+    exportFileName: 'project-closed-md',
+  };
+
+  protected headDescription(identifier: string, active: boolean): string {
+    const state = active ? 'กำลังเปิดใช้งาน' : 'ปิดใช้งาน';
+    return `รหัส: ${identifier} · ${state} · ${this.projectDuePhrase()}`;
+  }
+
+  protected assigneeName(id: string): string {
+    if (!id) return 'ยังไม่กำหนด';
+    return this.scorecard.peopleById().get(id)?.nickname || id;
+  }
+
+  readonly projectTickets = computed<any[]>(() => {
+    const peopleMap = this.scorecard.peopleById();
+    return this.matchedTickets()
       .map((t) => ({
         ...t,
         title: t.title || t.note || t.module || t.id,
