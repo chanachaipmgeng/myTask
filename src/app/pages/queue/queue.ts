@@ -15,7 +15,6 @@ import {
   ConfirmDialogComponent,
   FilterChipOption,
   FilterChipsComponent,
-  FlashMessagesComponent,
   PageHeadComponent,
   PersonAvatarComponent,
   SectionCardComponent,
@@ -41,7 +40,6 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     SectionCardComponent,
     StatusBadgeComponent,
     TicketBrowseBarComponent,
-    FlashMessagesComponent,
     ConfirmDialogComponent,
     WorkspaceAsidebarComponent,
     SfGridComponent,
@@ -101,8 +99,6 @@ export class QueuePage {
     csvExport: true,
     exportFileName: 'work-queue',
   });
-  protected readonly message = signal('');
-  protected readonly error = signal('');
   protected readonly writebackEnabled = signal(false);
   protected readonly pendingAccept = signal<QueuePlan | null>(null);
   protected readonly accepting = signal(false);
@@ -299,14 +295,12 @@ export class QueuePage {
 
   protected accept(item: QueuePlan): void {
     if (!this.canAssign()) {
-      this.error.set('เฉพาะ admin หรือ lead เท่านั้นที่รับข้อเสนอได้');
-      this.message.set('');
+      this.notice.error('เฉพาะ admin หรือ lead เท่านั้นที่รับข้อเสนอได้');
       return;
     }
     const current = this.plan().plans.find((plan) => plan.ticket.id === item.ticket.id);
     if (!current?.personId || current.personId !== item.personId) {
-      this.message.set('');
-      this.error.set('โควตาเปลี่ยนแล้ว ใบนี้ยังไม่ถูกย้าย');
+      this.notice.warning('โควตาเปลี่ยนแล้ว ใบนี้ยังไม่ถูกย้าย');
       return;
     }
 
@@ -321,14 +315,12 @@ export class QueuePage {
 
   protected acceptAsMdDirect(item: QueuePlan): void {
     if (!this.canAssign()) {
-      this.error.set('เฉพาะ admin หรือ lead เท่านั้นที่สั่งจ่ายงานด่วน MD ได้');
-      this.message.set('');
+      this.notice.error('เฉพาะ admin หรือ lead เท่านั้นที่สั่งจ่ายงานด่วน MD ได้');
       return;
     }
     if (!item.personId) return;
 
     this.accepting.set(true);
-    this.error.set('');
 
     void (async () => {
       try {
@@ -336,7 +328,6 @@ export class QueuePage {
         const assignRes = await this.scorecard.assignTicket(item.ticket.id, item.personId!);
         if (!assignRes.ok) {
           const text = assignRes.message ?? 'ยังไม่ย้ายใบ';
-          this.error.set(text);
           this.notice.error(text);
           return;
         }
@@ -364,22 +355,18 @@ export class QueuePage {
             const targetIds = wips.map((w) => w.id);
             const shiftOk = await this.scorecard.applyMdMandateShift(mdTicket.id, targetIds, shiftDays);
             if (!shiftOk) {
-              this.error.set('จ่ายงานด่วนแล้ว แต่เลื่อนกำหนดส่งงานเดิมไม่สำเร็จ');
+              this.notice.error('จ่ายงานด่วนแล้ว แต่เลื่อนกำหนดส่งงานเดิมไม่สำเร็จ');
               return;
             }
             this.notice.success(
               `รับงานด่วน MD ${mdTicket.id} ให้ ${item.personLabel} และเลื่อนงานเดิม ${wips.length} ใบ (+${shiftDays} วัน) แล้ว`,
             );
-            this.message.set(
-              `รับงานด่วน MD ${mdTicket.id} ให้ ${item.personLabel} สำเร็จ พร้อมสั่งพักและเลื่อนวันส่งงานเดิม ${wips.length} ใบ (+${shiftDays} วัน)`,
-            );
           } else {
             this.notice.success(`รับงานด่วน MD ${mdTicket.id} ให้ ${item.personLabel} เรียบร้อย (ไม่มีงานค้างต้องเลื่อน)`);
-            this.message.set(`รับงานด่วน MD ${mdTicket.id} ให้ ${item.personLabel} เรียบร้อย`);
           }
         }
       } catch (err) {
-        this.error.set(err instanceof Error ? err.message : String(err));
+        this.notice.error(err instanceof Error ? err.message : String(err));
       } finally {
         this.accepting.set(false);
       }
@@ -400,26 +387,19 @@ export class QueuePage {
 
   private async runAssign(item: QueuePlan): Promise<void> {
     this.accepting.set(true);
-    this.error.set('');
     try {
       const result = await this.scorecard.assignTicket(item.ticket.id, item.personId!);
       if (!result.ok) {
         const text = result.message ?? 'ยังไม่ย้ายใบ';
-        this.message.set('');
-        this.error.set(text);
         this.notice.error(text);
         return;
       }
       let text = `รับ ${item.ticket.id} ให้ ${item.personLabel} แล้ว`;
       if (result.writebackError) {
         text += ` · เขียนกลับ OpenProject ไม่สำเร็จ: ${result.writebackError}`;
-        this.error.set(result.writebackError);
-        this.message.set(text);
         this.notice.warning(text);
         return;
       }
-      this.error.set('');
-      this.message.set(text);
       this.notice.success(text);
     } finally {
       this.accepting.set(false);

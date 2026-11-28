@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +10,6 @@ import { ShellNotice } from '../../../core/shell-notice';
 import { ThemeService } from '../../../core/theme.service';
 import { PageHeadComponent } from '../../../shared/ui/page-head/page-head';
 import { SectionCardComponent } from '../../../shared/ui/section-card/section-card';
-import { FlashMessagesComponent } from '../../../shared/ui/flash-messages/flash-messages';
 import { KpiStatCardComponent } from '../../../shared/kpi-stat-card/kpi-stat-card';
 import { FilterChipsComponent, FilterChipOption } from '../../../shared/ui/filter-chips/filter-chips';
 import {
@@ -150,7 +149,6 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     KpiStatCardComponent,
     RouterLink,
     SectionCardComponent,
-    FlashMessagesComponent,
     FilterChipsComponent,
     SfGridComponent,
     SfDialogComponent,
@@ -164,14 +162,11 @@ export class AdminRubricsPage implements OnInit {
   private readonly notice = inject(ShellNotice);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly theme = inject(ThemeService);
 
   protected readonly rubrics = signal<RubricGridRow[]>([]);
   protected readonly rawRubrics = signal<RubricDefinition[]>([]);
   protected readonly loading = signal(true);
-  protected readonly saveNotice = signal<string | null>(null);
-  private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Track filter state (supports ?track=IMP, ?track=RND, etc.)
   protected readonly selectedTrack = signal<string>('ALL');
@@ -295,12 +290,6 @@ export class AdminRubricsPage implements OnInit {
     const id = this.selectedRubricId();
     return this.rawRubrics().find((r) => r.rubric_id === id) ?? DEFAULT_RUBRICS[id];
   });
-
-  constructor() {
-    this.destroyRef.onDestroy(() => {
-      if (this.noticeTimer) clearTimeout(this.noticeTimer);
-    });
-  }
 
   protected readonly columns: SfGridColumn[] = [
     { field: 'rubric_id', headerText: 'รหัส Rubric', width: 130, isPrimaryKey: true, cellType: 'code' },
@@ -506,10 +495,7 @@ export class AdminRubricsPage implements OnInit {
 
       if (res?.ok) {
         const msg = `บันทึกเกณฑ์ ${id} (${payload.title}) สำเร็จเรียบร้อยแล้ว`;
-        this.saveNotice.set(msg);
         this.notice.success(msg);
-        if (this.noticeTimer) clearTimeout(this.noticeTimer);
-        this.noticeTimer = setTimeout(() => this.saveNotice.set(null), 4000);
         await this.loadRubrics();
         this.drawerOpen.set(false);
       } else {
@@ -729,14 +715,12 @@ export class AdminRubricsPage implements OnInit {
         parsedParams = JSON.parse(row.paramsJson);
       } catch (parseErr: any) {
         const msg = `รูปแบบ JSON ของ ${row.rubric_id} ไม่ถูกต้อง (${parseErr?.message || 'Syntax Error'}) — ยกเลิกการบันทึกเพื่อป้องกันพารามิเตอร์สูญหาย`;
-        this.saveNotice.set(msg);
         this.notice.error(msg, 'JSON ไม่ถูกต้อง');
         await this.loadRubrics();
         return;
       }
       if (!parsedParams || typeof parsedParams !== 'object' || Array.isArray(parsedParams)) {
         const msg = `พารามิเตอร์ JSON ของ ${row.rubric_id} ต้องเป็น JSON Object ({ ... }) เท่านั้น`;
-        this.saveNotice.set(msg);
         this.notice.error(msg, 'JSON ไม่ถูกต้อง');
         await this.loadRubrics();
         return;
@@ -751,13 +735,11 @@ export class AdminRubricsPage implements OnInit {
         };
         const res = await this.api.updateRubric(row.rubric_id, patch);
         if (res.ok) {
-          this.saveNotice.set(`บันทึกเกณฑ์ ${row.rubric_id} (${row.title}) เรียบร้อยแล้ว`);
-          if (this.noticeTimer) clearTimeout(this.noticeTimer);
-          this.noticeTimer = setTimeout(() => this.saveNotice.set(null), 4000);
+          this.notice.success(`บันทึกเกณฑ์ ${row.rubric_id} (${row.title}) เรียบร้อยแล้ว`);
           await this.loadRubrics();
         }
       } catch (err: any) {
-        this.saveNotice.set(`เกิดข้อผิดพลาดในการบันทึก: ${err.message || String(err)}`);
+        this.notice.error(`เกิดข้อผิดพลาดในการบันทึก: ${err.message || String(err)}`);
       }
     }
   }

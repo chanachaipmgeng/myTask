@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import {
   ApiClient,
@@ -21,6 +21,7 @@ import {
 } from '../../../../shared/domain/policy-sla';
 import {
   AsideNavItem,
+  ConfirmDialogComponent,
   DateTimePipe,
   EcosystemHubComponent,
   EcosystemHubNode,
@@ -42,7 +43,6 @@ import { SfMultiSelectComponent } from '../../shared/sf/sf-multiselect/sf-multis
 import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
-import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 
 type CustomFieldKey =
   | 'receiptDate'
@@ -129,7 +129,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     SfMultiSelectComponent,
     SfNumberComponent,
     SfTextBoxComponent,
-    SfDialogComponent,
+    ConfirmDialogComponent,
   ],
   templateUrl: './integrations.html',
 })
@@ -231,7 +231,7 @@ export class IntegrationsPage {
   protected readonly syncBlocklist = signal<any[]>([]);
   protected readonly archivedTickets = signal<any[]>([]);
   protected readonly blocklistFilter = signal<'archived_tickets' | 'blocked_entities'>('archived_tickets');
-  protected readonly purgeDialogOpen = signal(false);
+  @ViewChild('purgeDialog') private purgeDialog?: ConfirmDialogComponent;
   protected readonly purgeTargetTicket = signal<any | null>(null);
   protected readonly purgeConfirmInput = signal('');
   protected readonly purgeLoading = signal(false);
@@ -1086,7 +1086,12 @@ export class IntegrationsPage {
   protected openPurgeDialog(ticket: any): void {
     this.purgeTargetTicket.set(ticket);
     this.purgeConfirmInput.set('');
-    this.purgeDialogOpen.set(true);
+    this.purgeDialog?.open();
+  }
+
+  protected cancelPurge(): void {
+    this.purgeConfirmInput.set('');
+    this.purgeTargetTicket.set(null);
   }
 
   protected async confirmPurgeTicket(): Promise<void> {
@@ -1097,8 +1102,8 @@ export class IntegrationsPage {
       const res = await this.api.purgeTicket(t.id, 'PURGE');
       if (res.ok) {
         this.notice.success(`ลบใบงาน ${t.id} ถาวรและบันทึกบล็อกลิสต์กันซิงก์กลับเรียบร้อยแล้ว`);
-        this.purgeDialogOpen.set(false);
         this.purgeTargetTicket.set(null);
+        this.purgeConfirmInput.set('');
         await this.loadSyncBlocklist();
       } else {
         this.notice.error(res.message || 'ลบถาวรไม่สำเร็จ');

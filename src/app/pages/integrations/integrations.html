@@ -895,48 +895,34 @@
   </app-workspace-asidebar>
   }
 
-  <!-- Hard Purge Confirmation Dialog -->
-  <app-sf-dialog
-    [visible]="purgeDialogOpen()"
-    title="ยืนยันการลบใบงานถาวร (Hard Purge)"
+  <app-confirm-dialog
+    #purgeDialog
+    dialogId="integrationsPurgeDialog"
+    header="ยืนยันการลบใบงานถาวร (Hard Purge)"
+    message="การลบถาวร (Hard Purge) จะไม่สามารถกู้คืนข้อมูลได้ ระบบจะลบแถวออกจากฐานข้อมูล แต่จะคงรหัสใบงานไว้ใน Blocklist เพื่อป้องกัน OpenProject ซิงก์กลับมาทับซ้ำ"
+    confirmLabel="ยืนยันลบถาวร"
+    cancelLabel="ยกเลิก"
+    confirmCssClass="e-danger"
     width="480px"
-    [showCloseIcon]="true"
-    [hasFooter]="true"
-    (closed)="purgeDialogOpen.set(false)"
+    [confirmDisabled]="purgeConfirmInput().trim() !== 'PURGE' || purgeLoading()"
+    (confirmed)="confirmPurgeTicket()"
+    (cancelled)="cancelPurge()"
   >
-    <div class="flex flex-col gap-3 py-2 text-xs">
-      <div class="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 flex flex-col gap-1">
-        <span class="font-bold">คำเตือน: การลบถาวร (Hard Purge) จะไม่สามารถกู้คืนข้อมูลได้</span>
-        <span>ระบบจะลบแถวออกจากฐานข้อมูล แต่จะคงค่ารหัสใบงานไว้ใน Blocklist เพื่อป้องกัน OpenProject ซิงก์กลับมาทับซ้ำ</span>
-      </div>
-
+    <div class="mt-3 flex flex-col gap-3 text-sm">
       @if (purgeTargetTicket(); as t) {
-        <div class="flex flex-col gap-1 text-muted">
-          <span>ใบงาน: <strong class="text-[color:var(--text)] font-mono">{{ t.id }}</strong> ({{ t.title }})</span>
-        </div>
+        <p class="m-0 text-muted">
+          ใบงาน: <strong class="font-mono text-[color:var(--text)]">{{ t.id }}</strong> ({{ t.title }})
+        </p>
       }
-
-      <div class="flex flex-col gap-1 mt-2">
-        <label class="font-semibold text-[color:var(--text)]">พิมพ์คำว่า "PURGE" เพื่อยืนยัน:</label>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-[color:var(--text)]">พิมพ์คำว่า "PURGE" เพื่อยืนยัน</label>
         <app-sf-textbox
           placeholder="พิมพ์ PURGE"
           [value]="purgeConfirmInput()"
+          (valueInput)="purgeConfirmInput.set($event)"
           (valueChange)="purgeConfirmInput.set($event)"
         />
       </div>
     </div>
-
-    <div sf-dialog-footer class="flex items-center justify-end gap-2">
-      <button ejs-button cssClass="e-outline e-small" type="button" (click)="purgeDialogOpen.set(false)">ยกเลิก</button>
-      <button
-        ejs-button
-        cssClass="e-danger e-small"
-        type="button"
-        [disabled]="purgeConfirmInput().trim() !== 'PURGE' || purgeLoading()"
-        (click)="confirmPurgeTicket()"
-      >
-        {{ purgeLoading() ? 'กำลังลบ...' : 'ยืนยันลบถาวร' }}
-      </button>
-    </div>
-  </app-sf-dialog>
+  </app-confirm-dialog>
 </section>
