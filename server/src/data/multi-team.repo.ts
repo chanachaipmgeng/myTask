@@ -9,6 +9,7 @@ import {
   VarianceCode,
   TrackCode,
 } from '../../../shared/domain/models';
+import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { Queryable } from '../db/db.service';
 
 export async function listTrackConfigs(db: Queryable): Promise<TrackConfig[]> {
@@ -190,6 +191,7 @@ type DisputeRow = {
   reviewer_comment: string | null;
   resolved_at: Date | string | null;
   created_at: Date | string;
+  opinion_stars?: number | string | null;
 };
 
 function mapDisputeRow(r: DisputeRow): TicketDispute {
@@ -213,6 +215,7 @@ function mapDisputeRow(r: DisputeRow): TicketDispute {
         : String(r.resolved_at)
       : null,
     createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+    opinionStars: opinionStarsOrNull(r.opinion_stars),
   };
 }
 
@@ -241,9 +244,9 @@ export async function insertDispute(db: Queryable, dispute: TicketDispute): Prom
     `INSERT INTO ticket_disputes (
        id, dispute_code, ticket_id, requester_id, requested_flag, requested_reopen_override,
        reason, evidence_url, score_before, score_projected, status, reviewer_id,
-       reviewer_comment, resolved_at, created_at
+       reviewer_comment, resolved_at, created_at, opinion_stars
      ) VALUES (
-       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::timestamptz, $15::timestamptz
+       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::timestamptz, $15::timestamptz, $16
      )`,
     [
       dispute.id,
@@ -261,6 +264,7 @@ export async function insertDispute(db: Queryable, dispute: TicketDispute): Prom
       dispute.reviewerComment ?? null,
       dispute.resolvedAt ?? null,
       dispute.createdAt,
+      opinionStarsOrNull(dispute.opinionStars),
     ],
   );
   return dispute;

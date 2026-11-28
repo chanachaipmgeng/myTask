@@ -18,6 +18,7 @@ import {
 import type { Response } from 'express';
 import { extractTicketIdFromText, GitLabMergeRequestRaw } from '../../../shared/domain/gitlab-mr';
 import { Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
+import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { scoreTicket } from '../../../shared/domain/scoring';
 import {
   addWorkingDays,
@@ -707,6 +708,28 @@ export class WorkItemsController {
     return { ok: true, added, skipped };
   }
 
+  @Patch(':id/qa-readiness')
+  @Roles('admin', 'lead')
+  async setQaReadiness(
+    @Param('id') id: string,
+    @Body() body: { stars?: number },
+    @Req() req: AuthedRequest,
+  ) {
+    const stars = opinionStarsOrNull(body.stars);
+    if (stars == null) {
+      throw new BadRequestException('stars must be an integer from 1 to 5');
+    }
+    const ctx = await this.scope.resolve(req.authUser);
+    const existing = await getWorkItem(this.db, id);
+    if (!existing) {
+      return { ok: false, message: 'ไม่พบใบงาน' };
+    }
+    ctx.assertCanAccessTicket(existing);
+    const saved = await upsertWorkItem(this.db, { ...existing, qaReadinessStars: stars });
+    await this.db.audit(ctx.selfId, 'work_item.qa_readiness', id, { stars });
+    return { ok: true, ticket: saved };
+  }
+
   @Patch(':id')
   @Roles('admin', 'lead', 'member')
   async replace(
@@ -785,6 +808,9 @@ export class WorkItemsController {
           ctx.isAdmin || !existing.firstDueOn
             ? body.ticket.firstDueOn
             : existing.firstDueOn,
+        // ดาวความพร้อมส่งมอบเป็นความเห็น QA — คงค่าเดิมถ้า PATCH ทั่วไปไม่ได้ส่งดาวที่ถูกต้อง
+        qaReadinessStars:
+          opinionStarsOrNull(body.ticket.qaReadinessStars) ?? existing.qaReadinessStars ?? null,
       };
     }
 
