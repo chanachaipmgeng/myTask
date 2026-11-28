@@ -2,7 +2,7 @@ import { ChartPoint } from '../core/models';
 
 /** Team totals from the 2568 report. Context only — not a person score. */
 export const TEAM_CONTEXT_2568 = {
-  yearLabel: '2568',
+  yearLabel: '2569',
   tasks: 1319,
   onTimePct: 92.8,
   firstPassQaPct: 89,

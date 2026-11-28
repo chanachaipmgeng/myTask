@@ -286,11 +286,13 @@
 
 .kpi-stat__value {
   margin: 0 !important;
-  line-height: 1.1 !important;
+  line-height: 1.15 !important;
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
   animation: kpi-stat-value-in var(--dur-deliberate) var(--ease-crisp) both;
   animation-delay: 0.08s;
 }

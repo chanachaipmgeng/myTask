@@ -147,6 +147,7 @@ export class WorkList {
       excelExport: true,
       csvExport: true,
       exportFileName: this.isMine() ? 'my-work-list' : 'team-work-list',
+      search: false,
       remote: this.useRemote(),
     }),
   );

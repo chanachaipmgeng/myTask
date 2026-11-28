@@ -90,7 +90,7 @@ export class TeamTimePage {
     try {
       if (this.scorecard.usingApi()) {
         const res = await this.api.getTeamTime();
-        this.rawData.set(res);
+        this.rawData.set(res ?? this.offlineMatrix());
       } else {
         this.rawData.set(this.offlineMatrix());
       }

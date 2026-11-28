@@ -63,7 +63,9 @@
 }
 
 :host-context(.e-light-mode) .eco-hub.is-live {
-  background: radial-gradient(ellipse 85% 75% at 50% 45%, rgba(49, 84, 204, 0.14) 0%, rgba(15, 23, 56, 0.96) 72%, #090d22 100%);
+  background: radial-gradient(ellipse 85% 75% at 50% 45%, rgba(49, 84, 204, 0.08) 0%, rgba(241, 245, 249, 0.96) 72%, #e2e8f0 100%);
+  border-color: rgba(39, 70, 179, 0.18);
+  box-shadow: 0 10px 30px -10px rgba(39, 70, 179, 0.1);
 }
 
 .eco-hub__backdrop {

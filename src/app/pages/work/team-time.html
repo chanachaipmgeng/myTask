@@ -18,7 +18,7 @@
     @if (loading() && !data()) {
       <p class="muted">กำลังโหลดตารางเวลา…</p>
     } @else if (data(); as matrix) {
-      @if (isEmptyWeek()) {
+      @if (isEmptyWeek() || matrix.rows.length === 0) {
         <app-sf-message
           class="empty-week"
           severity="Info"

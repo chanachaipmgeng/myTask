@@ -587,8 +587,8 @@ export class App implements AfterViewInit {
       const rect = target.getBoundingClientRect();
       const sidebarWidth = this.collapsed() ? 64 : 244;
       const estimatedHeight = 56 + item.children.length * 38;
-      const maxTop = Math.max(12, window.innerHeight - estimatedHeight - 16);
-      const top = Math.min(Math.max(12, rect.top - 8), maxTop);
+      const maxTop = Math.max(62, window.innerHeight - estimatedHeight - 16);
+      const top = Math.min(Math.max(62, rect.top - 8), maxTop);
       this.flyoutPos.set({ top, left: sidebarWidth + 10 });
     }
     this.flyoutItem.set(item);
