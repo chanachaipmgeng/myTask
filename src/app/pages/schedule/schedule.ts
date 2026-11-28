@@ -509,7 +509,10 @@ export class SchedulePage {
     toolbarArgs.items = [...(toolbarArgs.items ?? []), chartItem];
   }
 
+  protected readonly loadChartOpen = signal(false);
+
   protected openLoadChart(): void {
+    this.loadChartOpen.set(true);
     this.loadChartDialog()?.open();
   }
 
@@ -590,7 +593,7 @@ export class SchedulePage {
         return;
       }
       live.refreshEvents();
-      if (live.element.querySelectorAll('.e-appointment').length === 0) {
+      if (live?.element && live.element.querySelectorAll('.e-appointment').length === 0) {
         live.refresh();
       }
     }, 80);
@@ -796,35 +799,8 @@ function formatThaiDay(date: Date): string {
   });
 }
 
-function focusDate(events: readonly { StartTime: Date; EndTime: Date }[]): Date {
-  if (events.length === 0) {
-    return startOfDay(new Date());
-  }
-  const todayStart = startOfDay(new Date());
-  const coversToday = events.some((event) => event.StartTime <= todayStart && todayStart < event.EndTime);
-  if (coversToday) {
-    return todayStart;
-  }
-  const counts = new Map<string, { date: Date; count: number }>();
-  for (const event of events) {
-    const key = `${event.StartTime.getFullYear()}-${event.StartTime.getMonth()}`;
-    const current = counts.get(key);
-    if (current) {
-      current.count += 1;
-    } else {
-      counts.set(key, {
-        date: new Date(event.StartTime.getFullYear(), event.StartTime.getMonth(), 1),
-        count: 1,
-      });
-    }
-  }
-  let best = { date: events[0].StartTime, count: 0 };
-  for (const item of counts.values()) {
-    if (item.count > best.count) {
-      best = item;
-    }
-  }
-  return startOfDay(best.date);
+function focusDate(_events: readonly { StartTime: Date; EndTime: Date }[]): Date {
+  return startOfDay(new Date());
 }
 
 function colorFor(id: string): string {

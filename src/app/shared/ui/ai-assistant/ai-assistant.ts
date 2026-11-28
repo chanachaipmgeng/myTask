@@ -5,12 +5,14 @@ import {
   ElementRef,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-angular-inputs';
+import { AiAssistantService } from '../../../core/ai-assistant.service';
 import { ApiClient, AiStatusResponse } from '../../../core/api-client';
 import { ShellNotice } from '../../../core/shell-notice';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
@@ -86,6 +88,7 @@ function nowTimeLabel(): string {
 })
 export class AiAssistantComponent {
   private readonly api = inject(ApiClient);
+  private readonly assistantService = inject(AiAssistantService);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly workspace = inject(WorkspaceFilter);
@@ -93,7 +96,7 @@ export class AiAssistantComponent {
 
   @ViewChild('messagesViewport') private messagesViewport?: ElementRef<HTMLElement>;
 
-  protected readonly open = signal(false);
+  protected readonly open = this.assistantService.open;
   protected readonly sending = signal(false);
   protected readonly draft = signal('');
   protected readonly status = signal<AiStatusResponse | null>(null);
@@ -147,23 +150,24 @@ export class AiAssistantComponent {
   private statusLoaded = false;
 
   constructor() {
+    effect(() => {
+      if (this.open()) {
+        if (!this.statusLoaded) {
+          this.statusLoaded = true;
+          void this.loadStatus();
+        }
+        this.scrollToBottom();
+      } else {
+        this.stopSpeaking();
+      }
+    });
     this.destroyRef.onDestroy(() => {
       this.stopSpeaking();
     });
   }
 
   protected toggleOpen(): void {
-    const next = !this.open();
-    this.open.set(next);
-    if (next && !this.statusLoaded) {
-      this.statusLoaded = true;
-      void this.loadStatus();
-    }
-    if (next) {
-      this.scrollToBottom();
-    } else {
-      this.stopSpeaking();
-    }
+    this.assistantService.toggle();
   }
 
   protected toggleAutoSpeak(): void {

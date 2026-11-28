@@ -95,17 +95,17 @@ export class WorkList {
     { field: 'type', headerText: 'Type', width: 155 },
     { field: 'assignee', headerText: 'Assignee', width: 165 },
     { field: 'status', headerText: 'Status', width: 130 },
-    { field: 'priorityLabel', headerText: 'Priority', width: 110 },
+    { field: 'priorityLabel', headerText: 'Priority', width: 110, visible: false },
     { field: 'size', headerText: 'Size', width: 80 },
     { field: 'dueOnLabel', headerText: 'Due', width: 110 },
-    { field: 'policyDateLabel', headerText: 'Policy Date', width: 135 },
+    { field: 'policyDateLabel', headerText: 'Policy Date', width: 135, visible: false },
     { field: 'policySlaLabel', headerText: 'สถานะ SLA', width: 120 },
     { field: 'receiptDateLabel', headerText: 'Receipt Date', width: 115, visible: false },
     { field: 'alertDateLabel', headerText: 'Alert Date', width: 115, visible: false },
     { field: 'replyDateLabel', headerText: 'Reply Date', width: 115, visible: false },
-    { field: 'closedOnLabel', headerText: 'Closed', width: 110 },
-    { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 130 },
-    { field: 'unplannedLabel', headerText: 'แผน', width: 110 },
+    { field: 'closedOnLabel', headerText: 'Closed', width: 110, visible: false },
+    { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 130, visible: false },
+    { field: 'unplannedLabel', headerText: 'แผน', width: 110, visible: false },
     {
       field: 'action',
       headerText: 'Action',
@@ -120,11 +120,11 @@ export class WorkList {
     listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v8-remote'
-          : 'my-work-operational-list-grid-v8'
+          ? 'my-work-operational-list-grid-v9-remote'
+          : 'my-work-operational-list-grid-v9'
         : this.useRemote()
-          ? 'work-operational-list-grid-v8-remote'
-          : 'work-operational-list-grid-v8',
+          ? 'work-operational-list-grid-v9-remote'
+          : 'work-operational-list-grid-v9',
       enablePersistence: true,
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),
@@ -157,6 +157,10 @@ export class WorkList {
 
   protected readonly rows = computed(() =>
     this.useRemote() ? this.remoteRows() : this.localRows(),
+  );
+
+  protected readonly totalRowCount = computed(() =>
+    this.useRemote() ? this.remoteTotal() : this.localRows().length,
   );
 
   private readonly reloadRemote = effect(() => {

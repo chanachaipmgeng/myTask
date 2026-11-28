@@ -42,6 +42,7 @@ import { SfMultiSelectComponent } from '../../shared/sf/sf-multiselect/sf-multis
 import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 
 type CustomFieldKey =
   | 'receiptDate'
@@ -128,6 +129,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     SfMultiSelectComponent,
     SfNumberComponent,
     SfTextBoxComponent,
+    SfDialogComponent,
   ],
   templateUrl: './integrations.html',
 })
@@ -136,7 +138,7 @@ export class IntegrationsPage {
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
 
-  protected readonly intSection = signal<'op-conn' | 'op-audit' | 'op-sla' | 'op-logs' | 'gitlab' | 'teams'>('op-conn');
+  protected readonly intSection = signal<'op-conn' | 'op-audit' | 'op-sla' | 'op-logs' | 'gitlab' | 'teams' | 'sync-blocklist'>('op-conn');
   protected readonly hubNodes = computed<EcosystemHubNode[]>(() => {
     const syncing = this.saving();
     const runs = this.data()?.lastRuns?.length ?? 0;
@@ -216,12 +218,24 @@ export class IntegrationsPage {
     { id: 'op-logs', label: 'ประวัติซิงก์ OP', description: 'บันทึกการดึงข้อมูลล่าสุด', icon: 'e-icons e-table', badge: this.data()?.lastRuns?.length || null },
     { id: 'gitlab', label: 'GitLab / mygit MR', description: 'API v4 · Repo · ประวัติซิงก์', icon: 'e-icons e-timeline-work-week', badge: this.gitlabEnabled() ? 'ON' : 'OFF', badgeTone: this.gitlabEnabled() ? 'success' : 'secondary' },
     { id: 'teams', label: 'Microsoft Teams', description: 'Incoming Webhook & Alerts', icon: 'e-icons e-comment-show', badge: this.teamsEnabled() ? 'ON' : 'OFF', badgeTone: this.teamsEnabled() ? 'success' : 'secondary' },
+    { id: 'sync-blocklist', label: 'ถังขยะ & บล็อกลิสต์', description: 'Archived · Blocklist · Purge', icon: 'e-icons e-trash', badge: this.archivedTickets().length || null, badgeTone: 'warning' },
   ]);
   protected setIntSection(id: string): void {
-    if (id === 'op-conn' || id === 'op-audit' || id === 'op-sla' || id === 'op-logs' || id === 'gitlab' || id === 'teams') {
+    if (id === 'op-conn' || id === 'op-audit' || id === 'op-sla' || id === 'op-logs' || id === 'gitlab' || id === 'teams' || id === 'sync-blocklist') {
       this.intSection.set(id);
     }
   }
+
+  // Phase 4: Sync Lifecycle & Blocklist State
+  protected readonly syncSources = signal<{ openproject: boolean; gitlab: boolean }>({ openproject: true, gitlab: true });
+  protected readonly syncBlocklist = signal<any[]>([]);
+  protected readonly archivedTickets = signal<any[]>([]);
+  protected readonly blocklistFilter = signal<'archived_tickets' | 'blocked_entities'>('archived_tickets');
+  protected readonly purgeDialogOpen = signal(false);
+  protected readonly purgeTargetTicket = signal<any | null>(null);
+  protected readonly purgeConfirmInput = signal('');
+  protected readonly purgeLoading = signal(false);
+  protected readonly blocklistLoading = signal(false);
 
   protected readonly canEdit = canEditAdmin;
   protected readonly loading = signal(true);
@@ -484,6 +498,8 @@ export class IntegrationsPage {
         this.teamsChannel.set(tmInfo.channel);
         this.teamsEnabled.set(tmInfo.enabled);
       }
+
+      void this.loadSyncBlocklist();
 
       this.message.set(
         info.configured
@@ -1022,5 +1038,89 @@ export class IntegrationsPage {
       return errors.map(String).slice(0, 3).join(' · ') || '—';
     }
     return '—';
+  }
+
+  protected async loadSyncBlocklist(): Promise<void> {
+    this.blocklistLoading.set(true);
+    try {
+      const res = await this.api.getSyncBlocklist();
+      if (res.ok) {
+        this.syncBlocklist.set(res.blocklist ?? []);
+        this.archivedTickets.set(res.archivedTickets ?? []);
+        this.syncSources.set(res.sources ?? { openproject: true, gitlab: true });
+      }
+    } catch {
+      // safe fallback
+    } finally {
+      this.blocklistLoading.set(false);
+    }
+  }
+
+  protected async toggleSyncSource(source: 'openproject' | 'gitlab', enabled: boolean): Promise<void> {
+    try {
+      const res = await this.api.toggleSyncSource(source, enabled);
+      if (res.ok) {
+        this.syncSources.set(res.sources);
+        this.notice.success(`ปรับสถานะการซิงก์ ${source} เป็น ${enabled ? 'เปิดใช้งาน' : 'ระงับชั่วคราว'} เรียบร้อยแล้ว`);
+      }
+    } catch (err: any) {
+      this.notice.error(err?.message || 'ไม่สามารถปรับสถานะการซิงก์ได้');
+    }
+  }
+
+  protected async restoreArchivedTicket(ticketId: string): Promise<void> {
+    try {
+      const res = await this.api.restoreTicket(ticketId);
+      if (res.ok) {
+        this.notice.success(`กู้คืนใบงาน ${ticketId} กลับสู่ระบบเรียบร้อยแล้ว`);
+        await this.loadSyncBlocklist();
+        await this.scorecard.reloadFromApi();
+      } else {
+        this.notice.error(res.message || 'กู้คืนใบงานไม่สำเร็จ');
+      }
+    } catch (err: any) {
+      this.notice.error(err?.message || 'เกิดข้อผิดพลาดในการกู้คืน');
+    }
+  }
+
+  protected openPurgeDialog(ticket: any): void {
+    this.purgeTargetTicket.set(ticket);
+    this.purgeConfirmInput.set('');
+    this.purgeDialogOpen.set(true);
+  }
+
+  protected async confirmPurgeTicket(): Promise<void> {
+    const t = this.purgeTargetTicket();
+    if (!t || this.purgeConfirmInput().trim() !== 'PURGE' || this.purgeLoading()) return;
+    this.purgeLoading.set(true);
+    try {
+      const res = await this.api.purgeTicket(t.id, 'PURGE');
+      if (res.ok) {
+        this.notice.success(`ลบใบงาน ${t.id} ถาวรและบันทึกบล็อกลิสต์กันซิงก์กลับเรียบร้อยแล้ว`);
+        this.purgeDialogOpen.set(false);
+        this.purgeTargetTicket.set(null);
+        await this.loadSyncBlocklist();
+      } else {
+        this.notice.error(res.message || 'ลบถาวรไม่สำเร็จ');
+      }
+    } catch (err: any) {
+      this.notice.error(err?.message || 'เกิดข้อผิดพลาดในการลบถาวร');
+    } finally {
+      this.purgeLoading.set(false);
+    }
+  }
+
+  protected async unblockEntity(projectKey: string): Promise<void> {
+    try {
+      const res = await this.api.restoreProject(projectKey);
+      if (res.ok) {
+        this.notice.success(`ปลดบล็อก ${projectKey} เรียบร้อยแล้ว`);
+        await this.loadSyncBlocklist();
+      } else {
+        this.notice.error(res.message || 'ปลดบล็อกไม่สำเร็จ');
+      }
+    } catch (err: any) {
+      this.notice.error(err?.message || 'เกิดข้อผิดพลาด');
+    }
   }
 }

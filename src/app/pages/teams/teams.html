@@ -104,7 +104,34 @@
             <span class="e-badge e-badge-violet">คะแนนเฉลี่ย {{ br.metrics.avgScore }}</span>
           }
         </div>
-        <pre class="whitespace-pre-wrap text-sm leading-relaxed m-0 p-3 rounded-xl border border-slate-500/20 bg-slate-900/25">{{ br.briefing }}</pre>
+        <div class="rounded-xl border border-slate-500/20 bg-slate-900/15 dark:bg-slate-900/35 p-3.5 text-sm leading-relaxed space-y-1.5">
+          @for (line of briefingLines(); track $index) {
+            @if (line.kind === 'spacer') {
+              <div class="h-1.5"></div>
+            } @else if (line.kind === 'heading') {
+              <h4 class="m-0 text-sm font-bold">
+                @for (seg of line.segments; track $index) {
+                  @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
+                }
+              </h4>
+            } @else if (line.kind === 'bullet') {
+              <div class="flex items-start gap-2">
+                <span class="text-violet-400 font-bold" aria-hidden="true">•</span>
+                <span>
+                  @for (seg of line.segments; track $index) {
+                    @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
+                  }
+                </span>
+              </div>
+            } @else {
+              <p class="m-0">
+                @for (seg of line.segments; track $index) {
+                  @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
+                }
+              </p>
+            }
+          }
+        </div>
         @if (br.teamsMessage) {
           <div class="mt-3">
             <app-sf-message [content]="br.teamsMessage" [severity]="br.sent ? 'Success' : 'Warning'" />

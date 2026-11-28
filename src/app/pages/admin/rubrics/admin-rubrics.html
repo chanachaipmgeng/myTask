@@ -6,6 +6,9 @@
     periodBadge="v2026.4"
   >
     <div actions class="flex flex-wrap items-center gap-2">
+      <button ejs-button cssClass="e-btn-violet e-small" iconCss="e-icons e-chart" (click)="openSimulator()">
+        จำลองผลคะแนน (Dry-Run Simulator)
+      </button>
       <a routerLink="/admin" ejs-button cssClass="e-outline e-small" iconCss="e-icons e-home">
         สิทธิ์ &amp; โควตา
       </a>
@@ -20,34 +23,31 @@
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
     <app-kpi-stat
-      label="เกณฑ์ทั้งหมด"
-      value="7"
-      unit="เกณฑ์"
+      title="เกณฑ์ทั้งหมด"
+      value="7 เกณฑ์"
       hint="Active ทั้งหมด (ไม่มีแบบปิดใช้งาน)"
-      icon="e-icons e-settings"
+      iconCss="e-icons e-settings"
       accent="teal"
     />
     <app-kpi-stat
-      label="กรอบขนาดงาน"
-      value="5"
-      unit="ระดับ"
+      title="กรอบขนาดงาน"
+      value="5 ระดับ"
       hint="XS, S, M, L, XL (0.25 - 4.0 MD)"
-      icon="e-icons e-grid-view"
+      iconCss="e-icons e-grid-view"
       accent="info"
     />
     <app-kpi-stat
-      label="คะแนนใบงานเต็ม"
-      value="100"
-      unit="คะแนน"
+      title="คะแนนใบงานเต็ม"
+      value="100 คะแนน"
       hint="On-time, Accuracy, Review, Reopen"
-      icon="e-icons e-star-filled"
+      iconCss="e-icons e-star-filled"
       accent="violet"
     />
     <app-kpi-stat
-      label="เป้าดัชนี R&D"
+      title="เป้าดัชนี R&D"
       value="≥ 75.0"
       hint="DoD 40% · Spike 25% · Quota 20%"
-      icon="e-icons e-target"
+      iconCss="e-icons e-target"
       accent="success"
     />
   </div>
@@ -67,4 +67,264 @@
       />
     </div>
   </app-section-card>
+
+  <!-- Dry-Run Impact Simulator Dialog -->
+  <app-sf-dialog
+    [visible]="simDialogOpen()"
+    title="จำลองผลกระทบคะแนน (Dry-Run Impact Simulator)"
+    width="680px"
+    [showCloseIcon]="true"
+    [hasFooter]="true"
+    (closed)="closeSimulator()"
+  >
+    <div class="flex flex-col gap-4 text-xs">
+      <!-- Rubric Selection & Description -->
+      <div class="p-3 rounded-xl bg-slate-500/5 border border-[color:var(--line)] flex flex-col gap-2">
+        <label class="font-bold text-sm text-[color:var(--text)]">เลือกเกณฑ์ Rubric ที่ต้องการจำลอง</label>
+        <app-sf-dropdown
+          [value]="selectedRubricId()"
+          [items]="rubricDropdownOptions()"
+          [options]="{ placeholder: 'เลือกเกณฑ์', popupWidth: '380px' }"
+          (valueChange)="onSelectedRubricChange($event)"
+        />
+        @if (currentSimRubric(); as cr) {
+          <span class="text-[11px] text-muted">{{ cr.description }} (หมวดหมู่: {{ cr.category }})</span>
+        }
+      </div>
+
+      <!-- Parameter Adjustment Section -->
+      @if (currentSimRubric(); as r) {
+        <div class="flex flex-col gap-3 p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)]">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-[color:var(--text)]">ปรับแต่งพารามิเตอร์จำลอง (Parameter Tweaks)</span>
+            <span class="text-[10px] text-muted">กดปุ่ม «คำนวณจำลองผล» เพื่อดู Impact</span>
+          </div>
+
+          <!-- TICKET_SCORE Category -->
+          @if (r.category === 'TICKET_SCORE') {
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">On-Time (%)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simOnTimeWeight()"
+                  (input)="simOnTimeWeight.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Accuracy (%)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simAccuracyWeight()"
+                  (input)="simAccuracyWeight.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Review (%)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simReviewWeight()"
+                  (input)="simReviewWeight.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Reopen (%)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simReopenWeight()"
+                  (input)="simReopenWeight.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-1 text-[11px] text-muted">
+              <span>รวมน้ำหนัก:</span>
+              <strong
+                [class.text-green-500]="simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() === 100"
+                [class.text-amber-500]="simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() !== 100"
+              >
+                {{ simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() }}%
+              </strong>
+              (ต้องรวมได้ 100%)
+            </div>
+          }
+
+          <!-- SIZING Category -->
+          @if (r.category === 'SIZING') {
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Story Point (SP)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simStoryPoint()"
+                  (input)="simStoryPoint.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Base MD</label>
+                <input
+                  type="number"
+                  step="0.25"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simBaseMd()"
+                  (input)="simBaseMd.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Focus Hours</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simFocusHours()"
+                  (input)="simFocusHours.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Min Ratio / Max Ratio</label>
+                <div class="flex items-center gap-1">
+                  <input
+                    type="number"
+                    step="0.1"
+                    class="w-1/2 p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                    [value]="simMinRatio()"
+                    (input)="simMinRatio.set($any($event.target).valueAsNumber); runSimulation()"
+                  />
+                  <span>-</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    class="w-1/2 p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                    [value]="simMaxRatio()"
+                    (input)="simMaxRatio.set($any($event.target).valueAsNumber); runSimulation()"
+                  />
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- PERSON_INDEX Category -->
+          @if (r.category === 'PERSON_INDEX') {
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">DoD Weight (%)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simDodWeight()"
+                  (input)="simDodWeight.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Spike Weight (%)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simSpikeWeight()"
+                  (input)="simSpikeWeight.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">Quota Weight (%)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simQuotaWeight()"
+                  (input)="simQuotaWeight.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-muted font-medium">เป้าหมายดัชนี (Target)</label>
+                <input
+                  type="number"
+                  class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
+                  [value]="simTargetScore()"
+                  (input)="simTargetScore.set($any($event.target).valueAsNumber); runSimulation()"
+                />
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Simulation Impact Dashboard -->
+      <div class="flex flex-col gap-2 p-3.5 rounded-xl border border-[color:var(--line)] bg-slate-500/5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-xs text-[color:var(--text)]">ผลกระทบจำลอง (Simulation Impact Analysis)</span>
+          <button
+            ejs-button
+            cssClass="e-small e-outline"
+            iconCss="e-icons e-refresh"
+            type="button"
+            (click)="runSimulation()"
+          >
+            คำนวณใหม่
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-1">
+          <!-- Avg Score -->
+          <div class="p-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col gap-1">
+            <span class="text-[11px] text-muted font-medium">คะแนนเฉลี่ยองค์กร</span>
+            <div class="flex items-baseline gap-2">
+              <span class="text-sm text-muted font-mono">{{ simAvgBefore() }}</span>
+              <span class="text-xs text-muted">→</span>
+              <span class="text-lg font-bold font-mono text-[color:var(--text)]">{{ simAvgAfter() }}</span>
+              @let diff = simAvgAfter() - simAvgBefore();
+              <span
+                class="text-[11px] font-bold font-mono px-1.5 py-0.5 rounded"
+                [class.bg-emerald-500/20]="diff > 0"
+                [class.text-emerald-400]="diff > 0"
+                [class.bg-rose-500/20]="diff < 0"
+                [class.text-rose-400]="diff < 0"
+                [class.bg-slate-500/20]="diff === 0"
+                [class.text-slate-400]="diff === 0"
+              >
+                {{ diff > 0 ? '+' + (diff | number:'1.1-1') : (diff | number:'1.1-1') }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Person Impact -->
+          <div class="p-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col gap-1">
+            <span class="text-[11px] text-muted font-medium">ผลต่อพนักงาน</span>
+            <div class="flex items-center gap-3 text-xs mt-0.5">
+              <span class="text-emerald-500 font-semibold font-mono">▲ เพิ่ม: {{ simIncreased() }}</span>
+              <span class="text-rose-500 font-semibold font-mono">▼ ลด: {{ simDecreased() }}</span>
+              <span class="text-muted font-mono">● เท่าเดิม: {{ simUnchanged() }}</span>
+            </div>
+          </div>
+
+          <!-- Grade Distribution -->
+          <div class="p-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col gap-1">
+            <span class="text-[11px] text-muted font-medium">การกระจายเกรด (เดิม → จำลอง)</span>
+            <div class="grid grid-cols-4 gap-1 text-[11px] font-mono mt-0.5">
+              <div><strong class="text-emerald-400">A:</strong> {{ simGradeBefore().a }}→{{ simGradeAfter().a }}</div>
+              <div><strong class="text-blue-400">B:</strong> {{ simGradeBefore().b }}→{{ simGradeAfter().b }}</div>
+              <div><strong class="text-amber-400">C:</strong> {{ simGradeBefore().c }}→{{ simGradeAfter().c }}</div>
+              <div><strong class="text-rose-400">D:</strong> {{ simGradeBefore().d }}→{{ simGradeAfter().d }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div sf-dialog-footer class="flex items-center justify-end gap-2">
+      <button ejs-button cssClass="e-outline e-small" type="button" (click)="closeSimulator()">ยกเลิก</button>
+      <button
+        ejs-button
+        cssClass="e-primary e-small"
+        iconCss="e-icons e-check"
+        type="button"
+        [disabled]="simSaving()"
+        (click)="commitSimulatedRubric()"
+      >
+        {{ simSaving() ? 'กำลังบันทึก...' : 'บันทึกเกณฑ์นี้ลงระบบ' }}
+      </button>
+    </div>
+  </app-sf-dialog>
 </section>

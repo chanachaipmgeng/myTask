@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SAMPLE_VIEWERS } from '../../data/seed';
 import {
@@ -22,6 +22,15 @@ import {
 } from '../../core/admin-settings';
 import { ApiClient, AuditLogDto } from '../../core/api-client';
 import { AccessRole, Level, Person, normalizeTrack } from '../../core/models';
+import {
+  ALL_ROLES,
+  DEFAULT_RBAC_MATRIX,
+  RBAC_MODULES,
+  ROLE_LABELS,
+  RbacAction,
+  RbacModuleDef,
+  RbacRolePermission,
+} from '../../../../shared/domain/rbac';
 import { ShellNotice } from '../../core/shell-notice';
 import { DEFAULT_TRACK_WEIGHTS } from '../../core/scoring';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -87,19 +96,21 @@ export class AdminPage {
   protected readonly Math = Math;
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
+  private readonly route = inject(ActivatedRoute);
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
 
-  protected readonly adminSection = signal<'cycles' | 'users' | 'matrix' | 'scoring' | 'audit'>('users');
+  protected readonly adminSection = signal<'cycles' | 'users' | 'rbac' | 'matrix' | 'scoring' | 'audit'>('users');
   protected readonly adminNavItems = computed<AsideNavItem[]>(() => [
-    { id: 'users', label: 'สิทธิ์ & พนักงาน', description: 'บทบาท · ระดับ · ทีมที่เห็น', icon: 'e-icons e-people', badge: this.scorecard.people().length, badgeTone: 'primary' },
-    { id: 'cycles', label: 'รอบประเมิน', description: 'ปี พ.ศ. · ช่วงวัน · รอบระบบ', icon: 'e-icons e-day', badge: this.cycles().length, badgeTone: 'info' },
+    { id: 'users', label: 'สิทธิ์ & พนักงาน', description: 'บทบาท · ระดับ · หัวหน้าสายงาน', icon: 'e-icons e-people', badge: this.scorecard.people().length, badgeTone: 'primary' },
+    { id: 'rbac', label: 'เมทริกซ์ 5 บทบาท', description: 'RBAC 13 โมดูล × 7 การกระทำ', icon: 'e-icons e-lock', badgeTone: 'info' },
     { id: 'matrix', label: 'เมทริกซ์ข้ามทีม', description: 'สิทธิ์ดูงานระหว่างแผนก', icon: 'e-icons e-grid-view' },
+    { id: 'cycles', label: 'รอบประเมิน', description: 'ปี พ.ศ. · ช่วงวัน · รอบระบบ', icon: 'e-icons e-day', badge: this.cycles().length, badgeTone: 'info' },
     { id: 'scoring', label: 'โควตา & น้ำหนัก', description: 'โควตา MD · น้ำหนัก · แจ้งเตือน', icon: 'e-icons e-settings' },
     { id: 'audit', label: 'ประวัติ Audit Log', description: 'บันทึกการแก้ไขสิทธิ์ล่าสุด', icon: 'e-icons e-clock', badge: this.auditLogs().length || null },
   ]);
   protected setAdminSection(id: string): void {
-    if (id === 'cycles' || id === 'users' || id === 'matrix' || id === 'scoring' || id === 'audit') {
+    if (id === 'cycles' || id === 'users' || id === 'rbac' || id === 'matrix' || id === 'scoring' || id === 'audit') {
       this.adminSection.set(id);
     }
   }
@@ -132,8 +143,10 @@ export class AdminPage {
     { text: 'เดือนแรก', value: 'FirstMonth' },
   ];
   protected readonly accessOptions = [
-    { text: 'Admin (ผู้ดูแลระบบ)', value: 'admin' },
-    { text: 'Lead (หัวหน้าสายงาน)', value: 'lead' },
+    { text: 'Admin (ผู้ดูแลระบบสูงสุด)', value: 'admin' },
+    { text: 'Executive (ผู้บริหาร)', value: 'executive' },
+    { text: 'Manager (ผู้จัดการฝ่าย)', value: 'manager' },
+    { text: 'Lead / Senior (หัวหน้าทีม)', value: 'lead' },
     { text: 'Member (พนักงานทั่วไป)', value: 'member' },
   ];
   protected readonly connectionOptions = [
@@ -191,12 +204,21 @@ export class AdminPage {
 
   protected readonly rosterGridColumns: SfGridColumn[] = [
     { field: 'nickname', headerText: 'พนักงาน', width: 200 },
-    { field: 'role', headerText: 'ตำแหน่ง / อีเมล', width: 180 },
+    { field: 'role', headerText: 'ตำแหน่ง / อีเมล', width: 170 },
     { field: 'track', headerText: 'สายงาน', width: 100, textAlign: 'Center' },
-    { field: 'access', headerText: 'สิทธิ์', width: 140 },
-    { field: 'level', headerText: 'ระดับ', width: 130 },
-    { field: 'allowedTeams', headerText: 'ทีมที่มองเห็นได้ (Allowed Teams)', width: 230 },
+    { field: 'access', headerText: 'บทบาท (Role)', width: 160 },
+    { field: 'manager', headerText: 'หัวหน้าสายงาน (Manager)', width: 190 },
+    { field: 'level', headerText: 'ระดับ', width: 120 },
+    { field: 'allowedTeams', headerText: 'ทีมที่มองเห็นได้ (Allowed Teams)', width: 210 },
   ];
+
+  protected readonly managerOptions = computed(() => [
+    { text: '-- ไม่มี (สูงสุดในสายงาน) --', value: '' },
+    ...this.scorecard.people().map((p) => ({
+      text: `${p.nickname} · ${p.role || p.jobTitle || p.level} (${p.access ?? 'member'})`,
+      value: p.id,
+    })),
+  ]);
 
   protected readonly visibilityMessage = signal('');
   protected readonly visibilityError = signal('');
@@ -408,6 +430,11 @@ export class AdminPage {
 
   constructor() {
     void this.scorecard.whenReady().then(() => this.loadAuditLogs());
+    void this.loadRbacMatrix();
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    if (tab === 'rbac' || tab === 'cycles' || tab === 'users' || tab === 'matrix' || tab === 'scoring' || tab === 'audit') {
+      this.adminSection.set(tab);
+    }
     effect(() => {
       const v = this.scorecard.visibility();
       if (!this.matrixInitialized() && v.matrix) {
@@ -582,13 +609,14 @@ export class AdminPage {
   }
 
   protected async onAccess(personId: string, val: string): Promise<void> {
-    if (val !== 'admin' && val !== 'lead' && val !== 'member') {
+    if (!['admin', 'executive', 'manager', 'lead', 'member'].includes(val)) {
       return;
     }
+    const roleVal = val as AccessRole;
     if (this.usingApi()) {
       try {
-        await this.api.updatePersonAccess(personId, { access: val });
-        setPersonAccess(personId, val);
+        await this.api.updatePersonAccess(personId, { access: roleVal });
+        setPersonAccess(personId, roleVal);
         this.appendLocalAudit('person.update_access', personId, `access=${val}`);
         this.status.set(`อัปเดตสิทธิ์ของ ${personId} เป็น ${val} แล้ว`);
         await this.loadAuditLogs();
@@ -597,11 +625,104 @@ export class AdminPage {
       }
       return;
     }
-    if (!setPersonAccess(personId, val)) {
+    if (!setPersonAccess(personId, roleVal)) {
       return;
     }
     this.appendLocalAudit('person.update_access', personId, `access=${val}`);
     this.status.set(`อัปเดตสิทธิ์ของ ${personId} เป็น ${val} แล้ว`);
+  }
+
+  protected async onManager(personId: string, managerId: string): Promise<void> {
+    const clean = managerId ? managerId.trim() : null;
+    if (this.usingApi()) {
+      try {
+        await this.api.updatePersonAccess(personId, { managerId: clean });
+        this.appendLocalAudit('person.update_manager', personId, `manager=${clean ?? 'none'}`);
+        this.status.set(`อัปเดตหัวหน้าสายงานของ ${personId} เรียบร้อยแล้ว`);
+        await this.scorecard.reloadFromApi();
+        await this.loadAuditLogs();
+      } catch (err) {
+        this.status.set(`อัปเดตหัวหน้าสายงานไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+  }
+
+  // --- RBAC 5-Role Matrix Signals & Operations ---
+  protected readonly rbacMatrix = signal<RbacRolePermission[]>([]);
+  protected readonly rbacModules = signal<RbacModuleDef[]>([]);
+  protected readonly selectedRbacRole = signal<AccessRole>('manager');
+  protected readonly rbacSaving = signal(false);
+  protected readonly rbacRoles = ALL_ROLES;
+  protected readonly rbacRoleMeta = ROLE_LABELS;
+
+  protected async loadRbacMatrix(): Promise<void> {
+    if (!this.usingApi()) {
+      this.rbacMatrix.set([...DEFAULT_RBAC_MATRIX]);
+      this.rbacModules.set([...RBAC_MODULES]);
+      return;
+    }
+    try {
+      const res = await this.api.getRbacMatrix();
+      this.rbacMatrix.set(res.matrix);
+      this.rbacModules.set(res.modules);
+    } catch {
+      this.rbacMatrix.set([...DEFAULT_RBAC_MATRIX]);
+      this.rbacModules.set([...RBAC_MODULES]);
+    }
+  }
+
+  protected async saveRbacMatrix(): Promise<void> {
+    if (!this.canEdit()) return;
+    this.rbacSaving.set(true);
+    try {
+      const res = await this.api.updateRbacMatrix(this.rbacMatrix());
+      if (res.ok) {
+        this.rbacMatrix.set(res.matrix);
+        this.notice.success('บันทึกเมทริกซ์สิทธิ์ RBAC 5 บทบาท เรียบร้อยแล้ว');
+        await this.loadAuditLogs();
+      }
+    } catch (err) {
+      this.notice.error(`บันทึก RBAC ไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      this.rbacSaving.set(false);
+    }
+  }
+
+  protected togglePermission(role: AccessRole, moduleKey: string, action: RbacAction): void {
+    if (role === 'admin' || !this.canEdit()) return;
+    this.rbacMatrix.update((matrix) => {
+      return matrix.map((item) => {
+        if (item.role === role && item.moduleKey === moduleKey) {
+          return { ...item, [action]: !item[action] };
+        }
+        return item;
+      });
+    });
+  }
+
+  protected toggleModuleRow(role: AccessRole, moduleKey: string, targetVal: boolean): void {
+    if (role === 'admin' || !this.canEdit()) return;
+    this.rbacMatrix.update((matrix) => {
+      return matrix.map((item) => {
+        if (item.role === role && item.moduleKey === moduleKey) {
+          return {
+            ...item,
+            canView: targetVal,
+            canCreate: targetVal,
+            canEdit: targetVal,
+            canDelete: targetVal,
+            canApprove: targetVal,
+            canSync: targetVal,
+            canExport: targetVal,
+          };
+        }
+        return item;
+      });
+    });
+  }
+
+  protected getRoleModulePermission(role: AccessRole, moduleKey: string): RbacRolePermission | undefined {
+    return this.rbacMatrix().find((m) => m.role === role && m.moduleKey === moduleKey);
   }
 
   protected onWeight(key: WeightKey, raw: number): void {

@@ -59,7 +59,7 @@ export class SnapshotCheckPage {
   private readonly notice = inject(ShellNotice);
   private readonly api = inject(ApiClient, { optional: true });
 
-  protected readonly periodKey = signal(previousMonthKey(todayInBangkok()));
+  protected readonly periodKey = signal(todayInBangkok().slice(0, 7));
   protected readonly isConfirmed = signal(false);
   protected readonly isFreezing = signal(false);
 

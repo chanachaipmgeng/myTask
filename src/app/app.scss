@@ -1037,15 +1037,21 @@
 .appbar-alert-wrap {
   position: relative;
   display: inline-flex;
+  overflow: visible;
 
   .e-badge-notification {
-    top: -4px !important;
-    right: -4px !important;
+    top: -5px !important;
+    right: -8px !important;
     font-size: 10px !important;
-    min-width: 17px !important;
-    height: 17px !important;
-    line-height: 17px !important;
-    padding: 0 4px !important;
+    min-width: 26px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 18px !important;
+    line-height: 18px !important;
+    padding: 0 5px !important;
+    border-radius: 999px !important;
+    overflow: visible !important;
+    white-space: nowrap !important;
   }
 }
 

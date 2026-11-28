@@ -599,6 +599,42 @@ export class ApiClient {
     return api('/api/integrations/gitlab/sync', { method: 'POST', body: '{}' });
   }
 
+  getSyncBlocklist(): Promise<{
+    ok: boolean;
+    blocklist: import('../../../server/src/data/sync-blocklist.repo').SyncBlocklistEntry[];
+    archivedTickets: import('../../../server/src/data/sync-blocklist.repo').ArchivedTicketRow[];
+    sources: { openproject: boolean; gitlab: boolean };
+  }> {
+    return api('/api/sync/blocklist');
+  }
+
+  toggleSyncSource(source: 'openproject' | 'gitlab', enabled: boolean): Promise<{
+    ok: boolean;
+    sources: { openproject: boolean; gitlab: boolean };
+  }> {
+    return api('/api/sync/sources', { method: 'PUT', body: JSON.stringify({ source, enabled }) });
+  }
+
+  archiveTicket(ticketId: string, reason?: string): Promise<{ ok: boolean; message?: string }> {
+    return api('/api/sync/archive/ticket', { method: 'POST', body: JSON.stringify({ ticketId, reason }) });
+  }
+
+  restoreTicket(ticketId: string): Promise<{ ok: boolean; message?: string }> {
+    return api('/api/sync/restore/ticket', { method: 'POST', body: JSON.stringify({ ticketId }) });
+  }
+
+  purgeTicket(ticketId: string, confirmation: string): Promise<{ ok: boolean; message?: string }> {
+    return api('/api/sync/purge/ticket', { method: 'POST', body: JSON.stringify({ ticketId, confirmation }) });
+  }
+
+  archiveProject(projectKey: string, reason?: string): Promise<{ ok: boolean; message?: string }> {
+    return api('/api/sync/archive/project', { method: 'POST', body: JSON.stringify({ projectKey, reason }) });
+  }
+
+  restoreProject(projectKey: string): Promise<{ ok: boolean; message?: string }> {
+    return api('/api/sync/restore/project', { method: 'POST', body: JSON.stringify({ projectKey }) });
+  }
+
   getTeams(): Promise<TeamsIntegration> {
     return api('/api/integrations/teams');
   }
@@ -671,13 +707,74 @@ export class ApiClient {
       access?: AccessRole;
       level?: Level;
       track?: Track;
+      teamId?: string | null;
+      active?: boolean;
       gitlabUsername?: string | null;
+      openprojectUserId?: number | null;
+      managerId?: string | null;
       allowedTeams?: string[];
     },
   ): Promise<{ ok: boolean; person?: Person; message?: string }> {
     return api(`/api/org/people/${encodeURIComponent(personId)}`, {
       method: 'PUT',
       body: JSON.stringify(body),
+    });
+  }
+
+  getRbacMatrix(): Promise<{
+    matrix: import('../../../shared/domain/rbac').RbacRolePermission[];
+    modules: import('../../../shared/domain/rbac').RbacModuleDef[];
+  }> {
+    return api('/api/rbac/matrix');
+  }
+
+  updateRbacMatrix(
+    matrix: import('../../../shared/domain/rbac').RbacRolePermission[],
+  ): Promise<{
+    ok: boolean;
+    matrix: import('../../../shared/domain/rbac').RbacRolePermission[];
+  }> {
+    return api('/api/rbac/matrix', {
+      method: 'PUT',
+      body: JSON.stringify({ matrix }),
+    });
+  }
+
+  getOrgStructure(): Promise<{
+    company: {
+      name: string;
+      workHoursPerDay: number;
+      workDaysPerWeek: number;
+      standardQuota: Record<string, number>;
+      headquarters: string;
+    };
+    departments: Department[];
+    teams: Team[];
+    peopleCount: number;
+    activePeopleCount: number;
+  }> {
+    return api('/api/org/structure');
+  }
+
+  createOrUpdateDepartment(dept: {
+    id: string;
+    name: string;
+  }): Promise<{ ok: boolean; department?: Department; message?: string }> {
+    return api('/api/org/departments', {
+      method: 'POST',
+      body: JSON.stringify(dept),
+    });
+  }
+
+  createOrUpdateTeam(team: {
+    id: string;
+    departmentId: string;
+    name: string;
+    leadId?: string | null;
+  }): Promise<{ ok: boolean; team?: Team; message?: string }> {
+    return api('/api/org/teams', {
+      method: 'POST',
+      body: JSON.stringify(team),
     });
   }
 

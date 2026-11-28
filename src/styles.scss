@@ -2026,3 +2026,221 @@ body.e-light-mode .sidebar-score-card {
 }
 
 /* Syncfusion point overrides โหลดต่อท้ายผ่าน angular.json (src/styles/sf/index.scss) */
+
+
+/* =============================================================================
+ * Phase 1 Enterprise Navigation — Floating Hover Flyout Submenu (Obsidian Prism)
+ * ============================================================================= */
+.saas-nav__chev {
+  margin-left: auto;
+  font-size: 10px !important;
+  opacity: 0.42;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.saas-nav__item:hover .saas-nav__chev,
+.saas-nav__item.has-flyout-open .saas-nav__chev {
+  opacity: 0.95;
+}
+
+.nav-flyout {
+  position: fixed;
+  z-index: 1250;
+  min-width: 236px;
+  max-width: 276px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(12, 15, 28, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(139, 92, 246, 0.32);
+  box-shadow:
+    0 22px 48px -12px rgba(2, 6, 23, 0.72),
+    0 0 0 1px rgba(59, 96, 220, 0.18);
+  color: #f1f5f9;
+  animation: navFlyoutIn 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes navFlyoutIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.nav-flyout__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: none;
+  border-radius: 10px;
+  transition: background-color 140ms ease;
+}
+
+.nav-flyout__head:hover {
+  background: rgba(59, 96, 220, 0.18);
+}
+
+.nav-flyout__arrow {
+  font-size: 0.95rem;
+  color: #a78bfa;
+}
+
+.nav-flyout__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-flyout__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.nav-flyout__item:hover {
+  background: rgba(59, 96, 220, 0.18);
+  color: #ffffff;
+}
+
+.nav-flyout__item.is-active {
+  background: linear-gradient(135deg, rgba(39, 70, 179, 0.35), rgba(139, 92, 246, 0.28));
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.35);
+}
+
+.nav-flyout__icon {
+  font-size: 13px !important;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.nav-flyout__item.is-active .nav-flyout__icon {
+  opacity: 1;
+  color: #c4b5fd;
+}
+
+.nav-flyout__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.e-light-mode .nav-flyout {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(39, 70, 179, 0.2);
+  box-shadow:
+    0 20px 44px -10px rgba(15, 23, 42, 0.18),
+    0 0 0 1px rgba(39, 70, 179, 0.08);
+  color: #0f172a;
+}
+
+body.e-light-mode .nav-flyout__head {
+  color: #0f172a;
+  border-bottom-color: rgba(148, 163, 184, 0.24);
+}
+
+body.e-light-mode .nav-flyout__head:hover {
+  background: rgba(39, 70, 179, 0.07);
+}
+
+body.e-light-mode .nav-flyout__arrow {
+  color: #2746b3;
+}
+
+body.e-light-mode .nav-flyout__item {
+  color: #334155;
+}
+
+body.e-light-mode .nav-flyout__item:hover {
+  background: rgba(39, 70, 179, 0.08);
+  color: #1e3a8a;
+}
+
+body.e-light-mode .nav-flyout__item.is-active {
+  background: linear-gradient(135deg, rgba(39, 70, 179, 0.12), rgba(124, 58, 237, 0.1));
+  color: #2746b3;
+  box-shadow: inset 0 0 0 1px rgba(39, 70, 179, 0.22);
+}
+
+body.e-light-mode .nav-flyout__item.is-active .nav-flyout__icon {
+  color: #2746b3;
+}
+
+/* Collapsed Rail Nav Badge & Squircle Pill (Obsidian & Light Mode) */
+.saas-nav__icon {
+  position: relative;
+}
+
+.saas-nav__rail-badge {
+  position: absolute;
+  top: -6px;
+  right: -9px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  background: var(--primary, #2746b3);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px var(--surface, #0c0f1c);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.saas-sidebar.is-collapsed .saas-nav__item {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin: 3px auto;
+  border-radius: 12px;
+  justify-content: center;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &.is-active,
+  &.has-flyout-open {
+    background: rgba(39, 70, 179, 0.26);
+    box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.5), 0 3px 12px rgba(39, 70, 179, 0.28);
+
+    .saas-nav__icon {
+      color: #ffffff;
+      transform: scale(1.08);
+    }
+  }
+}
+
+body.e-light-mode .saas-nav__rail-badge {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+body.e-light-mode .saas-sidebar.is-collapsed .saas-nav__item.is-active,
+body.e-light-mode .saas-sidebar.is-collapsed .saas-nav__item.has-flyout-open {
+  background: rgba(39, 70, 179, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(39, 70, 179, 0.32), 0 2px 8px rgba(39, 70, 179, 0.15);
+
+  .saas-nav__icon {
+    color: #2746b3;
+  }
+}

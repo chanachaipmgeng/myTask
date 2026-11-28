@@ -173,8 +173,20 @@ export class LoginPage implements AfterViewInit {
     if (list.length === 0) {
       return [] as { id: string; label: string }[];
     }
-    const roleLabel = (access: AccessRole | undefined): string =>
-      access === 'admin' ? 'Admin' : access === 'lead' ? 'Lead' : 'Member';
+    const roleLabel = (access: AccessRole | undefined): string => {
+      switch (access) {
+        case 'admin':
+          return 'Admin';
+        case 'executive':
+          return 'Executive';
+        case 'manager':
+          return 'Manager';
+        case 'lead':
+          return 'Lead';
+        default:
+          return 'Member';
+      }
+    };
     const picked: DevRosterAccount[] = [];
     const pick = (pred: (p: DevRosterAccount) => boolean) => {
       const found = list.find((p) => !picked.some((x) => x.id === p.id) && pred(p));
@@ -385,9 +397,7 @@ export class LoginPage implements AfterViewInit {
     }
 
     const access = person.access ?? 'member';
-    const initialMode: AccessRole =
-      access === 'admin' ? 'admin' : access === 'member' ? 'member' : 'lead';
-    setWorkspaceMode(initialMode);
+    setWorkspaceMode(access);
     const text = `เข้าสู่ระบบเป็น ${person.nickname} (${access}) เรียบร้อยแล้ว`;
     this.message.set(text);
     this.notice.success(text);

@@ -172,7 +172,7 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
       text: subLine ? `${line}<br>${subLine}` : line,
       textStyle: {
         fontWeight: '700',
-        size: '15px',
+        size: '13px',
         color: this.theme.isDark() ? '#f8fafc' : '#142b50',
       },
     };
@@ -182,10 +182,11 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       // Refresh reactive centerLabel color whenever theme switches
       this.theme.isDark();
-      this.options();
+      const cfg = this.centerLabelConfig();
       if (this.effectTimer) clearTimeout(this.effectTimer);
       this.effectTimer = setTimeout(() => {
         if (!this.isDestroyed && this.donutRef && !this.donutRef.isDestroyed) {
+          this.donutRef.centerLabel = cfg;
           this.donutRef.refresh();
         }
       }, 40);

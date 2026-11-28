@@ -1,0 +1,286 @@
+<section class="page flex flex-col gap-5">
+  <app-page-head
+    title="โครงสร้างองค์กร &amp; แผนก (Organization Structure)"
+    description="บริหารจัดการโครงสร้างบริษัท แผนก ฝ่ายย่อย และทีม พร้อมกำหนดหัวหน้าสายงาน (Manager / Lead)"
+  >
+    <div actions class="flex flex-wrap items-center gap-2">
+      <a ejs-button cssClass="e-outline e-small" routerLink="/workspace/people">
+        <span class="e-icons e-people mr-1"></span> ทำเนียบพนักงาน
+      </a>
+      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/projects">
+        <span class="e-icons e-folder mr-1"></span> จัดการโปรเจกต์
+      </a>
+      @if (canEdit()) {
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openAddDeptDialog()">
+          <span class="e-icons e-plus mr-1"></span> + เพิ่มแผนก
+        </button>
+        <button ejs-button cssClass="e-primary e-small" type="button" (click)="openAddTeamDialog()">
+          <span class="e-icons e-plus mr-1"></span> + เพิ่มทีม
+        </button>
+      }
+    </div>
+  </app-page-head>
+
+  <!-- KPI Summary Banner -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <app-kpi-stat
+      title="องค์กร / บริษัท"
+      [value]="company().name"
+      [hint]="'สำนักงานใหญ่: ' + company().headquarters"
+      iconCss="e-icons e-home"
+      accent="default"
+    />
+    <app-kpi-stat
+      title="แผนกทั้งหมด"
+      [value]="departments().length"
+      unit="แผนก"
+      hint="โครงสร้างสายงานระดับฝ่าย"
+      iconCss="e-icons e-grid-view"
+      accent="teal"
+    />
+    <app-kpi-stat
+      title="ทีมปฏิบัติการ"
+      [value]="teams().length"
+      unit="ทีม"
+      hint="แบ่งตามฟังก์ชันและเป้าหมาย"
+      iconCss="e-icons e-people"
+      accent="violet"
+    />
+    <app-kpi-stat
+      title="บุคลากรในระบบ"
+      [value]="people().length"
+      unit="คน"
+      [hint]="'เวลามาตรฐาน ' + company().workHoursPerDay + ' ชม./MD'"
+      iconCss="e-icons e-user"
+      accent="info"
+    />
+  </div>
+
+  <!-- Company Profile Card -->
+  <app-section-card
+    title="มาตรฐานการทำงานระดับองค์กร (Company Profile)"
+    subtitle="กำหนดเกณฑ์เวลาทำงาน มาตรฐานวันหยุด และโควต้าเริ่มต้นตามระดับพนักงาน"
+    badge="มาตรฐานบริษัท"
+    badgeTone="info"
+  >
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+      <div class="p-3 rounded-xl border border-[color:var(--border)] bg-slate-50 dark:bg-slate-800/40 flex flex-col gap-1">
+        <span class="font-bold text-sm text-[color:var(--text)]">เวลา &amp; วันทำการ</span>
+        <span class="text-muted">ชั่วโมงทำงานมาตรฐาน: <strong>{{ company().workHoursPerDay }} ชม. / Man-day</strong></span>
+        <span class="text-muted">วันทำงาน: <strong>จันทร์ - ศุกร์ (5 วัน / สัปดาห์)</strong></span>
+        <span class="text-muted">วันหยุดประจำสัปดาห์: <strong>เสาร์ - อาทิตย์</strong></span>
+      </div>
+      <div class="p-3 rounded-xl border border-[color:var(--border)] bg-slate-50 dark:bg-slate-800/40 flex flex-col gap-1">
+        <span class="font-bold text-sm text-[color:var(--text)]">โควต้ามาตรฐาน (Weekly Quota)</span>
+        <span class="text-muted">Senior: <strong>{{ company().standardQuota['Senior'] || 5 }} MD / สัปดาห์</strong></span>
+        <span class="text-muted">Mid: <strong>{{ company().standardQuota['Mid'] || 5 }} MD / สัปดาห์</strong></span>
+        <span class="text-muted">Junior: <strong>{{ company().standardQuota['Junior'] || 5 }} MD / สัปดาห์</strong></span>
+        <span class="text-muted">FirstMonth: <strong>{{ company().standardQuota['FirstMonth'] || 3 }} MD / สัปดาห์</strong></span>
+      </div>
+      <div class="p-3 rounded-xl border border-[color:var(--border)] bg-slate-50 dark:bg-slate-800/40 flex flex-col gap-1">
+        <span class="font-bold text-sm text-[color:var(--text)]">การคำนวณคะแนน Fair Cutoff</span>
+        <span class="text-muted">ตัดรอบ Dev: <strong>เมื่อการ์ดเข้า Ready for QA</strong></span>
+        <span class="text-muted">หักลดวันหยุด: <strong>ลางาน &amp; วันหยุดนักขัตฤกษ์</strong></span>
+        <span class="text-muted">WIP Pause: <strong>หักลด pausedDays อัตโนมัติ</strong></span>
+      </div>
+    </div>
+  </app-section-card>
+
+  <!-- Department & Team Tree -->
+  <div class="flex flex-col gap-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="font-bold text-base text-[color:var(--text)]">ผังโครงสร้างสายงาน &amp; ทีม (Department &amp; Team Hierarchy)</h3>
+        <p class="text-xs text-muted">แสดงความเชื่อมโยงระดับแผนก ทีมปฏิบัติการ หัวหน้าทีม และจำนวนสมาชิก</p>
+      </div>
+    </div>
+
+    @for (dept of departments(); track dept.id) {
+      @let deptTeams = getTeamsForDept(dept.id);
+      <app-section-card
+        [title]="dept.name"
+        [subtitle]="'รหัสแผนก: ' + dept.id + ' · ' + deptTeams.length + ' ทีมปฏิบัติการ'"
+        [badge]="dept.id"
+        badgeTone="primary"
+      >
+        <div actions class="flex items-center gap-2">
+          @if (canEdit()) {
+            <button
+              ejs-button
+              cssClass="e-outline e-small"
+              type="button"
+              (click)="openAddTeamDialog(dept.id)"
+            >
+              <span class="e-icons e-plus mr-1"></span> เพิ่มทีมในแผนกนี้
+            </button>
+          }
+        </div>
+
+        @if (deptTeams.length === 0) {
+          <div class="p-4 rounded-xl border border-dashed border-[color:var(--border)] text-center text-xs text-muted">
+            ยังไม่มีทีมสังกัดในแผนกนี้
+          </div>
+        } @else {
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            @for (t of deptTeams; track t.id) {
+              @let lead = getLeadPerson(t.leadId);
+              @let memberCount = getTeamMemberCount(t.id);
+              <div class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] hover:border-blue-500/50 transition-all flex flex-col justify-between gap-3 shadow-xs">
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="font-bold text-sm text-[color:var(--text)]">{{ t.name }}</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-muted border border-[color:var(--border)]">
+                      {{ t.id }}
+                    </span>
+                  </div>
+
+                  <!-- Lead Info -->
+                  <div class="flex items-center gap-2 mt-1">
+                    @if (lead) {
+                      <app-person-avatar [personId]="lead.id" [name]="lead.nickname" size="xs" />
+                      <div class="flex flex-col min-w-0">
+                        <span class="text-xs font-semibold truncate">{{ lead.nickname }} (Lead)</span>
+                        <span class="text-[11px] text-muted truncate">{{ lead.role || lead.jobTitle || lead.level }}</span>
+                      </div>
+                    } @else {
+                      <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">-- ยังไม่กำหนด Lead --</span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Footer / Actions -->
+                <div class="flex items-center justify-between pt-2 border-t border-[color:var(--line)] text-xs">
+                  <span class="text-muted font-medium">
+                    สมาชิก <strong>{{ memberCount }}</strong> คน
+                  </span>
+                  <div class="flex items-center gap-1.5">
+                    <a
+                      ejs-button
+                      cssClass="e-small e-outline"
+                      routerLink="/team"
+                      [queryParams]="{ team: t.id }"
+                    >
+                      ดูงานทีม
+                    </a>
+                    @if (canEdit()) {
+                      <button
+                        ejs-button
+                        cssClass="e-small e-flat"
+                        type="button"
+                        (click)="openEditTeamDialog(t)"
+                      >
+                        แก้ไข
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-section-card>
+    }
+  </div>
+
+  <!-- Add Department Dialog -->
+  <app-sf-dialog
+    [visible]="deptDialogOpen()"
+    title="เพิ่ม / แก้ไขแผนก (Department)"
+    width="420px"
+    [showCloseIcon]="true"
+    (close)="deptDialogOpen.set(false)"
+  >
+    <div class="flex flex-col gap-3 py-2 text-xs">
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-muted">รหัสแผนก (Code เช่น RND, IMP, QA):</label>
+        <app-sf-textbox
+          placeholder="เช่น RND"
+          [value]="deptFormId()"
+          (valueChange)="deptFormId.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-muted">ชื่อแผนก (Department Name):</label>
+        <app-sf-textbox
+          placeholder="เช่น Research & Development"
+          [value]="deptFormName()"
+          (valueChange)="deptFormName.set($event)"
+        />
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-[color:var(--line)]">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="deptDialogOpen.set(false)">
+          ยกเลิก
+        </button>
+        <button
+          ejs-button
+          cssClass="e-primary e-small"
+          type="button"
+          [disabled]="deptSaving()"
+          (click)="saveDepartment()"
+        >
+          {{ deptSaving() ? 'กำลังบันทึก...' : 'บันทึกแผนก' }}
+        </button>
+      </div>
+    </div>
+  </app-sf-dialog>
+
+  <!-- Add / Edit Team Dialog -->
+  <app-sf-dialog
+    [visible]="teamDialogOpen()"
+    title="เพิ่ม / แก้ไขทีมปฏิบัติการ (Team)"
+    width="480px"
+    [showCloseIcon]="true"
+    (close)="teamDialogOpen.set(false)"
+  >
+    <div class="flex flex-col gap-3 py-2 text-xs">
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-muted">รหัสทีม (Team ID เช่น team-backend):</label>
+        <app-sf-textbox
+          placeholder="เช่น team-backend"
+          [value]="teamFormId()"
+          (valueChange)="teamFormId.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-muted">แผนกต้นสังกัด (Department):</label>
+        <app-sf-dropdown
+          [items]="deptOptions()"
+          [value]="teamFormDept()"
+          [options]="{ width: '100%', placeholder: 'เลือกแผนก...' }"
+          (valueChange)="teamFormDept.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-muted">ชื่อทีม (Team Name):</label>
+        <app-sf-textbox
+          placeholder="เช่น Backend Development"
+          [value]="teamFormName()"
+          (valueChange)="teamFormName.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="font-semibold text-muted">หัวหน้าทีม (Team Lead):</label>
+        <app-sf-dropdown
+          [items]="leadOptions()"
+          [value]="teamFormLeadId()"
+          [options]="{ width: '100%', popupWidth: '280px', allowFiltering: true, filterBarPlaceholder: 'ค้นหา Lead...' }"
+          (valueChange)="teamFormLeadId.set($event)"
+        />
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-[color:var(--line)]">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="teamDialogOpen.set(false)">
+          ยกเลิก
+        </button>
+        <button
+          ejs-button
+          cssClass="e-primary e-small"
+          type="button"
+          [disabled]="teamSaving()"
+          (click)="saveTeam()"
+        >
+          {{ teamSaving() ? 'กำลังบันทึก...' : 'บันทึกทีม' }}
+        </button>
+      </div>
+    </div>
+  </app-sf-dialog>
+</section>

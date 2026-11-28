@@ -78,6 +78,29 @@ export class TeamsPage {
   ];
   protected readonly briefingLoading = signal(false);
   protected readonly briefingResult = signal<AiBriefingResponse | null>(null);
+  protected readonly briefingLines = computed(() => {
+    const raw = this.briefingResult()?.briefing ?? '';
+    if (!raw) return [];
+    return raw.split(/\r?\n/).map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return { kind: 'spacer' as const, segments: [] as Array<{ text: string; bold: boolean }> };
+      const kind = trimmed.startsWith('### ') || trimmed.startsWith('#### ')
+        ? ('heading' as const)
+        : trimmed.startsWith('- ') || /^\d+\.\s+/.test(trimmed)
+          ? ('bullet' as const)
+          : ('text' as const);
+      const clean = trimmed.replace(/^#{3,4}\s+/, '').replace(/^(-\s+|\d+\.\s+)/, '');
+      const segments = clean
+        .split(/(\*\*[^*]+\*\*)/g)
+        .filter((p) => p.length > 0)
+        .map((p) =>
+          p.startsWith('**') && p.endsWith('**')
+            ? { text: p.slice(2, -2), bold: true }
+            : { text: p, bold: false },
+        );
+      return { kind, segments };
+    });
+  });
 
   protected setBriefingPeriod(id: string): void {
     this.briefingPeriod.set(id === 'weekly' ? 'weekly' : 'daily');

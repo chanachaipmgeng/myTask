@@ -65,7 +65,9 @@
         <span class="me-kpi-tile__label">ปิดสมบูรณ์แล้ว</span>
         <div class="me-kpi-tile__val-row">
           <strong class="me-kpi-tile__val tabular-nums" [appCountUp]="view().closedCount"></strong>
-          <span class="me-kpi-tile__delta is-good">{{ view().index >= view().target ? 'ผ่านเป้า' : 'ใกล้เป้า' }}</span>
+          <span class="me-kpi-tile__delta" [class.is-good]="view().closedCount > 0 && view().index >= view().target">
+            {{ view().closedCount === 0 ? 'ยังไม่มีงานปิด' : (view().index >= view().target ? 'ผ่านเป้า' : 'ใกล้เป้า') }}
+          </span>
         </div>
         <span class="me-kpi-tile__hint">ดัชนีล่าสุด {{ view().indexLabel }} / {{ view().target }}</span>
       </div>

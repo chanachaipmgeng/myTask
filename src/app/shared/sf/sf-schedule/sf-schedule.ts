@@ -82,7 +82,7 @@ export interface SfScheduleOptions {
         [rowAutoHeight]="options().rowAutoHeight ?? true"
         [readonly]="options().readonly ?? true"
         [showQuickInfo]="options().showQuickInfo ?? true"
-        [group]="resources().length > 0 ? (options().group ?? {}) : {}"
+        [group]="resources().length > 0 ? (options().group ?? { resources: [] }) : { resources: [] }"
         [eventSettings]="eventSettings()"
         (created)="created.emit()"
         (actionBegin)="actionBegin.emit($event)"

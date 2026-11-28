@@ -35,8 +35,8 @@ export function computeEffectiveAllowedTeams(
   } | null | undefined,
   config: VisibilityConfig,
 ): string[] | null {
-  if (!user || user.access === 'admin') {
-    return null; // Admin sees everything
+  if (!user || user.access === 'admin' || user.access === 'executive') {
+    return null; // Admin and Executive see everything across the organization
   }
 
   const ownTeam = resolvePersonTeamId(user);
@@ -78,4 +78,28 @@ export function isTeamAllowed(
     return false;
   }
   return allowedTeams.includes(teamId);
+}
+
+/**
+ * ค้นหา ID ของผู้ใต้บังคับบัญชาทั้งหมดตามสายงาน (Reporting Line Hierarchy) แบบ Recursive
+ * เช่น Manager -> Senior Lead -> Member
+ */
+export function findSubordinatePersonIds(
+  managerId: string,
+  allPeople: { id: string; managerId?: string | null }[],
+): Set<string> {
+  const result = new Set<string>();
+  const cleanId = managerId.trim();
+  if (!cleanId) return result;
+  const queue = [cleanId];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const p of allPeople) {
+      if (p.managerId?.trim() === current && !result.has(p.id)) {
+        result.add(p.id);
+        queue.push(p.id);
+      }
+    }
+  }
+  return result;
 }

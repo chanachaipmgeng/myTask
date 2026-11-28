@@ -54,7 +54,7 @@ export type WorkloadCategory =
   | 'Spike'
   | 'TechDebt';
 
-export type AccessRole = 'admin' | 'lead' | 'member';
+export type AccessRole = 'admin' | 'executive' | 'manager' | 'lead' | 'member';
 
 export interface Department {
   id: string;
@@ -89,6 +89,8 @@ export interface Person {
   unit?: string | null;
   jobTitle?: string | null;
   active?: boolean;
+  /** หัวหน้าสายงานโดยตรง (Reporting Line Manager) */
+  managerId?: string | null;
   /** ทีมที่ผู้ใช้นี้ได้รับอนุญาตให้มองเห็น */
   allowedTeams?: string[];
 }

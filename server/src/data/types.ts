@@ -113,6 +113,7 @@ export interface PersonRow {
   unit?: string | null;
   job_title?: string | null;
   active: boolean;
+  manager_id?: string | null;
 }
 
 export interface WorkItemRow {
@@ -190,6 +191,7 @@ export function personFromRow(row: PersonRow): Person {
     unit: row.unit ?? null,
     jobTitle: row.job_title ?? null,
     active: row.active ?? true,
+    managerId: row.manager_id ?? null,
   };
 }
 

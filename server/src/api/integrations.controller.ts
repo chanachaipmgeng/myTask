@@ -80,6 +80,17 @@ import {
 } from '../integrations/openproject/openproject.mapper';
 import { resolveTicketSlaAndDueDates } from '../../../shared/domain/policy-sla';
 import { todayInBangkok } from '../../../shared/domain/workflow';
+import {
+  archiveProjectBlocklist,
+  archiveTicket,
+  getSyncSourcesEnabled,
+  listArchivedWorkItems,
+  listSyncBlocklist,
+  purgeTicket,
+  restoreProjectBlocklist,
+  restoreTicket,
+  setSyncSourceEnabled,
+} from '../data/sync-blocklist.repo';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
 
 @Controller('api')
@@ -1709,6 +1720,150 @@ export class IntegrationsController {
         message: err instanceof Error ? err.message : String(err),
       };
     }
+  }
+
+  // --- Phase 4: Sync Lifecycle, Blocklist & Soft-Delete / Hard Purge ---
+
+  @Get('sync/sources')
+  @Roles('admin', 'executive', 'manager', 'lead')
+  async getSyncSources() {
+    return getSyncSourcesEnabled(this.db);
+  }
+
+  @Put('sync/sources')
+  @Roles('admin')
+  async toggleSyncSource(
+    @Body() body: { source: 'openproject' | 'gitlab'; enabled: boolean },
+    @Req() req: AuthedRequest,
+  ) {
+    if (body.source !== 'openproject' && body.source !== 'gitlab') {
+      throw new BadRequestException('แหล่งข้อมูลต้องเป็น openproject หรือ gitlab');
+    }
+    const updated = await setSyncSourceEnabled(this.db, body.source, Boolean(body.enabled));
+    await this.db.audit(req.authUser?.person.id ?? null, 'sync.toggle_source', body.source, {
+      enabled: Boolean(body.enabled),
+    });
+    return { ok: true, sources: updated };
+  }
+
+  @Get('sync/blocklist')
+  @Roles('admin', 'executive', 'manager', 'lead')
+  async getSyncBlocklist() {
+    const [blocklist, archivedTickets, sources] = await Promise.all([
+      listSyncBlocklist(this.db),
+      listArchivedWorkItems(this.db),
+      getSyncSourcesEnabled(this.db),
+    ]);
+    return { ok: true, blocklist, archivedTickets, sources };
+  }
+
+  @Post('sync/archive/ticket')
+  @Roles('admin', 'manager', 'lead')
+  async archiveTicketEndpoint(
+    @Body() body: { ticketId: string; reason?: string },
+    @Req() req: AuthedRequest,
+  ) {
+    if (!body.ticketId?.trim()) {
+      throw new BadRequestException('ระบุ ticketId');
+    }
+    const res = await archiveTicket(
+      this.db,
+      body.ticketId.trim(),
+      body.reason?.trim() || null,
+      req.authUser?.person.id ?? null,
+    );
+    if (res.ok) {
+      await this.db.audit(req.authUser?.person.id ?? null, 'sync.archive_ticket', body.ticketId, {
+        reason: body.reason,
+      });
+    }
+    return res;
+  }
+
+  @Post('sync/restore/ticket')
+  @Roles('admin', 'manager', 'lead')
+  async restoreTicketEndpoint(
+    @Body() body: { ticketId: string },
+    @Req() req: AuthedRequest,
+  ) {
+    if (!body.ticketId?.trim()) {
+      throw new BadRequestException('ระบุ ticketId');
+    }
+    const res = await restoreTicket(
+      this.db,
+      body.ticketId.trim(),
+      req.authUser?.person.id ?? null,
+    );
+    if (res.ok) {
+      await this.db.audit(req.authUser?.person.id ?? null, 'sync.restore_ticket', body.ticketId, {});
+    }
+    return res;
+  }
+
+  @Post('sync/purge/ticket')
+  @Roles('admin')
+  async purgeTicketEndpoint(
+    @Body() body: { ticketId: string; confirmation: string },
+    @Req() req: AuthedRequest,
+  ) {
+    if (!body.ticketId?.trim()) {
+      throw new BadRequestException('ระบุ ticketId');
+    }
+    const res = await purgeTicket(
+      this.db,
+      body.ticketId.trim(),
+      body.confirmation?.trim() || '',
+      req.authUser?.person.id ?? null,
+    );
+    if (res.ok) {
+      await this.db.audit(req.authUser?.person.id ?? null, 'sync.purge_ticket', body.ticketId, {
+        confirmation: body.confirmation,
+      });
+    }
+    return res;
+  }
+
+  @Post('sync/archive/project')
+  @Roles('admin')
+  async archiveProjectEndpoint(
+    @Body() body: { projectKey: string; reason?: string },
+    @Req() req: AuthedRequest,
+  ) {
+    if (!body.projectKey?.trim()) {
+      throw new BadRequestException('ระบุ projectKey');
+    }
+    const res = await archiveProjectBlocklist(
+      this.db,
+      body.projectKey.trim(),
+      body.reason?.trim() || null,
+      req.authUser?.person.id ?? null,
+    );
+    if (res.ok) {
+      await this.db.audit(req.authUser?.person.id ?? null, 'sync.archive_project', body.projectKey, {
+        reason: body.reason,
+      });
+    }
+    return res;
+  }
+
+  @Post('sync/restore/project')
+  @Roles('admin')
+  async restoreProjectEndpoint(
+    @Body() body: { projectKey: string },
+    @Req() req: AuthedRequest,
+  ) {
+    if (!body.projectKey?.trim()) {
+      throw new BadRequestException('ระบุ projectKey');
+    }
+    const res = await restoreProjectBlocklist(
+      this.db,
+      body.projectKey.trim(),
+      req.authUser?.person.id ?? null,
+    );
+    if (res.ok) {
+      await this.db.audit(req.authUser?.person.id ?? null, 'sync.restore_project', body.projectKey, {});
+    }
+    return res;
   }
 
   private resolveGitLab() {
