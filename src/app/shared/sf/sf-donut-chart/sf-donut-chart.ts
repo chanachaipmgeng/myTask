@@ -36,6 +36,8 @@ export interface SfDonutChartOptions {
   centerSubLabel?: string;
   exportable?: boolean;
   exportFileName?: string;
+  /** false ซ่อนตัวเลขในชิ้น — ใช้เมื่อสีชิ้นอ่อนจนตัวอักษรขาวอ่านไม่ได้ */
+  showDataLabel?: boolean;
   palettes?: string[];
   legend?: LegendSettingsModel;
   tooltip?: TooltipSettingsModel;
@@ -96,7 +98,7 @@ export interface SfDonutChartOptions {
             [radius]="options().radius ?? '86%'"
             [palettes]="options().palettes ?? defaultPalettes()"
             [border]="sliceBorder()"
-            [dataLabel]="dataLabel"
+            [dataLabel]="dataLabel()"
           ></e-accumulation-series>
         </e-accumulation-series-collection>
       </ejs-accumulationchart>
@@ -137,7 +139,11 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
     width: 2.5,
     color: this.theme.isDark() ? '#0c0f1c' : '#ffffff',
   }));
-  protected readonly dataLabel = { visible: true, position: 'Inside', font: { fontWeight: '600', size: '12px', color: '#ffffff' } };
+  protected readonly dataLabel = computed(() => ({
+    visible: this.options().showDataLabel !== false,
+    position: 'Inside',
+    font: { fontWeight: '600', size: '12px', color: '#ffffff' },
+  }));
 
   private resizeObserver?: ResizeObserver;
   private resizeTimer?: ReturnType<typeof setTimeout>;

@@ -15,13 +15,24 @@ import {
 } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import {
+  browseRemoteQuery,
+  countTicketBrowseStatuses,
+  filterTicketsByPeople,
+  filterTicketsForBrowse,
+  viewerTeamId,
+} from '../../core/ticket-browse';
+import { currentViewer } from '../../core/admin-settings';
+import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { workListRows, type WorkListRow } from '../../core/work-views';
+import { filterWorkTickets, workListRows, type WorkListRow } from '../../core/work-views';
 import {
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   planToneMap,
+  TicketBrowseBarComponent,
   toneForPriority,
   toneForTicketType,
   toneForWeekLabel,
@@ -61,6 +72,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
     SectionCardComponent,
     PersonAvatarComponent,
     SfGridComponent,
+    TicketBrowseBarComponent,
   ],
   templateUrl: './work-list.html',
 })
@@ -68,6 +80,7 @@ export class WorkList {
   private readonly scorecard = inject(ScorecardService);
   private readonly hub = inject(WorkHubFilter);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly api = inject(ApiClient, { optional: true });
 
@@ -138,11 +151,45 @@ export class WorkList {
     }),
   );
 
+  protected readonly selfId = computed(
+    () => currentSession()?.person.id ?? currentViewer().id,
+  );
+
+  protected readonly browseQuery = computed(() =>
+    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
+  );
+
+  /** ใบที่ผ่านสัปดาห์/ถังวัน/ค้นหา และทีม-สายจาก Global — คนกับสถานะเป็นของแถบนี้ */
+  private readonly hubTickets = computed(() => {
+    const people = this.scorecard.people();
+    const options = this.hub.filterOptions(people);
+    return filterWorkTickets(this.scorecard.tickets(), {
+      ...options,
+      assigneeId: undefined,
+      statusScope: 'all',
+    });
+  });
+
+  private readonly peopleTickets = computed(() =>
+    filterTicketsByPeople(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
+  );
+
+  protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
+
+  protected readonly personOptions = computed(() =>
+    this.scorecard
+      .people()
+      .filter((person) => person.active !== false)
+      .slice()
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
+      .map((person) => ({ text: person.nickname, value: person.id })),
+  );
+
   protected readonly localRows = computed(() =>
     workListRows(
-      this.scorecard.tickets(),
+      filterTicketsForBrowse(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
       this.scorecard.people(),
-      this.hub.filterOptions(this.scorecard.people()),
+      { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' },
     ),
   );
 
@@ -167,23 +214,37 @@ export class WorkList {
     if (!this.useRemote()) return;
     this.hub.query();
     this.hub.track();
-    this.hub.assigneeId();
     this.hub.teamId();
     this.hub.opProject();
     this.hub.opType();
-    this.hub.statusScope();
+    this.hub.dueBucket();
+    this.hub.weekOffset();
     this.workspace.track();
     this.workspace.teamId();
-    this.workspace.personId();
     this.workspace.opProject();
     this.workspace.opType();
-    this.workspace.statusScope();
+    this.browseQuery();
     this.remotePage();
     this.remotePageSize();
     this.remoteSort();
     this.remoteDir();
     void this.loadRemoteRows();
   });
+
+  protected onBrowsePeopleScope(value: string): void {
+    this.browse.setPeopleScope(value);
+    this.remotePage.set(1);
+  }
+
+  protected onBrowsePeople(ids: string[]): void {
+    this.browse.setPersonIds(ids);
+    this.remotePage.set(1);
+  }
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+    this.remotePage.set(1);
+  }
 
   protected toggleGroupByProject(): void {
     if (this.useRemote()) return;
@@ -232,10 +293,13 @@ export class WorkList {
 
   private buildRemoteQuery(): ListQueryParams {
     const track = this.hub.track() !== 'All' ? this.hub.track() : this.workspace.track();
-    const teamId = this.hub.teamId() || this.workspace.teamId();
-    const assigneeId = this.hub.assigneeId() || this.workspace.personId();
+    const globalTeam = this.hub.teamId() || this.workspace.teamId();
     const project = this.hub.opProject() || this.workspace.opProject();
     const opType = this.hub.opType() || this.workspace.opType();
+    const remote = browseRemoteQuery(this.browseQuery());
+    const global = globalTeam.trim();
+    const teamId =
+      remote.teamId && global && remote.teamId !== global ? undefined : remote.teamId || global || undefined;
     return {
       page: Math.max(1, this.remotePage()),
       pageSize: Math.max(1, this.remotePageSize()),
@@ -243,22 +307,32 @@ export class WorkList {
       dir: this.remoteDir(),
       q: this.hub.query().trim() || undefined,
       track: track && track !== 'All' ? String(track) : undefined,
-      teamId: teamId || undefined,
-      assigneeId: assigneeId || undefined,
+      teamId,
+      assigneeId: remote.assigneeId,
       project: project || undefined,
       opType: opType || undefined,
-      statusScope: this.hub.statusScope() || this.workspace.statusScope(),
+      statusScope: remote.statusScope,
     };
   }
 
   private async loadRemoteRows(): Promise<void> {
     if (!this.api || !this.useRemote()) return;
+    const query = this.browseQuery();
+    const remote = browseRemoteQuery(query);
+    const globalTeam = (this.hub.teamId() || this.workspace.teamId()).trim();
+    const teamClash = Boolean(remote.teamId && globalTeam && remote.teamId !== globalTeam);
+    if (remote.emptySelection || teamClash) {
+      this.remoteRows.set([]);
+      this.remoteTotal.set(0);
+      return;
+    }
     const seq = ++this.remoteLoadSeq;
     try {
       const res = await this.api.listWorkItems(this.buildRemoteQuery());
       if (seq !== this.remoteLoadSeq) return;
       const tickets = res.tickets ?? res.items ?? res.result ?? [];
-      const mapped = workListRows(tickets, this.scorecard.people(), {
+      const browsed = filterTicketsForBrowse(tickets, this.scorecard.people(), query);
+      const mapped = workListRows(browsed, this.scorecard.people(), {
         ...this.hub.filterOptions(this.scorecard.people()),
         // dueBucket/week คงกรองฝั่ง client บนหน้าปัจจุบันจนกว่า API จะรองรับ
         statusScope: 'all',
@@ -270,7 +344,8 @@ export class WorkList {
         opType: undefined,
       });
       this.remoteRows.set(mapped);
-      this.remoteTotal.set(res.count ?? res.total ?? mapped.length);
+      const serverTotal = res.count ?? res.total ?? mapped.length;
+      this.remoteTotal.set(remote.clientNarrows ? mapped.length : serverTotal);
       if (res.page && res.page > 0) this.remotePage.set(res.page);
       if (res.pageSize && res.pageSize > 0) this.remotePageSize.set(res.pageSize);
     } catch {

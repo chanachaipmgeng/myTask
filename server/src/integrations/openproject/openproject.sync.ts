@@ -274,9 +274,15 @@ export class OpenProjectSyncService implements OnModuleInit {
         const blockedTickets = await getBlockedExternalIds(this.db, 'openproject', 'ticket');
         const blockedProjects = await getBlockedExternalIds(this.db, 'openproject', 'project');
 
+        // When staging is 'rd', query specifically for RD people (eliminating massive irrelevant downloads)
+        const targetAssigneeIds = staging === 'rd'
+          ? peopleForTrack.filter((p) => p.openprojectUserId != null).map((p) => String(p.openprojectUserId))
+          : undefined;
+
         for await (const wp of client.paginateWorkPackages({
           updatedSince,
           projects: syncProjects,
+          assigneeIds: targetAssigneeIds,
         })) {
           try {
             if (blockedTickets.has(String(wp.id))) {

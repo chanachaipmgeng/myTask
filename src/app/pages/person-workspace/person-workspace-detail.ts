@@ -16,6 +16,8 @@ import {
 import { filterPeopleByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { trackDisplayLabel } from '../../core/models';
@@ -26,6 +28,7 @@ import {
   SectionCardComponent,
   StaggerDirective,
   StatusBadgeComponent,
+  TicketBrowseBarComponent,
   TicketCreateDialogComponent,
   workflowStatusToneMap,
 } from '../../shared/ui';
@@ -65,8 +68,10 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
     KpiStatCardComponent,
     StaggerDirective,
     StatusBadgeComponent,
+    TicketBrowseBarComponent,
     TicketCreateDialogComponent,
   ],
+  providers: [TicketBrowseState],
   templateUrl: './person-workspace-detail.html',
   styleUrl: './person-workspace.scss',
 })
@@ -78,6 +83,7 @@ export class PersonWorkspaceDetailPage {
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly api = inject(ApiClient, { optional: true });
   protected readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
 
   protected readonly personBranches = signal<GitBranchItem[]>([]);
   protected readonly loadingPersonBranches = signal(false);
@@ -97,6 +103,7 @@ export class PersonWorkspaceDetailPage {
   );
 
   constructor() {
+    this.browse.status.set('all');
     effect(() => {
       const pid = this.selectedPersonId();
       if (pid && this.api && this.scorecard.usingApi()) {
@@ -164,6 +171,16 @@ export class PersonWorkspaceDetailPage {
     return this.scorecard.tickets().filter((t) => t.assigneeId === id);
   });
 
+  protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.personTickets()));
+
+  protected readonly browsedTickets = computed(() =>
+    this.personTickets().filter((ticket) => ticketMatchesBrowseStatus(ticket, this.browse.status())),
+  );
+
+  protected onBrowseStatus(value: string): void {
+    this.browse.setStatus(value);
+  }
+
   protected readonly openTickets = computed(() => this.personTickets().filter((t) => !t.closed));
   protected readonly closedTickets = computed(() => this.personTickets().filter((t) => t.closed));
 
@@ -192,7 +209,7 @@ export class PersonWorkspaceDetailPage {
   });
 
   protected readonly openWorkRows = computed(() =>
-    this.openTickets().map((ticket) => ({
+    this.browsedTickets().map((ticket) => ({
       id: ticket.id,
       title: ticket.title || ticket.module,
       estimateMd: ticket.estimateMd,

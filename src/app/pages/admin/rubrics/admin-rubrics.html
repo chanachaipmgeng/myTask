@@ -1,4 +1,4 @@
-<section class="page">
+<section class="page pb-20">
   <app-page-head
     breadcrumb="Admin Hub > ทะเบียนเกณฑ์มาตรฐาน"
     title="ทะเบียนเกณฑ์มาตรฐาน Rubric"
@@ -6,14 +6,14 @@
     periodBadge="v2026.4"
   >
     <div actions class="flex flex-wrap items-center gap-2">
+      <button ejs-button cssClass="e-success e-small" iconCss="e-icons e-plus" (click)="openCreateDrawer('SIZING')">
+        + เพิ่มเกณฑ์ Rubric
+      </button>
       <button ejs-button cssClass="e-btn-violet e-small" iconCss="e-icons e-chart" (click)="openSimulator()">
         จำลองผลคะแนน (Dry-Run Simulator)
       </button>
       <a routerLink="/admin" ejs-button cssClass="e-outline e-small" iconCss="e-icons e-home">
         สิทธิ์ &amp; โควตา
-      </a>
-      <a routerLink="/integrations" ejs-button cssClass="e-outline e-small" iconCss="e-icons e-link">
-        Integrations
       </a>
       <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="loadRubrics()">
         รีเฟรชข้อมูล
@@ -21,18 +21,19 @@
     </div>
   </app-page-head>
 
+  <!-- KPI Summary Cards -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
     <app-kpi-stat
       title="เกณฑ์ทั้งหมด"
-      value="7 เกณฑ์"
-      hint="Active ทั้งหมด (ไม่มีแบบปิดใช้งาน)"
+      [value]="filteredRubrics().length + ' เกณฑ์'"
+      [hint]="selectedTrack() === 'ALL' ? 'แสดงทุกสายงาน' : 'กรองเฉพาะสาย ' + selectedTrack()"
       iconCss="e-icons e-settings"
       accent="teal"
     />
     <app-kpi-stat
       title="กรอบขนาดงาน"
       value="5 ระดับ"
-      hint="XS, S, M, L, XL (0.25 - 4.0 MD)"
+      hint="XS, S, M, L, XL (0.25 - 3.0 MD)"
       iconCss="e-icons e-grid-view"
       accent="info"
     />
@@ -44,9 +45,9 @@
       accent="violet"
     />
     <app-kpi-stat
-      title="เป้าดัชนี R&D"
+      title="เป้าดัชนีผลงาน"
       value="≥ 75.0"
-      hint="DoD 40% · Spike 25% · Quota 20%"
+      hint="มาตรฐานระดับองค์กร myHR"
       iconCss="e-icons e-target"
       accent="success"
     />
@@ -54,19 +55,439 @@
 
   <app-flash-messages [success]="saveNotice()"></app-flash-messages>
 
+  <!-- Track Filter Chips -->
+  <div class="mb-5 flex flex-col gap-2">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold text-muted uppercase tracking-wider">
+        ตัวกรองสายงาน (Track Filter):
+      </span>
+      @if (selectedTrack() !== 'ALL') {
+        <button
+          ejs-button
+          cssClass="e-flat e-small text-muted"
+          iconCss="e-icons e-close"
+          (click)="selectTrack('ALL')"
+        >
+          ล้างตัวกรอง (ดูทั้งหมด)
+        </button>
+      }
+    </div>
+    <app-filter-chips
+      [options]="trackOptions()"
+      [value]="selectedTrack()"
+      (valueChange)="selectTrack($event)"
+    />
+  </div>
+
+  <!-- Track-Specific Sizing Guidelines (Bento Cards) -->
   <app-section-card
-    title="ตารางพารามิเตอร์เกณฑ์มาตรฐาน"
-    subtitle="ดับเบิลคลิกที่แถวเพื่อแก้ไขแบบ Inline — รองรับปุ่ม Edit, Update, Cancel บน Toolbar"
+    title="คู่มือเทียบขนาดงาน 6 สายงาน (Track-Specific Sizing Guidelines)"
+    [subtitle]="'หลักการ 6 Focus Hours/MD · แสดงตัวอย่างงานจริงสำหรับสาย: ' + (selectedTrack() === 'ALL' ? 'ทุกสายงาน (มาตรฐานกลาง)' : selectedTrack())"
   >
-    <div class="overflow-x-auto w-full">
-      <app-sf-grid
-        [data]="rubrics()"
-        [columns]="columns"
-        [options]="gridOptions"
-        (actionComplete)="onActionComplete($event)"
-      />
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+      @for (g of sizingGuidelines; track g.size) {
+        <div
+          class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col justify-between hover:border-[color:var(--primary)] transition-colors shadow-xs"
+        >
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span
+                class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono uppercase"
+                [class.bg-teal-500/20]="g.badgeTone === 'teal'"
+                [class.text-teal-400]="g.badgeTone === 'teal'"
+                [class.bg-sky-500/20]="g.badgeTone === 'info'"
+                [class.text-sky-400]="g.badgeTone === 'info'"
+                [class.bg-blue-500/20]="g.badgeTone === 'primary'"
+                [class.text-blue-400]="g.badgeTone === 'primary'"
+                [class.bg-amber-500/20]="g.badgeTone === 'warning'"
+                [class.text-amber-400]="g.badgeTone === 'warning'"
+                [class.bg-rose-500/20]="g.badgeTone === 'coral'"
+                [class.text-rose-400]="g.badgeTone === 'coral'"
+              >
+                Size {{ g.size }}
+              </span>
+              <span class="text-[11px] text-muted font-mono font-semibold">{{ g.sp }} SP</span>
+            </div>
+
+            <h4 class="text-xs font-bold text-[color:var(--text)] mb-1">{{ g.trackTitle }}</h4>
+
+            <div class="flex items-baseline gap-1.5 text-[11px] font-mono text-muted mb-2.5">
+              <span class="font-bold text-[color:var(--text)]">{{ g.baseMd }} MD</span>
+              <span>({{ g.focusHours }} ชม.)</span>
+              <span class="text-[10px] text-slate-400">· {{ g.tolerance }}</span>
+            </div>
+
+            <p class="text-[11px] text-muted leading-relaxed line-clamp-4">
+              {{ g.examples[selectedTrack()] || g.examples['ALL'] }}
+            </p>
+          </div>
+
+          <div class="pt-3 mt-3 border-t border-[color:var(--line)]/50 flex items-center justify-between">
+            <span class="text-[10px] text-muted">เกณฑ์แม่นยำเต็ม</span>
+            <button
+              ejs-button
+              cssClass="e-outline e-small !text-[11px] !py-0.5"
+              iconCss="e-icons e-edit"
+              (click)="openCreateDrawer('SIZING', selectedTrack(), g.size)"
+            >
+              ตั้งเกณฑ์
+            </button>
+          </div>
+        </div>
+      }
     </div>
   </app-section-card>
+
+  <!-- Rubric Registry Grid Section -->
+  <div class="mt-5">
+    <app-section-card
+      title="ตารางพารามิเตอร์เกณฑ์มาตรฐาน"
+      subtitle="คลิกปุ่ม «แก้ไข» หรือดับเบิลคลิกเพื่อเปิด Drawer ปรับแต่งพารามิเตอร์อย่างละเอียด"
+    >
+      <div actions class="flex items-center gap-2">
+        <button
+          ejs-button
+          cssClass="e-primary e-small"
+          iconCss="e-icons e-plus"
+          (click)="openCreateDrawer('SIZING')"
+        >
+          + เพิ่มเกณฑ์
+        </button>
+      </div>
+
+      <div class="overflow-x-auto w-full">
+        <app-sf-grid
+          [data]="filteredRubrics()"
+          [columns]="columns"
+          [options]="gridOptions"
+          (actionComplete)="onActionComplete($event)"
+          (recordDoubleClick)="onRowDoubleClick($event)"
+        />
+      </div>
+    </app-section-card>
+  </div>
+
+  <!-- Slide-Over Drawer for Rubric Create & Edit -->
+  @if (drawerOpen()) {
+    <!-- Backdrop -->
+    <div
+      class="fixed top-[56px] inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs z-[1000] transition-opacity"
+      (click)="closeDrawer()"
+    ></div>
+
+    <!-- Side-Over Drawer Panel -->
+    <aside
+      class="fixed top-[56px] bottom-0 right-0 w-full sm:w-[580px] h-[calc(100vh-56px)] z-[1010] bg-[color:var(--surface)] border-l border-[color:var(--line)] shadow-2xl flex flex-col justify-between overflow-hidden animate-in slide-in-from-right duration-200"
+    >
+      <!-- Drawer Header -->
+      <header class="p-4 border-b border-[color:var(--line)] flex items-start justify-between bg-slate-500/5">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-muted">
+            {{ drawerMode() === 'create' ? 'สร้างเกณฑ์ใหม่ (New Rubric)' : 'แก้ไขเกณฑ์ (Edit Rubric)' }}
+          </span>
+          <h3 class="text-base font-bold text-[color:var(--text)] m-0">
+            {{ drawerMode() === 'create' ? '+ เพิ่มเกณฑ์ Rubric ในระบบ' : 'ปรับแต่ง: ' + drawerRubricId() }}
+          </h3>
+        </div>
+        <button
+          ejs-button
+          cssClass="e-flat e-small text-muted"
+          iconCss="e-icons e-close"
+          type="button"
+          aria-label="ปิด"
+          (click)="closeDrawer()"
+        ></button>
+      </header>
+
+      <!-- Drawer Scrollable Body -->
+      <div class="flex-1 overflow-y-auto p-5 flex flex-col gap-4 text-xs">
+        <!-- Section 1: General Info -->
+        <div class="p-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--paper)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[color:var(--text)] flex items-center gap-1.5">
+            <i class="e-icons e-settings text-sky-400"></i> ข้อมูลทั่วไป (General Information)
+          </span>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">รหัส Rubric ID *</label>
+              <input
+                type="text"
+                class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                [disabled]="drawerMode() === 'edit'"
+                [value]="drawerRubricId()"
+                (input)="drawerRubricId.set($any($event.target).value)"
+                placeholder="เช่น RUB-SIZE-IMP-M"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">หมวดหมู่เกณฑ์ (Category) *</label>
+              <select
+                class="p-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] text-xs font-semibold"
+                [value]="drawerCategory()"
+                (change)="drawerCategory.set($any($event.target).value)"
+              >
+                <option value="SIZING">SIZING (กรอบขนาดงาน)</option>
+                <option value="TICKET_SCORE">TICKET_SCORE (คะแนนใบงาน 100)</option>
+                <option value="PERSON_INDEX">PERSON_INDEX (ดัชนีชี้วัดผลงาน)</option>
+                <option value="EXCEPTION">EXCEPTION (ข้อยกเว้นพิเศษ)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">สายงานที่บังคับใช้ (Track) *</label>
+              <select
+                class="p-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] text-xs font-semibold"
+                [value]="drawerTrack()"
+                (change)="drawerTrack.set($any($event.target).value)"
+              >
+                <option value="ALL">ALL (ทุกสายงาน)</option>
+                <option value="IMP">IMP (Implement)</option>
+                <option value="RND">RND (R&D)</option>
+                <option value="QA">QA (QA / Tester)</option>
+                <option value="UXBA">UXBA (UX / BA)</option>
+                <option value="SUP">SUP (Support)</option>
+                <option value="INFRA">INFRA (Infra / DevOps)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label class="font-medium text-muted">ชื่อเกณฑ์ภาษาไทย *</label>
+              <input
+                type="text"
+                class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent text-xs"
+                [value]="drawerTitle()"
+                (input)="drawerTitle.set($any($event.target).value)"
+                placeholder="เช่น งานขนาดกลาง (Implement)"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="font-medium text-muted">คำอธิบายและตัวอย่างงานจริง</label>
+            <textarea
+              rows="3"
+              class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent text-xs"
+              [value]="drawerDescription()"
+              (input)="drawerDescription.set($any($event.target).value)"
+              placeholder="ระบุตัวอย่างงานของไซส์นี้เพื่อให้ทีมอ้างอิง..."
+            ></textarea>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="drawer-active"
+              class="rounded border-[color:var(--line)]"
+              [checked]="drawerIsActive()"
+              (change)="drawerIsActive.set($any($event.target).checked)"
+            />
+            <label for="drawer-active" class="font-medium text-[color:var(--text)] cursor-pointer">
+              เปิดใช้งานเกณฑ์นี้ในระบบการคำนวณ (Active)
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 2: Parameters Form (Dynamic per Category) -->
+        <div class="p-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--paper)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[color:var(--text)] flex items-center gap-1.5">
+            <i class="e-icons e-chart text-violet-400"></i> พารามิเตอร์การคำนวณ (Parameters Setup)
+          </span>
+
+          <!-- SIZING Category -->
+          @if (drawerCategory() === 'SIZING') {
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Story Point (SP)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerStoryPoint()"
+                  (input)="drawerStoryPoint.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Base MD (วัน)</label>
+                <input
+                  type="number"
+                  step="0.25"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerBaseMd()"
+                  (input)="drawerBaseMd.set($any($event.target).valueAsNumber); drawerFocusHours.set($any($event.target).valueAsNumber * 6)"
+                />
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Focus Hours (ชม.)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerFocusHours()"
+                  (input)="drawerFocusHours.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">โหมด Tolerance</label>
+                <select
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] text-xs font-semibold"
+                  [value]="drawerToleranceMode()"
+                  (change)="drawerToleranceMode.set($any($event.target).value)"
+                >
+                  <option value="RATIO">RATIO (อิงอัตราส่วน Actual / Est)</option>
+                  <option value="ABSOLUTE">ABSOLUTE (อิงส่วนต่างวัน ±MD)</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">
+                  {{ drawerToleranceMode() === 'ABSOLUTE' ? 'ส่วนต่างวัน (±MD)' : 'กรอบอัตราส่วน (Min - Max)' }}
+                </label>
+                @if (drawerToleranceMode() === 'ABSOLUTE') {
+                  <input
+                    type="number"
+                    step="0.1"
+                    class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                    [value]="drawerTolMd()"
+                    (input)="drawerTolMd.set($any($event.target).valueAsNumber)"
+                  />
+                } @else {
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      step="0.05"
+                      class="w-1/2 p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                      [value]="drawerMinRatio()"
+                      (input)="drawerMinRatio.set($any($event.target).valueAsNumber)"
+                    />
+                    <span>-</span>
+                    <input
+                      type="number"
+                      step="0.05"
+                      class="w-1/2 p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                      [value]="drawerMaxRatio()"
+                      (input)="drawerMaxRatio.set($any($event.target).valueAsNumber)"
+                    />
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- TICKET_SCORE Category -->
+          @if (drawerCategory() === 'TICKET_SCORE') {
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">On-Time (%)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerOnTimeWeight()"
+                  (input)="drawerOnTimeWeight.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Accuracy (%)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerAccuracyWeight()"
+                  (input)="drawerAccuracyWeight.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Review (%)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerReviewWeight()"
+                  (input)="drawerReviewWeight.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Reopen (%)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerReopenWeight()"
+                  (input)="drawerReopenWeight.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+            </div>
+            <div class="text-[11px] text-muted pt-1">
+              รวม: <strong>{{ drawerOnTimeWeight() + drawerAccuracyWeight() + drawerReviewWeight() + drawerReopenWeight() }}%</strong>
+              (มาตรฐานต้องรวมได้ 100%)
+            </div>
+          }
+
+          <!-- PERSON_INDEX Category -->
+          @if (drawerCategory() === 'PERSON_INDEX') {
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">DoD Weight (%)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerDodWeight()"
+                  (input)="drawerDodWeight.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Spike Weight (%)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerSpikeWeight()"
+                  (input)="drawerSpikeWeight.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Quota Weight (%)</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerQuotaWeight()"
+                  (input)="drawerQuotaWeight.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted">Target Score</label>
+                <input
+                  type="number"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                  [value]="drawerTargetScore()"
+                  (input)="drawerTargetScore.set($any($event.target).valueAsNumber)"
+                />
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Drawer Footer -->
+      <footer class="p-4 border-t border-[color:var(--line)] flex items-center justify-end gap-2 bg-slate-500/5">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="closeDrawer()">
+          ยกเลิก
+        </button>
+        <button
+          ejs-button
+          cssClass="e-primary e-small"
+          iconCss="e-icons e-check"
+          type="button"
+          [disabled]="drawerSaving()"
+          (click)="saveRubricFromDrawer()"
+        >
+          {{ drawerSaving() ? 'กำลังบันทึก...' : 'บันทึกเกณฑ์นี้' }}
+        </button>
+      </footer>
+    </aside>
+  }
 
   <!-- Dry-Run Impact Simulator Dialog -->
   <app-sf-dialog
