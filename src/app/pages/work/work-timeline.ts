@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   DayMarkersService,
   EditService,
@@ -15,7 +16,7 @@ import {
   ToolbarService,
 } from '@syncfusion/ej2-angular-gantt';
 import { MessageModule } from '@syncfusion/ej2-angular-notifications';
-import { canAssignWork, currentViewer } from '../../core/admin-settings';
+import { canAssignWork, currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
@@ -24,19 +25,22 @@ import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { workGanttTasks } from '../../core/work-views';
+import { buildProjectSlate } from '../../../../shared/domain/project-work';
+import { todayInBangkok } from '../../core/workflow';
 import { FilterChipOption, FilterChipsComponent, SectionCardComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import { SfGanttComponent, SfGanttOptions } from '../../shared/sf/sf-gantt/sf-gantt';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { workHubBaseOptions, workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
-type GanttViewMode = 'project' | 'resource';
+type GanttViewMode = 'project' | 'resource' | 'slate';
 
 @Component({
   selector: 'app-work-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SectionCardComponent, FilterChipsComponent, TicketBrowseBarComponent, SfGanttComponent, SfMessageComponent],
+  imports: [RouterLink, SectionCardComponent, FilterChipsComponent, TicketBrowseBarComponent, SfGanttComponent, SfMessageComponent],
   templateUrl: './work-timeline.html',
+  styleUrl: './work-timeline.scss',
 })
 export class WorkTimeline {
   private readonly scorecard = inject(ScorecardService);
@@ -79,6 +83,7 @@ export class WorkTimeline {
   protected readonly viewModeOptions: FilterChipOption[] = [
     { id: 'project', label: 'มุมมองโครงงาน' },
     { id: 'resource', label: 'มุมมองตามคน' },
+    { id: 'slate', label: 'ตามโปรเจกต์' },
   ];
 
   protected readonly toolbar = [
@@ -165,6 +170,44 @@ export class WorkTimeline {
   );
 
   protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
+
+  /** สเลตโปรเจกต์นับใบที่ปิดด้วย จึงไม่ตามชิปสถานะใบงานหรือถังวัน */
+  protected readonly slateTickets = computed(() =>
+    workHubPeopleTickets(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      { ...this.hubOptions(), dueBucket: 'all' },
+      this.browseQuery(),
+    ),
+  );
+
+  protected readonly slate = computed(() => buildProjectSlate(this.slateTickets(), todayInBangkok()));
+
+  private readonly projectRoutes = computed(() => {
+    const map = new Map<string, { name: string; routeId: string }>();
+    for (const project of openprojectProjectCatalog()) {
+      const routeId = project.identifier || String(project.id ?? '');
+      const name = project.name || routeId;
+      const entry = { name, routeId };
+      if (project.id != null) map.set(String(project.id), entry);
+      if (project.identifier) {
+        map.set(project.identifier, entry);
+        map.set(project.identifier.toLowerCase(), entry);
+      }
+    }
+    return map;
+  });
+
+  protected projectTitle(key: string): string {
+    if (!key) return 'ไม่มีโปรเจกต์';
+    return this.projectRoutes().get(key)?.name ?? this.projectRoutes().get(key.toLowerCase())?.name ?? key;
+  }
+
+  protected projectLink(key: string): string[] | null {
+    if (!key) return null;
+    const hit = this.projectRoutes().get(key) ?? this.projectRoutes().get(key.toLowerCase());
+    return ['/org/projects', hit?.routeId || key];
+  }
 
   protected readonly tasks = computed(() =>
     workGanttTasks(
@@ -263,11 +306,7 @@ export class WorkTimeline {
   protected readonly resourceFields = { id: 'resourceId', name: 'resourceName' };
 
   protected setViewMode(mode: string): void {
-    if (this.isMine()) {
-      this.viewMode.set('project');
-      return;
-    }
-    if (mode === 'resource' || mode === 'project') {
+    if (mode === 'resource' || mode === 'project' || mode === 'slate') {
       this.viewMode.set(mode);
     }
   }
