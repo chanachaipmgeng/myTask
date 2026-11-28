@@ -267,8 +267,6 @@
           <p class="login-card__sub">ใช้บัญชีองค์กร MyHR หรือเข้าสู่ระบบด้วย GitLab SSO</p>
         </header>
 
-        <app-flash-messages [success]="message() || null" [error]="error() || null"></app-flash-messages>
-
         <form class="login-form" appStagger [staggerStep]="50" (submit)="submitLogin($event)">
           <div class="login-field">
             <label class="login-label" for="login-username">ชื่อผู้ใช้หรืออีเมลองค์กร</label>

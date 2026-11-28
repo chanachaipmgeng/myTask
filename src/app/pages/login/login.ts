@@ -21,7 +21,7 @@ import { currentSession, setSessionUser } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { BentoSpotlightDirective, RevealDirective, StaggerDirective } from '../../shared/motion';
-import { EcosystemHubComponent, FlashMessagesComponent } from '../../shared/ui';
+import { EcosystemHubComponent } from '../../shared/ui';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
 
 type DevRosterAccount = {
@@ -88,7 +88,6 @@ const FLOW_STAGES: readonly FlowStageMeta[] = [
     ButtonModule,
     SfCheckboxComponent,
     EcosystemHubComponent,
-    FlashMessagesComponent,
     BentoSpotlightDirective,
     RevealDirective,
     StaggerDirective,
@@ -125,9 +124,6 @@ export class LoginPage implements AfterViewInit {
   protected readonly password = signal('');
   protected readonly showPassword = signal(false);
   protected readonly rememberMe = signal(true);
-
-  protected readonly message = signal('');
-  protected readonly error = signal('');
   protected readonly busy = signal(false);
 
   // Interactive Showcase State
@@ -321,7 +317,7 @@ export class LoginPage implements AfterViewInit {
     }
     const rawInput = this.username().trim();
     if (!rawInput) {
-      this.error.set('กรุณาระบุอีเมลองค์กรหรือชื่อผู้ใช้งาน');
+      this.notice.error('กรุณาระบุอีเมลองค์กรหรือชื่อผู้ใช้งาน');
       return;
     }
 
@@ -333,7 +329,7 @@ export class LoginPage implements AfterViewInit {
       list.find((p) => p.fullName.toLowerCase().includes(rawInput.toLowerCase()));
 
     if (!person) {
-      this.error.set(`ไม่พบบัญชีผู้ใช้งาน "${rawInput}" ในระบบองค์กร`);
+      this.notice.error(`ไม่พบบัญชีผู้ใช้งาน "${rawInput}" ในระบบองค์กร`);
       return;
     }
 
@@ -343,7 +339,7 @@ export class LoginPage implements AfterViewInit {
   protected async quickLogin(personId: string): Promise<void> {
     const person = this.resolveQuickLoginPerson(personId);
     if (!person) {
-      this.error.set(`ไม่พบบัญชี ${personId} ในระบบ`);
+      this.notice.error(`ไม่พบบัญชี ${personId} ในระบบ`);
       return;
     }
     this.username.set(person.id);
@@ -367,27 +363,25 @@ export class LoginPage implements AfterViewInit {
 
   protected async loginAs(person: DevRosterAccount | Person): Promise<void> {
     this.busy.set(true);
-    this.error.set('');
-    this.message.set('');
     setWorkspaceMode(null);
 
     if (this.usingApi()) {
       if (!this.scorecard.devLoginEnabled()) {
-        this.error.set('โหมดล็อกอินโดยตรงปิดอยู่ — กรุณาใช้ GitLab OAuth SSO');
+        this.notice.error('โหมดล็อกอินโดยตรงปิดอยู่ — กรุณาใช้ GitLab OAuth SSO');
         this.busy.set(false);
         return;
       }
       try {
         const result = await this.api.devLogin(person.id);
         if (!result.ok || !result.person) {
-          this.error.set(result.message ?? 'เข้าสู่ระบบไม่สำเร็จ');
+          this.notice.error(result.message ?? 'เข้าสู่ระบบไม่สำเร็จ');
           this.busy.set(false);
           return;
         }
         setViewer(person.id);
         await this.scorecard.reloadFromApi();
       } catch (err) {
-        this.error.set(err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ');
+        this.notice.error(err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ');
         this.busy.set(false);
         return;
       }
@@ -398,9 +392,7 @@ export class LoginPage implements AfterViewInit {
 
     const access = person.access ?? 'member';
     setWorkspaceMode(access);
-    const text = `เข้าสู่ระบบเป็น ${person.nickname} (${access}) เรียบร้อยแล้ว`;
-    this.message.set(text);
-    this.notice.success(text);
+    this.notice.success(`เข้าสู่ระบบเป็น ${person.nickname} (${access}) เรียบร้อยแล้ว`);
     this.busy.set(false);
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     const safeTarget =
@@ -416,21 +408,17 @@ export class LoginPage implements AfterViewInit {
 
   protected async syncMyProjectUsers(): Promise<void> {
     this.busy.set(true);
-    this.error.set('');
-    this.message.set('');
     try {
       const result = await this.api.syncOpenProjectUsers();
       await this.scorecard.reloadFromApi();
-      const text = `ซิงค์พนักงาน MyProject สำเร็จ · ทั้งหมด ${result.total} คน · เพิ่มใหม่ ${result.created} คน · อัปเดต/เชื่อมโยง ${result.linked + result.updated} คน`;
-      this.message.set(text);
-      this.notice.success(text);
+      this.notice.success(
+        `ซิงค์พนักงาน MyProject สำเร็จ · ทั้งหมด ${result.total} คน · เพิ่มใหม่ ${result.created} คน · อัปเดต/เชื่อมโยง ${result.linked + result.updated} คน`,
+      );
       if (result.errors && result.errors.length) {
-        this.error.set(result.errors.slice(0, 3).join(' | '));
+        this.notice.warning(result.errors.slice(0, 3).join(' | '));
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'ซิงค์พนักงานไม่สำเร็จ';
-      this.error.set(msg);
-      this.notice.error(msg);
+      this.notice.error(err instanceof Error ? err.message : 'ซิงค์พนักงานไม่สำเร็จ');
     } finally {
       this.busy.set(false);
     }
