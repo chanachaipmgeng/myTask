@@ -18,6 +18,7 @@ import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { listOrgTeamOptions } from '../../../../shared/domain/workspace-scope';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { WorkHubFilter, WorkHubScope } from './work-hub-filter';
 
 const TEAM_TABS = [
@@ -48,7 +49,7 @@ const MINE_TABS = [
     SfTextBoxComponent,
     FilterChipsComponent,
   ],
-  providers: [WorkHubFilter],
+  providers: [WorkHubFilter, TicketBrowseState],
   templateUrl: './work-shell.html',
   styleUrl: './work-shell.scss',
 })
@@ -58,6 +59,7 @@ export class WorkShell {
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly filter = inject(WorkHubFilter);
+  private readonly browse = inject(TicketBrowseState);
 
   protected readonly weekChipOptions: FilterChipOption[] = [
     { id: '-1', label: 'สัปดาห์ก่อน' },
@@ -78,6 +80,7 @@ export class WorkShell {
     const initialMine = this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member';
     const initialScope: WorkHubScope = initialMine ? 'mine' : 'team';
     this.filter.scope.set(initialScope);
+    this.browse.peopleScope.set(initialMine ? 'mine' : 'team');
     this.filter.restoreFromStorage(initialScope);
     const initialTeam = this.workspace.teamId();
     if (initialTeam) {

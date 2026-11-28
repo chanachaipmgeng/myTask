@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import './verify-ticket-browse';
 import { readFileSync } from 'node:fs';
 import {
   canEditAdmin,
