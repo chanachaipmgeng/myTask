@@ -437,6 +437,16 @@ export class ApiClient {
     });
   }
 
+  setQaReadiness(
+    ticketId: string,
+    stars: number,
+  ): Promise<{ ok: boolean; ticket?: Ticket; message?: string }> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/qa-readiness`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stars }),
+    });
+  }
+
   assignWorkItem(
     ticketId: string,
     assigneeId: string,
@@ -1003,6 +1013,7 @@ export class ApiClient {
     requestedFlag: string;
     reason: string;
     evidenceUrl?: string;
+    opinionStars: number;
   }): Promise<any> {
     return api('/api/v2/disputes', {
       method: 'POST',

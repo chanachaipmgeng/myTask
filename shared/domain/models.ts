@@ -211,6 +211,8 @@ export interface Ticket {
   rdWorkTrack?: string | null;
   /** Optional Spike / PoC outcome text from CF */
   spikeOutcome?: string | null;
+  /** QA opinion of delivery readiness, 1–5. Human opinion only — never an index input. */
+  qaReadinessStars?: number | null;
 }
 
 export interface DodChecklist {
@@ -285,6 +287,8 @@ export interface TicketDispute {
   reviewerComment?: string | null;
   resolvedAt?: string | null;
   createdAt: string;
+  /** Requester's feeling about the calculated score, 1–5. Human opinion only — never an index input. */
+  opinionStars?: number | null;
 }
 
 export interface TrackConfig {

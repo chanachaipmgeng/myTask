@@ -44,6 +44,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { SfRatingComponent } from '../../shared/sf/sf-rating/sf-rating';
 import { SfSplitterComponent, SfSplitterOptions, SfSplitterPane } from '../../shared/sf/sf-splitter/sf-splitter';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 
@@ -64,6 +65,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
     SfDropdownComponent,
     SfGridComponent,
     SfMessageComponent,
+    SfRatingComponent,
     SfSplitterComponent,
     SfTextBoxComponent,
   ],
@@ -160,10 +162,11 @@ export class DisputesPage implements OnInit {
     { field: 'requesterId', headerText: 'ผู้ยื่น', width: 115, cellType: 'person' },
     { field: 'requestedFlag', headerText: 'ประเภท', width: 100, cellType: 'badge' },
     { field: 'scoreDiff', headerText: 'คะแนนเดิม > ใหม่', width: 120, textAlign: 'Right' },
+    { field: 'opinionStars', headerText: 'ความรู้สึกต่อคะแนน', width: 210 },
     { field: 'status', headerText: 'สถานะ', width: 110, cellType: 'badge' },
   ];
   protected readonly disputeGridOptions: SfGridOptions = listGridOptions({
-    id: 'disputes-list-grid-v2',
+    id: 'disputes-list-grid-v3',
     height: '330',
     filtering: 'Excel',
     columnChooser: true,
@@ -210,6 +213,7 @@ export class DisputesPage implements OnInit {
   protected newRequestedFlag = signal<VarianceCode>('BLK');
   protected newReason = signal('');
   protected newEvidenceUrl = signal('');
+  protected newOpinionStars = signal<number | null>(null);
 
   protected reviewerComment = signal('');
   private reasonSpeechBase = '';
@@ -261,6 +265,7 @@ export class DisputesPage implements OnInit {
     const presetTicketId = this.route.snapshot.queryParamMap.get('ticketId');
     if (presetTicketId) {
       this.newTicketId.set(presetTicketId);
+      this.newOpinionStars.set(null);
       this.showCreateDialog.set(true);
     }
 
@@ -311,6 +316,7 @@ export class DisputesPage implements OnInit {
     this.newRequestedFlag.set('BLK');
     this.newReason.set('');
     this.newEvidenceUrl.set('');
+    this.newOpinionStars.set(null);
     this.aiDraftSummary.set(null);
     this.reasonSpeechBase = '';
     this.showCreateDialog.set(true);
@@ -342,6 +348,7 @@ export class DisputesPage implements OnInit {
       this.newRequestedFlag(),
       this.newReason(),
       this.newEvidenceUrl(),
+      this.newOpinionStars(),
     );
     if (!created) {
       return;

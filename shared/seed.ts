@@ -418,6 +418,7 @@ export const SEED_TICKETS: readonly Ticket[] = [
     unplanned: true,
     workingDaysLeft: 0.5,
     note: 'ยังไม่ปิด และเหลือไม่ถึง 1 วันทำการในสัปดาห์ที่ commit',
+    qaReadinessStars: 3,
   }),
   ticket({
     id: REFERENCE_SPIKE_ID,
@@ -1107,6 +1108,7 @@ export const SEED_DISPUTES = [
     scoreProjected: 100.0,
     status: 'PENDING' as const,
     createdAt: '2026-11-14T15:30:00Z',
+    opinionStars: 2,
   },
   {
     id: 'dsp-012',
@@ -1124,6 +1126,7 @@ export const SEED_DISPUTES = [
     reviewerComment: 'อนุมัติเนื่องจากมีเอกสาร Change Request ชัดเจน',
     resolvedAt: '2026-11-13T11:00:00Z',
     createdAt: '2026-11-12T09:00:00Z',
+    opinionStars: 4,
   },
   {
     id: 'dsp-010',
@@ -1140,5 +1143,6 @@ export const SEED_DISPUTES = [
     reviewerComment: 'งานไม่ได้ขึ้นทดสอบบน Staging ในช่วงเวลาดังกล่าว',
     resolvedAt: '2026-11-11T16:00:00Z',
     createdAt: '2026-11-11T08:00:00Z',
+    opinionStars: 1,
   },
 ] as const;
