@@ -23,6 +23,7 @@ export { SfDonutChartComponent, type SfDonutChartOptions } from './sf-donut-char
 export { SfDialogComponent, type SfDialogOptions } from './sf-dialog/sf-dialog';
 export { SfMessageComponent, type SfMessageOptions } from './sf-message/sf-message';
 export { SfProgressComponent, type SfProgressOptions, type SfProgressTone } from './sf-progress/sf-progress';
+export { SfRatingComponent } from './sf-rating/sf-rating';
 export { SfTabsComponent, type SfTabItem, type SfTabsOptions } from './sf-tabs/sf-tabs';
 export { SfTextBoxComponent, type SfTextBoxOptions } from './sf-textbox/sf-textbox';
 export { SfDropdownComponent, type SfDropdownOptions } from './sf-dropdown/sf-dropdown';

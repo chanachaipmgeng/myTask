@@ -16,6 +16,7 @@ import {
   trackWeights,
   weeklyQuotas,
 } from './admin-settings';
+import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { trackHexColor } from '../../../shared/domain/palette';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../shared/domain/policy-sla';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
@@ -1005,10 +1006,22 @@ export class ScorecardService {
     requestedFlag: VarianceCode,
     reason: string,
     evidenceUrl?: string,
+    opinionStars?: number | null,
   ): Promise<TicketDispute | null> {
+    const stars = opinionStarsOrNull(opinionStars);
+    if (stars == null) {
+      this.notice?.warning('กรุณาให้ดาวความรู้สึกต่อคะแนน 1–5 ดาว');
+      return null;
+    }
     if (!this.mockModeState() && this.usingApi() && this.api) {
       try {
-        const res = await this.api.createDispute({ ticketId, requestedFlag, reason, evidenceUrl });
+        const res = await this.api.createDispute({
+          ticketId,
+          requestedFlag,
+          reason,
+          evidenceUrl,
+          opinionStars: stars,
+        });
         if (res?.ok && res?.dispute) {
           this.disputesState.update((list) => [res.dispute, ...list]);
           return res.dispute;
@@ -1041,6 +1054,7 @@ export class ScorecardService {
       scoreProjected: sim.scoreProjected,
       status: 'PENDING',
       createdAt: new Date().toISOString(),
+      opinionStars: stars,
     };
 
     this.disputesState.update((list) => [newDispute, ...list]);
@@ -1099,6 +1113,39 @@ export class ScorecardService {
     }
 
     return true;
+  }
+
+  /** บันทึกดาวความพร้อมส่งมอบของ QA บนใบงาน ไม่แตะดัชนีที่คำนวณ */
+  async setQaReadiness(ticketId: string, stars: number): Promise<boolean> {
+    const value = opinionStarsOrNull(stars);
+    if (value == null) {
+      this.notice?.warning('ความพร้อมส่งมอบต้องเป็น 1–5 ดาว');
+      return false;
+    }
+    const previous = this.ticketsState().find((ticket) => ticket.id === ticketId);
+    if (!previous) {
+      this.notice?.error('ไม่พบใบงาน');
+      return false;
+    }
+    if (previous.qaReadinessStars === value) return true;
+    this.replaceLocal({ ...previous, qaReadinessStars: value });
+    if (this.mockModeState() || !this.usingApi() || !this.api) {
+      return true;
+    }
+    try {
+      const res = await this.api.setQaReadiness(ticketId, value);
+      if (!res?.ok || !res.ticket) {
+        this.replaceLocal(previous);
+        this.notice?.error(res?.message || 'บันทึกดาวความพร้อมส่งมอบไม่สำเร็จ');
+        return false;
+      }
+      this.replaceLocal(res.ticket);
+      return true;
+    } catch (err) {
+      this.replaceLocal(previous);
+      this.notice?.error(err instanceof Error ? err.message : 'บันทึกดาวความพร้อมส่งมอบไม่สำเร็จ');
+      return false;
+    }
   }
 
   addEmployeeLeave(leave: Omit<EmployeeLeave, 'id'>): void {

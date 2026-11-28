@@ -18,6 +18,7 @@ import {
   scorePerson,
   scoreTicket,
 } from './scoring';
+import { opinionStarsOrNull } from './opinion-stars';
 import { workflowStatusOf } from './workflow';
 
 export interface HandoffKpis {
@@ -94,6 +95,8 @@ export interface DodAuditRow {
   ciPassed: boolean | null;
   dodStatus: 'สมบูรณ์ 100%' | 'หลักฐานไม่ครบ';
   isComplete: boolean;
+  /** QA opinion of delivery readiness, 1–5. Not a calculated index. */
+  qaReadinessStars: number | null;
 }
 
 export interface ReopenEscapeRow {
@@ -421,6 +424,7 @@ export function computeQualityAuditSummary(
         ciPassed: hasMr ? unitPass : null,
         dodStatus: isComplete ? 'สมบูรณ์ 100%' : 'หลักฐานไม่ครบ',
         isComplete,
+        qaReadinessStars: opinionStarsOrNull(t.qaReadinessStars),
       };
     });
 
