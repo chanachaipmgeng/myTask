@@ -43,7 +43,6 @@ import { listOrgTeamOptions, listWorkspaceTrackChipOptions } from '../../../../s
 import {
   AsideNavItem,
   DateTimePipe,
-  FlashMessagesComponent,
   FormFieldComponent,
   PageHeadComponent,
   PersonAvatarComponent,
@@ -77,7 +76,6 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
     PersonAvatarComponent,
     SectionCardComponent,
     FormFieldComponent,
-    FlashMessagesComponent,
     StatusBadgeComponent,
     WorkspaceAsidebarComponent,
     SfCheckboxComponent,
@@ -394,7 +392,6 @@ export class AdminPage {
     });
   });
   protected readonly usingApi = this.scorecard.usingApi;
-  protected readonly status = signal('');
   protected readonly accessBanner = computed(() => {
     const parts = [
       this.canEdit() ? 'แก้ได้' : 'ดูได้อย่างเดียว',
@@ -618,10 +615,10 @@ export class AdminPage {
         await this.api.updatePersonAccess(personId, { access: roleVal });
         setPersonAccess(personId, roleVal);
         this.appendLocalAudit('person.update_access', personId, `access=${val}`);
-        this.status.set(`อัปเดตสิทธิ์ของ ${personId} เป็น ${val} แล้ว`);
+        this.notice.success(`อัปเดตสิทธิ์ของ ${personId} เป็น ${val} แล้ว`);
         await this.loadAuditLogs();
       } catch (err) {
-        this.status.set(`อัปเดตสิทธิ์ของ ${personId} ไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`);
+        this.notice.error(`อัปเดตสิทธิ์ของ ${personId} ไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`);
       }
       return;
     }
@@ -629,7 +626,7 @@ export class AdminPage {
       return;
     }
     this.appendLocalAudit('person.update_access', personId, `access=${val}`);
-    this.status.set(`อัปเดตสิทธิ์ของ ${personId} เป็น ${val} แล้ว`);
+    this.notice.success(`อัปเดตสิทธิ์ของ ${personId} เป็น ${val} แล้ว`);
   }
 
   protected async onManager(personId: string, managerId: string): Promise<void> {
@@ -638,11 +635,11 @@ export class AdminPage {
       try {
         await this.api.updatePersonAccess(personId, { managerId: clean });
         this.appendLocalAudit('person.update_manager', personId, `manager=${clean ?? 'none'}`);
-        this.status.set(`อัปเดตหัวหน้าสายงานของ ${personId} เรียบร้อยแล้ว`);
+        this.notice.success(`อัปเดตหัวหน้าสายงานของ ${personId} เรียบร้อยแล้ว`);
         await this.scorecard.reloadFromApi();
         await this.loadAuditLogs();
       } catch (err) {
-        this.status.set(`อัปเดตหัวหน้าสายงานไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`);
+        this.notice.error(`อัปเดตหัวหน้าสายงานไม่สำเร็จ: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
   }
@@ -772,19 +769,19 @@ export class AdminPage {
     setViewer(personId);
     this.appendLocalAudit('auth.login', personId, 'switch account');
     if (!this.usingApi()) {
-      this.status.set(`สลับผู้ใช้งานเป็น ${personId} แล้ว`);
+      this.notice.success(`สลับผู้ใช้งานเป็น ${personId} แล้ว`);
       return;
     }
     try {
       const result = await this.api.devLogin(personId);
       if (!result.ok) {
-        this.status.set('dev login ไม่สำเร็จ (ตรวจ AUTH_DEV_LOGIN)');
+        this.notice.error('dev login ไม่สำเร็จ (ตรวจ AUTH_DEV_LOGIN)');
         return;
       }
       await this.scorecard.reloadFromApi();
-      this.status.set(`login เป็น ${result.person?.nickname ?? personId}`);
+      this.notice.success(`login เป็น ${result.person?.nickname ?? personId}`);
     } catch {
-      this.status.set('dev login ไม่สำเร็จ');
+      this.notice.error('dev login ไม่สำเร็จ');
     }
   }
 
@@ -792,9 +789,9 @@ export class AdminPage {
     try {
       await this.api.logout();
       await this.scorecard.reloadFromApi();
-      this.status.set('ออกจากระบบแล้ว');
+      this.notice.info('ออกจากระบบแล้ว');
     } catch {
-      this.status.set('logout ไม่สำเร็จ');
+      this.notice.error('logout ไม่สำเร็จ');
     }
   }
 
@@ -824,9 +821,9 @@ export class AdminPage {
         alertRules: alertRules(),
         levelOverrides: levelOverrides(),
       });
-      this.status.set('บันทึก settings ไปที่เซิร์ฟเวอร์แล้ว');
+      this.notice.success('บันทึก settings ไปที่เซิร์ฟเวอร์แล้ว');
     } catch {
-      this.status.set('บันทึก settings ไม่สำเร็จ');
+      this.notice.error('บันทึก settings ไม่สำเร็จ');
     }
   }
 }

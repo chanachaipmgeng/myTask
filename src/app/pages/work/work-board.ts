@@ -117,12 +117,20 @@ export class WorkBoard {
 
   @ViewChild('blockDialog') private blockDialog?: ConfirmDialogComponent;
   @ViewChild('editDialog') private editDialog?: SfDialogComponent;
-  @ViewChild('mdShiftDialog') private mdShiftDialog?: SfDialogComponent;
+  @ViewChild('mdShiftDialog') private mdShiftDialog?: ConfirmDialogComponent;
 
   // MD-DIRECT Auto-Shift Dialog State
   protected readonly pendingMdTicket = signal<Ticket | null>(null);
   protected readonly conflictingWipTickets = signal<Ticket[]>([]);
   protected readonly mdShiftDays = signal<number>(1);
+  private mdShiftDecided = false;
+  protected readonly mdShiftMessage = computed(
+    () =>
+      `ต้องการพักเวลา (Pause Clock) และเลื่อนกำหนดส่งแรก (firstDueOn) ของงานเดิมออกไปอีก +${this.mdShiftDays()} วันทำงาน ตามขนาดงานด่วนของ MD หรือไม่?`,
+  );
+  protected readonly mdShiftConfirmLabel = computed(
+    () => `ยืนยันพักงานและเลื่อนวันส่ง (+${this.mdShiftDays()} วัน)`,
+  );
 
   protected readonly role = effectiveRole;
   protected readonly canEditPlanning = computed(() => canEditBoardPlanning(this.role()));
@@ -452,12 +460,15 @@ export class WorkBoard {
         this.conflictingWipTickets.set(activeWips);
         const shiftDays = Math.max(1, Math.ceil(result.ticket.estimateMd || 1));
         this.mdShiftDays.set(shiftDays);
+        this.mdShiftDecided = false;
         this.mdShiftDialog?.open();
       }
     }
   }
 
   protected confirmMdShift(): void {
+    if (this.mdShiftDecided) return;
+    this.mdShiftDecided = true;
     const mdTicket = this.pendingMdTicket();
     const wips = this.conflictingWipTickets();
     const days = this.mdShiftDays();
@@ -470,13 +481,13 @@ export class WorkBoard {
         }
       });
     }
-    this.mdShiftDialog?.close();
     this.pendingMdTicket.set(null);
     this.conflictingWipTickets.set([]);
   }
 
   protected skipMdShift(): void {
-    this.mdShiftDialog?.close();
+    if (this.mdShiftDecided) return;
+    this.mdShiftDecided = true;
     this.pendingMdTicket.set(null);
     this.conflictingWipTickets.set([]);
     this.notice.info('ดำเนินการต่อแบบทำคู่ขนาน (ไม่พักงานเดิม)');

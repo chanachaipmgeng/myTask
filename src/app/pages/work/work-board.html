@@ -308,45 +308,36 @@
   width="440px"
 ></app-confirm-dialog>
 
-<app-sf-dialog
+<app-confirm-dialog
   #mdShiftDialog
-  id="board-md-shift-dialog"
+  dialogId="boardMdShiftDialog"
   header="งานสั่งตรงจาก MD: ตรวจพบงานที่ค้างอยู่ในมือ (Active WIP)"
-  [visible]="false"
-  [options]="{ width: '560px', isModal: true, showCloseIcon: false, animationEffect: 'Fade' }"
+  [message]="mdShiftMessage()"
+  [confirmLabel]="mdShiftConfirmLabel()"
+  cancelLabel="ทำคู่ขนาน (ไม่พักงานเดิม)"
+  confirmCssClass="e-primary"
+  width="560px"
+  (confirmed)="confirmMdShift()"
+  (cancelled)="skipMdShift()"
 >
-  <div class="flex flex-col gap-3">
+  <div class="mt-3 flex flex-col gap-3">
     <app-sf-message
       severity="Warning"
       [content]="'ใบงานด่วนสั่งตรงจาก MD: ' + (pendingMdTicket()?.id ?? '') + ' (ประมาณการ ' + (pendingMdTicket()?.estimateMd ?? 1) + ' MD) — พบงาน In Progress / Reopened ในมือ ' + conflictingWipTickets().length + ' ใบ'"
     />
     <app-section-card variant="nested" [showHead]="false">
-        <ul class="m-0 pl-4 text-xs list-disc space-y-1">
-          @for (ticket of conflictingWipTickets(); track ticket.id) {
-            <li>
-              <strong class="text-cyan">{{ ticket.id }}</strong> · {{ ticket.title || ticket.module }}
-              <span class="text-muted">(ส่งเดิม: {{ ticket.firstDueOn || '—' }})</span>
-            </li>
-          }
-        </ul>
+      <ul class="m-0 pl-4 text-xs list-disc space-y-1">
+        @for (ticket of conflictingWipTickets(); track ticket.id) {
+          <li>
+            <strong class="text-cyan">{{ ticket.id }}</strong> · {{ ticket.title || ticket.module }}
+            <span class="text-muted">(ส่งเดิม: {{ ticket.firstDueOn || '—' }})</span>
+          </li>
+        }
+      </ul>
     </app-section-card>
-
-    <p class="text-sm font-medium m-0">
-      ต้องการพักเวลา (Pause Clock) และเลื่อนกำหนดส่งแรก (firstDueOn) ของงานเดิมออกไปอีก
-      <span class="text-emerald-600 dark:text-emerald-400 font-bold">+{{ mdShiftDays() }} วันทำงาน</span>
-      ตามขนาดงานด่วนของ MD หรือไม่?
-    </p>
     <app-sf-message
       severity="Info"
       content="งานเดิมไม่โดนตัดคะแนน On-time · เวลาพักไม่คิดเป็น Actual MD · บันทึก Audit Log อัตโนมัติ"
     />
   </div>
-  <div sf-dialog-footer>
-    <button ejs-button cssClass="e-outline" type="button" (click)="skipMdShift()">
-      ทำคู่ขนาน (ไม่พักงานเดิม)
-    </button>
-    <button ejs-button cssClass="e-primary" type="button" (click)="confirmMdShift()">
-      ยืนยันพักงานและเลื่อนวันส่ง (+{{ mdShiftDays() }} วัน)
-    </button>
-  </div>
-</app-sf-dialog>
+</app-confirm-dialog>
