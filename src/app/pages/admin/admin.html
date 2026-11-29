@@ -177,32 +177,11 @@
         [options]="{ placeholder: 'ทุกสิทธิ์', width: '145px', cssClass: 'e-outline' }"
         (valueChange)="onRosterRoleFilter($event)"
       />
-      <div class="inline-flex rounded-lg border border-[color:var(--border)] p-0.5 bg-slate-100 dark:bg-slate-800">
-        <button
-          type="button"
-          class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5"
-          [class.bg-white]="rosterViewMode() === 'grid'"
-          [class.shadow-sm]="rosterViewMode() === 'grid'"
-          [class.text-blue-600]="rosterViewMode() === 'grid'"
-          [class.dark:bg-slate-700]="rosterViewMode() === 'grid'"
-          (click)="rosterViewMode.set('grid')"
-        >
-          <span class="e-icons e-table"></span>
-          ตาราง
-        </button>
-        <button
-          type="button"
-          class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5"
-          [class.bg-white]="rosterViewMode() === 'card'"
-          [class.shadow-sm]="rosterViewMode() === 'card'"
-          [class.text-blue-600]="rosterViewMode() === 'card'"
-          [class.dark:bg-slate-700]="rosterViewMode() === 'card'"
-          (click)="rosterViewMode.set('card')"
-        >
-          <span class="e-icons e-grid-view"></span>
-          การ์ด
-        </button>
-      </div>
+      <app-filter-chips
+        [options]="rosterViewOptions"
+        [value]="rosterViewMode()"
+        (valueChange)="setRosterView($event)"
+      />
       <div class="w-full sm:w-56">
         <app-sf-textbox
           placeholder="ค้นหาชื่อ / อีเมล / ตำแหน่ง..."
@@ -417,32 +396,14 @@
         </button>
       </div>
 
-      <!-- Role Selector Chips -->
       <div class="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-[color:var(--line)]">
         <span class="text-xs font-semibold text-muted mr-1">เลือกบทบาทที่ต้องการปรับ:</span>
-        @for (r of rbacRoles; track r) {
-          <button
-            type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border"
-            [class.bg-[color:var(--surface)]]="selectedRbacRole() !== r"
-            [class.border-[color:var(--border)]]="selectedRbacRole() !== r"
-            [class.text-muted]="selectedRbacRole() !== r"
-            [class.bg-blue-600]="selectedRbacRole() === r"
-            [class.text-white]="selectedRbacRole() === r"
-            [class.border-blue-500]="selectedRbacRole() === r"
-            [class.shadow-md]="selectedRbacRole() === r"
-            (click)="selectedRbacRole.set(r)"
-          >
-            <span class="w-2 h-2 rounded-full"
-              [class.bg-rose-400]="r === 'admin'"
-              [class.bg-purple-400]="r === 'executive'"
-              [class.bg-sky-400]="r === 'manager'"
-              [class.bg-teal-400]="r === 'lead'"
-              [class.bg-slate-400]="r === 'member'"
-            ></span>
-            <span>{{ rbacRoleMeta[r].label }}</span>
-          </button>
-        }
+        <app-filter-chips
+          [nowrap]="true"
+          [options]="rbacRoleChipOptions()"
+          [value]="selectedRbacRole()"
+          (valueChange)="setRbacRole($event)"
+        />
       </div>
 
       <!-- Role Summary Banner -->
@@ -575,16 +536,18 @@
                 <td class="p-2 text-center">
                   <div class="inline-flex items-center gap-1.5">
                     <button
+                      ejs-button
+                      cssClass="e-outline e-small"
                       type="button"
-                      class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-[color:var(--text)] transition-colors disabled:opacity-40"
                       [disabled]="selectedRbacRole() === 'admin' || !canEdit()"
                       (click)="toggleModuleRow(selectedRbacRole(), mod.key, true)"
                     >
                       เปิดหมด
                     </button>
                     <button
+                      ejs-button
+                      cssClass="e-outline e-danger e-small"
                       type="button"
-                      class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-rose-500 transition-colors disabled:opacity-40"
                       [disabled]="selectedRbacRole() === 'admin' || !canEdit()"
                       (click)="toggleModuleRow(selectedRbacRole(), mod.key, false)"
                     >

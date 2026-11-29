@@ -19,9 +19,9 @@
       <div class="ai-panel__head-actions">
         @if (ttsSupported) {
           <button
+            ejs-button
             type="button"
-            class="ai-icon-btn"
-            [class.is-active]="autoSpeak()"
+            [cssClass]="autoSpeak() ? 'e-primary e-small' : 'e-flat e-small'"
             (click)="toggleAutoSpeak()"
             [title]="autoSpeak() ? 'ปิดอ่านคำตอบอัตโนมัติ' : 'เปิดอ่านคำตอบอัตโนมัติ (เสียงภาษาไทย)'"
             aria-label="สลับอ่านคำตอบออกเสียงอัตโนมัติ"
@@ -42,23 +42,23 @@
           </button>
         }
         <button
+          ejs-button
+          cssClass="e-flat e-small"
           type="button"
-          class="ai-icon-btn"
+          iconCss="e-icons e-refresh"
           (click)="clearChat()"
           title="ล้างประวัติแชต"
           aria-label="ล้างประวัติแชต"
-        >
-          <span class="e-icons e-refresh"></span>
-        </button>
+        ></button>
         <button
+          ejs-button
+          cssClass="e-flat e-small"
           type="button"
-          class="ai-icon-btn"
+          iconCss="e-icons e-close"
           (click)="toggleOpen()"
           title="ปิดหน้าต่าง"
           aria-label="ปิดหน้าต่าง AI Copilot"
-        >
-          <span class="e-icons e-close"></span>
-        </button>
+        ></button>
       </div>
     </header>
 
@@ -97,8 +97,9 @@
               <div class="ai-msg__tickets">
                 @for (tid of msg.ticketIds; track tid) {
                   <button
+                    ejs-button
+                    cssClass="e-outline e-small"
                     type="button"
-                    class="ai-ticket-chip"
                     (click)="openTicket(tid)"
                     [title]="'เปิดรายละเอียดใบงาน ' + tid"
                   >
@@ -113,9 +114,9 @@
             <span>{{ msg.time }}</span>
             @if (msg.role === 'assistant' && ttsSupported) {
               <button
+                ejs-button
+                [cssClass]="speakingId() === msg.id ? 'e-warning e-small' : 'e-flat e-small'"
                 type="button"
-                class="ai-speak-btn"
-                [class.is-speaking]="speakingId() === msg.id"
                 (click)="speakBubble(msg)"
               >
                 {{ speakingId() === msg.id ? 'หยุดอ่าน' : 'ฟังเสียง' }}
@@ -138,8 +139,9 @@
     <div class="ai-panel__suggestions">
       @for (q of quickPrompts(); track q) {
         <button
+          ejs-button
+          cssClass="e-outline e-small"
           type="button"
-          class="ai-suggest-chip"
           [disabled]="sending()"
           (click)="send(q)"
         >

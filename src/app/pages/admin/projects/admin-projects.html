@@ -266,8 +266,9 @@
         <div class="flex items-center gap-2 py-1">
           <span class="e-icons e-folder text-blue-500"></span>
           <a
+            ejs-button
+            cssClass="e-link e-small"
             [routerLink]="['/org/projects', data.id || data.identifier]"
-            class="font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
             title="ดูแดชบอร์ดสุขภาพและรายละเอียดโปรเจกต์"
           >
             {{ data.name }}

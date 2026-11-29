@@ -121,8 +121,9 @@
                       <div class="flex items-center justify-between gap-2 text-xs">
                         <span class="font-semibold text-violet-400">✨ AI Skill Matching — Top {{ recs.length }} ผู้รับผิดชอบที่เหมาะสม</span>
                         <button
+                          ejs-button
+                          cssClass="e-flat e-small"
                           type="button"
-                          class="text-xs text-muted hover:underline bg-transparent border-0 cursor-pointer"
                           (click)="closeAiRecommendations(item.ticket.id)"
                         >
                           ซ่อน

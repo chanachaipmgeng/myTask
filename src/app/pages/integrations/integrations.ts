@@ -25,9 +25,12 @@ import {
   DateTimePipe,
   EcosystemHubComponent,
   EcosystemHubNode,
+  FilterChipOption,
+  FilterChipsComponent,
   LoadingSkeletonComponent,
   PageHeadComponent,
   SectionCardComponent,
+  StatusBadgeComponent,
   WorkspaceAsidebarComponent,
 } from '../../shared/ui';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
@@ -116,10 +119,12 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    FilterChipsComponent,
     DateTimePipe,
     EcosystemHubComponent,
     PageHeadComponent,
     SectionCardComponent,
+    StatusBadgeComponent,
     LoadingSkeletonComponent,
     WorkspaceAsidebarComponent,
     SfCheckboxComponent,
@@ -231,6 +236,16 @@ export class IntegrationsPage {
   protected readonly syncBlocklist = signal<any[]>([]);
   protected readonly archivedTickets = signal<any[]>([]);
   protected readonly blocklistFilter = signal<'archived_tickets' | 'blocked_entities'>('archived_tickets');
+  protected readonly blocklistChipOptions = computed((): FilterChipOption[] => [
+    { id: 'archived_tickets', label: 'ใบงานในถังขยะ', count: this.archivedTickets().length },
+    { id: 'blocked_entities', label: 'บล็อกลิสต์โปรเจกต์และรายการ', count: this.syncBlocklist().length },
+  ]);
+
+  protected setBlocklistFilter(id: string): void {
+    if (id === 'archived_tickets' || id === 'blocked_entities') {
+      this.blocklistFilter.set(id);
+    }
+  }
   @ViewChild('purgeDialog') private purgeDialog?: ConfirmDialogComponent;
   protected readonly purgeTargetTicket = signal<any | null>(null);
   protected readonly purgeConfirmInput = signal('');
