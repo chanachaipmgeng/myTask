@@ -51,6 +51,8 @@ export interface ListQueryParams {
   dir?: 'asc' | 'desc';
   teamId?: string;
   assigneeId?: string;
+  /** หลายผู้รับ — ส่งเป็น `assigneeIds=a,b` ว่าง = ไม่ส่ง (เซิร์ฟเวอร์ใช้ขอบเขตทีม) */
+  assigneeIds?: string[];
   statusScope?: 'unclosed' | 'closed' | 'all';
   project?: string;
   opType?: string;
@@ -107,7 +109,14 @@ function toListQueryString(params?: ListQueryParams): string {
   if (params.sort?.trim()) query.set('sort', params.sort.trim());
   if (params.dir) query.set('dir', params.dir);
   if (params.teamId?.trim()) query.set('teamId', params.teamId.trim());
-  if (params.assigneeId?.trim()) query.set('assigneeId', params.assigneeId.trim());
+  const assigneeIds = [
+    ...new Set((params.assigneeIds ?? []).map((id) => id.trim()).filter((id) => id.length > 0)),
+  ];
+  if (assigneeIds.length) {
+    query.set('assigneeIds', assigneeIds.join(','));
+  } else if (params.assigneeId?.trim()) {
+    query.set('assigneeId', params.assigneeId.trim());
+  }
   if (params.statusScope?.trim()) query.set('statusScope', params.statusScope.trim());
   if (params.project?.trim()) query.set('project', params.project.trim());
   if (params.opType?.trim()) query.set('opType', params.opType.trim());

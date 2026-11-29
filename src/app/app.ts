@@ -37,6 +37,7 @@ import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ti
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
 import { SfDialogComponent } from './shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
+import { SfMultiSelectComponent } from './shared/sf/sf-multiselect/sf-multiselect';
 import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
 import { AiAssistantService } from './core/ai-assistant.service';
@@ -78,6 +79,7 @@ import { resolvePersonTeamId } from '../../shared/domain/work-views';
     SfDatePickerComponent,
     SfDialogComponent,
     SfDropdownComponent,
+    SfMultiSelectComponent,
     SfMessageComponent,
     SfTextBoxComponent,
   ],
@@ -212,8 +214,8 @@ export class App implements AfterViewInit {
     this.workspaceFilter.setTeam(value ?? '');
   }
 
-  protected onWorkspacePerson(value: string): void {
-    this.workspaceFilter.setPerson(value ?? '');
+  protected onWorkspacePeople(ids: string[]): void {
+    this.workspaceFilter.setPersonIds(ids ?? []);
   }
 
   protected toggleMineFilter(): void {

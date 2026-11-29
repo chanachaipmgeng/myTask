@@ -135,7 +135,7 @@ export class PersonWorkspaceDetailPage {
 
   /** คนในขอบเขต workspace (team/track) — ใช้กับตัวสลับคน ไม่รั่วทั้งองค์กร */
   protected readonly scopedPeople = computed(() => {
-    const scope = { ...this.workspace.scope(), personId: '' };
+    const scope = { ...this.workspace.scope(), personId: '', personIds: [] };
     return filterPeopleByWorkspace(this.scorecard.people(), scope, this.workspace.activeCycle())
       .slice()
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));

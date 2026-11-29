@@ -99,9 +99,9 @@ export class WorkShell {
         this.filter.scope.set(nextScope);
       }
       const selfId = currentSession()?.person.id ?? currentViewer().id;
-      const targetAssignee = nextScope === 'mine' ? selfId : this.workspace.personId();
-      if (this.filter.assigneeId() !== targetAssignee) {
-        this.filter.assigneeId.set(targetAssignee);
+      const targetAssignees = nextScope === 'mine' ? (selfId ? [selfId] : []) : this.workspace.personIds();
+      if (!sameIds(this.filter.assigneeIds(), targetAssignees)) {
+        this.filter.assigneeIds.set([...targetAssignees]);
       }
       // ทีมมาจาก Global เท่านั้น (รวมค่าว่าง = ทุกทีม) — ไม่ค้างทีมเก่าจาก sessionStorage
       const nextTeam = nextScope === 'mine' ? '' : this.workspace.teamId();
@@ -270,6 +270,10 @@ export class WorkShell {
     this.filter.dueBucket.set('all');
     this.filter.weekOffset.set(0);
   }
+}
+
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
 }
 
 function formatThaiDay(iso: string): string {

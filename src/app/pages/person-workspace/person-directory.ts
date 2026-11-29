@@ -186,7 +186,7 @@ export class PersonDirectoryPage {
   /** กรองตาม Global scope (team/track) — ไม่ซ้อน personId จาก route */
   protected readonly filteredPeople = computed(() => {
     const q = this.query().trim().toLowerCase();
-    const scope = { ...this.workspace.scope(), personId: '' };
+    const scope = { ...this.workspace.scope(), personId: '', personIds: [] };
     return filterPeopleByWorkspace(this.scorecard.people(), scope, this.workspace.activeCycle())
       .slice()
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
