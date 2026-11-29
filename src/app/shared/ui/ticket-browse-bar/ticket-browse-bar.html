@@ -5,7 +5,7 @@
   [attr.data-people-count]="personIds().length"
 >
   <div class="ticket-browse-bar__row">
-    @if (showPeopleScope()) {
+    @if (peopleChipsVisible()) {
       <div aria-label="ขอบเขตคน">
         <app-filter-chips
           [options]="peopleScopeOptions"
@@ -31,19 +31,18 @@
       <app-sf-multiselect
         [items]="people()"
         [value]="personIds()"
-        placeholder="เลือกคนที่จะดู — ว่างไว้ได้ รายการจะไม่แสดงใบงาน"
+        placeholder="ว่าง = ทุกคนในทีมปัจจุบัน"
         [options]="{
           mode: 'CheckBox',
           allowFiltering: true,
-          showSelectAll: true,
-          placeholder: 'เลือกคนที่จะดู',
+          showSelectAll: false,
+          changeOnBlur: false,
+          filterBarPlaceholder: 'ค้นหาชื่อ...',
+          placeholder: 'ว่าง = ทุกคนในทีมปัจจุบัน',
           width: '100%'
         }"
         (valueChange)="personIdsChange.emit($event)"
       />
-      @if (peopleEmpty()) {
-        <p class="ticket-browse-bar__empty">ยังไม่ได้เลือกคน — รายการว่าง ไม่แสดงใบงานทั้งหมดแทน</p>
-      }
     </div>
   }
 </section>

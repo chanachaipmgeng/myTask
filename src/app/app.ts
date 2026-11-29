@@ -37,7 +37,7 @@ import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ti
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
 import { SfDialogComponent } from './shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
-import { SfMultiSelectComponent } from './shared/sf/sf-multiselect/sf-multiselect';
+import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
 import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
 import { AiAssistantService } from './core/ai-assistant.service';
@@ -79,7 +79,6 @@ import { resolvePersonTeamId } from '../../shared/domain/work-views';
     SfDatePickerComponent,
     SfDialogComponent,
     SfDropdownComponent,
-    SfMultiSelectComponent,
     SfMessageComponent,
     SfTextBoxComponent,
   ],
@@ -214,14 +213,6 @@ export class App implements AfterViewInit {
     this.workspaceFilter.setTeam(value ?? '');
   }
 
-  protected onWorkspacePeople(ids: string[]): void {
-    this.workspaceFilter.setPersonIds(ids ?? []);
-  }
-
-  protected toggleMineFilter(): void {
-    this.workspaceFilter.toggleMineOnly();
-  }
-
   protected onWorkspaceProject(value: string): void {
     this.workspaceFilter.setProject(value ?? '');
   }
@@ -263,25 +254,13 @@ export class App implements AfterViewInit {
     this.filterPopoverOpen.set(false);
   }
 
-  protected readonly showGlobalFilterBar = computed(() => {
-    const path = this.url().split('?')[0] || '/';
-    if (path === '/schedule' || path.startsWith('/quality/mockup')) {
-      return false;
-    }
-    return (
-      path === '/cockpit' ||
-      path === '/team' ||
-      path.startsWith('/team/') ||
-      path === '/people' ||
-      path === '/schedule' ||
-      path.startsWith('/schedule/') ||
-      path.startsWith('/work') ||
-      path.startsWith('/quality') ||
-      path.startsWith('/mygit') ||
-      path.startsWith('/tickets') ||
-      path.startsWith('/analytics')
-    );
-  });
+  protected readonly filterProfile = computed(() => pageFilterProfile(this.url()));
+
+  protected orgOn(key: OrgFilterKey): boolean {
+    return profileHas(this.filterProfile(), key);
+  }
+
+  protected readonly showGlobalFilterBar = computed(() => !this.filterProfile().hideBar);
 
   protected readonly statusScopeOptions: { text: string; value: string }[] = [
     { text: 'งานเปิดอยู่ (ยังไม่ปิด)', value: 'unclosed' },
@@ -296,23 +275,20 @@ export class App implements AfterViewInit {
   }
 
   protected readonly extraFilterCount = computed(() => {
+    const on = (key: OrgFilterKey) => profileHas(this.filterProfile(), key);
     let count = 0;
-    if (this.workspaceFilter.statusScope() !== 'unclosed') count++;
-    if (this.workspaceFilter.cycleId()) count++;
-    if (this.workspaceFilter.yearCe() != null) count++;
-    if (this.workspaceFilter.fromDate() || this.workspaceFilter.toDate()) count++;
-    if (this.workspaceFilter.opProject()) count++;
-    if (this.workspaceFilter.opType()) count++;
-    if (this.role() !== 'member' && this.workspaceFilter.track() && this.workspaceFilter.track() !== 'All') count++;
+    if (on('status') && this.workspaceFilter.statusScope() !== 'unclosed') count++;
+    if (on('cycle') && this.workspaceFilter.cycleId()) count++;
+    if (on('year') && this.workspaceFilter.yearCe() != null) count++;
+    if (on('dates') && (this.workspaceFilter.fromDate() || this.workspaceFilter.toDate())) count++;
+    if (on('project') && this.workspaceFilter.opProject()) count++;
+    if (on('type') && this.workspaceFilter.opType()) count++;
+    if (on('track') && this.role() !== 'member' && this.workspaceFilter.track() && this.workspaceFilter.track() !== 'All') count++;
     return count;
   });
 
   protected clearWorkspaceFilter(): void {
     this.workspaceFilter.clear();
-  }
-
-  protected clearWorkspacePerson(): void {
-    this.workspaceFilter.setPerson('');
   }
 
   protected focusGlobalSearch(): void {

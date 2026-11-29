@@ -1,0 +1,86 @@
+/** มิติบริบทองค์กรบนแถบ Global — คน/สถานะใบงาน/สัปดาห์เป็นของหน้า ไม่ได้อยู่ในชุดนี้ */
+export type OrgFilterKey =
+  | 'team'
+  | 'track'
+  | 'project'
+  | 'type'
+  | 'cycle'
+  | 'year'
+  | 'dates'
+  | 'status';
+
+export interface PageFilterProfile {
+  /** มิติที่หน้านี้ใช้ และให้แถบบนแสดง */
+  org: readonly OrgFilterKey[];
+  /** ไม่แสดงแถบ Global ทั้งแถบ (ค่าที่ประกาศใน org ยังใช้กรองข้อมูลได้) */
+  hideBar: boolean;
+}
+
+const NONE: PageFilterProfile = { org: [], hideBar: true };
+const WORK: readonly OrgFilterKey[] = ['team', 'project', 'type'];
+const COCKPIT: readonly OrgFilterKey[] = ['team', 'track', 'cycle'];
+const TEAM: readonly OrgFilterKey[] = ['team', 'track'];
+const SCORE: readonly OrgFilterKey[] = ['team', 'track', 'cycle', 'year', 'dates', 'status'];
+const PAGE_OWNED: readonly OrgFilterKey[] = ['team', 'track'];
+
+function pathOf(url: string): string {
+  const path = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
+  return path;
+}
+
+/** ประกาศตัวกรององค์กรตามเส้นทาง — คนไม่ตามข้ามหน้า */
+export function pageFilterProfile(url: string): PageFilterProfile {
+  const path = pathOf(url);
+  if (
+    path === '/login' ||
+    path.startsWith('/admin') ||
+    path.startsWith('/integrations') ||
+    path === '/teams' ||
+    path.startsWith('/quality/mockup') ||
+    path.startsWith('/mockup')
+  ) {
+    return NONE;
+  }
+  if (path === '/me' || path.startsWith('/me/')) {
+    return NONE;
+  }
+  if (path.startsWith('/work') || (path.startsWith('/org/teams/') && path.includes('/work'))) {
+    return { org: WORK, hideBar: false };
+  }
+  if (path === '/cockpit') {
+    return { org: COCKPIT, hideBar: false };
+  }
+  if (path === '/team' || path.startsWith('/team/')) {
+    return { org: TEAM, hideBar: false };
+  }
+  if (path === '/schedule' || path.startsWith('/schedule')) {
+    return { org: TEAM, hideBar: true };
+  }
+  if (
+    path.startsWith('/quality/tickets') ||
+    path.startsWith('/quality/audit') ||
+    path.startsWith('/quality/disputes')
+  ) {
+    return { org: PAGE_OWNED, hideBar: false };
+  }
+  if (path.startsWith('/quality') || path.startsWith('/analytics') || path.startsWith('/tickets')) {
+    return { org: SCORE, hideBar: false };
+  }
+  if (path.startsWith('/mygit')) {
+    return { org: TEAM, hideBar: false };
+  }
+  if (path === '/people' || path.startsWith('/workspace/people')) {
+    return { org: TEAM, hideBar: false };
+  }
+  if (path.startsWith('/people/')) {
+    return { org: ['team', 'track', 'cycle'], hideBar: false };
+  }
+  if (path.startsWith('/org/')) {
+    return { org: TEAM, hideBar: false };
+  }
+  return NONE;
+}
+
+export function profileHas(profile: PageFilterProfile, key: OrgFilterKey): boolean {
+  return profile.org.includes(key);
+}

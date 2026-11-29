@@ -496,7 +496,7 @@
             }
 
             <div class="workspace-filter-bar__desktop">
-              @if (role() !== 'member') {
+              @if (role() !== 'member' && orgOn('team')) {
                 <label class="workspace-filter-field workspace-filter-field--inline">
                   <span>ทีม</span>
                   <app-sf-dropdown
@@ -506,42 +506,10 @@
                     (valueChange)="onWorkspaceTeam($event)"
                   />
                 </label>
-
-                <label class="workspace-filter-field workspace-filter-field--inline workspace-filter-field--people">
-                  <span>พนักงาน</span>
-                  <app-sf-multiselect
-                    [items]="workspaceFilter.personOptions()"
-                    [value]="workspaceFilter.personIds()"
-                    placeholder="ทุกพนักงาน"
-                    [options]="{
-                      mode: 'CheckBox',
-                      allowFiltering: true,
-                      showSelectAll: false,
-                      showDropDownIcon: true,
-                      changeOnBlur: false,
-                      filterBarPlaceholder: 'ค้นหาชื่อ...',
-                      placeholder: 'ทุกพนักงาน',
-                      width: '240px',
-                      cssClass: 'e-outline'
-                    }"
-                    (valueChange)="onWorkspacePeople($event)"
-                  />
-                </label>
-
-                <button
-                  type="button"
-                  class="filter-mine-btn"
-                  [class.is-active]="workspaceFilter.isFilteringSelf()"
-                  [attr.aria-pressed]="workspaceFilter.isFilteringSelf()"
-                  title="สลับกรองเฉพาะงานของฉันในหน้านี้ทันที"
-                  (click)="toggleMineFilter()"
-                >
-                  <span class="e-icons e-user" aria-hidden="true"></span>
-                  <span>เฉพาะฉัน</span>
-                </button>
               }
             </div>
 
+            @if (filterProfile().org.length) {
             <div class="filter-popover-anchor">
               <button
                 type="button"
@@ -561,7 +529,7 @@
               @if (filterPopoverOpen()) {
                 <div class="filter-popover" role="dialog" aria-label="ตัวกรอง">
                   <div class="filter-popover__primary">
-                    @if (role() !== 'member') {
+                    @if (role() !== 'member' && orgOn('team')) {
                       <label class="workspace-filter-field">
                         <span>ทีม</span>
                         <app-sf-dropdown
@@ -571,39 +539,10 @@
                           (valueChange)="onWorkspaceTeam($event)"
                         />
                       </label>
-                      <label class="workspace-filter-field">
-                        <span>พนักงาน</span>
-                        <app-sf-multiselect
-                          [items]="workspaceFilter.personOptions()"
-                          [value]="workspaceFilter.personIds()"
-                          placeholder="ทุกพนักงาน"
-                          [options]="{
-                            mode: 'CheckBox',
-                            allowFiltering: true,
-                            showSelectAll: false,
-                            showDropDownIcon: true,
-                            changeOnBlur: false,
-                            filterBarPlaceholder: 'ค้นหาชื่อพนักงาน...',
-                            placeholder: 'ทุกพนักงาน',
-                            width: '100%',
-                            cssClass: 'e-outline'
-                          }"
-                          (valueChange)="onWorkspacePeople($event)"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        class="filter-mine-btn filter-mine-btn--block"
-                        [class.is-active]="workspaceFilter.isFilteringSelf()"
-                        title="สลับกรองเฉพาะงานของฉันในหน้านี้ทันที"
-                        (click)="toggleMineFilter()"
-                      >
-                        <span class="e-icons e-user" aria-hidden="true"></span>
-                        <span>เฉพาะฉัน</span>
-                      </button>
                     }
                   </div>
                   <div class="filter-popover__grid">
+                    @if (orgOn('status')) {
                     <label class="workspace-filter-field">
                       <span>สถานะ</span>
                       <app-sf-dropdown
@@ -613,6 +552,8 @@
                         (valueChange)="onWorkspaceStatusScope($event)"
                       />
                     </label>
+                    }
+                    @if (orgOn('cycle')) {
                     <label class="workspace-filter-field">
                       <span>รอบประเมิน</span>
                       <app-sf-dropdown
@@ -622,6 +563,8 @@
                         (valueChange)="onWorkspaceCycle($event)"
                       />
                     </label>
+                    }
+                    @if (orgOn('year')) {
                     <label class="workspace-filter-field">
                       <span>ปี</span>
                       <app-sf-dropdown
@@ -631,6 +574,8 @@
                         (valueChange)="onWorkspaceYear($event)"
                       />
                     </label>
+                    }
+                    @if (orgOn('project')) {
                     <label class="workspace-filter-field">
                       <span>โปรเจกต์</span>
                       <app-sf-dropdown
@@ -640,6 +585,8 @@
                         (valueChange)="onWorkspaceProject($event)"
                       />
                     </label>
+                    }
+                    @if (orgOn('type')) {
                     <label class="workspace-filter-field">
                       <span>ชนิดใบงาน (Type)</span>
                       <app-sf-dropdown
@@ -649,6 +596,8 @@
                         (valueChange)="onWorkspaceType($event)"
                       />
                     </label>
+                    }
+                    @if (orgOn('dates')) {
                     <label class="workspace-filter-field">
                       <span>จากวัน</span>
                       <app-sf-datepicker
@@ -665,8 +614,9 @@
                         (valueChange)="onWorkspaceTo($event)"
                       />
                     </label>
+                    }
                   </div>
-                  @if (role() !== 'member') {
+                  @if (role() !== 'member' && orgOn('track')) {
                     <div class="filter-popover__tracks">
                       <span class="filter-popover__label">สายงาน</span>
                       <app-filter-chips
@@ -677,7 +627,7 @@
                     </div>
                   }
                   <div class="filter-popover__footer">
-                    @if (workspaceFilter.systemCycle(); as sys) {
+                    @if (orgOn('cycle') && workspaceFilter.systemCycle(); as sys) {
                       <button
                         ejs-button
                         cssClass="e-small e-outline"
@@ -700,6 +650,7 @@
                 </div>
               }
             </div>
+            }
           </div>
 
           <div class="workspace-filter-bar__meta">
