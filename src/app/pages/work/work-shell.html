@@ -18,7 +18,7 @@
     </nav>
 
     <div class="work-hub-topbar__actions">
-      @if (activePath() !== 'queue') {
+      @if (showListLens()) {
         <app-sf-textbox
           placeholder="ค้นหารหัสหรือชื่อใบ..."
           [value]="filter.query()"

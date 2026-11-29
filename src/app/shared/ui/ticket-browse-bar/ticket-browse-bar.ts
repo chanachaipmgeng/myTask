@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { effectiveRole } from '../../../core/admin-settings';
 import {
   TICKET_BROWSE_STATUS_OPTIONS,
   TICKET_PEOPLE_SCOPE_OPTIONS,
@@ -44,10 +45,11 @@ export class TicketBrowseBarComponent {
     }));
   });
 
-  protected readonly showPeoplePicker = computed(
-    () => this.showPeopleScope() && this.peopleScope() === 'people',
+  /** member ล็อกเป็นตัวเอง — ไม่ให้เลือกคนอื่นจากชิปนี้ */
+  protected readonly peopleChipsVisible = computed(
+    () => this.showPeopleScope() && effectiveRole() !== 'member',
   );
-  protected readonly peopleEmpty = computed(
-    () => this.showPeopleScope() && this.peopleScope() === 'people' && this.personIds().length === 0,
+  protected readonly showPeoplePicker = computed(
+    () => this.peopleChipsVisible() && this.peopleScope() === 'people',
   );
 }

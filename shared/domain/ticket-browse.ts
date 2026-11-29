@@ -20,7 +20,7 @@ export type TicketBrowseStatus = 'open' | 'upNext' | 'progress' | 'review' | 'do
 export type TicketBrowseBucket = Exclude<TicketBrowseStatus, 'open' | 'all'>;
 
 export const TICKET_PEOPLE_SCOPE_OPTIONS: readonly { id: TicketPeopleScope; label: string }[] = [
-  { id: 'mine', label: 'ของฉัน' },
+  { id: 'mine', label: 'เฉพาะฉัน' },
   { id: 'team', label: 'ของทีม' },
   { id: 'people', label: 'เลือกคน' },
 ];
@@ -148,11 +148,21 @@ export function browseAssigneeIds(
   return ids;
 }
 
+function explicitPeopleIds(query: Pick<TicketBrowseQuery, 'peopleScope' | 'personIds'>): string[] {
+  if (query.peopleScope !== 'people') {
+    return [];
+  }
+  return query.personIds.map((id) => id.trim()).filter((id) => id.length > 0);
+}
+
 export function filterTicketsByPeople<T extends Ticket>(
   tickets: readonly T[],
   people: readonly Person[],
   query: Pick<TicketBrowseQuery, 'peopleScope' | 'personIds' | 'selfId' | 'teamId'>,
 ): T[] {
+  if (query.peopleScope === 'people' && explicitPeopleIds(query).length === 0) {
+    return [...tickets];
+  }
   const allowed = browseAssigneeIds(people, query);
   if (allowed.size === 0) {
     return [];
@@ -185,7 +195,11 @@ export function filterBacklogForBrowse<T extends Ticket>(
   if (browseTeamClashes(query, globalTeamId)) {
     return [];
   }
-  const personal = query.peopleScope !== 'team';
+  const picked = explicitPeopleIds(query);
+  if (query.peopleScope === 'people' && picked.length === 0) {
+    return tickets.filter((ticket) => !ticket.closed && workflowStatusOf(ticket) === 'Backlog');
+  }
+  const personal = query.peopleScope === 'mine' || picked.length > 0;
   const allowed = browseAssigneeIds(people, query);
   if (personal && allowed.size === 0) {
     return [];
@@ -254,9 +268,9 @@ export function browseRemoteQuery(query: TicketBrowseQuery): {
       emptySelection: false,
     };
   }
-  const ids = query.personIds.map((id) => id.trim()).filter((id) => id.length > 0);
+  const ids = explicitPeopleIds(query);
   if (ids.length === 0) {
-    return { statusScope, clientNarrows: true, emptySelection: true };
+    return { statusScope, clientNarrows: stageNarrows, emptySelection: false };
   }
   if (ids.length === 1) {
     return { assigneeId: ids[0], statusScope, clientNarrows: stageNarrows, emptySelection: false };

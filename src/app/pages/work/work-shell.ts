@@ -81,15 +81,37 @@ export class WorkShell {
     const initialScope: WorkHubScope = initialMine ? 'mine' : 'team';
     this.filter.scope.set(initialScope);
     this.browse.peopleScope.set(initialMine ? 'mine' : 'team');
-    this.filter.restoreFromStorage(initialScope);
-    const initialTeam = this.workspace.teamId();
-    if (initialTeam) {
-      this.filter.teamId.set(initialTeam);
+    const focusRaw =
+      this.route.snapshot.queryParamMap.get('focus') ||
+      this.route.snapshot.queryParamMap.get('person') ||
+      '';
+    if (!initialMine && focusRaw.trim()) {
+      const ids = focusRaw
+        .split(',')
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0);
+      if (ids.length) {
+        this.browse.setPeopleScope('people');
+        this.browse.setPersonIds(ids);
+      }
     }
-    this.filter.opProject.set(this.workspace.opProject());
-    this.filter.opType.set(this.workspace.opType());
-    this.filter.track.set(this.workspace.track());
-    this.filter.statusScope.set(this.workspace.statusScope());
+    if (this.route.snapshot.queryParamMap.has('focus')) {
+      void this.router.navigate([], {
+        queryParams: { focus: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+        relativeTo: this.route,
+      });
+    }
+    this.filter.restoreFromStorage(initialScope);
+    const initialWorkspace = this.workspace.scope();
+    if (initialWorkspace.teamId) {
+      this.filter.teamId.set(initialWorkspace.teamId);
+    }
+    this.filter.opProject.set(initialWorkspace.opProject ?? '');
+    this.filter.opType.set(initialWorkspace.opType ?? '');
+    this.filter.track.set(initialWorkspace.track ?? 'All');
+    this.filter.statusScope.set(initialWorkspace.statusScope ?? 'all');
 
     effect(() => {
       const role = effectiveRole();
@@ -99,19 +121,22 @@ export class WorkShell {
         this.filter.scope.set(nextScope);
       }
       const selfId = currentSession()?.person.id ?? currentViewer().id;
-      const targetAssignees = nextScope === 'mine' ? (selfId ? [selfId] : []) : this.workspace.personIds();
+      if (nextScope === 'mine' && this.browse.peopleScope() !== 'mine') {
+        this.browse.setPeopleScope('mine');
+      }
+      const targetAssignees = nextScope === 'mine' ? (selfId ? [selfId] : []) : [];
       if (!sameIds(this.filter.assigneeIds(), targetAssignees)) {
         this.filter.assigneeIds.set([...targetAssignees]);
       }
-      // ทีมมาจาก Global เท่านั้น (รวมค่าว่าง = ทุกทีม) — ไม่ค้างทีมเก่าจาก sessionStorage
-      const nextTeam = nextScope === 'mine' ? '' : this.workspace.teamId();
+      const scoped = this.workspace.scope();
+      const nextTeam = nextScope === 'mine' ? '' : (scoped.teamId ?? '');
       if (this.filter.teamId() !== nextTeam) {
         this.filter.teamId.set(nextTeam);
       }
-      const opProject = this.workspace.opProject();
-      const opType = this.workspace.opType();
-      const track = nextScope === 'mine' ? 'All' : this.workspace.track();
-      const statusScope = this.workspace.statusScope();
+      const opProject = scoped.opProject ?? '';
+      const opType = scoped.opType ?? '';
+      const track = nextScope === 'mine' ? 'All' : (scoped.track ?? 'All');
+      const statusScope = scoped.statusScope ?? 'all';
       if (this.filter.opProject() !== opProject) this.filter.opProject.set(opProject);
       if (this.filter.opType() !== opType) this.filter.opType.set(opType);
       if (this.filter.track() !== track) this.filter.track.set(track);
@@ -150,8 +175,8 @@ export class WorkShell {
   );
   protected readonly subheading = computed(() =>
     this.isMine()
-      ? 'ทีม/สาย/โปรเจกต์ใช้ Global Filter ด้านบน — สลับสัปดาห์และค้นหาใบด้านล่าง'
-      : 'ทีม · สาย · โปรเจกต์ จาก Global Filter · สัปดาห์/ถังวัน/ค้นหาใบในแถบนี้',
+      ? 'แสดงใบงานของคุณ — สถานะอยู่ในการ์ดแต่ละแท็บ'
+      : 'ทีมจากแถบบน · คนและสถานะอยู่ในการ์ด · สัปดาห์กับถังวันอยู่แค่หน้ารายการ',
   );
 
   private readonly url = toSignal(
@@ -162,6 +187,8 @@ export class WorkShell {
     ),
     { initialValue: this.router.url },
   );
+
+  protected readonly showListLens = computed(() => (this.url().split('?')[0] ?? '').endsWith('/list'));
 
   protected readonly activePath = computed(() => {
     const path = this.url().split('?')[0] ?? '';
@@ -240,7 +267,10 @@ export class WorkShell {
     const projectLabel =
       this.projectOptions().find((row) => row.value === projectValue)?.text ??
       (projectValue ? projectValue : 'ทุกโปรเจกต์');
-    const open = filterWorkTickets(this.scorecard.tickets(), this.filter.filterOptions(people)).filter(
+    const open = filterWorkTickets(
+      this.scorecard.tickets(),
+      this.filter.filterOptions(people, this.showListLens()),
+    ).filter(
       (t) => !t.closed,
     ).length;
     return `${teamLabel} · สัปดาห์ ${formatThaiDay(weekStart)}–${formatThaiDay(weekEnd)} · ${projectLabel} · ใบเปิด ${open}`;

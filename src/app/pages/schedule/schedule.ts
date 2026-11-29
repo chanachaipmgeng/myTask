@@ -250,20 +250,17 @@ export class SchedulePage {
   protected readonly track = computed<TrackFilter>(() => (this.isMine() ? 'All' : this.workspace.track()));
   /** All = ทุกคนในสายที่กรอง · หรือ person.id รายคน */
   protected readonly personId = signal<string>(
-    this.isMine() ? (currentSession()?.person.id ?? currentViewer().id) : (this.workspace.personId() || 'All'),
+    this.isMine() ? (currentSession()?.person.id ?? currentViewer().id) : 'All',
   );
   protected readonly selectedTeam = signal<string>(this.workspace.teamId() || 'All');
   private readonly syncRoleAndWorkspace = effect(() => {
     const mine = this.isMine();
     const selfId = currentSession()?.person.id ?? currentViewer().id;
-    const wsPerson = this.workspace.personId();
     const wsTeam = this.workspace.teamId();
     if (mine) {
       if (this.personId() !== selfId) this.personId.set(selfId);
       if (this.selectedTeam() !== 'All') this.selectedTeam.set('All');
     } else {
-      const nextPerson = wsPerson || 'All';
-      if (this.personId() !== nextPerson) this.personId.set(nextPerson);
       const nextTeam = wsTeam || 'All';
       if (this.selectedTeam() !== nextTeam) this.selectedTeam.set(nextTeam);
     }
@@ -466,9 +463,6 @@ export class SchedulePage {
     const value = raw?.trim() || 'All';
     this.personId.set(value);
     this.resourcePage.set(1);
-    if (!this.isMine()) {
-      this.workspace.setPerson(value === 'All' ? '' : value);
-    }
   }
 
   protected setDayFilter(value: string): void {
