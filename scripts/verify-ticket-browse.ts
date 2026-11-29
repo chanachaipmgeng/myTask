@@ -150,6 +150,17 @@ const remoteEmpty = browseRemoteQuery({
 assert.equal(remoteEmpty.emptySelection, true);
 assert.equal(remoteEmpty.clientNarrows, true);
 
+const remoteMulti = browseRemoteQuery({
+  peopleScope: 'people',
+  personIds: ['itsara', 'watchara'],
+  status: 'open',
+  selfId: 'itsara',
+  teamId: itsaraTeam,
+});
+assert.deepEqual(remoteMulti.assigneeIds, ['itsara', 'watchara']);
+assert.equal(remoteMulti.assigneeId, undefined);
+assert.equal(remoteMulti.emptySelection, false);
+
 const unassigned = ticket({ id: 'U', assigneeId: '', workflowStatus: 'Backlog' });
 const mineBacklog = ticket({ id: 'MB', assigneeId: 'itsara', workflowStatus: 'Backlog' });
 const otherTeamBacklog = ticket({ id: 'OB', assigneeId: 'chanachai', workflowStatus: 'Backlog' });

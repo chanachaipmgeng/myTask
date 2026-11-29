@@ -13,6 +13,9 @@ export interface SfMultiSelectOptions {
   allowFiltering?: boolean;
   showSelectAll?: boolean;
   showDropDownIcon?: boolean;
+  filterBarPlaceholder?: string;
+  /** false = ส่งค่าทุกครั้งที่ติ๊ก (ใช้กับตัวกรอง) · true = ส่งเมื่อปิดรายการ */
+  changeOnBlur?: boolean;
   width?: string;
   cssClass?: string;
 }
@@ -31,6 +34,8 @@ export interface SfMultiSelectOptions {
       [placeholder]="options().placeholder ?? placeholder()"
       [mode]="options().mode ?? 'Box'"
       [allowFiltering]="options().allowFiltering ?? true"
+      [filterBarPlaceholder]="options().filterBarPlaceholder ?? 'ค้นหา...'"
+      [changeOnBlur]="options().changeOnBlur ?? true"
       [showSelectAll]="options().showSelectAll ?? false"
       [showDropDownIcon]="options().showDropDownIcon ?? true"
       [width]="options().width ?? width()"

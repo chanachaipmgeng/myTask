@@ -19,14 +19,13 @@ import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
   browseRemoteQuery,
   countTicketBrowseStatuses,
-  filterTicketsByPeople,
-  filterTicketsForBrowse,
   viewerTeamId,
 } from '../../core/ticket-browse';
 import { currentViewer } from '../../core/admin-settings';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { filterWorkTickets, workListRows, type WorkListRow } from '../../core/work-views';
+import { workListRows, type WorkListRow } from '../../core/work-views';
+import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import {
   PersonAvatarComponent,
   SectionCardComponent,
@@ -160,19 +159,16 @@ export class WorkList {
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
 
-  /** ใบที่ผ่านสัปดาห์/ถังวัน/ค้นหา และทีม-สายจาก Global — คนกับสถานะเป็นของแถบนี้ */
-  private readonly hubTickets = computed(() => {
-    const people = this.scorecard.people();
-    const options = this.hub.filterOptions(people);
-    return filterWorkTickets(this.scorecard.tickets(), {
-      ...options,
-      assigneeId: undefined,
-      statusScope: 'all',
-    });
-  });
+  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people()));
 
+  /** ใบที่ผ่านสัปดาห์/ถังวัน/ค้นหา และทีม-สายจาก Global — คนที่เลือกบน Global มาก่อนแถบสถานะ */
   private readonly peopleTickets = computed(() =>
-    filterTicketsByPeople(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
+    workHubPeopleTickets(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      this.hubOptions(),
+      this.browseQuery(),
+    ),
   );
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
@@ -188,7 +184,12 @@ export class WorkList {
 
   protected readonly localRows = computed(() =>
     workListRows(
-      filterTicketsForBrowse(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
+      workHubBrowsedTickets(
+        this.scorecard.tickets(),
+        this.scorecard.people(),
+        this.hubOptions(),
+        this.browseQuery(),
+      ),
       this.scorecard.people(),
       { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' },
     ),
@@ -220,6 +221,7 @@ export class WorkList {
     this.hub.opType();
     this.hub.dueBucket();
     this.hub.weekOffset();
+    this.hub.assigneeIds();
     this.workspace.track();
     this.workspace.teamId();
     this.workspace.opProject();
@@ -299,8 +301,17 @@ export class WorkList {
     const opType = this.hub.opType() || this.workspace.opType();
     const remote = browseRemoteQuery(this.browseQuery());
     const global = globalTeam.trim();
-    const teamId =
-      remote.teamId && global && remote.teamId !== global ? undefined : remote.teamId || global || undefined;
+    const selected = this.hub.assigneeIds();
+    const teamId = selected.length
+      ? global || undefined
+      : remote.teamId && global && remote.teamId !== global
+        ? undefined
+        : remote.teamId || global || undefined;
+    const assignees = selected.length
+      ? { assigneeIds: selected }
+      : remote.assigneeIds?.length
+        ? { assigneeIds: remote.assigneeIds }
+        : { assigneeId: remote.assigneeId };
     return {
       page: Math.max(1, this.remotePage()),
       pageSize: Math.max(1, this.remotePageSize()),
@@ -309,7 +320,7 @@ export class WorkList {
       q: this.hub.query().trim() || undefined,
       track: track && track !== 'All' ? String(track) : undefined,
       teamId,
-      assigneeId: remote.assigneeId,
+      ...assignees,
       project: project || undefined,
       opType: opType || undefined,
       statusScope: remote.statusScope,
@@ -322,7 +333,8 @@ export class WorkList {
     const remote = browseRemoteQuery(query);
     const globalTeam = (this.hub.teamId() || this.workspace.teamId()).trim();
     const teamClash = Boolean(remote.teamId && globalTeam && remote.teamId !== globalTeam);
-    if (remote.emptySelection || teamClash) {
+    const selected = this.hub.assigneeIds();
+    if (selected.length === 0 && (remote.emptySelection || teamClash)) {
       this.remoteRows.set([]);
       this.remoteTotal.set(0);
       return;
@@ -332,7 +344,21 @@ export class WorkList {
       const res = await this.api.listWorkItems(this.buildRemoteQuery());
       if (seq !== this.remoteLoadSeq) return;
       const tickets = res.tickets ?? res.items ?? res.result ?? [];
-      const browsed = filterTicketsForBrowse(tickets, this.scorecard.people(), query);
+      const browsed = workHubBrowsedTickets(
+        tickets,
+        this.scorecard.people(),
+        {
+          ...this.hub.filterOptions(this.scorecard.people()),
+          query: '',
+          track: 'All',
+          teamId: undefined,
+          opProject: undefined,
+          opType: undefined,
+          dueBucket: 'all',
+          statusScope: 'all',
+        },
+        query,
+      );
       const mapped = workListRows(browsed, this.scorecard.people(), {
         ...this.hub.filterOptions(this.scorecard.people()),
         // dueBucket/week คงกรองฝั่ง client บนหน้าปัจจุบันจนกว่า API จะรองรับ
@@ -340,6 +366,7 @@ export class WorkList {
         track: 'All',
         query: '',
         assigneeId: undefined,
+        assigneeIds: undefined,
         teamId: undefined,
         opProject: undefined,
         opType: undefined,

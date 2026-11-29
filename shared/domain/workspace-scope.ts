@@ -81,6 +81,11 @@ export interface WorkspaceScope {
   opType?: string;
   track?: WorkspaceTrackFilter;
   personId?: string;
+  /**
+   * ผู้รับที่เลือกหลายคน ว่างหรือไม่ส่ง = ไม่ล็อกคน (ทุกคนในขอบเขตทีม)
+   * ถ้ามีอาร์เรย์แม้จะว่าง จะไม่ fallback ไป `personId`
+   */
+  personIds?: readonly string[];
   /** สถานะใบงาน: 'unclosed' (ยังไม่ปิด - ค่าเริ่มต้น), 'closed' (ปิดแล้ว), 'all' (ทั้งหมด) */
   statusScope?: 'unclosed' | 'closed' | 'all';
   /** รหัสรอบประเมิน */
@@ -240,6 +245,23 @@ export function resolveWorkspaceDateRange(
   return { fromDate: from, toDate: to };
 }
 
+/** รายคนที่ใช้กรองจริง — อาร์เรย์ว่างหมายถึงทุกคน ไม่ใช่รายการว่าง */
+export function workspacePersonIds(scope: WorkspaceScope): string[] {
+  if (scope.personIds) {
+    const seen = new Set<string>();
+    const ids: string[] = [];
+    for (const raw of scope.personIds) {
+      const id = raw.trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+    return ids;
+  }
+  const single = scope.personId?.trim() ?? '';
+  return single ? [single] : [];
+}
+
 export function filterPeopleByWorkspace(
   people: readonly Person[],
   scope: WorkspaceScope,
@@ -247,12 +269,13 @@ export function filterPeopleByWorkspace(
 ): Person[] {
   const teamAllow = resolveWorkspaceTeamAllowlist(scope, cycle);
   const trackFilter = scope.track && scope.track !== 'All' ? scope.track : 'All';
-  const personId = scope.personId?.trim() ?? '';
+  const personIds = workspacePersonIds(scope);
+  const personAllow = personIds.length ? new Set(personIds) : null;
   return people.filter((person) => {
     if (person.active === false) {
       return false;
     }
-    if (personId && person.id !== personId) {
+    if (personAllow && !personAllow.has(person.id)) {
       return false;
     }
     if (teamAllow && !teamAllow.has(resolvePersonTeamId(person))) {
@@ -280,7 +303,8 @@ export function filterTicketsByWorkspace(
       )
     : null;
   const trackFilter = scope.track && scope.track !== 'All' ? scope.track : 'All';
-  const personId = scope.personId?.trim() ?? '';
+  const personIds = workspacePersonIds(scope);
+  const personAllow = personIds.length ? new Set(personIds) : null;
   const opProject = scope.opProject?.trim() ?? '';
   const opType = scope.opType?.trim() ?? '';
   const range = resolveWorkspaceDateRange(scope, cycle);
@@ -288,7 +312,7 @@ export function filterTicketsByWorkspace(
     if (!trackMatchesFilter(ticket.track, trackFilter)) {
       return false;
     }
-    if (personId && ticket.assigneeId !== personId) {
+    if (personAllow && !personAllow.has((ticket.assigneeId ?? '').trim())) {
       return false;
     }
     if (opProject) {

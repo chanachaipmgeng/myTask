@@ -168,7 +168,7 @@ export class AnalyticsPage {
     const hasFilter =
       Boolean(this.workspace.teamId()) ||
       this.workspace.track() !== 'All' ||
-      Boolean(this.workspace.personId()) ||
+      this.workspace.personIds().length > 0 ||
       Boolean(this.workspace.opProject()) ||
       Boolean(this.workspace.cycleId()) ||
       Boolean(this.workspace.fromDate()) ||

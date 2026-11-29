@@ -55,15 +55,14 @@ import {
   todayInBangkok,
   workflowStatusOf,
 } from '../../core/workflow';
-import { filterWorkTickets, resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
+import { resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
 import { PROJECT_STAGE_COLUMNS } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
   countTicketBrowseStatuses,
-  filterTicketsByPeople,
-  filterTicketsForBrowse,
   viewerTeamId,
 } from '../../core/ticket-browse';
+import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { currentSession } from '../../core/session';
 import { TicketBrowseBarComponent } from '../../shared/ui';
 import { WorkHubFilter } from './work-hub-filter';
@@ -217,18 +216,15 @@ export class WorkBoard {
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
 
-  private readonly hubTickets = computed(() => {
-    const people = this.scorecard.people();
-    const options = this.hub.filterOptions(people);
-    return filterWorkTickets(this.scorecard.tickets(), {
-      ...options,
-      assigneeId: undefined,
-      statusScope: 'all',
-    });
-  });
+  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people()));
 
   private readonly peopleTickets = computed(() =>
-    filterTicketsByPeople(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
+    workHubPeopleTickets(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      this.hubOptions(),
+      this.browseQuery(),
+    ),
   );
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
@@ -243,7 +239,12 @@ export class WorkBoard {
   );
 
   protected readonly visibleTickets = computed(() =>
-    filterTicketsForBrowse(this.hubTickets(), this.scorecard.people(), this.browseQuery()),
+    workHubBrowsedTickets(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      this.hubOptions(),
+      this.browseQuery(),
+    ),
   );
 
   protected onBrowsePeopleScope(value: string): void {

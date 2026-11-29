@@ -507,13 +507,24 @@
                   />
                 </label>
 
-                <label class="workspace-filter-field workspace-filter-field--inline">
+                <label class="workspace-filter-field workspace-filter-field--inline workspace-filter-field--people">
                   <span>พนักงาน</span>
-                  <app-sf-dropdown
+                  <app-sf-multiselect
                     [items]="workspaceFilter.personOptions()"
-                    [value]="workspaceFilter.personId()"
-                    [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชื่อ...', placeholder: 'ทุกพนักงาน', width: '168px', cssClass: 'e-outline' }"
-                    (valueChange)="onWorkspacePerson($event)"
+                    [value]="workspaceFilter.personIds()"
+                    placeholder="ทุกพนักงาน"
+                    [options]="{
+                      mode: 'CheckBox',
+                      allowFiltering: true,
+                      showSelectAll: false,
+                      showDropDownIcon: true,
+                      changeOnBlur: false,
+                      filterBarPlaceholder: 'ค้นหาชื่อ...',
+                      placeholder: 'ทุกพนักงาน',
+                      width: '240px',
+                      cssClass: 'e-outline'
+                    }"
+                    (valueChange)="onWorkspacePeople($event)"
                   />
                 </label>
 
@@ -562,11 +573,22 @@
                       </label>
                       <label class="workspace-filter-field">
                         <span>พนักงาน</span>
-                        <app-sf-dropdown
+                        <app-sf-multiselect
                           [items]="workspaceFilter.personOptions()"
-                          [value]="workspaceFilter.personId()"
-                          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชื่อพนักงาน...', placeholder: 'ทุกพนักงาน', width: '100%', cssClass: 'e-outline' }"
-                          (valueChange)="onWorkspacePerson($event)"
+                          [value]="workspaceFilter.personIds()"
+                          placeholder="ทุกพนักงาน"
+                          [options]="{
+                            mode: 'CheckBox',
+                            allowFiltering: true,
+                            showSelectAll: false,
+                            showDropDownIcon: true,
+                            changeOnBlur: false,
+                            filterBarPlaceholder: 'ค้นหาชื่อพนักงาน...',
+                            placeholder: 'ทุกพนักงาน',
+                            width: '100%',
+                            cssClass: 'e-outline'
+                          }"
+                          (valueChange)="onWorkspacePeople($event)"
                         />
                       </label>
                       <button
