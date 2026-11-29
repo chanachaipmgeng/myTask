@@ -707,15 +707,10 @@
               <div class="flex flex-col gap-0.5">
                 <div class="flex items-center gap-2">
                   <span class="font-bold text-sm text-[color:var(--text)]">OpenProject Auto-Sync</span>
-                  <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold font-mono"
-                    [class.bg-emerald-500/20]="syncSources().openproject"
-                    [class.text-emerald-400]="syncSources().openproject"
-                    [class.bg-rose-500/20]="!syncSources().openproject"
-                    [class.text-rose-400]="!syncSources().openproject"
-                  >
-                    {{ syncSources().openproject ? 'ACTIVE' : 'DISABLED' }}
-                  </span>
+                  <app-status-badge
+                    [label]="syncSources().openproject ? 'เปิดซิงก์' : 'ระงับ'"
+                    [tone]="syncSources().openproject ? 'success' : 'danger'"
+                  />
                 </div>
                 <span class="text-[11px] text-muted">ซิงก์ Work Packages, สมาชิก และสถานะจาก myProject</span>
               </div>
@@ -735,15 +730,10 @@
               <div class="flex flex-col gap-0.5">
                 <div class="flex items-center gap-2">
                   <span class="font-bold text-sm text-[color:var(--text)]">GitLab Auto-Sync</span>
-                  <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold font-mono"
-                    [class.bg-emerald-500/20]="syncSources().gitlab"
-                    [class.text-emerald-400]="syncSources().gitlab"
-                    [class.bg-rose-500/20]="!syncSources().gitlab"
-                    [class.text-rose-400]="!syncSources().gitlab"
-                  >
-                    {{ syncSources().gitlab ? 'ACTIVE' : 'DISABLED' }}
-                  </span>
+                  <app-status-badge
+                    [label]="syncSources().gitlab ? 'เปิดซิงก์' : 'ระงับ'"
+                    [tone]="syncSources().gitlab ? 'success' : 'danger'"
+                  />
                 </div>
                 <span class="text-[11px] text-muted">ซิงก์ MR, กิ่งโค้ด (Branches) และ CI/CD จาก mygit</span>
               </div>
@@ -766,28 +756,13 @@
           title="ถังขยะและข้อมูลระงับการซิงก์ (Archived & Sync Blocklist)"
           subtitle="รายการที่ถูกลบ/เก็บเข้าถังขยะ หรือบล็อกไม่ให้ระบบดึงกลับมาทับซ้ำจาก OpenProject"
         >
-          <!-- Filter Buttons -->
-          <div class="flex items-center gap-2 mb-3 pb-2 border-b border-[color:var(--line)]">
-            <button
-              type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-              [class.bg-blue-600]="blocklistFilter() === 'archived_tickets'"
-              [class.text-white]="blocklistFilter() === 'archived_tickets'"
-              [class.text-muted]="blocklistFilter() !== 'archived_tickets'"
-              (click)="blocklistFilter.set('archived_tickets')"
-            >
-              ใบงานในถังขยะ ({{ archivedTickets().length }})
-            </button>
-            <button
-              type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-              [class.bg-blue-600]="blocklistFilter() === 'blocked_entities'"
-              [class.text-white]="blocklistFilter() === 'blocked_entities'"
-              [class.text-muted]="blocklistFilter() !== 'blocked_entities'"
-              (click)="blocklistFilter.set('blocked_entities')"
-            >
-              บล็อกลิสต์โปรเจกต์ &amp; รายการ ({{ syncBlocklist().length }})
-            </button>
+          <div class="mb-3 pb-2 border-b border-[color:var(--line)]">
+            <app-filter-chips
+              [nowrap]="true"
+              [options]="blocklistChipOptions()"
+              [value]="blocklistFilter()"
+              (valueChange)="setBlocklistFilter($event)"
+            />
           </div>
 
           @if (blocklistFilter() === 'archived_tickets') {

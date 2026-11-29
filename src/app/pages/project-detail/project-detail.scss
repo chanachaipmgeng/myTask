@@ -71,18 +71,6 @@
     }
   }
 
-  .hub-underline-tab {
-    cursor: pointer;
-    background: transparent;
-    border-top: none;
-    border-left: none;
-    border-right: none;
-    outline: none;
-
-    &:hover {
-      color: var(--brand-primary, #2746b3);
-    }
-  }
 }
 
 @keyframes fadeIn {

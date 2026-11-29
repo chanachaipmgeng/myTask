@@ -44,7 +44,8 @@
   >
     <ng-template #personTpl let-data>
       <a
-        class="person-link inline-flex items-center gap-2"
+        ejs-button
+        cssClass="e-link e-small"
         [routerLink]="['/people', data.id]"
         [queryParams]="{
           teamId: workspace.teamId() || null,

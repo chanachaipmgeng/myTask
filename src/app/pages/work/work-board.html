@@ -115,41 +115,13 @@
         </button>
       </div>
 
-      <!-- Segmented Dialog Tabs -->
-      <div class="md:col-span-2 flex items-center gap-1.5 p-1 rounded-xl bg-[color:var(--surface-sunken,#f1f5f9)] border border-[color:var(--border-glass,rgba(0,0,0,0.08))]">
-        <button
-          type="button"
-          class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center justify-center gap-1.5"
-          [class.bg-[color:var(--primary,#2746b3)]]="editDialogTab() === 'general'"
-          [class.text-white]="editDialogTab() === 'general'"
-          [class.text-muted]="editDialogTab() !== 'general'"
-          (click)="editDialogTab.set('general')"
-        >
-          <span>📌 ข้อมูลงาน &amp; ส่งมอบ</span>
-        </button>
-        <button
-          type="button"
-          class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center justify-center gap-1.5"
-          [class.bg-[color:var(--primary,#2746b3)]]="editDialogTab() === 'timeline'"
-          [class.text-white]="editDialogTab() === 'timeline'"
-          [class.text-muted]="editDialogTab() !== 'timeline'"
-          (click)="editDialogTab.set('timeline')"
-        >
-          <span>⏱️ เส้นเหตุการณ์ ({{ deliveryTimeline().length }})</span>
-        </button>
-        <button
-          type="button"
-          class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all duration-150 flex items-center justify-center gap-1.5"
-          [class.bg-[color:var(--primary,#2746b3)]]="editDialogTab() === 'mandate'"
-          [class.text-white]="editDialogTab() === 'mandate'"
-          [class.text-muted]="editDialogTab() !== 'mandate'"
-          (click)="editDialogTab.set('mandate')"
-        >
-          <span>⚡ งานด่วน MD</span>
-          @if (isMdDirect()) {
-            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          }
-        </button>
+      <div class="md:col-span-2">
+        <app-filter-chips
+          [nowrap]="true"
+          [options]="editTabOptions()"
+          [value]="editDialogTab()"
+          (valueChange)="setEditDialogTab($event)"
+        />
       </div>
 
       <!-- TAB 1: General & Delivery Fields -->
