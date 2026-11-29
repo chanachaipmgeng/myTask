@@ -172,6 +172,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/cockpit/cockpit').then((m) => m.CockpitPage),
   },
   {
+    path: 'reports',
+    canActivate: [requireRoles('admin', 'lead')],
+    loadComponent: () => import('./pages/reports/reports').then((m) => m.ReportsPage),
+  },
+  {
     path: 'org/structure',
     canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
     loadComponent: () => import('./pages/org-structure/org-structure').then((m) => m.OrgStructurePage),
