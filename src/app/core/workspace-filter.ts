@@ -11,6 +11,7 @@ import {
   listOrgTeamOptions,
   listWorkspaceTrackChipOptions,
   parseWorkspaceTrackFilter,
+  workspacePersonIds,
 } from '../../../shared/domain/workspace-scope';
 import { listWorkProjectOptions, resolvePersonTeamId } from '../../../shared/domain/work-views';
 import { Person, Ticket, trackDisplayLabel } from './models';
@@ -32,6 +33,22 @@ function normalizeParam(value: string | null | undefined): string {
   return (value ?? '').trim();
 }
 
+function parsePersonIds(raw: string | null | undefined): string[] {
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const part of (raw ?? '').split(',')) {
+    const id = part.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
+
+function samePersonIds(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
 function parseYear(raw: string | null | undefined): number | null {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 2000 || n > 2100) {
@@ -50,7 +67,13 @@ export class WorkspaceFilter {
   readonly opProject = signal('');
   readonly opType = signal('');
   readonly track = signal<WorkspaceTrackFilter>('All');
-  readonly personId = signal('');
+  /** ว่าง = ทุกพนักงานในขอบเขตทีม ไม่ใช่รายการว่าง */
+  readonly personIds = signal<string[]>([]);
+  /** คนเดียวเมื่อเลือกเพียงหนึ่งคน — ใช้กับผู้เรียกเดิมที่ยังอ่านรหัสเดียว */
+  readonly personId = computed(() => {
+    const ids = this.personIds();
+    return ids.length === 1 ? ids[0]! : '';
+  });
   readonly statusScope = signal<'unclosed' | 'closed' | 'all'>('unclosed');
   readonly cycleId = signal('');
   readonly fromDate = signal('');
@@ -60,9 +83,11 @@ export class WorkspaceFilter {
   readonly selfPersonId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
   );
-  readonly isFilteringSelf = computed(
-    () => !!this.selfPersonId() && this.personId() === this.selfPersonId(),
-  );
+  readonly isFilteringSelf = computed(() => {
+    const selfId = this.selfPersonId();
+    const ids = this.personIds();
+    return !!selfId && ids.length === 1 && ids[0] === selfId;
+  });
 
   /** ทีมสังกัดของผู้ใช้ปัจจุบัน */
   readonly selfTeamId = computed(() => {
@@ -102,6 +127,7 @@ export class WorkspaceFilter {
       opType: this.opType(),
       track: isMember ? 'All' : this.track(),
       personId: isMember ? this.selfPersonId() : this.personId(),
+      personIds: isMember ? (this.selfPersonId() ? [this.selfPersonId()] : []) : this.personIds(),
       statusScope: this.statusScope(),
       cycleId: this.cycleId(),
       fromDate: this.fromDate(),
@@ -117,7 +143,7 @@ export class WorkspaceFilter {
       (!isMember && !!this.teamId()) ||
       !!this.opProject() ||
       !!this.opType() ||
-      (!isMember && !!this.personId()) ||
+      (!isMember && this.personIds().length > 0) ||
       (!isMember && this.track() !== 'All') ||
       this.statusScope() !== 'unclosed' ||
       !!this.cycleId() ||
@@ -152,13 +178,10 @@ export class WorkspaceFilter {
       .slice()
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));
 
-    return [
-      { text: 'ทุกพนักงาน', value: '' },
-      ...people.map((p) => ({
-        text: `${p.nickname}${p.fullName && p.fullName !== p.nickname ? ` · ${p.fullName}` : ''} (${trackDisplayLabel(p.track)})`,
-        value: p.id,
-      })),
-    ];
+    return people.map((p) => ({
+      text: `${p.nickname}${p.fullName && p.fullName !== p.nickname ? ` · ${p.fullName}` : ''} (${trackDisplayLabel(p.track)})`,
+      value: p.id,
+    }));
   });
 
   readonly cycleOptions = computed(() => {
@@ -198,6 +221,7 @@ export class WorkspaceFilter {
         teamId: this.teamId(),
         track: this.track(),
         personId: this.personId(),
+        personIds: this.personIds(),
         fromDate: this.fromDate(),
         toDate: this.toDate(),
         yearCe: this.yearCe(),
@@ -282,11 +306,15 @@ export class WorkspaceFilter {
   );
 
   readonly selectedPersonLabel = computed(() => {
-    const id = this.personId();
-    if (!id) {
+    const ids = this.personIds();
+    if (!ids.length) {
       return '';
     }
-    return this.scorecard.people().find((p) => p.id === id)?.nickname ?? id;
+    const names = ids.map((id) => this.scorecard.people().find((p) => p.id === id)?.nickname ?? id);
+    if (names.length <= 2) {
+      return names.join(', ');
+    }
+    return `${names[0]} และอีก ${names.length - 1} คน`;
   });
 
   readonly filterSummary = computed(() => {
@@ -317,8 +345,8 @@ export class WorkspaceFilter {
       const chip = this.trackChipOptions().find((row) => row.id === this.track());
       parts.push(chip?.label ?? this.track());
     }
-    if (!isMember && this.personId()) {
-      parts.push(this.selectedPersonLabel() || this.personId());
+    if (!isMember && this.personIds().length) {
+      parts.push(this.selectedPersonLabel());
     }
     if (this.statusScope() === 'closed') {
       parts.push('เฉพาะงานที่ปิดแล้ว');
@@ -347,7 +375,7 @@ export class WorkspaceFilter {
       const opProject = this.opProject();
       const opType = this.opType();
       const track = this.track();
-      const personId = this.personId();
+      const personIds = this.personIds();
       const cycleId = this.cycleId();
       const statusScope = this.statusScope();
       const fromDate = this.fromDate();
@@ -361,7 +389,7 @@ export class WorkspaceFilter {
         opProject,
         opType,
         track,
-        personId,
+        personIds,
         statusScope,
         cycleId,
         fromDate,
@@ -374,7 +402,10 @@ export class WorkspaceFilter {
         normalizeParam(current['project']) === normalizeParam(next['project'] as string | undefined) &&
         normalizeParam(current['type']) === normalizeParam(next['type'] as string | undefined) &&
         parseTrack(current['track']) === parseTrack(next['track'] as string | undefined) &&
-        normalizeParam(current['person']) === normalizeParam(next['person']) &&
+        samePersonIds(
+          parsePersonIds(current['person'] as string | undefined),
+          parsePersonIds(next['person'] == null ? '' : String(next['person'])),
+        ) &&
         normalizeParam(current['statusScope']) === normalizeParam(next['statusScope'] as string | undefined) &&
         normalizeParam(current['cycle']) === normalizeParam(next['cycle'] as string | undefined) &&
         normalizeParam(current['from']) === normalizeParam(next['from'] as string | undefined) &&
@@ -386,6 +417,19 @@ export class WorkspaceFilter {
       }
       void this.patchUrl(next);
     });
+
+    effect(() => {
+      if (!this.scorecard.people().length) {
+        return;
+      }
+      const allowed = new Set(this.personOptions().map((row) => row.value).filter((id) => id.length > 0));
+      const current = this.personIds();
+      const next = current.filter((id) => allowed.has(id));
+      if (samePersonIds(current, next)) {
+        return;
+      }
+      untracked(() => this.personIds.set(next));
+    });
   }
 
   filterQueryParams(scope: WorkspaceScope = this.scope()): Params {
@@ -393,7 +437,7 @@ export class WorkspaceFilter {
     const teamId = scope.teamId?.trim() ?? '';
     const opProject = scope.opProject?.trim() ?? '';
     const opType = scope.opType?.trim() ?? '';
-    const personId = scope.personId?.trim() ?? '';
+    const personIds = workspacePersonIds(scope);
     const statusScope = scope.statusScope ?? 'unclosed';
     const cycleId = scope.cycleId?.trim() ?? '';
     const fromDate = isIsoDay(scope.fromDate) ? scope.fromDate : '';
@@ -403,7 +447,7 @@ export class WorkspaceFilter {
     params['teamId'] = teamId || null;
     params['project'] = opProject || null;
     params['type'] = opType || null;
-    params['person'] = personId || null;
+    params['person'] = personIds.length ? personIds.join(',') : null;
     params['statusScope'] = statusScope === 'unclosed' ? null : statusScope;
     params['track'] = track === 'All' ? null : track;
     params['cycle'] = cycleId || null;
@@ -440,7 +484,16 @@ export class WorkspaceFilter {
   }
 
   setPerson(personId: string): void {
-    this.personId.set(normalizeParam(personId));
+    const id = normalizeParam(personId);
+    this.setPersonIds(id ? [id] : []);
+  }
+
+  setPersonIds(ids: readonly string[] | null | undefined): void {
+    const next = parsePersonIds((ids ?? []).join(','));
+    if (samePersonIds(this.personIds(), next)) {
+      return;
+    }
+    this.personIds.set(next);
   }
 
   setStatusScope(scope: 'unclosed' | 'closed' | 'all'): void {
@@ -450,10 +503,10 @@ export class WorkspaceFilter {
   toggleMineOnly(): void {
     const selfId = this.selfPersonId();
     if (!selfId) return;
-    if (this.personId() === selfId) {
-      this.personId.set('');
+    if (this.isFilteringSelf()) {
+      this.setPersonIds([]);
     } else {
-      this.personId.set(selfId);
+      this.setPersonIds([selfId]);
     }
   }
 
@@ -511,7 +564,7 @@ export class WorkspaceFilter {
     this.opProject.set('');
     this.opType.set('');
     this.track.set('All');
-    this.personId.set('');
+    this.setPersonIds([]);
     this.statusScope.set('unclosed');
     this.cycleId.set('');
     this.fromDate.set('');
@@ -531,7 +584,7 @@ export class WorkspaceFilter {
     const nextTeam = normalizeParam(params['teamId'] as string | undefined);
     const nextProject = normalizeParam(params['project'] as string | undefined);
     const nextType = normalizeParam(params['type'] as string | undefined);
-    const nextPerson = normalizeParam(params['person'] as string | undefined);
+    const nextPersonIds = parsePersonIds(params['person'] as string | undefined);
     const nextStatusScopeRaw = normalizeParam(params['statusScope'] as string | undefined).toLowerCase();
     const nextStatusScope =
       nextStatusScopeRaw === 'closed' || nextStatusScopeRaw === 'all' ? (nextStatusScopeRaw as 'closed' | 'all') : 'unclosed';
@@ -544,7 +597,7 @@ export class WorkspaceFilter {
       nextTeam ||
       nextProject ||
       nextType ||
-      nextPerson ||
+      nextPersonIds.length > 0 ||
       nextStatusScope !== 'unclosed' ||
       nextTrack !== 'All' ||
       nextCycle ||
@@ -559,7 +612,7 @@ export class WorkspaceFilter {
     if (this.teamId() !== nextTeam) this.teamId.set(nextTeam);
     if (this.opProject() !== nextProject) this.opProject.set(nextProject);
     if (this.opType() !== nextType) this.opType.set(nextType);
-    if (this.personId() !== nextPerson) this.personId.set(nextPerson);
+    if (!samePersonIds(this.personIds(), nextPersonIds)) this.personIds.set(nextPersonIds);
     if (this.statusScope() !== nextStatusScope) this.statusScope.set(nextStatusScope);
     if (this.track() !== nextTrack) this.track.set(nextTrack);
     if (this.cycleId() !== nextCycle) this.cycleId.set(nextCycle);

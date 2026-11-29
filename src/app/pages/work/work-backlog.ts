@@ -5,7 +5,7 @@ import { currentViewer } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
-import { filterBacklogForBrowse, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
+import { listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workBacklogRows } from '../../core/work-views';
@@ -17,7 +17,7 @@ import {
   SfGridOptions,
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
-import { workHubBaseTickets } from './work-browse';
+import { workHubBacklogTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
 @Component({
@@ -66,9 +66,14 @@ export class WorkBacklog {
   protected readonly rows = computed(() => {
     const people = this.scorecard.people();
     const options = this.hub.filterOptions(people);
-    const base = workHubBaseTickets(this.scorecard.tickets(), people, options);
     const globalTeam = this.hub.teamId() || this.workspace.teamId();
-    const backlog = filterBacklogForBrowse(base, people, this.browseQuery(), globalTeam);
+    const backlog = workHubBacklogTickets(
+      this.scorecard.tickets(),
+      people,
+      options,
+      this.browseQuery(),
+      globalTeam,
+    );
     return workBacklogRows(backlog, people, { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' });
   });
 

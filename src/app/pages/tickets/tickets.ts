@@ -161,7 +161,7 @@ export class TicketsPage {
     return filterTicketsByWorkspace(
       this.scorecard.tickets(),
       this.scorecard.people(),
-      { ...scope, personId: '', statusScope: 'all' },
+      { ...scope, personId: '', personIds: [], statusScope: 'all' },
       this.workspace.activeCycle(),
     );
   });
@@ -639,7 +639,9 @@ export class TicketsPage {
       track: track !== 'All' ? track : undefined,
       opType: type !== 'All' ? type : undefined,
       teamId,
-      assigneeId: remote.assigneeId,
+      ...(remote.assigneeIds?.length
+        ? { assigneeIds: remote.assigneeIds }
+        : { assigneeId: remote.assigneeId }),
       statusScope: remote.statusScope,
       project: this.workspace.opProject() || undefined,
     };
