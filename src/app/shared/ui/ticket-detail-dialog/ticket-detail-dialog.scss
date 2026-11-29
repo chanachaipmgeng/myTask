@@ -379,6 +379,22 @@
   margin-bottom: 0.25rem;
 }
 
+.delivery-block {
+  margin-bottom: 1rem;
+}
+
+.delivery-block__title {
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.delivery-block__sub {
+  margin: 0 0 0.55rem;
+  font-size: 0.78rem;
+  color: var(--muted, #64748b);
+}
+
 .activity-list {
   list-style: none;
   margin: 0 0 1rem;

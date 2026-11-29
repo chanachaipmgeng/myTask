@@ -30,6 +30,8 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { SfTimelineComponent } from '../../shared/sf/sf-timeline/sf-timeline';
+import type { DeliveryTimelineTone } from '../../core/delivery-timeline';
 
 interface ActivityEventItem {
   id: string;
@@ -67,6 +69,7 @@ interface SmartCoachReply {
     SfMessageComponent,
     TicketBrowseBarComponent,
     GitActivityHeatmapComponent,
+    SfTimelineComponent,
   ],
   providers: [TicketBrowseState],
   templateUrl: './my-workspace.html',
@@ -491,6 +494,25 @@ export class MyWorkspacePage {
 
     return items.slice(0, 5);
   });
+
+  protected activityTone(tone: ActivityEventItem['tone']): DeliveryTimelineTone {
+    if (tone === 'emerald') return 'done';
+    if (tone === 'danger') return 'warning';
+    if (tone === 'violet' || tone === 'primary') return 'current';
+    return 'info';
+  }
+
+  protected readonly activityTimelineItems = computed(() =>
+    this.activityFeed().map((ev) => {
+      const tone = this.activityTone(ev.tone);
+      return {
+        content: ev.title,
+        oppositeContent: ev.timeLabel,
+        dotCss: ev.iconCss,
+        cssClass: `delivery-timeline__item is-${tone}`,
+      };
+    }),
+  );
 
   protected openTicket(id: string, event?: Event): void {
     event?.stopPropagation();
