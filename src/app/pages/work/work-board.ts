@@ -9,6 +9,8 @@ import { ThemeService } from '../../core/theme.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import {
   ConfirmDialogComponent,
+  FilterChipOption,
+  FilterChipsComponent,
   FormFieldComponent,
   PersonAvatarComponent,
   SectionCardComponent,
@@ -74,7 +76,8 @@ type SwimlaneMode = 'none' | 'assignee' | 'track' | 'project';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
-      ConfirmDialogComponent,
+    ConfirmDialogComponent,
+    FilterChipsComponent,
     FormFieldComponent,
     PersonAvatarComponent,
     SectionCardComponent,
@@ -197,6 +200,17 @@ export class WorkBoard {
 
   protected readonly selectedId = signal<string | null>(null);
   protected readonly editDialogTab = signal<'general' | 'timeline' | 'mandate'>('general');
+  protected readonly editTabOptions = computed((): FilterChipOption[] => [
+    { id: 'general', label: 'ข้อมูลงานและส่งมอบ' },
+    { id: 'timeline', label: 'เส้นเหตุการณ์', count: this.deliveryTimeline().length },
+    { id: 'mandate', label: this.isMdDirect() ? 'งานด่วน MD · เปิดอยู่' : 'งานด่วน MD' },
+  ]);
+
+  protected setEditDialogTab(id: string): void {
+    if (id === 'general' || id === 'timeline' || id === 'mandate') {
+      this.editDialogTab.set(id);
+    }
+  }
   protected readonly blockMessage = signal('');
 
   protected readonly discipline = signal<string>('');

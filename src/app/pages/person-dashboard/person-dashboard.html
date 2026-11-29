@@ -423,30 +423,13 @@
       (closed)="closeManageDialog()"
     >
       <div class="flex flex-col gap-4 text-xs">
-        <!-- Switcher Tabs -->
-        <div class="flex items-center gap-2 border-b border-[color:var(--line)] pb-2">
-          <button
-            type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-            [class.bg-blue-600]="manageTab() === 'profile'"
-            [class.text-white]="manageTab() === 'profile'"
-            [class.text-muted]="manageTab() !== 'profile'"
-            [class.hover:bg-slate-100]="manageTab() !== 'profile'"
-            (click)="manageTab.set('profile')"
-          >
-            ข้อมูล &amp; สายบังคับบัญชา
-          </button>
-          <button
-            type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-            [class.bg-blue-600]="manageTab() === 'teams'"
-            [class.text-white]="manageTab() === 'teams'"
-            [class.text-muted]="manageTab() !== 'teams'"
-            [class.hover:bg-slate-100]="manageTab() !== 'teams'"
-            (click)="manageTab.set('teams')"
-          >
-            ขอบเขตทีม (Allowed Teams: {{ manageAllowedTeams().length }})
-          </button>
+        <div class="border-b border-[color:var(--line)] pb-2">
+          <app-filter-chips
+            [nowrap]="true"
+            [options]="manageTabOptions()"
+            [value]="manageTab()"
+            (valueChange)="setManageTab($event)"
+          />
         </div>
 
         @if (manageTab() === 'profile') {

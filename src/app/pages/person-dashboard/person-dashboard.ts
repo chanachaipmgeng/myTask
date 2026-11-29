@@ -14,7 +14,14 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { PageHeadComponent, SectionCardComponent, StatusBadgeComponent, prismChartPalette } from '../../shared/ui';
+import {
+  FilterChipOption,
+  FilterChipsComponent,
+  PageHeadComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  prismChartPalette,
+} from '../../shared/ui';
 import {
   SfChartComponent,
   SfChartOptions,
@@ -56,6 +63,7 @@ interface OlsSummaryInfo {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    FilterChipsComponent,
     PageHeadComponent,
     SpeechToTextModule,
     RouterLink,
@@ -93,6 +101,16 @@ export class PersonDashboard {
   protected readonly manageActive = signal<boolean>(true);
   protected readonly manageAllowedTeams = signal<string[]>([]);
   protected readonly manageTab = signal<'profile' | 'teams'>('profile');
+  protected readonly manageTabOptions = computed((): FilterChipOption[] => [
+    { id: 'profile', label: 'ข้อมูลและสายบังคับบัญชา' },
+    { id: 'teams', label: 'ขอบเขตทีม', count: this.manageAllowedTeams().length },
+  ]);
+
+  protected setManageTab(id: string): void {
+    if (id === 'profile' || id === 'teams') {
+      this.manageTab.set(id);
+    }
+  }
 
   protected readonly currentPerson = computed(() => {
     const id = this.personId();

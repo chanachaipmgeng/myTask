@@ -15,7 +15,7 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { TooltipModule } from '@syncfusion/ej2-angular-popups';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
-import { HeroBandComponent, HeroBandMetric } from '../../shared/ui';
+import { FilterChipOption, FilterChipsComponent, HeroBandComponent, HeroBandMetric } from '../../shared/ui';
 import { OverviewGlanceComponent } from './overview-glance/overview-glance';
 import { BentoSpotlightDirective } from '../../shared/motion/bento-spotlight.directive';
 import {
@@ -61,6 +61,7 @@ interface QualityPiePoint {
     ButtonModule,
     TooltipModule,
     HeroBandComponent,
+    FilterChipsComponent,
     BentoSpotlightDirective,
     SfChartComponent,
     SfDonutChartComponent,
@@ -100,7 +101,19 @@ export class CockpitPage implements OnInit, OnDestroy {
 
   // Advanced Visual Controls
   protected readonly periodFilter = signal<'ALL' | '1M' | '2W' | '1W'>('ALL');
+  protected readonly periodChipOptions: FilterChipOption[] = [
+    { id: 'ALL', label: 'ทั้งหมด' },
+    { id: '1M', label: '1 เดือน' },
+    { id: '2W', label: '2 สัปดาห์' },
+    { id: '1W', label: '1 สัปดาห์' },
+  ];
   protected readonly viewMode = signal<'combo' | 'split'>('combo');
+
+  protected setPeriodFilter(id: string): void {
+    if (id === 'ALL' || id === '1M' || id === '2W' || id === '1W') {
+      this.periodFilter.set(id);
+    }
+  }
 
   protected readonly activePerson = computed(() => {
     const session = currentSession();

@@ -50,7 +50,7 @@
         <div class="flex items-center gap-1.5 font-mono text-xs font-semibold py-1">
           <span class="e-icons e-timeline-work-week text-amber-500"></span>
           @if (data.webUrl) {
-            <a [href]="data.webUrl" target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline">
+            <a ejs-button cssClass="e-link e-small" [href]="data.webUrl" target="_blank" rel="noopener">
               {{ data.branchName }}
             </a>
           } @else {
@@ -128,7 +128,7 @@
       </ng-template>
       <ng-template #mrUrlTpl let-data>
         @if (data.webUrl) {
-          <a [href]="data.webUrl" target="_blank" rel="noopener">เปิด MR</a>
+          <a ejs-button cssClass="e-outline e-small" [href]="data.webUrl" target="_blank" rel="noopener">เปิด MR</a>
         }
       </ng-template>
       <app-sf-grid
