@@ -10,9 +10,8 @@ import { ThemeService } from '../../core/theme.service';
 import {
   KpiStatCardComponent,
   PageHeadComponent,
-  PersonAvatarComponent,
+  ProfileCardComponent,
   SectionCardComponent,
-  StatusBadgeComponent,
 } from '../../shared/ui';
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
@@ -26,8 +25,8 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
     RouterLink,
     PageHeadComponent,
     KpiStatCardComponent,
+    ProfileCardComponent,
     SectionCardComponent,
-    PersonAvatarComponent,
     SfDialogComponent,
     SfDropdownComponent,
     SfTextBoxComponent,
@@ -78,6 +77,40 @@ export class OrgStructurePage implements OnInit {
   protected readonly deptOptions = computed(() =>
     this.departments().map((d) => ({ text: `${d.name} (${d.id})`, value: d.id })),
   );
+
+  protected readonly companyHeadline = computed(() => {
+    const company = this.company();
+    return [
+      { label: 'ชม./วัน', value: String(company.workHoursPerDay) },
+      { label: 'วัน/สัปดาห์', value: String(company.workDaysPerWeek || 5) },
+      { label: 'คนในระบบ', value: String(this.people().length) },
+    ];
+  });
+
+  protected readonly companyWorkFacts = computed(() => {
+    const company = this.company();
+    return [
+      { label: 'ชั่วโมงทำงาน', value: `${company.workHoursPerDay} ชม./MD` },
+      { label: 'วันทำงาน', value: 'จันทร์–ศุกร์' },
+      { label: 'วันหยุด', value: 'เสาร์–อาทิตย์' },
+    ];
+  });
+
+  protected readonly companyQuotaFacts = computed(() => {
+    const quota = this.company().standardQuota;
+    return [
+      { label: 'Senior', value: `${quota['Senior'] || 5} MD` },
+      { label: 'Mid', value: `${quota['Mid'] || 5} MD` },
+      { label: 'Junior', value: `${quota['Junior'] || 5} MD` },
+      { label: 'First month', value: `${quota['FirstMonth'] || 3} MD` },
+    ];
+  });
+
+  protected readonly companyScoreFacts = computed(() => [
+    { label: 'Fair Cutoff', value: 'Ready for QA' },
+    { label: 'หักวันหยุด', value: 'ลา + นักขัตฤกษ์' },
+    { label: 'WIP Pause', value: 'หัก pausedDays' },
+  ]);
 
   protected readonly leadOptions = computed(() => [
     { text: '-- ยังไม่กำหนด Lead --', value: '' },

@@ -18,8 +18,9 @@ import {
   FormFieldComponent,
   LoadingSkeletonComponent,
   PageHeadComponent,
-  PersonAvatarComponent,
+  ProfileCardComponent,
   SectionCardComponent,
+  lookupTeamName,
   WorkspaceAsidebarComponent,
   prismChartPalette,
 } from '../../shared/ui';
@@ -51,7 +52,7 @@ const LIVE_MODE = 'live';
     ButtonModule,
     FilterChipsComponent,
     PageHeadComponent,
-    PersonAvatarComponent,
+    ProfileCardComponent,
     SectionCardComponent,
     FormFieldComponent,
     WorkspaceAsidebarComponent,
@@ -138,6 +139,7 @@ export class TeamDashboard {
     const selfId = this.workspace.selfPersonId();
     const role = effectiveRole();
 
+    const teams = this.scorecard.teams();
     return people.map((p) => {
       const row = rowMap.get(p.id);
       const activeTickets = tickets.filter((t) => t.assigneeId === p.id && !t.closed);
@@ -148,6 +150,7 @@ export class TeamDashboard {
         fullName: p.fullName || p.nickname,
         track: p.track,
         role: p.jobTitle || p.role || 'Application Developer',
+        teamName: lookupTeamName(resolvePersonTeamId(p), teams),
         index: row?.index ?? 0,
         quotaMd: row?.quota ?? 3.5,
         activeTicketsCount: activeTickets.length,

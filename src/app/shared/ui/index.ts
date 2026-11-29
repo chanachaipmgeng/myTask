@@ -45,6 +45,13 @@ export { FilterChipsComponent } from './filter-chips/filter-chips';
 export { TicketBrowseBarComponent } from './ticket-browse-bar/ticket-browse-bar';
 export { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog';
 export { PersonAvatarComponent, type PersonAvatarSize } from './person-avatar/person-avatar';
+export {
+  ProfileCardComponent,
+  lookupTeamName,
+  type ProfileCardVariant,
+  type ProfileCardStat,
+  type ProfileCardBadge,
+} from './profile-card/profile-card';
 export { TicketDetailDialogComponent } from './ticket-detail-dialog/ticket-detail-dialog';
 export { TicketCreateDialogComponent } from './ticket-create-dialog/ticket-create-dialog';
 export {
