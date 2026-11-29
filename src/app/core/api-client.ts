@@ -9,7 +9,7 @@ import {
   PersonGitSummary,
   TeamGitMapping,
 } from '../../../shared/domain/git-branch';
-import { GitActivityRow } from '../../../shared/domain/gitlab-activity';
+import { GitActivityHeatmapPayload, GitActivityRow } from '../../../shared/domain/gitlab-activity';
 import { ProjectDetail, ProjectGitSummary } from '../../../shared/domain/project-detail';
 import { KpiPeriodType } from './kpi-snapshot';
 import { PersonScore, TrackWeights } from './scoring';
@@ -907,6 +907,18 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  }
+
+  getGitActivityHeatmap(params: {
+    scope: 'self' | 'team';
+    teamId?: string;
+    days?: number;
+  }): Promise<GitActivityHeatmapPayload> {
+    const query = new URLSearchParams();
+    query.set('scope', params.scope);
+    if (params.teamId) query.set('teamId', params.teamId);
+    if (params.days != null) query.set('days', String(params.days));
+    return api(`/api/integrations/gitlab/activity-heatmap?${query.toString()}`, {}, { timeoutMs: 90_000 });
   }
 
   getPersonGitSummary(
