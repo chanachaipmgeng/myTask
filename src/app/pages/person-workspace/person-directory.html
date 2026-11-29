@@ -176,50 +176,19 @@
 } @else {
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" appStagger [staggerStep]="40">
     @for (card of pagedPersonCards(); track card.person.id) {
-      <button
-        type="button"
-        class="person-dir-card"
-        (click)="selectPerson(card.person.id)"
-      >
-        <div class="person-dir-card__top">
-          <app-person-avatar [personId]="card.person.id" [name]="card.person.nickname" size="lg" />
-          <div class="person-dir-card__meta">
-            <span class="person-dir-card__name">{{ card.person.nickname }}</span>
-            <span class="person-dir-card__role">{{ card.person.jobTitle || card.person.role }}</span>
-            <div class="flex flex-wrap items-center gap-1.5 mt-1">
-              <app-status-badge [value]="card.person.track" [label]="card.trackLabel" [toneMap]="trackToneMap" />
-              <app-status-badge [value]="card.person.level" [toneMap]="levelToneMap" />
-            </div>
-          </div>
-        </div>
-
-        <div class="person-dir-card__kpi">
-          <div class="person-dir-card__kpi-row">
-            <span class="text-xs text-muted">ดัชนีพัฒนาการ</span>
-            <span
-              class="text-sm font-bold tabular-nums"
-              [class.text-emerald-600]="card.onTarget"
-              [class.text-amber-600]="!card.onTarget"
-            >
-              {{ card.indexLabel }}
-            </span>
-          </div>
-          <div
-            class="person-dir-card__bar"
-            [class.is-good]="card.onTarget"
-            [class.is-warn]="!card.onTarget && card.index >= 60"
-            [class.is-low]="card.index < 60"
-          >
-            <span [style.width.%]="card.index > 100 ? 100 : card.index"></span>
-          </div>
-        </div>
-
-        <div class="person-dir-card__footer">
-          <span>ใบเปิด <strong>{{ card.openCount }}</strong></span>
-          <span>ปิดแล้ว <strong>{{ card.closedCount }}</strong></span>
-          <span class="person-dir-card__cta">เปิด Workspace →</span>
-        </div>
-      </button>
+      <app-profile-card
+        variant="card"
+        [personId]="card.person.id"
+        [name]="card.person.nickname"
+        [title]="card.person.nickname"
+        [subtitle]="card.person.jobTitle || card.person.role"
+        [team]="card.teamName"
+        [badges]="card.badges"
+        [stats]="card.stats"
+        [interactive]="true"
+        cta="เปิด Workspace →"
+        (activate)="selectPerson(card.person.id)"
+      />
     }
   </div>
   @if (totalCardPages() > 1) {
