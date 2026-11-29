@@ -43,6 +43,8 @@ import { listOrgTeamOptions, listWorkspaceTrackChipOptions } from '../../../../s
 import {
   AsideNavItem,
   DateTimePipe,
+  FilterChipOption,
+  FilterChipsComponent,
   FormFieldComponent,
   PageHeadComponent,
   PersonAvatarComponent,
@@ -70,6 +72,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    FilterChipsComponent,
     RouterLink,
     DateTimePipe,
     PageHeadComponent,
@@ -197,6 +200,16 @@ export class AdminPage {
   ]);
 
   protected readonly rosterViewMode = signal<'grid' | 'card'>('grid');
+  protected readonly rosterViewOptions: FilterChipOption[] = [
+    { id: 'grid', label: 'ตาราง' },
+    { id: 'card', label: 'การ์ด' },
+  ];
+
+  protected setRosterView(id: string): void {
+    if (id === 'grid' || id === 'card') {
+      this.rosterViewMode.set(id);
+    }
+  }
   protected readonly rosterCardPage = signal(1);
   protected readonly rosterCardPageSize = 12;
 
@@ -651,6 +664,15 @@ export class AdminPage {
   protected readonly rbacSaving = signal(false);
   protected readonly rbacRoles = ALL_ROLES;
   protected readonly rbacRoleMeta = ROLE_LABELS;
+  protected readonly rbacRoleChipOptions = computed((): FilterChipOption[] =>
+    this.rbacRoles.map((role) => ({ id: role, label: this.rbacRoleMeta[role].label })),
+  );
+
+  protected setRbacRole(id: string): void {
+    if ((this.rbacRoles as readonly string[]).includes(id)) {
+      this.selectedRbacRole.set(id as AccessRole);
+    }
+  }
 
   protected async loadRbacMatrix(): Promise<void> {
     if (!this.usingApi()) {

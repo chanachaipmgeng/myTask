@@ -172,24 +172,6 @@
   }
 }
 
-.stance-jump {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-pill, 999px);
-  background: transparent;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--fg);
-    background: rgba(255, 255, 255, 0.06);
-  }
-}
-
 .task-status {
   display: grid;
   grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
@@ -408,9 +390,6 @@
   .stance-seg.is-waiting {
     background: #e6ebf4;
     color: #3d4a63;
-  }
-  .stance-jump:hover {
-    background: rgba(39, 70, 179, 0.08);
   }
   .pulse-cap {
     background: repeating-linear-gradient(

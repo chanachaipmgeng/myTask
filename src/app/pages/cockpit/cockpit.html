@@ -102,32 +102,12 @@
             </span>
           </div>
           <div class="head-actions flex items-center gap-2">
-            <div class="tier2-filters flex items-center gap-1">
-              <button
-                type="button"
-                class="pill-chip"
-                [class.is-active]="periodFilter() === 'ALL'"
-                (click)="periodFilter.set('ALL')"
-              >ทั้งหมด</button>
-              <button
-                type="button"
-                class="pill-chip"
-                [class.is-active]="periodFilter() === '1M'"
-                (click)="periodFilter.set('1M')"
-              >1 เดือน</button>
-              <button
-                type="button"
-                class="pill-chip"
-                [class.is-active]="periodFilter() === '2W'"
-                (click)="periodFilter.set('2W')"
-              >2 สัปดาห์</button>
-              <button
-                type="button"
-                class="pill-chip"
-                [class.is-active]="periodFilter() === '1W'"
-                (click)="periodFilter.set('1W')"
-              >1 สัปดาห์</button>
-            </div>
+            <app-filter-chips
+              [nowrap]="true"
+              [options]="periodChipOptions"
+              [value]="periodFilter()"
+              (valueChange)="setPeriodFilter($event)"
+            />
             <div class="h-4 w-[1px] bg-[var(--color-border-subtle)] mx-1"></div>
             <div class="tier2-view-toggle flex items-center">
               <button

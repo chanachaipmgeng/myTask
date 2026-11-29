@@ -192,9 +192,8 @@
             <h3 class="me-bento-card__title">สิ่งที่ต้องทำวันนี้</h3>
             <p class="me-bento-card__sub">เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อเปิด 360°</p>
           </div>
-          <button type="button" class="me-link-btn" (click)="setActiveTab('open')">
-            <span>ดูทั้งหมด ({{ view().openWork.length }})</span>
-            <span class="e-icons e-chevron-right"></span>
+          <button ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('open')">
+            ดูทั้งหมด ({{ view().openWork.length }})
           </button>
         </div>
 
@@ -222,10 +221,10 @@
                   </div>
                   <div class="me-todo-row__right">
                     <button
+                      ejs-button
+                      cssClass="e-outline e-small"
                       type="button"
-                      class="me-check-btn"
-                      [class.is-open]="revealedAgendaId() === item.id"
-                      title="ดู Checklist ส่งมอบ"
+                      [title]="'ดู Checklist ส่งมอบ'"
                       (click)="toggleAgendaChecklist(item.id, $event)"
                     >
                       {{ checklistProgress(item) }}
@@ -264,9 +263,8 @@
             <h3 class="me-bento-card__title">ไทม์ไลน์กิจกรรมล่าสุด</h3>
             <p class="me-bento-card__sub">ความเคลื่อนไหวใบงาน สัญญาณความเสี่ยง และผลคะแนนที่ปิดล่าสุด</p>
           </div>
-          <button type="button" class="me-link-btn" (click)="setActiveTab('closed')">
-            <span>ประวัติทั้งหมด</span>
-            <span class="e-icons e-chevron-right"></span>
+          <button ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('closed')">
+            ประวัติทั้งหมด
           </button>
         </div>
 
@@ -311,10 +309,7 @@
               <p class="me-bento-card__sub">โค้ชคะแนนและคำสั่งด่วนประจำตัว</p>
             </div>
           </div>
-          <a routerLink="/quality/ols" class="me-link-btn">
-            <span>วิเคราะห์เต็ม</span>
-            <span class="e-icons e-chevron-right"></span>
-          </a>
+          <a ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
         </div>
 
         <div class="me-coach-insights">
@@ -367,7 +362,14 @@
           <div class="me-coach-reply">
             <div class="me-coach-reply__head">
               <strong>{{ reply.headline }}</strong>
-              <button type="button" class="me-coach-reply__close" aria-label="ปิดคำตอบ" (click)="clearCoachReply()">×</button>
+              <button
+                ejs-button
+                cssClass="e-flat e-small"
+                type="button"
+                iconCss="e-icons e-close"
+                aria-label="ปิดคำตอบ"
+                (click)="clearCoachReply()"
+              ></button>
             </div>
             <p class="me-coach-reply__detail">{{ reply.detail }}</p>
             <div class="me-coach-reply__actions">
@@ -387,7 +389,7 @@
         <div class="me-coach-bottom">
           <div class="me-coach-chips">
             @for (prompt of quickPrompts; track prompt) {
-              <button type="button" class="me-coach-chip" (click)="runQuickPrompt(prompt)">{{ prompt }}</button>
+              <button ejs-button cssClass="e-outline e-small" type="button" (click)="runQuickPrompt(prompt)">{{ prompt }}</button>
             }
           </div>
 
@@ -400,7 +402,7 @@
               [value]="coachQuery()"
               (input)="onCoachInput($event)"
             />
-            <button type="submit" class="me-coach-form__send" aria-label="ส่งคำถาม" title="ส่งคำสั่งด่วน">
+            <button ejs-button cssClass="e-btn-violet e-small" type="submit" aria-label="ส่งคำถาม" title="ส่งคำสั่งด่วน">
               <span class="e-icons e-send"></span>
             </button>
           </form>

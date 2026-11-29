@@ -65,9 +65,14 @@
                 </span>
               }
             </div>
-            <button type="button" class="stance-jump" [attr.aria-label]="'เปิด' + row.label" (click)="open(row.route)">
-              ›
-            </button>
+            <button
+              ejs-button
+              cssClass="e-flat e-small"
+              type="button"
+              iconCss="e-icons e-chevron-right"
+              [attr.aria-label]="'เปิด' + row.label"
+              (click)="open(row.route)"
+            ></button>
           </div>
         </li>
       }

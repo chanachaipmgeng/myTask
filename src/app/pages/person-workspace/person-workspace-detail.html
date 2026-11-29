@@ -310,16 +310,15 @@
                       <span class="font-mono text-xs font-bold text-[color:var(--text-high)] break-all">{{ b.branchName }}</span>
                       @if (b.ticketId) {
                         <button
+                          ejs-button
+                          cssClass="e-success e-outline e-small"
                           type="button"
-                          class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-200"
                           (click)="openTicket(b.ticketId, $event)"
                         >
                           ผูกกับ {{ b.ticketId }}
                         </button>
                       } @else {
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          ยังไม่มีใบงาน
-                        </span>
+                        <app-status-badge label="ยังไม่มีใบงาน" tone="warning" />
                       }
                     </div>
                     <div class="text-xs text-[color:var(--text-muted)] mt-1 flex flex-wrap items-center gap-2">

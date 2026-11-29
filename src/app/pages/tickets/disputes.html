@@ -129,9 +129,11 @@
               <div>
                 <span class="kpi-note m-0 block mb-1">ลิงก์หลักฐานแนบ</span>
                 <a
+                  ejs-button
+                  cssClass="e-link e-small"
                   [href]="sel.evidenceUrl"
                   target="_blank"
-                  class="text-xs text-blue-600 dark:text-blue-400 underline break-all"
+                  rel="noopener"
                 >
                   {{ sel.evidenceUrl }}
                 </a>

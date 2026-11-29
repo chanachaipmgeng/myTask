@@ -299,7 +299,7 @@
                 <li class="file-item">
                   <div class="file-item__main">
                     @if (att.downloadUrl) {
-                      <a [href]="att.downloadUrl" target="_blank" rel="noopener">{{ att.fileName }}</a>
+                      <a ejs-button cssClass="e-link e-small" [href]="att.downloadUrl" target="_blank" rel="noopener">{{ att.fileName }}</a>
                     } @else {
                       <span>{{ att.fileName }}</span>
                     }
@@ -516,7 +516,7 @@
                     {{ creatingBranch() ? 'กำลังสร้าง…' : 'สร้าง branch' }}
                   </button>
                   @if (createdBranchUrl(); as url) {
-                    <a [href]="url" target="_blank" rel="noopener">เปิด branch ใน mygitplus</a>
+                    <a ejs-button cssClass="e-outline e-small" [href]="url" target="_blank" rel="noopener">เปิด branch ใน mygitplus</a>
                   }
                 </div>
               </div>
@@ -540,7 +540,7 @@
                   }
                 </p>
                 @if (mr.webUrl) {
-                  <a [href]="mr.webUrl" target="_blank" rel="noopener">เปิดใน mygitplus</a>
+                  <a ejs-button cssClass="e-outline e-small" [href]="mr.webUrl" target="_blank" rel="noopener">เปิดใน mygitplus</a>
                 }
               </div>
             } @empty {

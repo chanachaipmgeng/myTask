@@ -20,17 +20,10 @@
       breadcrumb="แคตตาล็อกโปรเจกต์"
     >
       <div actions class="flex flex-wrap items-center gap-2">
-        <span
-          class="px-2.5 py-1 rounded-full text-xs font-semibold"
-          [class.bg-emerald-100]="p.active"
-          [class.text-emerald-800]="p.active"
-          [class.dark:bg-emerald-950]="p.active"
-          [class.dark:text-emerald-300]="p.active"
-          [class.bg-slate-100]="!p.active"
-          [class.text-slate-600]="!p.active"
-        >
-          {{ p.active ? '● Active' : '○ Inactive' }}
-        </span>
+        <app-status-badge
+          [label]="p.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'"
+          [tone]="p.active ? 'success' : 'secondary'"
+        />
 
         <a routerLink="/admin/projects" ejs-button cssClass="e-outline e-small">
           <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
@@ -88,24 +81,19 @@
         @for (t of TABS; track t.id) {
           <button
             type="button"
-            class="hub-underline-tab px-4 py-2.5 text-sm font-medium flex items-center gap-2 border-b-2 transition-colors"
-            [class.border-[color:var(--brand-primary,#2746b3)]]="activeTab() === t.id"
-            [class.text-[color:var(--brand-primary,#2746b3)]]="activeTab() === t.id"
-            [class.border-transparent]="activeTab() !== t.id"
-            [class.text-[color:var(--text-muted)]]="activeTab() !== t.id"
+            class="hub-underline-tab"
+            role="tab"
+            [class.is-active]="activeTab() === t.id"
+            [attr.aria-selected]="activeTab() === t.id"
             (click)="activeTab.set(t.id)"
           >
             <span [class]="t.icon"></span>
             <span>{{ t.text }}</span>
             @if (t.id === 'tickets') {
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800">
-                {{ p.stats.totalTickets }}
-              </span>
+              <app-status-badge [label]="'' + p.stats.totalTickets" tone="secondary" />
             }
             @if (t.id === 'git' && unmatchedBranches().length > 0) {
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                {{ unmatchedBranches().length }}
-              </span>
+              <app-status-badge [label]="'' + unmatchedBranches().length" tone="warning" />
             }
           </button>
         }
@@ -216,26 +204,23 @@
               @for (tk of p.stats.agingTickets; track tk.id) {
                 <div class="py-2.5 flex items-center justify-between text-xs">
                   <div class="min-w-0 pr-2">
-                    <a
-                      class="font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    <button
+                      ejs-button
+                      cssClass="e-link e-small"
+                      type="button"
                       (click)="ticketDetail.open(tk.id)"
                     >
                       #{{ tk.id }}
-                    </a>
+                    </button>
                     <span class="ms-1 truncate font-medium text-slate-700 dark:text-slate-300">{{ tk.subject }}</span>
                     <div class="text-[11px] text-[color:var(--text-muted)]">
                       ผู้รับผิดชอบ: {{ tk.assigneeName }} · {{ tk.status }}
                     </div>
                   </div>
-                  <span
-                    class="px-2 py-0.5 rounded text-[10px] font-bold font-mono whitespace-nowrap"
-                    [class.bg-red-100]="tk.ageDays > 5"
-                    [class.text-red-700]="tk.ageDays > 5"
-                    [class.bg-slate-100]="tk.ageDays <= 5"
-                    [class.text-slate-700]="tk.ageDays <= 5"
-                  >
-                    {{ tk.ageDays }} วัน
-                  </span>
+                  <app-status-badge
+                    [label]="tk.ageDays + ' วัน'"
+                    [tone]="tk.ageDays > 5 ? 'danger' : 'secondary'"
+                  />
                 </div>
               }
             </div>
@@ -454,15 +439,10 @@
                       <div class="font-bold text-sm text-slate-800 dark:text-slate-100">{{ pipe.repoName }}</div>
                       <div class="text-xs text-[color:var(--text-muted)] mt-1">Branch: <code>{{ pipe.branch }}</code></div>
                     </div>
-                    <span
-                      class="px-2.5 py-1 rounded text-xs font-bold font-mono"
-                      [class.bg-emerald-50]="pipe.status === 'success'"
-                      [class.text-emerald-700]="pipe.status === 'success'"
-                      [class.bg-red-50]="pipe.status === 'failed'"
-                      [class.text-red-700]="pipe.status === 'failed'"
-                    >
-                      {{ pipe.status === 'success' ? '✓ Passed' : pipe.status === 'failed' ? '✗ Failed' : '● Running' }}
-                    </span>
+                    <app-status-badge
+                      [label]="pipe.status === 'success' ? 'ผ่าน' : pipe.status === 'failed' ? 'ไม่ผ่าน' : 'กำลังรัน'"
+                      [tone]="pipe.status === 'success' ? 'success' : pipe.status === 'failed' ? 'danger' : 'info'"
+                    />
                   </div>
                 }
               </div>
@@ -486,13 +466,9 @@
                       <div class="flex items-center gap-2">
                         <span class="font-mono text-sm font-semibold text-blue-600 dark:text-blue-400">{{ b.branchName }}</span>
                         @if (b.ticketId) {
-                          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
-                            ผูกกับ #{{ b.ticketId }}
-                          </span>
+                          <app-status-badge [label]="'ผูกกับ #' + b.ticketId" tone="success" />
                         } @else {
-                          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                            ยังไม่มีใบงาน
-                          </span>
+                          <app-status-badge label="ยังไม่มีใบงาน" tone="warning" />
                         }
                       </div>
                       <div class="text-xs text-[color:var(--text-muted)] mt-1 flex flex-wrap items-center gap-2">
@@ -545,9 +521,7 @@
           @if (p.assignedTeamIds.length > 0) {
             <div class="flex flex-wrap gap-2 pt-2">
               @for (teamId of p.assignedTeamIds; track teamId) {
-                <span class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
-                  ทีม: {{ teamId }}
-                </span>
+                <app-status-badge [label]="'ทีม: ' + teamId" tone="primary" />
               }
             </div>
           } @else {
