@@ -21,8 +21,12 @@ import {
   mapGitLabMergeRequests,
 } from '../../../shared/domain/gitlab-mr';
 import {
+  GitActivityHeatmapPayload,
+  buildContributionDays,
   filterGitActivityForTicket,
+  gitActivityWindow,
   mapGitLabActivityEvents,
+  selectGitActivitySubjects,
 } from '../../../shared/domain/gitlab-activity';
 import {
   cleanBranchToTicketTitle,
@@ -40,6 +44,7 @@ import {
   upsertGitBranch,
 } from '../data/git.repo';
 import { scoreTicket } from '../../../shared/domain/scoring';
+import { resolvePersonTeamId } from '../../../shared/domain/work-views';
 import { AuthedRequest, Public, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { timingSafeEqualStr } from '../common/crypto';
@@ -1185,6 +1190,136 @@ export class IntegrationsController {
         message: err instanceof Error ? err.message : String(err),
       };
     }
+  }
+
+  /**
+   * Daily GitLab/mygitplus events for the signed-in person or their visible team.
+   * Empty when GitLab is not configured or nobody has activity — no placeholder counts.
+   */
+  @Get('integrations/gitlab/activity-heatmap')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async gitActivityHeatmap(
+    @Req() req: AuthedRequest,
+    @Query('scope') scopeRaw?: string,
+    @Query('teamId') teamIdRaw?: string,
+    @Query('days') daysRaw?: string,
+  ): Promise<GitActivityHeatmapPayload> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const scope = scopeRaw === 'team' ? 'team' : 'self';
+    const window = gitActivityWindow(Number(daysRaw) || 84);
+    const requestedTeamId = (teamIdRaw ?? '').trim();
+    const self = ctx.allPeople.find((person) => person.id === ctx.selfId);
+    const selfTeamId = self ? resolvePersonTeamId(self) : '';
+    if (scope === 'team' && requestedTeamId && ctx.access !== 'member') {
+      ctx.resolveTeamAssignees(requestedTeamId);
+    }
+    const selected = selectGitActivitySubjects({
+      scope,
+      access: ctx.access,
+      selfId: ctx.selfId,
+      selfTeamId,
+      requestedTeamId,
+      visibleIds: ctx.allowedPersonIds,
+      people: ctx.allPeople.map((person) => ({
+        id: person.id,
+        nickname: person.nickname,
+        teamId: resolvePersonTeamId(person),
+        gitlabUsername: person.gitlabUsername,
+        active: person.active,
+      })),
+    });
+    if (selected.denied) {
+      throw new ForbiddenException('ไม่มีสิทธิ์ดูกิจกรรม Git นอกทีมของตนเอง');
+    }
+
+    const base: GitActivityHeatmapPayload = {
+      source: 'offline',
+      configured: false,
+      from: window.from,
+      to: window.to,
+      days: window.days,
+      scope,
+      unboundCount: selected.unboundCount,
+      failedCount: 0,
+      matchedCount: selected.matchedCount,
+      shownCount: 0,
+      truncated: selected.truncated,
+      series: [],
+    };
+
+    const resolved = await this.resolveGitLab();
+    if (!resolved) {
+      return {
+        ...base,
+        message: 'ยังไม่ได้ตั้งค่า GitLab (mygitplus) จึงยังไม่มีข้อมูลกิจกรรม',
+      };
+    }
+    if (selected.subjects.length === 0) {
+      return {
+        ...base,
+        configured: true,
+        message:
+          selected.unboundCount > 0
+            ? 'ยังไม่ได้ผูก GitLab username จึงยังไม่มีข้อมูลกิจกรรม'
+            : 'ยังไม่มีข้อมูลกิจกรรม Git จาก mygitplus',
+      };
+    }
+
+    let failedCount = 0;
+    const series = await mapPool(selected.subjects, 4, async (person) => {
+      const username = person.gitlabUsername;
+      try {
+        const rawEvents = await gitlabEventsCache.getOrSet(
+          `heatmap:${username.toLowerCase()}:${window.after}:${window.before}`,
+          () =>
+            resolved.client.getUserEvents(username, {
+              after: window.after,
+              before: window.before,
+              perPage: 100,
+            }),
+          60_000,
+        );
+        const days = buildContributionDays(mapGitLabActivityEvents(rawEvents), window.days, window.to);
+        const total = days.reduce((sum, day) => sum + day.count, 0);
+        return {
+          ok: true as const,
+          row: { personId: person.id, nickname: person.nickname, total, days },
+        };
+      } catch {
+        return { ok: false as const, row: null };
+      }
+    });
+
+    const rows = series.flatMap((item) => {
+      if (!item.ok || !item.row) {
+        failedCount += 1;
+        return [];
+      }
+      return [item.row];
+    });
+    const activityTotal = rows.reduce((sum, row) => sum + row.total, 0);
+    const message =
+      rows.length === 0
+        ? 'โหลดกิจกรรม Git จาก mygitplus ไม่สำเร็จ'
+        : activityTotal === 0
+          ? 'ยังไม่มีกิจกรรม Git จาก mygitplus ในช่วงนี้'
+          : undefined;
+
+    return {
+      source: rows.length > 0 ? 'live' : 'offline',
+      configured: true,
+      ...(message ? { message } : {}),
+      from: window.from,
+      to: window.to,
+      days: window.days,
+      scope,
+      unboundCount: selected.unboundCount,
+      failedCount,
+      matchedCount: selected.matchedCount,
+      shownCount: selected.subjects.length,
+      truncated: selected.truncated,
+      series: rows,
+    };
   }
 
   @Get('org/teams/git-mappings')
