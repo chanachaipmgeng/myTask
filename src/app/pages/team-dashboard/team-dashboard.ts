@@ -34,6 +34,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { GitActivityHeatmapComponent } from '../../shared/ui/git-activity-heatmap/git-activity-heatmap';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { listTeamWorkspaceCards, type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
@@ -61,6 +62,7 @@ const LIVE_MODE = 'live';
     SfGridComponent,
     SfMessageComponent,
     SfTextBoxComponent,
+    GitActivityHeatmapComponent,
   ],
   templateUrl: './team-dashboard.html',
   styleUrl: './team-dashboard.scss',

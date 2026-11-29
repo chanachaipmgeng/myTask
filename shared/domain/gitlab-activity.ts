@@ -254,3 +254,254 @@ export function contributionLevel(count: number): 0 | 1 | 2 | 3 | 4 {
   if (count <= 6) return 3;
   return 4;
 }
+
+/** Cap team heatmap fetches so one page does not walk the whole company. */
+export const GIT_ACTIVITY_PEOPLE_CAP = 40;
+
+const WEEKDAY_TH = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'] as const;
+const MONTH_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'] as const;
+
+export interface GitActivityWindow {
+  /** Inclusive start (YYYY-MM-DD). */
+  from: string;
+  /** Inclusive end. */
+  to: string;
+  /** GitLab `after` is exclusive — the day before `from`. */
+  after: string;
+  /** GitLab `before` is exclusive — the day after `to`. */
+  before: string;
+  days: number;
+}
+
+export interface GitActivitySubject {
+  id: string;
+  nickname: string;
+  teamId: string;
+  gitlabUsername: string;
+}
+
+export interface GitActivitySeries {
+  personId: string;
+  nickname: string;
+  total: number;
+  days: ContributionDay[];
+}
+
+export interface GitActivityHeatmapPayload {
+  source: 'live' | 'offline';
+  configured: boolean;
+  message?: string;
+  from: string;
+  to: string;
+  days: number;
+  scope: 'self' | 'team';
+  unboundCount: number;
+  failedCount: number;
+  matchedCount: number;
+  shownCount: number;
+  truncated: boolean;
+  series: GitActivitySeries[];
+}
+
+export interface GitActivityHeatmapCell {
+  x: string;
+  y: string;
+  value: number;
+}
+
+export interface GitActivityHeatmapModel {
+  xLabels: string[];
+  yLabels: string[];
+  cells: GitActivityHeatmapCell[];
+  total: number;
+}
+
+/** Inclusive calendar window. `todayIso` defaults to Bangkok today. */
+export function gitActivityWindow(days = 84, todayIso?: string): GitActivityWindow {
+  const span = Math.min(98, Math.max(28, Math.floor(Number(days)) || 84));
+  const to = (todayIso ?? todayInBangkok()).slice(0, 10);
+  const end = new Date(`${to}T12:00:00Z`);
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - (span - 1));
+  const afterDate = new Date(start);
+  afterDate.setUTCDate(afterDate.getUTCDate() - 1);
+  const beforeDate = new Date(end);
+  beforeDate.setUTCDate(beforeDate.getUTCDate() + 1);
+  return {
+    from: start.toISOString().slice(0, 10),
+    to,
+    after: afterDate.toISOString().slice(0, 10),
+    before: beforeDate.toISOString().slice(0, 10),
+    days: span,
+  };
+}
+
+/**
+ * Who may appear on the Git activity heatmap.
+ * Members only see themselves (`self`) or their own team (`team`).
+ * People outside `visibleIds` are dropped. Missing GitLab usernames are counted, not plotted.
+ */
+export function selectGitActivitySubjects(args: {
+  scope: 'self' | 'team';
+  access: string;
+  selfId: string;
+  selfTeamId: string;
+  requestedTeamId: string;
+  people: readonly {
+    id: string;
+    nickname: string;
+    teamId: string;
+    gitlabUsername?: string | null;
+    active?: boolean;
+  }[];
+  /** `null` means the caller may see every active person (admin / executive). */
+  visibleIds: ReadonlySet<string> | null;
+}): {
+  denied: boolean;
+  subjects: GitActivitySubject[];
+  unboundCount: number;
+  /** Linked people before the cap. */
+  matchedCount: number;
+  truncated: boolean;
+} {
+  const requested = args.requestedTeamId.trim();
+  const selfTeamId = args.selfTeamId.trim();
+  let pool = args.people.filter((person) => person.active !== false);
+  if (args.visibleIds) {
+    pool = pool.filter((person) => args.visibleIds!.has(person.id) || person.id === args.selfId);
+  }
+  if (args.scope === 'self') {
+    pool = pool.filter((person) => person.id === args.selfId);
+  } else if (args.access === 'member') {
+    if ((requested && selfTeamId && requested !== selfTeamId) || (requested && !selfTeamId)) {
+      return { denied: true, subjects: [], unboundCount: 0, matchedCount: 0, truncated: false };
+    }
+    pool = selfTeamId
+      ? pool.filter((person) => person.teamId === selfTeamId)
+      : pool.filter((person) => person.id === args.selfId);
+  } else if (requested) {
+    pool = pool.filter((person) => person.teamId === requested);
+  }
+
+  const unboundCount = pool.filter((person) => !person.gitlabUsername?.trim()).length;
+  const linked = pool
+    .filter((person) => !!person.gitlabUsername?.trim())
+    .map((person) => ({
+      id: person.id,
+      nickname: person.nickname?.trim() || person.id,
+      teamId: person.teamId,
+      gitlabUsername: person.gitlabUsername!.trim(),
+    }))
+    .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th') || a.id.localeCompare(b.id));
+  const truncated = linked.length > GIT_ACTIVITY_PEOPLE_CAP;
+  return {
+    denied: false,
+    subjects: truncated ? linked.slice(0, GIT_ACTIVITY_PEOPLE_CAP) : linked,
+    unboundCount,
+    matchedCount: linked.length,
+    truncated,
+  };
+}
+
+function utcNoon(iso: string): Date {
+  return new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+}
+
+/** Monday (UTC noon) of the week containing `iso`. */
+export function mondayOf(iso: string): string {
+  const date = utcNoon(iso);
+  const day = date.getUTCDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setUTCDate(date.getUTCDate() + diff);
+  return date.toISOString().slice(0, 10);
+}
+
+export function formatThaiDayMonth(iso: string): string {
+  const date = utcNoon(iso);
+  return `${date.getUTCDate()} ${MONTH_TH[date.getUTCMonth()] ?? ''}`.trim();
+}
+
+function weekdayLabel(iso: string): string {
+  const day = utcNoon(iso).getUTCDay();
+  const index = day === 0 ? 6 : day - 1;
+  return WEEKDAY_TH[index] ?? WEEKDAY_TH[0];
+}
+
+function disambiguateLabels(names: readonly string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return names.map((name) => {
+    if ((counts.get(name) ?? 0) < 2) return name;
+    const next = (seen.get(name) ?? 0) + 1;
+    seen.set(name, next);
+    return `${name} (${next})`;
+  });
+}
+
+/**
+ * Self → weekday × week (daily counts). Team → person × week (sum of events).
+ * Returns no cells when nothing happened, so the UI can explain the empty state
+ * instead of painting a grid of zeros.
+ */
+export function buildGitActivityHeatmap(args: {
+  scope: 'self' | 'team';
+  series: readonly { personId: string; nickname: string; days: readonly ContributionDay[] }[];
+}): GitActivityHeatmapModel {
+  const empty: GitActivityHeatmapModel = { xLabels: [], yLabels: [], cells: [], total: 0 };
+  const total = args.series.reduce(
+    (sum, row) => sum + row.days.reduce((inner, day) => inner + Math.max(0, day.count || 0), 0),
+    0,
+  );
+  if (total <= 0) return empty;
+
+  if (args.scope === 'self') {
+    const days = args.series[0]?.days ?? [];
+    const weekKeys: string[] = [];
+    const seen = new Set<string>();
+    for (const day of days) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day.date)) continue;
+      const key = mondayOf(day.date);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      weekKeys.push(key);
+    }
+    weekKeys.sort();
+    const xLabels = weekKeys.map((key) => formatThaiDayMonth(key));
+    const xByWeek = new Map(weekKeys.map((key, index) => [key, xLabels[index]!]));
+    const cells = days
+      .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.date))
+      .map((day) => ({
+        x: xByWeek.get(mondayOf(day.date)) ?? formatThaiDayMonth(mondayOf(day.date)),
+        y: weekdayLabel(day.date),
+        value: Math.max(0, day.count || 0),
+      }));
+    return { xLabels, yLabels: [...WEEKDAY_TH], cells, total };
+  }
+
+  const weekSet = new Set<string>();
+  for (const row of args.series) {
+    for (const day of row.days) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(day.date)) weekSet.add(mondayOf(day.date));
+    }
+  }
+  const weekKeys = [...weekSet].sort();
+  const xLabels = weekKeys.map((key) => formatThaiDayMonth(key));
+  const xByWeek = new Map(weekKeys.map((key, index) => [key, xLabels[index]!]));
+  const yLabels = disambiguateLabels(args.series.map((row) => row.nickname?.trim() || row.personId));
+  const cells: GitActivityHeatmapCell[] = [];
+  args.series.forEach((row, index) => {
+    const y = yLabels[index]!;
+    const buckets = new Map<string, number>();
+    for (const day of row.days) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day.date)) continue;
+      const x = xByWeek.get(mondayOf(day.date));
+      if (!x) continue;
+      buckets.set(x, (buckets.get(x) ?? 0) + Math.max(0, day.count || 0));
+    }
+    for (const x of xLabels) {
+      cells.push({ x, y, value: buckets.get(x) ?? 0 });
+    }
+  });
+  return { xLabels, yLabels, cells, total };
+}
