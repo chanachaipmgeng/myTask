@@ -30,6 +30,24 @@ import {
   shouldCapturePreviousQuarter,
   ticketsClosedInPeriod,
 } from '../src/app/core/kpi-snapshot';
+import {
+  buildSidebarSections,
+  isManagerOrAdminOnlyPath,
+  leavesFor,
+  matchNavId,
+  screenTitle,
+} from '../src/app/core/navigation';
+import {
+  compareFrozenRounds,
+  frozenClosedCount,
+  frozenPeriodId,
+  frozenScopeSummary,
+  orgFrozenOverview,
+  parseFrozenPeriodId,
+  previousFrozenPeriod,
+  teamFrozenSummaries,
+} from '../shared/domain/report-views';
+import { resolvePersonTeamId } from '../shared/domain/work-views';
 import { mapMyGitCommits } from '../src/app/core/mygit-sync';
 import { aiTicketPoints, aiTrackLabel, researchSpikeShare } from '../src/app/core/ai-tracking';
 import { teamsDrafts } from '../src/app/core/teams-notify';
@@ -690,6 +708,77 @@ assert.equal(
 );
 const q3Snapshots = buildPeriodSnapshots(SEED_PEOPLE, SEED_TICKETS, 'quarter', '2025-Q3');
 assert.ok(q3Snapshots.some((row) => row.personId === 'itsara' && row.score.closedCount >= 1));
+
+const peopleById = new Map(SEED_PEOPLE.map((person) => [person.id, person]));
+const attachFrozen = (rows: typeof augustSnapshots) =>
+  rows.map((row) => {
+    const person = peopleById.get(row.personId);
+    const teamId = resolvePersonTeamId(person, row.track);
+    return {
+      personId: row.personId,
+      nickname: row.nickname,
+      teamId,
+      teamName: teamId,
+      score: row.score,
+    };
+  });
+const augustFrozen = attachFrozen(augustSnapshots);
+const octoberSnapshots = buildPeriodSnapshots(SEED_PEOPLE, SEED_TICKETS, 'month', '2025-10');
+const octoberFrozen = attachFrozen(octoberSnapshots);
+const augustOrg = orgFrozenOverview(augustFrozen);
+const octoberOrg = orgFrozenOverview(octoberFrozen);
+assert.equal(
+  augustOrg.closedCount,
+  augustFrozen.reduce((sum, row) => sum + row.score.closedCount, 0),
+);
+assert.equal(frozenClosedCount(augustFrozen), augustOrg.closedCount);
+const augustTeams = teamFrozenSummaries(augustFrozen);
+assert.ok(augustTeams.length >= 2);
+assert.equal(
+  augustTeams.reduce((sum, team) => sum + team.headcount, 0),
+  augustOrg.headcount,
+);
+const firstTeam = augustTeams[0]!;
+const firstScope = frozenScopeSummary(
+  augustFrozen.filter((row) => row.teamId === firstTeam.teamId),
+  firstTeam.teamId,
+  firstTeam.teamName,
+);
+assert.equal(firstScope.headcount, firstTeam.headcount);
+assert.ok(firstScope.headcount < augustOrg.headcount);
+assert.notEqual(augustOrg.closedCount, octoberOrg.closedCount);
+const roundDelta = compareFrozenRounds(octoberOrg, augustOrg).find((row) => row.key === 'closedCount');
+assert.ok(roundDelta);
+assert.equal(roundDelta.current, octoberOrg.closedCount);
+assert.equal(roundDelta.previous, augustOrg.closedCount);
+assert.equal(roundDelta.delta, octoberOrg.closedCount - augustOrg.closedCount);
+assert.equal(previousFrozenPeriod(
+  [
+    { periodType: 'month', periodKey: '2025-08' },
+    { periodType: 'month', periodKey: '2025-10' },
+    { periodType: 'month', periodKey: '2025-09' },
+    { periodType: 'quarter', periodKey: '2025-Q3' },
+  ],
+  { periodType: 'month', periodKey: '2025-10' },
+)?.periodKey, '2025-09');
+assert.equal(frozenPeriodId({ periodType: 'month', periodKey: '2025-10' }), 'month|2025-10');
+assert.deepEqual(parseFrozenPeriodId('month|2025-10'), { periodType: 'month', periodKey: '2025-10' });
+assert.equal(parseFrozenPeriodId('live'), null);
+assert.equal(matchNavId('/reports', 'lead'), 'hub-reports');
+assert.equal(matchNavId('/reports', 'admin'), 'hub-reports');
+assert.equal(matchNavId('/reports', 'member'), 'hub-reports');
+assert.equal(screenTitle('/reports', 'member'), 'รายงาน');
+const idsFor = (role: 'admin' | 'lead' | 'member' | 'executive' | 'manager') =>
+  buildSidebarSections(role).flatMap((section) => section.items.map((item) => item.id));
+assert.equal(idsFor('lead').includes('hub-reports'), true);
+assert.equal(idsFor('admin').includes('hub-reports'), true);
+assert.equal(idsFor('member').includes('hub-reports'), false);
+assert.equal(idsFor('executive').includes('hub-reports'), false);
+assert.equal(idsFor('manager').includes('hub-reports'), false);
+assert.equal(leavesFor('member').some((leaf) => leaf.route === '/reports'), false);
+assert.equal(leavesFor('lead').some((leaf) => leaf.id === 'hub-reports' && leaf.route === '/reports'), true);
+assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/reports'), true);
+assert.equal(isManagerOrAdminOnlyPath('/reports'), true);
 
 const mygitFixture = readFileSync(new URL('../public/fixtures/mygit-commits.json', import.meta.url), 'utf8');
 assert.equal(mygitFixture.includes('fileCount'), false);
