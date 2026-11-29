@@ -47,6 +47,16 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { ThemeService } from '../../../core/theme.service';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
 import { prismChartPalette } from '../../ui/palette';
+import {
+  CHART_FONT,
+  chartCornerFor,
+  decorateChartAxis,
+  decorateChartLegend,
+  decorateChartTooltip,
+  resolveChartFill,
+  resolveMarker,
+  resolveChartHeight,
+} from '../chart-template';
 
 export interface SfChartSeriesConfig {
   type:
@@ -188,7 +198,7 @@ export interface SfChartOptions {
       variant="scale-glass"
       [refreshKey]="motionRefreshKey()"
     >
-    <div #hostBox class="sf-chart-wrap" [class.is-fullscreen]="fullscreen()">
+    <div #hostBox class="sf-chart-wrap" [class.is-fullscreen]="fullscreen()" [class.is-radar]="isRadar()">
       @if (showControls()) {
         <div class="sf-chart-toolbar">
           @if (options().exportable) {
@@ -226,17 +236,19 @@ export interface SfChartOptions {
         </div>
       }
 
+      @for (themeName of [theme.sfTheme()]; track themeName) {
       <ejs-chart
         #chartRef
         style="display: block; width: 100%"
         [style.height]="fullscreen() ? 'calc(100vh - 96px)' : resolvedHeight()"
         background="transparent"
-        [theme]="theme.sfTheme()"
+        [theme]="themeName"
         [palettes]="prismPalettes()"
         [title]="options().title ?? ''"
-        [primaryXAxis]="primaryXAxis()"
-        [primaryYAxis]="primaryYAxis()"
-        [axes]="options().axes ?? []"
+        [titleStyle]="titleStyle()"
+        [primaryXAxis]="resolvedXAxis()"
+        [primaryYAxis]="resolvedYAxis()"
+        [axes]="resolvedAxes()"
         [chartArea]="chartArea"
         [margin]="resolvedMargin()"
         [legendSettings]="resolvedLegend()"
@@ -247,10 +259,10 @@ export interface SfChartOptions {
         (pointClick)="pointClick.emit($event)"
       >
         <e-series-collection>
-          @for (s of series(); track s.name || s.yName || $index) {
+          @for (s of displaySeries(); track s.name || s.yName || $index) {
             <e-series
               [type]="s.type"
-              [drawType]="s.drawType!"
+              [drawType]="s.drawType ?? 'Line'"
               [dataSource]="s.dataSource ?? []"
               [xName]="s.xName"
               [yName]="s.yName"
@@ -262,8 +274,8 @@ export interface SfChartOptions {
               [width]="s.width ?? 2.5"
               [dashArray]="s.dashArray!"
               [opacity]="s.opacity ?? 1"
-              [cornerRadius]="s.cornerRadius ?? seriesCornerRadius(s)"
-              [marker]="s.marker ?? {}"
+              [cornerRadius]="s.cornerRadius"
+              [marker]="s.marker"
               [tooltipMappingName]="s.tooltipMappingName!"
               [sumIndexes]="s.sumIndexes!"
               [negativeFillColor]="s.negativeFillColor!"
@@ -273,6 +285,7 @@ export interface SfChartOptions {
           }
         </e-series-collection>
       </ejs-chart>
+      }
     </div>
     </app-motion-wrapper>
   `,
@@ -282,9 +295,16 @@ export interface SfChartOptions {
       width: 100%;
       min-width: 0;
     }
+    :host:has(.is-radar) {
+      min-width: 400px;
+      width: max(100%, 400px);
+    }
     .sf-chart-wrap {
       position: relative;
       width: 100%;
+    }
+    .sf-chart-wrap.is-radar {
+      min-width: 400px;
     }
     .sf-chart-wrap.is-fullscreen {
       position: fixed;
@@ -327,21 +347,43 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
   protected readonly fullscreen = signal(false);
   protected readonly chartArea = { border: { width: 0 } };
   protected readonly prismPalettes = computed(() => prismChartPalette(this.theme.isDark()));
-  protected readonly defaultCornerRadius = { topLeft: 8, topRight: 8 };
-  protected readonly barCornerRadius = { topRight: 8, bottomRight: 8 };
-  protected readonly flatCornerRadius = {};
-
-  protected seriesCornerRadius(s: SfChartSeriesConfig): object {
-    if (s.type === 'Column' || s.type === 'StackingColumn') return this.defaultCornerRadius;
-    if (s.type === 'Bar' || s.type === 'StackingBar') return this.barCornerRadius;
-    return this.flatCornerRadius;
-  }
+  protected readonly isRadar = computed(() =>
+    this.series().some((s) => s.type === 'Radar' || s.type === 'Polar'),
+  );
+  protected readonly displaySeries = computed(() => {
+    const dark = this.theme.isDark();
+    const list = this.series();
+    return list.map((series, index) => ({
+      ...series,
+      fill: resolveChartFill(series.fill, dark),
+      marker: resolveMarker(series.marker, dark),
+      cornerRadius: chartCornerFor(series.type, index, list),
+      negativeFillColor: resolveChartFill(series.negativeFillColor, dark),
+      summaryFillColor: resolveChartFill(series.summaryFillColor, dark),
+    }));
+  });
+  protected readonly resolvedXAxis = computed(() =>
+    decorateChartAxis(this.primaryXAxis(), this.theme.isDark(), this.isRadar() ? 'radar' : 'cartesian', 'x'),
+  );
+  protected readonly resolvedYAxis = computed(() =>
+    decorateChartAxis(this.primaryYAxis(), this.theme.isDark(), this.isRadar() ? 'radar' : 'cartesian', 'y'),
+  );
+  protected readonly resolvedAxes = computed(() =>
+    (this.options().axes ?? []).map((axis) =>
+      decorateChartAxis(axis, this.theme.isDark(), 'cartesian', 'y'),
+    ),
+  );
+  protected readonly titleStyle = computed(() => ({
+    fontFamily: CHART_FONT,
+    size: '14px',
+    fontWeight: '600',
+  }));
 
   private resizeObserver?: ResizeObserver;
   private resizeTimer?: ReturnType<typeof setTimeout>;
   private isDestroyed = false;
 
-  protected readonly resolvedHeight = computed(() => this.options().height ?? '340px');
+  protected readonly resolvedHeight = computed(() => resolveChartHeight(this.options().height));
   protected readonly motionRefreshKey = computed(() =>
     this.series()
       .map((s) => `${s.name ?? s.yName}:${s.dataSource?.length ?? 0}`)
@@ -353,17 +395,19 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
   protected readonly resolvedMargin = computed(
     () => this.options().margin ?? { top: 14, right: 20, bottom: 20, left: 12 },
   );
-  protected readonly resolvedLegend = computed<LegendSettingsModel>(() => ({
-    visible: true,
-    position: 'Top',
-    enablePages: false,
-    ...(this.options().legend ?? {}),
-  }));
-  protected readonly resolvedTooltip = computed<TooltipSettingsModel>(() => ({
-    enable: true,
-    shared: true,
-    ...(this.options().tooltip ?? {}),
-  }));
+  protected readonly resolvedLegend = computed<LegendSettingsModel>(() =>
+    decorateChartLegend(this.options().legend, {
+      visible: true,
+      position: 'Top',
+      enablePages: false,
+    }),
+  );
+  protected readonly resolvedTooltip = computed<TooltipSettingsModel>(() =>
+    decorateChartTooltip(this.options().tooltip, {
+      enable: true,
+      shared: true,
+    }),
+  );
   protected readonly zoomSettings = computed<ZoomSettingsModel>(() =>
     this.options().zoomable
       ? { enableSelectionZooming: true, enableMouseWheelZooming: true, enablePan: true, mode: 'X' }
