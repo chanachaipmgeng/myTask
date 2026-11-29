@@ -27,7 +27,8 @@ export class WorkHubFilter {
   readonly track = signal<WorkTrackFilter>('All');
   readonly query = signal('');
   readonly scope = signal<WorkHubScope>('team');
-  readonly assigneeId = signal('');
+  /** ว่าง = ทุกคนในขอบเขตทีมปัจจุบัน ไม่ใช่รายการว่าง */
+  readonly assigneeIds = signal<string[]>([]);
   /** '' = ทุกทีม */
   readonly teamId = signal('');
   /** '' = ทุกโปรเจกต์ */
@@ -48,7 +49,7 @@ export class WorkHubFilter {
 
   /** Options passed into shared/domain work-views helpers. */
   filterOptions(people?: readonly Person[]): WorkFilterOptions {
-    const assigneeId = this.assigneeId().trim();
+    const assigneeIds = this.assigneeIds().map((id) => id.trim()).filter((id) => id.length > 0);
     const teamId = this.teamId().trim();
     const opProject = this.opProject().trim();
     const opType = this.opType().trim();
@@ -61,7 +62,7 @@ export class WorkHubFilter {
       weekStart: this.weekStartIso(),
       dueBucket,
       statusScope,
-      ...(assigneeId ? { assigneeId } : {}),
+      ...(assigneeIds.length ? { assigneeIds } : {}),
       ...(teamId ? { teamId } : {}),
       ...(opProject ? { opProject } : {}),
       ...(opType ? { opType } : {}),

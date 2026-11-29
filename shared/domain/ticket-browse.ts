@@ -225,9 +225,10 @@ export function countTicketBrowseStatuses(tickets: readonly Ticket[]): Record<Ti
   return counts;
 }
 
-/** พารามิเตอร์ list API ที่ใกล้เคียงที่สุด — ชิปขั้นละเอียดและเลือกหลายคนกรองซ้ำฝั่งหน้า */
+/** พารามิเตอร์ list API ที่ใกล้เคียงที่สุด — ชิปขั้นละเอียดยังกรองซ้ำฝั่งหน้า */
 export function browseRemoteQuery(query: TicketBrowseQuery): {
   assigneeId?: string;
+  assigneeIds?: string[];
   teamId?: string;
   statusScope: 'unclosed' | 'closed' | 'all';
   clientNarrows: boolean;
@@ -260,5 +261,5 @@ export function browseRemoteQuery(query: TicketBrowseQuery): {
   if (ids.length === 1) {
     return { assigneeId: ids[0], statusScope, clientNarrows: stageNarrows, emptySelection: false };
   }
-  return { statusScope, clientNarrows: true, emptySelection: false };
+  return { assigneeIds: ids, statusScope, clientNarrows: stageNarrows, emptySelection: false };
 }

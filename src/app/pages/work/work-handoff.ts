@@ -107,7 +107,7 @@ export class WorkHandoffPage {
     return filterTicketsByWorkspace(
       this.scorecard.tickets(),
       this.scorecard.people(),
-      { ...scope, personId: '', statusScope: 'all' },
+      { ...scope, personId: '', personIds: [], statusScope: 'all' },
       this.workspace.activeCycle(),
     );
   });

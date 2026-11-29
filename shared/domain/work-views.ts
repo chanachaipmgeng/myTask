@@ -22,6 +22,11 @@ export type WorkFilterOptions = {
   query?: string;
   /** When set, keep only tickets assigned to this person. */
   assigneeId?: string;
+  /**
+   * ผู้รับหลายคน ถ้ามีอย่างน้อยหนึ่งรหัสจะใช้ชุดนี้แทน `assigneeId`
+   * อาร์เรย์ว่าง = ไม่ล็อกคน (ทุกคนในขอบเขตอื่น) ไม่ใช่รายการว่าง
+   */
+  assigneeIds?: readonly string[];
   today?: string;
   /** กรองตามทีมของผู้รับ (Person.teamId หรือ fallback สายงาน) */
   teamId?: string;
@@ -322,7 +327,16 @@ export function filterWorkTickets(
 ): Ticket[] {
   const track = options?.track ?? 'All';
   const query = options?.query ?? '';
-  const assigneeId = options?.assigneeId?.trim() ?? '';
+  const selectedAssignees = (options?.assigneeIds ?? [])
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  const singleAssignee = options?.assigneeId?.trim() ?? '';
+  const assigneeAllow =
+    selectedAssignees.length > 0
+      ? new Set(selectedAssignees)
+      : singleAssignee
+        ? new Set([singleAssignee])
+        : null;
   const teamId = options?.teamId?.trim() ?? '';
   const opProject = options?.opProject?.trim() ?? '';
   const opType = options?.opType?.trim() ?? '';
@@ -342,7 +356,7 @@ export function filterWorkTickets(
     if (!matchesTrack(ticket, track) || !matchesQuery(ticket, query)) {
       return false;
     }
-    if (assigneeId && ticket.assigneeId !== assigneeId) {
+    if (assigneeAllow && !assigneeAllow.has((ticket.assigneeId ?? '').trim())) {
       return false;
     }
     if (opType) {

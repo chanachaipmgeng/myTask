@@ -95,7 +95,7 @@ export class QualityAuditPage {
     const base = filterTicketsByWorkspace(
       this.scorecard.tickets(),
       this.scorecard.people(),
-      { ...scope, personId: '', statusScope: 'all' },
+      { ...scope, personId: '', personIds: [], statusScope: 'all' },
       this.workspace.activeCycle(),
     );
     const tickets = browseTeamClashes(query, scope.teamId ?? '')

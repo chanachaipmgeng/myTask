@@ -34,6 +34,8 @@ export interface ListQuery {
   pagingRequested: boolean;
   teamId?: string;
   assigneeId?: string;
+  /** หลายผู้รับจาก query `assigneeIds` (คั่นด้วยจุลภาค) ว่าง = ไม่ได้ขอชุดนี้ */
+  assigneeIds?: string[];
   statusScope?: 'unclosed' | 'closed' | 'all';
   project?: string;
   opType?: string;
@@ -100,6 +102,7 @@ export function parseListQuery(
     pagingRequested,
     teamId: (query['teamId'] ?? query['team'] ?? '').trim() || undefined,
     assigneeId: (query['assigneeId'] ?? query['person'] ?? query['personId'] ?? '').trim() || undefined,
+    assigneeIds: parseAssigneeIdList(query['assigneeIds']),
     statusScope,
     project: (query['project'] ?? query['opProject'] ?? '').trim() || undefined,
     opType: (query['opType'] ?? query['type'] ?? '').trim() || undefined,
@@ -109,6 +112,59 @@ export function parseListQuery(
     fromDate: (query['from'] ?? query['fromDate'] ?? '').trim() || undefined,
     toDate: (query['to'] ?? query['toDate'] ?? '').trim() || undefined,
   };
+}
+
+/** `a, b` → `['a','b']` ไม่รวมค่าว่างและรหัสซ้ำ */
+export function parseAssigneeIdList(raw: string | undefined): string[] {
+  if (!raw?.trim()) return [];
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const part of raw.split(',')) {
+    const id = part.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
+
+/** รวม query ที่ Nest ส่งมาเป็นสตริงเดียวหรืออาร์เรย์ */
+export function joinQueryList(value: string | readonly string[] | undefined): string | undefined {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    return text || undefined;
+  }
+  if (!value?.length) return undefined;
+  const text = value
+    .map((item) => String(item).trim())
+    .filter((item) => item.length > 0)
+    .join(',');
+  return text || undefined;
+}
+
+/**
+ * เลือกผู้รับสำหรับ list
+ * - มี `assigneeIds` → ชุดนั้น ตัดด้วยคนในทีมเมื่อมีขอบเขตทีม
+ * - มีแค่ `assigneeId` → คงเส้นทางเดิม (ไม่ตัดด้วยทีม)
+ * - ไม่มีทั้งคู่ → ใช้ชุดทีม (`null` = ไม่จำกัดผู้รับ)
+ * อาร์เรย์ว่างที่ขอมาแล้วไม่มีใครอยู่ในทีม = ไม่มีแถว ไม่ใช่ทั้งทีม
+ */
+export function resolveListedAssignees(input: {
+  assigneeId?: string;
+  assigneeIds?: readonly string[];
+  teamAssignees: readonly string[] | null;
+}): { assigneeId?: string; assigneeIds: readonly string[] | null } {
+  const requested = (input.assigneeIds ?? []).map((id) => id.trim()).filter((id) => id.length > 0);
+  const single = input.assigneeId?.trim() ?? '';
+  if (requested.length) {
+    const team = input.teamAssignees;
+    const allowed = team == null ? requested : requested.filter((id) => team.includes(id));
+    return { assigneeId: undefined, assigneeIds: allowed };
+  }
+  if (single) {
+    return { assigneeId: single, assigneeIds: null };
+  }
+  return { assigneeId: undefined, assigneeIds: input.teamAssignees };
 }
 
 const ALLOWED_FILTER_OPS = new Set<ListFilterOperator>([

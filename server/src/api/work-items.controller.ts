@@ -28,7 +28,7 @@ import {
 import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../../shared/domain/workflow';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
-import { ListQuery, parseListQuery, toListPageResult } from '../common/list-query';
+import { joinQueryList, ListQuery, parseListQuery, resolveListedAssignees, toListPageResult } from '../common/list-query';
 import { sanitizeEvidenceUrl } from '../common/security';
 import { TtlCache } from '../common/ttl-cache';
 import { APP_CONFIG, AppConfig } from '../config';
@@ -71,6 +71,7 @@ export class WorkItemsController {
     @Query('dir') dir?: string,
     @Query('teamId') teamId?: string,
     @Query('assigneeId') assigneeId?: string,
+    @Query('assigneeIds') assigneeIds?: string | string[],
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
@@ -78,7 +79,21 @@ export class WorkItemsController {
     @Query('filters') filters?: string,
   ) {
     const listQuery = parseListQuery(
-      { q, page, pageSize, sort, dir, teamId, assigneeId, statusScope, project, opType, track, filters },
+      {
+        q,
+        page,
+        pageSize,
+        sort,
+        dir,
+        teamId,
+        assigneeId,
+        assigneeIds: joinQueryList(assigneeIds),
+        statusScope,
+        project,
+        opType,
+        track,
+        filters,
+      },
       { defaultSort: 'id', defaultDir: 'asc' },
     );
     const { tickets, total, unclosedCount, closedCount } = await this.queryTickets(req, listQuery);
@@ -114,6 +129,7 @@ export class WorkItemsController {
     @Query('dir') dir?: string,
     @Query('teamId') teamId?: string,
     @Query('assigneeId') assigneeId?: string,
+    @Query('assigneeIds') assigneeIds?: string | string[],
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
@@ -122,7 +138,19 @@ export class WorkItemsController {
     @Query('format') format?: string,
   ) {
     const listQuery = parseListQuery(
-      { q, sort, dir, teamId, assigneeId, statusScope, project, opType, track, filters },
+      {
+        q,
+        sort,
+        dir,
+        teamId,
+        assigneeId,
+        assigneeIds: joinQueryList(assigneeIds),
+        statusScope,
+        project,
+        opType,
+        track,
+        filters,
+      },
       { defaultSort: 'id', defaultDir: 'asc' },
     );
     const exportQuery = {
@@ -162,16 +190,23 @@ export class WorkItemsController {
   }> {
     const ctx = await this.scope.resolve(req.authUser);
 
+    for (const id of listQuery.assigneeIds ?? []) {
+      ctx.assertCanAccessPerson(id);
+    }
     if (listQuery.assigneeId) {
       ctx.assertCanAccessPerson(listQuery.assigneeId);
     }
-    const assigneeIds = ctx.resolveTeamAssignees(listQuery.teamId);
+    const resolvedAssignees = resolveListedAssignees({
+      assigneeId: listQuery.assigneeId,
+      assigneeIds: listQuery.assigneeIds,
+      teamAssignees: ctx.resolveTeamAssignees(listQuery.teamId),
+    });
 
     const page = await queryWorkItemsPage(this.db, {
       q: listQuery.q || undefined,
       statusScope: listQuery.statusScope,
-      assigneeId: listQuery.assigneeId,
-      assigneeIds: listQuery.assigneeId ? null : assigneeIds,
+      assigneeId: resolvedAssignees.assigneeId,
+      assigneeIds: resolvedAssignees.assigneeIds,
       project: listQuery.project,
       opType: listQuery.opType,
       track: listQuery.track,
