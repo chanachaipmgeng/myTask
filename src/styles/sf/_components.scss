@@ -794,6 +794,30 @@ body.e-dark-mode .e-dialog.app-modal-confirm {
   padding: 4px 2px 8px;
 }
 
+/* ฟีด /me สั้นและมีเพดาน 5 รายการ — ไม่ตัดความสูงแบบ dialog */
+.me-bento-card .delivery-timeline {
+  max-height: none;
+  overflow: visible;
+}
+
+.delivery-timeline__hit {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-tile, 10px);
+}
+
+.delivery-timeline__hit:hover {
+  background: color-mix(in srgb, var(--primary, #2746b3) 8%, transparent);
+}
+
 .delivery-timeline .delivery-timeline__card,
 .delivery-timeline__card {
   display: grid;

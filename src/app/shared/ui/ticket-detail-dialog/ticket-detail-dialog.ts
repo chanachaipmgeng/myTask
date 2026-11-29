@@ -15,6 +15,7 @@ import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
 import { ViewportService } from '../../../core/viewport.service';
+import { buildDeliveryTimeline, toDeliveryTimelineModels } from '../../../core/delivery-timeline';
 import { suggestBranchNameFromTicket } from '../../../../../shared/domain/git-branch';
 import {
   GitActivityKind,
@@ -25,6 +26,7 @@ import { scoreTicket } from '../../../../../shared/domain/scoring';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../../../shared/domain/policy-sla';
 import { todayInBangkok, workflowStatusOf } from '../../../../../shared/domain/workflow';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
+import { SfTimelineComponent } from '../../sf/sf-timeline/sf-timeline';
 import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
 import { SfNumberComponent } from '../../sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../sf/sf-tabs/sf-tabs';
@@ -49,6 +51,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge';
     SfNumberComponent,
     SfTabsComponent,
     SfTextBoxComponent,
+    SfTimelineComponent,
   ],
   templateUrl: './ticket-detail-dialog.html',
   styleUrl: './ticket-detail-dialog.scss',
@@ -100,6 +103,15 @@ export class TicketDetailDialogComponent {
     const t = this.data()?.ticket;
     return t ? evaluatePolicySla(t, todayInBangkok()) : null;
   });
+  /** milestone ส่งมอบชุดเดียวกับ dialog การ์ดบนบอร์ด */
+  protected readonly deliveryTimeline = computed(() => {
+    const ticket = this.data()?.ticket;
+    if (!ticket) return [];
+    return buildDeliveryTimeline(ticket, this.scorecard.stageLogs());
+  });
+  protected readonly deliveryTimelineItems = computed(() =>
+    toDeliveryTimelineModels(this.deliveryTimeline()),
+  );
   protected readonly drawerWidth = computed(() =>
     this.viewport.isMobile()
       ? typeof window !== 'undefined'
