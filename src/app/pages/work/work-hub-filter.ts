@@ -48,16 +48,20 @@ export class WorkHubFilter {
   }
 
   /** Options passed into shared/domain work-views helpers. */
-  filterOptions(people?: readonly Person[]): WorkFilterOptions {
+  /**
+   * listLens = สัปดาห์/ถังวัน/ค้นหาของหน้ารายการเท่านั้น
+   * แท็บอื่นในฮับเดียวกันไม่โดนเลนส์นี้
+   */
+  filterOptions(people?: readonly Person[], listLens = false): WorkFilterOptions {
     const assigneeIds = this.assigneeIds().map((id) => id.trim()).filter((id) => id.length > 0);
     const teamId = this.teamId().trim();
     const opProject = this.opProject().trim();
     const opType = this.opType().trim();
-    const dueBucket = this.dueBucket();
+    const dueBucket = listLens ? this.dueBucket() : 'all';
     const statusScope = this.statusScope();
     return {
       track: this.track(),
-      query: this.query(),
+      query: listLens ? this.query() : '',
       today: todayInBangkok(),
       weekStart: this.weekStartIso(),
       dueBucket,

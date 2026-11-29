@@ -300,8 +300,7 @@ export class PersonWorkspaceDetailPage {
   protected openWorkList(): void {
     const id = this.selectedPersonId();
     if (!id) return;
-    this.workspace.setPerson(id);
-    void this.workspace.navigateWithFilter(['/work/list']);
+    void this.workspace.navigateWithFilter(['/work/list'], { queryParams: { focus: id } });
   }
 
   protected openTicket(id: string, event?: Event): void {

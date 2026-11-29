@@ -20,7 +20,7 @@ description: >-
 |---|---|
 | `teamId` | ว่าง = ทุกทีมในองค์กร/สิทธิ์ (ค่าเริ่มต้น; **ห้าม** auto-set เป็น `selfTeamId`) |
 | `track` | ชิป 6 สาย + All |
-| `personId` | คนที่เลือกบน Global · member ถูกบังคับเป็น self ใน `scope()` |
+| `personIds` | ไม่ได้อยู่บนแถบ Global — เลือกคนในการ์ดของหน้า ว่าง = ทุกคนในทีมปัจจุบัน · member ยังถูกบังคับเป็น self ใน `scope()` |
 | cycle / from / to / year / statusScope / project / type | ตาม URL |
 
 - `clear()` → `teamId = ''` (ทุกทีม) ไม่คืนทีมตัวเอง
@@ -31,12 +31,12 @@ description: >-
 
 | พื้นผิว | เป็นเจ้าของ | ห้าม |
 |---|---|---|
-| Global Filter | team / track / person / cycle / dates / status / project | ซ่อนบนหน้าที่เขียน Global โดยไม่มีทางเคลียร์ |
-| `/work` (`WorkHubFilter`) | week / dueBucket / search เท่านั้น | persist หรือ restore `teamId`/`track`/`opProject` จาก sessionStorage |
-| Person WS | directory search/sort/view คน\|ทีม · **route** `/workspace/people/:id` | `setPerson` ตอนคลิกการ์ด — เขียน Global เฉพาะตอนเจาะ `/work/list` |
+| Global Filter | เฉพาะมิติใน `pageFilterProfile` ของเส้นทางนั้น (งานทีม = ทีม/โปรเจกต์/ชนิด · ภาพรวม = ทีม/สาย/รอบ) | ช่องพนักงานและปุ่มเฉพาะฉันบนแถบ Global · ส่ง `person` ข้ามหน้า |
+| `/work` (`WorkHubFilter` + `TicketBrowseState`) | คนและสถานะใบงานร่วมกันทุกแท็บ · สัปดาห์/ถังวัน/ค้นหาเฉพาะ `/work/list` | persist ทีม/สาย · ให้สัปดาห์ไปกรองบอร์ดหรือไทม์ไลน์ |
+| Person WS | directory search/sort/view คน\|ทีม · **route** `/workspace/people/:id` | `setPerson` ตอนคลิกการ์ด — เจาะรายการงานส่ง `focus` ให้หน้างาน ไม่เขียน `person` ลง Global |
 | `/team` | การ์ดทีมที่ดูแล → `setTeam` · roster คลิกได้ | member: roster ต้องเป็นทั้งทีม (อย่าใช้ `applyToPeople` ที่ force self สำหรับรายชื่อ) |
 | `/work/handoff` | SLA chips ของหน้า | ฐานรายงานต้องมาจาก `applyToTickets` (ไม่ใช่ handoffReport ทั้ง org ดิบ) · track sync Global |
-| `/schedule` โหมดทีม | resource page size / day filter | dropdown ทีม/คนต้องเรียก `workspace.setTeam` / `setPerson` |
+| `/schedule` โหมดทีม | คนในหน้า (ไม่เขียน Global) · resource page size / day filter | dropdown ทีมเรียก `workspace.setTeam` · dropdown คนอยู่แค่หน้าปฏิทิน |
 | `/admin/projects` | `filterTeam` ของแคตตาล็อก | ไม่ผูก Global |
 
 ## Nav ที่เกี่ยวข้อง
@@ -48,6 +48,6 @@ description: >-
 
 ## ตรวจ
 
-1. เปิดคนใน Person WS → ไป `/cockpit` ต้องยัง「ทุกพนักงาน」(ไม่มี `?person=`)
+1. เลือกคนในรายการงาน → ไป `/cockpit` ต้องไม่มี `?person=` และแถบบนไม่มีช่องพนักงาน
 2. ล้าง Global → ทีมเป็น「ทุกทีม…」ไม่กระโดดทีมตัวเอง
 3. Member `/team` เห็นสมาชิกหลายคนในทีม · Sidebar มี「งานของฉัน」สองจุด (home + work) ได้ตามดีไซน์

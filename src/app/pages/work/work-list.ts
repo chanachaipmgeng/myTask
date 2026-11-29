@@ -159,7 +159,7 @@ export class WorkList {
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
 
-  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people()));
+  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people(), true));
 
   /** ใบที่ผ่านสัปดาห์/ถังวัน/ค้นหา และทีม-สายจาก Global — คนที่เลือกบน Global มาก่อนแถบสถานะ */
   private readonly peopleTickets = computed(() =>
@@ -348,13 +348,12 @@ export class WorkList {
         tickets,
         this.scorecard.people(),
         {
-          ...this.hub.filterOptions(this.scorecard.people()),
+          ...this.hub.filterOptions(this.scorecard.people(), true),
           query: '',
           track: 'All',
           teamId: undefined,
           opProject: undefined,
           opType: undefined,
-          dueBucket: 'all',
           statusScope: 'all',
         },
         query,

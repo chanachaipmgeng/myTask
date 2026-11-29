@@ -22,6 +22,7 @@ import {
   openprojectProjectCatalog,
   openprojectTypeCatalog,
 } from './admin-settings';
+import { pageFilterProfile, profileHas } from './page-filter-profile';
 import { ScorecardService } from './scorecard.service';
 import { currentSession } from './session';
 
@@ -106,6 +107,17 @@ export class WorkspaceFilter {
     { initialValue: this.readQueryFromLocation() },
   );
 
+  private readonly navPath = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map(() => this.router.url.split('?')[0] || '/'),
+      startWith(this.router.url.split('?')[0] || '/'),
+    ),
+    { initialValue: this.router.url.split('?')[0] || '/' },
+  );
+
+  readonly pageProfile = computed(() => pageFilterProfile(this.navPath()));
+
   readonly activeCycle = computed<ScorecardCycle | null>(() => {
     const id = this.cycleId();
     if (!id) {
@@ -121,35 +133,37 @@ export class WorkspaceFilter {
 
   readonly scope = computed<WorkspaceScope>(() => {
     const isMember = effectiveRole() === 'member';
+    const org = this.pageProfile().org;
+    const has = (key: (typeof org)[number]) => profileHas(this.pageProfile(), key);
+    const selfId = this.selfPersonId();
     return {
-      teamId: isMember ? '' : this.teamId(),
-      opProject: this.opProject(),
-      opType: this.opType(),
-      track: isMember ? 'All' : this.track(),
-      personId: isMember ? this.selfPersonId() : this.personId(),
-      personIds: isMember ? (this.selfPersonId() ? [this.selfPersonId()] : []) : this.personIds(),
-      statusScope: this.statusScope(),
-      cycleId: this.cycleId(),
-      fromDate: this.fromDate(),
-      toDate: this.toDate(),
-      yearCe: this.yearCe(),
+      teamId: !isMember && has('team') ? this.teamId() : '',
+      opProject: has('project') ? this.opProject() : '',
+      opType: has('type') ? this.opType() : '',
+      track: !isMember && has('track') ? this.track() : 'All',
+      personId: isMember ? selfId : '',
+      personIds: isMember && selfId ? [selfId] : [],
+      statusScope: has('status') ? this.statusScope() : 'all',
+      cycleId: has('cycle') ? this.cycleId() : '',
+      fromDate: has('dates') ? this.fromDate() : '',
+      toDate: has('dates') ? this.toDate() : '',
+      yearCe: has('year') ? this.yearCe() : null,
       allowedTeams: this.scorecard.effectiveAllowedTeams(),
     };
   });
 
   readonly hasActiveFilter = computed(() => {
     const isMember = effectiveRole() === 'member';
+    const has = (key: Parameters<typeof profileHas>[1]) => profileHas(this.pageProfile(), key);
     return (
-      (!isMember && !!this.teamId()) ||
-      !!this.opProject() ||
-      !!this.opType() ||
-      (!isMember && this.personIds().length > 0) ||
-      (!isMember && this.track() !== 'All') ||
-      this.statusScope() !== 'unclosed' ||
-      !!this.cycleId() ||
-      !!this.fromDate() ||
-      !!this.toDate() ||
-      this.yearCe() != null
+      (!isMember && has('team') && !!this.teamId()) ||
+      (has('project') && !!this.opProject()) ||
+      (has('type') && !!this.opType()) ||
+      (!isMember && has('track') && this.track() !== 'All') ||
+      (has('status') && this.statusScope() !== 'unclosed') ||
+      (has('cycle') && !!this.cycleId()) ||
+      (has('dates') && (!!this.fromDate() || !!this.toDate())) ||
+      (has('year') && this.yearCe() != null)
     );
   });
 
@@ -319,44 +333,44 @@ export class WorkspaceFilter {
 
   readonly filterSummary = computed(() => {
     const isMember = effectiveRole() === 'member';
+    const has = (key: Parameters<typeof profileHas>[1]) => profileHas(this.pageProfile(), key);
     const parts: string[] = [];
-    const cycle = this.activeCycle();
+    const cycle = has('cycle') ? this.activeCycle() : null;
     if (cycle) {
       parts.push(cycle.label);
-    } else if (this.yearCe() != null) {
+    } else if (has('year') && this.yearCe() != null) {
       parts.push(`พ.ศ. ${this.yearCe()! + 543}`);
-    } else if (this.fromDate() || this.toDate()) {
+    } else if (has('dates') && (this.fromDate() || this.toDate())) {
       parts.push(`${this.fromDate() || '…'} → ${this.toDate() || '…'}`);
     }
-    if (!isMember) {
+    if (!isMember && has('team')) {
       const team = this.teamOptions().find((row) => row.value === this.teamId());
       if (team?.value) {
         parts.push(team.text);
       }
     }
-    const project = this.projectOptions().find((row) => row.value === this.opProject());
-    if (project?.value) {
-      parts.push(project.text);
+    if (has('project')) {
+      const project = this.projectOptions().find((row) => row.value === this.opProject());
+      if (project?.value) {
+        parts.push(project.text);
+      }
     }
-    if (this.opType()) {
+    if (has('type') && this.opType()) {
       parts.push(this.opType());
     }
-    if (!isMember && this.track() !== 'All') {
+    if (!isMember && has('track') && this.track() !== 'All') {
       const chip = this.trackChipOptions().find((row) => row.id === this.track());
       parts.push(chip?.label ?? this.track());
     }
-    if (!isMember && this.personIds().length) {
-      parts.push(this.selectedPersonLabel());
-    }
-    if (this.statusScope() === 'closed') {
+    if (has('status') && this.statusScope() === 'closed') {
       parts.push('เฉพาะงานที่ปิดแล้ว');
-    } else if (this.statusScope() === 'all') {
+    } else if (has('status') && this.statusScope() === 'all') {
       parts.push('ทุกสถานะ (รวมปิดแล้ว)');
     }
     if (isMember) {
       return parts.length ? `งานของฉัน · ${parts.join(' · ')}` : 'เฉพาะงานของฉัน';
     }
-    return parts.length ? parts.join(' · ') : 'ทุกทีม / ทุกรอบ';
+    return parts.length ? parts.join(' · ') : 'ทุกทีมในหน้าที่นี้';
   });
 
   constructor() {
@@ -432,12 +446,29 @@ export class WorkspaceFilter {
     });
   }
 
-  filterQueryParams(scope: WorkspaceScope = this.scope()): Params {
+  /** ค่าที่เก็บไว้ทั้งแอป — ไม่ตัดตามหน้า เพื่อไม่ให้การนำทางลบมิติที่หน้าปัจจุบันไม่ได้ใช้ */
+  private storedScope(): WorkspaceScope {
+    return {
+      teamId: this.teamId(),
+      opProject: this.opProject(),
+      opType: this.opType(),
+      track: this.track(),
+      personId: '',
+      personIds: [],
+      statusScope: this.statusScope(),
+      cycleId: this.cycleId(),
+      fromDate: this.fromDate(),
+      toDate: this.toDate(),
+      yearCe: this.yearCe(),
+      allowedTeams: this.scorecard.effectiveAllowedTeams(),
+    };
+  }
+
+  filterQueryParams(scope: WorkspaceScope = this.storedScope()): Params {
     const params: Params = {};
     const teamId = scope.teamId?.trim() ?? '';
     const opProject = scope.opProject?.trim() ?? '';
     const opType = scope.opType?.trim() ?? '';
-    const personIds = workspacePersonIds(scope);
     const statusScope = scope.statusScope ?? 'unclosed';
     const cycleId = scope.cycleId?.trim() ?? '';
     const fromDate = isIsoDay(scope.fromDate) ? scope.fromDate : '';
@@ -447,7 +478,8 @@ export class WorkspaceFilter {
     params['teamId'] = teamId || null;
     params['project'] = opProject || null;
     params['type'] = opType || null;
-    params['person'] = personIds.length ? personIds.join(',') : null;
+    // คนเป็นเลนส์ของหน้า ไม่เขียนลง URL องค์กร
+    params['person'] = null;
     params['statusScope'] = statusScope === 'unclosed' ? null : statusScope;
     params['track'] = track === 'All' ? null : track;
     params['cycle'] = cycleId || null;
