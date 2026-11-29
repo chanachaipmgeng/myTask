@@ -149,20 +149,13 @@
       @if (people().length === 0 && tickets().length === 0) {
         <p class="task-empty">ไม่มีคนหรือใบงานในทีมนี้</p>
       } @else {
-        <div class="pulse-plot" aria-hidden="true">
-          <svg class="pulse-line" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <polyline [attr.points]="pulseLine()" />
-          </svg>
-          @for (bar of glance().pulse.bars; track trackBar($index, bar)) {
-            <div class="pulse-col" [class.is-partial]="bar.partial">
-              <span class="pulse-val tabular-nums">{{ formatMd(bar.effortMd) }}</span>
-              <div class="pulse-stack">
-                <span class="pulse-cap" [style.height.%]="barHeight(bar.capacityMd)"></span>
-                <span class="pulse-effort" [style.height.%]="barHeight(bar.effortMd)"></span>
-              </div>
-              <span class="pulse-day">{{ bar.label }}</span>
-            </div>
-          }
+        <div class="chart-frame m-0">
+          <app-sf-chart
+            [series]="pulseSeries()"
+            [primaryXAxis]="pulseXAxis()"
+            [primaryYAxis]="pulseYAxis"
+            [options]="pulseChartOptions"
+          />
         </div>
       }
     </div>

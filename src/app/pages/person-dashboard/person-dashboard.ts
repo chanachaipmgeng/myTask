@@ -234,6 +234,14 @@ export class PersonDashboard {
   };
   protected readonly piePalette = computed(() => prismChartPalette(this.theme.isDark()));
 
+  protected readonly radarChartOptions: SfChartOptions = {
+    height: '400px',
+    exportable: true,
+    fullscreenable: true,
+    enableAnimation: true,
+    legend: { visible: true, position: 'Bottom', alignment: 'Center', textStyle: this.axisFont },
+    tooltip: { enable: true, shared: false, enableMarker: true, format: '${series.name}: <b>${point.y}</b>' },
+  };
   protected readonly commonChartOptions: SfChartOptions = {
     height: '300px',
     exportable: true,

@@ -332,46 +332,9 @@
   opacity: 0.55;
 }
 
-.git-contrib {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(7, 10px);
-  grid-auto-columns: 10px;
-  gap: 3px;
+.contrib-heat-scroll {
   overflow-x: auto;
-  padding-bottom: 0.35rem;
   max-width: 100%;
-}
-
-.git-contrib__cell {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--primary, #2746b3) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--primary, #2746b3) 12%, transparent);
-}
-
-.git-contrib__cell[data-level='1'] {
-  background: color-mix(in srgb, var(--primary, #2746b3) 28%, transparent);
-}
-.git-contrib__cell[data-level='2'] {
-  background: color-mix(in srgb, var(--primary, #2746b3) 48%, transparent);
-}
-.git-contrib__cell[data-level='3'] {
-  background: color-mix(in srgb, var(--primary, #2746b3) 72%, transparent);
-}
-.git-contrib__cell[data-level='4'] {
-  background: var(--primary, #2746b3);
-}
-
-.git-contrib__legend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 0.5rem;
-  font-size: 0.7rem;
-  color: var(--muted, #64748b);
 }
 
 .git-feed {

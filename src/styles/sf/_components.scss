@@ -710,6 +710,12 @@ body.e-dark-mode .e-dialog.app-modal-confirm {
 // -----------------------------------------------------------------------------
 // 7) Charts — กินความกว้างของกรอบแอปเท่านั้น
 // -----------------------------------------------------------------------------
+.chart-frame:has(.is-radar),
+.chart-frame:has(app-sf-chart:has(.is-radar)) {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 .chart-frame ejs-chart,
 .chart-frame ejs-accumulationchart,
 .chart-frame .e-control.e-chart,
