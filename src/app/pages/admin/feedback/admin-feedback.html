@@ -1,0 +1,78 @@
+<section class="page flex flex-col gap-3 pb-16">
+  <app-page-head
+    breadcrumb="ตั้งค่าระบบ > ความเห็นผู้ใช้"
+    title="ความเห็นผู้ใช้"
+    description="ปัญหา ข้อเสนอ และคำถามที่ส่งจากทุกสิทธิ์ เพื่อนำไปปรับปรุงระบบ ไม่เกี่ยวกับขอทบทวนคะแนน"
+    [badge]="rows().length + ' รายการ'"
+  ></app-page-head>
+
+  <app-filter-chips
+    [options]="kindChips()"
+    [value]="kindFilter()"
+    (valueChange)="setKind($event)"
+  ></app-filter-chips>
+  <app-filter-chips
+    [options]="statusChips()"
+    [value]="statusFilter()"
+    (valueChange)="setStatusFilter($event)"
+  ></app-filter-chips>
+
+  <app-section-card
+    title="รายการความเห็น"
+    subtitle="คลิกแถวเพื่อดูคน เวลา หน้า และข้อความ แล้วเปลี่ยนสถานะได้"
+    [badge]="filtered().length + ' รายการ'"
+    badgeTone="info"
+    [loading]="loading()"
+  >
+    @if (!loading() && filtered().length === 0) {
+      <p class="fine m-0">ยังไม่มีความเห็นในตัวกรองนี้</p>
+    } @else {
+      <app-sf-grid
+        [data]="filtered()"
+        [columns]="columns"
+        [options]="gridOptions"
+        (rowSelected)="onRowSelected($event)"
+      />
+    }
+  </app-section-card>
+</section>
+
+<app-detail-drawer
+  [open]="drawerOpen()"
+  [title]="selected() ? kindLabel(selected()!.kind) : 'รายละเอียดความเห็น'"
+  [subtitle]="selected()?.personName ?? 'เลือกแถวจากตาราง'"
+  [width]="drawerWidth()"
+  (close)="closeDrawer()"
+>
+  @if (selected(); as row) {
+    <dl class="feedback-meta">
+      <div>
+        <dt>คน</dt>
+        <dd>{{ row.personName }}</dd>
+      </div>
+      <div>
+        <dt>เวลา</dt>
+        <dd class="tabular-nums">{{ whenLabel(row) }}</dd>
+      </div>
+      <div>
+        <dt>หน้า</dt>
+        <dd class="tabular-nums">{{ row.route }}</dd>
+      </div>
+      <div>
+        <dt>สถานะ</dt>
+        <dd>{{ statusLabel(row.status) }}</dd>
+      </div>
+    </dl>
+    <p class="feedback-message">{{ row.message }}</p>
+  }
+  <div footer class="flex flex-wrap gap-2">
+    @if (selected(); as row) {
+      @if (canOpenRoute(row.route)) {
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openRoute(row.route)">เปิดหน้านี้</button>
+      }
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="saving() || row.status === 'new'" (click)="setStatus('new')">ใหม่</button>
+      <button ejs-button cssClass="e-info e-small" type="button" [disabled]="saving() || row.status === 'read'" (click)="setStatus('read')">อ่านแล้ว</button>
+      <button ejs-button cssClass="e-success e-small" type="button" [disabled]="saving() || row.status === 'closed'" (click)="setStatus('closed')">ปิดแล้ว</button>
+    }
+  </div>
+</app-detail-drawer>

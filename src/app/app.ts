@@ -40,6 +40,7 @@ import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
 import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
+import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
 import { AiAssistantService } from './core/ai-assistant.service';
 import { TicketDetailService } from './core/ticket-detail.service';
 import {
@@ -81,6 +82,7 @@ import { resolvePersonTeamId } from '../../shared/domain/work-views';
     SfDropdownComponent,
     SfMessageComponent,
     SfTextBoxComponent,
+    FeedbackComposeComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -100,6 +102,7 @@ export class App implements AfterViewInit {
   protected readonly filterFields = { text: 'text', value: 'value' };
 
   @ViewChild('toast') private toast?: ToastComponent;
+  @ViewChild(FeedbackComposeComponent) private feedbackCompose?: FeedbackComposeComponent;
   @ViewChild('alertDialog') private alertDialog?: SfDialogComponent;
   @ViewChild('globalSearchInput') private globalSearchInput?: ElementRef<HTMLInputElement>;
   private saasNav?: ElementRef<HTMLElement>;
@@ -934,6 +937,10 @@ export class App implements AfterViewInit {
 
   protected async retryBootstrap(): Promise<void> {
     await this.scorecard.reloadFromApi();
+  }
+
+  protected openFeedback(): void {
+    this.feedbackCompose?.open(this.router.url || '/');
   }
 
   protected async logout(): Promise<void> {

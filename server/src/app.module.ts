@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AiController } from './api/ai.controller';
 import { AnalyticsController } from './api/analytics.controller';
 import { BootstrapController } from './api/bootstrap.controller';
+import { FeedbackController } from './api/feedback.controller';
 import { IntegrationsController } from './api/integrations.controller';
 import { KpiSnapshotsController } from './api/kpi-snapshots.controller';
 import { OrgController } from './api/org.controller';
@@ -26,6 +27,7 @@ import { KpiSnapshotService } from './kpi/kpi-snapshot.service';
   imports: [DbModule, ScheduleModule.forRoot(), AuthModule],
   controllers: [
     BootstrapController,
+    FeedbackController,
     WorkItemsController,
     SettingsController,
     ScorecardCyclesController,
