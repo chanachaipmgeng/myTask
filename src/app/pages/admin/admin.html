@@ -284,22 +284,16 @@
       <!-- Card View with Pagination -->
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         @for (person of pagedRosterCards(); track person.id) {
-          <app-section-card variant="nested" [showHead]="false">
-            <div class="flex flex-col gap-3">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                  <app-person-avatar [personId]="person.id" [name]="person.nickname" size="md" />
-                  <div class="flex flex-col gap-0.5 min-w-0">
-                    <span class="font-bold text-sm truncate">{{ person.nickname }}</span>
-                    <span class="fine m-0 truncate">{{ person.role }} · @{{ person.gitlabUsername || person.id }}</span>
-                  </div>
-                </div>
-                <app-status-badge
-                  [label]="person.track === 'RD' ? 'R&D' : 'Implement'"
-                  [tone]="person.track === 'RD' ? 'info' : 'primary'"
-                />
-              </div>
-              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[color:var(--line)]">
+          <app-profile-card
+            variant="card"
+            [personId]="person.id"
+            [name]="person.nickname"
+            [title]="person.nickname"
+            [subtitle]="person.role + ' · @' + (person.gitlabUsername || person.id)"
+            [team]="rosterTeamName(person)"
+            [badges]="[{ label: person.track === 'RD' ? 'R&D' : 'Implement', tone: person.track === 'RD' ? 'info' : 'primary' }]"
+          >
+              <div class="grid grid-cols-2 gap-2">
                 <app-sf-dropdown
                   cssClass="access-list"
                   [attr.data-person-access]="person.id"
@@ -329,8 +323,7 @@
                   (valueChange)="onAllowedTeams(person.id, $event)"
                 />
               </div>
-            </div>
-          </app-section-card>
+          </app-profile-card>
         } @empty {
           <p class="kpi-note col-span-full text-center py-6">ไม่พบพนักงานตามคำค้นหา</p>
         }

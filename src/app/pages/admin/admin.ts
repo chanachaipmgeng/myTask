@@ -48,7 +48,9 @@ import {
   FormFieldComponent,
   PageHeadComponent,
   PersonAvatarComponent,
+  ProfileCardComponent,
   SectionCardComponent,
+  lookupTeamName,
   StatusBadgeComponent,
   WorkspaceAsidebarComponent,
 } from '../../shared/ui';
@@ -77,6 +79,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
     DateTimePipe,
     PageHeadComponent,
     PersonAvatarComponent,
+    ProfileCardComponent,
     SectionCardComponent,
     FormFieldComponent,
     StatusBadgeComponent,
@@ -302,6 +305,10 @@ export class AdminPage {
     csvExport: true,
     exportFileName: 'team-roster-roles',
   });
+
+  protected rosterTeamName(person: Person): string {
+    return lookupTeamName(resolvePersonTeamId(person), this.scorecard.teams());
+  }
 
   protected readonly pagedRosterCards = computed(() => {
     const all = this.filteredRoster();
