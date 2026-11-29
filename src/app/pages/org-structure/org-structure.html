@@ -56,35 +56,38 @@
     />
   </div>
 
-  <!-- Company Profile Card -->
-  <app-section-card
-    title="มาตรฐานการทำงานระดับองค์กร (Company Profile)"
-    subtitle="กำหนดเกณฑ์เวลาทำงาน มาตรฐานวันหยุด และโควต้าเริ่มต้นตามระดับพนักงาน"
-    badge="มาตรฐานบริษัท"
-    badgeTone="info"
-  >
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-      <div class="p-3 rounded-xl border border-[color:var(--border)] bg-slate-50 dark:bg-slate-800/40 flex flex-col gap-1">
-        <span class="font-bold text-sm text-[color:var(--text)]">เวลา &amp; วันทำการ</span>
-        <span class="text-muted">ชั่วโมงทำงานมาตรฐาน: <strong>{{ company().workHoursPerDay }} ชม. / Man-day</strong></span>
-        <span class="text-muted">วันทำงาน: <strong>จันทร์ - ศุกร์ (5 วัน / สัปดาห์)</strong></span>
-        <span class="text-muted">วันหยุดประจำสัปดาห์: <strong>เสาร์ - อาทิตย์</strong></span>
-      </div>
-      <div class="p-3 rounded-xl border border-[color:var(--border)] bg-slate-50 dark:bg-slate-800/40 flex flex-col gap-1">
-        <span class="font-bold text-sm text-[color:var(--text)]">โควต้ามาตรฐาน (Weekly Quota)</span>
-        <span class="text-muted">Senior: <strong>{{ company().standardQuota['Senior'] || 5 }} MD / สัปดาห์</strong></span>
-        <span class="text-muted">Mid: <strong>{{ company().standardQuota['Mid'] || 5 }} MD / สัปดาห์</strong></span>
-        <span class="text-muted">Junior: <strong>{{ company().standardQuota['Junior'] || 5 }} MD / สัปดาห์</strong></span>
-        <span class="text-muted">FirstMonth: <strong>{{ company().standardQuota['FirstMonth'] || 3 }} MD / สัปดาห์</strong></span>
-      </div>
-      <div class="p-3 rounded-xl border border-[color:var(--border)] bg-slate-50 dark:bg-slate-800/40 flex flex-col gap-1">
-        <span class="font-bold text-sm text-[color:var(--text)]">การคำนวณคะแนน Fair Cutoff</span>
-        <span class="text-muted">ตัดรอบ Dev: <strong>เมื่อการ์ดเข้า Ready for QA</strong></span>
-        <span class="text-muted">หักลดวันหยุด: <strong>ลางาน &amp; วันหยุดนักขัตฤกษ์</strong></span>
-        <span class="text-muted">WIP Pause: <strong>หักลด pausedDays อัตโนมัติ</strong></span>
-      </div>
-    </div>
-  </app-section-card>
+  <app-profile-card
+    variant="panel"
+    [title]="company().name"
+    [subtitle]="'สำนักงานใหญ่: ' + company().headquarters"
+    markIcon="e-icons e-home"
+    [badges]="[{ label: 'มาตรฐานบริษัท', tone: 'info' }]"
+    [stats]="companyHeadline()"
+  />
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <app-profile-card
+      variant="card"
+      title="เวลาและวันทำการ"
+      subtitle="เกณฑ์ชั่วโมงที่ใช้คิด Man-day"
+      markIcon="e-icons e-clock"
+      [stats]="companyWorkFacts()"
+    />
+    <app-profile-card
+      variant="card"
+      title="โควต้ามาตรฐาน"
+      subtitle="โควต้ารายสัปดาห์ตามระดับ"
+      markIcon="e-icons e-people"
+      [stats]="companyQuotaFacts()"
+    />
+    <app-profile-card
+      variant="card"
+      title="เกณฑ์คะแนน"
+      subtitle="Fair Cutoff และวันหยุด"
+      markIcon="e-icons e-circle-check"
+      [stats]="companyScoreFacts()"
+    />
+  </div>
 
   <!-- Department & Team Tree -->
   <div class="flex flex-col gap-4">
@@ -125,56 +128,37 @@
             @for (t of deptTeams; track t.id) {
               @let lead = getLeadPerson(t.leadId);
               @let memberCount = getTeamMemberCount(t.id);
-              <div class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] hover:border-blue-500/50 transition-all flex flex-col justify-between gap-3 shadow-xs">
-                <div class="flex flex-col gap-1.5">
-                  <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-sm text-[color:var(--text)]">{{ t.name }}</span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-muted border border-[color:var(--border)]">
-                      {{ t.id }}
-                    </span>
-                  </div>
-
-                  <!-- Lead Info -->
-                  <div class="flex items-center gap-2 mt-1">
-                    @if (lead) {
-                      <app-person-avatar [personId]="lead.id" [name]="lead.nickname" size="xs" />
-                      <div class="flex flex-col min-w-0">
-                        <span class="text-xs font-semibold truncate">{{ lead.nickname }} (Lead)</span>
-                        <span class="text-[11px] text-muted truncate">{{ lead.role || lead.jobTitle || lead.level }}</span>
-                      </div>
-                    } @else {
-                      <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">-- ยังไม่กำหนด Lead --</span>
-                    }
-                  </div>
-                </div>
-
-                <!-- Footer / Actions -->
-                <div class="flex items-center justify-between pt-2 border-t border-[color:var(--line)] text-xs">
-                  <span class="text-muted font-medium">
-                    สมาชิก <strong>{{ memberCount }}</strong> คน
-                  </span>
-                  <div class="flex items-center gap-1.5">
-                    <a
+              <app-profile-card
+                variant="card"
+                [personId]="lead?.id"
+                [name]="lead?.nickname || ''"
+                [title]="t.name"
+                [subtitle]="lead ? (lead.nickname + ' · Lead') : 'ยังไม่กำหนด Lead'"
+                [team]="dept.name"
+                [badges]="[{ label: t.id, tone: 'secondary' }]"
+                [stats]="[{ label: 'สมาชิก', value: memberCount + ' คน' }]"
+              >
+                <div class="flex items-center gap-1.5">
+                  <a
+                    ejs-button
+                    cssClass="e-small e-outline"
+                    routerLink="/team"
+                    [queryParams]="{ team: t.id }"
+                  >
+                    ดูงานทีม
+                  </a>
+                  @if (canEdit()) {
+                    <button
                       ejs-button
-                      cssClass="e-small e-outline"
-                      routerLink="/team"
-                      [queryParams]="{ team: t.id }"
+                      cssClass="e-small e-flat"
+                      type="button"
+                      (click)="openEditTeamDialog(t)"
                     >
-                      ดูงานทีม
-                    </a>
-                    @if (canEdit()) {
-                      <button
-                        ejs-button
-                        cssClass="e-small e-flat"
-                        type="button"
-                        (click)="openEditTeamDialog(t)"
-                      >
-                        แก้ไข
-                      </button>
-                    }
-                  </div>
+                      แก้ไข
+                    </button>
+                  }
                 </div>
-              </div>
+              </app-profile-card>
             }
           </div>
         }

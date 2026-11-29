@@ -1,0 +1,78 @@
+<div class="profile-card__top">
+  @if (hasPerson()) {
+    <app-person-avatar [personId]="personId()" [name]="avatarName()" [size]="avatarSize()" />
+  } @else {
+    <span class="profile-card__mark" aria-hidden="true">
+      <span [class]="markIcon()"></span>
+    </span>
+  }
+  <div class="profile-card__meta">
+    <span class="profile-card__title">{{ title() }}</span>
+    @if (subtitle()) {
+      <span class="profile-card__sub">{{ subtitle() }}</span>
+    }
+    @if (variant() === 'list' && team()) {
+      <span class="profile-card__team">{{ team() }}</span>
+    }
+    @if (showTags()) {
+      <div class="profile-card__tags">
+        @if (team()) {
+          <span class="profile-card__team">{{ team() }}</span>
+        }
+        @for (badge of badges(); track badge.label) {
+          <app-status-badge [label]="badge.label" [tone]="badge.tone || 'info'" />
+        }
+      </div>
+    }
+  </div>
+  @if (variant() === 'list' && indexLabel()) {
+    <span
+      class="profile-card__index tabular-nums"
+      [class.is-good]="resolvedTone() === 'good'"
+      [class.is-warn]="resolvedTone() === 'warn'"
+      [class.is-low]="resolvedTone() === 'low'"
+    >{{ indexLabel() }}</span>
+  }
+</div>
+
+@if (showBar()) {
+  <div class="profile-card__kpi">
+    <div class="profile-card__kpi-row">
+      <span>ดัชนีพัฒนาการ</span>
+      <strong
+        class="tabular-nums"
+        [class.is-good]="resolvedTone() === 'good'"
+        [class.is-warn]="resolvedTone() === 'warn'"
+        [class.is-low]="resolvedTone() === 'low'"
+      >{{ indexLabel() }}</strong>
+    </div>
+    <div
+      class="profile-card__bar"
+      [class.is-good]="resolvedTone() === 'good'"
+      [class.is-warn]="resolvedTone() === 'warn'"
+      [class.is-low]="resolvedTone() === 'low'"
+    >
+      <span [style.width.%]="barWidth()"></span>
+    </div>
+  </div>
+}
+
+@if (variant() !== 'list' && (stats().length || cta())) {
+  <div class="profile-card__foot">
+    @if (stats().length) {
+      <dl class="profile-card__stats">
+        @for (stat of stats(); track stat.label) {
+          <div>
+            <dt>{{ stat.label }}</dt>
+            <dd class="tabular-nums">{{ stat.value }}</dd>
+          </div>
+        }
+      </dl>
+    }
+    @if (cta()) {
+      <span class="profile-card__cta">{{ cta() }}</span>
+    }
+  </div>
+}
+
+<ng-content />

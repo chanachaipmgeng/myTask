@@ -20,10 +20,11 @@ import {
   FilterChipsComponent,
   PageHeadComponent,
   PersonAvatarComponent,
+  ProfileCardComponent,
   SectionCardComponent,
   StaggerDirective,
-  StatusBadgeComponent,
   levelToneMap,
+  lookupTeamName,
   pageSlice,
   totalPages,
   trackToneMap,
@@ -50,9 +51,9 @@ type DirectoryView = 'people' | 'teams';
     FilterChipsComponent,
     PageHeadComponent,
     PersonAvatarComponent,
+    ProfileCardComponent,
     SectionCardComponent,
     StaggerDirective,
-    StatusBadgeComponent,
   ],
   templateUrl: './person-directory.html',
   styleUrl: './person-workspace.scss',
@@ -63,8 +64,6 @@ export class PersonDirectoryPage {
   private readonly scorecard = inject(ScorecardService);
   protected readonly workspace = inject(WorkspaceFilter);
 
-  protected readonly trackToneMap = trackToneMap;
-  protected readonly levelToneMap = levelToneMap;
   protected readonly query = signal('');
   protected readonly sortMode = signal<CardSortMode>('name');
   protected readonly cardPage = signal(1);
@@ -204,6 +203,7 @@ export class PersonDirectoryPage {
   protected readonly personCards = computed(() => {
     const rowsById = new Map(this.scorecard.personRows().map((r) => [r.id, r]));
     const tickets = this.scorecard.tickets();
+    const teams = this.scorecard.teams();
     const cards = this.filteredPeople().map((person) => {
       const row = rowsById.get(person.id);
       const mine = tickets.filter((t) => t.assigneeId === person.id);
@@ -211,6 +211,7 @@ export class PersonDirectoryPage {
       const closedCount = mine.length - openCount;
       const index = row?.index ?? 0;
       const target = row?.target ?? 75;
+      const trackLabel = trackDisplayLabel(person.track);
       return {
         person,
         index,
@@ -219,7 +220,17 @@ export class PersonDirectoryPage {
         onTarget: index >= target,
         openCount,
         closedCount,
-        trackLabel: trackDisplayLabel(person.track),
+        trackLabel,
+        teamName: lookupTeamName(resolvePersonTeamId(person), teams),
+        badges: [
+          { label: trackLabel, tone: trackToneMap[person.track] ?? 'info' as const },
+          { label: person.level, tone: levelToneMap[person.level] ?? 'secondary' as const },
+        ],
+        stats: [
+          { label: 'ดัชนี', value: index.toFixed(1) },
+          { label: 'ใบเปิด', value: String(openCount) },
+          { label: 'ปิดแล้ว', value: String(closedCount) },
+        ],
       };
     });
     if (this.sortMode() === 'index') {
