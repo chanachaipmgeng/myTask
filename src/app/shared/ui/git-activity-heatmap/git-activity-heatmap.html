@@ -1,0 +1,25 @@
+<app-section-card
+  [title]="title()"
+  [subtitle]="subtitle()"
+  [badge]="badge()"
+  badgeTone="teal"
+  [loading]="loading()"
+>
+  @if (loading()) {
+    <p class="m-0 text-xs text-[color:var(--text-muted)]">กำลังโหลดกิจกรรม Git จาก mygitplus…</p>
+  } @else if (chart(); as heat) {
+    <div class="chart-frame m-0">
+      <app-sf-heatmap
+        paletteMode="activity"
+        [showLabels]="scope() === 'team'"
+        valueFormat="N0"
+        [cells]="heat.cells"
+        [xLabels]="heat.xLabels"
+        [yLabels]="heat.yLabels"
+        [options]="chartOptions()"
+      />
+    </div>
+  } @else {
+    <p class="m-0 text-sm text-[color:var(--text-muted)]">{{ emptyMessage() }}</p>
+  }
+</app-section-card>

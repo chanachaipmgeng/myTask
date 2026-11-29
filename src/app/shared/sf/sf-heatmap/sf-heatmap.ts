@@ -6,6 +6,7 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -32,25 +33,51 @@ export interface SfHeatmapOptions {
   height?: string;
   xTitle?: string;
   yTitle?: string;
-  /** index = ดัชนีคะแนน · activity = ความหนาแน่นกิจกรรม (สี 4 ช่วงชุดเดียวกัน) */
+  /** index = ดัชนีคะแนน · activity = ความหนาแน่นที่แมปเป็น 8/65/80/100 */
   variant?: 'index' | 'activity';
   showLabel?: boolean;
   /** ความกว้างขั้นต่ำเมื่อคอลัมน์เยอะ เช่น ปฏิทินรายสัปดาห์ */
   minWidth?: string;
 }
 
-const HEAT_STOPS = [
-  { value: 0, color: '#f43f5e' },
-  { value: 65, color: '#f59e0b' },
-  { value: 80, color: '#0ea5e9' },
-  { value: 100, color: '#10b981' },
+const INDEX_STOPS = [
+  { value: 0, color: '#f43f5e', label: 'ต่ำ' },
+  { value: 65, color: '#f59e0b', label: 'ต้องเร่ง' },
+  { value: 80, color: '#0ea5e9', label: 'ผ่านเป้า' },
+  { value: 100, color: '#10b981', label: 'ดีเยี่ยม' },
 ] as const;
 
-function heatPalette(labels: readonly string[], emptyPointColor: string): PaletteSettingsModel {
+/** ค่าที่ activityHeatValue แมปแล้ว ยังใช้ช่วงสีเดียวกับดัชนี */
+const MAPPED_ACTIVITY_STOPS = [
+  { value: 0, color: '#f43f5e', label: 'น้อย' },
+  { value: 65, color: '#f59e0b', label: 'ปานกลาง' },
+  { value: 80, color: '#0ea5e9', label: 'ค่อนข้างมาก' },
+  { value: 100, color: '#10b981', label: 'หนาแน่น' },
+] as const;
+
+function gradientPalette(
+  stops: readonly { value: number; color: string; label: string }[],
+  emptyPointColor: string,
+): PaletteSettingsModel {
   return {
     type: 'Gradient',
     emptyPointColor,
-    palette: HEAT_STOPS.map((stop, index) => ({ ...stop, label: labels[index] })),
+    palette: stops.map((stop) => ({ ...stop })),
+  };
+}
+
+/** จำนวนเหตุการณ์จริง: 0 ว่าง, แล้วจึง 4 โทนเดิม */
+function rawActivityPalette(emptyPointColor: string): PaletteSettingsModel {
+  return {
+    type: 'Fixed',
+    emptyPointColor,
+    palette: [
+      { value: 0, color: 'rgba(148, 163, 184, 0.22)', label: 'ไม่มี' },
+      { value: 1, color: '#f43f5e', label: 'น้อย' },
+      { value: 2, color: '#f59e0b', label: 'ปานกลาง' },
+      { value: 4, color: '#0ea5e9', label: 'บ่อย' },
+      { value: 7, color: '#10b981', label: 'หนาแน่น' },
+    ],
   };
 }
 
@@ -104,16 +131,18 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
   readonly xLabels = input<readonly string[]>([]);
   readonly yLabels = input<readonly string[]>([]);
   readonly options = input<SfHeatmapOptions>({});
+  /** `index` = คะแนน 0–100 · `activity` = จำนวนเหตุการณ์ Git จริง */
+  readonly paletteMode = input<'index' | 'activity'>('index');
+  readonly showLabels = input(true);
+  readonly valueFormat = input('N1');
   /** คลิกเซลล์ → drill ไป Person Workspace */
   readonly cellClick = output<ICellClickEventArgs>();
 
   protected readonly palette = computed(() => {
     const empty = this.theme.isDark() ? 'rgba(148, 163, 184, 0.18)' : 'rgba(100, 116, 139, 0.12)';
-    const labels =
-      this.options().variant === 'activity'
-        ? (['น้อย', 'ปานกลาง', 'ค่อนข้างมาก', 'หนาแน่น'] as const)
-        : (['ต่ำ', 'ต้องเร่ง', 'ผ่านเป้า', 'ดีเยี่ยม'] as const);
-    return heatPalette(labels, empty);
+    if (this.paletteMode() === 'activity') return rawActivityPalette(empty);
+    if (this.options().variant === 'activity') return gradientPalette(MAPPED_ACTIVITY_STOPS, empty);
+    return gradientPalette(INDEX_STOPS, empty);
   });
   protected readonly dataSettings: DataModel = {
     isJsonData: true,
@@ -127,19 +156,16 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
     alignment: 'Center',
     textStyle: { fontFamily: CHART_FONT, size: '12px' },
   };
-  protected readonly cellSettings = computed<CellSettingsModel>(() => {
-    const activity = this.options().variant === 'activity';
-    return {
-      showLabel: this.options().showLabel ?? !activity,
-      format: activity ? '' : 'N1',
-      border: {
-        width: 2,
-        radius: 4,
-        color: this.theme.isDark() ? '#0c0f1c' : '#ffffff',
-      },
-      textStyle: { fontFamily: CHART_FONT, size: '11px' },
-    };
-  });
+  protected readonly cellSettings = computed<CellSettingsModel>(() => ({
+    showLabel: this.options().showLabel ?? this.showLabels(),
+    format: this.options().showLabel === false ? '' : this.valueFormat(),
+    border: {
+      width: 2,
+      radius: 4,
+      color: this.theme.isDark() ? '#0c0f1c' : '#ffffff',
+    },
+    textStyle: { fontFamily: CHART_FONT, size: '11px' },
+  }));
   protected readonly tooltipSettings = {
     textStyle: { fontFamily: CHART_FONT, size: '12px' },
   };
@@ -172,20 +198,36 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
 
   private resizeObserver?: ResizeObserver;
   private resizeTimer?: ReturnType<typeof setTimeout>;
+  private viewReady = false;
+
+  constructor() {
+    effect(() => {
+      this.matrix();
+      this.xLabels();
+      this.yLabels();
+      this.palette();
+      this.cellSettings();
+      queueMicrotask(() => this.refreshHeat());
+    });
+  }
+
+  private refreshHeat(): void {
+    const heat = this.heatRef;
+    if (!this.viewReady || !heat || heat.isDestroyed) return;
+    try {
+      heat.refresh();
+    } catch {
+      /* ยังวาดไม่เสร็จ — รอบถัดไปพอ */
+    }
+  }
 
   ngAfterViewInit(): void {
+    this.viewReady = true;
+    queueMicrotask(() => this.refreshHeat());
     if (typeof ResizeObserver !== 'undefined' && this.hostBox?.nativeElement) {
       this.resizeObserver = new ResizeObserver(() => {
         if (this.resizeTimer) clearTimeout(this.resizeTimer);
-        this.resizeTimer = setTimeout(() => {
-          const heat = this.heatRef;
-          if (!heat || heat.isDestroyed) return;
-          try {
-            heat.refresh();
-          } catch {
-            /* ยังวาดไม่เสร็จ — รอบถัดไปพอ */
-          }
-        }, 150);
+        this.resizeTimer = setTimeout(() => this.refreshHeat(), 150);
       });
       this.resizeObserver.observe(this.hostBox.nativeElement);
     }
