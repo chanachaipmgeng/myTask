@@ -253,6 +253,34 @@
 
         <ng-template #activityTabTpl>
           <div class="tab-pane">
+            @if (data()?.ticket) {
+            <section class="delivery-block">
+              <h3 class="delivery-block__title">เส้นเหตุการณ์ส่งมอบ</h3>
+              <p class="delivery-block__sub">
+                ลำดับ milestone จากฟิลด์ใบงานและ stage log · จุด Ready for QA คือ Fair Cutoff ของ Dev
+              </p>
+              <ng-template #deliveryStepTpl let-data>
+                @if (deliveryTimeline()[data.itemIndex]; as step) {
+                  <div class="delivery-timeline__card" [attr.data-tone]="step.tone">
+                    <div class="delivery-timeline__dot" aria-hidden="true">
+                      <span class="e-icons" [class]="step.dotCss"></span>
+                    </div>
+                    <div class="delivery-timeline__body">
+                      <p class="delivery-timeline__title m-0">{{ step.title }}</p>
+                      <p class="delivery-timeline__detail fine m-0">{{ step.detail }}</p>
+                    </div>
+                    <div class="delivery-timeline__when">{{ step.atLabel }}</div>
+                  </div>
+                }
+              </ng-template>
+              <app-sf-timeline
+                [items]="deliveryTimelineItems()"
+                [itemTemplate]="deliveryStepTpl"
+                [options]="{ cssClass: 'delivery-timeline', orientation: 'Vertical', align: 'Before' }"
+              />
+            </section>
+            }
+            <h3 class="delivery-block__title">บันทึกจาก myProject</h3>
             <ul class="activity-list">
               @for (act of data()!.activities ?? []; track act.createdAt + act.text) {
                 <li class="activity-item">

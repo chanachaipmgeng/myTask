@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { DragEventArgs, SwimlaneSettingsModel } from '@syncfusion/ej2-kanban';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
-import { buildDeliveryTimeline } from '../../core/delivery-timeline';
+import { buildDeliveryTimeline, toDeliveryTimelineModels } from '../../core/delivery-timeline';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
@@ -363,13 +363,7 @@ export class WorkBoard {
     return buildDeliveryTimeline(ticket, this.scorecard.stageLogs());
   });
   protected readonly deliveryTimelineItems = computed(() =>
-    this.deliveryTimeline().map((step) => ({
-      content: step.title,
-      oppositeContent: step.atLabel,
-      dotCss: `e-icons ${step.dotCss}`,
-      cssClass: `delivery-timeline__item is-${step.tone}`,
-      disabled: step.tone === 'pending',
-    })),
+    toDeliveryTimelineModels(this.deliveryTimeline()),
   );
 
   private lastFilledId: string | null = null;
