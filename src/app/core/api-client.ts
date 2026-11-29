@@ -14,6 +14,7 @@ import { ProjectDetail, ProjectGitSummary } from '../../../shared/domain/project
 import { KpiPeriodType } from './kpi-snapshot';
 import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules } from './admin-settings';
+import { FeedbackKind, FeedbackStatus, UserFeedback } from '../../../shared/domain/feedback';
 
 export class ApiError extends Error {
   constructor(
@@ -710,6 +711,28 @@ export class ApiClient {
 
   authMe(): Promise<{ authenticated: boolean; person: Person | null; access: AccessRole | null }> {
     return api('/api/auth/me');
+  }
+
+  createUserFeedback(body: {
+    kind: FeedbackKind;
+    message: string;
+    route: string;
+  }): Promise<{ ok: boolean; feedback: UserFeedback }> {
+    return api('/api/feedback', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  listUserFeedback(): Promise<{ feedback: UserFeedback[] }> {
+    return api('/api/feedback');
+  }
+
+  updateUserFeedbackStatus(
+    id: string,
+    status: FeedbackStatus,
+  ): Promise<{ ok: boolean; feedback: UserFeedback }> {
+    return api(`/api/feedback/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
   }
 
   devLogin(personId: string): Promise<{ ok: boolean; person?: Person; access?: AccessRole; message?: string }> {
