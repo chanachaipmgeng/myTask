@@ -246,6 +246,66 @@ export function buildContributionDays(
   return out;
 }
 
+export interface ContributionHeatCell {
+  x: string;
+  y: string;
+  value: number;
+}
+
+export interface ContributionHeatmap {
+  cells: ContributionHeatCell[];
+  xLabels: string[];
+  yLabels: string[];
+}
+
+/**
+ * แมปจำนวนกิจกรรมจริงลง 4 ช่วงของฮีตแมปคะแนน
+ * (0 น้อย / 65 ปานกลาง / 80 ค่อนข้างมาก / 100 หนาแน่น) โดยไม่เติมวันที่ที่ไม่มีอยู่
+ */
+export function activityHeatValue(count: number): number | null {
+  if (count <= 0) return null;
+  if (count === 1) return 8;
+  if (count <= 3) return 65;
+  if (count <= 6) return 80;
+  return 100;
+}
+
+/** จัดปฏิทินกิจกรรม Git เป็นสัปดาห์ (จันทร์–อาทิตย์) สำหรับ Syncfusion heatmap */
+export function buildContributionHeatmap(days: readonly ContributionDay[]): ContributionHeatmap {
+  const yLabels = [...WEEKDAY_TH];
+  if (days.length === 0) return { cells: [], xLabels: [], yLabels };
+
+  const weekOrder: string[] = [];
+  const weekLabel = new Map<string, string>();
+  const cells: ContributionHeatCell[] = [];
+
+  for (const day of days) {
+    const date = new Date(`${day.date}T12:00:00Z`);
+    if (Number.isNaN(date.getTime())) continue;
+    const mondayOffset = (date.getUTCDay() + 6) % 7;
+    const weekStart = new Date(date);
+    weekStart.setUTCDate(weekStart.getUTCDate() - mondayOffset);
+    const key = weekStart.toISOString().slice(0, 10);
+    if (!weekLabel.has(key)) {
+      weekLabel.set(key, `${key.slice(8, 10)}/${key.slice(5, 7)}`);
+      weekOrder.push(key);
+    }
+    const value = activityHeatValue(day.count);
+    if (value == null) continue;
+    cells.push({
+      x: weekLabel.get(key) ?? key,
+      y: WEEKDAY_TH[mondayOffset],
+      value,
+    });
+  }
+
+  return {
+    cells,
+    xLabels: weekOrder.map((key) => weekLabel.get(key) ?? key),
+    yLabels,
+  };
+}
+
 /** Intensity 0–4 for GitLab-like contribution cells. */
 export function contributionLevel(count: number): 0 | 1 | 2 | 3 | 4 {
   if (count <= 0) return 0;

@@ -10,7 +10,7 @@ import {
   GitActivityKind,
   GitActivityRow,
   buildContributionDays,
-  contributionLevel,
+  buildContributionHeatmap,
   gitActivityKindLabel,
 } from '../../../../shared/domain/gitlab-activity';
 import { filterPeopleByWorkspace } from '../../../../shared/domain/workspace-scope';
@@ -39,6 +39,7 @@ import {
   SfGridOptions,
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
+import { SfHeatmapComponent, SfHeatmapOptions } from '../../shared/sf/sf-heatmap/sf-heatmap';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 
 type PersonWsTab = 'overview' | 'work' | 'tickets' | 'schedule' | 'analytics' | 'git';
@@ -59,6 +60,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
     SlicePipe,
     ButtonModule,
     SfDropdownComponent,
+    SfHeatmapComponent,
     SfProgressComponent,
     SfGridComponent,
     RouterLink,
@@ -122,14 +124,18 @@ export class PersonWorkspaceDetailPage {
     buildContributionDays(this.gitEvents(), this.gitActivityDays()),
   );
 
-  protected readonly contributionCells = computed(() =>
-    this.contributionDays().map((d) => ({
-      date: d.date,
-      count: d.count,
-      level: contributionLevel(d.count),
-      title: `${d.date}: ${d.count} กิจกรรม`,
-    })),
-  );
+  protected readonly contributionHeat = computed(() => buildContributionHeatmap(this.contributionDays()));
+
+  protected readonly contributionHeatOptions = computed<SfHeatmapOptions>(() => {
+    const weeks = this.contributionHeat().xLabels.length;
+    return {
+      height: '320px',
+      variant: 'activity',
+      showLabel: false,
+      yTitle: 'วัน',
+      minWidth: `${Math.max(weeks * 22, 420)}px`,
+    };
+  });
 
   protected readonly recentGitEvents = computed(() => this.gitEvents().slice(0, 40));
 

@@ -156,6 +156,63 @@ export class MyWorkspacePage {
       },
     },
   ]);
+  protected readonly sparkXAxis = {
+    valueType: 'Category' as const,
+    visible: false,
+    majorGridLines: { width: 0 },
+    labelStyle: this.axisFont,
+  };
+  protected readonly sparkYAxis = {
+    minimum: 0,
+    maximum: 100,
+    visible: false,
+    majorGridLines: { width: 0 },
+    labelStyle: this.axisFont,
+  };
+  protected readonly sparkChartOptions: SfChartOptions = {
+    height: '88px',
+    legend: { visible: false },
+    tooltip: {
+      enable: true,
+      shared: true,
+      enableMarker: true,
+      header: '${point.x}',
+      format: '${series.name}: <b>${point.y}</b>',
+    },
+    enableAnimation: true,
+    margin: { top: 6, right: 8, bottom: 4, left: 4 },
+    motion: false,
+  };
+  protected readonly indexSpark = computed(() => {
+    const trend = this.view().trend;
+    const points = [
+      ...trend.map((row) => ({ x: row.month, y: row.index })),
+      { x: 'ปัจจุบัน', y: this.view().index },
+    ];
+    const series: SfChartSeriesConfig[] = [
+      {
+        type: 'SplineArea',
+        dataSource: points,
+        xName: 'x',
+        yName: 'y',
+        name: 'ดัชนี',
+        fill: '#7c3aed',
+        opacity: 0.35,
+        width: 2.5,
+      },
+      {
+        type: 'Line',
+        dataSource: points.map((point) => ({ x: point.x, y: 75 })),
+        xName: 'x',
+        yName: 'y',
+        name: 'เป้า 75',
+        fill: '#f59e0b',
+        width: 1.5,
+        dashArray: '4,4',
+      },
+    ];
+    return { series, count: points.length };
+  });
   protected readonly trendChartOptions: SfChartOptions = {
     height: '280px',
     exportable: true,
@@ -433,40 +490,6 @@ export class MyWorkspacePage {
     }
 
     return items.slice(0, 5);
-  });
-
-  protected readonly trendSparkline = computed(() => {
-    const raw = this.view().trend.map((t) => t.index);
-    const points = raw.length > 0 ? [...raw, this.view().index] : [this.view().index];
-    const width = 200;
-    const height = 40;
-    const paddingX = 8;
-    const paddingY = 6;
-    const minVal = 0;
-    const maxVal = 100;
-
-    const stepX = (width - paddingX * 2) / Math.max(1, points.length - 1);
-    const coords = points.map((val, idx) => {
-      const clamped = Math.max(minVal, Math.min(maxVal, val));
-      const x = paddingX + idx * stepX;
-      const y = height - paddingY - ((clamped - minVal) / (maxVal - minVal)) * (height - paddingY * 2);
-      return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, val };
-    });
-
-    const linePath = coords.map((c, i) => (i === 0 ? `M ${c.x} ${c.y}` : `L ${c.x} ${c.y}`)).join(' ');
-    const lastX = coords[coords.length - 1].x;
-    const firstX = coords[0].x;
-    const areaPath = `${linePath} L ${lastX} ${height} L ${firstX} ${height} Z`;
-    const targetY = height - paddingY - ((75 - minVal) / (maxVal - minVal)) * (height - paddingY * 2);
-
-    return {
-      coords,
-      linePath,
-      areaPath,
-      targetY: Math.round(targetY * 10) / 10,
-      latest: coords[coords.length - 1],
-      count: points.length,
-    };
   });
 
   protected openTicket(id: string, event?: Event): void {
