@@ -184,6 +184,21 @@ export function buildSidebarSections(role: AccessRole): SidebarSection[] {
     });
   }
 
+  if (role === 'admin' || role === 'lead') {
+    sections.push({
+      id: 'sec-reports',
+      label: 'รายงาน',
+      items: [
+        {
+          id: 'hub-reports',
+          text: 'รายงาน',
+          iconCss: 'e-icons e-chart',
+          route: '/reports',
+        },
+      ],
+    });
+  }
+
   return sections;
 }
 
@@ -217,6 +232,7 @@ export function isManagerOrAdminOnlyPath(path: string): boolean {
     path.startsWith('/quality/audit') ||
     path.startsWith('/quality/report') ||
     path.startsWith('/quality/mockup') ||
+    path.startsWith('/reports') ||
     path === '/admin' ||
     path.startsWith('/admin/') ||
     path.startsWith('/integrations') ||
@@ -332,6 +348,7 @@ export const allNavGroups: NavGroup[] = [
       { id: 'quality-audit', text: 'ตรวจคุณภาพ QA', iconCss: 'e-icons e-check-box', route: '/quality/audit' },
       { id: 'insights-report', text: 'วิเคราะห์ทีม', iconCss: 'e-icons e-chart', route: '/quality/report' },
       { id: 'insights-mockup', text: 'โหมดจำลอง', iconCss: 'e-icons e-play', route: '/quality/mockup' },
+      { id: 'hub-reports', text: 'รายงาน', iconCss: 'e-icons e-chart', route: '/reports', exact: true },
     ],
   },
   {
@@ -346,6 +363,7 @@ export const allNavGroups: NavGroup[] = [
       { id: 'quality-audit', text: 'ตรวจคุณภาพ QA', iconCss: 'e-icons e-check-box', route: '/quality/audit' },
       { id: 'insights-report', text: 'วิเคราะห์ทีม', iconCss: 'e-icons e-chart', route: '/quality/report' },
       { id: 'insights-mockup', text: 'โหมดจำลอง', iconCss: 'e-icons e-play', route: '/quality/mockup' },
+      { id: 'hub-reports', text: 'รายงาน', iconCss: 'e-icons e-chart', route: '/reports', exact: true },
     ],
   },
   {
@@ -391,6 +409,9 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   // Hub 1: พื้นที่ของฉัน
   if (path === '/me' || (path === '/schedule' && scope !== 'team') || (path === '/mygit' && scope === 'mine')) {
     return 'hub-home';
+  }
+  if (path === '/reports' || path.startsWith('/reports/')) {
+    return 'hub-reports';
   }
   // Hub 2: ภาพรวม & วิเคราะห์
   if (
@@ -459,6 +480,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
 export function screenTitle(url: string, role: AccessRole = 'member'): string {
   const isMember = role === 'member';
   const [rawPath, rawQuery] = url.split('?');
+  if (rawPath === '/reports' || rawPath.startsWith('/reports/')) return 'รายงาน';
   const queryParams = new URLSearchParams(rawQuery || '');
   const scope = queryParams.get('scope');
 
