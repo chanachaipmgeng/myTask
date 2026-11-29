@@ -140,6 +140,7 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
     route: '/admin',
     children: [
       { id: 'adm-rbac', text: 'สิทธิ์ RBAC & ตั้งค่า', route: '/admin', iconCss: 'e-icons e-lock', roles: ['admin'] },
+      { id: 'adm-feedback', text: 'ความเห็นผู้ใช้', route: '/admin/feedback', iconCss: 'e-icons e-comment-show', roles: ['admin'] },
       { id: 'adm-rubrics', text: 'เกณฑ์คะแนน Rubric', route: '/admin/rubrics', iconCss: 'e-icons e-bookmark', roles: ['admin'] },
       { id: 'adm-snapshot', text: 'ตรวจก่อนล็อกคะแนน', route: '/admin/snapshot-check', iconCss: 'e-icons e-check-box', roles: ['admin'] },
       { id: 'adm-integrations', text: 'เชื่อมต่อระบบ & Auto-SLA', route: '/integrations', iconCss: 'e-icons e-settings', roles: ['admin'] },
@@ -373,6 +374,7 @@ export const allNavGroups: NavGroup[] = [
     roles: ['admin'],
     children: [
       { id: 'hub-admin', text: 'สิทธิ์ & ตั้งค่า', iconCss: 'e-icons e-lock', route: '/admin', exact: true },
+      { id: 'hub-feedback', text: 'ความเห็นผู้ใช้', iconCss: 'e-icons e-comment-show', route: '/admin/feedback' },
       { id: 'hub-admin-people', text: 'พนักงาน & ทีม', iconCss: 'e-icons e-people', route: '/workspace/people' },
       { id: 'hub-projects', text: 'จัดการโปรเจกต์', iconCss: 'e-icons e-folder', route: '/admin/projects' },
       { id: 'hub-rubrics', text: 'เกณฑ์คะแนน', iconCss: 'e-icons e-bookmark', route: '/admin/rubrics' },
@@ -524,6 +526,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/org/structure')) return 'โครงสร้างองค์กร & แผนก';
   if (url.startsWith('/org/projects') || url.startsWith('/projects/')) return 'รายละเอียดโปรเจกต์';
   if (url.startsWith('/cockpit')) return isMember ? 'ภาพรวมของฉัน' : 'ภาพรวมงาน';
+  if (url.startsWith('/admin/feedback')) return 'ความเห็นผู้ใช้';
   if (url.startsWith('/admin/projects')) return 'จัดการโปรเจกต์';
   if (url.startsWith('/admin/rubrics')) return 'เกณฑ์คะแนน';
   if (url.startsWith('/admin/snapshot-check')) return 'ตรวจก่อนล็อกคะแนน';

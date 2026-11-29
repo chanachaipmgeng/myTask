@@ -1,0 +1,31 @@
+<app-sf-dialog
+  id="feedback-compose-dialog"
+  header="ส่งความเห็น"
+  [visible]="false"
+  [options]="{ width: '520px', isModal: true, showCloseIcon: true, animationEffect: 'Fade' }"
+>
+  <div class="flex flex-col gap-3">
+    <app-form-field label="ชนิด" hint="เลือกได้อย่างใดอย่างหนึ่ง">
+      <app-filter-chips [options]="kindOptions" [value]="kind()" (valueChange)="onKind($event)"></app-filter-chips>
+    </app-form-field>
+    <p class="fine m-0">ระบบจำหน้านี้ไว้: <span class="tabular-nums">{{ route() }}</span></p>
+    <app-form-field label="ข้อความ" hint="พิมพ์รายละเอียดได้เลย ไม่มีไฟล์แนบ">
+      @for (key of [formKey()]; track key) {
+        <app-sf-textbox
+          [multiline]="true"
+          [rows]="6"
+          placeholder="อธิบายปัญหา ข้อเสนอ หรือคำถาม"
+          value=""
+          [clearButton]="false"
+          (valueInput)="message.set($event)"
+        />
+      }
+    </app-form-field>
+  </div>
+  <div sf-dialog-footer>
+    <button ejs-button cssClass="e-outline" type="button" (click)="close()" [disabled]="sending()">ยกเลิก</button>
+    <button ejs-button cssClass="e-primary" type="button" (click)="submit()" [disabled]="sending()">
+      {{ sending() ? 'กำลังส่ง…' : 'ส่งความเห็น' }}
+    </button>
+  </div>
+</app-sf-dialog>

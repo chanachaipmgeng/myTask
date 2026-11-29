@@ -176,6 +176,19 @@
           </a>
         }
 
+        <button
+          type="button"
+          class="sidebar-feedback-btn"
+          title="ส่งความเห็น"
+          aria-label="ส่งความเห็น"
+          (click)="openFeedback()"
+        >
+          <span class="e-icons e-comment-show" aria-hidden="true"></span>
+          @if (narrow() || !collapsed()) {
+            <span>ส่งความเห็น</span>
+          }
+        </button>
+
         <!-- 4. Sidebar Footer Profile -->
         <div class="sidebar-footer" [attr.data-role]="role()">
           <button
@@ -719,6 +732,8 @@
     </button>
   </div>
 }
+
+<app-feedback-compose />
 
 <app-sf-dialog
   #alertDialog
