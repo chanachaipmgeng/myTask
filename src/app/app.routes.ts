@@ -293,6 +293,11 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: 'admin/feedback',
+    canActivate: [requireRoles('admin')],
+    loadComponent: () => import('./pages/admin/feedback/admin-feedback').then((m) => m.AdminFeedbackPage),
+  },
+  {
     path: 'admin/rubrics',
     canActivate: [requireRoles('admin')],
     loadComponent: () => import('./pages/admin/rubrics/admin-rubrics').then((m) => m.AdminRubricsPage),
