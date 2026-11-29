@@ -27,6 +27,13 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { ThemeService } from '../../../core/theme.service';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
 import { prismChartPalette } from '../../ui/palette';
+import {
+  CHART_FONT,
+  decorateChartLegend,
+  decorateChartTooltip,
+  resolveChartPalette,
+  resolveChartHeight,
+} from '../chart-template';
 
 export interface SfDonutChartOptions {
   height?: string;
@@ -79,7 +86,7 @@ export interface SfDonutChartOptions {
       <ejs-accumulationchart
         #donutRef
         style="display: block; width: 100%"
-        [style.height]="options().height ?? '300px'"
+        [style.height]="resolvedHeight()"
         background="transparent"
         [theme]="theme.sfTheme()"
         [legendSettings]="resolvedLegend()"
@@ -96,7 +103,7 @@ export interface SfDonutChartOptions {
             [yName]="yName()"
             [innerRadius]="options().innerRadius ?? '68%'"
             [radius]="options().radius ?? '86%'"
-            [palettes]="options().palettes ?? defaultPalettes()"
+            [palettes]="resolvedPalettes()"
             [border]="sliceBorder()"
             [dataLabel]="dataLabel()"
           ></e-accumulation-series>
@@ -135,6 +142,10 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
   readonly pointClick = output<IPointEventArgs>();
 
   protected readonly defaultPalettes = computed(() => prismChartPalette(this.theme.isDark()));
+  protected readonly resolvedPalettes = computed(
+    () => resolveChartPalette(this.options().palettes, this.theme.isDark()) ?? this.defaultPalettes(),
+  );
+  protected readonly resolvedHeight = computed(() => resolveChartHeight(this.options().height));
   protected readonly sliceBorder = computed(() => ({
     width: 2.5,
     color: this.theme.isDark() ? '#0c0f1c' : '#ffffff',
@@ -142,7 +153,7 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
   protected readonly dataLabel = computed(() => ({
     visible: this.options().showDataLabel !== false,
     position: 'Inside',
-    font: { fontWeight: '600', size: '12px', color: '#ffffff' },
+    font: { fontFamily: CHART_FONT, fontWeight: '600', size: '12px', color: '#ffffff' },
   }));
 
   private resizeObserver?: ResizeObserver;
@@ -150,18 +161,18 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
   private effectTimer?: ReturnType<typeof setTimeout>;
   private isDestroyed = false;
 
-  protected readonly resolvedLegend = computed<LegendSettingsModel>(() => ({
-    visible: true,
-    position: 'Bottom',
-    enablePages: false,
-    textWrap: 'Wrap',
-    ...(this.options().legend ?? {}),
-  }));
+  protected readonly resolvedLegend = computed<LegendSettingsModel>(() =>
+    decorateChartLegend(this.options().legend, {
+      visible: true,
+      position: 'Bottom',
+      enablePages: false,
+      textWrap: 'Wrap',
+    }),
+  );
 
-  protected readonly resolvedTooltip = computed<TooltipSettingsModel>(() => ({
-    enable: true,
-    ...(this.options().tooltip ?? {}),
-  }));
+  protected readonly resolvedTooltip = computed<TooltipSettingsModel>(() =>
+    decorateChartTooltip(this.options().tooltip, { enable: true }),
+  );
 
   protected readonly motionRefreshKey = computed(
     () => `${this.data().length}:${this.options().centerLabel ?? ''}`,
@@ -177,6 +188,7 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
     return {
       text: subLine ? `${line}<br>${subLine}` : line,
       textStyle: {
+        fontFamily: CHART_FONT,
         fontWeight: '700',
         size: '13px',
         color: this.theme.isDark() ? '#f8fafc' : '#142b50',

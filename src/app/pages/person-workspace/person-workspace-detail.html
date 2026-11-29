@@ -198,26 +198,16 @@
           }
           @if (loadingGitActivity()) {
             <div class="py-4 text-center text-xs text-[color:var(--text-muted)]">กำลังโหลด heatmap…</div>
-          } @else if (contributionCells().length === 0) {
+          } @else if (contributionHeat().xLabels.length === 0) {
             <p class="person-ws__empty m-0">ยังไม่มีข้อมูลกิจกรรม</p>
           } @else {
-            <div class="git-contrib" role="img" aria-label="Contribution heatmap">
-              @for (cell of contributionCells(); track cell.date) {
-                <span
-                  class="git-contrib__cell"
-                  [attr.data-level]="cell.level"
-                  [attr.title]="cell.title"
-                ></span>
-              }
-            </div>
-            <div class="git-contrib__legend">
-              <span>น้อย</span>
-              <span class="git-contrib__cell" data-level="0"></span>
-              <span class="git-contrib__cell" data-level="1"></span>
-              <span class="git-contrib__cell" data-level="2"></span>
-              <span class="git-contrib__cell" data-level="3"></span>
-              <span class="git-contrib__cell" data-level="4"></span>
-              <span>มาก</span>
+            <div class="contrib-heat-scroll">
+              <app-sf-heatmap
+                [cells]="contributionHeat().cells"
+                [xLabels]="contributionHeat().xLabels"
+                [yLabels]="contributionHeat().yLabels"
+                [options]="contributionHeatOptions()"
+              />
             </div>
           }
         </app-section-card>

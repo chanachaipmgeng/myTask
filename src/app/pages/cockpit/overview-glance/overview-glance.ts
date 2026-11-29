@@ -3,10 +3,10 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { EmployeeLeave, Person, Ticket } from '../../../core/models';
 import { ThemeService } from '../../../core/theme.service';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
+import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../../shared/sf/sf-donut-chart/sf-donut-chart';
 import { FilterChipOption, FilterChipsComponent, SectionCardComponent } from '../../../shared/ui';
 import {
-  OverviewPulseBar,
   OverviewPulseRange,
   OverviewStanceRow,
   StanceCounts,
@@ -16,16 +16,16 @@ import {
 } from '../../../../../shared/domain/overview-glance';
 
 const SLICE_COLOR: Record<TaskSliceId, { light: string; dark: string }> = {
-  waiting: { light: '#e6ebf4', dark: '#3d4663' },
-  progress: { light: '#f59e0b', dark: '#fbbf24' },
-  review: { light: '#7c3aed', dark: '#a78bfa' },
-  done: { light: '#1c2030', dark: '#f4f7fb' },
+  waiting: { light: '#64748b', dark: '#94a3b8' },
+  progress: { light: '#2746b3', dark: '#4f73f0' },
+  review: { light: '#7c3aed', dark: '#a855f7' },
+  done: { light: '#10b981', dark: '#34d399' },
 };
 
 @Component({
   selector: 'app-overview-glance',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, SectionCardComponent, FilterChipsComponent, SfDonutChartComponent],
+  imports: [ButtonModule, SectionCardComponent, FilterChipsComponent, SfDonutChartComponent, SfChartComponent],
   templateUrl: './overview-glance.html',
   styleUrl: './overview-glance.scss',
 })
@@ -82,31 +82,66 @@ export class OverviewGlanceComponent {
     };
   });
 
-  protected readonly pulseScale = computed(() => {
-    const bars = this.glance().pulse.bars;
-    const peak = bars.reduce((max, bar) => Math.max(max, bar.effortMd, bar.capacityMd), 0);
-    return peak > 0 ? peak : 1;
-  });
-
-  protected readonly pulseLine = computed(() => {
-    const bars = this.glance().pulse.bars;
-    const scale = this.pulseScale();
-    if (bars.length === 0) return '';
-    return bars
-      .map((bar, index) => {
-        const x = ((index + 0.5) / bars.length) * 100;
-        const y = 100 - (bar.effortMd / scale) * 100;
-        return `${x},${y}`;
-      })
-      .join(' ');
+  protected readonly pulseXAxis = computed(() => ({
+    valueType: 'Category' as const,
+    majorGridLines: { width: 0 as const },
+    labelRotation: this.pulseRange() === '7d' ? 0 : -35,
+  }));
+  protected readonly pulseYAxis = {
+    minimum: 0,
+    title: 'MD',
+  };
+  protected readonly pulseChartOptions: SfChartOptions = {
+    height: '200px',
+    legend: { visible: true, position: 'Bottom' },
+    tooltip: { enable: true, shared: true, format: '${series.name}: <b>${point.y}</b> MD' },
+    enableAnimation: true,
+    margin: { top: 8, right: 8, bottom: 0, left: 0 },
+  };
+  protected readonly pulseSeries = computed<SfChartSeriesConfig[]>(() => {
+    const dark = this.theme.isDark();
+    const bars = this.glance().pulse.bars.map((bar) => ({
+      label: bar.label,
+      capacityMd: bar.capacityMd,
+      effortMd: bar.effortMd,
+      effortColor: bar.partial ? (dark ? '#fbbf24' : '#f59e0b') : dark ? '#4f73f0' : '#2746b3',
+    }));
+    return [
+      {
+        type: 'Column',
+        dataSource: bars,
+        xName: 'label',
+        yName: 'capacityMd',
+        name: 'โควตา',
+        fill: dark ? '#94a3b8' : '#64748b',
+        opacity: 0.45,
+        columnWidth: 0.46,
+      },
+      {
+        type: 'Column',
+        dataSource: bars,
+        xName: 'label',
+        yName: 'effortMd',
+        name: 'ใช้แล้ว',
+        fill: dark ? '#4f73f0' : '#2746b3',
+        pointColorMapping: 'effortColor',
+        columnWidth: 0.46,
+      },
+      {
+        type: 'Spline',
+        dataSource: bars,
+        xName: 'label',
+        yName: 'effortMd',
+        name: 'แนวโน้ม',
+        fill: dark ? '#14b8a6' : '#0d9488',
+        width: 2.5,
+        marker: { visible: true, width: 6, height: 6, isFilled: true },
+      },
+    ];
   });
 
   protected segments(counts: StanceCounts) {
     return stanceSegments(counts);
-  }
-
-  protected barHeight(value: number): number {
-    return Math.max(0, Math.min(100, (value / this.pulseScale()) * 100));
   }
 
   protected formatMd(value: number): string {
@@ -134,7 +169,4 @@ export class OverviewGlanceComponent {
     void this.workspace.navigateWithFilter([route]);
   }
 
-  protected trackBar(_index: number, bar: OverviewPulseBar): string {
-    return bar.key;
-  }
 }

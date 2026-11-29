@@ -21,6 +21,7 @@ import {
 } from '@syncfusion/ej2-angular-heatmap';
 import type { AxisModel, CellSettingsModel, DataModel, LegendSettingsModel, PaletteSettingsModel } from '@syncfusion/ej2-heatmap';
 import { ThemeService } from '../../../core/theme.service';
+import { CHART_FONT, CHART_HEIGHT, resolveChartHeight } from '../chart-template';
 
 export interface SfHeatmapCell {
   x: string;
@@ -32,31 +33,53 @@ export interface SfHeatmapOptions {
   height?: string;
   xTitle?: string;
   yTitle?: string;
+  /** index = ดัชนีคะแนน · activity = ความหนาแน่นที่แมปเป็น 8/65/80/100 */
+  variant?: 'index' | 'activity';
+  showLabel?: boolean;
+  /** ความกว้างขั้นต่ำเมื่อคอลัมน์เยอะ เช่น ปฏิทินรายสัปดาห์ */
+  minWidth?: string;
 }
 
-const INDEX_PALETTE: PaletteSettingsModel = {
-  type: 'Gradient',
-  emptyPointColor: 'rgba(148, 163, 184, 0.16)',
-  palette: [
-    { value: 0, color: '#f43f5e', label: 'ต่ำ' },
-    { value: 65, color: '#f59e0b', label: 'ต้องเร่ง' },
-    { value: 80, color: '#0ea5e9', label: 'ผ่านเป้า' },
-    { value: 100, color: '#10b981', label: 'ดีเยี่ยม' },
-  ],
-};
+const INDEX_STOPS = [
+  { value: 0, color: '#f43f5e', label: 'ต่ำ' },
+  { value: 65, color: '#f59e0b', label: 'ต้องเร่ง' },
+  { value: 80, color: '#0ea5e9', label: 'ผ่านเป้า' },
+  { value: 100, color: '#10b981', label: 'ดีเยี่ยม' },
+] as const;
 
-/** Same 4 project tones, snapped to event counts (0 = empty, not a score). */
-const ACTIVITY_PALETTE: PaletteSettingsModel = {
-  type: 'Fixed',
-  emptyPointColor: 'rgba(148, 163, 184, 0.16)',
-  palette: [
-    { value: 0, color: 'rgba(148, 163, 184, 0.22)', label: 'ไม่มี' },
-    { value: 1, color: '#f43f5e', label: 'น้อย' },
-    { value: 2, color: '#f59e0b', label: 'ปานกลาง' },
-    { value: 4, color: '#0ea5e9', label: 'บ่อย' },
-    { value: 7, color: '#10b981', label: 'หนาแน่น' },
-  ],
-};
+/** ค่าที่ activityHeatValue แมปแล้ว ยังใช้ช่วงสีเดียวกับดัชนี */
+const MAPPED_ACTIVITY_STOPS = [
+  { value: 0, color: '#f43f5e', label: 'น้อย' },
+  { value: 65, color: '#f59e0b', label: 'ปานกลาง' },
+  { value: 80, color: '#0ea5e9', label: 'ค่อนข้างมาก' },
+  { value: 100, color: '#10b981', label: 'หนาแน่น' },
+] as const;
+
+function gradientPalette(
+  stops: readonly { value: number; color: string; label: string }[],
+  emptyPointColor: string,
+): PaletteSettingsModel {
+  return {
+    type: 'Gradient',
+    emptyPointColor,
+    palette: stops.map((stop) => ({ ...stop })),
+  };
+}
+
+/** จำนวนเหตุการณ์จริง: 0 ว่าง, แล้วจึง 4 โทนเดิม */
+function rawActivityPalette(emptyPointColor: string): PaletteSettingsModel {
+  return {
+    type: 'Fixed',
+    emptyPointColor,
+    palette: [
+      { value: 0, color: 'rgba(148, 163, 184, 0.22)', label: 'ไม่มี' },
+      { value: 1, color: '#f43f5e', label: 'น้อย' },
+      { value: 2, color: '#f59e0b', label: 'ปานกลาง' },
+      { value: 4, color: '#0ea5e9', label: 'บ่อย' },
+      { value: 7, color: '#10b981', label: 'หนาแน่น' },
+    ],
+  };
+}
 
 @Component({
   selector: 'app-sf-heatmap',
@@ -64,25 +87,27 @@ const ACTIVITY_PALETTE: PaletteSettingsModel = {
   imports: [HeatMapModule],
   providers: [LegendService, TooltipService, AdaptorService],
   template: `
-    <div #hostBox class="sf-heatmap-wrap">
-      <ejs-heatmap
-        #heatRef
-        style="display: block; width: 100%"
-        [style.height]="resolvedHeight()"
-        [theme]="theme.sfTheme()"
-        backgroundColor="transparent"
-        [dataSource]="matrix()"
-        [dataSourceSettings]="dataSettings"
-        [xAxis]="xAxis()"
-        [yAxis]="yAxis()"
-        [paletteSettings]="paletteSettings()"
-        [legendSettings]="legend"
-        [cellSettings]="cellSettings()"
-        [tooltipSettings]="tooltipSettings"
-        [showTooltip]="true"
-        [allowSelection]="false"
-        (cellClick)="cellClick.emit($event)"
-      ></ejs-heatmap>
+    <div #hostBox class="sf-heatmap-wrap" [style.min-width]="options().minWidth ?? null">
+      @for (themeName of [theme.sfTheme()]; track themeName) {
+        <ejs-heatmap
+          #heatRef
+          style="display: block; width: 100%"
+          [style.height]="resolvedHeight()"
+          [theme]="themeName"
+          backgroundColor="transparent"
+          [dataSource]="matrix()"
+          [dataSourceSettings]="dataSettings"
+          [xAxis]="xAxis()"
+          [yAxis]="yAxis()"
+          [paletteSettings]="palette()"
+          [legendSettings]="legend"
+          [cellSettings]="cellSettings()"
+          [tooltipSettings]="tooltipSettings"
+          [showTooltip]="true"
+          [allowSelection]="false"
+          (cellClick)="cellClick.emit($event)"
+        ></ejs-heatmap>
+      }
     </div>
   `,
   styles: `
@@ -106,22 +131,19 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
   readonly xLabels = input<readonly string[]>([]);
   readonly yLabels = input<readonly string[]>([]);
   readonly options = input<SfHeatmapOptions>({});
-  /** `index` = คะแนน 0–100 · `activity` = จำนวนเหตุการณ์ Git */
+  /** `index` = คะแนน 0–100 · `activity` = จำนวนเหตุการณ์ Git จริง */
   readonly paletteMode = input<'index' | 'activity'>('index');
   readonly showLabels = input(true);
   readonly valueFormat = input('N1');
   /** คลิกเซลล์ → drill ไป Person Workspace */
   readonly cellClick = output<ICellClickEventArgs>();
 
-  protected readonly paletteSettings = computed(() =>
-    this.paletteMode() === 'activity' ? ACTIVITY_PALETTE : INDEX_PALETTE,
-  );
-  protected readonly cellSettings = computed<CellSettingsModel>(() => ({
-    showLabel: this.showLabels(),
-    format: this.valueFormat(),
-    border: { width: 2, color: 'transparent' },
-    textStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '11px' },
-  }));
+  protected readonly palette = computed(() => {
+    const empty = this.theme.isDark() ? 'rgba(148, 163, 184, 0.18)' : 'rgba(100, 116, 139, 0.12)';
+    if (this.paletteMode() === 'activity') return rawActivityPalette(empty);
+    if (this.options().variant === 'activity') return gradientPalette(MAPPED_ACTIVITY_STOPS, empty);
+    return gradientPalette(INDEX_STOPS, empty);
+  });
   protected readonly dataSettings: DataModel = {
     isJsonData: true,
     adaptorType: 'Cell',
@@ -132,35 +154,45 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
   protected readonly legend: LegendSettingsModel = {
     position: 'Bottom',
     alignment: 'Center',
-    textStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+    textStyle: { fontFamily: CHART_FONT, size: '12px' },
   };
+  protected readonly cellSettings = computed<CellSettingsModel>(() => ({
+    showLabel: this.options().showLabel ?? this.showLabels(),
+    format: this.options().showLabel === false ? '' : this.valueFormat(),
+    border: {
+      width: 2,
+      radius: 4,
+      color: this.theme.isDark() ? '#0c0f1c' : '#ffffff',
+    },
+    textStyle: { fontFamily: CHART_FONT, size: '11px' },
+  }));
   protected readonly tooltipSettings = {
-    textStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+    textStyle: { fontFamily: CHART_FONT, size: '12px' },
   };
 
   protected readonly matrix = computed(() =>
     this.cells().map((cell) => ({ x: cell.x, y: cell.y, value: cell.value })),
   );
-  protected readonly resolvedHeight = computed(() => this.options().height ?? '360px');
+  protected readonly resolvedHeight = computed(() => resolveChartHeight(this.options().height, CHART_HEIGHT));
   protected readonly xAxis = computed<AxisModel>(() => ({
     labels: [...this.xLabels()],
     valueType: 'Category',
-    labelRotation: this.xLabels().length > 6 ? -35 : 0,
+    labelRotation: this.xLabels().length > 18 ? -90 : this.xLabels().length > 6 ? -45 : 0,
     labelIntersectAction: 'Rotate45',
-    textStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+    textStyle: { fontFamily: CHART_FONT, size: '12px' },
     title: {
       text: this.options().xTitle ?? '',
-      textStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+      textStyle: { fontFamily: CHART_FONT, size: '12px' },
     },
   }));
   protected readonly yAxis = computed<AxisModel>(() => ({
     labels: [...this.yLabels()],
     valueType: 'Category',
     isInversed: true,
-    textStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+    textStyle: { fontFamily: CHART_FONT, size: '12px' },
     title: {
       text: this.options().yTitle ?? '',
-      textStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+      textStyle: { fontFamily: CHART_FONT, size: '12px' },
     },
   }));
 
@@ -173,9 +205,8 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
       this.matrix();
       this.xLabels();
       this.yLabels();
-      this.paletteSettings();
+      this.palette();
       this.cellSettings();
-      this.theme.sfTheme();
       queueMicrotask(() => this.refreshHeat());
     });
   }
@@ -186,7 +217,7 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
     try {
       heat.refresh();
     } catch {
-      // Syncfusion refresh can run before its chart modules finish constructing.
+      /* ยังวาดไม่เสร็จ — รอบถัดไปพอ */
     }
   }
 
