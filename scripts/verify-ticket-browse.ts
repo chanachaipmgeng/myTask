@@ -113,7 +113,8 @@ const emptyPeople = filterTicketsForBrowse(SEED_TICKETS, people, {
   selfId: 'itsara',
   teamId: itsaraTeam,
 });
-assert.deepEqual(emptyPeople, []);
+assert.ok(emptyPeople.length > 1);
+assert.ok(new Set(emptyPeople.map((row) => row.assigneeId)).size > 1);
 assert.equal(browseAssigneeIds(people, {
   peopleScope: 'people',
   personIds: ['', '  '],
@@ -147,8 +148,10 @@ const remoteEmpty = browseRemoteQuery({
   selfId: 'itsara',
   teamId: itsaraTeam,
 });
-assert.equal(remoteEmpty.emptySelection, true);
-assert.equal(remoteEmpty.clientNarrows, true);
+assert.equal(remoteEmpty.emptySelection, false);
+assert.equal(remoteEmpty.assigneeId, undefined);
+assert.equal(remoteEmpty.assigneeIds, undefined);
+assert.equal(remoteEmpty.clientNarrows, false);
 
 const remoteMulti = browseRemoteQuery({
   peopleScope: 'people',
@@ -184,7 +187,7 @@ const nobody = filterBacklogForBrowse(backlogPool, people, {
   peopleScope: 'people',
   personIds: [],
 });
-assert.deepEqual(nobody, []);
+assert.deepEqual(nobody.map((row) => row.id).sort(), ['MB', 'OB', 'U']);
 
 assert.equal(browseTeamClashes({ peopleScope: 'team', teamId: itsaraTeam }, 'another-team'), true);
 assert.deepEqual(

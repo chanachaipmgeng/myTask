@@ -43,7 +43,11 @@ export function workHubPeopleTickets(
     const allowed = new Set(selected);
     return base.filter((ticket) => allowed.has((ticket.assigneeId ?? '').trim()));
   }
-  return filterTicketsByPeople(base, people, query);
+  const picked = query.personIds.map((id) => id.trim()).filter((id) => id.length > 0);
+  if (query.peopleScope === 'mine' || (query.peopleScope === 'people' && picked.length > 0)) {
+    return filterTicketsByPeople(base, people, query);
+  }
+  return base;
 }
 
 export function workHubBrowsedTickets(
@@ -74,5 +78,9 @@ export function workHubBacklogTickets(
       return allowed.has((ticket.assigneeId ?? '').trim()) && workflowStatusOf(ticket) === 'Backlog';
     });
   }
-  return filterBacklogForBrowse(base, people, query, globalTeamId);
+  const picked = query.personIds.map((id) => id.trim()).filter((id) => id.length > 0);
+  if (query.peopleScope === 'mine' || (query.peopleScope === 'people' && picked.length > 0)) {
+    return filterBacklogForBrowse(base, people, query, globalTeamId);
+  }
+  return base.filter((ticket) => !ticket.closed && workflowStatusOf(ticket) === 'Backlog');
 }
