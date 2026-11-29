@@ -85,9 +85,13 @@ import {
 import { extractTicketIdFromText, mapGitLabMergeRequests } from '../src/app/core/gitlab-mr';
 import {
   buildContributionDays,
+  buildGitActivityHeatmap,
   contributionLevel,
   filterGitActivityForTicket,
+  gitActivityWindow,
   mapGitLabActivityEvents,
+  mondayOf,
+  selectGitActivitySubjects,
   resolveTicketIdFromGitText,
 } from '../shared/domain/gitlab-activity';
 import { parseClosedTicketCsv, parseClosedTicketJson } from '../src/app/core/ticket-file';
@@ -651,6 +655,102 @@ assert.equal(filterGitActivityForTicket(activityMapped, 'OP-100').length, 2);
 assert.equal(contributionLevel(0), 0);
 assert.equal(contributionLevel(8), 4);
 assert.equal(buildContributionDays(activityMapped, 7, '2026-11-26').at(-1)?.count, 2);
+
+const activityWindow = gitActivityWindow(84, '2026-11-26');
+assert.equal(activityWindow.days, 84);
+assert.equal(activityWindow.to, '2026-11-26');
+assert.equal(activityWindow.from, '2026-09-04');
+assert.equal(activityWindow.after, '2026-09-03');
+assert.equal(activityWindow.before, '2026-11-27');
+assert.equal(mondayOf('2026-11-26'), '2026-11-23');
+
+const quietHeat = buildGitActivityHeatmap({
+  scope: 'self',
+  series: [{ personId: 'a', nickname: 'เอ', days: buildContributionDays([], 14, '2026-11-26') }],
+});
+assert.equal(quietHeat.total, 0);
+assert.equal(quietHeat.cells.length, 0);
+
+const selfHeat = buildGitActivityHeatmap({
+  scope: 'self',
+  series: [{ personId: 'a', nickname: 'เอ', days: buildContributionDays(activityMapped, 14, '2026-11-26') }],
+});
+assert.equal(selfHeat.total, 2);
+assert.equal(selfHeat.yLabels[0], 'จ');
+assert.equal(selfHeat.cells.find((cell) => cell.y === 'พฤ' && cell.value === 2)?.x, '23 พ.ย.');
+
+const teamHeat = buildGitActivityHeatmap({
+  scope: 'team',
+  series: [
+    { personId: 'a', nickname: 'เอ', days: buildContributionDays(activityMapped, 14, '2026-11-26') },
+    { personId: 'b', nickname: 'บี', days: buildContributionDays([], 14, '2026-11-26') },
+  ],
+});
+assert.equal(teamHeat.total, 2);
+assert.equal(teamHeat.yLabels.join(','), 'เอ,บี');
+assert.equal(teamHeat.cells.find((cell) => cell.y === 'เอ' && cell.x === '23 พ.ย.')?.value, 2);
+assert.equal(teamHeat.cells.find((cell) => cell.y === 'บี' && cell.x === '23 พ.ย.')?.value, 0);
+
+const heatPeople = [
+  { id: 'me', nickname: 'ฉัน', teamId: 'rd', gitlabUsername: 'me', active: true },
+  { id: 'mate', nickname: 'เพื่อน', teamId: 'rd', gitlabUsername: 'mate', active: true },
+  { id: 'other', nickname: 'นอก', teamId: 'qa', gitlabUsername: 'other', active: true },
+  { id: 'plain', nickname: 'ไม่มีชื่อ', teamId: 'rd', gitlabUsername: '', active: true },
+  { id: 'gone', nickname: 'ปิด', teamId: 'rd', gitlabUsername: 'gone', active: false },
+];
+const memberTeam = selectGitActivitySubjects({
+  scope: 'team',
+  access: 'member',
+  selfId: 'me',
+  selfTeamId: 'rd',
+  requestedTeamId: '',
+  people: heatPeople,
+  visibleIds: new Set(['me', 'mate', 'plain']),
+});
+assert.equal(memberTeam.denied, false);
+assert.deepEqual(memberTeam.subjects.map((person) => person.id).sort(), ['mate', 'me']);
+assert.equal(memberTeam.unboundCount, 1);
+assert.equal(
+  selectGitActivitySubjects({
+    scope: 'team',
+    access: 'member',
+    selfId: 'me',
+    selfTeamId: 'rd',
+    requestedTeamId: 'qa',
+    people: heatPeople,
+    visibleIds: new Set(['me', 'mate']),
+  }).denied,
+  true,
+);
+const selfOnly = selectGitActivitySubjects({
+  scope: 'self',
+  access: 'member',
+  selfId: 'me',
+  selfTeamId: 'rd',
+  requestedTeamId: 'qa',
+  people: heatPeople,
+  visibleIds: new Set(['me']),
+});
+assert.equal(selfOnly.denied, false);
+assert.deepEqual(selfOnly.subjects.map((person) => person.id), ['me']);
+const cappedPeople = selectGitActivitySubjects({
+  scope: 'team',
+  access: 'admin',
+  selfId: 'me',
+  selfTeamId: 'rd',
+  requestedTeamId: '',
+  people: Array.from({ length: 41 }, (_, index) => ({
+    id: `p${index}`,
+    nickname: `น${String(index).padStart(2, '0')}`,
+    teamId: 'rd',
+    gitlabUsername: `u${index}`,
+    active: true,
+  })),
+  visibleIds: null,
+});
+assert.equal(cappedPeople.truncated, true);
+assert.equal(cappedPeople.matchedCount, 41);
+assert.equal(cappedPeople.subjects.length, 40);
 
 const glMapped = mapGitLabMergeRequests([
   {

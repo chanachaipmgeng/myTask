@@ -19,6 +19,7 @@ import {
   StatusBadgeComponent,
   TicketBrowseBarComponent,
 } from '../../shared/ui';
+import { GitActivityHeatmapComponent } from '../../shared/ui/git-activity-heatmap/git-activity-heatmap';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
 import {
@@ -65,6 +66,7 @@ interface SmartCoachReply {
     SfGridComponent,
     SfMessageComponent,
     TicketBrowseBarComponent,
+    GitActivityHeatmapComponent,
   ],
   providers: [TicketBrowseState],
   templateUrl: './my-workspace.html',
