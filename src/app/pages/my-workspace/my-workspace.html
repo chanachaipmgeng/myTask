@@ -270,24 +270,32 @@
             <p class="me-empty-state__title">ยังไม่มีประวัติกิจกรรมในรอบนี้</p>
           </div>
         } @else {
-          <ol class="me-activity-list">
-            @for (ev of activityFeed(); track ev.id) {
-              <li class="me-activity-item" (click)="openTicket(ev.ticketId)">
-                <span class="me-activity-rail" aria-hidden="true">
-                  <span class="me-activity-dot" [attr.data-tone]="ev.tone"></span>
-                </span>
-                <span class="me-activity-time tabular-nums">{{ ev.timeLabel }}</span>
-                <span class="me-activity-badge" [attr.data-tone]="ev.tone" aria-hidden="true">
-                  <span [class]="ev.iconCss"></span>
-                </span>
-                <div class="me-activity-body">
-                  <div class="me-activity-title">{{ ev.title }}</div>
-                  <div class="me-activity-sub">{{ ev.sublabel }}</div>
+          <ng-template #activityStepTpl let-data>
+            @if (activityFeed()[data.itemIndex]; as ev) {
+              <button
+                type="button"
+                class="delivery-timeline__hit"
+                [attr.aria-label]="ev.title"
+                (click)="openTicket(ev.ticketId)"
+              >
+                <div class="delivery-timeline__card" [attr.data-tone]="activityTone(ev.tone)">
+                  <div class="delivery-timeline__dot" aria-hidden="true">
+                    <span [class]="ev.iconCss"></span>
+                  </div>
+                  <div class="delivery-timeline__body">
+                    <p class="delivery-timeline__title m-0">{{ ev.title }}</p>
+                    <p class="delivery-timeline__detail fine m-0">{{ ev.sublabel }}</p>
+                  </div>
+                  <div class="delivery-timeline__when tabular-nums">{{ ev.timeLabel }}</div>
                 </div>
-                <span class="me-todo-row__chev e-icons e-chevron-right" aria-hidden="true"></span>
-              </li>
+              </button>
             }
-          </ol>
+          </ng-template>
+          <app-sf-timeline
+            [items]="activityTimelineItems()"
+            [itemTemplate]="activityStepTpl"
+            [options]="{ cssClass: 'delivery-timeline', orientation: 'Vertical', align: 'Before' }"
+          />
         }
       </article>
 
