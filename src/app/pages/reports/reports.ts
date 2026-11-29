@@ -1,0 +1,366 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { KpiPeriodType } from '../../../../shared/domain/kpi-snapshot';
+import { teamLabelForId } from '../../../../shared/domain/op-team-staging';
+import {
+  FrozenCompareKey,
+  FrozenScoreRow,
+  FrozenTeamTotal,
+  compareFrozenRounds,
+  frozenClosedCount,
+  frozenPeriodId,
+  frozenScopeSummary,
+  orgFrozenOverview,
+  parseFrozenPeriodId,
+  previousFrozenPeriod,
+  teamFrozenSummaries,
+} from '../../../../shared/domain/report-views';
+import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
+import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
+import { Track } from '../../core/models';
+import { ScorecardService } from '../../core/scorecard.service';
+import { PersonScore, formatMd, formatPercent } from '../../core/scoring';
+import {
+  FilterChipOption,
+  FilterChipsComponent,
+  HeroBandMetric,
+  KpiStatCardComponent,
+  LoadingSkeletonComponent,
+  PageHeadComponent,
+  SectionCardComponent,
+} from '../../shared/ui';
+
+type SnapshotLike = {
+  personId: string;
+  nickname: string;
+  track: string;
+  score: PersonScore;
+};
+
+const COMPARE_LABEL: Record<FrozenCompareKey, string> = {
+  headcount: 'จำนวนคน',
+  closedCount: 'ใบที่ปิด',
+  closedMd: 'MD ที่ปิด',
+  meanDevelopmentIndex: 'ดัชนีเฉลี่ย',
+  meanPlanIndexPct: 'แผนเฉลี่ย (%)',
+  meanQuality: 'คุณภาพเฉลี่ย',
+};
+
+@Component({
+  selector: 'app-reports',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FilterChipsComponent,
+    KpiStatCardComponent,
+    LoadingSkeletonComponent,
+    PageHeadComponent,
+    SectionCardComponent,
+  ],
+  templateUrl: './reports.html',
+  styleUrl: './reports.scss',
+})
+export class ReportsPage {
+  private readonly scorecard = inject(ScorecardService);
+  private readonly api = inject(ApiClient, { optional: true });
+  private readonly cache = new Map<string, SnapshotLike[]>();
+  private pullGen = 0;
+
+  protected readonly pageLoading = signal(true);
+  protected readonly rowsLoading = signal(false);
+  protected readonly error = signal('');
+  protected readonly offline = signal(false);
+  protected readonly periods = signal<KpiSnapshotPeriodDto[]>([]);
+  protected readonly periodId = signal('');
+  protected readonly compareId = signal('');
+  protected readonly teamId = signal('all');
+  protected readonly currentRows = signal<FrozenScoreRow[]>([]);
+  protected readonly compareRows = signal<FrozenScoreRow[]>([]);
+  private readonly ready = signal(false);
+  private loadedKey = '';
+
+  protected readonly sourceNote = computed(() =>
+    this.offline()
+      ? 'ชุดตัวอย่างที่แช่แข็งไว้แล้ว เพราะไม่ได้ต่อเซิร์ฟเวอร์'
+      : 'อ่านจากแถว KPI snapshot ที่บันทึกไว้',
+  );
+
+  protected readonly periodBadge = computed(() => {
+    const current = this.periodLabel(this.periodId());
+    const compare = this.compareId() ? this.periodLabel(this.compareId()) : 'ไม่มีรอบเทียบ';
+    return current ? `${current} · เทียบ ${compare}` : 'ยังไม่เลือกรอบ';
+  });
+
+  protected readonly teamOptions = computed<FilterChipOption[]>(() => {
+    const teams = teamFrozenSummaries(this.currentRows());
+    return [
+      { id: 'all', label: 'ทุกทีม', count: this.currentRows().length },
+      ...teams.map((team) => ({ id: team.teamId, label: team.teamName, count: team.headcount })),
+    ];
+  });
+
+  protected readonly periodOptions = computed<FilterChipOption[]>(() =>
+    this.periods().map((period) => ({
+      id: frozenPeriodId(period),
+      label: this.periodText(period.periodType, period.periodKey),
+      count: period.rowCount || null,
+    })),
+  );
+
+  protected readonly compareOptions = computed<FilterChipOption[]>(() => {
+    const current = parseFrozenPeriodId(this.periodId());
+    return this.periods()
+      .filter(
+        (period) =>
+          frozenPeriodId(period) !== this.periodId() &&
+          (!current || period.periodType === current.periodType),
+      )
+      .map((period) => ({
+        id: frozenPeriodId(period),
+        label: this.periodText(period.periodType, period.periodKey),
+        count: period.rowCount || null,
+      }));
+  });
+
+  protected readonly scopeSummary = computed(() => this.summaryFor(this.currentRows(), this.teamId()));
+
+  protected readonly orgSummary = computed(() => orgFrozenOverview(this.currentRows()));
+
+  protected readonly teamTable = computed(() => {
+    const teams = teamFrozenSummaries(this.currentRows());
+    const teamId = this.teamId();
+    return teamId === 'all' ? teams : teams.filter((team) => team.teamId === teamId);
+  });
+
+  protected readonly compareDeltas = computed(() => {
+    const current = this.scopeSummary();
+    if (!this.compareId()) return compareFrozenRounds(current, null);
+    return compareFrozenRounds(this.scopeSummary(), this.summaryFor(this.compareRows(), this.teamId()));
+  });
+
+  protected readonly headMetrics = computed<HeroBandMetric[]>(() => {
+    const scope = this.scopeSummary();
+    return [
+      { label: 'ดัชนีเฉลี่ย', value: this.formatIndex(scope.meanDevelopmentIndex), accent: 'primary' },
+      { label: 'ใบที่ปิด', value: scope.closedCount, accent: 'teal' },
+      { label: 'MD ที่ปิด', value: formatMd(scope.closedMd), accent: 'violet' },
+    ];
+  });
+
+  protected readonly scopeIndexText = computed(() => this.formatIndex(this.scopeSummary().meanDevelopmentIndex));
+  protected readonly orgClosedText = computed(() => String(this.orgSummary().closedCount));
+  protected readonly compareClosedDeltaText = computed(() => {
+    const row = this.compareDeltas().find((item) => item.key === 'closedCount');
+    return row ? this.formatDelta(row.delta, 0) : '—';
+  });
+
+  private readonly reload = effect(() => {
+    const periodId = this.periodId();
+    const compareId = this.compareId();
+    if (!this.ready()) return;
+    const key = `${periodId}::${compareId}`;
+    untracked(() => {
+      if (!periodId || this.loadedKey === key) return;
+      void this.pull(periodId, compareId, key);
+    });
+  });
+
+  private readonly keepTeam = effect(() => {
+    const id = this.teamId();
+    const options = this.teamOptions();
+    if (id !== 'all' && !options.some((option) => option.id === id)) {
+      this.teamId.set('all');
+    }
+  });
+
+  constructor() {
+    void this.bootstrap();
+  }
+
+  protected setTeam(id: string): void {
+    this.teamId.set(id || 'all');
+  }
+
+  protected setPeriod(id: string): void {
+    if (!id || id === this.periodId()) return;
+    this.periodId.set(id);
+    if (this.compareId() === id) {
+      const current = parseFrozenPeriodId(id);
+      const prev = current ? previousFrozenPeriod(this.periods(), current) : null;
+      this.compareId.set(prev ? frozenPeriodId(prev) : '');
+    }
+  }
+
+  protected setCompare(id: string): void {
+    if (!id || id === this.periodId()) return;
+    this.compareId.set(id);
+  }
+
+  protected periodLabel(id: string): string {
+    const parsed = parseFrozenPeriodId(id);
+    return parsed ? this.periodText(parsed.periodType, parsed.periodKey) : '';
+  }
+
+  protected deltaLabel(key: FrozenCompareKey): string {
+    return COMPARE_LABEL[key];
+  }
+
+  protected formatMeasure(key: FrozenCompareKey, value: number | null): string {
+    if (value == null) return '—';
+    if (key === 'headcount' || key === 'closedCount') return String(value);
+    if (key === 'closedMd') return formatMd(value);
+    return formatPercent(value, 1);
+  }
+
+  protected formatDelta(value: number | null, digits: number): string {
+    if (value == null) return '—';
+    const text = value.toLocaleString('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    return value > 0 ? `+${text}` : text;
+  }
+
+  protected deltaDigits(key: FrozenCompareKey): number {
+    if (key === 'headcount' || key === 'closedCount') return 0;
+    if (key === 'closedMd') return 2;
+    return 1;
+  }
+
+  protected trend(key: FrozenCompareKey): { value: string; direction: 'up' | 'down' | 'flat' } {
+    const row = this.compareDeltas().find((item) => item.key === key);
+    if (!row || row.delta == null || row.delta === 0) {
+      return { value: row?.delta === 0 ? '0' : '', direction: 'flat' };
+    }
+    return {
+      value: this.formatDelta(row.delta, this.deltaDigits(key)),
+      direction: row.delta > 0 ? 'up' : 'down',
+    };
+  }
+
+  protected formatIndex(value: number | null): string {
+    return value == null ? '—' : formatPercent(value, 1);
+  }
+
+  protected formatMdValue(value: number): string {
+    return formatMd(value);
+  }
+
+  private async bootstrap(): Promise<void> {
+    this.pageLoading.set(true);
+    this.error.set('');
+    try {
+      const online = Boolean(this.api) && this.scorecard.usingApi() && !this.scorecard.mockMode();
+      this.offline.set(!online);
+      const periods = online ? (await this.api!.listKpiSnapshotPeriods()).periods : await this.offlinePeriods();
+      const sorted = [...periods].sort((a, b) => {
+        if (a.periodType !== b.periodType) return a.periodType === 'month' ? -1 : 1;
+        return b.periodKey.localeCompare(a.periodKey);
+      });
+      this.periods.set(sorted);
+      const chosen = await this.pickPeriod(sorted);
+      if (chosen) {
+        this.periodId.set(frozenPeriodId(chosen));
+        const prev = previousFrozenPeriod(sorted, chosen);
+        this.compareId.set(prev ? frozenPeriodId(prev) : '');
+      }
+      this.ready.set(true);
+    } catch (err) {
+      this.error.set(err instanceof Error ? err.message : 'โหลดรายการรอบไม่สำเร็จ');
+    } finally {
+      this.pageLoading.set(false);
+    }
+  }
+
+  private async pickPeriod(periods: readonly KpiSnapshotPeriodDto[]): Promise<KpiSnapshotPeriodDto | null> {
+    const months = periods.filter((period) => period.periodType === 'month');
+    const order = months.length ? months : periods;
+    for (const period of order) {
+      const rows = await this.fetchRows(period.periodType, period.periodKey);
+      if (frozenClosedCount(rows) > 0) return period;
+    }
+    return order[0] ?? null;
+  }
+
+  private async pull(periodId: string, compareId: string, key: string): Promise<void> {
+    const current = parseFrozenPeriodId(periodId);
+    if (!current) return;
+    const gen = ++this.pullGen;
+    this.rowsLoading.set(true);
+    this.error.set('');
+    try {
+      const currentRaw = await this.fetchRows(current.periodType, current.periodKey);
+      const compare = parseFrozenPeriodId(compareId);
+      const compareRaw = compare ? await this.fetchRows(compare.periodType, compare.periodKey) : [];
+      if (gen !== this.pullGen) return;
+      this.currentRows.set(this.join(currentRaw));
+      this.compareRows.set(this.join(compareRaw));
+      this.loadedKey = key;
+    } catch (err) {
+      if (gen !== this.pullGen) return;
+      this.currentRows.set([]);
+      this.compareRows.set([]);
+      this.error.set(err instanceof Error ? err.message : 'โหลดแถวที่แช่แข็งไม่สำเร็จ');
+    } finally {
+      if (gen === this.pullGen) this.rowsLoading.set(false);
+    }
+  }
+
+  private async fetchRows(periodType: KpiPeriodType, periodKey: string): Promise<SnapshotLike[]> {
+    const id = frozenPeriodId({ periodType, periodKey });
+    const hit = this.cache.get(id);
+    if (hit) return hit;
+    let rows: SnapshotLike[];
+    if (this.offline()) {
+      const mod = await import('../../data/frozen-seed-snapshots');
+      rows = mod.seedFrozenSnapshotRows(periodType, periodKey);
+    } else {
+      const result = await this.api!.listKpiSnapshots(periodType, periodKey);
+      if (result.ok === false) {
+        throw new Error(result.message || 'โหลดแถวที่แช่แข็งไม่สำเร็จ');
+      }
+      rows = (result.rows ?? []) as KpiSnapshotRowDto[];
+    }
+    this.cache.set(id, rows);
+    return rows;
+  }
+
+  private async offlinePeriods(): Promise<KpiSnapshotPeriodDto[]> {
+    const mod = await import('../../data/frozen-seed-snapshots');
+    return mod.SEED_FROZEN_PERIODS.map((period) => ({
+      periodType: period.periodType,
+      periodKey: period.periodKey,
+      capturedAt: '',
+      rowCount: mod.seedFrozenSnapshotRows(period.periodType, period.periodKey).length,
+    }));
+  }
+
+  private join(rows: readonly SnapshotLike[]): FrozenScoreRow[] {
+    const byId = new Map(this.scorecard.people().map((person) => [person.id, person]));
+    const teams = this.scorecard.teams();
+    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allow = allowed ? new Set(allowed) : null;
+    const joined: FrozenScoreRow[] = [];
+    for (const row of rows) {
+      const person = byId.get(row.personId);
+      const teamId = resolvePersonTeamId(person, row.track as Track);
+      if (allow && !allow.has(teamId)) continue;
+      joined.push({
+        personId: row.personId,
+        nickname: row.nickname,
+        teamId,
+        teamName: teamLabelForId(teamId, teams),
+        score: row.score,
+      });
+    }
+    return joined;
+  }
+
+  private summaryFor(rows: readonly FrozenScoreRow[], teamId: string): FrozenTeamTotal {
+    const scoped = teamId === 'all' ? rows : rows.filter((row) => row.teamId === teamId);
+    const name = teamId === 'all' ? 'ทุกทีม' : (scoped[0]?.teamName ?? 'ทีม');
+    return frozenScopeSummary(scoped, teamId, name);
+  }
+
+  private periodText(periodType: KpiPeriodType, periodKey: string): string {
+    return periodType === 'month' ? `เดือน ${periodKey}` : `ไตรมาส ${periodKey}`;
+  }
+}
