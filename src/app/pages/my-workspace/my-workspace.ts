@@ -11,11 +11,11 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
-import { BentoSpotlightDirective } from '../../shared/motion/bento-spotlight.directive';
-import { CountUpDirective } from '../../shared/ui/count-up';
 import {
   FilterChipOption,
   FilterChipsComponent,
+  KpiStatCardComponent,
+  PageHeadComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   TicketBrowseBarComponent,
@@ -60,11 +60,11 @@ interface SmartCoachReply {
     ButtonModule,
     SfTooltipComponent,
     RouterLink,
+    PageHeadComponent,
+    KpiStatCardComponent,
     SectionCardComponent,
     StatusBadgeComponent,
     FilterChipsComponent,
-    BentoSpotlightDirective,
-    CountUpDirective,
     SfChartComponent,
     SfDonutChartComponent,
     SfGridComponent,

@@ -84,54 +84,27 @@
   >
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
       @for (g of sizingGuidelines; track g.size) {
-        <div
-          class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col justify-between hover:border-[color:var(--primary)] transition-colors shadow-xs"
+        <app-section-card
+          variant="nested"
+          [title]="g.trackTitle"
+          [subtitle]="g.baseMd + ' MD (' + g.focusHours + ' ชม.) · ' + g.tolerance"
+          [badge]="'Size ' + g.size + ' · ' + g.sp + ' SP'"
+          [badgeTone]="g.badgeTone"
         >
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span
-                class="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono uppercase"
-                [class.bg-teal-500/20]="g.badgeTone === 'teal'"
-                [class.text-teal-400]="g.badgeTone === 'teal'"
-                [class.bg-sky-500/20]="g.badgeTone === 'info'"
-                [class.text-sky-400]="g.badgeTone === 'info'"
-                [class.bg-blue-500/20]="g.badgeTone === 'primary'"
-                [class.text-blue-400]="g.badgeTone === 'primary'"
-                [class.bg-amber-500/20]="g.badgeTone === 'warning'"
-                [class.text-amber-400]="g.badgeTone === 'warning'"
-                [class.bg-rose-500/20]="g.badgeTone === 'coral'"
-                [class.text-rose-400]="g.badgeTone === 'coral'"
-              >
-                Size {{ g.size }}
-              </span>
-              <span class="text-[11px] text-muted font-mono font-semibold">{{ g.sp }} SP</span>
-            </div>
-
-            <h4 class="text-xs font-bold text-[color:var(--text)] mb-1">{{ g.trackTitle }}</h4>
-
-            <div class="flex items-baseline gap-1.5 text-[11px] font-mono text-muted mb-2.5">
-              <span class="font-bold text-[color:var(--text)]">{{ g.baseMd }} MD</span>
-              <span>({{ g.focusHours }} ชม.)</span>
-              <span class="text-[10px] text-slate-400">· {{ g.tolerance }}</span>
-            </div>
-
-            <p class="text-[11px] text-muted leading-relaxed line-clamp-4">
-              {{ g.examples[selectedTrack()] || g.examples['ALL'] }}
-            </p>
-          </div>
-
-          <div class="pt-3 mt-3 border-t border-[color:var(--line)]/50 flex items-center justify-between">
-            <span class="text-[10px] text-muted">เกณฑ์แม่นยำเต็ม</span>
-            <button
-              ejs-button
-              cssClass="e-outline e-small !text-[11px] !py-0.5"
-              iconCss="e-icons e-edit"
-              (click)="openCreateDrawer('SIZING', selectedTrack(), g.size)"
-            >
-              ตั้งเกณฑ์
-            </button>
-          </div>
-        </div>
+          <p class="m-0 text-xs text-muted leading-relaxed">
+            {{ g.examples[selectedTrack()] || g.examples['ALL'] }}
+          </p>
+          <button
+            actions
+            ejs-button
+            cssClass="e-outline e-small"
+            iconCss="e-icons e-edit"
+            type="button"
+            (click)="openCreateDrawer('SIZING', selectedTrack(), g.size)"
+          >
+            ตั้งเกณฑ์
+          </button>
+        </app-section-card>
       }
     </div>
   </app-section-card>
