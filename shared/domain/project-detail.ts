@@ -86,6 +86,8 @@ export interface ProjectGitSummary {
     ageHours: number;
     ciStatus: string;
     webUrl: string;
+    /** GitLab source branch when the summary was loaded from the API. */
+    sourceBranch?: string;
   }[];
   activeBranches: GitBranchItem[];
 }

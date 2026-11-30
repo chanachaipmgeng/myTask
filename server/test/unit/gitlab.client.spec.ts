@@ -32,6 +32,36 @@ describe('GitLabClient', () => {
     assert.ok(calls.length >= 2);
   });
 
+  it('reads only the newest pipeline and the first page of opened merge requests', async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes('/pipelines')) {
+        return new Response(
+          JSON.stringify([{ id: 9, status: 'success', ref: 'main', web_url: 'https://gl.example/p/9' }]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify([{ iid: 4, title: 'docs' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const client = new GitLabClient('https://gl.example', 'tok', fetchImpl);
+    const pipe = await client.listLatestPipeline('group/app');
+    const mrs = await client.listOpenedMergeRequestsPage('group/app', 8);
+    assert.equal(pipe?.status, 'success');
+    assert.equal(pipe?.ref, 'main');
+    assert.equal(mrs.length, 1);
+    assert.equal(GitLabClient.projectPipelineStatus('pending'), 'running');
+    assert.equal(GitLabClient.projectPipelineStatus('manual'), 'unknown');
+    assert.equal(GitLabClient.projectPipelineStatus(undefined), 'unknown');
+    assert.ok(calls[0]?.includes('/projects/group%2Fapp/pipelines?per_page=1'));
+    assert.ok(calls[1]?.includes('/merge_requests?state=opened&per_page=8'));
+    assert.equal(calls.some((url) => url.includes('page=2')), false);
+  });
+
   it('computes commit span from first to last commit date', () => {
     const span = GitLabClient.commitSpan([
       { committed_date: '2026-11-10T08:00:00Z' },
