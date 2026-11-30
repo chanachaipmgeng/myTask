@@ -872,6 +872,8 @@ export class OrgController {
     });
 
     const releases: ProjectGitReleaseItem[] = [];
+    const latestPipelines: ProjectGitSummary['latestPipelines'] = [];
+    const openMrs: ProjectGitSummary['openMrs'] = [];
 
     if (gitlab && repoIdStrs.length > 0) {
       await mapPool(repoIdStrs, 3, async (repoId, idx) => {
@@ -931,6 +933,50 @@ export class OrgController {
         } catch {
           // keep catalog fallback for this repo
         }
+
+        const repoName = mappedRepos[idx]?.name || fallbackName;
+        try {
+          const pipe = await gitlab.client.listLatestPipeline(repoId);
+          if (pipe && (pipe.id || pipe.status || pipe.ref || pipe.web_url)) {
+            latestPipelines.push({
+              repoId,
+              repoName,
+              branch: (pipe.ref ?? '').trim(),
+              status: GitLabClient.projectPipelineStatus(pipe.status),
+              webUrl: (pipe.web_url ?? '').trim(),
+              updatedAt: (pipe.updated_at || pipe.created_at || '').trim(),
+            });
+          }
+        } catch {
+          // this repo has no pipeline row — the overview says so
+        }
+        try {
+          const mrs = await gitlab.client.listOpenedMergeRequestsPage(repoId, 8);
+          for (const mr of mrs) {
+            if (!mr.iid) continue;
+            const createdAt = (mr.created_at ?? '').trim();
+            const createdMs = createdAt ? Date.parse(createdAt) : Number.NaN;
+            const ageHours = Number.isNaN(createdMs)
+              ? 0
+              : Math.round((Math.max(0, Date.now() - createdMs) / 3_600_000) * 10) / 10;
+            openMrs.push({
+              projectId: repoId,
+              iid: mr.iid,
+              title: (mr.title ?? '').trim() || `!${mr.iid}`,
+              repoName,
+              author: (mr.author?.username ?? '').trim(),
+              reviewers: (mr.reviewers ?? [])
+                .map((reviewer) => reviewer.username?.trim())
+                .filter((name): name is string => Boolean(name)),
+              ageHours,
+              ciStatus: 'unknown',
+              webUrl: (mr.web_url ?? '').trim(),
+              sourceBranch: (mr.source_branch ?? '').trim(),
+            });
+          }
+        } catch {
+          // leave this repo's MR list empty
+        }
       });
     }
 
@@ -941,8 +987,8 @@ export class OrgController {
       projectIdentifier: project.identifier,
       mappedRepos,
       releases,
-      latestPipelines: [],
-      openMrs: [],
+      latestPipelines,
+      openMrs,
       activeBranches: branches,
     };
 

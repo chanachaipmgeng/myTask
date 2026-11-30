@@ -222,6 +222,28 @@ export class GitLabClient {
     return Array.isArray(rows) ? rows : [];
   }
 
+  /** Newest pipeline on the repo, or null when GitLab has none. */
+  async listLatestPipeline(projectId: string | number): Promise<GitLabPipeline | null> {
+    const encoded = encodeURIComponent(String(projectId));
+    const rows = await this.get<GitLabPipeline[]>(
+      `/api/v4/projects/${encoded}/pipelines?per_page=1`,
+    );
+    return Array.isArray(rows) ? (rows[0] ?? null) : null;
+  }
+
+  /** First page of opened merge requests. Does not walk every page. */
+  async listOpenedMergeRequestsPage(
+    projectId: string | number,
+    perPage = 8,
+  ): Promise<GitLabMergeRequestRaw[]> {
+    const size = Math.min(20, Math.max(1, perPage));
+    const encoded = encodeURIComponent(String(projectId));
+    const rows = await this.get<GitLabMergeRequestRaw[]>(
+      `/api/v4/projects/${encoded}/merge_requests?state=opened&per_page=${size}`,
+    );
+    return Array.isArray(rows) ? rows : [];
+  }
+
   /** First page only — fallback when a repo has no GitLab Releases. */
   async listTags(
     projectId: string | number,
@@ -334,6 +356,26 @@ export class GitLabClient {
     const reviewRounds =
       reviewNoteThreads === 0 ? (noteCount === 0 ? 1 : Math.min(6, Math.max(1, Math.ceil(noteCount / 2)))) : Math.min(6, Math.max(1, reviewNoteThreads));
     return { reviewRounds, unresolvedThreads, noteCount };
+  }
+
+  /** Maps one pipeline status onto the project summary vocabulary. */
+  static projectPipelineStatus(
+    status: string | undefined,
+  ): 'success' | 'failed' | 'running' | 'unknown' {
+    switch (status) {
+      case 'success':
+        return 'success';
+      case 'failed':
+        return 'failed';
+      case 'running':
+      case 'pending':
+      case 'created':
+      case 'waiting_for_resource':
+      case 'preparing':
+        return 'running';
+      default:
+        return 'unknown';
+    }
   }
 
   static latestCiStatus(pipelines: readonly GitLabPipeline[]): CiStatus {
