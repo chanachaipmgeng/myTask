@@ -15,6 +15,7 @@ import {
 } from '../../../../shared/domain/gitlab-activity';
 import { filterPeopleByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { ApiClient } from '../../core/api-client';
+import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core/ticket-browse';
@@ -307,6 +308,10 @@ export class PersonWorkspaceDetailPage {
     const id = this.selectedPersonId();
     if (!id) return;
     void this.workspace.navigateWithFilter(['/work/list'], { queryParams: { focus: id } });
+  }
+
+  protected projectCommands(key: string | null | undefined): string[] | null {
+    return projectDetailCommands(key);
   }
 
   protected openTicket(id: string, event?: Event): void {

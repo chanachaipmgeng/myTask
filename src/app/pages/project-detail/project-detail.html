@@ -462,7 +462,11 @@
                         }
                       </div>
                       <div class="text-xs text-[color:var(--text-muted)] mt-1 flex flex-wrap items-center gap-2">
-                        <span>โปรเจกต์: <strong>{{ b.projectName }}</strong></span>
+                        @if (projectCommands(b.projectName); as link) {
+                          <a class="font-semibold text-primary hover:underline" [routerLink]="link">โปรเจกต์: {{ b.projectName }}</a>
+                        } @else {
+                          <span>โปรเจกต์: <strong>{{ b.projectName }}</strong></span>
+                        }
                         @if (b.lastCommitSha) {
                           <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono border border-slate-200 dark:border-slate-700">{{ b.lastCommitSha }}</code>
                         }
@@ -531,11 +535,8 @@
               @for (m of projectMembers(); track m.personId) {
                 <div class="py-2.5 flex items-center justify-between">
                   <div class="flex items-center gap-2">
-                    <app-person-avatar [personId]="m.personId" [name]="m.name" size="sm" />
-                    <div>
-                      <div class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ m.name }}</div>
-                      <div class="text-xs text-[color:var(--text-muted)]">{{ m.ticketCount }} ใบงาน</div>
-                    </div>
+                    <app-person-avatar [personId]="m.personId" [name]="m.name" [showName]="true" size="sm" />
+                    <div class="text-xs text-[color:var(--text-muted)]">{{ m.ticketCount }} ใบงาน</div>
                   </div>
                   <div class="text-right font-mono text-xs">
                     <strong>{{ m.totalMd }}</strong> MD

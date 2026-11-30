@@ -6,7 +6,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { projectDetailCommands } from '../../core/project-link';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import {
   ApiClient,
@@ -66,6 +68,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
   selector: 'app-work-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     ButtonModule,
     StatusBadgeComponent,
     SectionCardComponent,
@@ -264,6 +267,20 @@ export class WorkList {
 
   protected weekTone(label: string): BadgeTone {
     return toneForWeekLabel(label);
+  }
+
+  protected projectLink(key: string): string[] | null {
+    return projectDetailCommands(key);
+  }
+
+  protected assigneeIdOf(label: string): string {
+    const name = (label ?? '').split('·')[0]?.trim().toLowerCase() ?? '';
+    if (!name) return '';
+    return (
+      this.scorecard.people().find(
+        (person) => person.nickname.toLowerCase() === name || person.id.toLowerCase() === name,
+      )?.id ?? ''
+    );
   }
 
   protected openDetail(id: string, event?: Event): void {

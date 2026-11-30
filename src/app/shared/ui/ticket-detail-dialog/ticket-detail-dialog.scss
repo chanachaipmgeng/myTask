@@ -103,6 +103,16 @@
   color: color-mix(in srgb, var(--primary, #2e4fc8) 75%, #0f172a);
 }
 
+a.ticket-drawer__project--link {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover strong {
+    text-decoration: underline;
+  }
+}
+
 .ticket-drawer__body {
   flex: 1;
   min-height: 0;

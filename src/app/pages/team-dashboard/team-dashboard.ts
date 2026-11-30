@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { canCaptureKpi, effectiveRole } from '../../core/admin-settings';
@@ -7,7 +6,9 @@ import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/a
 import { mdCompositionTrend, monthlyTrend, personMonthIndexHeatmap, quotaBars } from '../../core/dashboard-charts';
 import { kpiExplanations } from '../../core/kpi-meaning';
 import { KpiPeriodType, previousMonthKey } from '../../core/kpi-snapshot';
+import { canOpenPersonWorkspace } from '../../core/person-nav';
 import { ScorecardService } from '../../core/scorecard.service';
+import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ThemeService } from '../../core/theme.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { INDEX_TARGET, formatMd, sampleWorkloadPoints } from '../../core/scoring';
@@ -75,7 +76,7 @@ export class TeamDashboard {
   private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);
   private readonly workspace = inject(WorkspaceFilter);
-  private readonly router = inject(Router);
+  private readonly ticketDetail = inject(TicketDetailService);
   protected readonly theme = inject(ThemeService);
 
   protected readonly canCapture = canCaptureKpi;
@@ -237,16 +238,13 @@ export class TeamDashboard {
   }
 
   protected openMember(personId: string): void {
-    const role = effectiveRole();
-    const selfId = this.workspace.selfPersonId();
-    if (role === 'member') {
-      if (personId === selfId) {
-        void this.router.navigate(['/me']);
-      }
-      return;
-    }
-    this.workspace.setPerson(personId);
+    if (!canOpenPersonWorkspace(personId)) return;
     void this.workspace.navigateWithFilter(['/workspace/people', personId]);
+  }
+
+  protected openAlert(ticketId: string): void {
+    const id = ticketId?.trim();
+    if (id) this.ticketDetail.open(id);
   }
   protected readonly periodMode = signal(LIVE_MODE);
   protected readonly periods = signal<KpiSnapshotPeriodDto[]>([]);

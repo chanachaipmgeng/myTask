@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { canOpenPersonWorkspace } from '../../../core/person-nav';
+import { TicketDetailService } from '../../../core/ticket-detail.service';
+import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { BadgeTone } from '../badge';
 import { PersonAvatarComponent, PersonAvatarSize } from '../person-avatar/person-avatar';
 import { StatusBadgeComponent } from '../status-badge/status-badge';
@@ -49,6 +52,9 @@ export function lookupTeamName(
   },
 })
 export class ProfileCardComponent {
+  private readonly workspace = inject(WorkspaceFilter);
+  private readonly ticketDetail = inject(TicketDetailService);
+
   readonly variant = input<ProfileCardVariant>('card');
   readonly personId = input<string | null | undefined>(null);
   /** ชื่อที่ใช้วาดอวาตาร์ เมื่อไม่ส่งจะใช้ title */
@@ -74,6 +80,10 @@ export class ProfileCardComponent {
     return 'md';
   });
   protected readonly avatarName = computed(() => this.name() || this.title());
+  protected readonly workspaceHref = computed(() => {
+    const id = this.personId()?.trim() ?? '';
+    return canOpenPersonWorkspace(id) ? `/workspace/people/${encodeURIComponent(id)}` : '';
+  });
   protected readonly resolvedTone = computed(() => {
     const given = this.indexTone();
     if (given) return given;
@@ -93,6 +103,15 @@ export class ProfileCardComponent {
   protected readonly showTags = computed(
     () => this.variant() !== 'list' && (Boolean(this.team()) || this.badges().length > 0),
   );
+
+  protected openWorkspace(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const id = this.personId()?.trim() ?? '';
+    if (!canOpenPersonWorkspace(id)) return;
+    this.ticketDetail.close();
+    void this.workspace.navigateWithFilter(['/workspace/people', id]);
+  }
 
   protected onActivate(): void {
     if (!this.interactive()) return;

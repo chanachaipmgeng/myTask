@@ -127,7 +127,15 @@
             } @else {
               <div class="flex flex-col gap-1.5 max-h-[220px] overflow-y-auto">
                 @for (alert of alerts().slice(0, 8); track alert.id) {
-                  <p class="m-0 text-xs text-muted leading-snug pb-1.5 border-b border-[color:var(--line)] last:border-0">{{ alert.message }}</p>
+                  @if (alert.ticketId) {
+                    <button
+                      type="button"
+                      class="team-alert-link m-0 text-xs text-muted leading-snug pb-1.5 border-b border-[color:var(--line)] last:border-0"
+                      (click)="openAlert(alert.ticketId)"
+                    >{{ alert.message }}</button>
+                  } @else {
+                    <p class="m-0 text-xs text-muted leading-snug pb-1.5 border-b border-[color:var(--line)] last:border-0">{{ alert.message }}</p>
+                  }
                 }
               </div>
             }

@@ -244,7 +244,11 @@
                       }
                     </div>
                     <div class="git-feed__meta">
-                      {{ ev.projectPath || ev.projectName }}
+                      @if (projectCommands(ev.projectName || ev.projectPath); as link) {
+                        <a class="font-semibold text-primary hover:underline" [routerLink]="link">{{ ev.projectPath || ev.projectName }}</a>
+                      } @else {
+                        {{ ev.projectPath || ev.projectName }}
+                      }
                       @if (ev.detail) {
                         <span>· {{ ev.detail }}</span>
                       }
@@ -312,7 +316,11 @@
                       }
                     </div>
                     <div class="text-xs text-[color:var(--text-muted)] mt-1 flex flex-wrap items-center gap-2">
-                      <span>โปรเจกต์: <strong>{{ b.projectName }}</strong></span>
+                      @if (projectCommands(b.projectName); as link) {
+                        <a class="font-semibold text-primary hover:underline" [routerLink]="link">โปรเจกต์: {{ b.projectName }}</a>
+                      } @else {
+                        <span>โปรเจกต์: <strong>{{ b.projectName }}</strong></span>
+                      }
                       @if (b.lastCommitSha) {
                         <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-[color:var(--text-muted)] border border-slate-200 dark:border-slate-700">{{ b.lastCommitSha }}</code>
                       }
