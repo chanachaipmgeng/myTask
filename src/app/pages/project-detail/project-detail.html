@@ -102,6 +102,112 @@
 
     <!-- TAB 1: Overview & Health Dashboard -->
     @if (activeTab() === 'overview') {
+      <app-section-card
+        title="กิจกรรมล่าสุด"
+        subtitle="ใบงานที่เปิด MR ที่ยังไม่จับคู่ใบงาน และสถานะ pipeline จากข้อมูลที่มีจริง"
+      >
+        <div class="activity-strip">
+          <section class="activity-col">
+            <h3 class="activity-col__title">ใบงานที่เปิดล่าสุด</h3>
+            @if (recentOpenTickets().items.length === 0) {
+              <p class="activity-empty">ยังไม่มีใบงานที่เปิดอยู่ในโปรเจกต์นี้</p>
+            } @else {
+              @for (tk of recentOpenTickets().items; track tk.id) {
+                <button type="button" class="activity-hit" (click)="ticketDetail.open(tk.id)">
+                  <span class="activity-hit__title">{{ tk.title }}</span>
+                  <span class="activity-hit__meta">
+                    <span>#{{ tk.id }}</span>
+                    <span>{{ stageLabel(tk.status) }}</span>
+                    <span class="tabular-nums">{{ tk.when }}</span>
+                  </span>
+                </button>
+              }
+              @if (recentOpenTickets().more > 0) {
+                <p class="activity-more">+{{ recentOpenTickets().more }} ใบ</p>
+              }
+            }
+          </section>
+
+          <section class="activity-col">
+            <h3 class="activity-col__title">MR และกิ่งที่ยังไม่จับคู่ใบงาน</h3>
+            @if (!gitLoaded()) {
+              <p class="activity-empty">กำลังโหลดข้อมูล Git...</p>
+            } @else if (unmatchedActivity().items.length === 0) {
+              <p class="activity-empty">ยังไม่มี MR หรือกิ่งโค้ดที่ยังไม่จับคู่ใบงาน</p>
+            } @else {
+              @for (row of unmatchedActivity().items; track row.key) {
+                <div class="activity-item">
+                  @if (row.webUrl) {
+                    <a class="activity-hit" [href]="row.webUrl" target="_blank" rel="noopener">
+                      <span class="activity-hit__title">{{ row.title }}</span>
+                      <span class="activity-hit__meta">{{ row.detail || (row.kind === 'mr' ? 'MR' : 'กิ่งโค้ด') }}</span>
+                    </a>
+                  } @else if (row.branch) {
+                    <button type="button" class="activity-hit" (click)="onCreateTicketFromBranch(row.branch)">
+                      <span class="activity-hit__title">{{ row.title }}</span>
+                      <span class="activity-hit__meta">{{ row.detail || 'กิ่งโค้ด' }} · สร้างใบงาน</span>
+                    </button>
+                  } @else {
+                    <div class="activity-hit">
+                      <span class="activity-hit__title">{{ row.title }}</span>
+                      <span class="activity-hit__meta">{{ row.detail }} · ไม่มีลิงก์รีโป</span>
+                    </div>
+                  }
+                  @if (row.branch) {
+                    <button
+                      ejs-button
+                      cssClass="e-success e-small"
+                      type="button"
+                      (click)="onCreateTicketFromBranch(row.branch)"
+                    >
+                      สร้างใบงาน
+                    </button>
+                  }
+                </div>
+              }
+              @if (unmatchedActivity().more > 0) {
+                <p class="activity-more">+{{ unmatchedActivity().more }} รายการ</p>
+              }
+            }
+          </section>
+
+          <section class="activity-col">
+            <h3 class="activity-col__title">สถานะ pipeline ล่าสุด</h3>
+            @if (!gitLoaded()) {
+              <p class="activity-empty">กำลังโหลดข้อมูล Git...</p>
+            } @else if (projectPipelines().length === 0) {
+              <p class="activity-empty">ยังไม่มีข้อมูลสถานะ pipeline</p>
+            } @else {
+              @for (pipe of projectPipelines(); track pipe.repoId) {
+                @if (pipe.webUrl) {
+                  <a class="activity-hit" [href]="pipe.webUrl" target="_blank" rel="noopener">
+                    <span class="activity-hit__title">{{ pipe.repoName }}</span>
+                    <span class="activity-hit__meta">
+                      <span>{{ pipe.branch || 'ไม่ระบุกิ่ง' }}</span>
+                      <app-status-badge [label]="pipelineLabel(pipe.status)" [tone]="pipelineTone(pipe.status)" />
+                      @if (pipe.updatedAt) {
+                        <span class="tabular-nums">{{ formatReleaseAt(pipe.updatedAt) }}</span>
+                      }
+                    </span>
+                  </a>
+                } @else {
+                  <div class="activity-hit">
+                    <span class="activity-hit__title">{{ pipe.repoName }}</span>
+                    <span class="activity-hit__meta">
+                      <span>{{ pipe.branch || 'ไม่ระบุกิ่ง' }}</span>
+                      <app-status-badge [label]="pipelineLabel(pipe.status)" [tone]="pipelineTone(pipe.status)" />
+                      @if (pipe.updatedAt) {
+                        <span class="tabular-nums">{{ formatReleaseAt(pipe.updatedAt) }}</span>
+                      }
+                    </span>
+                  </div>
+                }
+              }
+            }
+          </section>
+        </div>
+      </app-section-card>
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Effort & Progress -->
         <app-section-card
