@@ -30,6 +30,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import {
+  KpiAccent,
   KpiStatCardComponent,
   PageHeadComponent,
   PersonAvatarComponent,
@@ -108,6 +109,25 @@ export class ProjectDetailPage {
 
   protected stageColor(status: string): string {
     return workflowStageHexColor(status, this.theme.isDark());
+  }
+
+  protected stageAccent(status: string): KpiAccent {
+    switch (status) {
+      case 'Done':
+        return 'success';
+      case 'Code Review':
+        return 'violet';
+      case 'Ready for QA':
+        return 'coral';
+      case 'In QA':
+        return 'info';
+      case 'Reopened':
+      case 'Blocked':
+      case 'blocked':
+        return 'danger';
+      default:
+        return 'default';
+    }
   }
 
   protected trackColor(track: string): string {
