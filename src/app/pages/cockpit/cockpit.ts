@@ -13,7 +13,7 @@ import {
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { TooltipModule } from '@syncfusion/ej2-angular-popups';
+import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { FilterChipOption, FilterChipsComponent, HeroBandComponent, HeroBandMetric } from '../../shared/ui';
 import { OverviewGlanceComponent } from './overview-glance/overview-glance';
@@ -59,7 +59,7 @@ interface QualityPiePoint {
   imports: [
     RouterLink,
     ButtonModule,
-    TooltipModule,
+    SfTooltipComponent,
     HeroBandComponent,
     FilterChipsComponent,
     BentoSpotlightDirective,

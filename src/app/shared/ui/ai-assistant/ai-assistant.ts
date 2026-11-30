@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
 import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-angular-inputs';
 import { AiAssistantService } from '../../../core/ai-assistant.service';
 import { ApiClient, AiStatusResponse } from '../../../core/api-client';
@@ -82,7 +83,7 @@ function nowTimeLabel(): string {
 @Component({
   selector: 'app-ai-assistant',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, SpeechToTextModule],
+  imports: [FormsModule, ButtonModule, SpeechToTextModule, SfTooltipComponent],
   templateUrl: './ai-assistant.html',
   styleUrl: './ai-assistant.scss',
 })

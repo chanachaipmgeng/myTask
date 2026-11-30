@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole, setViewer, setWorkspaceMode } from '../../core/admin-settings';
 import { ApiClient } from '../../core/api-client';
 import { AccessRole, Person } from '../../core/models';
@@ -86,6 +87,7 @@ const FLOW_STAGES: readonly FlowStageMeta[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    SfTooltipComponent,
     SfCheckboxComponent,
     EcosystemHubComponent,
     BentoSpotlightDirective,

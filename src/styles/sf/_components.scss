@@ -1095,3 +1095,8 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
   border-radius: var(--radius-nested) !important;
   box-shadow: var(--shadow-pill) !important;
 }
+
+/* Icon-only tooltips sit above the AppBar and drawers. Colors come from the Tailwind 3 theme. */
+.e-tooltip-wrap.app-sf-tooltip {
+  z-index: 11000;
+}
