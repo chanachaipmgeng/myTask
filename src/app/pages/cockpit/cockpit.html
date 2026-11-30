@@ -19,7 +19,6 @@
       iconCss="e-icons e-video"
       [class.is-active]="isTvMode()"
       type="button"
-      title="สลับโหมดฉายจอทีวีในห้องประชุม (ซ่อนแถบเมนูและขยายตัวอักษร)"
       (click)="toggleTvMode()"
     >
       {{ isTvMode() ? 'ออกจากทีวี' : 'ทีวี' }}
@@ -29,7 +28,6 @@
       cssClass="e-outline e-small"
       iconCss="e-icons e-expand"
       type="button"
-      title="ขยายเต็มหน้าจอเบราว์เซอร์"
       (click)="toggleFullscreen()"
     >
       {{ isFullscreen() ? 'ย่อ' : 'เต็มจอ' }}
@@ -39,7 +37,6 @@
       cssClass="e-outline e-small"
       iconCss="e-icons e-table"
       type="button"
-      title="ดูงานที่กรองตามทีมปัจจุบัน"
       (click)="drillToWork()"
     >
       งาน
@@ -49,13 +46,12 @@
       cssClass="e-outline e-small"
       iconCss="e-icons e-list-unordered"
       type="button"
-      title="ดูใบงานที่กรองตามทีมปัจจุบัน"
       (click)="drillToTickets()"
     >
       ใบงาน
     </button>
     @if (isMine()) {
-      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-user" routerLink="/me" title="หน้างานของฉัน">
+      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-user" routerLink="/me">
         งานฉัน
       </a>
     } @else {
@@ -64,12 +60,11 @@
         cssClass="e-outline e-small"
         iconCss="e-icons e-people"
         type="button"
-        title="ดูคนในทีมที่กรองอยู่"
         (click)="drillToPeople()"
       >
         คน
       </button>
-      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/team" title="แดชบอร์ดทีม">
+      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/team">
         ทีม
       </a>
     }
@@ -110,35 +105,43 @@
             />
             <div class="h-4 w-[1px] bg-[var(--color-border-subtle)] mx-1"></div>
             <div class="tier2-view-toggle flex items-center">
+              <app-sf-tooltip content="กราฟรวม" position="TopCenter">
               <button
                 ejs-button
                 cssClass="e-small"
                 [class.e-primary]="viewMode() === 'combo'"
                 [class.e-outline]="viewMode() !== 'combo'"
+                type="button"
+                aria-label="กราฟรวม"
                 (click)="viewMode.set('combo')"
-                title="กราฟรวม Dual-Axis"
               >
                 <span class="e-icons e-chart"></span>
               </button>
+              </app-sf-tooltip>
+              <app-sf-tooltip content="กราฟแยก" position="TopCenter">
               <button
                 ejs-button
                 cssClass="e-small"
                 [class.e-primary]="viewMode() === 'split'"
                 [class.e-outline]="viewMode() !== 'split'"
+                type="button"
+                aria-label="กราฟแยก"
                 (click)="viewMode.set('split')"
-                title="กราฟแยก 2 แผง"
               >
                 <span class="e-icons e-grid-view"></span>
               </button>
+              </app-sf-tooltip>
             </div>
+            <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
             <button
               ejs-button
               cssClass="bento-icon-btn e-flat e-small ml-1"
               iconCss="e-icons e-expand"
               type="button"
-              title="ขยายกราฟเดี่ยวเต็มจอ"
+              aria-label="ขยายเต็มจอ"
               (click)="openMaximize('combo')"
             ></button>
+            </app-sf-tooltip>
           </div>
         </div>
         <div class="bento-card__body">
@@ -165,14 +168,16 @@
               </span>
             </div>
             <div class="head-actions">
+              <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
               <button
                 ejs-button
                 cssClass="bento-icon-btn e-flat e-small"
                 iconCss="e-icons e-expand"
                 type="button"
-                title="ขยายกราฟเดี่ยวเต็มจอ"
+                aria-label="ขยายเต็มจอ"
                 (click)="openMaximize('workload')"
               ></button>
+              </app-sf-tooltip>
             </div>
           </div>
           <div class="bento-card__body">
@@ -202,14 +207,16 @@
               <span class="head-desc">เส้นแนวโน้มทางสถิติ Ordinary Least Squares</span>
             </div>
             <div class="head-actions">
+              <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
               <button
                 ejs-button
                 cssClass="bento-icon-btn e-flat e-small"
                 iconCss="e-icons e-expand"
                 type="button"
-                title="ขยายกราฟเดี่ยวเต็มจอ"
+                aria-label="ขยายเต็มจอ"
                 (click)="openMaximize('trend')"
               ></button>
+              </app-sf-tooltip>
             </div>
           </div>
           <div class="bento-card__body">
@@ -235,14 +242,16 @@
             </div>
             <span class="head-desc">สัดส่วนส่งมอบผ่านรอบแรก vs รีวิวซ้ำ</span>
           </div>
+          <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
           <button
             ejs-button
             cssClass="bento-icon-btn e-flat e-small"
             iconCss="e-icons e-expand"
             type="button"
-            title="ขยายเต็มจอ"
+            aria-label="ขยายเต็มจอ"
             (click)="openMaximize('quality')"
           ></button>
+          </app-sf-tooltip>
         </div>
         <div class="bento-card__body flex-center">
           <app-sf-donut-chart
@@ -264,14 +273,16 @@
             </div>
             <span class="head-desc">Dev vs Code Review vs QA Hours</span>
           </div>
+          <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
           <button
             ejs-button
             cssClass="bento-icon-btn e-flat e-small"
             iconCss="e-icons e-expand"
             type="button"
-            title="ขยายเต็มจอ"
+            aria-label="ขยายเต็มจอ"
             (click)="openMaximize('stage')"
           ></button>
+          </app-sf-tooltip>
         </div>
         <div class="bento-card__body">
           <app-sf-chart
@@ -351,14 +362,16 @@
           </div>
           <span class="head-desc">งานที่ติดบล็อกหรือใช้เวลาเกินเกณฑ์</span>
         </div>
+        <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
         <button
           ejs-button
           cssClass="bento-icon-btn e-flat e-small"
           iconCss="e-icons e-expand"
           type="button"
-          title="ขยายเต็มจอ"
+          aria-label="ขยายเต็มจอ"
           (click)="openMaximize('bottlenecks')"
         ></button>
+        </app-sf-tooltip>
       </div>
       <div class="bento-card__body p-3 overflow-y-auto">
         <div class="bottleneck-list">

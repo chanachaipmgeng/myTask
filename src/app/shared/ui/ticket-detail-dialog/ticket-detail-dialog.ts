@@ -31,6 +31,7 @@ import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
 import { SfNumberComponent } from '../../sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
+import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
 import { BadgeTone, toneForPriority, workflowStatusToneMap } from '../badge';
 import { FormFieldComponent } from '../form-field/form-field';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
@@ -52,6 +53,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge';
     SfTabsComponent,
     SfTextBoxComponent,
     SfTimelineComponent,
+    SfTooltipComponent,
   ],
   templateUrl: './ticket-detail-dialog.html',
   styleUrl: './ticket-detail-dialog.scss',

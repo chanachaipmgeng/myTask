@@ -19,14 +19,16 @@
           <p class="ticket-drawer__eyebrow m-0">รายละเอียดใบงาน</p>
           <h2 class="ticket-drawer__title m-0">กำลังโหลด…</h2>
         </div>
-        <button
-          ejs-button
-          cssClass="e-flat e-small"
-          type="button"
-          iconCss="e-icons e-close"
-          aria-label="ปิด"
-          (click)="onClose()"
-        ></button>
+        <app-sf-tooltip content="ปิด" position="BottomCenter">
+          <button
+            ejs-button
+            cssClass="e-flat e-small"
+            type="button"
+            iconCss="e-icons e-close"
+            aria-label="ปิด"
+            (click)="onClose()"
+          ></button>
+        </app-sf-tooltip>
       </header>
       <div class="ticket-drawer__body">
         <p class="muted">กำลังโหลดรายละเอียด…</p>
@@ -37,14 +39,16 @@
           <p class="ticket-drawer__eyebrow m-0">รายละเอียดใบงาน</p>
           <h2 class="ticket-drawer__title m-0">ไม่พบข้อมูล</h2>
         </div>
-        <button
-          ejs-button
-          cssClass="e-flat e-small"
-          type="button"
-          iconCss="e-icons e-close"
-          aria-label="ปิด"
-          (click)="onClose()"
-        ></button>
+        <app-sf-tooltip content="ปิด" position="BottomCenter">
+          <button
+            ejs-button
+            cssClass="e-flat e-small"
+            type="button"
+            iconCss="e-icons e-close"
+            aria-label="ปิด"
+            (click)="onClose()"
+          ></button>
+        </app-sf-tooltip>
       </header>
       <div class="ticket-drawer__body">
         <p class="muted">{{ data()?.message || 'ไม่พบข้อมูลใบงาน' }}</p>
@@ -89,22 +93,27 @@
               rel="noopener"
             >myProject</a>
           }
-          <button
-            ejs-button
-            cssClass="e-outline e-small"
-            type="button"
-            iconCss="e-icons e-refresh"
-            [disabled]="loading()"
-            (click)="refresh()"
-          ></button>
-          <button
-            ejs-button
-            cssClass="e-flat e-small"
-            type="button"
-            iconCss="e-icons e-close"
-            aria-label="ปิด"
-            (click)="onClose()"
-          ></button>
+          <app-sf-tooltip content="โหลดใหม่" position="BottomCenter">
+            <button
+              ejs-button
+              cssClass="e-outline e-small"
+              type="button"
+              iconCss="e-icons e-refresh"
+              aria-label="โหลดใหม่"
+              [disabled]="loading()"
+              (click)="refresh()"
+            ></button>
+          </app-sf-tooltip>
+          <app-sf-tooltip content="ปิด" position="BottomCenter">
+            <button
+              ejs-button
+              cssClass="e-flat e-small"
+              type="button"
+              iconCss="e-icons e-close"
+              aria-label="ปิด"
+              (click)="onClose()"
+            ></button>
+          </app-sf-tooltip>
         </div>
       </header>
 

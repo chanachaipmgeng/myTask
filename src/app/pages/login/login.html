@@ -69,15 +69,16 @@
         <span class="login-live-pill__dot"></span>
         <span>{{ usingApi() ? 'API Online' : 'Demo Mode' }}</span>
       </span>
+      <app-sf-tooltip [content]="theme.isDark() ? 'โหมดสว่าง' : 'โหมดมืด'" position="BottomCenter">
       <button
         type="button"
         class="login-theme-btn"
         (click)="theme.toggleTheme()"
-        [title]="theme.isDark() ? 'สลับเป็นโหมดสว่าง' : 'สลับเป็นโหมดมืด Obsidian'"
-        aria-label="สลับโหมดสี"
+        [attr.aria-label]="theme.isDark() ? 'โหมดสว่าง' : 'โหมดมืด'"
       >
         <span class="e-icons" [class.e-brightness]="theme.isDark()" [class.e-contrast]="!theme.isDark()"></span>
       </button>
+      </app-sf-tooltip>
     </div>
   </header>
 

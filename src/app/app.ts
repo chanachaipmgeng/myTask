@@ -40,6 +40,7 @@ import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
 import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
+import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
 import { AiAssistantService } from './core/ai-assistant.service';
 import { TicketDetailService } from './core/ticket-detail.service';
@@ -82,6 +83,7 @@ import { resolvePersonTeamId } from '../../shared/domain/work-views';
     SfDropdownComponent,
     SfMessageComponent,
     SfTextBoxComponent,
+    SfTooltipComponent,
     FeedbackComposeComponent,
   ],
   templateUrl: './app.html',
@@ -604,6 +606,12 @@ export class App implements AfterViewInit {
       this.flyoutItem.set(null);
       this.flyoutCloseTimer = null;
     }, 150);
+  }
+
+  /** Icon rail only. Hubs that open a flyout already show their name there. */
+  protected collapsedNavTip(item: SidebarNavItem): string {
+    if (this.narrow() || !this.collapsed() || item.children?.length) return '';
+    return item.text;
   }
 
   protected isFlyoutChildActive(child: SidebarSubItem): boolean {

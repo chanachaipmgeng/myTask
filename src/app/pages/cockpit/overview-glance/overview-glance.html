@@ -65,14 +65,16 @@
                 </span>
               }
             </div>
+            <app-sf-tooltip [content]="'เปิด ' + row.label" position="LeftCenter">
             <button
               ejs-button
               cssClass="e-flat e-small"
               type="button"
               iconCss="e-icons e-chevron-right"
-              [attr.aria-label]="'เปิด' + row.label"
+              [attr.aria-label]="'เปิด ' + row.label"
               (click)="open(row.route)"
             ></button>
+            </app-sf-tooltip>
           </div>
         </li>
       }
@@ -85,7 +87,6 @@
       ejs-button
       cssClass="e-outline e-small"
       type="button"
-      title="เปิดบอร์ดตามตัวกรองปัจจุบัน"
       (click)="open('/work/board')"
     >
       บอร์ด
