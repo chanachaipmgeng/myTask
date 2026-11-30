@@ -1,3 +1,74 @@
+.activity-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  min-width: 0;
+}
+
+.activity-col__title {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.activity-item .activity-hit {
+  flex: 1 1 auto;
+  margin-bottom: 0;
+}
+
+.activity-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin-bottom: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-tile);
+  background: transparent;
+  cursor: pointer;
+}
+
+.activity-hit__title {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.activity-hit__meta,
+.activity-empty,
+.activity-more {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.activity-hit__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.activity-empty,
+.activity-more {
+  margin: 0.25rem 0 0;
+}
+
+@media (max-width: 900px) {
+  .activity-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
 .project-work-extra {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.8fr);

@@ -12,17 +12,20 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
+import { extractTicketIdFromText } from '../../../../shared/domain/gitlab-mr';
 import {
   ProjectDetail,
   ProjectGitReleaseItem,
   ProjectGitSummary,
 } from '../../../../shared/domain/project-detail';
 import {
+  PROJECT_STAGE_COLUMNS,
   buildProjectRollups,
   nextDuePhrase,
   projectClosedWeekSeries,
   projectStageColumns,
 } from '../../../../shared/domain/project-work';
+import { resolveProjectKey } from '../../../../shared/domain/work-views';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { effectiveRole } from '../../core/admin-settings';
 import { projectDetailCommands } from '../../core/project-link';
@@ -57,6 +60,15 @@ interface TabItem {
   id: ProjectDetailTab;
   text: string;
   icon: string;
+}
+
+interface UnmatchedActivityRow {
+  key: string;
+  kind: 'branch' | 'mr';
+  title: string;
+  detail: string;
+  webUrl: string;
+  branch: GitBranchItem | null;
 }
 
 const TABS: TabItem[] = [
@@ -97,6 +109,7 @@ export class ProjectDetailPage {
 
   readonly project = signal<ProjectDetail | null>(null);
   readonly gitSummary = signal<ProjectGitSummary | null>(null);
+  readonly gitLoaded = signal(false);
   readonly availableGitRepos = signal<{ id: string; name: string }[]>([]);
   readonly selectedRepoIds = signal<string[]>([]);
 
@@ -152,9 +165,74 @@ export class ProjectDetailPage {
     const ident = proj.identifier.toLowerCase();
     const name = proj.name.toLowerCase();
     return this.scorecard.tickets().filter((t) => {
-      const opProj = String(t.opProject ?? '').toLowerCase();
-      return opProj === idStr || opProj === ident || opProj === name;
+      const opProj = String(t.opProject ?? '').trim().toLowerCase();
+      const key = resolveProjectKey(t).toLowerCase();
+      return (
+        opProj === idStr ||
+        opProj === ident ||
+        opProj === name ||
+        key === idStr ||
+        key === ident ||
+        key === name
+      );
     });
+  });
+
+  readonly recentOpenTickets = computed(() => {
+    const rows = this.matchedTickets()
+      .filter((ticket) => !ticket.closed && workflowStatusOf(ticket) !== 'Done')
+      .map((ticket) => {
+        const stamp = (ticket.opUpdatedAt || ticket.actualStartOn || '').trim();
+        return {
+          id: ticket.id,
+          title: ticket.title || ticket.note || ticket.module || ticket.id,
+          status: workflowStatusOf(ticket),
+          stamp,
+          when: this.formatActivityWhen(stamp),
+        };
+      })
+      .sort((left, right) => {
+        if (left.stamp && right.stamp && left.stamp !== right.stamp) {
+          return left.stamp < right.stamp ? 1 : -1;
+        }
+        if (left.stamp !== right.stamp) return left.stamp ? -1 : 1;
+        return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
+      });
+    return { items: rows.slice(0, 6), more: Math.max(0, rows.length - 6) };
+  });
+
+  readonly projectPipelines = computed(() => this.gitSummary()?.latestPipelines ?? []);
+
+  readonly unmatchedActivity = computed(() => {
+    const git = this.gitSummary();
+    if (!git) return { items: [] as UnmatchedActivityRow[], more: 0 };
+    const rows: UnmatchedActivityRow[] = [];
+    for (const mr of git.openMrs) {
+      const linked =
+        extractTicketIdFromText(mr.title) || extractTicketIdFromText(mr.sourceBranch ?? '');
+      if (linked) continue;
+      const author = mr.author?.trim();
+      rows.push({
+        key: `mr-${mr.projectId}-${mr.iid}`,
+        kind: 'mr',
+        title: mr.title?.trim() || `!${mr.iid}`,
+        detail: [mr.repoName, author ? `โดย ${author}` : ''].filter(Boolean).join(' · '),
+        webUrl: (mr.webUrl ?? '').trim(),
+        branch: null,
+      });
+    }
+    for (const branch of git.activeBranches) {
+      if (branch.ticketId) continue;
+      rows.push({
+        key: `br-${branch.id}`,
+        kind: 'branch',
+        title: branch.branchName,
+        detail: [branch.projectName, branch.lastCommitTitle ?? ''].filter(Boolean).join(' · '),
+        webUrl: (branch.webUrl ?? '').trim(),
+        branch,
+      });
+    }
+    return { items: rows.slice(0, 8), more: Math.max(0, rows.length - 8) };
   });
 
   readonly projectDuePhrase = computed(() => {
@@ -201,6 +279,43 @@ export class ProjectDetailPage {
   protected headDescription(identifier: string, active: boolean): string {
     const state = active ? 'กำลังเปิดใช้งาน' : 'ปิดใช้งาน';
     return `รหัส: ${identifier} · ${state} · ${this.projectDuePhrase()}`;
+  }
+
+  protected stageLabel(status: string): string {
+    return PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status;
+  }
+
+  protected pipelineLabel(status: string): string {
+    switch (status) {
+      case 'success':
+        return 'ผ่าน';
+      case 'failed':
+        return 'ไม่ผ่าน';
+      case 'running':
+        return 'กำลังรัน';
+      default:
+        return 'ไม่ทราบสถานะ';
+    }
+  }
+
+  protected pipelineTone(status: string): 'success' | 'danger' | 'info' | 'secondary' {
+    switch (status) {
+      case 'success':
+        return 'success';
+      case 'failed':
+        return 'danger';
+      case 'running':
+        return 'info';
+      default:
+        return 'secondary';
+    }
+  }
+
+  protected formatActivityWhen(raw: string): string {
+    const day = raw.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return 'ไม่ระบุวันที่';
+    const [year, month, date] = day.split('-');
+    return `${date}/${month}/${year}`;
   }
 
   protected assigneeName(id: string): string {
@@ -316,6 +431,8 @@ export class ProjectDetailPage {
     const seq = ++this.loadSeq;
     this.loading.set(true);
     this.errorMsg.set('');
+    this.gitSummary.set(null);
+    this.gitLoaded.set(false);
 
     try {
       const res = await this.api.getProjectDetail(id);
@@ -347,7 +464,9 @@ export class ProjectDetailPage {
         this.gitSummary.set(res.summary);
       }
     } catch {
-      // ignore git summary errors
+      // leave the summary empty so the activity strip can say there is no Git data
+    } finally {
+      if (seq === this.loadSeq) this.gitLoaded.set(true);
     }
   }
 
