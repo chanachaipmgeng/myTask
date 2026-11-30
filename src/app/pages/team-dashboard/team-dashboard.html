@@ -121,8 +121,7 @@
             />
           }
 
-          <div class="p-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--card)]">
-            <div class="text-xs font-bold text-[color:var(--ink)] mb-2">แจ้งเตือนใบงานเปิด ({{ alerts().length }})</div>
+          <app-section-card variant="nested" [title]="'แจ้งเตือนใบงานเปิด (' + alerts().length + ')'">
             @if (alerts().length === 0) {
               <p class="text-xs text-muted m-0">ไม่มีใบงานเสี่ยงหลุดสัปดาห์</p>
             } @else {
@@ -132,7 +131,7 @@
                 }
               </div>
             }
-          </div>
+          </app-section-card>
         </div>
       </app-workspace-asidebar>
     </div>
