@@ -1,107 +1,71 @@
 ﻿<section class="me-bento-page flex flex-col gap-4 pb-16">
-  <!-- Header Bar: Clean Greeting + Mode Switcher -->
-  <header class="me-bento-head">
-    <div class="me-bento-head__left">
-      <div class="me-bento-head__title-row">
-        <h2 class="me-bento-head__title">งานของฉัน</h2>
-        <span class="me-bento-head__pill">
-          <span class="me-bento-head__dot"></span>
-          <span>{{ view().trackLabel }} · {{ view().level }}</span>
-        </span>
-      </div>
-      <p class="me-bento-head__sub">{{ greetingLine() }} — ศูนย์ควบคุมภาระงาน ดัชนีคะแนน และ AI Coach ส่วนตัว</p>
-    </div>
-
-    <div class="me-bento-head__right">
+  <app-page-head
+    title="งานของฉัน"
+    [description]="greetingLine() + ' — ศูนย์ควบคุมภาระงาน ดัชนีคะแนน และ AI Coach ส่วนตัว'"
+    [badge]="view().trackLabel + ' · ' + view().level"
+  >
+    <div actions class="flex flex-wrap items-center gap-2">
       <app-filter-chips
         [options]="tabOptions()"
         [value]="activeTab()"
         (valueChange)="setActiveTab($event)"
       ></app-filter-chips>
-      <div class="me-bento-head__actions">
-        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">บอร์ด</a>
-        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-timeline-work-week" routerLink="/work/timeline">ไทม์ไลน์</a>
-      </div>
+      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">บอร์ด</a>
+      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-timeline-work-week" routerLink="/work/timeline">ไทม์ไลน์</a>
     </div>
-  </header>
+  </app-page-head>
 
-  <!-- Row 1: 5 Compact Agent-Desk KPI Tiles -->
-  <div class="me-kpi-strip">
-    <div class="me-kpi-tile bento-obsidian-panel" appBentoSpotlight data-tone="rose">
-      <span class="me-kpi-tile__icon" aria-hidden="true">
-        <span class="e-icons e-list-unordered"></span>
-      </span>
-      <div class="me-kpi-tile__body">
-        <span class="me-kpi-tile__label">งานทั้งหมดของฉัน</span>
-        <div class="me-kpi-tile__val-row">
-          <strong class="me-kpi-tile__val tabular-nums" [appCountUp]="totalTaskCount()"></strong>
-          <span class="me-kpi-tile__delta is-good">↑ {{ closedProgressPct() }}%</span>
-        </div>
-        <span class="me-kpi-tile__hint">อัตราปิดงานสะสมรอบนี้</span>
-      </div>
-    </div>
-
-    <div class="me-kpi-tile bento-obsidian-panel" appBentoSpotlight data-tone="violet">
-      <span class="me-kpi-tile__icon" aria-hidden="true">
-        <span class="e-icons e-clock"></span>
-      </span>
-      <div class="me-kpi-tile__body">
-        <span class="me-kpi-tile__label">กำลังทำ (Active WIP)</span>
-        <div class="me-kpi-tile__val-row">
-          <strong class="me-kpi-tile__val tabular-nums" [appCountUp]="view().openCount"></strong>
-          <span class="me-kpi-tile__delta" [class.is-good]="view().openCount <= 2" [class.is-bad]="view().openCount > 2">
-            {{ view().openCount <= 2 ? 'WIP ปกติ' : 'WIP ล้น' }}
-          </span>
-        </div>
-        <span class="me-kpi-tile__hint">เพดานควบคุม ≤ 2 ใบ/คน</span>
-      </div>
-    </div>
-
-    <div class="me-kpi-tile bento-obsidian-panel" appBentoSpotlight data-tone="emerald">
-      <span class="me-kpi-tile__icon" aria-hidden="true">
-        <span class="e-icons e-check"></span>
-      </span>
-      <div class="me-kpi-tile__body">
-        <span class="me-kpi-tile__label">ปิดสมบูรณ์แล้ว</span>
-        <div class="me-kpi-tile__val-row">
-          <strong class="me-kpi-tile__val tabular-nums" [appCountUp]="view().closedCount"></strong>
-          <span class="me-kpi-tile__delta" [class.is-good]="view().closedCount > 0 && view().index >= view().target">
-            {{ view().closedCount === 0 ? 'ยังไม่มีงานปิด' : (view().index >= view().target ? 'ผ่านเป้า' : 'ใกล้เป้า') }}
-          </span>
-        </div>
-        <span class="me-kpi-tile__hint">ดัชนีล่าสุด {{ view().indexLabel }} / {{ view().target }}</span>
-      </div>
-    </div>
-
-    <div class="me-kpi-tile bento-obsidian-panel" appBentoSpotlight data-tone="danger">
-      <span class="me-kpi-tile__icon" aria-hidden="true">
-        <span class="e-icons e-warning"></span>
-      </span>
-      <div class="me-kpi-tile__body">
-        <span class="me-kpi-tile__label">เสี่ยง / เลยกำหนด</span>
-        <div class="me-kpi-tile__val-row">
-          <strong class="me-kpi-tile__val tabular-nums" [appCountUp]="overdueOrRiskCount()"></strong>
-          <span class="me-kpi-tile__delta" [class.is-good]="overdueOrRiskCount() === 0" [class.is-bad]="overdueOrRiskCount() > 0">
-            {{ overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องดูด่วน' }}
-          </span>
-        </div>
-        <span class="me-kpi-tile__hint">สัญญาณเตือนจากแผนส่งมอบ</span>
-      </div>
-    </div>
-
-    <div class="me-kpi-tile bento-obsidian-panel" appBentoSpotlight data-tone="primary">
-      <span class="me-kpi-tile__icon" aria-hidden="true">
-        <span class="e-icons e-timeline-today"></span>
-      </span>
-      <div class="me-kpi-tile__body">
-        <span class="me-kpi-tile__label">โควตาสัปดาห์คงเหลือ</span>
-        <div class="me-kpi-tile__val-row">
-          <strong class="me-kpi-tile__val tabular-nums">{{ freeMdLabel() }}</strong>
-          <span class="me-kpi-tile__delta is-info">MD</span>
-        </div>
-        <span class="me-kpi-tile__hint">ฐานโควตา {{ view().quota }} MD/สัปดาห์</span>
-      </div>
-    </div>
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <app-kpi-stat
+      title="งานทั้งหมดของฉัน"
+      [value]="totalTaskCount()"
+      [trendValue]="closedProgressPct() + '%'"
+      trendDirection="up"
+      hint="อัตราปิดงานสะสมรอบนี้"
+      iconCss="e-icons e-list-unordered"
+      accent="danger"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="กำลังทำ (Active WIP)"
+      [value]="view().openCount"
+      [trendValue]="view().openCount <= 2 ? 'WIP ปกติ' : 'WIP ล้น'"
+      [trendDirection]="view().openCount <= 2 ? 'up' : 'down'"
+      hint="เพดานควบคุม ≤ 2 ใบ/คน"
+      iconCss="e-icons e-clock"
+      accent="violet"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ปิดสมบูรณ์แล้ว"
+      [value]="view().closedCount"
+      [trendValue]="view().closedCount === 0 ? 'ยังไม่มีงานปิด' : (view().index >= view().target ? 'ผ่านเป้า' : 'ใกล้เป้า')"
+      [trendDirection]="view().closedCount > 0 && view().index >= view().target ? 'up' : 'flat'"
+      [hint]="'ดัชนีล่าสุด ' + view().indexLabel + ' / ' + view().target"
+      iconCss="e-icons e-check"
+      accent="success"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="เสี่ยง / เลยกำหนด"
+      [value]="overdueOrRiskCount()"
+      [trendValue]="overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องดูด่วน'"
+      [trendDirection]="overdueOrRiskCount() === 0 ? 'up' : 'down'"
+      hint="สัญญาณเตือนจากแผนส่งมอบ"
+      iconCss="e-icons e-warning"
+      accent="danger"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="โควตาสัปดาห์คงเหลือ"
+      [value]="freeMdLabel()"
+      trendValue="MD"
+      trendDirection="flat"
+      [hint]="'ฐานโควตา ' + view().quota + ' MD/สัปดาห์'"
+      iconCss="e-icons e-timeline-today"
+      accent="default"
+      layout="icon-start"
+    />
   </div>
 
   @if (activeTab() === 'open' || activeTab() === 'closed') {
@@ -122,14 +86,12 @@
     <!-- Row 2: Overview Donut (5) + What to do (7) -->
     <div class="me-bento-row me-bento-row--mid">
       <!-- Overview Card -->
-      <article class="me-bento-card bento-obsidian-panel" appBentoSpotlight>
-        <div class="me-bento-card__head">
-          <div>
-            <h3 class="me-bento-card__title">ภาพรวมสถานะงาน</h3>
-            <p class="me-bento-card__sub">สัดส่วนใบงานและดัชนีพัฒนาตนเองรอบปัจจุบัน</p>
-          </div>
-          <span class="me-chip-pill">รอบปัจจุบัน</span>
-        </div>
+      <app-section-card
+        title="ภาพรวมสถานะงาน"
+        subtitle="สัดส่วนใบงานและดัชนีพัฒนาตนเองรอบปัจจุบัน"
+        badge="รอบปัจจุบัน"
+        badgeTone="violet"
+      >
 
         <div class="me-overview-grid">
           <div class="me-overview-donut">
@@ -179,19 +141,15 @@
             </div>
           }
         </div>
-      </article>
+      </app-section-card>
 
-      <!-- What to do Card -->
-      <article class="me-bento-card bento-obsidian-panel" appBentoSpotlight>
-        <div class="me-bento-card__head">
-          <div>
-            <h3 class="me-bento-card__title">สิ่งที่ต้องทำวันนี้</h3>
-            <p class="me-bento-card__sub">เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อเปิด 360°</p>
-          </div>
-          <button ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('open')">
-            ดูทั้งหมด ({{ view().openWork.length }})
-          </button>
-        </div>
+      <app-section-card
+        title="สิ่งที่ต้องทำวันนี้"
+        subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อเปิด 360°"
+      >
+        <button actions ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('open')">
+          ดูทั้งหมด ({{ view().openWork.length }})
+        </button>
 
         @if (topTodoItems().length === 0) {
           <div class="me-empty-state">
@@ -247,22 +205,17 @@
             }
           </div>
         }
-      </article>
+      </app-section-card>
     </div>
 
-    <!-- Row 3: Activity Timeline (7) + AI Coach Smart Desk (5) -->
     <div class="me-bento-row me-bento-row--bottom">
-      <!-- Activity Timeline Card -->
-      <article class="me-bento-card bento-obsidian-panel" appBentoSpotlight>
-        <div class="me-bento-card__head">
-          <div>
-            <h3 class="me-bento-card__title">ไทม์ไลน์กิจกรรมล่าสุด</h3>
-            <p class="me-bento-card__sub">ความเคลื่อนไหวใบงาน สัญญาณความเสี่ยง และผลคะแนนที่ปิดล่าสุด</p>
-          </div>
-          <button ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('closed')">
-            ประวัติทั้งหมด
-          </button>
-        </div>
+      <app-section-card
+        title="ไทม์ไลน์กิจกรรมล่าสุด"
+        subtitle="ความเคลื่อนไหวใบงาน สัญญาณความเสี่ยง และผลคะแนนที่ปิดล่าสุด"
+      >
+        <button actions ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('closed')">
+          ประวัติทั้งหมด
+        </button>
 
         @if (activityFeed().length === 0) {
           <div class="me-empty-state">
@@ -297,24 +250,15 @@
             [options]="{ cssClass: 'delivery-timeline', orientation: 'Vertical', align: 'Before' }"
           />
         }
-      </article>
+      </app-section-card>
 
-      <!-- myTask AI Coach & Smart Command Desk Card -->
-      <article class="me-bento-card me-coach-card bento-obsidian-panel cosmic-border-beam" appBentoSpotlight="rgba(168, 85, 247, 0.24)">
-        <div class="me-bento-card__head">
-          <div class="me-coach-brand">
-            <span class="me-coach-brand__mark" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3l2.2 6.1L20 11.3l-5.8 2.2L12 19.6l-2.2-6.1L4 11.3l5.8-2.2L12 3z" fill="currentColor" />
-              </svg>
-            </span>
-            <div>
-              <h3 class="me-bento-card__title">myTask AI Coach</h3>
-              <p class="me-bento-card__sub">โค้ชคะแนนและคำสั่งด่วนประจำตัว</p>
-            </div>
-          </div>
-          <a ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
-        </div>
+      <app-section-card
+        class="cosmic-border-beam"
+        title="myTask AI Coach"
+        subtitle="โค้ชคะแนนและคำสั่งด่วนประจำตัว"
+        glowTone="ai"
+      >
+        <a actions ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
 
         <div class="me-coach-insights">
           @if (myCoaching(); as coach) {
@@ -415,7 +359,7 @@
             </app-sf-tooltip>
           </form>
         </div>
-      </article>
+      </app-section-card>
     </div>
   } @else if (activeTab() === 'open') {
     <div class="tab-stage-in">

@@ -15,9 +15,16 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
-import { FilterChipOption, FilterChipsComponent, HeroBandComponent, HeroBandMetric } from '../../shared/ui';
+import {
+  FilterChipOption,
+  FilterChipsComponent,
+  HeroBandComponent,
+  HeroBandMetric,
+  KpiStatCardComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+} from '../../shared/ui';
 import { OverviewGlanceComponent } from './overview-glance/overview-glance';
-import { BentoSpotlightDirective } from '../../shared/motion/bento-spotlight.directive';
 import {
   SfChartComponent,
   SfChartOptions,
@@ -62,7 +69,9 @@ interface QualityPiePoint {
     SfTooltipComponent,
     HeroBandComponent,
     FilterChipsComponent,
-    BentoSpotlightDirective,
+    SectionCardComponent,
+    KpiStatCardComponent,
+    StatusBadgeComponent,
     SfChartComponent,
     SfDonutChartComponent,
     SfDialogComponent,

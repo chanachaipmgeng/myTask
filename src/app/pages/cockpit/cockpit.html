@@ -84,67 +84,61 @@
   <div class="ov-grid">
   <section class="ov-main bento-tier2-container" aria-label="การกระจายงานและแนวโน้มการส่งมอบ">
     @if (viewMode() === 'combo') {
-      <div class="bento-card bento-card--full bento-card--glow" appBentoSpotlight>
-        <div class="bento-card__head">
-          <div class="head-info">
-            <div class="head-title-row">
-              <span class="head-title">ภาพรวมภาระงานและอัตราความสำเร็จ (Dual-Axis Overview Combo)</span>
-              <span class="head-badge head-badge--emerald">Stripline 90% Target</span>
-              <span class="head-badge head-badge--amber">MD Mandate Tracking</span>
-            </div>
-            <span class="head-desc">
-              แกนซ้าย: ภาระงานสะสม (Stacked Column) · แกนขวา: อัตรา On-Time % และดัชนีคะแนน (Line) พร้อมเส้นเกณฑ์มาตรฐาน
-            </span>
-          </div>
-          <div class="head-actions flex items-center gap-2">
-            <app-filter-chips
-              [nowrap]="true"
-              [options]="periodChipOptions"
-              [value]="periodFilter()"
-              (valueChange)="setPeriodFilter($event)"
-            />
-            <div class="h-4 w-[1px] bg-[var(--color-border-subtle)] mx-1"></div>
-            <div class="tier2-view-toggle flex items-center">
-              <app-sf-tooltip content="กราฟรวม" position="TopCenter">
-              <button
-                ejs-button
-                cssClass="e-small"
-                [class.e-primary]="viewMode() === 'combo'"
-                [class.e-outline]="viewMode() !== 'combo'"
-                type="button"
-                aria-label="กราฟรวม"
-                (click)="viewMode.set('combo')"
-              >
-                <span class="e-icons e-chart"></span>
-              </button>
-              </app-sf-tooltip>
-              <app-sf-tooltip content="กราฟแยก" position="TopCenter">
-              <button
-                ejs-button
-                cssClass="e-small"
-                [class.e-primary]="viewMode() === 'split'"
-                [class.e-outline]="viewMode() !== 'split'"
-                type="button"
-                aria-label="กราฟแยก"
-                (click)="viewMode.set('split')"
-              >
-                <span class="e-icons e-grid-view"></span>
-              </button>
-              </app-sf-tooltip>
-            </div>
-            <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
+      <app-section-card
+        class="ov-span-full"
+        title="ภาพรวมภาระงานและอัตราความสำเร็จ (Dual-Axis Overview Combo)"
+        subtitle="แกนซ้าย: ภาระงานสะสม (Stacked Column) · แกนขวา: อัตรา On-Time % และดัชนีคะแนน (Line) พร้อมเส้นเกณฑ์มาตรฐาน"
+        badge="Stripline 90%"
+        badgeTone="success"
+      >
+        <div actions class="flex flex-wrap items-center gap-2">
+          <app-status-badge label="MD Mandate" tone="warning" />
+          <app-filter-chips
+            [nowrap]="true"
+            [options]="periodChipOptions"
+            [value]="periodFilter()"
+            (valueChange)="setPeriodFilter($event)"
+          />
+          <div class="tier2-view-toggle flex items-center">
+            <app-sf-tooltip content="กราฟรวม" position="TopCenter">
             <button
               ejs-button
-              cssClass="bento-icon-btn e-flat e-small ml-1"
-              iconCss="e-icons e-expand"
+              cssClass="e-small"
+              [class.e-primary]="viewMode() === 'combo'"
+              [class.e-outline]="viewMode() !== 'combo'"
               type="button"
-              aria-label="ขยายเต็มจอ"
-              (click)="openMaximize('combo')"
-            ></button>
+              aria-label="กราฟรวม"
+              (click)="viewMode.set('combo')"
+            >
+              <span class="e-icons e-chart"></span>
+            </button>
+            </app-sf-tooltip>
+            <app-sf-tooltip content="กราฟแยก" position="TopCenter">
+            <button
+              ejs-button
+              cssClass="e-small"
+              [class.e-primary]="viewMode() === 'split'"
+              [class.e-outline]="viewMode() !== 'split'"
+              type="button"
+              aria-label="กราฟแยก"
+              (click)="viewMode.set('split')"
+            >
+              <span class="e-icons e-grid-view"></span>
+            </button>
             </app-sf-tooltip>
           </div>
+          <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
+          <button
+            ejs-button
+            cssClass="e-flat e-small"
+            iconCss="e-icons e-expand"
+            type="button"
+            aria-label="ขยายเต็มจอ"
+            (click)="openMaximize('combo')"
+          ></button>
+          </app-sf-tooltip>
         </div>
-        <div class="bento-card__body">
+        <div class="ov-chart-fill">
           <app-sf-chart
             [series]="comboSeries()"
             [primaryXAxis]="categoryAxis"
@@ -152,35 +146,28 @@
             [options]="comboChartOptions"
           />
         </div>
-      </div>
+      </app-section-card>
     } @else {
       <div class="bento-mid-grid">
         <!-- Card A (60%): Workload Composition -->
-        <div class="bento-card bento-card--wide bento-card--glow">
-          <div class="bento-card__head">
-            <div class="head-info">
-              <div class="head-title-row">
-                <span class="head-title">สัดส่วนภาระงาน (Workload Composition)</span>
-                <span class="head-badge head-badge--amber">MD Mandate Tracking</span>
-              </div>
-              <span class="head-desc">
-                กราฟพื้นที่ซ้อน (Stacked Area) วิเคราะห์สัดส่วน Planned vs Unplanned vs งานสั่งตรงจาก MD
-              </span>
-            </div>
-            <div class="head-actions">
-              <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
-              <button
-                ejs-button
-                cssClass="bento-icon-btn e-flat e-small"
-                iconCss="e-icons e-expand"
-                type="button"
-                aria-label="ขยายเต็มจอ"
-                (click)="openMaximize('workload')"
-              ></button>
-              </app-sf-tooltip>
-            </div>
-          </div>
-          <div class="bento-card__body">
+        <app-section-card
+          class="ov-span-wide"
+          title="สัดส่วนภาระงาน (Workload Composition)"
+          subtitle="กราฟพื้นที่ซ้อน (Stacked Area) วิเคราะห์สัดส่วน Planned vs Unplanned vs งานสั่งตรงจาก MD"
+          badge="MD Mandate"
+          badgeTone="warning"
+        >
+          <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
+          <button
+            ejs-button
+            cssClass="e-flat e-small"
+            iconCss="e-icons e-expand"
+            type="button"
+            aria-label="ขยายเต็มจอ"
+            (click)="openMaximize('workload')"
+          ></button>
+          </app-sf-tooltip>
+          <div class="ov-chart-fill">
             <app-sf-chart
               [series]="workloadSeries()"
               [primaryXAxis]="categoryAxis"
@@ -188,38 +175,26 @@
               [options]="workloadChartOptions"
             />
           </div>
-        </div>
+        </app-section-card>
 
-        <!-- Card B (40%): OLS Regression Trendline -->
-        <div class="bento-card bento-card--medium bento-card--glow">
-          <div class="bento-card__head">
-            <div class="head-info">
-              <div class="head-title-row">
-                <span class="head-title">แนวโน้มคะแนน (OLS Trendline)</span>
-                <span
-                  class="head-badge"
-                  [class.head-badge--emerald]="olsTrend().isPositive"
-                  [class.head-badge--rose]="!olsTrend().isPositive"
-                >
-                  Slope: {{ olsTrend().slopeText }}
-                </span>
-              </div>
-              <span class="head-desc">เส้นแนวโน้มทางสถิติ Ordinary Least Squares</span>
-            </div>
-            <div class="head-actions">
-              <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
-              <button
-                ejs-button
-                cssClass="bento-icon-btn e-flat e-small"
-                iconCss="e-icons e-expand"
-                type="button"
-                aria-label="ขยายเต็มจอ"
-                (click)="openMaximize('trend')"
-              ></button>
-              </app-sf-tooltip>
-            </div>
-          </div>
-          <div class="bento-card__body">
+        <app-section-card
+          class="ov-span-medium"
+          title="แนวโน้มคะแนน (OLS Trendline)"
+          subtitle="เส้นแนวโน้มทางสถิติ Ordinary Least Squares"
+          [badge]="'Slope: ' + olsTrend().slopeText"
+          [badgeTone]="olsTrend().isPositive ? 'success' : 'danger'"
+        >
+          <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
+          <button
+            ejs-button
+            cssClass="e-flat e-small"
+            iconCss="e-icons e-expand"
+            type="button"
+            aria-label="ขยายเต็มจอ"
+            (click)="openMaximize('trend')"
+          ></button>
+          </app-sf-tooltip>
+          <div class="ov-chart-fill">
             <app-sf-chart
               [series]="trendSeries()"
               [primaryXAxis]="categoryAxis"
@@ -227,33 +202,30 @@
               [options]="trendChartOptions"
             />
           </div>
-        </div>
+        </app-section-card>
       </div>
     }
 
     <div class="ov-low" aria-label="คุณภาพและเวลาค้างแต่ละช่วง">
       <!-- Card C: Quality Gate Donut -->
-      <div class="bento-card bento-card--small bento-card--glow" appBentoSpotlight>
-        <div class="bento-card__head">
-          <div class="head-info">
-            <div class="head-title-row">
-              <span class="head-title">เกณฑ์คุณภาพส่งมอบ</span>
-              <span class="head-badge head-badge--blue">First-Time Right</span>
-            </div>
-            <span class="head-desc">สัดส่วนส่งมอบผ่านรอบแรก vs รีวิวซ้ำ</span>
-          </div>
-          <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
-          <button
-            ejs-button
-            cssClass="bento-icon-btn e-flat e-small"
-            iconCss="e-icons e-expand"
-            type="button"
-            aria-label="ขยายเต็มจอ"
-            (click)="openMaximize('quality')"
-          ></button>
-          </app-sf-tooltip>
-        </div>
-        <div class="bento-card__body flex-center">
+      <app-section-card
+        class="ov-span-small"
+        title="เกณฑ์คุณภาพส่งมอบ"
+        subtitle="สัดส่วนส่งมอบผ่านรอบแรก vs รีวิวซ้ำ"
+        badge="First-Time Right"
+        badgeTone="info"
+      >
+        <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
+        <button
+          ejs-button
+          cssClass="e-flat e-small"
+          iconCss="e-icons e-expand"
+          type="button"
+          aria-label="ขยายเต็มจอ"
+          (click)="openMaximize('quality')"
+        ></button>
+        </app-sf-tooltip>
+        <div class="ov-chart-fill ov-chart-fill--center">
           <app-sf-donut-chart
             [data]="qualityPieData()"
             xName="label"
@@ -261,30 +233,26 @@
             [options]="qualityDonutOptions"
           />
         </div>
-      </div>
+      </app-section-card>
 
-      <!-- Card D: Stage Aging / Handoff SLA -->
-      <div class="bento-card bento-card--small bento-card--glow" appBentoSpotlight>
-        <div class="bento-card__head">
-          <div class="head-info">
-            <div class="head-title-row">
-              <span class="head-title">เวลาค้างแต่ละช่วง (Stage Aging)</span>
-              <span class="head-badge head-badge--indigo">Handoff SLA</span>
-            </div>
-            <span class="head-desc">Dev vs Code Review vs QA Hours</span>
-          </div>
-          <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
-          <button
-            ejs-button
-            cssClass="bento-icon-btn e-flat e-small"
-            iconCss="e-icons e-expand"
-            type="button"
-            aria-label="ขยายเต็มจอ"
-            (click)="openMaximize('stage')"
-          ></button>
-          </app-sf-tooltip>
-        </div>
-        <div class="bento-card__body">
+      <app-section-card
+        class="ov-span-small"
+        title="เวลาค้างแต่ละช่วง (Stage Aging)"
+        subtitle="Dev vs Code Review vs QA Hours"
+        badge="Handoff SLA"
+        badgeTone="indigo"
+      >
+        <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
+        <button
+          ejs-button
+          cssClass="e-flat e-small"
+          iconCss="e-icons e-expand"
+          type="button"
+          aria-label="ขยายเต็มจอ"
+          (click)="openMaximize('stage')"
+        ></button>
+        </app-sf-tooltip>
+        <div class="ov-chart-fill">
           <app-sf-chart
             [series]="stageSeries()"
             [primaryXAxis]="horizontalCategoryAxis"
@@ -293,100 +261,86 @@
             (pointClick)="onStagePointClick($event)"
           />
         </div>
-      </div>
+      </app-section-card>
     </div>
   </section>
 
   <aside class="ov-side" aria-label="สรุปสุขภาพทีมและเรดาร์ความเสี่ยง">
     <!-- Mini Bento Stat 1: Pace & Velocity Meter -->
-    <div class="bento-card bento-pace cosmic-border-beam" appBentoSpotlight="rgba(168, 85, 247, 0.24)">
-      <div class="bento-pace__label">สุขภาพทีม &amp; จังหวะส่งมอบ</div>
-      <div class="bento-pace__status" [attr.data-tone]="paceHealth().tone">
-        {{ paceHealth().label }}
-      </div>
-      <p class="bento-pace__hint">{{ paceHealth().hint }}</p>
-      <div class="bento-pace__meters">
-        <div class="bento-pace__meter">
+    <app-section-card
+      class="cosmic-border-beam"
+      title="สุขภาพทีม &amp; จังหวะส่งมอบ"
+      [subtitle]="paceHealth().hint"
+      [badge]="paceHealth().label"
+      [badgeTone]="paceHealth().tone === 'good' ? 'success' : paceHealth().tone === 'warning' ? 'warning' : 'info'"
+      glowTone="ai"
+    >
+      <div class="pace-meters">
+        <div class="pace-meter">
           <span>ส่งมอบตรงเวลา</span>
           <strong class="tabular-nums">{{ heroKpis().onTimeRate }}%</strong>
-          <div class="bento-pace__track">
+          <div class="pace-track">
             <i [style.width.%]="heroKpis().onTimeRate"></i>
           </div>
         </div>
-        <div class="bento-pace__meter">
+        <div class="pace-meter">
           <span>คุณภาพ DoD</span>
           <strong class="tabular-nums">{{ heroKpis().firstTimeRightRate }}%</strong>
-          <div class="bento-pace__track">
+          <div class="pace-track">
             <i [style.width.%]="heroKpis().firstTimeRightRate"></i>
           </div>
         </div>
       </div>
-    </div>
+    </app-section-card>
 
-    <!-- Mini Bento Stat 2: Quick Metrics Grid -->
     <div class="grid grid-cols-2 gap-2">
-      <div class="bento-card p-3 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-muted mb-1">
-          <span>งานในมือ (WIP)</span>
-          <span class="e-icons e-folder-open text-primary text-xs"></span>
-        </div>
-        <div class="text-xl font-bold tabular-nums text-primary">
-          {{ heroKpis().activeWipMd }} <span class="text-xs font-normal text-muted">MD</span>
-        </div>
-        <div class="text-[11px] text-muted truncate mt-0.5">
-          {{ heroKpis().activeCount }} ใบงานกำลังทำ
-        </div>
-      </div>
-
-      <div class="bento-card p-3 flex flex-col justify-between">
-        <div class="flex items-center justify-between text-xs text-muted mb-1">
-          <span>ปิดสำเร็จ</span>
-          <span class="e-icons e-check text-emerald-500 text-xs"></span>
-        </div>
-        <div class="text-xl font-bold tabular-nums text-emerald-500">
-          {{ heroKpis().closedTotalMd }} <span class="text-xs font-normal text-muted">MD</span>
-        </div>
-        <div class="text-[11px] text-muted truncate mt-0.5">
-          {{ heroKpis().closedCount }} ใบงานที่ส่งมอบ
-        </div>
-      </div>
+      <app-kpi-stat
+        title="งานในมือ (WIP)"
+        [value]="heroKpis().activeWipMd + ' MD'"
+        [hint]="heroKpis().activeCount + ' ใบงานกำลังทำ'"
+        iconCss="e-icons e-folder-open"
+        accent="default"
+        layout="icon-end"
+      />
+      <app-kpi-stat
+        title="ปิดสำเร็จ"
+        [value]="heroKpis().closedTotalMd + ' MD'"
+        [hint]="heroKpis().closedCount + ' ใบงานที่ส่งมอบ'"
+        iconCss="e-icons e-check"
+        accent="success"
+        layout="icon-end"
+      />
     </div>
 
-    <!-- Card E: AI Intelligence & Bottleneck Radar -->
-    <div class="bento-card bento-card--small bento-card--glow bento-card--side-scroll" appBentoSpotlight>
-      <div class="bento-card__head">
-        <div class="head-info">
-          <div class="head-title-row">
-            <span class="head-title">เรดาร์ความเสี่ยง</span>
-            <span class="head-badge head-badge--rose">AI Radar</span>
-          </div>
-          <span class="head-desc">งานที่ติดบล็อกหรือใช้เวลาเกินเกณฑ์</span>
-        </div>
-        <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
-        <button
-          ejs-button
-          cssClass="bento-icon-btn e-flat e-small"
-          iconCss="e-icons e-expand"
-          type="button"
-          aria-label="ขยายเต็มจอ"
-          (click)="openMaximize('bottlenecks')"
-        ></button>
-        </app-sf-tooltip>
-      </div>
-      <div class="bento-card__body p-3 overflow-y-auto">
-        <div class="bottleneck-list">
-          @for (item of bottleneckItems(); track item.id) {
-            <div class="bottleneck-item" [attr.data-tone]="item.tone">
-              <div class="item-tag-row">
-                <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
-                <span class="item-id">{{ item.id }}</span>
-              </div>
-              <p class="item-desc">{{ item.desc }}</p>
+    <app-section-card
+      class="ov-side-scroll"
+      title="เรดาร์ความเสี่ยง"
+      subtitle="งานที่ติดบล็อกหรือใช้เวลาเกินเกณฑ์"
+      badge="AI Radar"
+      badgeTone="danger"
+    >
+      <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
+      <button
+        ejs-button
+        cssClass="e-flat e-small"
+        iconCss="e-icons e-expand"
+        type="button"
+        aria-label="ขยายเต็มจอ"
+        (click)="openMaximize('bottlenecks')"
+      ></button>
+      </app-sf-tooltip>
+      <div class="bottleneck-list">
+        @for (item of bottleneckItems(); track item.id) {
+          <div class="bottleneck-item" [attr.data-tone]="item.tone">
+            <div class="item-tag-row">
+              <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
+              <span class="item-id">{{ item.id }}</span>
             </div>
-          }
-        </div>
+            <p class="item-desc">{{ item.desc }}</p>
+          </div>
+        }
       </div>
-    </div>
+    </app-section-card>
   </aside>
   </div>
 </div>
