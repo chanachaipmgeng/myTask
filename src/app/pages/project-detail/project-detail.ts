@@ -25,6 +25,7 @@ import {
 } from '../../../../shared/domain/project-work';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { effectiveRole } from '../../core/admin-settings';
+import { projectDetailCommands } from '../../core/project-link';
 import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -400,6 +401,10 @@ export class ProjectDetailPage {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected projectCommands(key: string | null | undefined): string[] | null {
+    return projectDetailCommands(key);
   }
 
   onTicketGridRowSelected(args: any) {

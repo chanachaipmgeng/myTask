@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { canOpenPersonWorkspace } from '../../core/person-nav';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { trackWeights, weeklyQuotas } from '../../core/admin-settings';
 import { buildPeopleRoster } from '../../core/people-roster';
@@ -52,7 +53,6 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 })
 export class PeopleBoard {
   private readonly scorecard = inject(ScorecardService);
-  private readonly router = inject(Router);
   protected readonly workspace = inject(WorkspaceFilter);
   protected readonly theme = inject(ThemeService);
   protected readonly viewport = inject(ViewportService);
@@ -219,9 +219,8 @@ export class PeopleBoard {
 
   protected openPerson(args: { data?: unknown }): void {
     const id = (args.data as { id?: string } | undefined)?.id;
-    if (id) {
-      void this.workspace.navigateWithFilter(['/people', id]);
-    }
+    if (!id || !canOpenPersonWorkspace(id)) return;
+    void this.workspace.navigateWithFilter(['/workspace/people', id]);
   }
 
   protected alertTone(label: string): BadgeTone {

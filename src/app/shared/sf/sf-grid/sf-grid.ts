@@ -41,6 +41,7 @@ import {
 } from '@syncfusion/ej2-angular-grids';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { ClickEventArgs } from '@syncfusion/ej2-navigations';
+import { TicketDetailService } from '../../../core/ticket-detail.service';
 import { ViewportService } from '../../../core/viewport.service';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
 import { BadgeTone } from '../../ui/badge';
@@ -288,7 +289,8 @@ let nextGridId = 1;
                       ejs-button
                       cssClass="e-link e-small sf-grid-ticket-btn"
                       type="button"
-                      (click)="cellAction.emit({ column: col, row: rowData })"
+                      (mousedown)="$event.stopPropagation()"
+                      (click)="onTicketLink($event, rowData, col)"
                     >
                       {{ rowData[col.field!] }}
                     </button>
@@ -592,6 +594,7 @@ let nextGridId = 1;
 })
 export class SfGridComponent {
   protected readonly viewport = inject(ViewportService);
+  private readonly ticketDetail = inject(TicketDetailService);
   private readonly autoId = `sf-grid-${nextGridId++}`;
 
   @ViewChild('gridRef') private gridRef?: GridComponent;
@@ -607,6 +610,14 @@ export class SfGridComponent {
   readonly toolbarAction = output<ClickEventArgs>();
   readonly actionComplete = output<any>();
   readonly cellAction = output<{ column: SfGridColumn; row: any }>();
+
+  protected onTicketLink(event: Event, row: Record<string, unknown>, col: SfGridColumn): void {
+    event.stopPropagation();
+    const field = col.field ?? '';
+    const id = String(row?.[field] ?? '').trim();
+    if (id) this.ticketDetail.open(id);
+    this.cellAction.emit({ column: col, row });
+  }
   /** Syncfusion custom remote binding — ยิงเมื่อ paging/sorting/filtering/search */
   readonly dataStateChange = output<DataStateChangeEventArgs>();
 
