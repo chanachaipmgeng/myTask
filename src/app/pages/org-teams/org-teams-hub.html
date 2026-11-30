@@ -24,11 +24,12 @@
 
   <div class="org-teams-hub__grid" role="list">
     @for (card of cards(); track card.id) {
-      <button
-        type="button"
+      <div
         class="org-team-card"
-        role="listitem"
+        role="button"
+        tabindex="0"
         (click)="openTeam(card.id)"
+        (keydown.enter)="openTeam(card.id)"
         [attr.aria-label]="'เปิดทีม ' + card.name"
       >
         <app-section-card
@@ -72,7 +73,7 @@
             <p class="org-team-card__hint">คลิกเพื่อเปิดหน้าทีม</p>
           </div>
         </app-section-card>
-      </button>
+      </div>
     } @empty {
       <app-section-card
         [title]="query().trim() ? 'ไม่พบทีมตามคำค้นหา' : 'ยังไม่มีทีม'"

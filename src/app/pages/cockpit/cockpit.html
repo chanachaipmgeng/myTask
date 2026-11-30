@@ -331,13 +331,28 @@
       </app-sf-tooltip>
       <div class="bottleneck-list">
         @for (item of bottleneckItems(); track item.id) {
-          <div class="bottleneck-item" [attr.data-tone]="item.tone">
-            <div class="item-tag-row">
-              <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
-              <span class="item-id">{{ item.id }}</span>
+          @if (item.id !== 'HEALTHY') {
+            <button
+              type="button"
+              class="bottleneck-item is-link"
+              [attr.data-tone]="item.tone"
+              (click)="openBottleneck(item.id, $event)"
+            >
+              <div class="item-tag-row">
+                <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
+                <span class="item-id">{{ item.id }}</span>
+              </div>
+              <p class="item-desc">{{ item.desc }}</p>
+            </button>
+          } @else {
+            <div class="bottleneck-item" [attr.data-tone]="item.tone">
+              <div class="item-tag-row">
+                <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
+                <span class="item-id">{{ item.id }}</span>
+              </div>
+              <p class="item-desc">{{ item.desc }}</p>
             </div>
-            <p class="item-desc">{{ item.desc }}</p>
-          </div>
+          }
         }
       </div>
     </app-section-card>

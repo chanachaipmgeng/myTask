@@ -37,6 +37,7 @@ import { mdCompositionTrend, MdCompositionPoint, scoreWaterfall } from '../../co
 import { computeHandoffSlaSummary, computeQualityAuditSummary } from '../../core/multi-team';
 import { Ticket } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
+import { TicketDetailService } from '../../core/ticket-detail.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
@@ -85,6 +86,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly scorecard = inject(ScorecardService);
   protected readonly theme = inject(ThemeService);
   private readonly workspace = inject(WorkspaceFilter);
+  private readonly ticketDetail = inject(TicketDetailService);
 
   @ViewChild('cockpitRoot') private cockpitRoot?: ElementRef<HTMLElement>;
 
@@ -471,6 +473,12 @@ export class CockpitPage implements OnInit, OnDestroy {
     }
     return list.slice(0, 5);
   });
+
+  protected openBottleneck(id: string, event: Event): void {
+    event.stopPropagation();
+    if (!id || id === 'HEALTHY') return;
+    this.ticketDetail.open(id);
+  }
 
   protected readonly paceHealth = computed(() => {
     const kpis = this.heroKpis();

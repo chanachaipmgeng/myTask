@@ -244,7 +244,7 @@
       <app-status-badge [label]="data.displayType" [tone]="typeTone(data.displayType)"></app-status-badge>
     </ng-template>
     <ng-template #assigneeTpl let-data>
-      <app-person-avatar [name]="data.assignee" [showName]="true" size="xs"></app-person-avatar>
+      <app-person-avatar [personId]="data.assigneeId" [name]="data.assignee" [showName]="true" size="xs"></app-person-avatar>
     </ng-template>
     <ng-template #weekTpl let-data>
       <app-status-badge [value]="data.weekOffsetLabel" [toneMap]="weekToneMap"></app-status-badge>

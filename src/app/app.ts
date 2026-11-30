@@ -43,6 +43,7 @@ import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
 import { AiAssistantService } from './core/ai-assistant.service';
+import { canOpenPersonWorkspace } from './core/person-nav';
 import { TicketDetailService } from './core/ticket-detail.service';
 import {
   ADMIN_SIDEBAR_SECTION,
@@ -329,10 +330,14 @@ export class App implements AfterViewInit {
     this.closeAlerts();
   }
   protected goPersonFromSearch(id: string): void {
-    void this.router.navigate(['/people', id]);
     this.globalSearch.set('');
     this.searchOpen.set(false);
     this.mobileSearchOpen.set(false);
+    if (!canOpenPersonWorkspace(id)) {
+      this.notice.warning('ดูโปรไฟล์ของผู้อื่นได้เฉพาะหัวหน้าหรือผู้ดูแลระบบ');
+      return;
+    }
+    void this.workspaceFilter.navigateWithFilter(['/workspace/people', id]);
   }
   protected goMenuFromSearch(route: string): void {
     void this.router.navigateByUrl(route);

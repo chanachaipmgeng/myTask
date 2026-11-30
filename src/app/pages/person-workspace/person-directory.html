@@ -102,11 +102,12 @@
 @if (directoryView() === 'teams') {
   <div class="person-ws__teams-grid" role="list">
     @for (card of teamCards(); track card.id) {
-      <button
-        type="button"
+      <div
         class="org-team-card"
-        role="listitem"
+        role="button"
+        tabindex="0"
         (click)="openTeamCard(card.id)"
+        (keydown.enter)="openTeamCard(card.id)"
         [attr.aria-label]="'เปิดทีม ' + card.name"
       >
         <app-section-card
@@ -144,7 +145,7 @@
             <p class="org-team-card__hint">คลิกเพื่อดูพนักงานในทีม</p>
           </div>
         </app-section-card>
-      </button>
+      </div>
     } @empty {
       <app-section-card
         [title]="teamQuery().trim() ? 'ไม่พบทีมตามคำค้นหา' : 'ยังไม่มีทีม'"

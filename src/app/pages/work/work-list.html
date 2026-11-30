@@ -32,8 +32,25 @@
       {{ data.workLabel }}
     </button>
   </ng-template>
+  <ng-template #projectTpl let-data>
+    @if (projectLink(data.opProject || data.projectLabel); as link) {
+      <a
+        class="font-semibold text-primary hover:underline"
+        [routerLink]="link"
+        (click)="$event.stopPropagation()"
+        (mousedown)="$event.stopPropagation()"
+      >{{ data.projectLabel }}</a>
+    } @else {
+      <span>{{ data.projectLabel }}</span>
+    }
+  </ng-template>
   <ng-template #assigneeTpl let-data>
-    <app-person-avatar [name]="data.assignee" [showName]="true" size="xs" />
+    <app-person-avatar
+      [personId]="assigneeIdOf(data.assignee)"
+      [name]="data.assignee"
+      [showName]="true"
+      size="xs"
+    />
   </ng-template>
   <ng-template #typeTpl let-data>
     <app-status-badge [label]="data.type" [tone]="typeTone(data.type)" />
@@ -72,6 +89,7 @@
     [columns]="columns"
     [cellTemplates]="{
       workLabel: workTpl,
+      projectLabel: projectTpl,
       type: typeTpl,
       assignee: assigneeTpl,
       status: statusTpl,

@@ -38,24 +38,12 @@
 
   <app-section-card
     title="ตารางสรุปผลงานและโควตารายคน"
-    subtitle="คลิกที่ชื่อพนักงานเพื่อเปิดหน้าโปรไฟล์และกราฟวิเคราะห์เชิงลึกรายบุคคล"
+    subtitle="คลิกชื่อพนักงานเพื่อเปิด Workspace และใบงานของคนนั้น"
     [badge]="rows().length + ' คน'"
     badgeTone="info"
   >
     <ng-template #personTpl let-data>
-      <a
-        ejs-button
-        cssClass="e-link e-small"
-        [routerLink]="['/people', data.id]"
-        [queryParams]="{
-          teamId: workspace.teamId() || null,
-          track: workspace.track() === 'All' ? null : workspace.track(),
-          project: workspace.opProject() || null
-        }"
-      >
-        <app-person-avatar [personId]="data.id" [name]="data.personLabel" size="sm" />
-        <span>{{ data.personLabel }}</span>
-      </a>
+      <app-person-avatar [personId]="data.id" [name]="data.personLabel" [showName]="true" size="sm" />
     </ng-template>
     <ng-template #trackTpl let-data>
       <app-status-badge [value]="data.trackLabel" [toneMap]="trackToneMap" />
