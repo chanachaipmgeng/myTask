@@ -1,9 +1,13 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import {
   extractOpAvatarUserId,
   normalizeOpenProjectAvatarUrl,
 } from '../../../../../shared/domain/op-team-staging';
+import { canOpenPersonWorkspace } from '../../../core/person-nav';
 import { ScorecardService } from '../../../core/scorecard.service';
+import { TicketDetailService } from '../../../core/ticket-detail.service';
+import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { Person } from '../../../core/models';
 
 export type PersonAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -71,11 +75,14 @@ function hashIndex(seed: string): number {
 @Component({
   selector: 'app-person-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgTemplateOutlet],
   templateUrl: './person-avatar.html',
   styleUrl: './person-avatar.scss',
 })
 export class PersonAvatarComponent {
   private readonly scorecard = inject(ScorecardService);
+  private readonly workspace = inject(WorkspaceFilter);
+  private readonly ticketDetail = inject(TicketDetailService);
 
   readonly personId = input<string | null | undefined>(null);
   readonly name = input<string | null | undefined>(null);
@@ -83,6 +90,8 @@ export class PersonAvatarComponent {
   readonly size = input<PersonAvatarSize>('sm');
   readonly showName = input<boolean>(false);
   readonly subtitle = input<string | null | undefined>(null);
+  /** ปิดเมื่อพ่อเป็นปุ่มที่พาไป workspace เอง เพื่อไม่ให้ซ้อนลิงก์ */
+  readonly linkToWorkspace = input(true);
 
   /** 0 = direct /api/v3/users/:id/avatar, 1 = authenticated backend proxy, 2 = initials fallback */
   protected readonly imgStage = signal<0 | 1 | 2>(0);
@@ -100,20 +109,24 @@ export class PersonAvatarComponent {
       }
     }
     const rawName = this.name()?.trim();
-    if (rawName && rawName !== '-' && rawName !== 'ยังไม่ระบุ') {
-      const opMatch = /^op:(\d+)$/i.exec(rawName);
+    const shortName = rawName?.split('·')[0]?.trim() ?? '';
+    if (shortName && shortName !== '-' && shortName !== 'ยังไม่ระบุ') {
+      const opMatch = /^op:(\d+)$/i.exec(shortName);
       if (opMatch) {
         const opHit = byId.get(`op:${opMatch[1]}`);
         if (opHit) return opHit;
       }
       const roster = this.scorecard.roster();
-      const lower = rawName.toLowerCase();
+      const lower = shortName.toLowerCase();
+      const rawLower = rawName?.toLowerCase() ?? lower;
       return (
         roster.find(
           (p) =>
             p.nickname.toLowerCase() === lower ||
             p.fullName.toLowerCase() === lower ||
-            p.id.toLowerCase() === lower,
+            p.fullName.toLowerCase() === rawLower ||
+            p.id.toLowerCase() === lower ||
+            p.id.toLowerCase() === rawLower,
         ) ?? null
       );
     }
@@ -167,6 +180,26 @@ export class PersonAvatarComponent {
     if (/(?:\/(?:api\/v3\/)?users\/\d+\/avatar|gravatar\.com\/avatar\/)/i.test(direct)) return null;
     return direct;
   });
+
+  protected readonly workspacePersonId = computed(() => {
+    if (!this.linkToWorkspace() || this.isUnassigned()) return '';
+    const id = this.resolvedPerson()?.id ?? '';
+    return canOpenPersonWorkspace(id) ? id : '';
+  });
+
+  protected readonly workspaceHref = computed(() => {
+    const id = this.workspacePersonId();
+    return id ? `/workspace/people/${encodeURIComponent(id)}` : '';
+  });
+
+  protected openWorkspace(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const id = this.workspacePersonId();
+    if (!id) return;
+    this.ticketDetail.close();
+    void this.workspace.navigateWithFilter(['/workspace/people', id]);
+  }
 
   protected readonly displayName = computed(() => {
     const explicit = this.name()?.trim();

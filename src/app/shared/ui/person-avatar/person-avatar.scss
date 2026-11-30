@@ -4,6 +4,26 @@
   min-width: 0;
 }
 
+.person-av-link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 999px;
+
+  &:hover .person-av__name {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary, #2e4fc8);
+    outline-offset: 2px;
+  }
+}
+
 .person-av-wrap {
   display: inline-flex;
   align-items: center;

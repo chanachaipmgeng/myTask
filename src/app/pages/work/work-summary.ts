@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
+import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -237,16 +238,7 @@ export class WorkSummary {
   }
 
   protected projectRoute(key: string): string[] | null {
-    if (!key) return null;
-    const needle = key.toLowerCase();
-    const hit = openprojectProjectCatalog().find(
-      (project) =>
-        String(project.id) === key ||
-        project.identifier.toLowerCase() === needle ||
-        project.name.toLowerCase() === needle,
-    );
-    if (!hit) return null;
-    return ['/org/projects', String(hit.id)];
+    return projectDetailCommands(key);
   }
 
   protected progressId(key: string): string {

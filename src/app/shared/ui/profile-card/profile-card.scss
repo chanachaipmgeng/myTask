@@ -92,6 +92,15 @@
   text-overflow: ellipsis;
 }
 
+a.profile-card__title {
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 :host(.is-list) .profile-card__title {
   font-size: 0.82rem;
 }

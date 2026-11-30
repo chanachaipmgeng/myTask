@@ -117,10 +117,16 @@
         </div>
       </header>
 
-      @if (data()!.projectTitle || t.opProject) {
-        <div class="ticket-drawer__project">
-          โปรเจกต์: <strong>{{ data()!.projectTitle || t.opProject }}</strong>
-        </div>
+      @if (projectLabel()) {
+        @if (projectCommands()) {
+          <a class="ticket-drawer__project ticket-drawer__project--link" [href]="projectHref()" (click)="openProject($event)">
+            โปรเจกต์: <strong>{{ projectLabel() }}</strong>
+          </a>
+        } @else {
+          <div class="ticket-drawer__project">
+            โปรเจกต์: <strong>{{ projectLabel() }}</strong>
+          </div>
+        }
       }
 
       <div class="ticket-drawer__body">

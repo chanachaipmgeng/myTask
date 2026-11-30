@@ -66,10 +66,10 @@ export const routes: Routes = [
     ],
   },
 
-  // บริหารทีม / ตั้งค่า: Person Workspace (Lead · Admin) — shell + directory + detail lazy
+  // Person Workspace — directory เฉพาะ lead+ · รายคน: member เปิดได้เฉพาะของตัวเอง
   {
     path: 'workspace/people',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead', 'member')],
     loadChildren: () =>
       import('./pages/person-workspace/person-workspace.routes').then(
         (m) => m.PERSON_WORKSPACE_ROUTES,

@@ -367,7 +367,7 @@
                     <div class="search-group__label">พนักงาน</div>
                     @for (item of instantResults().people; track item.id) {
                       <button type="button" class="search-hit" (click)="goPersonFromSearch(item.id)">
-                        <app-person-avatar [personId]="item.id" [name]="item.name" size="xs"></app-person-avatar>
+                        <app-person-avatar [personId]="item.id" [name]="item.name" [linkToWorkspace]="false" size="xs"></app-person-avatar>
                         <span>{{ item.name }}</span>
                       </button>
                     }

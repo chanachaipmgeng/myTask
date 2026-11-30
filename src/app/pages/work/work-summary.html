@@ -139,12 +139,22 @@
                 <div class="stuck-project p-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--card)]">
                   <div class="flex items-center justify-between gap-2 mb-2">
                     <h4 class="stuck-project__title m-0 truncate">
-                      {{ resolveProjectTitle(project.projectKey, project.projectLabel) }}
+                      @if (projectRoute(project.projectKey); as link) {
+                        <a class="font-semibold text-primary hover:underline" [routerLink]="link">
+                          {{ resolveProjectTitle(project.projectKey, project.projectLabel) }}
+                        </a>
+                      } @else {
+                        {{ resolveProjectTitle(project.projectKey, project.projectLabel) }}
+                      }
                       @if (project.totalCount && project.totalCount > project.items.length) {
                         <span class="text-xs text-muted font-normal">({{ project.items.length }}/{{ project.totalCount }} ใบ)</span>
                       }
                     </h4>
-                    <a ejs-button cssClass="e-link e-small" routerLink="/work/list">ดูทั้งหมด</a>
+                    @if (projectRoute(project.projectKey); as link) {
+                      <a ejs-button cssClass="e-link e-small" [routerLink]="link">รายละเอียดโปรเจกต์</a>
+                    } @else {
+                      <a ejs-button cssClass="e-link e-small" routerLink="/work/list">ดูทั้งหมด</a>
+                    }
                   </div>
                   <ul class="stuck-list">
                     @for (item of project.items; track item.id) {
@@ -155,7 +165,7 @@
                         </button>
                         <span class="stuck-list__meta">
                           <app-status-badge [value]="item.status" [toneMap]="workflowStatusToneMap"></app-status-badge>
-                          <span>{{ item.assignee }}</span>
+                          <app-person-avatar [name]="item.assignee" [showName]="true" size="xs" />
                           <span class="tabular-nums">{{ item.estimateMd }} MD</span>
                         </span>
                       </li>

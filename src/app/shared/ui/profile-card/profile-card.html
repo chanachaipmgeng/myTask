@@ -7,7 +7,17 @@
     </span>
   }
   <div class="profile-card__meta">
-    <span class="profile-card__title">{{ title() }}</span>
+    @if (workspaceHref()) {
+      <a
+        class="profile-card__title"
+        [href]="workspaceHref()"
+        (click)="openWorkspace($event)"
+        (mousedown)="$event.stopPropagation()"
+        (keydown)="$event.stopPropagation()"
+      >{{ title() }}</a>
+    } @else {
+      <span class="profile-card__title">{{ title() }}</span>
+    }
     @if (subtitle()) {
       <span class="profile-card__sub">{{ subtitle() }}</span>
     }

@@ -848,6 +848,24 @@
   background: var(--bento-item-bg);
   border: 1px solid var(--bento-item-border);
 
+  &.is-link {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  &.is-link:hover {
+    border-color: color-mix(in srgb, var(--primary, #2e4fc8) 45%, var(--bento-item-border));
+  }
+
+  &.is-link:focus-visible {
+    outline: 2px solid var(--primary, #2e4fc8);
+    outline-offset: 2px;
+  }
+
   &[data-tone='danger'] {
     border-left: 3px solid #ef4444;
   }

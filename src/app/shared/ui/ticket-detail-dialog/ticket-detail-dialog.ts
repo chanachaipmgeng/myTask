@@ -8,6 +8,8 @@ import {
 } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { projectDetailCommands } from '../../../core/project-link';
+import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SidebarModule } from '@syncfusion/ej2-angular-navigations';
 import { openprojectProjectCatalog } from '../../../core/admin-settings';
 import { ApiClient, TicketDetailResponse } from '../../../core/api-client';
@@ -63,6 +65,7 @@ export class TicketDetailDialogComponent {
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
   private readonly detail = inject(TicketDetailService);
+  private readonly workspace = inject(WorkspaceFilter);
   private readonly viewport = inject(ViewportService);
 
   protected readonly detailTabs: SfTabItem[] = [
@@ -74,6 +77,40 @@ export class TicketDetailDialogComponent {
     { id: 'time', header: 'เวลา' },
     { id: 'mr', header: 'โค้ด & MR' },
   ];
+
+  protected readonly projectKey = computed(() => {
+    const detail = this.data();
+    const ticket = detail?.ticket;
+    return (detail?.projectTitle || ticket?.opProject || ticket?.module || '').trim();
+  });
+
+  protected readonly projectCommands = computed(() => projectDetailCommands(this.projectKey()));
+
+  protected readonly projectLabel = computed(() => {
+    const key = this.projectKey();
+    if (!key || key === '—' || key === 'ไม่มีโปรเจกต์') return '';
+    const commands = this.projectCommands();
+    if (!commands) return this.data()?.projectTitle || this.data()?.ticket?.opProject || '';
+    const id = commands[1];
+    const hit = openprojectProjectCatalog().find((project) => String(project.id) === String(id));
+    return hit?.name || key;
+  });
+
+  protected readonly projectHref = computed(() => {
+    const commands = this.projectCommands();
+    if (!commands) return '';
+    const parts = commands.flatMap((part) => String(part).split('/').filter(Boolean));
+    return `/${parts.map((part) => encodeURIComponent(part)).join('/')}`;
+  });
+
+  protected openProject(event: Event): void {
+    const commands = this.projectCommands();
+    if (!commands) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.detail.close();
+    void this.workspace.navigateWithFilter(commands);
+  }
 
   protected readonly loading = signal(false);
   protected readonly data = signal<TicketDetailResponse | null>(null);
