@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { ApiClient } from '../../../core/api-client';
 import { DEFAULT_RUBRICS, RubricCategory, RubricDefinition } from '../../../core/rubrics';
 import { ScorecardService } from '../../../core/scorecard.service';
@@ -145,6 +146,7 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     DecimalPipe,
     FormsModule,
     ButtonModule,
+    SfTooltipComponent,
     PageHeadComponent,
     KpiStatCardComponent,
     RouterLink,

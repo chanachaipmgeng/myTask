@@ -77,7 +77,6 @@ export interface SfDonutChartOptions {
           cssClass="e-small e-flat"
           iconCss="e-icons e-export"
           type="button"
-          title="ส่งออกกราฟเป็น PNG"
           (click)="exportPng()"
         >
           PNG

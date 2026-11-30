@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import {
   ApiClient,
   DiscoveredOpCustomFieldDto,
@@ -119,6 +120,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    SfTooltipComponent,
     FilterChipsComponent,
     DateTimePipe,
     EcosystemHubComponent,

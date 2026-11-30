@@ -8,6 +8,7 @@ import {
   model,
   output,
 } from '@angular/core';
+import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
 
 export interface AsideNavItem {
   id: string;
@@ -27,6 +28,7 @@ export interface AsideNavItem {
   selector: 'app-workspace-asidebar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SfTooltipComponent],
   template: `
     <div
       class="ws-aside"
@@ -91,7 +93,6 @@ export interface AsideNavItem {
             type="button"
             class="ws-aside__expand-tab"
             (click)="toggleAside()"
-            [title]="'เปิดแผงด้านข้าง (' + (asideTitle() || 'ข้อมูลเสริม') + ') · Ctrl+.'"
             [attr.aria-label]="'เปิดแผงด้านข้าง ' + (asideTitle() || '')"
           >
             <span class="e-icons e-chevron-left" aria-hidden="true"></span>
@@ -118,15 +119,16 @@ export interface AsideNavItem {
               <div class="ws-aside__panel-actions">
                 <ng-content select="[asideActions]" />
                 @if (collapsible()) {
-                  <button
-                    type="button"
-                    class="ws-aside__toggle"
-                    (click)="toggleAside()"
-                    title="พับแผงด้านข้าง (Ctrl+.)"
-                    aria-label="พับแผงด้านข้าง"
-                  >
-                    <span class="e-icons e-chevron-right" aria-hidden="true"></span>
-                  </button>
+                  <app-sf-tooltip content="พับแผง" position="BottomCenter">
+                    <button
+                      type="button"
+                      class="ws-aside__toggle"
+                      (click)="toggleAside()"
+                      aria-label="พับแผงด้านข้าง"
+                    >
+                      <span class="e-icons e-chevron-right" aria-hidden="true"></span>
+                    </button>
+                  </app-sf-tooltip>
                 }
               </div>
             </header>

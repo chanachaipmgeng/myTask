@@ -18,13 +18,13 @@
 
       <div class="ai-panel__head-actions">
         @if (ttsSupported) {
+          <app-sf-tooltip [content]="autoSpeak() ? 'ปิดอ่านออกเสียง' : 'อ่านออกเสียง'" position="BottomCenter">
           <button
             ejs-button
             type="button"
             [cssClass]="autoSpeak() ? 'e-primary e-small' : 'e-flat e-small'"
             (click)="toggleAutoSpeak()"
-            [title]="autoSpeak() ? 'ปิดอ่านคำตอบอัตโนมัติ' : 'เปิดอ่านคำตอบอัตโนมัติ (เสียงภาษาไทย)'"
-            aria-label="สลับอ่านคำตอบออกเสียงอัตโนมัติ"
+            [attr.aria-label]="autoSpeak() ? 'ปิดอ่านออกเสียง' : 'อ่านออกเสียง'"
           >
             @if (autoSpeak()) {
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -40,25 +40,28 @@
               </svg>
             }
           </button>
+          </app-sf-tooltip>
         }
+        <app-sf-tooltip content="ล้างแชต" position="BottomCenter">
         <button
           ejs-button
           cssClass="e-flat e-small"
           type="button"
           iconCss="e-icons e-refresh"
           (click)="clearChat()"
-          title="ล้างประวัติแชต"
-          aria-label="ล้างประวัติแชต"
+          aria-label="ล้างแชต"
         ></button>
+        </app-sf-tooltip>
+        <app-sf-tooltip content="ปิด" position="BottomCenter">
         <button
           ejs-button
           cssClass="e-flat e-small"
           type="button"
           iconCss="e-icons e-close"
           (click)="toggleOpen()"
-          title="ปิดหน้าต่าง"
-          aria-label="ปิดหน้าต่าง AI Copilot"
+          aria-label="ปิดผู้ช่วย AI"
         ></button>
+        </app-sf-tooltip>
       </div>
     </header>
 
@@ -101,7 +104,6 @@
                     cssClass="e-outline e-small"
                     type="button"
                     (click)="openTicket(tid)"
-                    [title]="'เปิดรายละเอียดใบงาน ' + tid"
                   >
                     {{ tid }}
                   </button>

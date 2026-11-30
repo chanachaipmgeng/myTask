@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { canCaptureKpi, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
 import { mdCompositionTrend, monthlyTrend, personMonthIndexHeatmap, quotaBars } from '../../core/dashboard-charts';
@@ -50,6 +51,7 @@ const LIVE_MODE = 'live';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    SfTooltipComponent,
     FilterChipsComponent,
     PageHeadComponent,
     ProfileCardComponent,

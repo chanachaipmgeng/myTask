@@ -187,6 +187,7 @@
             {{ drawerMode() === 'create' ? '+ เพิ่มเกณฑ์ Rubric ในระบบ' : 'ปรับแต่ง: ' + drawerRubricId() }}
           </h3>
         </div>
+        <app-sf-tooltip content="ปิด" position="BottomCenter">
         <button
           ejs-button
           cssClass="e-flat e-small text-muted"
@@ -195,6 +196,7 @@
           aria-label="ปิด"
           (click)="closeDrawer()"
         ></button>
+        </app-sf-tooltip>
       </header>
 
       <!-- Drawer Scrollable Body -->

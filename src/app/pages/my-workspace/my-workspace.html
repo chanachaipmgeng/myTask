@@ -366,6 +366,7 @@
           <div class="me-coach-reply">
             <div class="me-coach-reply__head">
               <strong>{{ reply.headline }}</strong>
+              <app-sf-tooltip content="ปิดคำตอบ" position="BottomCenter">
               <button
                 ejs-button
                 cssClass="e-flat e-small"
@@ -374,6 +375,7 @@
                 aria-label="ปิดคำตอบ"
                 (click)="clearCoachReply()"
               ></button>
+              </app-sf-tooltip>
             </div>
             <p class="me-coach-reply__detail">{{ reply.detail }}</p>
             <div class="me-coach-reply__actions">
@@ -406,9 +408,11 @@
               [value]="coachQuery()"
               (input)="onCoachInput($event)"
             />
-            <button ejs-button cssClass="e-btn-violet e-small" type="submit" aria-label="ส่งคำถาม" title="ส่งคำสั่งด่วน">
+            <app-sf-tooltip content="ส่งคำถาม" position="TopCenter">
+            <button ejs-button cssClass="e-btn-violet e-small" type="submit" aria-label="ส่งคำถาม">
               <span class="e-icons e-send"></span>
             </button>
+            </app-sf-tooltip>
           </form>
         </div>
       </article>

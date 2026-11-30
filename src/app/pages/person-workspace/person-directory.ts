@@ -37,6 +37,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 
 type DirectoryView = 'people' | 'teams';
 
@@ -45,6 +46,7 @@ type DirectoryView = 'people' | 'teams';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    SfTooltipComponent,
     SfDropdownComponent,
     SfTextBoxComponent,
     SfGridComponent,
