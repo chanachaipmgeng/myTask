@@ -30,9 +30,13 @@
   >
     @if (healthTotalPages() > 1) {
       <div actions class="inline-flex items-center gap-1.5">
-        <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="healthPage() <= 1" (click)="setHealthPage(healthPage() - 1)">«</button>
+        <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
+          <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="healthPage() <= 1" (click)="setHealthPage(healthPage() - 1)">«</button>
+        </app-sf-tooltip>
         <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ healthPage() }} / {{ healthTotalPages() }}</span>
-        <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="healthPage() >= healthTotalPages()" (click)="setHealthPage(healthPage() + 1)">»</button>
+        <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
+          <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="healthPage() >= healthTotalPages()" (click)="setHealthPage(healthPage() + 1)">»</button>
+        </app-sf-tooltip>
       </div>
     }
     <app-filter-chips
@@ -105,9 +109,13 @@
       >
         @if (projectTotalPages() > 1) {
           <div actions class="inline-flex items-center gap-1.5">
-            <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="projectPage() <= 1" (click)="setProjectPage(projectPage() - 1)">«</button>
+            <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
+              <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="projectPage() <= 1" (click)="setProjectPage(projectPage() - 1)">«</button>
+            </app-sf-tooltip>
             <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ projectPage() }} / {{ projectTotalPages() }}</span>
-            <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="projectPage() >= projectTotalPages()" (click)="setProjectPage(projectPage() + 1)">»</button>
+            <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
+              <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="projectPage() >= projectTotalPages()" (click)="setProjectPage(projectPage() + 1)">»</button>
+            </app-sf-tooltip>
           </div>
         }
 

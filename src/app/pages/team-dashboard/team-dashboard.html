@@ -66,9 +66,13 @@
           >
             @if (memberTotalPages() > 1) {
               <div actions class="inline-flex items-center gap-1.5">
-                <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="memberPage() <= 1" (click)="setMemberPage(memberPage() - 1)">«</button>
+                <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
+                  <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="memberPage() <= 1" (click)="setMemberPage(memberPage() - 1)">«</button>
+                </app-sf-tooltip>
                 <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ memberPage() }} / {{ memberTotalPages() }}</span>
-                <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="memberPage() >= memberTotalPages()" (click)="setMemberPage(memberPage() + 1)">»</button>
+                <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
+                  <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="memberPage() >= memberTotalPages()" (click)="setMemberPage(memberPage() + 1)">»</button>
+                </app-sf-tooltip>
               </div>
             }
 

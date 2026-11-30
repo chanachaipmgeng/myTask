@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -48,6 +49,7 @@ import { WorkHubFilter } from './work-hub-filter';
     TicketBrowseBarComponent,
     PersonAvatarComponent,
     ButtonModule,
+    SfTooltipComponent,
     StatusBadgeComponent,
     SfProgressComponent,
     SfChartComponent,

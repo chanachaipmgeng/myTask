@@ -21,6 +21,7 @@ export {
 export { SfHeatmapComponent, type SfHeatmapCell, type SfHeatmapOptions } from './sf-heatmap/sf-heatmap';
 export { SfDonutChartComponent, type SfDonutChartOptions } from './sf-donut-chart/sf-donut-chart';
 export { SfDialogComponent, type SfDialogOptions } from './sf-dialog/sf-dialog';
+export { SfTooltipComponent, type SfTooltipPosition } from './sf-tooltip/sf-tooltip';
 export { SfMessageComponent, type SfMessageOptions } from './sf-message/sf-message';
 export { SfProgressComponent, type SfProgressOptions, type SfProgressTone } from './sf-progress/sf-progress';
 export { SfRatingComponent } from './sf-rating/sf-rating';
