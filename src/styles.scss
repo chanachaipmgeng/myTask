@@ -1395,6 +1395,13 @@ body:not(.e-dark-mode) .hub-underline-tab {
     pointer-events: none;
   }
 
+  .page,
+  .page.flex.flex-col,
+  section.page {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .page-head,
   .form-actions {
     flex-direction: column;
@@ -1404,6 +1411,27 @@ body:not(.e-dark-mode) .hub-underline-tab {
   .page-head {
     padding: 14px 16px;
     gap: 14px;
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section-card-head,
+  .e-card.section-card > .e-card-header.section-card-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .section-card__actions,
+  .section-card-head [actions],
+  .e-card.section-card > .e-card-header.section-card-head > :last-child:not(.section-card-copy) {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
   }
 
   h2 {
@@ -1429,6 +1457,27 @@ body:not(.e-dark-mode) .hub-underline-tab {
   .e-dialog {
     max-width: calc(100vw - 20px) !important;
   }
+
+  /* Tablet: keep filter bar from overflowing horizontally */
+  .workspace-filter-bar {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    row-gap: 8px;
+  }
+
+  .workspace-filter-bar__controls {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .workspace-filter-summary {
+    max-width: min(220px, 42vw);
+  }
+
+  .hub-underline-tab {
+    min-height: 40px;
+    padding-block: 10px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1440,8 +1489,22 @@ body:not(.e-dark-mode) .hub-underline-tab {
     width: 100% !important;
   }
 
+  .section-card__actions {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .section-card__actions .app-filter-chips,
+  .section-card__actions .flex {
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .page.flex.flex-col,
-  section.page {
+  section.page,
+  .page {
     padding-bottom: 4.5rem;
   }
 
@@ -1453,6 +1516,7 @@ body:not(.e-dark-mode) .hub-underline-tab {
   .work-hub-tabs .e-btn {
     justify-content: center;
     width: 100%;
+    min-height: 36px;
   }
 
   .e-dialog {
@@ -1481,6 +1545,22 @@ body:not(.e-dark-mode) .hub-underline-tab {
     padding: 5px 12px !important;
   }
 
+  .filter-more-btn {
+    min-height: 36px;
+    height: 36px;
+  }
+
+  .workspace-filter-bar__meta {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .workspace-filter-summary {
+    max-width: none;
+    flex: 1 1 auto;
+    white-space: normal;
+  }
+
   /* Data grids scroll inside their card, not the whole page */
   .e-grid.e-control {
     min-width: 0;
@@ -1493,8 +1573,61 @@ body:not(.e-dark-mode) .hub-underline-tab {
     -webkit-overflow-scrolling: touch;
   }
 
+  .e-grid .e-toolbar {
+    flex-wrap: wrap !important;
+    row-gap: 6px;
+  }
+
+  .e-grid .e-gridpager {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
   .app-filter-chips {
     max-width: 100%;
+  }
+
+  .app-filter-chips.is-nowrap {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .chip-pill-btn {
+    min-height: 36px;
+    padding-block: 8px;
+  }
+
+  .hub-underline-tabs {
+    margin-bottom: 8px;
+  }
+
+  .hub-underline-tab {
+    min-height: 40px;
+    font-size: 12.5px;
+    padding-inline: 10px;
+  }
+
+  .card-grid-2,
+  .card-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chart-frame {
+    min-width: 0;
+    padding: 10px 8px 4px;
+  }
+
+  /* Keep scroll-top clear of thumb zone / home indicator */
+  .shell-scroll-top-btn {
+    right: 12px !important;
+    bottom: 16px !important;
+    min-height: 36px;
+    padding: 8px 12px !important;
   }
 }
 

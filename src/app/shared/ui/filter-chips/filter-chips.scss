@@ -119,6 +119,18 @@
   color: #ffffff;
 }
 
+@media (max-width: 640px) {
+  .app-filter-chips.is-nowrap {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .chip-pill-btn {
+    min-height: 36px;
+    padding-block: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chip-pill-indicator,
   .chip-pill-btn {

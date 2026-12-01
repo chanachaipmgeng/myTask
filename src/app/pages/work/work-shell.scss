@@ -27,6 +27,10 @@
 }
 
 @media (max-width: 640px) {
+  .work-hub-page {
+    padding-bottom: 4.5rem;
+  }
+
   .work-hub-topbar {
     flex-direction: column;
     align-items: stretch;
@@ -34,5 +38,19 @@
 
   .work-hub-topbar__actions {
     width: 100%;
+  }
+
+  .work-hub-topbar__actions .e-btn {
+    flex: 1 1 auto;
+    min-height: 36px;
+  }
+
+  /* Keep Kanban / Gantt hosts scrolling inside the frame */
+  .work-hub-page :is(.e-kanban, .e-gantt, .e-schedule) {
+    max-width: 100%;
+  }
+
+  .work-hub-page .e-kanban.pipeline-board .e-kanban-content {
+    max-height: min(70vh, calc(100dvh - 220px));
   }
 }

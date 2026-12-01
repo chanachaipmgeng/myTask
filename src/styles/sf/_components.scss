@@ -511,6 +511,7 @@ body.e-light-mode {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 
   .e-kanban.pipeline-board .e-kanban-table {
@@ -523,8 +524,27 @@ body.e-light-mode {
     min-width: 148px;
   }
 
+  /* Keep board scrolling inside the frame on phones (avoid ~page-length body scroll). */
   .e-kanban.pipeline-board .e-kanban-content {
-    max-height: none;
+    max-height: min(70vh, calc(100dvh - 220px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .e-grid .e-toolbar {
+    flex-wrap: wrap !important;
+    row-gap: 4px;
+  }
+
+  .e-grid .e-toolbar .e-toolbar-items {
+    flex-wrap: wrap !important;
+  }
+
+  .e-grid .e-gridpager {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    justify-content: center !important;
   }
 }
 
@@ -557,6 +577,13 @@ body.e-light-mode .e-kanban.pipeline-board {
   .e-schedule.team-schedule {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .e-gantt.e-control .e-gantt-toolbar,
+  .e-gantt.e-control .e-toolbar {
+    flex-wrap: wrap !important;
+    row-gap: 4px;
   }
 
   .team-schedule .e-timeline-view .e-resource-left-td,

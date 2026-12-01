@@ -14,4 +14,6 @@
   align-items: center;
   gap: 8px;
   flex: none;
+  min-width: 0;
+  max-width: 100%;
 }
