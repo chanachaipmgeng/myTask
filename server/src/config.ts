@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 /** Walks up from `start` until it finds `name`. Used for .env and migrations. */
@@ -86,7 +86,8 @@ export interface AppConfig {
   host: string;
   databaseUrl: string;
   dbPoolMax: number;
-  dbSsl: boolean;
+  /** pg `ssl` option: false, or TLS settings (see readDbSsl). */
+  dbSsl: DbSslConfig;
   /** Public URL of the web app, used for OAuth redirects. */
   appUrl: string;
   oauthCallbackUrl: string;
@@ -160,7 +161,65 @@ export interface AppConfig {
 
 export const INSECURE_DEV_TOKEN_ENC_KEY = 'dev-only-insecure-key-change-me-please';
 
-export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+/**
+ * Secrets that may also be given as `<NAME>_FILE` (Docker/Kubernetes secrets, Vault Agent,
+ * Azure Key Vault CSI driver). The file wins over the plain variable. Enterprise P2 #14.
+ */
+export const SECRET_ENV_NAMES = [
+  'TOKEN_ENC_KEY',
+  'TOKEN_ENC_KEY_PREV',
+  'DATABASE_URL',
+  'DATABASE_MIGRATION_URL',
+  'REDIS_URL',
+  'OIDC_CLIENT_SECRET',
+  'GITLAB_OAUTH_CLIENT_SECRET',
+  'GITLAB_API_TOKEN',
+  'GITLAB_WEBHOOK_SECRET',
+  'OPENPROJECT_API_TOKEN',
+  'TEAMS_WEBHOOK_URL',
+  'GEMINI_API_KEY',
+  'AI_CORE_API_KEY',
+  'METRICS_TOKEN',
+] as const;
+
+/** Returns a copy of `env` with every `<SECRET>_FILE` read into `<SECRET>`. Fails fast on unreadable files. */
+export function resolveSecretFiles(
+  env: NodeJS.ProcessEnv,
+  read: (path: string) => string = (path) => readFileSync(path, 'utf8'),
+): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = { ...env };
+  for (const name of SECRET_ENV_NAMES) {
+    const path = (env[`${name}_FILE`] ?? '').trim();
+    if (!path) continue;
+    try {
+      out[name] = read(path).replace(/\r?\n$/, '');
+    } catch (error) {
+      throw new Error(`${name}_FILE (${path}) could not be read: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  return out;
+}
+
+export type DbSslConfig = false | { rejectUnauthorized: boolean; ca?: string };
+
+/**
+ * DATABASE_SSL=true turns TLS on. Certificates are verified by default in production
+ * (DATABASE_SSL_REJECT_UNAUTHORIZED=false opts out); DATABASE_SSL_CA_FILE adds a private CA.
+ */
+export function readDbSsl(
+  env: NodeJS.ProcessEnv,
+  production: boolean,
+  read: (path: string) => string = (path) => readFileSync(path, 'utf8'),
+): DbSslConfig {
+  if (!bool(env['DATABASE_SSL'], false)) return false;
+  const caPath = (env['DATABASE_SSL_CA_FILE'] ?? '').trim();
+  const ca = caPath ? read(caPath) : undefined;
+  const rejectUnauthorized = bool(env['DATABASE_SSL_REJECT_UNAUTHORIZED'], production || Boolean(ca));
+  return { rejectUnauthorized, ...(ca ? { ca } : {}) };
+}
+
+export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
+  const env = resolveSecretFiles(rawEnv);
   const production = env['NODE_ENV'] === 'production';
   const tokenEncKey = (env['TOKEN_ENC_KEY'] ?? '').trim();
   if (production && (tokenEncKey.length < 32 || tokenEncKey === INSECURE_DEV_TOKEN_ENC_KEY)) {
@@ -179,7 +238,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     host: (env['HOST'] ?? '127.0.0.1').trim() || '127.0.0.1',
     databaseUrl,
     dbPoolMax: Math.min(100, Math.max(2, Number(env['DB_POOL_MAX'] ?? 15) || 15)),
-    dbSsl: bool(env['DATABASE_SSL'], false),
+    dbSsl: readDbSsl(env, production),
     appUrl: trimSlash(env['APP_URL'] ?? 'http://127.0.0.1:4200'),
     oauthCallbackUrl: trimSlash(env['OAUTH_CALLBACK_URL'] ?? ''),
     corsOrigins: list(env['CORS_ORIGINS']).map(trimSlash),

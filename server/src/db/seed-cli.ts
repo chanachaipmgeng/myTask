@@ -7,7 +7,7 @@ import { seedEnterpriseIfEmpty, seedIfEmpty } from './seed';
 async function main(): Promise<void> {
   loadEnv();
   const config = readConfig();
-  const pool = new Pool({ connectionString: config.databaseUrl });
+  const pool = new Pool({ connectionString: config.databaseUrl, ...(config.dbSsl ? { ssl: config.dbSsl } : {}) });
   try {
     await migrate(pool, (line) => console.log(line));
     await seedIfEmpty(poolAsQueryable(pool), (line) => console.log(line));
