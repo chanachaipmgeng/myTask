@@ -1,11 +1,13 @@
 .head-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .matrix-wrap {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   max-width: 100%;
 }
 
@@ -149,5 +151,33 @@
 
   .cell--ok {
     color: #86efac;
+  }
+}
+
+@media (max-width: 640px) {
+  .head-actions {
+    width: 100%;
+  }
+
+  .head-actions .e-btn {
+    flex: 1 1 auto;
+    min-height: 36px;
+  }
+
+  .matrix {
+    min-width: 560px;
+    font-size: 0.82rem;
+  }
+
+  .cell {
+    min-width: 3.6rem;
+    min-height: 36px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.15rem;
+    line-height: 1.5;
   }
 }

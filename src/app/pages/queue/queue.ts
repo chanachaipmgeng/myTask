@@ -49,6 +49,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     SfMessageComponent,
   ],
   templateUrl: './queue.html',
+  styleUrl: './queue.scss',
 })
 export class QueuePage {
   private readonly scorecard = inject(ScorecardService);

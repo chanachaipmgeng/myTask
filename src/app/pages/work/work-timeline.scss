@@ -38,6 +38,8 @@
   min-width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--line);
   border-radius: var(--radius-nested);
 }
@@ -165,5 +167,11 @@
 @media (max-width: 640px) {
   .project-slate__inner {
     --namew: 8.5rem;
+    min-width: 40rem;
+  }
+
+  .project-slate__legend {
+    flex-wrap: wrap;
+    gap: 0.55rem 0.85rem;
   }
 }
