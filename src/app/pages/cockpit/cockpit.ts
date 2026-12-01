@@ -36,6 +36,7 @@ import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-d
 import { mdCompositionTrend, MdCompositionPoint, scoreWaterfall } from '../../core/dashboard-charts';
 import { computeHandoffSlaSummary, computeQualityAuditSummary } from '../../core/multi-team';
 import { Ticket } from '../../core/models';
+import { INDEX_TARGET } from '../../core/scoring';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { currentSession } from '../../core/session';
@@ -231,32 +232,88 @@ export class CockpitPage implements OnInit, OnDestroy {
     };
   });
 
-  protected readonly bandMetrics = computed((): HeroBandMetric[] => {
+  protected readonly dataLoading = computed(
+    () => this.scorecard.bootstrapState() === 'loading' || !this.scorecard.apiReady(),
+  );
+
+  /** ใบปิดที่มีอยู่แต่ยังไม่มี Estimate และ Actual — กราฟ MD จะราบเพราะไม่มีชั่วโมง */
+  protected readonly closedMissingEffort = computed(() => {
+    const closed = this.scopedTickets().filter((t) => t.closed);
+    const missing = closed.filter((t) => !(t.actualMd > 0) && !(t.estimateMd > 0)).length;
+    return { closed: closed.length, missing };
+  });
+
+  protected readonly closedMdHint = computed(() => {
     const kpis = this.heroKpis();
-    const onScore = kpis.mainScore >= 80;
+    const gap = this.closedMissingEffort();
+    if (gap.closed > 0 && kpis.closedTotalMd === 0) {
+      return `${gap.closed} ใบปิด · ยังไม่มี Estimate/Actual MD ${gap.missing} ใบ`;
+    }
+    return `${kpis.closedCount} ใบงานที่ส่งมอบ`;
+  });
+
+  protected readonly periodScopeHint = computed(() => {
+    switch (this.periodFilter()) {
+      case '1W':
+        return 'ช่วง 7 วันล่าสุดบนกราฟ';
+      case '2W':
+        return 'ช่วง 8 สัปดาห์ล่าสุดบนกราฟ';
+      case '1M':
+        return 'ช่วง 1 เดือนล่าสุดบนกราฟ';
+      default:
+        return 'ทั้งชุดที่โหลดในตัวกรองปัจจุบัน';
+    }
+  });
+
+  protected readonly workloadChartSubtitle = computed(() => {
+    const gap = this.closedMissingEffort();
+    const base =
+      'แกนซ้าย: ภาระงานสะสม (Stacked Column) · แกนขวา: อัตรา On-Time % และดัชนีคะแนน (Line) · ' +
+      this.periodScopeHint();
+    if (gap.closed > 0 && gap.missing === gap.closed) {
+      return `${base} · ใบปิด ${gap.closed} ใบยังไม่มี Estimate/Actual จึงไม่ขึ้นแท่ง MD`;
+    }
+    if (gap.missing > 0) {
+      return `${base} · ใบปิด ${gap.closed} ใบ · ขาด Estimate/Actual ${gap.missing} ใบ`;
+    }
+    return base;
+  });
+
+  protected readonly bandMetrics = computed((): HeroBandMetric[] => {
+    if (this.dataLoading()) {
+      return [
+        { label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม', value: '…', hint: 'กำลังโหลดข้อมูล' },
+        { label: 'ภาระงานในมือ', value: '…', unit: 'MD', hint: 'กำลังโหลดข้อมูล' },
+        { label: 'ส่งมอบตรงเวลา', value: '…', unit: '%', hint: this.periodScopeHint() },
+        { label: 'คุณภาพส่งมอบ', value: '…', unit: '%', hint: 'กำลังโหลดข้อมูล' },
+      ];
+    }
+    const kpis = this.heroKpis();
+    const target = INDEX_TARGET;
+    const onScore = kpis.mainScore >= target;
     return [
       {
         label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม',
         value: kpis.mainScore,
         hint: onScore
-          ? `ผ่านเป้า +${(kpis.mainScore - 80).toFixed(1)} · เป้า 80`
-          : `ต่ำกว่าเป้า ${(kpis.mainScore - 80).toFixed(1)} · เป้า 80`,
+          ? `ผ่านเป้า +${(kpis.mainScore - target).toFixed(1)} · เป้า ${target}`
+          : `ต่ำกว่าเป้า ${(target - kpis.mainScore).toFixed(1)} · เป้า ${target}`,
         tone: onScore ? 'good' : 'bad',
       },
       {
         label: 'ภาระงานในมือ',
         value: kpis.activeWipMd,
         unit: 'MD',
-        hint: `${kpis.activeCount} ใบ · ปิดแล้ว ${kpis.closedTotalMd} MD`,
+        hint: `${kpis.activeCount} ใบ · ${this.closedMdHint()}`,
       },
       {
         label: 'ส่งมอบตรงเวลา',
         value: kpis.onTimeRate,
         unit: '%',
-        hint: 'เป้า 90% · เทียบกำหนดส่งแรก',
+        hint: `เป้า 90% · ${this.periodScopeHint()}`,
       },
       {
-        label: 'คุณภาพส่งมอบ DoD',
+        label: 'คุณภาพส่งมอบ',
         value: kpis.firstTimeRightRate,
         unit: '%',
         hint: `FTR · หลุด Prod ${kpis.defectEscapeCount} ใบ`,
@@ -301,7 +358,7 @@ export class CockpitPage implements OnInit, OnDestroy {
         month: d.month,
         actual: score,
         ols: score,
-        target: 80,
+        target: INDEX_TARGET,
       };
     });
 
@@ -489,10 +546,10 @@ export class CockpitPage implements OnInit, OnDestroy {
         tone: 'warning' as const,
         hint: blocked > 0
           ? `พบงานติดวิกฤต ${blocked} รายการ · ตรวจเรดาร์ด้านล่าง`
-          : `On-time ${kpis.onTimeRate}% · DoD ${kpis.firstTimeRightRate}% ต่ำกว่าเป้า`,
+          : `On-time ${kpis.onTimeRate}% · คุณภาพ ${kpis.firstTimeRightRate}% ต่ำกว่าเป้า`,
       };
     }
-    if (kpis.onTimeRate >= 90 && kpis.firstTimeRightRate >= 85 && kpis.mainScore >= 80) {
+    if (kpis.onTimeRate >= 90 && kpis.firstTimeRightRate >= 85 && kpis.mainScore >= INDEX_TARGET) {
       return {
         label: 'HEALTHY',
         tone: 'good' as const,
@@ -529,12 +586,12 @@ export class CockpitPage implements OnInit, OnDestroy {
     labelStyle: { color: 'var(--muted)' },
     stripLines: [
       {
-        start: 80,
+        start: INDEX_TARGET,
         size: 1.5,
         sizeType: 'Pixel' as const,
         color: 'rgba(59, 130, 246, 0.5)',
         dashArray: '3,3',
-        text: 'เป้า 80 จุด',
+        text: `เป้า ${INDEX_TARGET} จุด`,
         horizontalAlignment: 'End' as const,
         textStyle: { color: '#3b82f6', size: '10px' },
       },
@@ -641,7 +698,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     return [
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'actual', name: 'ดัชนีคะแนนจริง', width: 2.5, fill: '#3b82f6', marker: { visible: true, width: 6, height: 6, fill: '#3b82f6' } },
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'ols', name: 'เส้นแนวโน้ม OLS', width: 2.2, dashArray: '4,4', fill: '#a855f7' },
-      { type: 'Line', dataSource: pts, xName: 'month', yName: 'target', name: 'เป้า 80 จุด', width: 1.5, dashArray: '2,2', fill: '#ef4444' },
+      { type: 'Line', dataSource: pts, xName: 'month', yName: 'target', name: `เป้า ${INDEX_TARGET} จุด`, width: 1.5, dashArray: '2,2', fill: '#ef4444' },
     ];
   });
   protected readonly trendChartOptions: SfChartOptions = {

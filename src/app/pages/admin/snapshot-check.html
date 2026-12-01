@@ -85,24 +85,27 @@
       [options]="gridOptions"
     />
 
-    <div class="mt-2 pt-4 border-t border-[color:var(--line)] flex flex-wrap justify-between items-center gap-4">
-      <app-sf-checkbox
-        label="ยืนยันว่าได้ตรวจสอบข้อมูลและความถูกต้องครบถ้วนแล้ว"
-        [checked]="isConfirmed()"
-        (checkedChange)="isConfirmed.set($event)"
-      />
+    <div class="mt-2 pt-4 border-t border-[color:var(--line)] flex flex-col gap-3">
+      <p class="m-0 text-sm text-muted">{{ freezeImpactHint() }}</p>
+      <div class="flex flex-wrap justify-between items-center gap-4">
+        <app-sf-checkbox
+          label="ยืนยันว่าได้ตรวจสอบข้อมูลและความถูกต้องครบถ้วนแล้ว"
+          [checked]="isConfirmed()"
+          (checkedChange)="isConfirmed.set($event)"
+        />
 
-      <div class="flex gap-3">
-        <button ejs-button cssClass="e-flat" (click)="cancel()">ยกเลิก</button>
-        <button
-          ejs-button
-          cssClass="e-primary"
-          iconCss="e-icons e-lock"
-          [disabled]="!isConfirmed() || isFreezing()"
-          (click)="freezeSnapshot()"
-        >
-          {{ isFreezing() ? 'กำลังแช่แข็ง...' : 'ยืนยันการแช่แข็งคะแนน (Freeze Snapshot)' }}
-        </button>
+        <div class="flex gap-3">
+          <button ejs-button cssClass="e-flat" (click)="cancel()">ยกเลิก</button>
+          <button
+            ejs-button
+            cssClass="e-primary"
+            iconCss="e-icons e-lock"
+            [disabled]="!isConfirmed() || isFreezing()"
+            (click)="freezeSnapshot()"
+          >
+            {{ isFreezing() ? 'กำลังแช่แข็ง...' : 'ยืนยันการแช่แข็งคะแนน (Freeze Snapshot)' }}
+          </button>
+        </div>
       </div>
     </div>
   </app-section-card>

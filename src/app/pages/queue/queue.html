@@ -167,7 +167,19 @@
                   }
                 </app-section-card>
               } @empty {
-                <app-sf-message content="ไม่มีข้อเสนอจ่ายงานค้างในคิวตอนนี้" severity="Success" />
+                @if (assignedBacklogCount() > 0) {
+                  <app-sf-message
+                    [content]="
+                      'คิวว่างเพราะใบส่วนใหญ่มีผู้รับแล้ว · มีงานรอจัด ' +
+                      assignedBacklogCount() +
+                      ' ใบที่จัดลำดับได้ที่งานรอจัด'
+                    "
+                    severity="Info"
+                  />
+                  <a ejs-button cssClass="e-primary e-small mt-2" routerLink="/work/backlog">เปิดงานรอจัด</a>
+                } @else {
+                  <app-sf-message content="ไม่มีข้อเสนอจ่ายงานค้างในคิวตอนนี้" severity="Success" />
+                }
               }
             </div>
           </app-section-card>

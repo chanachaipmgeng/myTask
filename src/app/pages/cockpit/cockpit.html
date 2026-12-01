@@ -87,7 +87,7 @@
       <app-section-card
         class="ov-span-full"
         title="ภาพรวมภาระงานและอัตราความสำเร็จ (Dual-Axis Overview Combo)"
-        subtitle="แกนซ้าย: ภาระงานสะสม (Stacked Column) · แกนขวา: อัตรา On-Time % และดัชนีคะแนน (Line) พร้อมเส้นเกณฑ์มาตรฐาน"
+        [subtitle]="workloadChartSubtitle()"
         badge="Stripline 90%"
         badgeTone="success"
       >
@@ -296,16 +296,16 @@
     <div class="grid grid-cols-2 gap-2">
       <app-kpi-stat
         title="งานในมือ (WIP)"
-        [value]="heroKpis().activeWipMd + ' MD'"
-        [hint]="heroKpis().activeCount + ' ใบงานกำลังทำ'"
+        [value]="dataLoading() ? '…' : heroKpis().activeWipMd + ' MD'"
+        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : heroKpis().activeCount + ' ใบงานกำลังทำ'"
         iconCss="e-icons e-folder-open"
         accent="default"
         layout="icon-end"
       />
       <app-kpi-stat
         title="ปิดสำเร็จ"
-        [value]="heroKpis().closedTotalMd + ' MD'"
-        [hint]="heroKpis().closedCount + ' ใบงานที่ส่งมอบ'"
+        [value]="dataLoading() ? '…' : heroKpis().closedTotalMd + ' MD'"
+        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : closedMdHint()"
         iconCss="e-icons e-check"
         accent="success"
         layout="icon-end"

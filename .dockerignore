@@ -4,8 +4,7 @@
 .vscode
 dist
 node_modules
-server/node_modules
-server/dist
+server
 **/coverage
 **/*.md
 docs

@@ -343,6 +343,19 @@ export class WorkBoard {
       .join(' · ');
   });
 
+  /** คอลัมน์ Done ว่างในตัวกรองสัปดาห์ แต่ยังมีใบปิดนอกช่วง — อธิบายให้ไม่ดูเหมือนงานหาย */
+  protected readonly doneOutsideFilterHint = computed(() => {
+    const doneOnBoard = this.cards().filter((card) => card.status === 'Done').length;
+    if (doneOnBoard > 0) {
+      return '';
+    }
+    const closedOutside = this.scorecard.tickets().filter((ticket) => ticket.closed).length;
+    if (closedOutside === 0) {
+      return '';
+    }
+    return `คอลัมน์ Done ว่างในตัวกรองสัปดาห์นี้ · มีใบปิดนอกช่วง ${closedOutside.toLocaleString('th-TH')} ใบ (ดูได้ที่สรุปงานหรือขยายตัวกรอง)`;
+  });
+
   protected readonly categoryHint = computed(() =>
     this.report()
       .categories.slice(0, 3)
