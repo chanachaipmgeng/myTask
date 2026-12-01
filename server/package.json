@@ -13,7 +13,7 @@
     "test:e2e": "tsc -p tsconfig.json && node --test --test-concurrency=1 --enable-source-maps \"dist/server/test/e2e/**/*.spec.js\""
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.0",
+    "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^11.1.0",
     "@nestjs/platform-express": "^11.1.0",
     "@nestjs/schedule": "^6.1.0",
