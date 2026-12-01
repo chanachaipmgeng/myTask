@@ -90,8 +90,7 @@ jobs:
           broken=$(psql -h localhost -U manday -d manday -tA -c "SELECT count(*) FROM audit_log_verify()")
           echo "audit_log_verify rows: $broken"
           test "$broken" = "0"
-          export PGPASSWORD=ci-only-app-password
-          psql -h localhost -U manday_app -d manday -v ON_ERROR_STOP=1 -c "INSERT INTO audit_log (actor_id, action) VALUES (NULL, 'ci.check')"
+          PGPASSWORD=ci-only-app-password psql -h localhost -U manday_app -d manday -v ON_ERROR_STOP=1 -c "INSERT INTO audit_log (actor_id, action) VALUES (NULL, 'ci.check')"
           denied=$(psql -h localhost -U manday -d manday -tA -c "SELECT count(*) FROM (VALUES ('audit_log'), ('ticket_score_history')) t(n), (VALUES ('UPDATE'), ('DELETE'), ('TRUNCATE')) p(p) WHERE has_table_privilege('manday_app', t.n, p.p)")
           echo "forbidden privileges held by manday_app: $denied"
           test "$denied" = "0"
