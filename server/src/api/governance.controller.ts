@@ -1,0 +1,254 @@
+import { Controller, ForbiddenException, Get, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { FORMULA_VERSION, rubricFingerprint } from '../../../shared/domain/score-ledger';
+import { AuthedRequest, Roles } from '../auth/auth.guard';
+import { VisibilityScopeService } from '../auth/visibility-scope.service';
+import { listRubrics } from '../data/rubrics.repo';
+import { getWorkItem } from '../data/work-items.repo';
+import { ticketFromRow, WorkItemRow } from '../data/types';
+import { Db } from '../db/db.service';
+import { RetentionService } from '../privacy/retention.service';
+import { ScoreLedgerService } from '../scoring/score-ledger.service';
+
+interface ScoreRow {
+  ticket_id: string;
+  assignee_id: string;
+  closed: boolean;
+  total: string | null;
+  score: unknown;
+  formula_version: string;
+  rubric_version: string;
+  computed_at: Date | string;
+}
+
+function iso(value: Date | string | null | undefined): string | null {
+  if (!value) return null;
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
+function scoreDto(row: ScoreRow) {
+  return {
+    ticketId: row.ticket_id,
+    assigneeId: row.assignee_id,
+    closed: row.closed,
+    total: row.total === null ? null : Number(row.total),
+    score: row.score,
+    formulaVersion: row.formula_version,
+    rubricVersion: row.rubric_version,
+    computedAt: iso(row.computed_at),
+  };
+}
+
+/**
+ * Enterprise P0 governance surface:
+ *  - Score Ledger (server-authoritative scores, history, recompute)      #1
+ *  - PDPA: score access log, self-service data export, retention         #3
+ *  - Audit chain verification                                            #4
+ */
+@Controller('api')
+export class GovernanceController {
+  constructor(
+    private readonly db: Db,
+    private readonly scope: VisibilityScopeService,
+    private readonly ledger: ScoreLedgerService,
+    private readonly retention: RetentionService,
+  ) {}
+
+  // ---------- Score Ledger ----------
+
+  @Get('scores/meta')
+  async scoreMeta() {
+    const [rubrics, stats] = await Promise.all([
+      listRubrics(this.db),
+      this.db.one<{ n: string; last: Date | string | null; stale: string }>(
+        `SELECT count(*)::text AS n, max(computed_at) AS last,
+                count(*) FILTER (WHERE formula_version <> $1)::text AS stale
+           FROM ticket_scores`,
+        [FORMULA_VERSION],
+      ),
+    ]);
+    return {
+      ok: true,
+      formulaVersion: FORMULA_VERSION,
+      rubricVersion: rubricFingerprint(rubrics),
+      ticketCount: Number(stats?.n ?? 0),
+      staleCount: Number(stats?.stale ?? 0),
+      lastComputedAt: iso(stats?.last),
+    };
+  }
+
+  /** Official ticket scores. Members see their own; leads see people in scope (logged). */
+  @Get('scores/tickets')
+  async ticketScores(@Query('personId') personIdRaw: string | undefined, @Req() req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const personId = (personIdRaw ?? '').trim() || ctx.selfId;
+    ctx.assertCanAccessPerson(personId, { selfOnlyForMember: true });
+    const rows = await this.db.query<ScoreRow>(
+      `SELECT ticket_id, assignee_id, closed, total::text AS total, score, formula_version, rubric_version, computed_at
+         FROM ticket_scores WHERE assignee_id = $1 ORDER BY ticket_id`,
+      [personId],
+    );
+    if (personId !== ctx.selfId) {
+      await this.db.audit(ctx.selfId, 'privacy.score_view', personId, { source: 'scores/tickets', rows: rows.length });
+    }
+    return { ok: true, personId, rows: rows.map(scoreDto) };
+  }
+
+  @Get('scores/history/:ticketId')
+  async scoreHistory(@Param('ticketId') ticketId: string, @Req() req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, ticketId);
+    if (!ticket) {
+      throw new NotFoundException('ticket not found');
+    }
+    ctx.assertCanAccessTicket(ticket);
+    const rows = await this.db.query<{
+      id: string;
+      previous_total: string | null;
+      total: string | null;
+      formula_version: string;
+      rubric_version: string;
+      reason: string;
+      recorded_at: Date | string;
+    }>(
+      `SELECT id::text, previous_total::text, total::text, formula_version, rubric_version, reason, recorded_at
+         FROM ticket_score_history WHERE ticket_id = $1 ORDER BY id DESC LIMIT 200`,
+      [ticketId],
+    );
+    if (ticket.assigneeId && ticket.assigneeId !== ctx.selfId) {
+      await this.db.audit(ctx.selfId, 'privacy.score_view', ticket.assigneeId, {
+        source: 'scores/history',
+        ticketId,
+      });
+    }
+    return {
+      ok: true,
+      ticketId,
+      history: rows.map((r) => ({
+        id: Number(r.id),
+        previousTotal: r.previous_total === null ? null : Number(r.previous_total),
+        total: r.total === null ? null : Number(r.total),
+        formulaVersion: r.formula_version,
+        rubricVersion: r.rubric_version,
+        reason: r.reason,
+        recordedAt: iso(r.recorded_at),
+      })),
+    };
+  }
+
+  @Roles('admin')
+  @Post('scores/recompute')
+  async recompute(@Req() req: AuthedRequest) {
+    const result = await this.ledger.recompute('manual', req.authUser?.person.id ?? null);
+    if (!result) {
+      return { ok: false, message: 'กำลังคำนวณคะแนนอยู่ในอีกเครื่อง ลองใหม่อีกครั้งภายหลัง' };
+    }
+    return result;
+  }
+
+  // ---------- PDPA ----------
+
+  /** Who has looked at a person's scores. Self or admin only. */
+  @Get('privacy/access-log')
+  async accessLog(@Query('personId') personIdRaw: string | undefined, @Req() req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const personId = (personIdRaw ?? '').trim() || ctx.selfId;
+    if (personId !== ctx.selfId && !ctx.isAdmin) {
+      throw new ForbiddenException('ดูประวัติการเข้าถึงได้เฉพาะของตัวเอง');
+    }
+    const rows = await this.db.query<{
+      at: Date | string;
+      actor_id: string | null;
+      actor_name: string | null;
+      action: string;
+      detail: unknown;
+    }>(
+      `SELECT a.at, a.actor_id, p.nickname AS actor_name, a.action, a.detail
+         FROM audit_log a LEFT JOIN people p ON p.id = a.actor_id
+        WHERE a.target = $1 AND a.action IN ('privacy.score_view', 'privacy.export')
+        ORDER BY a.id DESC LIMIT 500`,
+      [personId],
+    );
+    return {
+      ok: true,
+      personId,
+      entries: rows.map((r) => ({
+        at: iso(r.at),
+        actorId: r.actor_id,
+        actorName: r.actor_name ?? r.actor_id ?? 'ระบบ',
+        action: r.action,
+        detail: r.detail,
+      })),
+    };
+  }
+
+  /** Right of access: everything the system holds about the signed-in person, as JSON. */
+  @Get('privacy/me/export')
+  async exportMine(@Req() req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const id = ctx.selfId;
+    const [person, tickets, scores, snapshots, disputes, leaves, actions] = await Promise.all([
+      this.db.one('SELECT * FROM people WHERE id = $1', [id]),
+      this.db.query<WorkItemRow>(
+        'SELECT * FROM work_items WHERE assignee_id = $1 AND deleted_at IS NULL ORDER BY id',
+        [id],
+      ),
+      this.db.query<ScoreRow>(
+        `SELECT ticket_id, assignee_id, closed, total::text AS total, score, formula_version, rubric_version, computed_at
+           FROM ticket_scores WHERE assignee_id = $1 ORDER BY ticket_id`,
+        [id],
+      ),
+      this.db.query('SELECT * FROM kpi_snapshots WHERE person_id = $1 ORDER BY period_type, period_key', [id]),
+      this.db.query('SELECT * FROM ticket_disputes WHERE requester_id = $1 ORDER BY created_at', [id]),
+      this.db.query('SELECT * FROM employee_leaves WHERE user_id = $1 ORDER BY leave_date', [id]),
+      this.db.query(
+        'SELECT at, action, target, detail FROM audit_log WHERE actor_id = $1 ORDER BY id DESC LIMIT 2000',
+        [id],
+      ),
+    ]);
+    const safePerson = person ? { ...person } : null;
+    if (safePerson) {
+      delete (safePerson as Record<string, unknown>)['oidc_subject'];
+    }
+    await this.db.audit(id, 'privacy.export', id, { tickets: tickets.length });
+    return {
+      ok: true,
+      exportedAt: new Date().toISOString(),
+      formulaVersion: FORMULA_VERSION,
+      person: safePerson,
+      tickets: tickets.map(ticketFromRow),
+      scores: scores.map(scoreDto),
+      kpiSnapshots: snapshots,
+      disputes,
+      leaves,
+      myActions: actions,
+    };
+  }
+
+  @Roles('admin')
+  @Post('privacy/retention/run')
+  async runRetention(@Req() req: AuthedRequest) {
+    return this.retention.run(req.authUser?.person.id ?? null);
+  }
+
+  // ---------- Audit chain ----------
+
+  @Roles('admin')
+  @Get('governance/audit/verify')
+  async verifyAudit() {
+    const [problems, stats] = await Promise.all([
+      this.db.query<{ id: string; problem: string }>(
+        'SELECT id::text, problem FROM audit_log_verify() LIMIT 100',
+      ),
+      this.db.one<{ n: string; first: string | null; last: string | null }>(
+        'SELECT count(*)::text AS n, min(id)::text AS first, max(id)::text AS last FROM audit_log',
+      ),
+    ]);
+    return {
+      ok: problems.length === 0,
+      rows: Number(stats?.n ?? 0),
+      firstId: stats?.first ? Number(stats.first) : null,
+      lastId: stats?.last ? Number(stats.last) : null,
+      problems: problems.map((p) => ({ id: Number(p.id), problem: p.problem })),
+    };
+  }
+}
