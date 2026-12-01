@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  :host {
+    padding-bottom: 4.5rem;
+  }
+
+  :host ::ng-deep .section-card-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :host ::ng-deep .section-card-head .e-btn {
+    min-height: 36px;
+  }
+}

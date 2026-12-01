@@ -44,6 +44,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     TicketCreateDialogComponent,
   ],
   templateUrl: './mygit.html',
+  styleUrl: './mygit.scss',
 })
 export class MyGitPage {
   @ViewChild('createTicketDialog') createTicketDialog?: TicketCreateDialogComponent;

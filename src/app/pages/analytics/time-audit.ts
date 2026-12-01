@@ -48,6 +48,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     SfMessageComponent,
   ],
   templateUrl: './time-audit.html',
+  styleUrl: './time-audit.scss',
 })
 export class TimeAuditPage {
   private readonly route = inject(ActivatedRoute);

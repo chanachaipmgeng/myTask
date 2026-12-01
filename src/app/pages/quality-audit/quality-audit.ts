@@ -56,6 +56,7 @@ export interface ParetoCausePoint {
   ],
   providers: [TicketBrowseState],
   templateUrl: './quality-audit.html',
+  styleUrl: './quality-audit.scss',
 })
 export class QualityAuditPage {
   protected readonly scorecard = inject(ScorecardService);

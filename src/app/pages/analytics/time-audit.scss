@@ -1,0 +1,14 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  :host {
+    padding-bottom: 4.5rem;
+  }
+
+  :host ::ng-deep .e-grid .e-toolbar {
+    flex-wrap: wrap !important;
+  }
+}
