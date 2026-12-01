@@ -1,0 +1,27 @@
+# Build context for docker/Dockerfile.api (BuildKit reads this instead of the root .dockerignore).
+# The API image only needs server/ and shared/.
+.git
+.angular
+.cursor
+.vscode
+.claude
+.agents
+node_modules
+dist
+src
+public
+docs
+e2e
+scripts
+backups
+playwright-report
+test-results
+server/node_modules
+server/dist
+**/coverage
+**/*.md
+.env
+.env.*
+server/.env
+*.log
+npm-debug.log*
