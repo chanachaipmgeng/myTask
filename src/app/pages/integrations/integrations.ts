@@ -139,6 +139,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     ConfirmDialogComponent,
   ],
   templateUrl: './integrations.html',
+  styleUrl: './integrations.scss',
 })
 export class IntegrationsPage {
   private readonly api = inject(ApiClient);
