@@ -38,6 +38,12 @@ export const routes: Routes = [
   },
 
   // หน้าแรกสรุปงานวันนี้ (ทุกสิทธิ์ใช้ร่วมกัน) + Redirect ลิงก์เดิม /me/* ไปยังวิวรวมชุดเดียว
+  // PDPA self-service — every role, so it sits before the 'me' hub (which is admin/lead/member only)
+  {
+    path: 'me/privacy',
+    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead', 'member')],
+    loadComponent: () => import('./pages/my-privacy/my-privacy').then((m) => m.MyPrivacyPage),
+  },
   {
     path: 'me',
     canActivate: [requireRoles('admin', 'lead', 'member')],

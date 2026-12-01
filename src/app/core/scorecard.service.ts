@@ -20,7 +20,7 @@ import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { trackHexColor } from '../../../shared/domain/palette';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../shared/domain/policy-sla';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
-import { rubricMap } from '../../../shared/domain/score-ledger';
+import { compareScoreTotals, rubricMap } from '../../../shared/domain/score-ledger';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { collectAlerts } from './alerts';
 import { ApiClient } from './api-client';
@@ -105,7 +105,13 @@ export interface TicketRow {
   dodLabel: string;
   spikeLabel: string;
   unplannedLabel: string;
+  /** Official score: the server Score Ledger total when available, otherwise the browser's. */
   score: number | null;
+  /** Where `score` came from. */
+  scoreSource: 'server' | 'browser';
+  /** Browser total when it differs from the ledger (null when they agree). */
+  browserScore: number | null;
+  scoreMismatch: boolean;
   scoreMeaning: string;
   alertLabel: string;
   receiptDateLabel: string;
@@ -225,6 +231,9 @@ export class ScorecardService {
   );
   private readonly bootstrapErrorSig = signal<string | null>(null);
   private readonly ticketsLoadErrorSig = signal<string | null>(null);
+  /** ticketId to official total from the server Score Ledger (null until loaded or when offline). */
+  private readonly ledgerTotalsState = signal<ReadonlyMap<string, number | null> | null>(null);
+  private readonly ledgerFormulaState = signal<string | null>(null);
   private readonly mockModeState = signal(false);
   private snapshot: LocalSnapshot | null = null;
   private readyPromise: Promise<void> | null = null;
@@ -496,6 +505,7 @@ export class ScorecardService {
           if (!this.mockModeState()) {
             this.ticketsState.set((ticketPayload.tickets ?? []).map((ticket) => ({ ...ticket })));
             this.ticketScoreCache.clear();
+            void this.loadLedgerTotals();
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'โหลดข้อมูลใบงานไม่สำเร็จ';
@@ -506,6 +516,7 @@ export class ScorecardService {
         this.ticketsState.set(data.tickets.map((ticket) => ({ ...ticket })));
         this.ticketScoreCache.clear();
         this.markReady();
+        void this.loadLedgerTotals();
       }
       return true;
     } catch (err) {
@@ -905,14 +916,60 @@ export class ScorecardService {
     return score;
   }
 
+  /**
+   * Loads official totals from the server Score Ledger. Failure is quiet: rows then fall back
+   * to the browser's own calculation, which uses the same formula and rubric map.
+   */
+  async loadLedgerTotals(): Promise<void> {
+    if (!this.api || this.mockModeState()) {
+      return;
+    }
+    try {
+      const res = await this.api.getScoreTotals();
+      this.ledgerTotalsState.set(new Map(res.totals.map((row) => [row.ticketId, row.total])));
+      this.ledgerFormulaState.set(res.formulaVersion ?? null);
+    } catch (err) {
+      this.ledgerTotalsState.set(null);
+      console.warn('score ledger totals unavailable', err);
+    }
+  }
+
+  /**
+   * Agreement between the browser calculation and the server ledger for loaded tickets.
+   * The ledger refreshes every 5 minutes, so a just-edited ticket can briefly show as different.
+   */
+  readonly ledgerParity = computed(() => {
+    const ledger = this.ledgerTotalsState();
+    if (!ledger) {
+      return { available: false as const, checked: 0, mismatches: [] as string[], formulaVersion: null };
+    }
+    const browser = new Map<string, number | null>();
+    for (const ticket of this.ticketsState()) {
+      browser.set(ticket.id, this.scoreTicketCached(ticket).total);
+    }
+    const server = [...ledger.entries()]
+      .filter(([id]) => browser.has(id))
+      .map(([ticketId, total]) => ({ ticketId, total }));
+    return {
+      available: true as const,
+      checked: server.length,
+      mismatches: compareScoreTotals(server, browser).map((m) => m.ticketId),
+      formulaVersion: this.ledgerFormulaState(),
+    };
+  });
+
   private toTicketRows(
     tickets: readonly Ticket[],
     rules: { deadline: boolean; overrun: boolean; overrunLimit: number },
   ): TicketRow[] {
     const people = personById(this.peopleState());
     const today = todayInBangkok();
+    const ledger = this.ledgerTotalsState();
     return tickets.map((ticket) => {
       const score = this.scoreTicketCached(ticket);
+      const hasLedger = ledger?.has(ticket.id) ?? false;
+      const ledgerTotal = hasLedger ? (ledger!.get(ticket.id) ?? null) : null;
+      const mismatch = hasLedger && compareScoreTotals([{ ticketId: ticket.id, total: ledgerTotal }], new Map([[ticket.id, score.total]])).length > 0;
       const person = ticket.assigneeId ? people.get(ticket.assigneeId) : undefined;
       const scored = score.total !== null;
       const alerts = collectAlerts([ticket], rules.overrunLimit, today).filter((alert) =>
@@ -949,8 +1006,13 @@ export class ScorecardService {
         dodLabel: yesNo(ticket.dodPassed),
         spikeLabel: score.spikeScore === null ? '—' : String(score.spikeScore),
         unplannedLabel: yesNo(ticket.unplanned),
-        score: score.total,
-        scoreMeaning: scorePartNotes(score),
+        score: hasLedger ? ledgerTotal : score.total,
+        scoreSource: hasLedger ? 'server' : 'browser',
+        browserScore: mismatch ? score.total : null,
+        scoreMismatch: mismatch,
+        scoreMeaning: mismatch
+          ? `${scorePartNotes(score)} · เซิร์ฟเวอร์บันทึก ${ledgerTotal ?? '—'} แต่หน้าเว็บคำนวณได้ ${score.total ?? '—'} (เซิร์ฟเวอร์คำนวณใหม่ทุก 5 นาที)`
+          : scorePartNotes(score),
         alertLabel: alerts.length > 0 ? alerts.map((alert) => alert.shortLabel).join(', ') : '—',
         receiptDateLabel: formatDate(ticket.receiptDate ?? null),
         alertDateLabel: formatDate(ticket.alertDate ?? null),

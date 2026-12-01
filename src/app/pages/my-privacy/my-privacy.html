@@ -1,0 +1,58 @@
+<section class="page flex flex-col gap-4 pb-16">
+  <app-page-head
+    title="ความเป็นส่วนตัวของฉัน"
+    description="ดูว่าใครเปิดดูคะแนนของคุณ และดาวน์โหลดข้อมูลทั้งหมดที่ระบบเก็บเกี่ยวกับคุณ"
+  >
+    <div actions class="flex flex-wrap items-center gap-2">
+      <button
+        ejs-button
+        cssClass="e-primary"
+        iconCss="e-icons e-download"
+        type="button"
+        [disabled]="exporting() || !scorecard.usingApi()"
+        (click)="exportMyData()"
+      >
+        {{ exporting() ? 'กำลังเตรียมไฟล์…' : 'ดาวน์โหลดข้อมูลของฉัน (JSON)' }}
+      </button>
+    </div>
+  </app-page-head>
+
+  <app-section-card
+    title="ใครเปิดดูคะแนนของฉัน"
+    subtitle="ระบบบันทึกทุกครั้งที่หัวหน้าหรือผู้ดูแลเปิดดูคะแนนของคุณผ่านตารางคะแนน ประวัติคะแนน หรือคะแนนแช่แข็ง (500 รายการล่าสุด)"
+  >
+    <div actions class="flex items-center gap-2">
+      @if (!loading() && !loadError()) {
+        <app-status-badge
+          [label]="rows().length ? viewerCount() + ' คน · ' + rows().length + ' ครั้ง' : 'ยังไม่มีใครเปิดดู'"
+          [tone]="rows().length ? 'info' : 'success'"
+        ></app-status-badge>
+      }
+      <button ejs-button cssClass="e-outline e-small e-info" iconCss="e-icons e-refresh" type="button" [disabled]="loading()" (click)="load()">
+        รีเฟรช
+      </button>
+    </div>
+
+    @if (loadError(); as err) {
+      <p class="text-sm opacity-75">{{ err }}</p>
+    } @else if (loading()) {
+      <p class="text-sm opacity-75">กำลังโหลดบันทึก…</p>
+    } @else if (rows().length === 0) {
+      <p class="text-sm opacity-75">
+        ยังไม่มีใครนอกจากคุณเปิดดูคะแนนของคุณ เมื่อมีการเปิดดู รายการจะแสดงที่นี่พร้อมเวลาและหน้าจอที่ใช้
+      </p>
+    } @else {
+      <app-sf-grid [data]="rows()" [columns]="columns" [options]="gridOptions" />
+    }
+  </app-section-card>
+
+  <app-section-card title="ข้อมูลที่ระบบเก็บและระยะเวลา" variant="nested">
+    <ul class="flex flex-col gap-1 text-sm leading-relaxed">
+      <li><strong>โปรไฟล์และใบงาน</strong> ดึงจาก myProject และ GitLab ใช้คำนวณคะแนนผลงาน</li>
+      <li><strong>คะแนนรายใบและประวัติคะแนน</strong> เก็บ 5 ปี ผู้ที่เห็นคือคุณ หัวหน้าในสายงาน และผู้ดูแลระบบ</li>
+      <li><strong>ผู้ช่วย AI</strong> ระบบแทนชื่อของคุณด้วยรหัสก่อนส่งให้ AI ทุกครั้ง</li>
+      <li><strong>ไฟล์ที่ดาวน์โหลด</strong> มีโปรไฟล์ ใบงาน คะแนน คะแนนแช่แข็ง คำขอทบทวนคะแนน วันลา และการกระทำของคุณในระบบ</li>
+      <li>ต้องการแก้ไขหรือลบข้อมูล ติดต่อผู้ดูแลระบบหรือ DPO ขององค์กร</li>
+    </ul>
+  </app-section-card>
+</section>

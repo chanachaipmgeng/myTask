@@ -12,6 +12,21 @@
     ] : []"
   >
     <div actions class="flex flex-wrap items-center gap-2">
+      @if (ledgerParity(); as parity) {
+        @if (parity.available) {
+          <span
+            class="inline-flex"
+            [title]="parity.mismatches.length
+              ? 'คะแนนในตารางเป็นค่าที่เซิร์ฟเวอร์บันทึก ใบที่ต่าง: ' + parity.mismatches.slice(0, 10).join(', ') + ' (เซิร์ฟเวอร์คำนวณใหม่ทุก 5 นาที)'
+              : 'คะแนนในตารางเป็นค่าที่เซิร์ฟเวอร์บันทึก สูตร ' + (parity.formulaVersion ?? '')"
+          >
+            <app-status-badge
+              [label]="parity.mismatches.length ? 'คะแนนต่างจากเซิร์ฟเวอร์ ' + parity.mismatches.length + ' ใบ' : 'คะแนนตรงกับเซิร์ฟเวอร์'"
+              [tone]="parity.mismatches.length ? 'warning' : 'success'"
+            ></app-status-badge>
+          </span>
+        }
+      }
       @if (useRemote()) {
         <button ejs-button cssClass="e-outline e-btn-teal" iconCss="e-icons e-export" type="button" (click)="exportFromServer()">
           ส่งออกทั้งหมด (CSV)
@@ -275,6 +290,14 @@
         }
       </span>
     </ng-template>
+    <ng-template #scoreTpl let-data>
+      <span class="inline-flex items-center gap-1 tabular-nums" [class.text-amber-500]="data.scoreMismatch" [title]="data.scoreMismatch ? 'เซิร์ฟเวอร์บันทึก ' + (data.score ?? '—') + ' แต่หน้าเว็บคำนวณได้ ' + (data.browserScore ?? '—') : (data.scoreSource === 'server' ? 'คะแนนที่เซิร์ฟเวอร์บันทึก' : 'คำนวณในหน้าเว็บ (ยังไม่มีในเซิร์ฟเวอร์)')">
+        @if (data.scoreMismatch) {
+          <span class="e-icons e-warning text-xs" aria-label="คะแนนต่างจากเซิร์ฟเวอร์"></span>
+        }
+        {{ data.score ?? '—' }}
+      </span>
+    </ng-template>
     <ng-template #policySlaTpl let-data>
       <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone"></app-status-badge>
     </ng-template>
@@ -299,6 +322,7 @@
         unplannedLabel: unplannedTpl,
         policyDateLabel: policyDateTpl,
         policySlaLabel: policySlaTpl,
+        score: scoreTpl,
         alertLabel: alertTpl
       }"
       (rowDataBound)="markReference($event)"
