@@ -1,9 +1,12 @@
-import { Controller, ForbiddenException, Get, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
-import { FORMULA_VERSION, rubricFingerprint } from '../../../shared/domain/score-ledger';
+import { Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { FORMULA_VERSION, rubricFingerprint, scoreOptionsFromRubrics } from '../../../shared/domain/score-ledger';
+import { scorePerson } from '../../../shared/domain/scoring';
+import { APP_CONFIG, AppConfig } from '../config';
+import { getSettings } from '../data/settings.repo';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { listRubrics } from '../data/rubrics.repo';
-import { getWorkItem } from '../data/work-items.repo';
+import { getWorkItem, listWorkItemsForWorkspace } from '../data/work-items.repo';
 import { ticketFromRow, WorkItemRow } from '../data/types';
 import { Db } from '../db/db.service';
 import { RetentionService } from '../privacy/retention.service';
@@ -51,6 +54,7 @@ export class GovernanceController {
     private readonly scope: VisibilityScopeService,
     private readonly ledger: ScoreLedgerService,
     private readonly retention: RetentionService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   // ---------- Score Ledger ----------
@@ -138,6 +142,50 @@ export class GovernanceController {
         formulaVersion: r.formula_version,
         rubricVersion: r.rubric_version,
       })),
+    };
+  }
+
+  /**
+   * Person scores computed on the server over the same ticket window the web app loads
+   * (closed in the last 180 days, open with activity in the last 365) but without the
+   * browser's 2,500-ticket cap, using the same weights and rubric map.
+   */
+  @Get('scores/people')
+  async peopleScores(@Req() req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const people =
+      ctx.access === 'member'
+        ? ctx.allPeople.filter((p) => p.id === ctx.selfId)
+        : ctx.visiblePeople;
+    const [settings, rubrics] = await Promise.all([getSettings(this.db), listRubrics(this.db)]);
+    const { tickets, truncated } = await listWorkItemsForWorkspace(this.db, {
+      mode: this.config.openproject.teamStaging === 'rd' ? 'rd' : 'all',
+      activePeopleIds: ctx.allPeople.map((p) => p.id),
+      allowedAssigneeIds: people.map((p) => p.id),
+      closedWithinDays: 180,
+      openWithinDays: 365,
+      maxRows: 10_000,
+    });
+    const options = scoreOptionsFromRubrics(rubrics);
+    const rows = people.map((person) => ({
+      personId: person.id,
+      score: scorePerson(person, tickets, settings.trackWeights, options),
+    }));
+    const others = people.map((p) => p.id).filter((id) => id !== ctx.selfId);
+    if (others.length > 0) {
+      await this.db.audit(ctx.selfId, 'privacy.score_view', null, {
+        source: 'scores/people',
+        people: others.length,
+        personIds: others,
+      });
+    }
+    return {
+      ok: true,
+      formulaVersion: FORMULA_VERSION,
+      rubricVersion: rubricFingerprint(rubrics),
+      ticketCount: tickets.length,
+      truncated,
+      people: rows,
     };
   }
 

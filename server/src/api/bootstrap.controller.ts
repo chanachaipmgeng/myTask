@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Req, ServiceUnavailableException } from '@nestjs/common';
+import { Controller, Get, Inject, Query, Req, ServiceUnavailableException } from '@nestjs/common';
 import { normalizeOpenProjectAvatarUrl } from '../../../shared/domain/op-team-staging';
 import { computeEffectiveAllowedTeams } from '../../../shared/domain/team-visibility';
 import { filterPeopleByWorkspace } from '../../../shared/domain/workspace-scope';
@@ -10,8 +10,19 @@ import { listDepartments, listPeople, listTeams } from '../data/people.repo';
 import { listRubrics } from '../data/rubrics.repo';
 import { getSettings } from '../data/settings.repo';
 import { getVisibilityConfig } from '../data/visibility.repo';
-import { listWorkItemsForWorkspace } from '../data/work-items.repo';
+import { listWorkItemsDelta, listWorkItemsForWorkspace } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
+
+const MAX_DELTA_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** Accepts an ISO timestamp no older than a day and not in the future; otherwise null (full load). */
+export function parseDeltaSince(raw: string | undefined, now = Date.now()): Date | null {
+  if (!raw) return null;
+  const t = Date.parse(raw);
+  if (!Number.isFinite(t) || t > now + 60_000 || now - t > MAX_DELTA_AGE_MS) return null;
+  // Small overlap so a row committed during the previous request is not missed.
+  return new Date(t - 5_000);
+}
 
 @Controller('api')
 export class BootstrapController {
@@ -193,7 +204,7 @@ export class BootstrapController {
 
   /** Workspace ticket slice สำหรับ Scorecard hubs (SQL filter ไม่ SELECT * ทั้งตาราง) */
   @Get('bootstrap/tickets')
-  async bootstrapTickets(@Req() req: AuthedRequest) {
+  async bootstrapTickets(@Req() req: AuthedRequest, @Query('updatedSince') updatedSinceRaw?: string) {
     const [rawPeople, visibility, settings] = await Promise.all([
       listPeople(this.db),
       getVisibilityConfig(this.db),
@@ -220,7 +231,7 @@ export class BootstrapController {
       .map((s) => (s ?? '').trim())
       .filter(Boolean);
 
-    const { tickets, truncated } = await listWorkItemsForWorkspace(this.db, {
+    const sliceOpts = {
       mode: staging,
       activePeopleIds,
       allowedAssigneeIds,
@@ -228,13 +239,34 @@ export class BootstrapController {
       closedWithinDays: 180,
       openWithinDays: 365,
       maxRows: 2_500,
-    });
+    } as const;
+
+    // Delta refresh: only what changed since the client's last load (falls back to a full
+    // load when the timestamp is missing, invalid or older than a day).
+    const since = parseDeltaSince(updatedSinceRaw);
+    if (since) {
+      const delta = await listWorkItemsDelta(this.db, { ...sliceOpts, updatedSince: since });
+      return {
+        tickets: delta.tickets,
+        removedIds: delta.removedIds,
+        source: 'workspace' as const,
+        mode: 'delta' as const,
+        count: delta.tickets.length,
+        truncated: delta.truncated,
+        serverTime: delta.serverTime,
+      };
+    }
+
+    const serverTime = new Date().toISOString();
+    const { tickets, truncated } = await listWorkItemsForWorkspace(this.db, sliceOpts);
 
     return {
       tickets,
       source: 'workspace' as const,
+      mode: 'full' as const,
       count: tickets.length,
       truncated,
+      serverTime,
     };
   }
 }
