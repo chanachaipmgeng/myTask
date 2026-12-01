@@ -64,3 +64,6 @@ skills-lock.json
 /playwright-report/
 /test-results/
 /blob-report/
+
+# Docker / Vault secret files
+/secrets/
