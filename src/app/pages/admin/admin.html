@@ -805,5 +805,108 @@
   </app-section-card>
   </div>
   }
+
+  @if (adminSection() === 'governance') {
+  <div class="tab-stage-in flex flex-col gap-4">
+    <app-section-card
+      title="คะแนนทางการ (Score Ledger)"
+      subtitle="เซิร์ฟเวอร์บันทึกคะแนนทุกใบพร้อมเวอร์ชันสูตรและเกณฑ์ และคำนวณใหม่อัตโนมัติทุก 5 นาทีเมื่อข้อมูลเปลี่ยน"
+    >
+      <div actions class="flex flex-wrap items-center gap-2">
+        <button ejs-button cssClass="e-outline e-small e-info" iconCss="e-icons e-refresh" type="button" [disabled]="governanceBusy() !== null" (click)="loadGovernance()">รีเฟรช</button>
+        <button ejs-button cssClass="e-small e-btn-violet" iconCss="e-icons e-repeat" type="button" [disabled]="governanceBusy() !== null" (click)="recomputeScores()">
+          {{ governanceBusy() === 'recompute' ? 'กำลังคำนวณ…' : 'คำนวณใหม่ทันที' }}
+        </button>
+      </div>
+      @if (scoreMeta(); as meta) {
+        <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+          <div class="min-w-0"><dt class="opacity-70">เวอร์ชันสูตร</dt><dd class="break-all font-mono text-xs">{{ meta.formulaVersion }}</dd></div>
+          <div class="min-w-0"><dt class="opacity-70">ชุดเกณฑ์ (rubric)</dt><dd class="break-all font-mono text-xs">{{ meta.rubricVersion }}</dd></div>
+          <div><dt class="opacity-70">ใบงานที่บันทึก</dt><dd class="tabular-nums">{{ meta.ticketCount.toLocaleString('th-TH') }} ใบ</dd></div>
+          <div><dt class="opacity-70">คำนวณล่าสุด</dt><dd>{{ meta.lastComputedAt ? (meta.lastComputedAt | dateTime) : '—' }}</dd></div>
+        </dl>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <app-status-badge
+            [label]="meta.staleCount ? 'ยังเป็นสูตรเก่า ' + meta.staleCount + ' ใบ' : 'ทุกใบใช้สูตรปัจจุบัน'"
+            [tone]="meta.staleCount ? 'warning' : 'success'"
+          ></app-status-badge>
+          @if (ledgerParity(); as parity) {
+            @if (parity.available) {
+              <app-status-badge
+                [label]="parity.mismatches.length ? 'หน้าเว็บคำนวณต่าง ' + parity.mismatches.length + ' จาก ' + parity.checked + ' ใบ' : 'หน้าเว็บตรงกับเซิร์ฟเวอร์ ' + parity.checked + ' ใบ'"
+                [tone]="parity.mismatches.length ? 'warning' : 'success'"
+              ></app-status-badge>
+            }
+          }
+        </div>
+      } @else if (governanceBusy() === 'meta') {
+        <p class="text-sm opacity-75">กำลังโหลด…</p>
+      } @else {
+        <p class="text-sm opacity-75">ยังไม่มีข้อมูล (โหมดจำลองหรือเชื่อมต่อเซิร์ฟเวอร์ไม่ได้)</p>
+      }
+    </app-section-card>
+
+    <app-section-card
+      title="ความสมบูรณ์ของ Audit Log"
+      subtitle="ทุกแถวต่อกันด้วย SHA-256 hash chain การตรวจจะคำนวณ hash ใหม่ทั้งหมดเพื่อหาแถวที่ถูกแก้ไข"
+    >
+      <div actions>
+        <button ejs-button cssClass="e-small e-info" iconCss="e-icons e-check" type="button" [disabled]="governanceBusy() !== null" (click)="verifyAuditChain()">
+          {{ governanceBusy() === 'verify' ? 'กำลังตรวจ…' : 'ตรวจ audit chain' }}
+        </button>
+      </div>
+      @if (auditVerify(); as v) {
+        <div class="flex flex-col gap-2 text-sm">
+          <app-status-badge
+            [label]="v.ok ? 'สมบูรณ์ ' + v.rows.toLocaleString('th-TH') + ' รายการ' : 'พบจุดผิดปกติ ' + v.problems.length + ' รายการ'"
+            [tone]="v.ok ? 'success' : 'danger'"
+          ></app-status-badge>
+          @if (!v.ok) {
+            <ul class="font-mono text-xs">
+              @for (p of v.problems; track p.id) {
+                <li>#{{ p.id }} · {{ p.problem }}</li>
+              }
+            </ul>
+            <p>ถ้ามีแถวถูกแก้ไข ให้เทียบกับไฟล์สำรองล่าสุด และแจ้งผู้รับผิดชอบความปลอดภัยข้อมูล</p>
+          }
+        </div>
+      } @else {
+        <p class="text-sm opacity-75">ยังไม่ได้ตรวจในรอบนี้</p>
+      }
+    </app-section-card>
+
+    <app-section-card
+      title="ระยะเวลาเก็บข้อมูล (PDPA)"
+      subtitle="ระบบลบข้อมูลที่เกินระยะเก็บอัตโนมัติทุกวัน 04:15 ตั้งค่าได้ด้วยตัวแปร RETENTION_* ฝั่งเซิร์ฟเวอร์"
+    >
+      <div actions>
+        <button ejs-button cssClass="e-small e-danger e-outline" iconCss="e-icons e-trash" type="button" [disabled]="governanceBusy() !== null" (click)="retentionConfirm.open()">
+          {{ governanceBusy() === 'retention' ? 'กำลังลบ…' : 'ลบข้อมูลที่เกินระยะเก็บตอนนี้' }}
+        </button>
+      </div>
+      <ul class="flex flex-col gap-1 text-sm">
+        <li>Audit log 5 ปี (ขั้นต่ำ 1 ปี) · ประวัติคะแนน 5 ปี</li>
+        <li>ประวัติซิงก์ 180 วัน · ความเห็นผู้ใช้ที่ปิดแล้ว 2 ปี</li>
+      </ul>
+      @if (lastRetention(); as r) {
+        <p class="mt-2 text-sm tabular-nums">
+          ล่าสุด: audit {{ r.audit }} · ประวัติคะแนน {{ r.scoreHistory }} · ประวัติซิงก์ {{ r.syncRuns }} · ความเห็น {{ r.feedback }}
+          @if (r.skipped.length) { <span class="opacity-70">(ข้าม: {{ r.skipped.join(', ') }})</span> }
+        </p>
+      }
+    </app-section-card>
+  </div>
+  }
   </app-workspace-asidebar>
+
+  <app-confirm-dialog
+    #retentionConfirm
+    dialogId="adminRetentionConfirm"
+    header="ลบข้อมูลที่เกินระยะเก็บ"
+    message="ระบบจะลบข้อมูลที่เก่ากว่าระยะเก็บที่ตั้งไว้ทันที (เหมือนงานอัตโนมัติรายวัน) ข้อมูลที่ลบแล้วกู้คืนได้จากไฟล์สำรองเท่านั้น และการลบนี้จะถูกบันทึกใน audit log"
+    confirmLabel="ลบข้อมูล"
+    confirmCssClass="e-danger"
+    width="460px"
+    (confirmed)="runRetention()"
+  />
 </section>

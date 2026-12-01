@@ -215,6 +215,27 @@
               </div>
             }
 
+            @if (scoreHistory().length) {
+              <details class="score-history">
+                <summary>
+                  ประวัติคะแนนที่เซิร์ฟเวอร์บันทึก ({{ scoreHistory().length }})
+                </summary>
+                <ol class="score-history__list">
+                  @for (h of scoreHistory(); track h.id) {
+                    <li class="score-history__item">
+                      <span class="score-history__total">
+                        {{ h.previousTotal ?? '—' }} → <strong>{{ h.total ?? '—' }}</strong>
+                      </span>
+                      <span class="score-history__meta">
+                        {{ scoreReasonLabel(h.reason) }} · {{ formatHistoryTime(h.recordedAt) }}
+                      </span>
+                      <span class="score-history__ver" title="เวอร์ชันสูตร / ชุดเกณฑ์">{{ h.formulaVersion }} · {{ h.rubricVersion }}</span>
+                    </li>
+                  }
+                </ol>
+              </details>
+            }
+
             <div class="sla-box">
               <div class="sla-box__head">
                 <strong>เส้นเวลา Policy &amp; SLA</strong>

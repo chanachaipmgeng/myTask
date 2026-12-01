@@ -12,7 +12,7 @@ import { projectDetailCommands } from '../../../core/project-link';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SidebarModule } from '@syncfusion/ej2-angular-navigations';
 import { openprojectProjectCatalog } from '../../../core/admin-settings';
-import { ApiClient, TicketDetailResponse } from '../../../core/api-client';
+import { ApiClient, ScoreHistoryDto, TicketDetailResponse } from '../../../core/api-client';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
@@ -114,6 +114,8 @@ export class TicketDetailDialogComponent {
 
   protected readonly loading = signal(false);
   protected readonly data = signal<TicketDetailResponse | null>(null);
+  /** Score Ledger history for the open ticket (newest first); empty offline. */
+  protected readonly scoreHistory = signal<ScoreHistoryDto[]>([]);
   protected readonly logHours = signal(1);
   protected readonly logDate = signal(todayInBangkok());
   protected readonly logComment = signal('');
@@ -353,13 +355,41 @@ export class TicketDetailDialogComponent {
     return toneForPriority(label);
   }
 
+  private async loadScoreHistory(id: string, seq: number): Promise<void> {
+    try {
+      const res = await this.api.getScoreHistory(id);
+      if (seq === this.loadSeq) {
+        this.scoreHistory.set(res.history ?? []);
+      }
+    } catch {
+      // History is supplementary; the drawer still works without it.
+    }
+  }
+
+  protected scoreReasonLabel(reason: string): string {
+    if (reason.endsWith(':new')) return 'บันทึกครั้งแรก';
+    if (reason.endsWith(':version')) return 'สูตรหรือเกณฑ์เปลี่ยน';
+    if (reason.endsWith(':input')) return 'ข้อมูลใบงานเปลี่ยน';
+    return reason;
+  }
+
+  protected formatHistoryTime(iso: string | null): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime())
+      ? iso
+      : d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+  }
+
   private async load(id: string): Promise<void> {
     const seq = ++this.loadSeq;
     this.loading.set(true);
     this.createdBranchUrl.set(null);
     this.ticketGitEvents.set([]);
+    this.scoreHistory.set([]);
     try {
       if (this.scorecard.usingApi()) {
+        void this.loadScoreHistory(id, seq);
         const res = await this.api.getWorkItemDetail(id);
         if (seq !== this.loadSeq) return;
         this.data.set(res);
