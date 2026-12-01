@@ -65,6 +65,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'me-bento', text: 'งานของฉัน (Bento)', route: '/me', iconCss: 'e-icons e-home' },
       { id: 'me-schedule', text: 'ปฏิทิน & วันลาของฉัน', route: '/schedule', iconCss: 'e-icons e-timeline-today' },
       { id: 'me-git', text: 'Git & MR ของฉัน', route: '/mygit', queryParams: { scope: 'mine' }, iconCss: 'e-icons e-refresh' },
+      { id: 'me-privacy', text: 'ความเป็นส่วนตัวของฉัน', route: '/me/privacy', iconCss: 'e-icons e-lock' },
     ],
   },
   {
@@ -412,7 +413,12 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   const scope = queryParams.get('scope');
 
   // Hub 1: พื้นที่ของฉัน
-  if (path === '/me' || (path === '/schedule' && scope !== 'team') || (path === '/mygit' && scope === 'mine')) {
+  if (
+    path === '/me' ||
+    path === '/me/privacy' ||
+    (path === '/schedule' && scope !== 'team') ||
+    (path === '/mygit' && scope === 'mine')
+  ) {
     return 'hub-home';
   }
   if (path === '/reports' || path.startsWith('/reports/')) {
@@ -489,6 +495,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   const queryParams = new URLSearchParams(rawQuery || '');
   const scope = queryParams.get('scope');
 
+  if (rawPath === '/me/privacy') return 'ความเป็นส่วนตัวของฉัน';
   if (rawPath === '/team/time' || rawPath === '/work/team-time') return isMember ? 'เวลาทีมของฉัน' : 'ลงเวลาทีม';
   if (rawPath === '/team/schedule' || (rawPath === '/schedule' && scope === 'team')) return 'ปฏิทินทีม & วันลา';
   if (rawPath === '/schedule') return 'ปฏิทิน & วันลาของฉัน';

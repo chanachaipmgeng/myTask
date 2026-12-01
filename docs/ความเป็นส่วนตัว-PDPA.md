@@ -54,13 +54,14 @@
 
 ### 3.2 บันทึกการเข้าถึงคะแนน
 
-- เมื่อมีคนดูคะแนนของคนอื่นผ่าน `/api/scores/*` หรือ `/api/kpi-snapshots` ระบบเขียน `privacy.score_view` ลง audit log
-- พนักงานดูได้ว่าใครเปิดดูคะแนนของตนที่ `GET /api/privacy/access-log` (admin ระบุ `?personId=` ได้)
-- ข้อจำกัด: คะแนนสดที่หน้าเว็บคำนวณจากข้อมูล `/api/bootstrap` ยังไม่ถูกบันทึกรายครั้ง จะบันทึกครบเมื่อหน้าเว็บเปลี่ยนไปอ่านจาก Score Ledger (ดู [แผนงาน.md](แผนงาน.md))
+- เมื่อมีคนดูคะแนนของคนอื่นผ่าน `/api/scores/*` หรือ `/api/kpi-snapshots` ระบบเขียน `privacy.score_view` ลง audit log พร้อมรายชื่อคนที่ถูกดู (`detail.personIds`)
+- หน้าเว็บโหลดคะแนนทางการจาก `GET /api/scores/totals` ทุกครั้งที่โหลดใบงาน การเปิดตารางคะแนนทีมจึงถูกบันทึกด้วย
+- พนักงานดูได้ว่าใครเปิดดูคะแนนของตนที่หน้า **พื้นที่ของฉัน → ความเป็นส่วนตัวของฉัน** (`/me/privacy`) หรือ `GET /api/privacy/access-log` (admin ระบุ `?personId=` ได้)
+- ข้อจำกัด: ข้อมูลใบงานดิบใน `/api/bootstrap/tickets` (ไม่ใช่คะแนน) ยังไม่ถูกบันทึกรายคน
 
 ### 3.3 สิทธิ์ของเจ้าของข้อมูล
 
-- `GET /api/privacy/me/export` ส่งออกข้อมูลทั้งหมดของผู้ใช้ที่ล็อกอินอยู่เป็น JSON (โปรไฟล์ ใบงาน คะแนน snapshot dispute วันลา และการกระทำของตนใน audit) และบันทึก `privacy.export`
+- ปุ่ม **ดาวน์โหลดข้อมูลของฉัน** ในหน้า `/me/privacy` (หรือ `GET /api/privacy/me/export`) ส่งออกข้อมูลทั้งหมดของผู้ใช้ที่ล็อกอินอยู่เป็น JSON (โปรไฟล์ ใบงาน คะแนน snapshot dispute วันลา และการกระทำของตนใน audit) และบันทึก `privacy.export`
 - คำขอแก้ไขหรือลบข้อมูล: ให้ admin ปิด `active` ของพนักงาน ระบบจะตัด session ทันที ข้อมูลคะแนนเก็บต่อตามระยะในตารางข้อ 1
 
 ### 3.4 ระยะเวลาเก็บ (Retention)
@@ -86,7 +87,7 @@ Migration `019_audit_append_only.sql`
 
 - ทุกแถวมี `prev_hash` และ `row_hash` (SHA-256) ต่อกันเป็นสาย คำนวณใน trigger ของฐานข้อมูล
 - `UPDATE`, `DELETE`, `TRUNCATE` ถูกปฏิเสธทั้งหมด ยกเว้นการลบตามระยะเก็บผ่าน `audit_log_purge_before()` ซึ่งต้องเก็บไว้อย่างน้อย 365 วัน และบันทึกการลบนั้นลงสายด้วย
-- ตรวจความสมบูรณ์: `GET /api/governance/audit/verify` (admin) หรือ SQL `SELECT * FROM audit_log_verify();` (ผลว่าง = สายสมบูรณ์)
+- ตรวจความสมบูรณ์: หน้า **หลังบ้าน → ธรรมาภิบาลข้อมูล** (`/admin?tab=governance`) ปุ่ม "ตรวจ audit chain", `GET /api/governance/audit/verify` (admin) หรือ SQL `SELECT * FROM audit_log_verify();` (ผลว่าง = สายสมบูรณ์)
 - สคริปต์ `scripts/db-restore-drill.sh` ตรวจสายนี้บนไฟล์สำรองทุกครั้งที่ซ้อมกู้
 
 ### ข้อควรทำใน production

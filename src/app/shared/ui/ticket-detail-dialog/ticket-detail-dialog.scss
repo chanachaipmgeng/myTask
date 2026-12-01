@@ -183,6 +183,46 @@ a.ticket-drawer__project--link {
   font-variant-numeric: tabular-nums;
 }
 
+.score-history {
+  margin: -0.35rem 0 0.85rem;
+  font-size: 0.82rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--muted, #64748b);
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.score-history__list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.score-history__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-history__meta,
+.score-history__ver {
+  color: var(--muted, #64748b);
+}
+
+.score-history__ver {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+
 .sla-box {
   padding: 0.65rem 0.75rem;
   margin-bottom: 0.75rem;

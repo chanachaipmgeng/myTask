@@ -28,6 +28,7 @@ import {
 } from '../../core/ticket-browse';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { todayInBangkok } from '../../core/workflow';
+import { saveBlob } from '../../shared/util/download';
 import { REFERENCE_BUG_ID, REFERENCE_SPIKE_ID } from '../../data/seed';
 import {
   PageHeadComponent,
@@ -125,6 +126,8 @@ export class TicketsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
+  /** Browser vs server Score Ledger agreement, shown as a badge in the page head. */
+  protected readonly ledgerParity = this.scorecard.ledgerParity;
   private readonly api = inject(ApiClient, { optional: true });
   private readonly myProject = inject(MyProjectSyncAdapter);
   private readonly notice = inject(ShellNotice);
@@ -594,12 +597,7 @@ export class TicketsPage {
         pageSize: undefined,
         format: 'csv',
       });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `work-items-${todayInBangkok()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      saveBlob(blob, `work-items-${todayInBangkok()}.csv`);
       this.notice.success('ส่งออกใบงานจากเซิร์ฟเวอร์แล้ว');
     } catch (err) {
       this.notice.error(err instanceof Error ? err.message : 'ส่งออกไม่สำเร็จ');

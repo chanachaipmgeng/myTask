@@ -93,6 +93,54 @@ export class GovernanceController {
     return { ok: true, personId, rows: rows.map(scoreDto) };
   }
 
+  /**
+   * Official totals for every ticket the caller can see, so the web app can show ledger
+   * numbers and flag drift. Viewing anyone other than yourself is logged once per load.
+   */
+  @Get('scores/totals')
+  async scoreTotals(@Req() req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const scopeIds =
+      ctx.access === 'member'
+        ? [ctx.selfId]
+        : ctx.isAdmin || ctx.allowedPersonIds === null
+          ? null
+          : [...ctx.allowedPersonIds];
+    const rows = await this.db.query<{
+      ticket_id: string;
+      assignee_id: string;
+      total: string | null;
+      formula_version: string;
+      rubric_version: string;
+    }>(
+      `SELECT ticket_id, assignee_id, total::text AS total, formula_version, rubric_version
+         FROM ticket_scores
+        WHERE ($1::text[] IS NULL OR assignee_id = ANY($1::text[]))
+        ORDER BY ticket_id`,
+      [scopeIds],
+    );
+    const others = new Set(rows.map((r) => r.assignee_id).filter((id) => id && id !== ctx.selfId));
+    if (others.size > 0) {
+      await this.db.audit(ctx.selfId, 'privacy.score_view', null, {
+        source: 'scores/totals',
+        people: others.size,
+        personIds: [...others],
+        tickets: rows.length,
+      });
+    }
+    return {
+      ok: true,
+      formulaVersion: FORMULA_VERSION,
+      totals: rows.map((r) => ({
+        ticketId: r.ticket_id,
+        assigneeId: r.assignee_id,
+        total: r.total === null ? null : Number(r.total),
+        formulaVersion: r.formula_version,
+        rubricVersion: r.rubric_version,
+      })),
+    };
+  }
+
   @Get('scores/history/:ticketId')
   async scoreHistory(@Param('ticketId') ticketId: string, @Req() req: AuthedRequest) {
     const ctx = await this.scope.resolve(req.authUser);
@@ -164,7 +212,8 @@ export class GovernanceController {
     }>(
       `SELECT a.at, a.actor_id, p.nickname AS actor_name, a.action, a.detail
          FROM audit_log a LEFT JOIN people p ON p.id = a.actor_id
-        WHERE a.target = $1 AND a.action IN ('privacy.score_view', 'privacy.export')
+        WHERE (a.target = $1 OR a.detail->'personIds' ? $1)
+          AND a.action IN ('privacy.score_view', 'privacy.export')
         ORDER BY a.id DESC LIMIT 500`,
       [personId],
     );
