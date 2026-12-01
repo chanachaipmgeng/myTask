@@ -181,9 +181,15 @@ export class AdminRubricsPage implements OnInit {
     const all = this.rawRubrics();
     const countTrack = (t: string) => {
       if (t === 'ALL') return all.length;
+      // นับแบบเดียวกับ filteredRubrics: เกณฑ์ ALL ใช้ได้ทุกสาย
       return all.filter((r) => {
         const app = (r.applicable_track ?? 'ALL').toUpperCase();
-        return app === t || (t === 'IMP' && (app === 'IMP' || app === 'IMPLEMENT'));
+        return (
+          app === 'ALL' ||
+          app === t ||
+          app.includes(t) ||
+          (t === 'IMP' && (app === 'IMP' || app === 'IMPLEMENT'))
+        );
       }).length;
     };
 

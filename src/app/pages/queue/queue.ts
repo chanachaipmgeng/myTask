@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { canAssignWork, currentViewer, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { ApiClient, AssigneeRecommendation } from '../../core/api-client';
@@ -11,6 +12,7 @@ import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { browseAssigneeIds, browseTeamClashes, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
+import { workflowStatusOf } from '../../core/workflow';
 import {
   ConfirmDialogComponent,
   FilterChipOption,
@@ -35,6 +37,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    RouterLink,
     FilterChipsComponent,
     PersonAvatarComponent,
     SectionCardComponent,
@@ -247,6 +250,13 @@ export class QueuePage {
   );
   protected readonly backlogPlans = computed(() =>
     this.plan().plans.filter((p) => p.personId == null),
+  );
+  /** ใบ Backlog ที่มีผู้รับแล้ว — คิวว่างแต่ยังมีงานรอจัดให้ไล่ลำดับ */
+  protected readonly assignedBacklogCount = computed(
+    () =>
+      this.scorecard
+        .tickets()
+        .filter((ticket) => workflowStatusOf(ticket) === 'Backlog' && Boolean(ticket.assigneeId)).length,
   );
   protected readonly allOrderedPlans = computed(() => {
     const tracks = new Set(this.scopedPeople().map((person) => normalizeTrack(person.track)));

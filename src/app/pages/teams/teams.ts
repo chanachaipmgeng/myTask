@@ -54,6 +54,12 @@ export class TeamsPage {
   private readonly api = inject(ApiClient, { optional: true });
 
   protected readonly canSend = canAssignWork;
+  protected readonly webhookReady = computed(() => {
+    const info = this.teamsInfo();
+    return Boolean(info?.configured && info?.enabled);
+  });
+  /** ส่งจริงได้เฉพาะเมื่อมีสิทธิ์และเปิด Webhook แล้ว */
+  protected readonly canSendLive = computed(() => this.canSend() && this.webhookReady());
   protected readonly channel = this.teams.channel;
   protected readonly deadline = this.teams.deadline;
   protected readonly overrun = this.teams.overrun;
@@ -108,6 +114,10 @@ export class TeamsPage {
 
   protected async runAiBriefing(sendToTeams: boolean): Promise<void> {
     if (!this.api || !this.canSend() || this.briefingLoading()) return;
+    if (sendToTeams && !this.canSendLive()) {
+      this.notice.warning('ยังไม่ได้เปิด Webhook — สร้างสรุปในหน้านี้แทน');
+      sendToTeams = false;
+    }
     this.briefingLoading.set(true);
     try {
       const res = await this.api.generateAiBriefing({

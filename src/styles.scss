@@ -2248,3 +2248,115 @@ body.e-light-mode .saas-sidebar.is-collapsed .saas-nav__item.has-flyout-open {
     color: #2746b3;
   }
 }
+
+/* Shell alert notifications — Right Over drawer (ต่ำกว่า ticket-detail 1400) */
+#shell-alert-drawer.e-sidebar {
+  z-index: 1300;
+  background: var(--surface, #0c0f1c);
+  border-left: 1px solid color-mix(in srgb, #94a3b8 35%, transparent);
+  box-shadow: var(--shadow-floating, 0 12px 40px rgba(15, 23, 42, 0.18));
+}
+
+.shell-alert-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: inherit;
+}
+
+.shell-alert-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, #94a3b8 30%, transparent);
+  flex-shrink: 0;
+  background: var(--surface, #0c0f1c);
+}
+
+.shell-alert-panel__titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.shell-alert-panel__eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--primary, #2e4fc8) 80%, #94a3b8);
+  margin-bottom: 0.2rem;
+}
+
+.shell-alert-panel__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 0.25rem;
+}
+
+.shell-alert-panel__meta {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-alert-panel__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.shell-alert-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.shell-alert-panel__count {
+  color: #94a3b8;
+}
+
+.shell-alert-panel__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid color-mix(in srgb, #94a3b8 30%, transparent);
+  flex-shrink: 0;
+  background: var(--surface, #0c0f1c);
+}
+
+body.e-light-mode #shell-alert-drawer.e-sidebar,
+body:not(.e-dark-mode) #shell-alert-drawer.e-sidebar {
+  background: var(--surface, #ffffff);
+}
+
+body.e-light-mode .shell-alert-panel__head,
+body.e-light-mode .shell-alert-panel__foot,
+body:not(.e-dark-mode) .shell-alert-panel__head,
+body:not(.e-dark-mode) .shell-alert-panel__foot {
+  background: var(--surface, #ffffff);
+}
+
+body.e-light-mode .shell-alert-panel__meta,
+body.e-light-mode .shell-alert-panel__count,
+body:not(.e-dark-mode) .shell-alert-panel__meta,
+body:not(.e-dark-mode) .shell-alert-panel__count {
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .shell-alert-panel__foot {
+    flex-direction: column-reverse;
+
+    .e-btn {
+      width: 100%;
+      min-height: 36px;
+    }
+  }
+}

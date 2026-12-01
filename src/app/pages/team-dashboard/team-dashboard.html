@@ -3,10 +3,10 @@
     title="แดชบอร์ดทีม"
     [description]="(filterHint() ? filterHint() + ' · ' : '') + 'ภาพรวมทีมและสมาชิกปี ' + liveContext().yearLabel + ' · เป้ามาตรฐาน ' + target + ' คะแนน'"
     [metrics]="[
-      { label: 'งานของสมาชิก', value: liveContext().tasksLabel, hint: 'รวมใบที่ปิดแล้ว' },
-      { label: 'ส่งตรงเวลา', value: liveContext().onTimePct, unit: '%', hint: 'เทียบวันส่งครั้งแรก', tone: liveContext().onTimePct >= 75 ? 'good' : 'bad' },
-      { label: 'ผ่าน QA รอบแรก', value: liveContext().firstPassQaPct, unit: '%', hint: 'ใบปิดที่ไม่ถูกเปิดซ้ำ' },
-      { label: 'ดัชนีเฉลี่ย', value: liveContext().avgIndex, hint: 'จากบัตรสมาชิกด้านล่าง' }
+      { label: 'งานของสมาชิก', value: liveContext().tasksLabel, hint: 'ทั้งปี ' + liveContext().yearLabel + ' · รวมใบที่ปิดแล้ว' },
+      { label: 'ส่งตรงเวลา', value: liveContext().onTimePct, unit: '%', hint: 'ทั้งปี ' + liveContext().yearLabel + ' · เทียบวันส่งครั้งแรก', tone: liveContext().onTimePct >= 75 ? 'good' : 'bad' },
+      { label: 'ผ่าน QA รอบแรก', value: liveContext().firstPassQaPct, unit: '%', hint: 'ทั้งปี · ใบปิดที่ไม่ถูกเปิดซ้ำ' },
+      { label: 'ดัชนีเฉลี่ย', value: liveContext().avgIndex, hint: 'ทั้งปี · จากบัตรสมาชิกด้านล่าง' }
     ]"
   >
     <div actions class="flex flex-wrap items-end gap-2">

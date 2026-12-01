@@ -23,7 +23,7 @@
       <button ejs-button [isPrimary]="true" type="button" id="teams-test" (click)="testSend()">
         จำลองร่างข้อความ (ไม่ส่งจริง)
       </button>
-      @if (canSend()) {
+      @if (canSendLive()) {
         <button
           ejs-button
           cssClass="e-success"
@@ -34,6 +34,8 @@
         >
           ส่งเข้า Teams จริง (Webhook)
         </button>
+      } @else if (canSend()) {
+        <span class="text-xs text-muted self-center">ยังไม่ได้เปิด Webhook — ใช้ปุ่มจำลองร่างเป็นทางหลัก</span>
       }
     </div>
 
@@ -83,15 +85,17 @@
         >
           {{ briefingLoading() ? 'กำลังสรุป…' : 'สร้างสรุปด้วย AI' }}
         </button>
-        <button
-          ejs-button
-          cssClass="e-success e-small"
-          type="button"
-          [disabled]="briefingLoading()"
-          (click)="runAiBriefing(true)"
-        >
-          ส่ง Briefing เข้า Teams
-        </button>
+        @if (canSendLive()) {
+          <button
+            ejs-button
+            cssClass="e-success e-small"
+            type="button"
+            [disabled]="briefingLoading()"
+            (click)="runAiBriefing(true)"
+          >
+            ส่ง Briefing เข้า Teams
+          </button>
+        }
       </div>
 
       @if (briefingResult(); as br) {

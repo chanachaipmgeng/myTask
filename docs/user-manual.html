@@ -159,37 +159,39 @@
     <p class="meta">แหล่ง: docs/คู่มือการใช้งานหน้าจอ.md</p>
   </section>
   <h1>คู่มือการใช้งานหน้าจอ — Man-day Scorecard (v2.3.0 · มุมชนะชัย / Admin)</h1>
-<p>เอกสารนี้เป็น<strong>คู่มือหน้าจอฉบับปัจจุบัน (Release v2.3.0 · Enterprise Readiness)</strong> แคปจอโหมดสว่าง (Light Mode · <code>1600×1050</code>) ด้วยบัญชี Dev Login <strong>ชนะชัย</strong> (<code>chanachai</code> · สิทธิ์ <code>admin</code>) ไล่ทีละหน้าพร้อมคำอธิบายการทำงาน</p>
+<p>เอกสารนี้เป็น<strong>คู่มือหน้าจอฉบับปัจจุบัน</strong> แคปจอโหมดสว่าง (Light Mode · <code>1600×1050</code>) ด้วยบัญชี Dev Login <strong>ชนะชัย</strong> (<code>chanachai</code> · สิทธิ์ <code>admin</code>) จาก Docker stack <code>http://127.0.0.1:8080</code> ไล่ทีละหน้าพร้อมคำอธิบายการทำงาน</p>
 <p><strong>อ้างอิง:</strong> <a href="./คู่มือ.md">คู่มือ.md</a> · <a href="./ระบบ.md">ระบบ.md</a> · Checklist: <a href="./checklist-ทดสอบมือ.md">checklist-ทดสอบมือ.md</a>  </p>
-<p><strong>แคปจอ:</strong> <code>docs/manual-screenshots/</code> · สคริปต์ (Docker stack):  </p>
-<p><code>$env:CAPTURE_BASE=&quot;http://127.0.0.1:8080&quot;; $env:CAPTURE_API=&quot;http://127.0.0.1:3000&quot;; node scripts/capture_all_screens.mjs --person=chanachai</code>  </p>
+<p><strong>แคปจอ:</strong> <code>docs/manual-screenshots/</code> · สคริปต์:  </p>
+<p><code>$env:CAPTURE_BASE=&quot;http://127.0.0.1:8080&quot;; $env:CAPTURE_API=&quot;http://127.0.0.1:3000&quot;; $env:CAPTURE_PROJECT_ID=&quot;31&quot;; node scripts/capture_all_screens.mjs --person=chanachai</code>  </p>
 <p><strong>PDF:</strong> <code>node scripts/build-manual-pdf.mjs</code> → <a href="./คู่มือการใช้งานระบบ.pdf">คู่มือการใช้งานระบบ.pdf</a></p>
-<blockquote>หมายเหตุสิทธิ์: คู่มือนี้โฟกัสมุม <strong>Admin (ชนะชัย)</strong> — เมนูตั้งค่าระบบโผล่ครบ · หากสลับเป็น persona Member เมนูแอดมินจะหายและเห็นเฉพาะงานของตน</blockquote>
+<blockquote><strong>แคปล่าสุด:</strong> 1 ธ.ค. 2026 · ชุดพรีเซนต์หลัง polish — เป้าดัชนีมาตรฐาน <strong>75</strong> ทั้งระบบ · หัวหน้า 8 ทีมมีชื่อแล้ว · ABeam (<code>/org/projects/31</code>) ผูกทีม RD · <code>/reports</code> และ <code>/admin/feedback</code> เปิดได้   <strong>สิทธิ์:</strong> โฟกัสมุม Admin (ชนะชัย) — เมนูตั้งค่าระบบโผล่ครบ · สลับ persona Member แล้วเมนูแอดมินจะหาย   <strong>ข้อมูลจริง:</strong> ชุดนี้ซิงก์จาก myProject — ใบปิดจำนวนมากยังไม่มี Actual/Estimate MD หน้าจอจะมีคำอธิบายช่องว่าง ไม่แต่งตัวเลขคะแนน</blockquote>
 <hr />
-<h2 class="section">ภาพรวมโครงสร้างและการนำทาง (ที่ชนะชัยเห็น · v2.3.0)</h2>
+<h2 class="section">ภาพรวมโครงสร้างและการนำทาง (ที่ชนะชัยเห็น)</h2>
 <ul>
-<li><strong>Sidebar เดียวตามสิทธิ์ (Sliding Active Pill)</strong>: งานของฉัน · ภาพรวมงาน · ทีมของฉัน · งานทีม · Git &amp; MR · ปฏิทิน · คะแนน &amp; วิเคราะห์ · คนในทีม · <strong>ตั้งค่าระบบ</strong> (สิทธิ์ &amp; ตั้งค่า · พนักงาน &amp; ทีม · โปรเจกต์ · เกณฑ์คะแนน · ตรวจก่อนล็อก · เชื่อมต่อระบบ · Teams)</li>
-<li><strong>หลังล็อกอิน:</strong> ทุกสิทธิ์ไป <strong><code>/me</code></strong> ก่อนเสมอ (ชิปทดสอบด่วนบน <code>/login</code> ดึงจากรายชื่อจริงใน DB)</li>
-<li><strong>สลับธีม Light / Dark แบบ Zero-Flash</strong>: กดปุ่มรูปพระอาทิตย์/พระจันทร์บน AppBar (<code>#appbar-theme-toggle</code>) ระบบปิด transition ชั่วขณะขณะสลับคลาส + อ่าน CSS ธีมที่มี <code>?v=2.3.0</code> ทำให้หน้าจอไม่กระพริบเทา</li>
-<li><strong>คีย์ลัด &amp; WCAG 2.1 AA / มือถือ</strong>: <code>Ctrl+B</code> ยุบ Sidebar · <code>Ctrl+K</code> Omnisearch (บนมือถือ $\le 640$px เปิดเป็น Overlay พร้อมปุ่มปิด <code>×</code>) · รองรับปุ่มข้ามไปเนื้อหาหลัก (<code>.skip-to-main</code>) และกรอบโฟกัสคีย์บอร์ดความเปรียบต่างสูง</li>
-<li><strong>Global Filter:</strong> โผล่บนหน้าศูนย์กลาง (<code>/work</code>, <code>/team</code>, <code>/cockpit</code>, <code>/people</code>, <code>/quality</code>, <code>/mygit</code>, <code>/schedule</code>) — ซ่อนบน <code>/me</code> และหน้า Admin</li>
-<li><strong>รายละเอียดใบงานกลาง:</strong> ทุกจุด「ดูใบงาน」เปิด drawer ขวาชุดเดียว (<code>TicketDetailService</code>) แบบ lazy <code>@defer</code> — ยกเว้น Board คลิกการ์ดยังเป็น dialog แก้ไขแผน</li>
-<li><strong>Observability &amp; ความปลอดภัย Enterprise</strong>: ทุกคำขอแนบ <code>X-Request-Id</code> ตั้งแต่ Nginx → NestJS (<code>manday-api</code> รัน non-root <code>USER node</code>) · ซิงก์ OpenProject/GitLab ผ่าน HTTP Circuit Breaker + Retry · Admin ตรวจ Runtime Metrics ได้ที่ <code>GET /api/health/metrics</code></li>
+<li><strong>Sidebar ตามสิทธิ์ (Flat Hub):</strong>  </li>
 </ul>
-<article class="screen"><h3>แผนที่ข้อมูล myProject → หน้า Scorecard (พนักงาน)</h3>
+<p>  - พื้นที่ทำงาน → พื้นที่ของฉัน · ภาพรวม &amp; วิเคราะห์ · งานทีม · โค้ด &amp; เวลาทีม · คุณภาพ &amp; คะแนน  </p>
+<p>  - องค์กร &amp; ระบบ → องค์กร &amp; บุคลากร · ตั้งค่าระบบ &amp; ซิงก์  </p>
+<p>  - รายงาน → รายงาน (<code>/reports</code>)</p>
+<ul>
+<li><strong>หลังล็อกอิน:</strong> ทุกสิทธิ์ไป <strong><code>/me</code></strong> ก่อนเสมอ (ปุ่มทดสอบด่วนบน <code>/login</code> ดึงจากรายชื่อจริงใน DB)</li>
+<li><strong>สลับธีม Light / Dark:</strong> ปุ่มบน AppBar · Zero-flash</li>
+<li><strong>คีย์ลัด:</strong> <code>Ctrl+B</code> ยุบ Sidebar · <code>Ctrl+K</code> Omnisearch · ปุ่มข้ามไปเนื้อหาหลัก</li>
+<li><strong>Global Filter:</strong> โผล่บน <code>/work</code>, <code>/team</code>, <code>/cockpit</code>, <code>/people</code>, <code>/quality</code>, <code>/mygit</code>, <code>/schedule</code> — ซ่อนบน <code>/me</code> และหน้า Admin ส่วนใหญ่</li>
+<li><strong>รายละเอียดใบงานกลาง:</strong> <code>TicketDetailService</code> เปิด drawer ขวาชุดเดียว — Board คลิกการ์ดยังเป็น dialog แก้แผน · ปุ่ม「ดูรายละเอียด 360°」เปิด drawer</li>
+<li><strong>เป้าดัชนีมาตรฐาน:</strong> <code>INDEX_TARGET = 75</code> (ภาพรวมงาน · ทีม · รายคน · เกณฑ์ ใช้เลขเดียวกัน)</li>
+</ul>
+<article class="screen"><h3>แผนที่ข้อมูล myProject → หน้า Scorecard</h3>
 
 <table class="md-table"><tbody>
 <tr><th>โมดูล / ข้อมูลบน myProject</th><th>ใช้บน Scorecard</th><th>หมายเหตุ</th></tr>
-<tr><td>Work packages (id · subject · type · status · assignee · project · <strong>priority</strong> · dates · estimate/spent)</td><td><code>/me</code> · <code>/work</code> · drawer</td><td>แหล่งความจริงของใบงาน</td></tr>
-<tr><td>Types / Statuses</td><td>Board workflow · typeMap/statusMap</td><td>ตั้ง mapping ที่ <code>/integrations</code></td></tr>
-<tr><td>Users + CF แผนก/ฝ่าย/ตำแหน่ง</td><td>คนในทีม · สิทธิ์ · staging</td><td><code>sync-users</code></td></tr>
-<tr><td>Projects catalog</td><td>Global Filter · <code>/admin/projects</code></td><td>Smart Merge</td></tr>
-<tr><td>Policy/SLA CF (Receipt/Reply/Plan/Due/Alert/Policy)</td><td>drawer · แจ้งเตือน</td><td>Auto-SLA ไม่ทับ myProject</td></tr>
-<tr><td><strong>Unit Test / Check pass CF</strong></td><td>drawer Overview (อ่านอย่างเดียว)</td><td>discover ที่ Integrations · ไม่ writeback</td></tr>
-<tr><td>Time entries</td><td>drawer แท็บเวลา · <code>/work/team-time</code></td><td>hours → MD</td></tr>
-<tr><td>Activity / Files / Relations / Watchers</td><td>drawer แท็บคู่ OP</td><td>ดึงสดตอนเปิดรายละเอียด</td></tr>
-<tr><td>GitLab MR / Branch</td><td><code>/mygit</code> · drawer แท็บโค้ด · <code>gitRepoIds</code> บนโปรเจกต์</td><td>ผูกด้วยชื่อ branch <code>OP-…</code> + เมลบริษัท / <code>gitlabUsername</code></td></tr>
-<tr><td>News · Meetings · OP Calendars/Team planners · Admin · Costs</td><td>—</td><td><strong>ไม่</strong>ดึงเป็นแกนของเว็บ Scorecard</td></tr>
+<tr><td>Work packages</td><td><code>/me</code> · <code>/work</code> · drawer</td><td>แหล่งความจริงของใบงาน</td></tr>
+<tr><td>Types / Statuses</td><td>Board · mapping</td><td>ตั้งที่ <code>/integrations</code></td></tr>
+<tr><td>Users + CF แผนก/ฝ่าย/ตำแหน่ง</td><td>คนในทีม · staging</td><td><code>sync-users</code></td></tr>
+<tr><td>Projects catalog</td><td>Global Filter · <code>/admin/projects</code></td><td>Smart Merge · ผูกทีมได้</td></tr>
+<tr><td>Policy/SLA CF</td><td>drawer · แจ้งเตือน</td><td>Auto-SLA ไม่ทับ myProject</td></tr>
+<tr><td>Time entries</td><td>แท็บเวลา · <code>/work/team-time</code></td><td>ถ้าว่าง → ความแม่นและกราฟ MD จะเป็น 0 พร้อมคำอธิบาย</td></tr>
+<tr><td>GitLab MR / Branch</td><td><code>/mygit</code> · drawer แท็บโค้ด</td><td>ผูกด้วย <code>OP-…</code> + เมลบริษัท</td></tr>
 </tbody></table>
 <figure class="shot"><img src="manual-screenshots/00-omnisearch-floating.png" alt="Omnisearch" /><figcaption>Omnisearch</figcaption></figure>
 </article>
@@ -201,26 +203,27 @@
 <tr><td>2</td><td>งานของฉัน</td><td><code>/me</code></td><td>02</td></tr>
 <tr><td>3–4</td><td>ภาพรวมงาน</td><td><code>/cockpit</code></td><td>03–04</td></tr>
 <tr><td>5</td><td>แดชบอร์ดทีม</td><td><code>/team</code></td><td>05</td></tr>
-<tr><td>6–8</td><td>คน / พนักงาน / ทีม</td><td><code>/workspace/people</code> · <code>/people</code> · <code>/org/teams</code></td><td>06–08</td></tr>
-<tr><td>9–13c</td><td>งานทีม (สรุป→เวลา)</td><td><code>/work/*</code></td><td>09–13c</td></tr>
+<tr><td>6–8</td><td>คน / พนักงาน / ทีม</td><td><code>/workspace/people</code> · <code>/people</code> · <code>?view=teams</code></td><td>06–08</td></tr>
+<tr><td>9–13c</td><td>งานทีม</td><td><code>/work/*</code></td><td>09–13c</td></tr>
 <tr><td>12b</td><td>Drawer ใบงาน 360°</td><td>จาก list/อื่น</td><td>12b</td></tr>
 <tr><td>14</td><td>ปฏิทิน</td><td><code>/schedule</code></td><td>14</td></tr>
 <tr><td>15–21</td><td>คุณภาพ · คะแนน · Git · AI</td><td><code>/quality/*</code> · <code>/mygit</code></td><td>15–21</td></tr>
 <tr><td>22–27</td><td>Admin · Integrations · Projects</td><td><code>/admin*</code> · <code>/integrations</code> · <code>/teams</code></td><td>22–27</td></tr>
-<tr><td>25b</td><td>Sync-audit myProject</td><td><code>/integrations</code></td><td>25b</td></tr>
-<tr><td>28</td><td>รายละเอียดโปรเจกต์</td><td><code>/org/projects/:id</code></td><td>28*</td></tr>
+<tr><td>28</td><td>รายละเอียดโปรเจกต์ (ABeam)</td><td><code>/org/projects/31</code></td><td>28*</td></tr>
 <tr><td>29</td><td>โหมดจำลอง</td><td><code>/quality/mockup</code></td><td>29</td></tr>
+<tr><td>30</td><td>รายงาน (snapshot)</td><td><code>/reports</code></td><td>30</td></tr>
+<tr><td>31</td><td>ความเห็นผู้ใช้</td><td><code>/admin/feedback</code></td><td>31</td></tr>
 </tbody></table>
 <hr />
 <h2 class="section">ส่วนที่ 1: เข้าสู่ระบบ</h2>
 <article class="screen"><h3>1. เข้าสู่ระบบ (<code>/login</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>เลือกบัญชี Dev หรือ SSO เพื่อเข้าแอป</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>การ์ด/ชิปพนักงาน (ค้นหาได้) · แท็บ GitLab OAuth</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>ชิป <strong>ชนะชัย</strong> (Dev Quick Login) · ปุ่ม SSO</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>เข้าแอปด้วยบัญชีองค์กร / SSO / ปุ่มทดสอบด่วน</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>ฟอร์มผู้ใช้+รหัสผ่าน · จดจำ 30 วัน · GitLab SSO · ปุ่มทดสอบด่วน 3 บัญชี (แอดมิน 2 · สมาชิก 1) · สถานะ API Online</dd></div>
+<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd><strong>ชนะชัย · Admin</strong> · เข้าสู่ระบบด้วย GitLab SSO · ลิงก์「เข้าด้วย GitLab SSO / ติดต่อแอดมิน」(ชุดนี้ไม่มีรีเซ็ตรหัสในแอป)</dd></div>
 <div class="detail-row"><dt>ผลเมื่อกด</dt><dd>เข้าสู่ระบบ → ไป <strong><code>/me</code></strong> ทันที</dd></div>
-<div class="detail-row"><dt>สิทธิ์ admin</dt><dd>หลังเข้าจะเห็นเมนูตั้งค่าระบบครบบน Sidebar</dd></div>
+<div class="detail-row"><dt>สิทธิ์ admin</dt><dd>หลังเข้าเห็นเมนูองค์กรและตั้งค่าระบบครบ</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/01-login.png" alt="เข้าสู่ระบบ" /><figcaption>เข้าสู่ระบบ</figcaption></figure>
 </article>
@@ -230,10 +233,10 @@
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>หน้าแรกหลังล็อกอิน — ดูผลงานและงานเปิดของ<strong>ตัวเอง</strong>ก่อน</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>โปรไฟล์ · ดัชนีพัฒนาการเทียบเป้าตัวเอง · งานเปิด/ปิด · เป้า MD สัปดาห์ · คำแนะนำสั้น</dd></div>
-<div class="detail-row"><dt>ปุ่ม/ลิงก์</dt><dd>คลิกใบงาน → เปิด drawer 360° · ลิงก์ไปงานทีม/คุณภาพจากเมนู</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>KPI งานทั้งหมด / WIP / ปิดแล้ว / เสี่ยง / โควตาคงเหลือ · ดัชนีเทียบเป้า <strong>75</strong> · รายการวันนี้ · ไทม์ไลน์ · AI Coach · ป้าย「แม่นยำ 0% · รอ Actual MD」เมื่อยังไม่มีเวลาจริง</dd></div>
+<div class="detail-row"><dt>ปุ่ม/ลิงก์</dt><dd>คลิกใบงาน → drawer 360° · บอร์ด · ไทม์ไลน์</dd></div>
 <div class="detail-row"><dt>ผลเมื่อกด</dt><dd>ไม่จัดอันดับเทียบคนอื่น — โฟกัสงานของชนะชัย</dd></div>
-<div class="detail-row"><dt>สิทธิ์ admin</dt><dd>ใช้หน้านี้เหมือน member แต่สลับไปเมนูทีม/แอดมินได้ทันทีจาก Sidebar</dd></div>
+<div class="detail-row"><dt>สิทธิ์ admin</dt><dd>ใช้หน้านี้เหมือน member แต่สลับไปเมนูทีม/แอดมินได้จาก Sidebar</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/02-me.png" alt="งานของฉัน" /><figcaption>งานของฉัน</figcaption></figure>
 </article>
@@ -241,9 +244,9 @@
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>แดชบอร์ดภาพรวมทีม/องค์กร (Bento) สำหรับ Lead/Admin</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>KPI ภาระงาน · แนวโน้มคะแนน · คุณภาพส่งมอบ · Stage Aging · Risk Radar · โหมดทีวี</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>TV Mode · Maximize กราฟ · คลิกโดนัท/ใบงานเพื่อเจาะหน้าปลายทางพร้อมฟิลเตอร์</dd></div>
-<div class="detail-row"><dt>ผลเมื่อกด</dt><dd>Global Filter (ทีม/คน/สาย) มีผลกับตัวเลขบนหน้า</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>ดัชนีเฉลี่ยเทียบเป้า <strong>75</strong> · ภาระงาน · ส่งตรงเวลา · คุณภาพส่งมอบ · สถานะใบงาน · กราฟ Dual-Axis · Risk Radar · โหมดทีวี</dd></div>
+<div class="detail-row"><dt>คำอธิบายช่องว่าง</dt><dd>ถ้าใบปิดมีจำนวนแต่ MD เป็น 0 จะขึ้นข้อความว่ายังไม่มี Estimate/Actual · ตอนโหลดโชว์「…」ไม่โชว์ 0 หลอก</dd></div>
+<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>ทีวี · เต็มจอ · ชิปช่วงกราฟ (ทั้งหมด / 1 เดือน / 2 สัปดาห์ / 1 สัปดาห์)</dd></div>
 <div class="detail-row"><dt>สิทธิ์ admin</dt><dd>เห็นทั้งองค์กรตาม <code>allowedTeams</code> / staging</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/04-cockpit.png" alt="ภาพรวมงาน" /><figcaption>ภาพรวมงาน</figcaption></figure>
@@ -253,10 +256,10 @@
 <article class="screen"><h3>5. แดชบอร์ดทีม (<code>/team</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>วิเคราะห์ดัชนีทีม โควตา Planned vs Unplanned vs MD</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>กราฟดัชนี · Donut ชนิดงาน · KPI Snapshot ย้อนหลัง · บล็อกทีมที่ดูแล</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>วิเคราะห์ดัชนีทีมและสมาชิกรายปี</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>KPI ทั้งปี (เขียน「ทั้งปี」ติดตัวเลข) · กราฟ · รายชื่อสมาชิกคลิกพรีวิวขวา</dd></div>
 <div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกสมาชิก → Person Workspace</dd></div>
-<div class="detail-row"><dt>สิทธิ์ admin</dt><dd>เห็นทีมตามขอบเขตสิทธิ์ข้ามแผนก</dd></div>
+<div class="detail-row"><dt>หมายเหตุ</dt><dd>ตัวเลขทั้งปีคนละช่วงกับภาพรวมงานที่ดูชุดปัจจุบัน — อ่านช่วงเวลาบนการ์ดเสมอ</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/05-team.png" alt="แดชบอร์ดทีม" /><figcaption>แดชบอร์ดทีม</figcaption></figure>
 </article>
@@ -264,45 +267,44 @@
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>ตะแกรงนามบัตรคน → เข้า Workspace รายบุคคล</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>การ์ดคน (รูป · สาย · WIP · ดัชนี) · แท็บ <strong>พนักงาน \ · ทีม</strong> (admin)</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกการ์ด → <code>/workspace/people/:personId</code> · แท็บทีม = การ์ดทีม</dd></div>
-<div class="detail-row"><dt>ผลเมื่อกด</dt><dd>ไม่กรองรายชื่อด้วย route personId — directory แสดงทั้งชุดตามสิทธิ์</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>การ์ดคน (รูป · สาย · WIP · ดัชนี) · แท็บ <strong>พนักงาน \ · ทีม</strong></dd></div>
+<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกการ์ด → <code>/workspace/people/:personId</code></dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/06-workspace-people.png" alt="คนในทีม" /><figcaption>คนในทีม</figcaption></figure>
 </article>
 <article class="screen"><h3>7. ตารางดัชนีพนักงาน (<code>/people</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>เปรียบเทียบดัชนี/โควตาแบบตาราง + กราฟ</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>DataGrid (ตรึงชื่อ+อวาตาร์) · progress ในเซลล์ · Export</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกชื่อ → โปรไฟล์/Workspace</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>เปรียบเทียบดัชนี/โควตาแบบตาราง + กราฟเทียบเป้า 75</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>DataGrid · progress ในเซลล์ · Export</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/07-people.png" alt="ตารางพนักงาน" /><figcaption>ตารางพนักงาน</figcaption></figure>
 </article>
 <article class="screen"><h3>8. แท็บทีม (<code>/org/teams</code> → <code>/workspace/people?view=teams</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>เลือกทีมจากชุดเดียวกับพนักงาน &amp; ทีม (ไม่ซ้ำการ์ดบน rail)</dd></div>
-<div class="detail-row"><dt>ผลเมื่อกด</dt><dd>ตั้ง <code>teamId</code> ใน Global Filter แล้วกลับมุมพนักงาน</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ดู 8 ทีมพร้อมหัวหน้าและจำนวนคน</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>การ์ดทีมมีชื่อ Lead (เช่น RD = ชนะชัย · BD = Anan) · คลิกเพื่อดูพนักงานในทีม</dd></div>
+<div class="detail-row"><dt>ผลเมื่อกด</dt><dd>ไม่ซ้ำการ์ดทีมบน Sidebar — จุดเดียวกับ「พนักงาน &amp; ทีม」</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/08-org-teams.png" alt="แท็บทีม" /><figcaption>แท็บทีม</figcaption></figure>
 </article>
 <article class="screen"><h3>Person Workspace ของชนะชัย (<code>/workspace/people/chanachai</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>ห้องทำงานรายคน — ภาพรวม · งาน · คะแนน · Git &amp; โค้ด</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>Employee switcher สลับคน · กลับ directory · เปิดใบงานใน drawer</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ห้องทำงานรายคน — ภาพรวม · งาน · คะแนน · ปฏิทิน · วิเคราะห์ · Git &amp; โค้ด</dd></div>
+<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>สลับคน · กลับ directory · เปิดใบงานใน drawer</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/11-person-detail.png" alt="Person Workspace ชนะชัย" /><figcaption>Person Workspace ชนะชัย</figcaption></figure>
 </article>
 <hr />
 <h2 class="section">ส่วนที่ 4: งานทีม (<code>/work</code>)</h2>
 <p>ตัวกรองหน้านี้เป็นของ Local (สัปดาห์/ถังวัน/ค้นหา) — <strong>ไม่ persist ทีม/สาย</strong> (ทีม/สายอยู่ Global Filter)</p>
-<article class="screen"><h3>9. สรุปงานค้าง (<code>/work/summary</code>)</h3>
+<article class="screen"><h3>9. สรุปงาน (<code>/work/summary</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>จัดงานค้างตามถังวันส่ง (เกินกำหนด / วันนี้ / …)</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>การ์ดถัง · ป้าย MD-DIRECT · ชิปสัปดาห์</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>จัดงานตามถังวันส่ง (เกินกำหนด / วันนี้ / พรุ่งนี้) และมุมของฉัน/ของทีม</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>ชิปสถานะ · การ์ดโปรเจกต์ · ป้าย MD-DIRECT</dd></div>
 <div class="detail-row"><dt>ผลเมื่อกดใบ</dt><dd>เปิด drawer 360°</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/09-work-summary.png" alt="สรุปงาน" /><figcaption>สรุปงาน</figcaption></figure>
@@ -310,8 +312,9 @@
 <article class="screen"><h3>9b. งานรอจัด (<code>/work/backlog</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>ใบที่ยังไม่เข้า pipeline / รอจัดคิว</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>เปิดรายละเอียด · ส่งต่อไปคิว</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ใบ Backlog / รอจัดลำดับ</dd></div>
+<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>เปิดรายละเอียด · ลิงก์ไปคิวจ่ายงาน</dd></div>
+<div class="detail-row"><dt>หมายเหตุ</dt><dd>ใบที่มีประมาณ 0.00 MD ยังจ่ายตามโควตาไม่ได้ — แยกจากใบที่มีขนาดแล้ว</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/09b-work-backlog.png" alt="งานรอจัด" /><figcaption>งานรอจัด</figcaption></figure>
 </article>
@@ -319,7 +322,8 @@
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>ย้ายสถานะงานแบบลากวาง</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>คอลัมน์ workflow · ป้ายสายงานห่อบรรทัดอัตโนมัติไม่ล้นขอบ · ป้าย <code>MD-DIRECT</code> / <code>MR</code> / <code>Reopen</code> · ข้อความภาษาไทยเมื่อคอลัมน์ว่าง (<code>ยังไม่มีใบงานในสถานะนี้</code>)</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>คอลัมน์ workflow · Velocity / ส่งตรงเวลา / First-time right · Swimlane</dd></div>
+<div class="detail-row"><dt>คำอธิบายช่องว่าง</dt><dd>ถ้าคอลัมน์ Done ว่างแต่สรุปมีใบเสร็จ จะขึ้นข้อความว่าใบปิดอยู่นอกตัวกรองสัปดาห์</dd></div>
 <div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd><strong>คลิกการ์ด</strong> = dialog แก้แผน (admin/lead) · <strong>ดูรายละเอียด 360°</strong> = drawer กลาง</dd></div>
 <div class="detail-row"><dt>สิทธิ์</dt><dd>Admin/Lead ย้ายถึง Done ได้ · Member ห้ามปิด Done เอง</dd></div>
 </dl>
@@ -337,30 +341,27 @@
 <article class="screen"><h3>12. รายการใบงาน (<code>/work/list</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>ตารางปฏิบัติการ + คอลัมน์ Policy/SLA</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกรหัสใบ → drawer · Export Excel/CSV · Column chooser</dd></div>
-<div class="detail-row"><dt>สิทธิ์ admin</dt><dd>เห็นทุกทีมตามฟิลเตอร์</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ตารางปฏิบัติการ + คอลัมน์ SLA</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>แถบสถานะจำนวนใบ (เปิด / รอจัด / กำลังทำ / …) · Export Excel/CSV</dd></div>
+<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกรหัสใบ → drawer · Column chooser</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/12-work-list.png" alt="รายการ" /><figcaption>รายการ</figcaption></figure>
 </article>
-<article class="screen"><h3>12b. Drawer รายละเอียดใบงาน 360° (มาตรฐานเดียวกัน)</h3>
+<article class="screen"><h3>12b. Drawer รายละเอียดใบงาน 360°</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>ดูใบงานจากทุกจุดด้วย UI ชุดเดียว แนว myProject</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็นบนหัว</dt><dd>Type (เช่น Ops) · ชื่อเรื่อง · status workflow (+ opStatus) · ผู้สร้าง/วันอัปเดต · แถบโปรเจกต์ · ลิงก์ myProject</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ดูใบงานจากทุกจุดด้วย UI ชุดเดียว</dd></div>
 <div class="detail-row"><dt>แท็บ</dt><dd>ภาพรวม · ความเคลื่อนไหว · ไฟล์ · ความสัมพันธ์ · คนเกี่ยวข้อง · เวลา · โค้ด &amp; MR</dd></div>
-<div class="detail-row"><dt>ภาพรวม</dt><dd>คำอธิบาย · สาย/ขนาด/<strong>Priority</strong>/Estimate/Actual/Due · <strong>DoD จาก myProject (Unit Test / Check pass อ่านอย่างเดียว)</strong> · คะแนนย่อ · กล่อง Policy &amp; SLA (+ ป้าย Auto)</dd></div>
-<div class="detail-row"><dt>โค้ด &amp; MR</dt><dd>รายการ MR ที่จับคู่ · <strong>สร้าง branch บน mygitplus</strong> (เมื่อมี <code>opId</code>) — เลือก repo จาก <code>gitRepoIds</code> · ชื่อ <code>feat/OP-{id}-…</code> · ref ค่าเริ่ม = default branch ของ repo (เช่น <code>DEV</code>) · ต้องมี PAT เขียน repo</dd></div>
-<div class="detail-row"><dt>ผลเมื่อกดความสัมพันธ์</dt><dd>เปิดใบที่เกี่ยวข้องใน drawer ชุดเดิม</dd></div>
-<div class="detail-row"><dt>Writeback</dt><dd>ลงเวลา/คอมเมนต์ใช้ได้เมื่อ <code>OPENPROJECT_WRITEBACK=true</code></dd></div>
+<div class="detail-row"><dt>Writeback</dt><dd>ลงเวลา/คอมเมนต์ใช้ได้เมื่อ <code>OPENPROJECT_WRITEBACK=true</code> (ค่าเริ่มปิด)</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/12b-ticket-drawer.png" alt="Drawer ใบงาน" /><figcaption>Drawer ใบงาน</figcaption></figure>
 </article>
 <article class="screen"><h3>13. คิวจ่ายงาน (<code>/work/queue</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>จ่ายงานให้คนตามโควตา</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>รับข้อเสนอคิว · ยืนยัน writeback assignee เมื่อมี <code>opId</code></dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>จ่ายงานให้คนตามโควตา (WIP ≤ 2 · กันนอกแผน 1 MD)</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>ข้อเสนอ · คิว Implement/R&amp;D · ตารางกำลังคน · แผงคนว่าง</dd></div>
+<div class="detail-row"><dt>เมื่อคิวว่าง</dt><dd>ถ้ายังมีใบ Backlog ที่มีผู้รับแล้ว จะมีข้อความและปุ่ม「เปิดงานรอจัด」</dd></div>
 <div class="detail-row"><dt>สิทธิ์</dt><dd>เฉพาะ admin \ · lead</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/13-queue.png" alt="คิว" /><figcaption>คิว</figcaption></figure>
@@ -369,51 +370,56 @@
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>Stage aging · blocker · ping Teams</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>เปิดใบใน drawer · Ping SLA</dd></div>
+<div class="detail-row"><dt>หมายเหตุ</dt><dd>KPI บนหน้านี้โฟกัสใบที่เกิน SLA ในมุมตัวกรอง — คนละขอบเขตกับตัวเลขงานค้างบนภาพรวมงาน</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/13b-work-handoff.png" alt="Handoff" /><figcaption>Handoff</figcaption></figure>
 </article>
 <article class="screen"><h3>13c. เวลาทีมรายวัน (<code>/work/team-time</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>Timesheet matrix จ–ศ ของทีม</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>Timesheet matrix จันทร์–ศุกร์ของทีม เทียบเป้า 6 ชม./วัน</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>คอลัมน์วันทำการครบสัปดาห์ · แหล่ง myProject สด/ออฟไลน์</dd></div>
+<div class="detail-row"><dt>คำอธิบายช่องว่าง</dt><dd>0 ชม. = ยังไม่ซิงก์เวลา ไม่ใช่ไม่มีงาน</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/13c-work-team-time.png" alt="เวลาทีม" /><figcaption>เวลาทีม</figcaption></figure>
 </article>
 <article class="screen"><h3>14. ปฏิทิน &amp; วันลา (<code>/schedule</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>ปฏิทินกำหนดส่งรายคน</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ปฏิทินกำหนดส่งรายคน / ทีม</dd></div>
 <div class="detail-row"><dt>หมายเหตุ</dt><dd>แผงรายวันในหน้า ≠ drawer Over — คลิกใบยังเปิด drawer กลางได้</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/14-schedule.png" alt="ปฏิทิน" /><figcaption>ปฏิทิน</figcaption></figure>
 </article>
 <hr />
 <h2 class="section">ส่วนที่ 5: คะแนน &amp; คุณภาพ</h2>
+<p>แท็บในเชลล์ <code>/quality</code> และรายการ Sidebar ชุดเดียวกัน (ไม่ซ้อนสองแถบ):  </p>
+<p>ตารางคะแนน · วิเคราะห์รายคน · เช็กเวลา 3 ทาง · ขอทบทวนคะแนน · งาน AI &amp; Spike · ตรวจคุณภาพ QA · วิเคราะห์ทีม · โหมดจำลอง</p>
 <article class="screen"><h3>15. ตรวจคุณภาพ QA (<code>/quality/audit</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>DoD Gate · Pareto reopen · ส่งกลับ Dev</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>เกตคุณภาพ · Pareto reopen · ส่งกลับ Dev</dd></div>
 <div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>เปิดใบ 360° · Reject to Dev</dd></div>
+<div class="detail-row"><dt>หมายเหตุ</dt><dd>อ่านชื่อตัวกรองคน/ทีม/งวดข้างตัวเลข 100% — ชุดตัวอย่างอาจเล็กกว่าใบทั้งองค์กร</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/15-quality-audit.png" alt="QA Audit" /><figcaption>QA Audit</figcaption></figure>
 </article>
 <article class="screen"><h3>16. ตารางคะแนน (<code>/quality/tickets</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>คะแนนเต็ม 100 รายใบ (ตรงเวลา 40 · แม่นยำ 20 · รีวิว 20 · Reopen/DoD 20)</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกรหัส → drawer · นำเข้า · Export · ซิงก์</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>คะแนนเต็ม 100 รายใบ (สัปดาห์ 40 · ความแม่น 20 · รีวิว 20 · reopen 20)</dd></div>
+<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>คลิกรหัส → drawer · นำเข้า · Export</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/16-quality-tickets.png" alt="ตารางคะแนน" /><figcaption>ตารางคะแนน</figcaption></figure>
 </article>
-<article class="screen"><h3>16b. OLS / สรุป AI (<code>/quality/ols</code>)</h3>
+<article class="screen"><h3>16b. วิเคราะห์รายคน (<code>/quality/ols</code>)</h3>
 
-<p>วิเคราะห์แนวโน้มดัชนีและ coaching สรุปทีม</p>
+<p>วิเคราะห์แนวโน้มดัชนีและ coaching รายคน (เปิดที่ชนะชัยได้)</p>
 <figure class="shot"><img src="manual-screenshots/16b-quality-ols.png" alt="OLS" /><figcaption>OLS</figcaption></figure>
 </article>
 <article class="screen"><h3>17. เช็กเวลา 3 ทาง (<code>/quality/time-audit</code>)</h3>
 
-<p>Estimate vs Actual (OP) vs Git Commit Span — จับ outlier การประเมินขนาด</p>
+<p>Estimate vs Actual (OP) vs Git Commit Span — เมื่อกราฟว่างจะบอกว่าใบในตัวกรองขาด Estimate ของใบที่ปิดหรือ Actual ว่าง</p>
 <figure class="shot"><img src="manual-screenshots/17-quality-time-audit.png" alt="Time audit" /><figcaption>Time audit</figcaption></figure>
 </article>
 <article class="screen"><h3>18. ขอทบทวนคะแนน (<code>/quality/disputes</code>)</h3>
@@ -423,23 +429,22 @@
 </article>
 <article class="screen"><h3>19. วิเคราะห์ทีม (<code>/quality/report</code>)</h3>
 
-<p>Python Analytics Hub — hygiene · outlier · coaching</p>
+<p>ศูนย์วิเคราะห์ hygiene / จุดติดขัด / ความพร้อมซิงก์ — เปิดก่อนเชื่อกราฟคะแนนเมื่อ Actual MD ยังไม่ครบ</p>
 <figure class="shot"><img src="manual-screenshots/19-insights-report.png" alt="Report" /><figcaption>Report</figcaption></figure>
 </article>
 <article class="screen"><h3>20. Git &amp; MR (<code>/mygit</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>ซิงก์ Branch / MR จาก mygitplus · จับคู่ใบงาน · CI / รีวิว</dd></div>
-<div class="detail-row"><dt>โฟลว์ A</dt><dd>Branch ยังไม่มีใบ → การ์ด Unmatched · ปุ่ม <code>+ สร้างใบงาน</code> → สร้าง Work Package บน myProject แล้วผูก</dd></div>
-<div class="detail-row"><dt>โฟลว์ B</dt><dd>มีใบงานแล้ว → เปิด drawer แท็บ「โค้ด &amp; MR」→ <strong>สร้าง branch</strong> ตาม <code>feat/OP-{id}-…</code> บน mygitplus</dd></div>
-<div class="detail-row"><dt>จับคู่คน</dt><dd>เมลบริษัท (<code>people.email</code> = <code>git user.email</code>) → <code>gitlabUsername</code> (เช่น <code>chanachai.o</code>) → fallback ผู้รับใบ</dd></div>
-<div class="detail-row"><dt>หมายเหตุ</dt><dd>ตั้ง <code>GITLAB_URL</code> / PAT / <strong>เลข</strong> <code>GITLAB_PROJECT_IDS</code> ที่ Integrations · ไม่พึ่ง OpenProject writeback</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ซิงก์ Branch / MR จาก mygitplus · จับคู่ใบงาน</dd></div>
+<div class="detail-row"><dt>โฟลว์ A</dt><dd>Branch ยังไม่มีใบ → Unmatched · <code>+ สร้างใบงาน</code></dd></div>
+<div class="detail-row"><dt>โฟลว์ B</dt><dd>มีใบแล้ว → drawer แท็บโค้ด → สร้าง <code>feat/OP-…</code></dd></div>
+<div class="detail-row"><dt>หมายเหตุพรีเซนต์</dt><dd>อย่ากดสร้างใบงานจริงบน myProject ระหว่างโชว์จอ</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/20-insights-mygit.png" alt="Git MR" /><figcaption>Git MR</figcaption></figure>
 </article>
 <article class="screen"><h3>21. งาน AI &amp; Spike (<code>/quality/ai</code>)</h3>
 
-<p>ติดตามสัดส่วน MD งานวิจัย/Spike/AI</p>
+<p>ติดตามสัดส่วน MD งานวิจัย/Spike/AI — ว่างได้ถ้าชนิดใบงานใน myProject ไม่ตรงตัวกรอง</p>
 <figure class="shot"><img src="manual-screenshots/21-insights-ai.png" alt="AI" /><figcaption>AI</figcaption></figure>
 </article>
 <hr />
@@ -449,45 +454,43 @@
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>รอบประเมิน · โควตา · น้ำหนักคะแนน · Role Matrix · Audit Log</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>เปิดรอบปี · ตั้งเป็นรอบระบบ · ปรับ access รายคน</dd></div>
-<div class="detail-row"><dt>ผลเมื่อกด</dt><dd>รอบระบบไปโผล่บน Global Filter ทั้งแอป</dd></div>
-<div class="detail-row"><dt>Observability (v2.3.0)</dt><dd>Admin เรียก <code>GET /api/health/metrics</code> ดู Uptime, Memory, PG Pool และ p95 HTTP Latency ได้ (ทุกคำขอมี <code>X-Request-Id</code>)</dd></div>
+<div class="detail-row"><dt>Observability</dt><dd><code>GET /api/health/metrics</code></dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/22-admin.png" alt="Admin" /><figcaption>Admin</figcaption></figure>
 </article>
 <article class="screen"><h3>23. เกณฑ์คะแนน (<code>/admin/rubrics</code>)</h3>
 
-<p>ทะเบียนสูตร 6 สาย (IMP/RND/QA/UXBA/SUP/INFRA) แก้ inline</p>
+<p>ทะเบียนสูตร 6 สาย · ชิปสายงานนับเกณฑ์ <code>ALL</code> เข้าทุกสาย · เป้ามาตรฐาน ≥ 75</p>
 <figure class="shot"><img src="manual-screenshots/23-admin-rubrics.png" alt="Rubrics" /><figcaption>Rubrics</figcaption></figure>
 </article>
 <article class="screen"><h3>24. ตรวจก่อนล็อกคะแนน (<code>/admin/snapshot-check</code>)</h3>
 
-<p>Readiness % + 4 Gates · Preview Diff ก่อนจับ KPI Snapshot</p>
+<dl class="detail-grid">
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>Readiness % + 4 ด่าน · Preview Diff ก่อนแช่แข็ง</dd></div>
+<div class="detail-row"><dt>ก่อนกดแช่แข็ง</dt><dd>ข้อความอธิบายผลของใบปิดที่ยังไม่ลงเวลา (Actual MD = 0) ว่าดัชนีด้านความแม่นจะว่าง</dd></div>
+<div class="detail-row"><dt>พรีเซนต์</dt><dd>อย่ากดแช่แข็งงวดบนจอจริง</dd></div>
+</dl>
 <figure class="shot"><img src="manual-screenshots/24-admin-snapshot-check.png" alt="Snapshot check" /><figcaption>Snapshot check</figcaption></figure>
 </article>
 <article class="screen"><h3>25. เชื่อมต่อระบบภายนอก (<code>/integrations</code>)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>ตั้ง OpenProject · GitLab (mygitplus) · Teams</dd></div>
-<div class="detail-row"><dt>OpenProject</dt><dd>URL/Token · โปรเจกต์ซิงก์ · statusMap/typeMap · CF &amp; Auto-SLA · <strong>กลุ่ม roster (<code>people.active</code>)</strong> · ปุ่มซิงก์ใบงาน / ซิงค์พนักงาน</dd></div>
-<div class="detail-row"><dt>GitLab</dt><dd>URL <code>https://mygitplus.myhr.co.th</code> · PAT · <strong>Project IDs เป็นเลข</strong> (เช่น <code>48</code> = research/mylive) · ดึงรายชื่อ Repo · ซิงก์ Branch / MR</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd>ดึงโปรเจกต์/สถานะ · สแกน CF · Sync OpenProject · ซิงค์พนักงาน · บันทึก GitLab</dd></div>
-<div class="detail-row"><dt>ผลเมื่อกดซิงค์พนักงาน</dt><dd>ถ้าตั้ง roster groups → เปิด active เฉพาะสมาชิกกลุ่ม (ไม่ลบแถวคนอื่น)</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>OpenProject · GitLab · Teams · Auto-SLA · Sync Audit</dd></div>
+<div class="detail-row"><dt>สถานะชุดพรีเซนต์</dt><dd>myProject เชื่อมแล้ว · GitLab เปิดใช้ · Teams ยังไม่เปิด Webhook · <strong>writeback ปิด</strong></dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/25-integrations.png" alt="Integrations" /><figcaption>Integrations</figcaption></figure>
 </article>
 <article class="screen"><h3>25b. รายงานเทียบซิงก์ (sync-audit)</h3>
 
-<dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>อ่านอย่างเดียว — เทียบ Users/Groups/Types/Status/CF/Enumerations กับ API จริงก่อนเปลี่ยน DB</dd></div>
-<div class="detail-row"><dt>ปุ่มสำคัญ</dt><dd><strong>ตรวจซิงก์สด</strong></dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>คน active ไม่อยู่ใน roster · type/status ที่ยังไม่แมป · CF สำคัญ 43/44/45/46/163/185/219 · enumerations</dd></div>
-</dl>
+<p>อ่านอย่างเดียว — เทียบ Users/Groups/Types/Status/CF กับ API จริงก่อนเปลี่ยน DB</p>
 <figure class="shot"><img src="manual-screenshots/25b-integrations-sync-audit.png" alt="Sync audit" /><figcaption>Sync audit</figcaption></figure>
 </article>
 <article class="screen"><h3>26. แจ้งเตือน Microsoft Teams (<code>/teams</code>)</h3>
 
-<p>Webhook สรุปงานค้าง/SLA · ทดสอบส่ง · ประวัติ</p>
+<dl class="detail-grid">
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>จำลองร่างข้อความเหตุการณ์ / AI Briefing</dd></div>
+<div class="detail-row"><dt>เมื่อยังไม่มี Webhook</dt><dd>ปุ่มส่งจริงถูกซ่อน — ใช้「จำลองร่างข้อความ」เป็นทางหลัก</dd></div>
+</dl>
 <figure class="shot"><img src="manual-screenshots/26-teams.png" alt="Teams" /><figcaption>Teams</figcaption></figure>
 </article>
 <article class="screen"><h3>27. จัดการโปรเจกต์ (<code>/admin/projects</code>)</h3>
@@ -495,15 +498,24 @@
 <p>Smart Merge จาก myProject · Active toggle · Assigned teams · ลิงก์ไปรายละเอียดโปรเจกต์</p>
 <figure class="shot"><img src="manual-screenshots/27-admin-projects.png" alt="Projects catalog" /><figcaption>Projects catalog</figcaption></figure>
 </article>
-<hr />
-<h2 class="section">ส่วนที่ 7: รายละเอียดโปรเจกต์ &amp; โหมดจำลอง</h2>
-<article class="screen"><h3>28. ศูนย์โปรเจกต์ (<code>/org/projects/:id</code>) — 4 แท็บ</h3>
+<article class="screen"><h3>31. ความเห็นผู้ใช้ (<code>/admin/feedback</code>)</h3>
 
-<p>ตัวอย่างแคปปัจจุบัน: โปรเจกต์ R&amp;D Internal <strong><code>171</code></strong> (ผูก mylive id <strong>48</strong>)</p>
+<dl class="detail-grid">
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ตารางความเห็นจากปุ่ม「ส่งความเห็น」ใน Sidebar</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>ชนิด ปัญหา / ข้อเสนอ / คำถาม · ลิ้นชักรายละเอียด</dd></div>
+<div class="detail-row"><dt>สิทธิ์</dt><dd>admin</dd></div>
+</dl>
+<figure class="shot"><img src="manual-screenshots/31-admin-feedback.png" alt="ความเห็นผู้ใช้" /><figcaption>ความเห็นผู้ใช้</figcaption></figure>
+</article>
+<hr />
+<h2 class="section">ส่วนที่ 7: รายละเอียดโปรเจกต์ · โหมดจำลอง · รายงาน</h2>
+<article class="screen"><h3>28. ศูนย์โปรเจกต์ (<code>/org/projects/:id</code>) — ตัวอย่าง ABeam <code>31</code></h3>
+
+<p>แคปล่าสุดใช้โปรเจกต์ <strong>ABeam Consulting (Thailand)</strong> (<code>identifier: abeam-consulting-thailand-co-ltd</code>) ที่ผูกทีม <strong>RD-Research and Development</strong> แล้ว</p>
 <ol>
-<li><strong>ภาพรวม &amp; สุขภาพ</strong> — KPI MD · Stage · Track · Risk watchlist  </li>
+<li><strong>ภาพรวม &amp; สุขภาพ</strong> — KPI MD · Stage · Track  </li>
 <li><strong>ใบงาน</strong> — กริด · เปิด drawer  </li>
-<li><strong>Git &amp; กิ่งโค้ด</strong> — ผูก <code>gitRepoIds</code> (เลข id mygitplus) · CI · สร้างใบจาก unmatched branch · รายการ branch ที่ซิงก์แล้ว  </li>
+<li><strong>Git &amp; กิ่งโค้ด</strong> — ผูก <code>gitRepoIds</code> · สร้างใบจาก unmatched branch  </li>
 <li><strong>ทีม &amp; คน</strong></li>
 </ol>
 <figure class="shot"><img src="manual-screenshots/28-project-detail-health.png" alt="สุขภาพโปรเจกต์" /><figcaption>สุขภาพโปรเจกต์</figcaption></figure>
@@ -512,36 +524,49 @@
 </article>
 <article class="screen"><h3>29. โหมดจำลอง (<code>/quality/mockup</code>)</h3>
 
-<p>จำลองใบงาน→คะแนนโดยไม่กระทบข้อมูลจริง — ใช้ทดสอบสูตร/โฟลว์</p>
+<p>จำลองใบงาน→คะแนนในหน่วยความจำ — ไม่เขียนฐานและไม่ยิง myProject</p>
 <figure class="shot"><img src="manual-screenshots/29-quality-mockup.png" alt="Mockup" /><figcaption>Mockup</figcaption></figure>
+</article>
+<article class="screen"><h3>30. รายงาน (<code>/reports</code>)</h3>
+
+<dl class="detail-grid">
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>ดูคะแนนจากแถว KPI snapshot ที่แช่แข็งแล้ว</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>เลือกทีม/รอบ · ดัชนีเฉลี่ย · ใบที่ปิด · MD ที่ปิด · เทียบรอบ</dd></div>
+<div class="detail-row"><dt>กฎสำคัญ</dt><dd><strong>ไม่</strong>คำนวณใหม่จากใบงานปัจจุบันแทนรอบที่ยังไม่ล็อก</dd></div>
+<div class="detail-row"><dt>สถานะว่าง</dt><dd>ถ้ายังไม่มีรอบแช่แข็ง จะบอกให้ไปจับ snapshot จากตรวจก่อนล็อก / แดชบอร์ดทีมก่อน</dd></div>
+</dl>
+<figure class="shot"><img src="manual-screenshots/30-reports.png" alt="รายงาน" /><figcaption>รายงาน</figcaption></figure>
 </article>
 <hr />
 <h2 class="section">ส่วนเสริม: Policy/SLA · แจ้งเตือน · Type ไดนามิก</h2>
-<p>รายละเอียดลึกเรื่อง Auto-SLA, ป้าย Auto ใน drawer, กระดิ่ง AppBar, และ catalog type/status จาก myProject ยังใช้อ้างอิงจากแคปเดิม:</p>
 <figure class="shot"><img src="manual-screenshots/29-integrations-policy-auto-sla.png" alt="Integrations Policy SLA" /><figcaption>Integrations Policy SLA</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/30-work-list-drawer-policy-sla.png" alt="Drawer Policy SLA" /><figcaption>Drawer Policy SLA</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/31-appbar-alert-sla-tickets.png" alt="AppBar alerts" /><figcaption>AppBar alerts</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/32-dynamic-types-and-op-avatars.png" alt="Dynamic types &amp; avatars" /><figcaption>Dynamic types &amp; avatars</figcaption></figure>
 <hr />
-<h2 class="section">สรุปโฟลว์ที่ชนะชัยใช้บ่อย</h2>
+<h2 class="section">สรุปโฟลว์ที่ชนะชัยใช้บ่อย (แนะนำลำดับพรีเซนต์)</h2>
 <div class="callout"><strong>โฟลว์สรุป</strong><pre class="flow">
 flowchart LR
   login[&quot;/login ชนะชัย&quot;] --&gt; me[&quot;/me&quot;]
-  me --&gt; work[&quot;/work&quot;]
-  work --&gt; drawer[&quot;Drawer 360&quot;]
   me --&gt; cockpit[&quot;/cockpit&quot;]
-  me --&gt; admin[&quot;/admin&quot;]
-  admin --&gt; integ[&quot;/integrations&quot;]
-  integ --&gt; syncUsers[&quot;sync-users&quot;]
-  integ --&gt; audit[&quot;sync-audit&quot;]
-  work --&gt; git[&quot;/mygit&quot;]
+  cockpit --&gt; hygiene[&quot;/quality/report&quot;]
+  hygiene --&gt; work[&quot;/work/summary&quot;]
+  work --&gt; board[&quot;/work/board&quot;]
+  board --&gt; team[&quot;/team&quot;]
+  team --&gt; snap[&quot;/admin/snapshot-check&quot;]
+  snap --&gt; reports[&quot;/reports&quot;]
+  reports --&gt; integ[&quot;/integrations&quot;]
 </pre></div>
 <ol>
-<li>ล็อกอินชนะชัย → ดู <code>/me</code>  </li>
-<li>ไป <code>/work</code> จัดงาน / เปิด drawer (แท็บโค้ดสร้าง <code>feat/OP-…</code> ได้เมื่อมี <code>opId</code>)  </li>
-<li><code>/mygit</code> ซิงก์ Branch/MR — ตรวจจับคู่ใบ + คนด้วยเมลบริษัท  </li>
-<li><code>/integrations</code> ซิงก์ myProject + GitLab (เลข project id) + sync-audit + roster  </li>
-<li><code>/admin</code> เปิดรอบประเมิน / ตรวจ snapshot ก่อนล็อกคะแนน  </li>
+<li><code>/login</code> → <code>/me</code> — งานของคนนี้ · ดัชนีเทียบเป้า 75 · บอกว่าความแม่นรอ Actual MD  </li>
+<li><code>/cockpit</code> — ปริมาณใบงานและสถานะ · กราฟที่ไม่มี MD มีคำบรรยาย  </li>
+<li><code>/quality/report</code> — ความพร้อมซิงก์เป็นเหตุผลที่ยังไม่ล็อกคะแนน  </li>
+<li><code>/work/summary</code> → บอร์ด → รายการ — ตัวกรองสัปดาห์เดียวกัน  </li>
+<li><code>/team</code> — มุมทั้งปี คนละช่วงกับภาพรวมงาน  </li>
+<li><code>/admin/snapshot-check</code> → <code>/reports</code> — ตรวจก่อนล็อก กับรายงานจากรอบที่แช่แข็ง  </li>
+<li><code>/integrations</code> — myProject/GitLab ต่ออยู่ · writeback ปิด  </li>
+<li>ถ้าเหลือเวลา: <code>/workspace/people?view=teams</code> · <code>/org/projects/31</code> · <code>/mygit</code> · <code>/admin/feedback</code></li>
 </ol>
+<p><strong>อย่าทำบนจอพรีเซนต์:</strong> เปิด writeback · สร้างใบจาก branch · แช่แข็งงวด · ส่ง Teams จริงเมื่อยังไม่มี Webhook</p>
 </body>
 </html>

@@ -35,7 +35,6 @@ import { SectionCardComponent } from './shared/ui/section-card/section-card';
 import { AiAssistantComponent } from './shared/ui/ai-assistant/ai-assistant';
 import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ticket-detail-dialog';
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
-import { SfDialogComponent } from './shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
 import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
@@ -45,6 +44,7 @@ import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-
 import { AiAssistantService } from './core/ai-assistant.service';
 import { canOpenPersonWorkspace } from './core/person-nav';
 import { TicketDetailService } from './core/ticket-detail.service';
+import { ViewportService } from './core/viewport.service';
 import {
   ADMIN_SIDEBAR_SECTION,
   ContextualTab,
@@ -80,7 +80,6 @@ import { resolvePersonTeamId } from '../../shared/domain/work-views';
     AiAssistantComponent,
     TicketDetailDialogComponent,
     SfDatePickerComponent,
-    SfDialogComponent,
     SfDropdownComponent,
     SfMessageComponent,
     SfTextBoxComponent,
@@ -101,12 +100,12 @@ export class App implements AfterViewInit {
   protected readonly aiAssistant = inject(AiAssistantService);
   protected readonly theme = inject(ThemeService);
   protected readonly workspaceFilter = inject(WorkspaceFilter);
+  private readonly viewport = inject(ViewportService);
   protected readonly teamStaging = teamStagingMode;
   protected readonly filterFields = { text: 'text', value: 'value' };
 
   @ViewChild('toast') private toast?: ToastComponent;
   @ViewChild(FeedbackComposeComponent) private feedbackCompose?: FeedbackComposeComponent;
-  @ViewChild('alertDialog') private alertDialog?: SfDialogComponent;
   @ViewChild('globalSearchInput') private globalSearchInput?: ElementRef<HTMLInputElement>;
   private saasNav?: ElementRef<HTMLElement>;
   @ViewChild('saasNav') set saasNavRef(ref: ElementRef<HTMLElement> | undefined) {
@@ -440,6 +439,13 @@ export class App implements AfterViewInit {
   protected readonly alertRenderLimit = signal(50);
   protected readonly alertSearch = signal('');
   protected readonly alerts = this.scorecard.alerts;
+  protected readonly alertDrawerWidth = computed(() =>
+    this.viewport.isMobile()
+      ? typeof window !== 'undefined'
+        ? `${Math.max(280, window.innerWidth)}px`
+        : '100vw'
+      : '560px',
+  );
   protected readonly alertsBadge = computed(() => {
     const n = this.alerts().length;
     return n > 99 ? '99+' : String(n);
@@ -871,24 +877,21 @@ export class App implements AfterViewInit {
 
   protected openAlerts(): void {
     this.alertRenderLimit.set(50);
+    this.alertSearch.set('');
     this.alertsOpen.set(true);
-    this.alertDialog?.open();
   }
 
   protected closeAlerts(): void {
     this.alertsOpen.set(false);
-    this.alertDialog?.close();
   }
 
   protected goToTicketBoard(): void {
-    this.alertsOpen.set(false);
-    this.alertDialog?.close();
+    this.closeAlerts();
     void this.router.navigate(['/work/board']);
   }
 
   protected goToTicketScores(): void {
-    this.alertsOpen.set(false);
-    this.alertDialog?.close();
+    this.closeAlerts();
     void this.router.navigate(['/quality/tickets']);
   }
 

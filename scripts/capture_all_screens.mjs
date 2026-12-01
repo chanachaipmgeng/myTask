@@ -22,8 +22,8 @@ import { spawnSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const BASE = process.env.CAPTURE_BASE || 'http://127.0.0.1:8080';
 const API = process.env.CAPTURE_API || 'http://127.0.0.1:3000';
-/** โปรเจกต์ตัวอย่างสำหรับแคปศูนย์โปรเจกต์ — R&D Internal (ผูก mylive) */
-const CAPTURE_PROJECT_ID = process.env.CAPTURE_PROJECT_ID || '171';
+/** โปรเจกต์ตัวอย่างสำหรับแคปศูนย์โปรเจกต์ — ค่าเริ่ม ABeam (ผูกทีม RD สำหรับพรีเซนต์) */
+const CAPTURE_PROJECT_ID = process.env.CAPTURE_PROJECT_ID || '31';
 const CAPTURE_THEME = 'light';
 const PERSON = (process.argv.find((a) => a.startsWith('--person=')) || '--person=chanachai').slice(
   '--person='.length,
@@ -104,6 +104,8 @@ const screens = [
   { name: '28-project-detail-tickets.png', url: `${BASE}/org/projects/${CAPTURE_PROJECT_ID}?tab=tickets`, wait: 3500 },
   { name: '28-project-detail-git.png', url: `${BASE}/org/projects/${CAPTURE_PROJECT_ID}?tab=git`, wait: 3500 },
   { name: '29-quality-mockup.png', url: `${BASE}/quality/mockup`, wait: 3500 },
+  { name: '30-reports.png', url: `${BASE}/reports`, wait: 3500 },
+  { name: '31-admin-feedback.png', url: `${BASE}/admin/feedback`, wait: 3500 },
 ].map((s) => ({ ...s, url: withTheme(s.url) }));
 
 function loadPlaywright() {

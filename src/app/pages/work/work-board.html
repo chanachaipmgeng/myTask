@@ -9,6 +9,9 @@
     (personIdsChange)="onBrowsePeople($event)"
     (statusChange)="onBrowseStatus($event)"
   />
+  @if (doneOutsideFilterHint(); as doneHint) {
+    <app-sf-message [content]="doneHint" severity="Info" />
+  }
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="flex flex-wrap items-center gap-2 text-xs">
       <app-status-badge [label]="'Velocity ' + velocityTotal() + ' pts'" tone="primary"></app-status-badge>

@@ -310,7 +310,9 @@ export class LoginPage implements AfterViewInit {
   }
 
   protected onForgotPassword(): void {
-    this.notice.info('การรีเซ็ตรหัสผ่านโปรดติดต่อผู้ดูแลระบบเครือข่าย MyHR หรือเข้าสู่ระบบด้วย GitLab SSO');
+    this.notice.info(
+      'ชุดนี้เข้าด้วย GitLab SSO หรือปุ่มทดสอบด่วนด้านล่าง — ไม่มีรีเซ็ตรหัสผ่านในแอป หากติดปัญหาให้ติดต่อแอดมิน MyHR',
+    );
   }
 
   protected async submitLogin(event?: Event): Promise<void> {

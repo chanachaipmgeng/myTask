@@ -281,17 +281,25 @@ function timeEntryComment(
 }
 
 function resolveWeekRange(fromRaw?: string, toRaw?: string): { from: string; to: string } {
-  const today = new Date();
-  const to = normalizeDate(toRaw) || today.toISOString().slice(0, 10);
-  if (normalizeDate(fromRaw)) {
-    return { from: normalizeDate(fromRaw), to };
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const explicitFrom = normalizeDate(fromRaw);
+  const explicitTo = normalizeDate(toRaw);
+  if (explicitFrom && explicitTo) {
+    return { from: explicitFrom, to: explicitTo };
   }
-  const toDate = new Date(`${to}T12:00:00Z`);
-  const day = toDate.getUTCDay(); // 0 Sun .. 6 Sat
+  const anchor = explicitTo || explicitFrom || todayIso;
+  const anchorDate = new Date(`${anchor}T12:00:00Z`);
+  const day = anchorDate.getUTCDay(); // 0 Sun .. 6 Sat
   const mondayOffset = day === 0 ? -6 : 1 - day;
-  const monday = new Date(toDate);
-  monday.setUTCDate(toDate.getUTCDate() + mondayOffset);
-  return { from: monday.toISOString().slice(0, 10), to };
+  const monday = new Date(anchorDate);
+  monday.setUTCDate(anchorDate.getUTCDate() + mondayOffset);
+  const friday = new Date(monday);
+  friday.setUTCDate(monday.getUTCDate() + 4);
+  return {
+    from: explicitFrom || monday.toISOString().slice(0, 10),
+    // ค่าเริ่มโชว์จันทร์–ศุกร์ทั้งสัปดาห์ ไม่ตัดที่วันนี้
+    to: explicitTo || friday.toISOString().slice(0, 10),
+  };
 }
 
 function enumerateDates(from: string, to: string, maxDays = 62): string[] {

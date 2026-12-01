@@ -111,11 +111,14 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     iconCss: 'e-icons e-chart',
     route: '/quality/tickets',
     children: [
-      { id: 'ql-tickets', text: 'ตารางคะแนนใบงาน', route: '/quality/tickets', iconCss: 'e-icons e-table' },
-      { id: 'ql-audit', text: 'ตรวจคุณภาพ QA (DoD)', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
-      { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
+      { id: 'ql-tickets', text: 'ตารางคะแนน', route: '/quality/tickets', iconCss: 'e-icons e-table' },
       { id: 'ql-ols', text: 'วิเคราะห์รายคน', route: '/quality/ols', iconCss: 'e-icons e-user' },
+      { id: 'ql-time-audit', text: 'เช็กเวลา 3 ทาง', route: '/quality/time-audit', iconCss: 'e-icons e-clock' },
+      { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
       { id: 'ql-ai', text: 'งาน AI & Spike', route: '/quality/ai', iconCss: 'e-icons e-chart' },
+      { id: 'ql-audit', text: 'ตรวจคุณภาพ QA', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
+      { id: 'ql-report', text: 'วิเคราะห์ทีม', route: '/quality/report', iconCss: 'e-icons e-chart', roles: ['admin', 'manager', 'lead'] },
+      { id: 'ql-mockup', text: 'โหมดจำลอง', route: '/quality/mockup', iconCss: 'e-icons e-play', roles: ['admin', 'manager', 'lead'] },
     ],
   },
 ];

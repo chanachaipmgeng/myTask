@@ -136,7 +136,14 @@
           @if (myCoaching(); as coach) {
             <div class="me-overview-badges">
               <app-status-badge [label]="'ตรงเวลา ' + coach.onTimePct + '%'" tone="success"></app-status-badge>
-              <app-status-badge [label]="'แม่นยำ ' + coach.estimationAccuracyPct + '%'" tone="info"></app-status-badge>
+              <app-status-badge
+                [label]="
+                  coach.estimationAccuracyPct === 0
+                    ? 'แม่นยำ 0% · รอ Actual MD'
+                    : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
+                "
+                tone="info"
+              ></app-status-badge>
               <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
             </div>
           }

@@ -92,6 +92,20 @@ export class SnapshotCheckPage {
   );
   protected readonly previewDiffs = computed(() => this.report().previewDiffs);
 
+  /** ใบปิดที่ยังไม่มี Actual MD — แช่แข็งแล้วด้านความแม่นจะว่าง */
+  protected readonly closedWithoutActual = computed(
+    () =>
+      this.scorecard.tickets().filter((ticket) => ticket.closed && !(ticket.actualMd > 0)).length,
+  );
+
+  protected readonly freezeImpactHint = computed(() => {
+    const missing = this.closedWithoutActual();
+    if (missing <= 0) {
+      return 'ใบปิดมี Actual MD ครบในชุดที่โหลด — ดัชนีด้านความแม่นคำนวณได้';
+    }
+    return `ใบปิด ${missing.toLocaleString('th-TH')} ใบยังไม่ลงเวลา (Actual MD = 0) — ถ้าแช่แข็งงวดนี้ ดัชนีด้านความแม่นของรอบนั้นจะว่างหรือเป็น 0`;
+  });
+
   /** เกตเบาๆ: mapping CF / ความครบของ estimate·due — ไม่บล็อก freeze */
   protected readonly syncHygieneHints = computed(() => {
     const tickets = this.scorecard.tickets();

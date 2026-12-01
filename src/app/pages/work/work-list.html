@@ -9,7 +9,7 @@
     [personIds]="browse.personIds()"
     [status]="browse.status()"
     [people]="personOptions()"
-    [statusCounts]="useRemote() ? null : statusCounts()"
+    [statusCounts]="statusCounts()"
     (peopleScopeChange)="onBrowsePeopleScope($event)"
     (personIdsChange)="onBrowsePeople($event)"
     (statusChange)="onBrowseStatus($event)"
