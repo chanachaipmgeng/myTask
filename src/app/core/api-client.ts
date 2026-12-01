@@ -697,8 +697,8 @@ export class ApiClient {
 
   getSyncBlocklist(): Promise<{
     ok: boolean;
-    blocklist: import('../../../server/src/data/sync-blocklist.repo').SyncBlocklistEntry[];
-    archivedTickets: import('../../../server/src/data/sync-blocklist.repo').ArchivedTicketRow[];
+    blocklist: import('../../../shared/domain/sync-blocklist').SyncBlocklistEntry[];
+    archivedTickets: import('../../../shared/domain/sync-blocklist').ArchivedTicketRow[];
     sources: { openproject: boolean; gitlab: boolean };
   }> {
     return api('/api/sync/blocklist');

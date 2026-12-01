@@ -1,0 +1,66 @@
+# Supply-chain and container security (Enterprise P2 #16).
+# - Trivy scan of the repo (dependencies, leaked secrets, Dockerfile/compose misconfig)
+# - Build both images and fail on fixable HIGH/CRITICAL vulnerabilities
+# - CycloneDX SBOMs for the repo and both images, kept as a build artifact
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "41 2 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.58.1
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Trivy repo scan (dependencies, secrets, misconfig)
+        run: |
+          docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache "$TRIVY_IMAGE" fs \
+            --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed \
+            --skip-dirs node_modules,server/node_modules,dist,server/dist \
+            --exit-code 1 /src
+
+      - name: Build images
+        run: |
+          docker build -f docker/Dockerfile.api -t manday-api:ci .
+          docker build -f docker/Dockerfile.web -t manday-web:ci .
+
+      - name: Trivy image scan (fixable HIGH/CRITICAL fail the build)
+        run: |
+          for image in manday-api:ci manday-web:ci; do
+            echo "::group::$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY_IMAGE" image \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+            echo "::endgroup::"
+          done
+
+      - name: SBOMs (CycloneDX)
+        if: always()
+        run: |
+          mkdir -p sbom
+          docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache "$TRIVY_IMAGE" fs \
+            --format cyclonedx --skip-dirs node_modules,server/node_modules,dist,server/dist \
+            --output /src/sbom/repo.cdx.json /src
+          for image in manday-api manday-web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/sbom:/out" -v trivy-cache:/root/.cache "$TRIVY_IMAGE" image \
+              --format cyclonedx --output "/out/$image.cdx.json" "$image:ci" || true
+          done
+          ls -la sbom
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: sbom
+          path: sbom/
+          retention-days: 90
