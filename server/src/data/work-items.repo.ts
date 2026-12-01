@@ -28,6 +28,8 @@ export async function listWorkItemsForWorkspace(
     closedWithinDays?: number;
     openWithinDays?: number;
     maxRows?: number;
+    /** Delta mode: only rows changed after this instant (see listWorkItemsDelta). */
+    updatedSince?: Date;
   },
 ): Promise<{ tickets: Ticket[]; truncated: boolean }> {
   const closedDays = Math.max(30, opts.closedWithinDays ?? 180);
@@ -46,8 +48,8 @@ export async function listWorkItemsForWorkspace(
         AND (
           source = 'local'
           OR updated_at >= (CURRENT_DATE - ($2::int * INTERVAL '1 day'))
-          OR COALESCE(data->>'dueOn','') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
-          OR COALESCE(data->>'firstDueOn','') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
+          OR COALESCE(due_on,'') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
+          OR COALESCE(first_due_on,'') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
         )
       )
     )`,
@@ -56,7 +58,7 @@ export async function listWorkItemsForWorkspace(
   if (opts.mode === 'rd') {
     params.push(opts.activePeopleIds);
     where.push(
-      `(data->>'track' = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])))`,
+      `(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])))`,
     );
   }
 
@@ -73,7 +75,12 @@ export async function listWorkItemsForWorkspace(
   const inactive = (opts.inactiveProjectKeys ?? []).map((s) => s.trim()).filter(Boolean);
   if (inactive.length > 0) {
     params.push(inactive);
-    where.push(`NOT (COALESCE(data->>'opProject','') = ANY($${params.length}::text[]))`);
+    where.push(`NOT (COALESCE(op_project,'') = ANY($${params.length}::text[]))`);
+  }
+
+  if (opts.updatedSince) {
+    params.push(opts.updatedSince.toISOString());
+    where.push(`updated_at > $${params.length}::timestamptz`);
   }
 
   params.push(maxRows + 1);
@@ -86,6 +93,28 @@ export async function listWorkItemsForWorkspace(
   const sliced = truncated ? rows.slice(0, maxRows) : rows;
   const tickets = sliced.map((row) => slimTicketForWorkspace(ticketFromRow(row)));
   return { tickets, truncated };
+}
+
+/**
+ * Changes since `since` for a client that already holds a workspace slice:
+ * `tickets` = rows in the caller's slice changed since then (same filters as a full load),
+ * `removedIds` = rows that changed or were deleted since then but are no longer in the slice
+ * (moved to another team, archived, aged out). `serverTime` is the next `since` to send.
+ */
+export async function listWorkItemsDelta(
+  db: Queryable,
+  opts: Parameters<typeof listWorkItemsForWorkspace>[1] & { updatedSince: Date },
+): Promise<{ tickets: Ticket[]; removedIds: string[]; truncated: boolean; serverTime: string }> {
+  const now = await db.query<{ now: string }>(`SELECT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS now`);
+  const serverTime = now[0]?.now ?? new Date().toISOString();
+  const { tickets, truncated } = await listWorkItemsForWorkspace(db, opts);
+  const touched = await db.query<{ id: string }>(
+    `SELECT id FROM work_items WHERE updated_at > $1::timestamptz OR deleted_at > $1::timestamptz`,
+    [opts.updatedSince.toISOString()],
+  );
+  const kept = new Set(tickets.map((t) => t.id));
+  const removedIds = touched.map((r) => r.id).filter((id) => !kept.has(id));
+  return { tickets, removedIds, truncated, serverTime };
 }
 
 function slimTicketForWorkspace(ticket: Ticket): Ticket {
@@ -104,17 +133,18 @@ const SORT_SQL: Record<string, string> = {
   closed: 'closed',
   closedOn: 'closed_on',
   updatedAt: 'updated_at',
-  track: `data->>'track'`,
-  title: `data->>'title'`,
-  module: `data->>'module'`,
-  estimateMd: `(NULLIF(data->>'estimateMd',''))::float8`,
-  actualMd: `(NULLIF(data->>'actualMd',''))::float8`,
-  dueOn: `data->>'dueOn'`,
-  firstDueOn: `data->>'firstDueOn'`,
-  workflowStatus: `COALESCE(data->>'workflowStatus', CASE WHEN closed THEN 'Done' ELSE 'In Progress' END)`,
-  opProject: `data->>'opProject'`,
-  opType: `COALESCE(data->>'opType', data->>'type')`,
-  project: `COALESCE(data->>'opProject', data->>'module')`,
+  // Generated columns from migration 023 (kept in step with `data` by Postgres).
+  track: 'track',
+  title: 'title',
+  module: 'module',
+  estimateMd: 'estimate_md',
+  actualMd: 'actual_md',
+  dueOn: 'due_on',
+  firstDueOn: 'first_due_on',
+  workflowStatus: 'workflow_status',
+  opProject: 'op_project',
+  opType: 'op_type',
+  project: `COALESCE(op_project, module)`,
 };
 
 export interface WorkItemPageQuery {
@@ -141,21 +171,21 @@ function pushFilterSql(
 ): void {
   const expr =
     pred.field === 'workflowStatus'
-      ? `COALESCE(data->>'workflowStatus', CASE WHEN closed THEN 'Done' ELSE 'In Progress' END)`
+      ? `workflow_status`
       : pred.field === 'project' || pred.field === 'opProject'
-        ? `COALESCE(data->>'opProject', data->>'module')`
+        ? `COALESCE(op_project, module)`
         : pred.field === 'assigneeId'
           ? 'assignee_id'
           : pred.field === 'id'
             ? 'id'
             : pred.field === 'track'
-              ? `data->>'track'`
+              ? 'track'
               : pred.field === 'title'
-                ? `data->>'title'`
+                ? 'title'
                 : pred.field === 'module'
-                  ? `data->>'module'`
+                  ? 'module'
                   : pred.field === 'opType' || pred.field === 'type'
-                    ? `COALESCE(data->>'opType', data->>'type')`
+                    ? 'op_type'
                     : null;
   if (!expr) return;
   const p = params.length + 1;
@@ -234,26 +264,26 @@ function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string; param
   if (query.project) {
     params.push(query.project);
     clauses.push(
-      `(data->>'opProject' = $${params.length} OR data->>'module' = $${params.length} OR id = $${params.length})`,
+      `(op_project = $${params.length} OR module = $${params.length} OR id = $${params.length})`,
     );
   }
 
   if (query.opType) {
     params.push(query.opType);
-    clauses.push(`(data->>'opType' = $${params.length} OR data->>'type' = $${params.length})`);
+    clauses.push(`(op_type = $${params.length} OR data->>'type' = $${params.length})`);
   }
 
   if (query.track && query.track !== 'All') {
     params.push(query.track);
-    clauses.push(`data->>'track' = $${params.length}`);
+    clauses.push(`track = $${params.length}`);
   }
 
   if (query.q) {
     params.push(`%${query.q}%`);
     const p = params.length;
-    // Match GIN trigram index work_items_search_trgm_idx expression directly
+    // Match GIN trigram index work_items_search_col_trgm_idx expression directly
     clauses.push(
-      `((id || ' ' || COALESCE(data->>'title', '') || ' ' || COALESCE(data->>'module', '')) ILIKE $${p} OR assignee_id ILIKE $${p})`,
+      `((id || ' ' || COALESCE(title, '') || ' ' || COALESCE(module, '')) ILIKE $${p} OR assignee_id ILIKE $${p})`,
     );
   }
 
@@ -305,7 +335,7 @@ export async function queryWorkItemsPage(
   };
 }
 
-/** Lightweight local search — matches work_items_search_trgm_idx GIN trigram index */
+/** Lightweight local search — matches work_items_search_col_trgm_idx GIN trigram index */
 export async function searchWorkItemsLocal(
   db: Queryable,
   q: string,
@@ -315,7 +345,7 @@ export async function searchWorkItemsLocal(
   if (!q.trim()) return [];
   const rows = await db.query<WorkItemRow>(
     `SELECT * FROM work_items
-     WHERE (id || ' ' || COALESCE(data->>'title', '') || ' ' || COALESCE(data->>'module', '')) ILIKE $1
+     WHERE (id || ' ' || COALESCE(title, '') || ' ' || COALESCE(module, '')) ILIKE $1
      ORDER BY closed ASC, updated_at DESC NULLS LAST
      LIMIT $2`,
     [needle, limit],
