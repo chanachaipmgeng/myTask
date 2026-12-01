@@ -494,8 +494,18 @@ export class ApiClient {
     return api('/api/auth/dev-roster');
   }
 
-  bootstrapTickets(): Promise<{ tickets: Ticket[]; source: string; count: number }> {
-    return api('/api/bootstrap/tickets');
+  /** Full workspace slice, or only the changes since `updatedSince` (a previous `serverTime`). */
+  bootstrapTickets(updatedSince?: string): Promise<{
+    tickets: Ticket[];
+    removedIds?: string[];
+    source: string;
+    mode?: 'full' | 'delta';
+    count: number;
+    truncated?: boolean;
+    serverTime?: string;
+  }> {
+    const query = updatedSince ? `?updatedSince=${encodeURIComponent(updatedSince)}` : '';
+    return api(`/api/bootstrap/tickets${query}`);
   }
 
   createWorkItem(ticket: Omit<Ticket, 'id'> & { id?: string }): Promise<{ ok: boolean; ticket?: Ticket }> {
@@ -1045,6 +1055,18 @@ export class ApiClient {
 
   getScoreTotals(): Promise<{ ok: boolean; formulaVersion: string; totals: ScoreTotalDto[] }> {
     return api('/api/scores/totals');
+  }
+
+  /** Person scores computed on the server (same formula, window and rubrics as the web app). */
+  getPeopleScores(): Promise<{
+    ok: boolean;
+    formulaVersion: string;
+    rubricVersion: string;
+    ticketCount: number;
+    truncated: boolean;
+    people: { personId: string; score: PersonScore }[];
+  }> {
+    return api('/api/scores/people', {}, { timeoutMs: 60_000 });
   }
 
   getScoreHistory(ticketId: string): Promise<{ ok: boolean; ticketId: string; history: ScoreHistoryDto[] }> {

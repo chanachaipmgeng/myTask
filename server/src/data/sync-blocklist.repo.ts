@@ -173,7 +173,7 @@ export async function restoreTicket(
   }
   const item = existing[0];
   await db.query(
-    `UPDATE work_items SET deleted_at = NULL, deleted_by = NULL WHERE id = $1`,
+    `UPDATE work_items SET deleted_at = NULL, deleted_by = NULL, updated_at = NOW() WHERE id = $1`,
     [ticketId],
   );
 
@@ -261,7 +261,7 @@ export async function restoreProjectBlocklist(
   // Restore tickets belonging to this project
   await db.query(
     `UPDATE work_items
-     SET deleted_at = NULL, deleted_by = NULL
+     SET deleted_at = NULL, deleted_by = NULL, updated_at = NOW()
      WHERE (data->>'opProject' = $1 OR data->>'project' = $1) AND deleted_by = $2`,
     [projectKey, actorId],
   );
