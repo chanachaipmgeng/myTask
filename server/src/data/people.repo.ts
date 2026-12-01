@@ -27,6 +27,21 @@ export async function findPersonByGitlabUsername(db: Queryable, username: string
   return rows[0] ? personFromRow(rows[0]) : null;
 }
 
+export async function findPersonByOidcSubject(db: Queryable, subject: string): Promise<Person | null> {
+  const rows = await db.query<PersonRow>('SELECT * FROM people WHERE oidc_subject = $1', [subject]);
+  return rows[0] ? personFromRow(rows[0]) : null;
+}
+
+/** Returns null when no person or more than one person has this email (ambiguous - never guess). */
+export async function findPersonByEmail(db: Queryable, email: string): Promise<Person | null> {
+  const rows = await db.query<PersonRow>('SELECT * FROM people WHERE lower(email) = lower($1) LIMIT 2', [email]);
+  return rows.length === 1 && rows[0] ? personFromRow(rows[0]) : null;
+}
+
+export async function linkPersonOidcSubject(db: Queryable, personId: string, subject: string): Promise<void> {
+  await db.query('UPDATE people SET oidc_subject = $2 WHERE id = $1', [personId, subject]);
+}
+
 export async function upsertPerson(
   db: Queryable,
   person: Person & { access?: AccessRole; active?: boolean },

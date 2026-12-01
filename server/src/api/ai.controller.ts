@@ -145,7 +145,7 @@ export class AiController {
       this.config.aiCoreApiKey,
       this.config.aiCoreMgmtUrl,
     );
-    const apiKey = (this.config.geminiApiKey || process.env['GEMINI_API_KEY'] || '').trim();
+    const apiKey = this.externalGeminiKey();
 
     if (viaCore || apiKey) {
       try {
@@ -183,10 +183,22 @@ export class AiController {
     return { ok: true, summary: ruleBased, provider: 'rule-based' };
   }
 
+  /** Public Gemini only when the privacy policy allows external providers (PDPA). */
+  private externalGeminiKey(): string {
+    if (!this.config.privacy.aiAllowExternalProvider) return '';
+    return (this.config.geminiApiKey || process.env['GEMINI_API_KEY'] || '').trim();
+  }
+
   private async callGemini(ctx: any): Promise<string | null> {
+    // PDPA: the model sees an alias, never the employee's name; the alias is swapped back below.
+    const alias = 'พนักงาน-A';
+    const mask = this.config.privacy.aiMaskPersonalData;
+    const who = mask ? alias : `${ctx.person.nickname} (${ctx.person.fullName})`;
+    const restore = (text: string | null): string | null =>
+      text && mask ? text.split(alias).join(ctx.person.nickname || ctx.person.fullName || alias) : text;
     const systemText = `คุณคือหัวหน้าทีมและโค้ชวิศวกรรมซอฟต์แวร์ผู้เชี่ยวชาญ กำลังเตรียมข้อเสนอแนะสำหรับการพูดคุย 1-on-1 แบบ Data-Driven
 ข้อมูลบริบท:
-- พนักงาน: ${ctx.person.nickname} (${ctx.person.fullName}), บทบาท: ${ctx.person.roleTitle || ctx.person.role}, สายงาน: ${ctx.person.track}, ระดับ: ${ctx.person.level}
+- พนักงาน: ${who}, บทบาท: ${ctx.person.roleTitle || ctx.person.role}, สายงาน: ${ctx.person.track}, ระดับ: ${ctx.person.level}
 - งานปิดแล้ว: ${ctx.closedCount} ใบ (${ctx.totalEstimate} Estimate MD / ${ctx.totalActual} Actual MD)
 - งานด่วนสั่งตรงจาก MD: ${ctx.mdMandateMd} MD
 - ถูกตีกลับ (Reopen): ${ctx.reopenTotal} ครั้ง (สาเหตุหลัก: ${JSON.stringify(ctx.bugCauses)})
@@ -204,10 +216,10 @@ export class AiController {
         system: systemText,
         timeoutMs: 15_000,
       });
-      return result.text?.trim() || null;
+      return restore(result.text?.trim() || null);
     }
 
-    const apiKey = (this.config.geminiApiKey || process.env['GEMINI_API_KEY'] || '').trim();
+    const apiKey = this.externalGeminiKey();
     if (!apiKey) return null;
 
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
@@ -226,7 +238,7 @@ export class AiController {
 
     if (!res.ok) return null;
     const data: any = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text ?? null;
+    return restore(data?.candidates?.[0]?.content?.parts?.[0]?.text ?? null);
   }
 
   private synthesizeRuleBasedCoaching(ctx: any): string {

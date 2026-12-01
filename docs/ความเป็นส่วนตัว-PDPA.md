@@ -1,0 +1,106 @@
+# ความเป็นส่วนตัว (PDPA) และการกำกับข้อมูลคะแนน
+
+เอกสารนี้อธิบายมาตรการ Enterprise P0 ข้อ 1, 3 และ 4 ที่อยู่ในโค้ด ได้แก่ คะแนนที่เซิร์ฟเวอร์เป็นผู้บันทึก การคุ้มครองข้อมูลส่วนบุคคล และ audit log ที่แก้ไขไม่ได้  
+ส่วนการล็อกอินองค์กรดูที่ [คู่มือ.md § Login](คู่มือ.md) และการสำรองข้อมูลดูที่ [คู่มือ-สำรองและกู้คืน.md](คู่มือ-สำรองและกู้คืน.md)
+
+---
+
+## 1. ข้อมูลส่วนบุคคลที่ระบบเก็บ
+
+| ชุดข้อมูล | ตาราง | ระดับ | ใครเห็น | ระยะเก็บ (ค่าเริ่ม) |
+|---|---|---|---|---|
+| ตัวตนพนักงาน (ชื่อ อีเมล แผนก ตำแหน่ง รูป) | `people` | ส่วนบุคคล | ทุกคนในขอบเขตทีม | ตลอดการจ้างงาน (ปิด `active` แทนการลบ) |
+| คะแนนรายใบงาน | `ticket_scores`, `ticket_score_history` | **ประเมินผลงาน (อ่อนไหว)** | ตัวเอง · lead/manager ในขอบเขต · admin | 5 ปี (`RETENTION_SCORE_HISTORY_DAYS=1825`) |
+| คะแนนแช่แข็งรายเดือน/ไตรมาส | `kpi_snapshots` | **ประเมินผลงาน (อ่อนไหว)** | เหมือนข้างบน | ตามนโยบาย HR |
+| คำขอทบทวนคะแนน | `ticket_disputes` | ประเมินผลงาน | ผู้ขอ · lead · admin | ตามนโยบาย HR |
+| วันลา | `employee_leaves` | ส่วนบุคคล | ตัวเอง · lead · admin | ตามนโยบาย HR |
+| Audit log | `audit_log` | บันทึกการใช้งาน | admin | 5 ปี (ขั้นต่ำ 365 วัน) |
+| ความเห็นผู้ใช้ | `user_feedback` | ส่วนบุคคล | admin | 2 ปีหลังปิดเรื่อง |
+| ประวัติซิงก์ | `sync_runs` | ปฏิบัติการ | admin | 180 วัน |
+
+---
+
+## 2. คะแนนที่เซิร์ฟเวอร์เป็นผู้บันทึก (Score Ledger)
+
+- เซิร์ฟเวอร์คำนวณคะแนนทุกใบด้วย `shared/domain/scoring.ts` ชุดเดียวกับหน้าเว็บ แล้วเก็บใน `ticket_scores` พร้อม
+  - `formula_version` (ค่าคงที่ `FORMULA_VERSION` ใน `shared/domain/score-ledger.ts`)
+  - `rubric_version` (ลายนิ้วมือของ rubric ทั้งชุด เปลี่ยนเองเมื่อแก้พารามิเตอร์ใดก็ตาม)
+- ทุกครั้งที่คะแนนของใบงานเปลี่ยน หรือสูตร/rubric เปลี่ยน จะเพิ่มแถวใน `ticket_score_history` (แก้หรือลบไม่ได้ ยกเว้นงาน retention)
+- รอบคำนวณ: ตอนเปิดเซิร์ฟเวอร์ และทุก 5 นาทีเมื่อใบงานหรือ rubric เปลี่ยน (`ScoreLedgerService`, ใช้ advisory lock กันหลายเครื่องคำนวณซ้อน)
+- KPI snapshot ใช้ rubric ชุดเดียวกับหน้าเว็บแล้ว และบันทึก `formula_version` / `rubric_version` ไว้ในแต่ละแถว
+- **เมื่อแก้สูตรใน `scoring.ts`**: รัน `npm run verify` และเพิ่มเลข `FORMULA_VERSION` ระบบจะคำนวณใหม่ทั้งหมดและบันทึกประวัติเหตุผล `:version`
+
+| API | สิทธิ์ | ใช้ทำอะไร |
+|---|---|---|
+| `GET /api/scores/meta` | ทุกคน | เวอร์ชันสูตร/rubric ปัจจุบัน จำนวนใบ เวลาคำนวณล่าสุด |
+| `GET /api/scores/tickets?personId=` | ตัวเอง · lead ในขอบเขต · admin | คะแนนทางการรายใบ (ดูของคนอื่นจะถูกบันทึกใน audit) |
+| `GET /api/scores/history/:ticketId` | ผู้ที่เห็นใบงานนั้น | ประวัติคะแนนของใบงาน |
+| `POST /api/scores/recompute` | admin | สั่งคำนวณใหม่ทันที |
+
+หน้าเว็บยังคำนวณคะแนนสดเพื่อแสดงผลเหมือนเดิม และใช้ rubric map ชุดเดียวกับเซิร์ฟเวอร์ (`rubricMap`) ตัวเลขจึงตรงกัน ส่วนตัวเลขที่ใช้อ้างอิงอย่างเป็นทางการคือข้อมูลใน `ticket_scores` และ `kpi_snapshots`
+
+---
+
+## 3. มาตรการ PDPA
+
+### 3.1 ข้อมูลที่ส่งให้ AI
+
+| ตัวแปร | ค่าเริ่ม | ผล |
+|---|---|---|
+| `AI_MASK_PERSONAL_DATA` | `true` | ก่อนส่งข้อความให้ AI ทุกเส้นทาง (ai-core และ Gemini) ระบบแทนชื่อเล่น ชื่อจริง อีเมล และ GitLab username ด้วยรหัส `บุคคล-NN` แล้วแปลงกลับในคำตอบ ส่วน AI Coach 1-on-1 ใช้รหัส `พนักงาน-A` |
+| `AI_ALLOW_EXTERNAL_PROVIDER` | dev `true` · **production `false`** | production เรียก Gemini สาธารณะโดยตรงไม่ได้ ต้องผ่าน ai-core ขององค์กร (`AI_CORE_*`) หรือใช้คำตอบแบบ rule-based |
+
+ข้อจำกัด: การ mask ทำได้เฉพาะชื่อที่อยู่ในตาราง `people` ถ้าผู้ใช้พิมพ์ชื่อคนนอกระบบลงในช่องแชตเอง ข้อความนั้นจะถูกส่งออกไปตามที่พิมพ์
+
+### 3.2 บันทึกการเข้าถึงคะแนน
+
+- เมื่อมีคนดูคะแนนของคนอื่นผ่าน `/api/scores/*` หรือ `/api/kpi-snapshots` ระบบเขียน `privacy.score_view` ลง audit log
+- พนักงานดูได้ว่าใครเปิดดูคะแนนของตนที่ `GET /api/privacy/access-log` (admin ระบุ `?personId=` ได้)
+- ข้อจำกัด: คะแนนสดที่หน้าเว็บคำนวณจากข้อมูล `/api/bootstrap` ยังไม่ถูกบันทึกรายครั้ง จะบันทึกครบเมื่อหน้าเว็บเปลี่ยนไปอ่านจาก Score Ledger (ดู [แผนงาน.md](แผนงาน.md))
+
+### 3.3 สิทธิ์ของเจ้าของข้อมูล
+
+- `GET /api/privacy/me/export` ส่งออกข้อมูลทั้งหมดของผู้ใช้ที่ล็อกอินอยู่เป็น JSON (โปรไฟล์ ใบงาน คะแนน snapshot dispute วันลา และการกระทำของตนใน audit) และบันทึก `privacy.export`
+- คำขอแก้ไขหรือลบข้อมูล: ให้ admin ปิด `active` ของพนักงาน ระบบจะตัด session ทันที ข้อมูลคะแนนเก็บต่อตามระยะในตารางข้อ 1
+
+### 3.4 ระยะเวลาเก็บ (Retention)
+
+`RetentionService` รันทุกวัน 04:15 (หรือสั่งเองที่ `POST /api/privacy/retention/run`, admin)
+
+| ตัวแปร | ค่าเริ่ม (วัน) | หมายเหตุ |
+|---|---|---|
+| `RETENTION_AUDIT_DAYS` | 1825 | ต่ำกว่า 365 จะถูกปฏิเสธ · `0` = ไม่ลบ |
+| `RETENTION_SCORE_HISTORY_DAYS` | 1825 | |
+| `RETENTION_SYNC_RUNS_DAYS` | 180 | ไม่ลบรอบที่กำลังรัน |
+| `RETENTION_FEEDBACK_DAYS` | 730 | ลบเฉพาะเรื่องที่ปิดแล้ว |
+
+### 3.5 ข้อความแจ้งพนักงาน (ตัวอย่างให้ HR/DPO ปรับใช้)
+
+> ระบบ Man-day Scorecard เก็บข้อมูลใบงานจาก myProject และ GitLab เพื่อคำนวณคะแนนผลงานรายใบและดัชนีรายเดือนของท่าน ผู้ที่เห็นคะแนนของท่านคือตัวท่าน หัวหน้าทีมในสายบังคับบัญชา และผู้ดูแลระบบ ทุกการเปิดดูคะแนนของผู้อื่นถูกบันทึกและท่านตรวจสอบได้ ระบบไม่ส่งชื่อของท่านให้ผู้ให้บริการ AI ภายนอก ท่านขอสำเนาข้อมูลของตนได้จากเมนูโปรไฟล์ หรือติดต่อ DPO ขององค์กร
+
+---
+
+## 4. Audit log ที่แก้ไขไม่ได้
+
+Migration `019_audit_append_only.sql`
+
+- ทุกแถวมี `prev_hash` และ `row_hash` (SHA-256) ต่อกันเป็นสาย คำนวณใน trigger ของฐานข้อมูล
+- `UPDATE`, `DELETE`, `TRUNCATE` ถูกปฏิเสธทั้งหมด ยกเว้นการลบตามระยะเก็บผ่าน `audit_log_purge_before()` ซึ่งต้องเก็บไว้อย่างน้อย 365 วัน และบันทึกการลบนั้นลงสายด้วย
+- ตรวจความสมบูรณ์: `GET /api/governance/audit/verify` (admin) หรือ SQL `SELECT * FROM audit_log_verify();` (ผลว่าง = สายสมบูรณ์)
+- สคริปต์ `scripts/db-restore-drill.sh` ตรวจสายนี้บนไฟล์สำรองทุกครั้งที่ซ้อมกู้
+
+### ข้อควรทำใน production
+
+Trigger ป้องกันได้เฉพาะ role ที่ไม่ใช่เจ้าของตาราง ให้แยก role:
+
+```sql
+-- รัน migration ด้วย role เจ้าของ (manday_owner) แล้วให้ API ใช้ role แยกที่ไม่ได้เป็นเจ้าของตาราง
+CREATE ROLE manday_app LOGIN PASSWORD '...';
+GRANT CONNECT ON DATABASE manday TO manday_app;
+GRANT USAGE ON SCHEMA public TO manday_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO manday_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO manday_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_log, ticket_score_history FROM manday_app;
+```
+
+ตอนนี้ API ยังรัน migration เองตอนเริ่มระบบ จึงต้องใช้ role เจ้าของ การแยก migration ออกจาก API อยู่ใน P1 ของแผนงาน และควรส่ง audit log ออกไปยัง SIEM ขององค์กรเพื่อเก็บสำเนานอกฐานข้อมูลด้วย

@@ -1,0 +1,41 @@
+# Production override (Enterprise P0 #2 and #5)
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Differences from the dev stack:
+#   * NODE_ENV=production, dev login off, auto-seed off
+#   * TOKEN_ENC_KEY and POSTGRES_PASSWORD must be set (compose refuses to start otherwise)
+#   * Postgres is not published on the host
+#   * db-backup always runs: hourly dumps (RPO <= 1 hour), kept 2 days hourly / 14 daily / 8 weekly / 12 monthly
+#   * Adminer stays behind the "tools" profile
+#
+# Requires Docker Compose v2.24+ (for !reset).
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD for production}
+    ports: !reset []
+
+  api:
+    environment:
+      NODE_ENV: production
+      AUTH_DEV_LOGIN: "false"
+      DISABLE_AUTO_SEED: "true"
+      TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:?set TOKEN_ENC_KEY (32+ random chars) for production}
+      DATABASE_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-manday}
+      APP_URL: ${APP_URL:?set APP_URL to the public https URL}
+    ports: !reset []
+
+  db-backup:
+    profiles: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      SCHEDULE: "@hourly"
+      BACKUP_KEEP_MINS: 2880
+      BACKUP_KEEP_DAYS: 14
+      BACKUP_KEEP_WEEKS: 8
+      BACKUP_KEEP_MONTHS: 12
+      POSTGRES_EXTRA_OPTS: "-Z6 --no-owner"
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups

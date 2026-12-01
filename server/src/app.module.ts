@@ -5,6 +5,7 @@ import { AiController } from './api/ai.controller';
 import { AnalyticsController } from './api/analytics.controller';
 import { BootstrapController } from './api/bootstrap.controller';
 import { FeedbackController } from './api/feedback.controller';
+import { GovernanceController } from './api/governance.controller';
 import { IntegrationsController } from './api/integrations.controller';
 import { KpiSnapshotsController } from './api/kpi-snapshots.controller';
 import { OrgController } from './api/org.controller';
@@ -22,6 +23,8 @@ import { DbModule } from './db/db.module';
 import { AiCopilotService } from './ai/ai-copilot.service';
 import { OpenProjectSyncService } from './integrations/openproject/openproject.sync';
 import { KpiSnapshotService } from './kpi/kpi-snapshot.service';
+import { RetentionService } from './privacy/retention.service';
+import { ScoreLedgerService } from './scoring/score-ledger.service';
 
 @Module({
   imports: [DbModule, ScheduleModule.forRoot(), AuthModule],
@@ -41,11 +44,14 @@ import { KpiSnapshotService } from './kpi/kpi-snapshot.service';
     AiController,
     V2EnterpriseController,
     RbacController,
+    GovernanceController,
   ],
   providers: [
     AiCopilotService,
     OpenProjectSyncService,
     KpiSnapshotService,
+    ScoreLedgerService,
+    RetentionService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

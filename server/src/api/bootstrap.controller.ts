@@ -80,6 +80,10 @@ export class BootstrapController {
           access: null,
           effectiveAllowedTeams: null,
           devLoginEnabled: this.config.devLogin,
+          ssoProviders: {
+            gitlab: Boolean(this.config.gitlab.url && this.config.gitlab.clientId),
+            oidc: this.config.oidc.enabled ? { label: this.config.oidc.displayName } : null,
+          },
         },
       };
     }

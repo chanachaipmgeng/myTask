@@ -160,6 +160,8 @@ export class LoginPage implements AfterViewInit {
     }
   });
 
+  protected readonly ssoProviders = this.scorecard.ssoProviders;
+
   protected readonly canUseDevLogin = computed(
     () => !this.usingApi() || this.scorecard.devLoginEnabled(),
   );
@@ -205,6 +207,16 @@ export class LoginPage implements AfterViewInit {
   });
 
   constructor() {
+    const ssoError = this.route.snapshot.queryParamMap.get('sso_error');
+    if (ssoError) {
+      queueMicrotask(() =>
+        this.notice.error(
+          ssoError === 'not_linked'
+            ? 'บัญชีองค์กรนี้ยังไม่ได้ผูกกับพนักงานในระบบ กรุณาติดต่อแอดมิน'
+            : 'เข้าสู่ระบบด้วยบัญชีองค์กรไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+        ),
+      );
+    }
     effect(() => {
       const apiReady = this.scorecard.apiReady();
       const devEnabled = this.scorecard.devLoginEnabled();
@@ -408,6 +420,10 @@ export class LoginPage implements AfterViewInit {
 
   protected startGitLabSso(): void {
     window.location.href = '/api/auth/gitlab';
+  }
+
+  protected startCorporateSso(): void {
+    window.location.href = '/api/auth/oidc';
   }
 
   protected async syncMyProjectUsers(): Promise<void> {
