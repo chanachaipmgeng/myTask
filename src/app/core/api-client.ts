@@ -139,6 +139,70 @@ export interface KpiSnapshotPeriodDto {
   rowCount: number;
 }
 
+/** Server Score Ledger (Enterprise P0) */
+export interface ScoreMetaDto {
+  ok: boolean;
+  formulaVersion: string;
+  rubricVersion: string;
+  ticketCount: number;
+  staleCount: number;
+  lastComputedAt: string | null;
+}
+
+export interface ScoreTotalDto {
+  ticketId: string;
+  assigneeId: string;
+  total: number | null;
+  formulaVersion: string;
+  rubricVersion: string;
+}
+
+export interface ScoreHistoryDto {
+  id: number;
+  previousTotal: number | null;
+  total: number | null;
+  formulaVersion: string;
+  rubricVersion: string;
+  reason: string;
+  recordedAt: string | null;
+}
+
+export interface ScoreRecomputeDto {
+  ok: boolean;
+  message?: string;
+  formulaVersion?: string;
+  rubricVersion?: string;
+  tickets?: number;
+  changed?: number;
+  historyRows?: number;
+  removed?: number;
+}
+
+export interface AccessLogEntryDto {
+  at: string | null;
+  actorId: string | null;
+  actorName: string;
+  action: string;
+  detail: unknown;
+}
+
+export interface AuditVerifyDto {
+  ok: boolean;
+  rows: number;
+  firstId: number | null;
+  lastId: number | null;
+  problems: { id: number; problem: string }[];
+}
+
+export interface RetentionRunDto {
+  ok: boolean;
+  audit: number;
+  scoreHistory: number;
+  syncRuns: number;
+  feedback: number;
+  skipped: string[];
+}
+
 export interface KpiSnapshotRowDto {
   personId: string;
   nickname: string;
@@ -973,6 +1037,39 @@ export class ApiClient {
       method: 'PUT',
       body: JSON.stringify({ teamId, projects }),
     });
+  }
+
+  getScoreMeta(): Promise<ScoreMetaDto> {
+    return api('/api/scores/meta');
+  }
+
+  getScoreTotals(): Promise<{ ok: boolean; formulaVersion: string; totals: ScoreTotalDto[] }> {
+    return api('/api/scores/totals');
+  }
+
+  getScoreHistory(ticketId: string): Promise<{ ok: boolean; ticketId: string; history: ScoreHistoryDto[] }> {
+    return api(`/api/scores/history/${encodeURIComponent(ticketId)}`);
+  }
+
+  recomputeScores(): Promise<ScoreRecomputeDto> {
+    return api('/api/scores/recompute', { method: 'POST' }, { timeoutMs: 120_000 });
+  }
+
+  getAccessLog(personId?: string): Promise<{ ok: boolean; personId: string; entries: AccessLogEntryDto[] }> {
+    const query = personId ? `?personId=${encodeURIComponent(personId)}` : '';
+    return api(`/api/privacy/access-log${query}`);
+  }
+
+  exportMyData(): Promise<Record<string, unknown>> {
+    return api('/api/privacy/me/export', {}, { timeoutMs: 60_000 });
+  }
+
+  runRetention(): Promise<RetentionRunDto> {
+    return api('/api/privacy/retention/run', { method: 'POST' }, { timeoutMs: 120_000 });
+  }
+
+  verifyAuditChain(): Promise<AuditVerifyDto> {
+    return api('/api/governance/audit/verify', {}, { timeoutMs: 120_000 });
   }
 
   getAuditLogs(params?: ListQueryParams): Promise<ListPageResult<AuditLogDto> & { logs: AuditLogDto[] }> {

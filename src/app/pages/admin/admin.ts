@@ -20,7 +20,14 @@ import {
   type ConnectionId,
   type ConnectionState,
 } from '../../core/admin-settings';
-import { ApiClient, AuditLogDto } from '../../core/api-client';
+import {
+  ApiClient,
+  AuditLogDto,
+  AuditVerifyDto,
+  RetentionRunDto,
+  ScoreMetaDto,
+  ScoreRecomputeDto,
+} from '../../core/api-client';
 import { AccessRole, Level, Person, normalizeTrack } from '../../core/models';
 import {
   ALL_ROLES,
@@ -42,6 +49,7 @@ import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { listOrgTeamOptions, listWorkspaceTrackChipOptions } from '../../../../shared/domain/workspace-scope';
 import {
   AsideNavItem,
+  ConfirmDialogComponent,
   DateTimePipe,
   FilterChipOption,
   FilterChipsComponent,
@@ -69,11 +77,19 @@ import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 
+const ADMIN_SECTIONS = ['cycles', 'users', 'rbac', 'matrix', 'scoring', 'audit', 'governance'] as const;
+type AdminSection = (typeof ADMIN_SECTIONS)[number];
+
+function isAdminSection(id: string): id is AdminSection {
+  return (ADMIN_SECTIONS as readonly string[]).includes(id);
+}
+
 @Component({
   selector: 'app-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    ConfirmDialogComponent,
     FilterChipsComponent,
     RouterLink,
     DateTimePipe,
@@ -104,7 +120,7 @@ export class AdminPage {
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
 
-  protected readonly adminSection = signal<'cycles' | 'users' | 'rbac' | 'matrix' | 'scoring' | 'audit'>('users');
+  protected readonly adminSection = signal<AdminSection>('users');
   protected readonly adminNavItems = computed<AsideNavItem[]>(() => [
     { id: 'users', label: 'สิทธิ์ & พนักงาน', description: 'บทบาท · ระดับ · หัวหน้าสายงาน', icon: 'e-icons e-people', badge: this.scorecard.people().length, badgeTone: 'primary' },
     { id: 'rbac', label: 'เมทริกซ์ 5 บทบาท', description: 'RBAC 13 โมดูล × 7 การกระทำ', icon: 'e-icons e-lock', badgeTone: 'info' },
@@ -112,10 +128,85 @@ export class AdminPage {
     { id: 'cycles', label: 'รอบประเมิน', description: 'ปี พ.ศ. · ช่วงวัน · รอบระบบ', icon: 'e-icons e-day', badge: this.cycles().length, badgeTone: 'info' },
     { id: 'scoring', label: 'โควตา & น้ำหนัก', description: 'โควตา MD · น้ำหนัก · แจ้งเตือน', icon: 'e-icons e-settings' },
     { id: 'audit', label: 'ประวัติ Audit Log', description: 'บันทึกการแก้ไขสิทธิ์ล่าสุด', icon: 'e-icons e-clock', badge: this.auditLogs().length || null },
+    { id: 'governance', label: 'ธรรมาภิบาลข้อมูล', description: 'คะแนนทางการ · Audit chain · ระยะเก็บข้อมูล', icon: 'e-icons e-lock', badgeTone: 'warning', badge: this.auditVerify() && !this.auditVerify()!.ok ? '!' : null },
   ]);
   protected setAdminSection(id: string): void {
-    if (id === 'cycles' || id === 'users' || id === 'rbac' || id === 'matrix' || id === 'scoring' || id === 'audit') {
+    if (isAdminSection(id)) {
       this.adminSection.set(id);
+      if (id === 'governance') {
+        void this.loadGovernance();
+      }
+    }
+  }
+
+  // ----- Data governance (Score Ledger · audit chain · retention) -----
+  protected readonly scoreMeta = signal<ScoreMetaDto | null>(null);
+  protected readonly auditVerify = signal<AuditVerifyDto | null>(null);
+  protected readonly lastRecompute = signal<ScoreRecomputeDto | null>(null);
+  protected readonly lastRetention = signal<RetentionRunDto | null>(null);
+  protected readonly governanceBusy = signal<'meta' | 'verify' | 'recompute' | 'retention' | null>(null);
+  protected readonly ledgerParity = this.scorecard.ledgerParity;
+
+  protected async loadGovernance(): Promise<void> {
+    if (!this.scorecard.usingApi() || this.governanceBusy()) return;
+    this.governanceBusy.set('meta');
+    try {
+      this.scoreMeta.set(await this.api.getScoreMeta());
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'โหลดสถานะคะแนนไม่สำเร็จ', 'ธรรมาภิบาลข้อมูล');
+    } finally {
+      this.governanceBusy.set(null);
+    }
+  }
+
+  protected async verifyAuditChain(): Promise<void> {
+    this.governanceBusy.set('verify');
+    try {
+      const res = await this.api.verifyAuditChain();
+      this.auditVerify.set(res);
+      if (res.ok) {
+        this.notice.success(`ตรวจ ${res.rows.toLocaleString('th-TH')} รายการ ไม่พบการแก้ไข`, 'Audit chain สมบูรณ์');
+      } else {
+        this.notice.error(`พบจุดผิดปกติ ${res.problems.length} รายการ`, 'Audit chain ไม่สมบูรณ์');
+      }
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'ตรวจ audit chain ไม่สำเร็จ', 'Audit chain');
+    } finally {
+      this.governanceBusy.set(null);
+    }
+  }
+
+  protected async recomputeScores(): Promise<void> {
+    this.governanceBusy.set('recompute');
+    try {
+      const res = await this.api.recomputeScores();
+      this.lastRecompute.set(res);
+      if (res.ok) {
+        this.notice.success(`อัปเดต ${res.changed ?? 0} จาก ${res.tickets ?? 0} ใบ`, 'คำนวณคะแนนใหม่แล้ว');
+        await this.scorecard.loadLedgerTotals();
+      } else {
+        this.notice.warning(res.message ?? 'ลองใหม่อีกครั้งภายหลัง', 'คำนวณคะแนนใหม่');
+      }
+      this.scoreMeta.set(await this.api.getScoreMeta());
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'คำนวณคะแนนใหม่ไม่สำเร็จ', 'คำนวณคะแนนใหม่');
+    } finally {
+      this.governanceBusy.set(null);
+    }
+  }
+
+  protected async runRetention(): Promise<void> {
+    this.governanceBusy.set('retention');
+    try {
+      const res = await this.api.runRetention();
+      this.lastRetention.set(res);
+      const total = res.audit + res.scoreHistory + res.syncRuns + res.feedback;
+      this.notice.success(total ? `ลบข้อมูลที่เกินระยะเก็บ ${total} รายการ` : 'ไม่มีข้อมูลที่เกินระยะเก็บ', 'ระยะเก็บข้อมูล');
+      void this.loadAuditLogs();
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'ลบข้อมูลตามระยะเก็บไม่สำเร็จ', 'ระยะเก็บข้อมูล');
+    } finally {
+      this.governanceBusy.set(null);
     }
   }
 
@@ -449,8 +540,8 @@ export class AdminPage {
     void this.scorecard.whenReady().then(() => this.loadAuditLogs());
     void this.loadRbacMatrix();
     const tab = this.route.snapshot.queryParamMap.get('tab');
-    if (tab === 'rbac' || tab === 'cycles' || tab === 'users' || tab === 'matrix' || tab === 'scoring' || tab === 'audit') {
-      this.adminSection.set(tab);
+    if (tab && isAdminSection(tab)) {
+      this.setAdminSection(tab);
     }
     effect(() => {
       const v = this.scorecard.visibility();
