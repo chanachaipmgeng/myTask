@@ -4,6 +4,25 @@ import { join } from 'node:path';
 import { Pool } from 'pg';
 import { findUp } from '../config';
 
+/** Opens a short-lived pool on `connectionString` (the schema owner), migrates, closes it. */
+export async function migrateWithUrl(
+  connectionString: string,
+  ssl: boolean,
+  log: (line: string) => void = () => undefined,
+): Promise<string[]> {
+  const pool = new Pool({
+    connectionString,
+    max: 2,
+    connectionTimeoutMillis: 10_000,
+    ...(ssl ? { ssl: { rejectUnauthorized: false } } : {}),
+  });
+  try {
+    return await migrate(pool, log);
+  } finally {
+    await pool.end();
+  }
+}
+
 /**
  * Applies server/migrations/*.sql in name order, once each, inside a transaction.
  * An advisory lock keeps two server instances from migrating at the same time.

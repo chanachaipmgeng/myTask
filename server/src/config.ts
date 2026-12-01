@@ -52,8 +52,35 @@ function trimSlash(value: string): string {
   return value.trim().replace(/\/+$/, '');
 }
 
+/**
+ * What this process does.
+ * - `all`: HTTP API and scheduled jobs (dev / single instance).
+ * - `api`: HTTP API only; scale this one out.
+ * - `worker`: scheduled jobs only, no HTTP (run one, or more — jobs take advisory locks).
+ */
+export type AppRole = 'all' | 'api' | 'worker';
+
+export function parseAppRole(value: string | undefined): AppRole {
+  const role = (value ?? '').trim().toLowerCase();
+  if (role === '' || role === 'all') return 'all';
+  if (role === 'api' || role === 'worker') return role;
+  throw new Error(`APP_ROLE must be all, api or worker (got "${value}")`);
+}
+
+/** True when this process should run crons and other background jobs. */
+export function jobsEnabled(config: Pick<AppConfig, 'appRole'>): boolean {
+  return config.appRole !== 'api';
+}
+
 export interface AppConfig {
   production: boolean;
+  appRole: AppRole;
+  /** Apply pending migrations when the process starts. Off in production: run migrate-cli instead. */
+  runMigrationsOnBoot: boolean;
+  /** Connection used for migrations (schema owner). Falls back to DATABASE_URL. */
+  databaseMigrationUrl: string;
+  /** Shared rate-limit store. Empty = in-memory per instance. */
+  redisUrl: string;
   port: number;
   /** Bind address. Use 0.0.0.0 inside Docker so other containers can reach the API. */
   host: string;
@@ -141,11 +168,16 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       'TOKEN_ENC_KEY must be set to a unique secret (32+ chars, not the dev placeholder) in production',
     );
   }
+  const databaseUrl = env['DATABASE_URL'] ?? 'postgres://manday:manday@localhost:5433/manday';
   return {
     production,
+    appRole: parseAppRole(env['APP_ROLE']),
+    runMigrationsOnBoot: bool(env['RUN_MIGRATIONS_ON_BOOT'], !production),
+    databaseMigrationUrl: (env['DATABASE_MIGRATION_URL'] ?? '').trim() || databaseUrl,
+    redisUrl: (env['REDIS_URL'] ?? '').trim(),
     port: Number(env['PORT'] ?? 3000),
     host: (env['HOST'] ?? '127.0.0.1').trim() || '127.0.0.1',
-    databaseUrl: env['DATABASE_URL'] ?? 'postgres://manday:manday@localhost:5433/manday',
+    databaseUrl,
     dbPoolMax: Math.min(100, Math.max(2, Number(env['DB_POOL_MAX'] ?? 15) || 15)),
     dbSsl: bool(env['DATABASE_SSL'], false),
     appUrl: trimSlash(env['APP_URL'] ?? 'http://127.0.0.1:4200'),

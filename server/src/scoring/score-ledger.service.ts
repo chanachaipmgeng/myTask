@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import {
   FORMULA_VERSION,
@@ -6,6 +6,7 @@ import {
   buildTicketScoreLedger,
   rubricFingerprint,
 } from '../../../shared/domain/score-ledger';
+import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { listRubrics } from '../data/rubrics.repo';
 import { listWorkItems } from '../data/work-items.repo';
 import { Db, Queryable } from '../db/db.service';
@@ -42,9 +43,15 @@ export class ScoreLedgerService implements OnApplicationBootstrap {
   private readonly log = new Logger(ScoreLedgerService.name);
   private lastSignature = '';
 
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
 
   onApplicationBootstrap(): void {
+    if (!jobsEnabled(this.config)) {
+      return;
+    }
     // Fire and forget: a formula bump in a new release re-scores on first start.
     void this.refreshIfChanged('boot').catch((error) =>
       this.log.warn(`initial score ledger refresh failed: ${error instanceof Error ? error.message : error}`),
@@ -54,6 +61,9 @@ export class ScoreLedgerService implements OnApplicationBootstrap {
   /** Every 5 minutes: cheap change check, full recompute only when inputs moved. */
   @Cron('*/5 * * * *')
   async scheduledRefresh(): Promise<void> {
+    if (!jobsEnabled(this.config)) {
+      return;
+    }
     try {
       await this.refreshIfChanged('schedule');
     } catch (error) {

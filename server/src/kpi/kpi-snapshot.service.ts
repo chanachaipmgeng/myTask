@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import {
   KpiPeriodType,
@@ -14,6 +14,7 @@ import {
   scoreOptionsFromRubrics,
 } from '../../../shared/domain/score-ledger';
 import { todayInBangkok } from '../../../shared/domain/workflow';
+import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { listPeople } from '../data/people.repo';
 import { upsertKpiSnapshots } from '../data/kpi-snapshots.repo';
 import { deleteExpiredSessions } from '../data/sessions.repo';
@@ -22,17 +23,27 @@ import { getSettings } from '../data/settings.repo';
 import { listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
 
+/** Advisory lock keys: 7270xx migrate, 7271xx scheduled jobs, 7272xx triggers. */
+export const SESSION_CLEANUP_LOCK = 727105;
+export const KPI_SCHEDULED_CAPTURE_LOCK = 727106;
+
 @Injectable()
 export class KpiSnapshotService {
   private readonly log = new Logger(KpiSnapshotService.name);
 
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
 
   /** Daily 03:00 — purge expired sessions so sessions table stays bounded. */
   @Cron('0 3 * * *')
   async cleanupExpiredSessions(): Promise<void> {
+    if (!jobsEnabled(this.config)) {
+      return;
+    }
     try {
-      await deleteExpiredSessions(this.db);
+      await this.db.withAdvisoryLock(SESSION_CLEANUP_LOCK, () => deleteExpiredSessions(this.db));
     } catch (error) {
       this.log.warn(`expired session cleanup failed: ${error instanceof Error ? error.message : error}`);
     }
@@ -41,12 +52,18 @@ export class KpiSnapshotService {
   /** 1st of each month at 02:00 — capture previous month (and quarter when due). */
   @Cron('0 2 1 * *')
   async scheduledCapture(): Promise<void> {
+    if (!jobsEnabled(this.config)) {
+      return;
+    }
     const asOf = todayInBangkok();
     try {
-      await this.capture('month', previousMonthKey(asOf), null);
-      if (shouldCapturePreviousQuarter(asOf)) {
-        await this.capture('quarter', previousQuarterKey(asOf), null);
-      }
+      // One worker captures; another one firing at the same minute skips quietly.
+      await this.db.withAdvisoryLock(KPI_SCHEDULED_CAPTURE_LOCK, async () => {
+        await this.capture('month', previousMonthKey(asOf), null);
+        if (shouldCapturePreviousQuarter(asOf)) {
+          await this.capture('quarter', previousQuarterKey(asOf), null);
+        }
+      });
     } catch (error) {
       this.log.warn(`scheduled KPI capture failed: ${error instanceof Error ? error.message : error}`);
     }

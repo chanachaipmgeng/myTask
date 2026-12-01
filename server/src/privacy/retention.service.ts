@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { APP_CONFIG, AppConfig } from '../config';
+import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { Db } from '../db/db.service';
 
 export interface RetentionRunResult {
@@ -29,6 +29,9 @@ export class RetentionService {
   /** Daily 04:15 Asia/Bangkok-ish (server time). */
   @Cron('15 4 * * *')
   async scheduledRun(): Promise<void> {
+    if (!jobsEnabled(this.config)) {
+      return;
+    }
     try {
       const outcome = await this.db.withAdvisoryLock(727104, () => this.run(null));
       if (outcome.acquired) {
@@ -63,16 +66,12 @@ export class RetentionService {
     }
 
     if (days.scoreHistory > 0) {
-      scoreHistory = await this.db.tx(async (tx) => {
-        await tx.query(`SELECT set_config('app.retention_purge', 'on', true)`);
-        const rows = await tx.query<{ id: string }>(
-          `DELETE FROM ticket_score_history
-            WHERE recorded_at < now() - make_interval(days => $1::int)
-           RETURNING id`,
-          [days.scoreHistory],
-        );
-        return rows.length;
-      });
+      // SECURITY DEFINER (migration 022): the app role has no DELETE on ticket_score_history.
+      const row = await this.db.one<{ n: number }>(
+        `SELECT ticket_score_history_purge_before(now() - make_interval(days => $1::int)) AS n`,
+        [days.scoreHistory],
+      );
+      scoreHistory = Number(row?.n ?? 0);
     } else {
       skipped.push('scoreHistory (disabled)');
     }
