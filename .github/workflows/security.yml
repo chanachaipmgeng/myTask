@@ -22,7 +22,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Trivy repo scan (dependencies, secrets, misconfig)
         run: |
