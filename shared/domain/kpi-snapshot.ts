@@ -1,5 +1,5 @@
 import { Person, Ticket, Track } from './models';
-import { DEFAULT_TRACK_WEIGHTS, PersonScore, TrackWeights, scorePerson } from './scoring';
+import { DEFAULT_TRACK_WEIGHTS, PersonScore, ScoreTicketOptions, TrackWeights, scorePerson } from './scoring';
 
 export type KpiPeriodType = 'month' | 'quarter';
 
@@ -17,6 +17,10 @@ export interface KpiSnapshotRow {
   periodType: KpiPeriodType;
   periodKey: string;
   score: PersonScore;
+  /** Score Ledger formula label (FORMULA_VERSION) used at capture - absent on legacy rows. */
+  formulaVersion?: string | null;
+  /** Rubric fingerprint used at capture - absent on legacy rows. */
+  rubricVersion?: string | null;
 }
 
 const MONTH_KEY = /^(\d{4})-(\d{2})$/;
@@ -109,6 +113,7 @@ export function buildPeriodSnapshots(
   periodType: KpiPeriodType,
   periodKey: string,
   weights: TrackWeights = DEFAULT_TRACK_WEIGHTS,
+  scoring?: { options?: ScoreTicketOptions; formulaVersion?: string; rubricVersion?: string },
 ): KpiSnapshotRow[] {
   const bounds = periodBounds(periodType, periodKey);
   const inPeriod = ticketsClosedInPeriod(tickets, bounds);
@@ -118,7 +123,9 @@ export function buildPeriodSnapshots(
     track: person.track,
     periodType,
     periodKey,
-    score: scorePerson(person, inPeriod, weights),
+    score: scorePerson(person, inPeriod, weights, scoring?.options),
+    ...(scoring?.formulaVersion ? { formulaVersion: scoring.formulaVersion } : {}),
+    ...(scoring?.rubricVersion ? { rubricVersion: scoring.rubricVersion } : {}),
   }));
 }
 

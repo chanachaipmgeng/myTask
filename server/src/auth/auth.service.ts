@@ -4,7 +4,14 @@ import { AccessRole, Person } from '../../../shared/domain/models';
 import { randomToken } from '../common/crypto';
 import { APP_CONFIG, AppConfig } from '../config';
 import { Db } from '../db/db.service';
-import { findPersonByGitlabUsername, getPerson, upsertPerson } from '../data/people.repo';
+import {
+  findPersonByEmail,
+  findPersonByGitlabUsername,
+  findPersonByOidcSubject,
+  getPerson,
+  linkPersonOidcSubject,
+  upsertPerson,
+} from '../data/people.repo';
 import {
   createSession,
   deleteSession,
@@ -12,6 +19,17 @@ import {
   findSessionPerson,
 } from '../data/sessions.repo';
 import { AuthUser, GitlabProfile, SESSION_COOKIE } from './auth.types';
+import {
+  OidcClaims,
+  OidcTransaction,
+  buildAuthorizeUrl,
+  claimEmail,
+  discover,
+  emailDomainAllowed,
+  exchangeCode,
+  fetchJwks,
+  verifyIdToken,
+} from './oidc';
 
 @Injectable()
 export class AuthService {
@@ -145,6 +163,99 @@ export class AuthService {
     return this.issueSession(person, res);
   }
 
+  oidcEnabled(): boolean {
+    return this.config.oidc.enabled;
+  }
+
+  oidcCallbackUrl(): string {
+    if (this.config.oidc.callbackUrl) {
+      return this.config.oidc.callbackUrl;
+    }
+    return this.oauthCallbackUrl().replace(/\/api\/auth\/gitlab\/callback$/,'/api/auth/oidc/callback');
+  }
+
+  async oidcAuthorizeUrl(tx: OidcTransaction): Promise<string> {
+    const { issuerUrl, clientId, scopes } = this.config.oidc;
+    if (!this.oidcEnabled()) {
+      throw new UnauthorizedException('Corporate SSO is not configured');
+    }
+    const discovery = await discover(issuerUrl);
+    return buildAuthorizeUrl(discovery, { clientId, redirectUri: this.oidcCallbackUrl(), scopes, tx });
+  }
+
+  /** Exchanges the code and returns verified ID-token claims. */
+  async completeOidc(code: string, tx: OidcTransaction): Promise<OidcClaims> {
+    const { issuerUrl, clientId, clientSecret } = this.config.oidc;
+    if (!this.oidcEnabled()) {
+      throw new UnauthorizedException('Corporate SSO is not configured');
+    }
+    const discovery = await discover(issuerUrl);
+    const { idToken } = await exchangeCode(discovery, {
+      clientId,
+      clientSecret,
+      redirectUri: this.oidcCallbackUrl(),
+      code,
+      verifier: tx.verifier,
+    });
+    const expected = { issuer: discovery.issuer, clientId, nonce: tx.nonce };
+    try {
+      return verifyIdToken(idToken, await fetchJwks(discovery.jwks_uri), expected);
+    } catch (error) {
+      // Keys rotate: retry once with a fresh JWKS before giving up.
+      if (error instanceof Error && /signing key|signature/.test(error.message)) {
+        return verifyIdToken(idToken, await fetchJwks(discovery.jwks_uri, true), expected);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Maps verified claims to a person: by linked subject first, then by a unique email match
+   * (which links the subject). Unknown users are refused unless listed as bootstrap admins.
+   */
+  async loginWithOidcClaims(claims: OidcClaims, res: Response): Promise<AuthUser> {
+    const email = claimEmail(claims);
+    if (!emailDomainAllowed(email, this.config.oidc.allowedEmailDomains)) {
+      await this.db.audit(null, 'auth.oidc_denied', email, { reason: 'domain', sub: claims.sub });
+      throw new UnauthorizedException('อีเมลนี้ไม่อยู่ในโดเมนที่อนุญาต');
+    }
+    let person = await findPersonByOidcSubject(this.db, claims.sub);
+    if (!person && email) {
+      person = await findPersonByEmail(this.db, email);
+      if (person) {
+        await linkPersonOidcSubject(this.db, person.id, claims.sub);
+        await this.db.audit(person.id, 'auth.oidc_linked', person.id, { email });
+      }
+    }
+    if (!person && email && this.config.oidc.bootstrapAdminEmails.includes(email)) {
+      const name = typeof claims.name === 'string' && claims.name.trim() ? claims.name.trim() : email;
+      person = await upsertPerson(this.db, {
+        id: `sso-${email.split('@')[0]!.replace(/[^a-z0-9._-]/g, '')}`,
+        nickname: name,
+        fullName: name,
+        role: 'Admin',
+        level: 'Senior',
+        track: 'Implement',
+        plannedMd: 3.5,
+        access: 'admin',
+        email,
+        teamId: '',
+        active: true,
+      });
+      await linkPersonOidcSubject(this.db, person.id, claims.sub);
+      await this.db.audit(person.id, 'auth.oidc_bootstrap_admin', person.id, { email });
+    }
+    if (!person) {
+      await this.db.audit(null, 'auth.oidc_denied', email, { reason: 'not_linked', sub: claims.sub });
+      throw new UnauthorizedException('บัญชีองค์กรนี้ยังไม่ได้ผูกกับพนักงานในระบบ กรุณาติดต่อแอดมิน');
+    }
+    if (person.active === false) {
+      await deleteSessionsByPerson(this.db, person.id);
+      throw new UnauthorizedException('บัญชีผู้ใช้งานถูกปิดใช้งาน');
+    }
+    return this.issueSession(person, res, 'oidc');
+  }
+
   async loginAsPerson(personId: string, res: Response): Promise<AuthUser> {
     if (!this.config.devLogin) {
       throw new UnauthorizedException('dev login is disabled');
@@ -157,7 +268,7 @@ export class AuthService {
       await deleteSessionsByPerson(this.db, person.id);
       throw new UnauthorizedException('บัญชีผู้ใช้งานถูกปิดใช้งาน');
     }
-    return this.issueSession(person, res);
+    return this.issueSession(person, res, 'dev');
   }
 
   async logout(rawToken: string | undefined, res: Response): Promise<void> {
@@ -172,7 +283,7 @@ export class AuthService {
     });
   }
 
-  private async issueSession(person: Person, res: Response): Promise<AuthUser> {
+  private async issueSession(person: Person, res: Response, method: 'gitlab' | 'oidc' | 'dev' = 'gitlab'): Promise<AuthUser> {
     const token = randomToken(32);
     const expires = new Date(Date.now() + this.config.sessionDays * 86_400_000);
     await createSession(this.db, person.id, token, expires);
@@ -183,7 +294,7 @@ export class AuthService {
       path: '/',
       expires,
     });
-    await this.db.audit(person.id, 'auth.login', person.id, { access: person.access });
+    await this.db.audit(person.id, 'auth.login', person.id, { access: person.access, method });
     return { person, access: (person.access ?? 'member') as AccessRole };
   }
 }

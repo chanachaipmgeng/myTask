@@ -31,6 +31,8 @@ interface SnapshotRow {
   score: PersonScore | string;
   captured_at: Date | string;
   captured_by: string | null;
+  formula_version?: string | null;
+  rubric_version?: string | null;
 }
 
 export async function listKpiSnapshotPeriods(db: Queryable): Promise<KpiSnapshotPeriod[]> {
@@ -56,7 +58,8 @@ export async function listKpiSnapshots(
   periodKey: string,
 ): Promise<StoredKpiSnapshot[]> {
   const rows = await db.query<SnapshotRow>(
-    `SELECT period_type, period_key, person_id, track, nickname, score, captured_at, captured_by
+    `SELECT period_type, period_key, person_id, track, nickname, score, captured_at, captured_by,
+            formula_version, rubric_version
      FROM kpi_snapshots
      WHERE period_type = $1 AND period_key = $2
      ORDER BY nickname`,
@@ -74,14 +77,17 @@ export async function upsertKpiSnapshots(
   for (const row of rows) {
     await db.query(
       `INSERT INTO kpi_snapshots (
-         period_type, period_key, person_id, track, nickname, score, captured_at, captured_by
-       ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, now(), $7)
+         period_type, period_key, person_id, track, nickname, score, captured_at, captured_by,
+         formula_version, rubric_version
+       ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, now(), $7, $8, $9)
        ON CONFLICT (period_type, period_key, person_id) DO UPDATE SET
          track = EXCLUDED.track,
          nickname = EXCLUDED.nickname,
          score = EXCLUDED.score,
          captured_at = now(),
-         captured_by = EXCLUDED.captured_by`,
+         captured_by = EXCLUDED.captured_by,
+         formula_version = EXCLUDED.formula_version,
+         rubric_version = EXCLUDED.rubric_version`,
       [
         row.periodType,
         row.periodKey,
@@ -90,6 +96,8 @@ export async function upsertKpiSnapshots(
         row.nickname,
         JSON.stringify(row.score),
         capturedBy,
+        row.formulaVersion ?? null,
+        row.rubricVersion ?? null,
       ],
     );
     count += 1;
@@ -108,6 +116,8 @@ function fromRow(row: SnapshotRow): StoredKpiSnapshot {
     score,
     capturedAt: toIso(row.captured_at),
     capturedBy: row.captured_by,
+    formulaVersion: row.formula_version ?? null,
+    rubricVersion: row.rubric_version ?? null,
   };
 }
 
