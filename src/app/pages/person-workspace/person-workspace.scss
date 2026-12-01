@@ -201,7 +201,24 @@
 
 .contrib-heat-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  :host {
+    display: block;
+    padding-bottom: 4.5rem;
+  }
+
+  .person-ws__profile-head {
+    flex-wrap: wrap;
+  }
+
+  .git-feed {
+    max-height: none;
+  }
 }
 
 .git-feed {

@@ -135,13 +135,35 @@
 
   .hub-underline-tabs {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     white-space: nowrap;
     scrollbar-width: none;
     &::-webkit-scrollbar {
       display: none;
     }
   }
+}
 
+@media (max-width: 640px) {
+  .project-detail-page {
+    padding-bottom: 4.5rem;
+  }
+
+  .stage-board {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    gap: 0.6rem;
+  }
+
+  .stage-col {
+    flex-basis: 8.5rem;
+    min-width: 8.5rem;
+  }
+
+  .project-git-repo-card,
+  .project-git-release-row {
+    align-items: stretch;
+  }
 }
 
 @keyframes fadeIn {
