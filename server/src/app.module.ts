@@ -6,6 +6,7 @@ import { AnalyticsController } from './api/analytics.controller';
 import { BootstrapController } from './api/bootstrap.controller';
 import { FeedbackController } from './api/feedback.controller';
 import { GovernanceController } from './api/governance.controller';
+import { MetricsController } from './api/metrics.controller';
 import { IntegrationsController } from './api/integrations.controller';
 import { KpiSnapshotsController } from './api/kpi-snapshots.controller';
 import { OrgController } from './api/org.controller';
@@ -45,6 +46,7 @@ import { ScoreLedgerService } from './scoring/score-ledger.service';
     V2EnterpriseController,
     RbacController,
     GovernanceController,
+    MetricsController,
   ],
   providers: [
     AiCopilotService,

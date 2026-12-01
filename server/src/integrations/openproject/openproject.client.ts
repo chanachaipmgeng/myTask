@@ -1,4 +1,5 @@
 import { DiscoveredOpCustomField, idFromHref, OpActivity, OpWorkPackage } from './openproject.mapper';
+import { outgoingTraceHeaders } from '../../common/request-context';
 import {
   backoffWithJitterMs,
   CircuitBreaker,
@@ -814,6 +815,7 @@ export class OpenProjectClient {
         headers: {
           Accept: 'application/hal+json, application/json',
           Authorization: `Basic ${auth}`,
+          ...outgoingTraceHeaders(),
           ...(init.headers ?? {}),
         },
       });
