@@ -89,18 +89,32 @@ Migration `019_audit_append_only.sql`
 - ตรวจความสมบูรณ์: `GET /api/governance/audit/verify` (admin) หรือ SQL `SELECT * FROM audit_log_verify();` (ผลว่าง = สายสมบูรณ์)
 - สคริปต์ `scripts/db-restore-drill.sh` ตรวจสายนี้บนไฟล์สำรองทุกครั้งที่ซ้อมกู้
 
-### ข้อควรทำใน production
+### แยก role ฐานข้อมูลใน production (migration `022_app_role_grants.sql`)
 
-Trigger ป้องกันได้เฉพาะ role ที่ไม่ใช่เจ้าของตาราง ให้แยก role:
+Trigger ป้องกันได้เฉพาะ role ที่ไม่ใช่เจ้าของตาราง (เจ้าของสั่ง `DROP TRIGGER` ได้) จึงใช้ 2 role
 
-```sql
--- รัน migration ด้วย role เจ้าของ (manday_owner) แล้วให้ API ใช้ role แยกที่ไม่ได้เป็นเจ้าของตาราง
-CREATE ROLE manday_app LOGIN PASSWORD '...';
-GRANT CONNECT ON DATABASE manday TO manday_app;
-GRANT USAGE ON SCHEMA public TO manday_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO manday_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO manday_app;
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_log, ticket_score_history FROM manday_app;
+| Role | ใช้โดย | สิทธิ์ |
+|---|---|---|
+| เจ้าของ schema (`POSTGRES_USER` เช่น `manday`) | service `migrate` (`DATABASE_MIGRATION_URL`) และ `db-backup` | สร้าง/แก้ตาราง |
+| `manday_app` | `api` และ `worker` (`APP_DATABASE_URL`) | `SELECT/INSERT/UPDATE/DELETE` ทุกตาราง **ยกเว้น** `audit_log` และ `ticket_score_history` ที่ได้แค่ `SELECT/INSERT` · ไม่มี `TRUNCATE` · ไม่ได้เป็นเจ้าของตารางใด |
+
+- การลบตามระยะเก็บของทั้งสองตารางผ่านฟังก์ชัน `SECURITY DEFINER` เท่านั้น: `audit_log_purge_before()` (เก็บอย่างน้อย 365 วัน) และ `ticket_score_history_purge_before()` · สิทธิ์ `EXECUTE` ให้เฉพาะเจ้าของและ `manday_app`
+- Migration 022 ไม่ทำอะไรกับสิทธิ์ถ้ายังไม่มี role `manday_app` (ติดตั้งเฉพาะฟังก์ชัน) และตั้ง `ALTER DEFAULT PRIVILEGES` ให้ตารางที่ migration ถัดไปสร้างได้สิทธิ์ตามนี้อัตโนมัติ
+- API ไม่รัน migration เองใน production (`RUN_MIGRATIONS_ON_BOOT=false`) จึงไม่ต้องถือสิทธิ์เจ้าของ
+
+ขั้นตอนเปิดใช้ (หลัง `migrate` รันผ่านแล้ว) — รหัสผ่านส่งตอนรัน ไม่เก็บในรีโป
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm migrate
+Get-Content scripts/db-create-app-role.sql | docker compose exec -T db psql -U manday -d manday -v ON_ERROR_STOP=1 -v app_password="<รหัสผ่านใหม่>"
 ```
 
-ตอนนี้ API ยังรัน migration เองตอนเริ่มระบบ จึงต้องใช้ role เจ้าของ การแยก migration ออกจาก API อยู่ใน P1 ของแผนงาน และควรส่ง audit log ออกไปยัง SIEM ขององค์กรเพื่อเก็บสำเนานอกฐานข้อมูลด้วย
+จากนั้นตั้ง `APP_DATABASE_URL=postgres://manday_app:<รหัสผ่าน>@db:5432/manday` ใน `.env` แล้ว `up -d` ใหม่ (ถ้าไม่ตั้ง compose จะใช้ URL ของเจ้าของต่อไป) · รันสคริปต์ซ้ำได้เพื่อเปลี่ยนรหัสผ่าน/ทาสิทธิ์ใหม่ · ตรวจสิทธิ์ด้วย
+
+```sql
+SELECT has_table_privilege('manday_app', 'audit_log', 'DELETE');  -- ต้องเป็น false
+```
+
+CI (`.github/workflows/ci.yml` job `migrations`) รัน migration บนฐานว่างสองรอบ สร้าง role แล้วตรวจว่า `audit_log_verify()` ว่าง และ `manday_app` ไม่มีสิทธิ์ `UPDATE/DELETE/TRUNCATE` บนสองตารางนี้
+
+ควรส่ง audit log ออกไปยัง SIEM ขององค์กรเพื่อเก็บสำเนานอกฐานข้อมูลด้วย
