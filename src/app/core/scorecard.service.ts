@@ -21,6 +21,7 @@ import { trackHexColor } from '../../../shared/domain/palette';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../shared/domain/policy-sla';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { compareScoreTotals, rubricMap } from '../../../shared/domain/score-ledger';
+import { mergeTicketDelta } from '../../../shared/domain/ticket-delta';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { collectAlerts } from './alerts';
 import { ApiClient } from './api-client';
@@ -61,6 +62,7 @@ import {
   calculateMdMandateShare,
   formatMd,
   formatPercent,
+  PersonScore,
   scorePerson,
   scoreTicket,
 } from './scoring';
@@ -234,10 +236,14 @@ export class ScorecardService {
   /** ticketId to official total from the server Score Ledger (null until loaded or when offline). */
   private readonly ledgerTotalsState = signal<ReadonlyMap<string, number | null> | null>(null);
   private readonly ledgerFormulaState = signal<string | null>(null);
+  /** personId to PersonScore computed by the server; null until loaded or when offline. */
+  private readonly serverPersonScoresState = signal<ReadonlyMap<string, PersonScore> | null>(null);
   private readonly mockModeState = signal(false);
   private snapshot: LocalSnapshot | null = null;
   private readyPromise: Promise<void> | null = null;
   private reloadInFlight: Promise<boolean> | null = null;
+  /** Last ticket slice load: who it was for and the server time to send as `updatedSince`. */
+  private ticketsSync: { viewerId: string; serverTime: string } | null = null;
   private resolveReadyWaiters: (() => void)[] = [];
 
   /** Memo scoreTicket ต่อใบ — ลดงาน computed ระดับรากเมื่อ tickets ไม่เปลี่ยนฟิลด์คะแนน */
@@ -359,6 +365,7 @@ export class ScorecardService {
     setSessionUser(null, null);
     this.peopleState.set([]);
     this.ticketsState.set([]);
+    this.ticketsSync = null;
     this.departmentsState.set([]);
     this.teamsState.set([]);
     this.disputesState.set([]);
@@ -453,6 +460,7 @@ export class ScorecardService {
         setSessionUser(null, null);
         this.peopleState.set([]);
         this.ticketsState.set([]);
+        this.ticketsSync = null;
         this.departmentsState.set([]);
         this.teamsState.set([]);
         this.disputesState.set([]);
@@ -498,12 +506,31 @@ export class ScorecardService {
 
       // ใบงานแยกโหลด — ไม่บล็อก shell ด้วย SELECT * ทั้งฐาน
       if (data.ticketsDeferred || !data.tickets?.length) {
-        this.ticketsState.set([]);
+        const viewerId = data.auth.person.id;
+        const canDelta =
+          this.ticketsSync !== null &&
+          this.ticketsSync.viewerId === viewerId &&
+          this.ticketsState().length > 0;
+        if (!canDelta) {
+          this.ticketsState.set([]);
+        }
         this.markReady();
         try {
-          const ticketPayload = await this.api.bootstrapTickets();
+          const ticketPayload = await this.api.bootstrapTickets(canDelta ? this.ticketsSync!.serverTime : undefined);
           if (!this.mockModeState()) {
-            this.ticketsState.set((ticketPayload.tickets ?? []).map((ticket) => ({ ...ticket })));
+            if (ticketPayload.mode === 'delta' && !ticketPayload.truncated) {
+              this.ticketsState.set(
+                mergeTicketDelta(this.ticketsState(), ticketPayload.tickets ?? [], ticketPayload.removedIds ?? []),
+              );
+            } else if (ticketPayload.mode === 'delta') {
+              // Too many changes for one delta: fall back to a full slice.
+              const full = await this.api.bootstrapTickets();
+              this.ticketsState.set((full.tickets ?? []).map((ticket) => ({ ...ticket })));
+              ticketPayload.serverTime = full.serverTime;
+            } else {
+              this.ticketsState.set((ticketPayload.tickets ?? []).map((ticket) => ({ ...ticket })));
+            }
+            this.ticketsSync = ticketPayload.serverTime ? { viewerId, serverTime: ticketPayload.serverTime } : null;
             this.ticketScoreCache.clear();
             void this.loadLedgerTotals();
           }
@@ -538,6 +565,7 @@ export class ScorecardService {
       };
     }
     this.mockModeState.set(true);
+    this.ticketsSync = null;
     this.peopleState.set(people.map((person) => ({ ...person })));
     this.ticketsState.set(tickets.map((ticket) => ({ ...ticket })));
     this.bootstrapStateSig.set('ready');
@@ -600,6 +628,7 @@ export class ScorecardService {
     const saved = this.snapshot;
     this.snapshot = null;
     this.mockModeState.set(false);
+    this.ticketsSync = null;
     if (saved) {
       this.peopleState.set(saved.people);
       this.ticketsState.set(saved.tickets);
@@ -924,13 +953,19 @@ export class ScorecardService {
     if (!this.api || this.mockModeState()) {
       return;
     }
-    try {
-      const res = await this.api.getScoreTotals();
-      this.ledgerTotalsState.set(new Map(res.totals.map((row) => [row.ticketId, row.total])));
-      this.ledgerFormulaState.set(res.formulaVersion ?? null);
-    } catch (err) {
+    const [totals, people] = await Promise.allSettled([this.api.getScoreTotals(), this.api.getPeopleScores()]);
+    if (totals.status === 'fulfilled') {
+      this.ledgerTotalsState.set(new Map(totals.value.totals.map((row) => [row.ticketId, row.total])));
+      this.ledgerFormulaState.set(totals.value.formulaVersion ?? null);
+    } else {
       this.ledgerTotalsState.set(null);
-      console.warn('score ledger totals unavailable', err);
+      console.warn('score ledger totals unavailable', totals.reason);
+    }
+    if (people.status === 'fulfilled') {
+      this.serverPersonScoresState.set(new Map(people.value.people.map((row) => [row.personId, row.score])));
+    } else {
+      this.serverPersonScoresState.set(null);
+      console.warn('server person scores unavailable', people.reason);
     }
   }
 
@@ -1035,8 +1070,10 @@ export class ScorecardService {
     quotas: Record<Person['level'], number>,
   ): PersonRow[] {
     const rubricOpts = this.rubricOptions();
+    // Online: use the server's person scores (no 2,500-ticket cap). Offline/mock: compute here.
+    const server = this.mockModeState() ? null : this.serverPersonScoresState();
     return people.map((person) => {
-      const score = scorePerson(person, tickets, weights, rubricOpts);
+      const score = server?.get(person.id) ?? scorePerson(person, tickets, weights, rubricOpts);
       const isRd = normalizeTrack(person.track) === 'RND';
       const weighted = isRd ? score.dodWeightedScore : score.weightedScore;
       const sidePct = isRd ? score.spikeRatio * 100 : score.unplannedRatio * 100;
