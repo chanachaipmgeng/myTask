@@ -1,0 +1,57 @@
+# Alert rules (Enterprise P2 #13). Route them with Alertmanager to Teams/email as your org prefers;
+# the API also posts its own Teams alert when a scheduled sync or retention job fails.
+groups:
+  - name: manday-api
+    rules:
+      - alert: MandayApiDown
+        expr: up{job="manday-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "API ไม่ตอบ /metrics มา 2 นาที"
+
+      - alert: MandayHighErrorRate
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{status_class="5xx"}[5m]))
+            / clamp_min(sum(rate(http_server_request_duration_seconds_count[5m])), 1e-9) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "คำขอที่ตอบ 5xx เกิน 5% ต่อเนื่อง 10 นาที"
+
+      - alert: MandaySlowRequests
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_request_duration_seconds_bucket{route!="unmatched"}[5m]))) > 2
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 latency เกิน 2 วินาที ต่อเนื่อง 10 นาที"
+
+      - alert: MandayDbPoolSaturated
+        expr: db_pool_connections{state="waiting"} > 5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "มีคำขอรอ connection Postgres มากกว่า 5 รายการ"
+
+      - alert: MandayOpenProjectSyncFailing
+        expr: manday_sync_last_run_success{connection="openproject"} == 0
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "ซิงก์ myProject รอบล่าสุดล้มเหลวมากกว่า 30 นาที"
+
+      - alert: MandayOpenProjectSyncStale
+        expr: time() - manday_sync_last_success_timestamp_seconds{connection="openproject"} > 3600
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "ไม่มีการซิงก์ myProject สำเร็จเกิน 1 ชั่วโมง (ข้อมูลคะแนนอาจล้าหลัง)"
+
+      - alert: MandayScoreLedgerStale
+        expr: manday_score_ledger_stale_tickets > 0
+        for: 30m
+        labels: { severity: info }
+        annotations:
+          summary: "ยังมีใบงานที่คิดคะแนนด้วยสูตรเก่า (worker อาจไม่ทำงาน)"

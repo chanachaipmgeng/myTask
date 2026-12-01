@@ -1,6 +1,82 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import type { Db } from '../db/db.service';
+import {
+  formatTraceparent,
+  newSpanId,
+  newTraceId,
+  parseTraceparent,
+  runWithContext,
+} from './request-context';
+
+/** Prometheus histogram buckets for HTTP latency, in seconds. */
+export const HTTP_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] as const;
+const MAX_ROUTE_SERIES = 400;
+
+interface RouteSeries {
+  method: string;
+  route: string;
+  statusClass: string;
+  count: number;
+  sumSec: number;
+  buckets: number[];
+}
+
+const routeSeries = new Map<string, RouteSeries>();
+
+/** Records one request into the per-route histogram (label cardinality is capped). */
+export function observeHttp(method: string, route: string, status: number, durationSec: number): void {
+  const statusClass = `${Math.floor(status / 100)}xx`;
+  const key = `${method}|${route}|${statusClass}`;
+  let series = routeSeries.get(key);
+  if (!series) {
+    if (routeSeries.size >= MAX_ROUTE_SERIES) {
+      return observeHttp(method, 'other', status, durationSec);
+    }
+    series = { method, route, statusClass, count: 0, sumSec: 0, buckets: HTTP_BUCKETS.map(() => 0) };
+    routeSeries.set(key, series);
+  }
+  series.count += 1;
+  series.sumSec += durationSec;
+  HTTP_BUCKETS.forEach((le, i) => {
+    if (durationSec <= le) series!.buckets[i]! += 1;
+  });
+}
+
+export function resetHttpSeriesForTest(): void {
+  routeSeries.clear();
+}
+
+function escapeLabel(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/"/g, '\\"');
+}
+
+/** Prometheus text lines for the HTTP histogram. */
+export function renderHttpHistogram(): string[] {
+  const lines = [
+    '# HELP http_server_request_duration_seconds HTTP request latency by route template.',
+    '# TYPE http_server_request_duration_seconds histogram',
+  ];
+  for (const s of routeSeries.values()) {
+    const base = `method="${escapeLabel(s.method)}",route="${escapeLabel(s.route)}",status_class="${s.statusClass}"`;
+    HTTP_BUCKETS.forEach((le, i) => {
+      lines.push(`http_server_request_duration_seconds_bucket{${base},le="${le}"} ${s.buckets[i]}`);
+    });
+    lines.push(`http_server_request_duration_seconds_bucket{${base},le="+Inf"} ${s.count}`);
+    lines.push(`http_server_request_duration_seconds_sum{${base}} ${s.sumSec.toFixed(6)}`);
+    lines.push(`http_server_request_duration_seconds_count{${base}} ${s.count}`);
+  }
+  return lines;
+}
+
+/** Route template ("/api/scores/history/:ticketId") so ids do not explode label cardinality. */
+function routeTemplate(req: Request): string {
+  const routePath = (req as Request & { route?: { path?: unknown } }).route?.path;
+  if (typeof routePath === 'string') {
+    return `${req.baseUrl ?? ''}${routePath}` || '/';
+  }
+  return 'unmatched';
+}
 
 export interface RequestWithId extends Request {
   requestId?: string;
@@ -97,6 +173,11 @@ export function requestObservabilityMiddleware(production: boolean) {
     const requestId = incoming ?? crypto.randomUUID();
     (req as RequestWithId).requestId = requestId;
     res.setHeader('X-Request-Id', requestId);
+    // W3C trace context: join the caller's trace or start a new one.
+    const parent = parseTraceparent(req.headers['traceparent']);
+    const traceId = parent?.traceId ?? newTraceId();
+    const spanId = newSpanId();
+    res.setHeader('traceparent', formatTraceparent(traceId, spanId));
 
     const startNs = process.hrtime.bigint();
     res.on('finish', () => {
@@ -105,8 +186,9 @@ export function requestObservabilityMiddleware(production: boolean) {
       const cleanPath = (req.path || req.originalUrl || '/').split('?')[0] || '/';
       const status = res.statusCode;
 
-      if (cleanPath !== '/api/health/live') {
+      if (cleanPath !== '/api/health/live' && cleanPath !== '/metrics') {
         recordRequestMetric(req.method, cleanPath, status, durationMs);
+        observeHttp(req.method, routeTemplate(req), status, durationMs / 1000);
       }
 
       const isHealth = cleanPath === '/api/health' || cleanPath === '/api/health/live';
@@ -121,8 +203,11 @@ export function requestObservabilityMiddleware(production: boolean) {
           ts: new Date().toISOString(),
           level: status >= 500 ? 'error' : status >= 400 || durationMs >= 1_000 ? 'warn' : 'info',
           requestId,
+          traceId,
+          spanId,
           method: req.method,
           path: cleanPath,
+          route: routeTemplate(req),
           status,
           durationMs: roundedMs,
         };
@@ -139,7 +224,7 @@ export function requestObservabilityMiddleware(production: boolean) {
       }
     });
 
-    next();
+    runWithContext({ requestId, traceId, spanId }, next);
   };
 }
 
