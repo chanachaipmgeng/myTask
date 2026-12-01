@@ -530,22 +530,47 @@ export interface AsideNavItem {
       .ws-aside__expand-tab {
         position: static;
         transform: none;
-        align-self: flex-end;
+        align-self: stretch;
+        justify-content: center;
+        min-height: 36px;
+        width: 100%;
       }
 
       .ws-subnav__list {
         flex-direction: row;
         overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
         padding-bottom: 2px;
       }
 
       .ws-subnav__item {
         width: auto;
         flex: none;
+        min-height: 36px;
       }
 
       .ws-subnav__desc {
         display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .ws-aside {
+        gap: 10px;
+        padding-bottom: 4.5rem;
+      }
+
+      .ws-aside__panel-head {
+        flex-wrap: wrap;
+      }
+
+      .ws-aside__panel-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
+      .ws-aside__panel-actions .e-btn {
+        min-height: 36px;
       }
     }
 

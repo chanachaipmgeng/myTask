@@ -1130,6 +1130,7 @@
 }
 
 .workspace-filter-bar {
+  --wf-control-h: 34px;
   position: relative;
   z-index: 25;
   display: flex;
@@ -1146,7 +1147,7 @@
 .workspace-filter-bar__controls {
   display: flex;
   flex-wrap: nowrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px 10px;
   min-width: 0;
 }
@@ -1171,9 +1172,35 @@
 }
 
 .workspace-filter-field--inline {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+
+  app-sf-dropdown {
+    display: block;
+    height: var(--wf-control-h, 34px);
+  }
+
+  ::ng-deep .e-input-group,
+  ::ng-deep .e-control-wrapper.e-ddl {
+    height: var(--wf-control-h, 34px) !important;
+    min-height: var(--wf-control-h, 34px) !important;
+    box-sizing: border-box;
+  }
+
+  ::ng-deep .e-input-group input.e-input,
+  ::ng-deep .e-input-group .e-input {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    box-sizing: border-box;
+  }
+
+  ::ng-deep .e-input-group .e-input-group-icon {
+    min-height: 0;
+    height: 100%;
+  }
 }
 
 .workspace-filter-field--people {
@@ -1287,9 +1314,12 @@
 .filter-more-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: 32px;
+  height: var(--wf-control-h, 34px);
+  min-height: var(--wf-control-h, 34px);
   padding: 0 11px;
+  box-sizing: border-box;
   border-radius: 9px;
   border: 1px solid var(--shell-btn-border);
   background: var(--shell-btn-bg);
@@ -1297,6 +1327,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
