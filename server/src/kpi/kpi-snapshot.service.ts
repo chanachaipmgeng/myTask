@@ -8,10 +8,16 @@ import {
   previousQuarterKey,
   shouldCapturePreviousQuarter,
 } from '../../../shared/domain/kpi-snapshot';
+import {
+  FORMULA_VERSION,
+  rubricFingerprint,
+  scoreOptionsFromRubrics,
+} from '../../../shared/domain/score-ledger';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { listPeople } from '../data/people.repo';
 import { upsertKpiSnapshots } from '../data/kpi-snapshots.repo';
 import { deleteExpiredSessions } from '../data/sessions.repo';
+import { listRubrics } from '../data/rubrics.repo';
 import { getSettings } from '../data/settings.repo';
 import { listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
@@ -53,12 +59,18 @@ export class KpiSnapshotService {
   ): Promise<{ ok: true; count: number; periodType: KpiPeriodType; periodKey: string }> {
     parsePeriodKey(periodType, periodKey);
     const outcome = await this.db.withAdvisoryLock(727102, async () => {
-      const [people, tickets, settings] = await Promise.all([
+      const [people, tickets, settings, rubrics] = await Promise.all([
         listPeople(this.db, true),
         listWorkItems(this.db),
         getSettings(this.db),
+        listRubrics(this.db),
       ]);
-      const rows = buildPeriodSnapshots(people, tickets, periodType, periodKey, settings.trackWeights);
+      // Same rubric set the live scorecard uses, so frozen numbers match what people saw.
+      const rows = buildPeriodSnapshots(people, tickets, periodType, periodKey, settings.trackWeights, {
+        options: scoreOptionsFromRubrics(rubrics),
+        formulaVersion: FORMULA_VERSION,
+        rubricVersion: rubricFingerprint(rubrics),
+      });
       const count = await upsertKpiSnapshots(this.db, rows, capturedBy);
       this.log.log(`captured ${count} KPI rows for ${periodType} ${periodKey}`);
       return { ok: true as const, count, periodType, periodKey };

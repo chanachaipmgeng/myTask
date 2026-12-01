@@ -20,6 +20,7 @@ import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { trackHexColor } from '../../../shared/domain/palette';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../shared/domain/policy-sla';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
+import { rubricMap } from '../../../shared/domain/score-ledger';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { collectAlerts } from './alerts';
 import { ApiClient } from './api-client';
@@ -329,6 +330,12 @@ export class ScorecardService {
 
   private readonly devLoginEnabledState = signal(false);
   readonly devLoginEnabled = this.devLoginEnabledState.asReadonly();
+  private readonly ssoProvidersState = signal<{ gitlab: boolean; oidc: { label: string } | null }>({
+    gitlab: true,
+    oidc: null,
+  });
+  /** Which sign-in buttons the login page shows (corporate SSO appears only when configured). */
+  readonly ssoProviders = this.ssoProvidersState.asReadonly();
 
   constructor() {
     if (this.api) {
@@ -376,11 +383,8 @@ export class ScorecardService {
   }
 
   setRubrics(list: readonly RubricDefinition[]): void {
-    const map: Record<string, RubricDefinition> = {};
-    for (const r of list) {
-      map[r.rubric_id] = r;
-    }
-    this.rubricsMapState.set(map);
+    // Shared with the server Score Ledger so browser and server totals stay identical.
+    this.rubricsMapState.set(rubricMap(list));
     this.rubricsVersionState.update((v) => v + 1);
     this.ticketScoreCache.clear();
   }
@@ -429,6 +433,9 @@ export class ScorecardService {
       }
 
       this.devLoginEnabledState.set(data.auth.devLoginEnabled ?? false);
+      if (data.auth.ssoProviders) {
+        this.ssoProvidersState.set(data.auth.ssoProviders);
+      }
       if (data.teamStaging === 'all' || data.teamStaging === 'rd') {
         teamStagingMode.set(data.teamStaging);
       }

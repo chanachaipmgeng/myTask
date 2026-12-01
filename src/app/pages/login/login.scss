@@ -1024,6 +1024,19 @@
   color: #2746b3 !important;
 }
 
+// Corporate SSO (Entra ID) is the primary sign-in once configured.
+.login-sso.login-sso--corporate {
+  margin-bottom: 0.6rem;
+  color: #ffffff !important;
+  background: #2746b3 !important;
+  border-color: #3154cc !important;
+
+  &:hover {
+    color: #ffffff !important;
+    background: #3154cc !important;
+  }
+}
+
 .login-divider {
   display: flex;
   align-items: center;

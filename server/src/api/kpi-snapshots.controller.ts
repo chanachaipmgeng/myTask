@@ -51,6 +51,16 @@ export class KpiSnapshotsController {
         : ctx.allowedPersonIds
           ? allRows.filter((r) => ctx.allowedPersonIds!.has(r.personId))
           : allRows;
+    const others = rows.filter((r) => r.personId !== ctx.selfId).length;
+    if (others > 0) {
+      // PDPA: record that someone viewed other people's frozen scores.
+      await this.db.audit(ctx.selfId, 'privacy.score_view', null, {
+        source: 'kpi-snapshots',
+        periodType,
+        periodKey,
+        people: others,
+      });
+    }
     return { ok: true, rows };
   }
 

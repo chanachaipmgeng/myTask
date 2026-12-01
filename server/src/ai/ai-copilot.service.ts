@@ -8,8 +8,13 @@ import { ScopeContext } from '../auth/visibility-scope.service';
 import { APP_CONFIG, AppConfig } from '../config';
 import { connectionToken, getConnection, getSettings } from '../data/settings.repo';
 import { finishSyncRun, listWorkItems, startSyncRun } from '../data/work-items.repo';
+import { PiiMasker } from '../common/pii-mask';
+import { listPeople } from '../data/people.repo';
 import { Db } from '../db/db.service';
 import { aiCoreEnabled, createAiCoreClientFromConfig } from './ai-core.client';
+
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const MASKER_TTL_MS = 5 * 60 * 1000;
 
 export interface AiChatHistoryItem {
   role: 'user' | 'assistant';
@@ -372,8 +377,51 @@ export class AiCopilotService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  private maskerCache: { at: number; masker: PiiMasker } | null = null;
+
+  /**
+   * Direct public Gemini is used only when policy allows it (default: off in production,
+   * where personal data must stay inside the org ai-core gateway). PDPA, Enterprise P0 #3.
+   */
   private geminiKey(): string {
+    if (!this.config.privacy.aiAllowExternalProvider) {
+      return '';
+    }
     return (this.config.geminiApiKey || process.env['GEMINI_API_KEY'] || '').trim();
+  }
+
+  private async piiMasker(): Promise<PiiMasker | null> {
+    if (!this.config.privacy.aiMaskPersonalData) {
+      return null;
+    }
+    if (this.maskerCache && Date.now() - this.maskerCache.at < MASKER_TTL_MS) {
+      return this.maskerCache.masker;
+    }
+    const people = await listPeople(this.db, false);
+    const masker = new PiiMasker(people);
+    this.maskerCache = { at: Date.now(), masker };
+    return masker;
+  }
+
+  /** Single exit to the public Gemini API: masks the request body, unmasks the reply. */
+  private async postGemini(apiKey: string, body: unknown, timeoutMs: number): Promise<string | null> {
+    const masker = await this.piiMasker();
+    const json = JSON.stringify(body);
+    const res = await fetch(GEMINI_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: masker ? masker.mask(json) : json,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+    return text && masker ? masker.unmask(text) : text;
   }
 
   /** Dual-path flag: AI_CORE_API_KEY + resolved gateway (URL or MGMT_URL). */
@@ -395,14 +443,20 @@ export class AiCopilotService {
   }): Promise<string | null> {
     const client = createAiCoreClientFromConfig(this.config);
     if (!client) return null;
-    const result = await client.generate(opts.messages, {
-      system: opts.system,
-      mode: opts.mode ?? 'answer',
-      temperature: opts.temperature,
-      maxOutputTokens: opts.maxOutputTokens,
-      timeoutMs: opts.timeoutMs,
-    });
-    return result.text?.trim() || null;
+    const masker = await this.piiMasker();
+    const m = (text: string): string => (masker ? masker.mask(text) : text);
+    const result = await client.generate(
+      opts.messages.map((msg) => ({ ...msg, content: m(msg.content) })),
+      {
+        system: opts.system === undefined ? undefined : m(opts.system),
+        mode: opts.mode ?? 'answer',
+        temperature: opts.temperature,
+        maxOutputTokens: opts.maxOutputTokens,
+        timeoutMs: opts.timeoutMs,
+      },
+    );
+    const text = result.text?.trim() || null;
+    return text && masker ? masker.unmask(text) : text;
   }
 
   async getStatus() {
@@ -648,7 +702,6 @@ ${JSON.stringify(compactContext)}`;
     const apiKey = this.geminiKey();
     if (!apiKey) return null;
 
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
     const contents = [
       ...history.slice(-6).map((h) => ({
         role: h.role === 'assistant' ? 'model' : 'user',
@@ -657,23 +710,10 @@ ${JSON.stringify(compactContext)}`;
       { role: 'user', parts: [{ text: message }] },
     ];
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
+    return await this.postGemini(apiKey, {
         systemInstruction: { parts: [{ text: systemText }] },
         contents,
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+      }, 15_000);
   }
 
   private async callGeminiBriefing(
@@ -702,23 +742,9 @@ ${JSON.stringify({
     const apiKey = this.geminiKey();
     if (!apiKey) return null;
 
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
+    return await this.postGemini(apiKey, {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+      }, 15_000);
   }
 
   async recommendAssignees(
@@ -828,24 +854,10 @@ Schema:
     } else {
       const apiKey = this.geminiKey();
       if (!apiKey) return null;
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
+      rawText = await this.postGemini(apiKey, {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json' },
-        }),
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+        }, 12_000);
     }
 
     if (!rawText) return null;
@@ -978,24 +990,10 @@ Schema:
     } else {
       const apiKey = this.geminiKey();
       if (!apiKey) return null;
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
+      raw = await this.postGemini(apiKey, {
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json' },
-        }),
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      raw = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+        }, 12_000);
     }
 
     if (!raw) return null;

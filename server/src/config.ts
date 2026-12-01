@@ -103,6 +103,32 @@ export interface AppConfig {
     webhookUrl: string;
     defaultChannel: string;
   };
+  /** Corporate SSO via OpenID Connect (Microsoft Entra ID or any OIDC issuer). */
+  oidc: {
+    enabled: boolean;
+    issuerUrl: string;
+    clientId: string;
+    clientSecret: string;
+    scopes: string;
+    callbackUrl: string;
+    displayName: string;
+    bootstrapAdminEmails: string[];
+    allowedEmailDomains: string[];
+  };
+  /** PDPA controls for personal data that leaves the system. */
+  privacy: {
+    /** Replace people's names/emails with aliases before any LLM call. */
+    aiMaskPersonalData: boolean;
+    /** Allow direct calls to the public Gemini API (outside the org gateway). */
+    aiAllowExternalProvider: boolean;
+    /** Retention in days; 0 disables purge for that dataset. */
+    retentionDays: {
+      audit: number;
+      scoreHistory: number;
+      syncRuns: number;
+      feedback: number;
+    };
+  };
 }
 
 export const INSECURE_DEV_TOKEN_ENC_KEY = 'dev-only-insecure-key-change-me-please';
@@ -154,6 +180,40 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       webhookUrl: (env['TEAMS_WEBHOOK_URL'] ?? '').trim(),
       defaultChannel: (env['TEAMS_DEFAULT_CHANNEL'] ?? 'dev-alerts').trim() || 'dev-alerts',
     },
+    oidc: readOidc(env),
+    privacy: {
+      aiMaskPersonalData: bool(env['AI_MASK_PERSONAL_DATA'], true),
+      // Production keeps personal data inside the org gateway (ai-core) unless explicitly allowed.
+      aiAllowExternalProvider: bool(env['AI_ALLOW_EXTERNAL_PROVIDER'], !production),
+      retentionDays: {
+        audit: days(env['RETENTION_AUDIT_DAYS'], 1825),
+        scoreHistory: days(env['RETENTION_SCORE_HISTORY_DAYS'], 1825),
+        syncRuns: days(env['RETENTION_SYNC_RUNS_DAYS'], 180),
+        feedback: days(env['RETENTION_FEEDBACK_DAYS'], 730),
+      },
+    },
+  };
+}
+
+function days(value: string | undefined, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 && (value ?? '').trim() !== '' ? Math.floor(n) : fallback;
+}
+
+function readOidc(env: NodeJS.ProcessEnv): AppConfig['oidc'] {
+  const issuerUrl = trimSlash(env['OIDC_ISSUER_URL'] ?? '');
+  const clientId = (env['OIDC_CLIENT_ID'] ?? '').trim();
+  const clientSecret = (env['OIDC_CLIENT_SECRET'] ?? '').trim();
+  return {
+    enabled: Boolean(issuerUrl && clientId && clientSecret),
+    issuerUrl,
+    clientId,
+    clientSecret,
+    scopes: (env['OIDC_SCOPES'] ?? 'openid profile email').trim() || 'openid profile email',
+    callbackUrl: trimSlash(env['OIDC_CALLBACK_URL'] ?? ''),
+    displayName: (env['OIDC_DISPLAY_NAME'] ?? '').trim() || 'บัญชีองค์กร (Microsoft)',
+    bootstrapAdminEmails: list(env['OIDC_BOOTSTRAP_ADMIN_EMAILS']).map((e) => e.toLowerCase()),
+    allowedEmailDomains: list(env['OIDC_ALLOWED_EMAIL_DOMAINS']).map((d) => d.toLowerCase().replace(/^@/, '')),
   };
 }
 
