@@ -36,3 +36,61 @@ jobs:
 
       - name: Build Angular frontend (production)
         run: npm run build
+
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: manday
+          POSTGRES_USER: manday
+          POSTGRES_PASSWORD: manday
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U manday -d manday"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://manday:manday@localhost:5432/manday
+      PGPASSWORD: manday
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install & build backend
+        run: |
+          npm --prefix server ci
+          npm --prefix server run build
+
+      - name: Migrate an empty database
+        working-directory: server
+        run: node dist/server/src/db/migrate-cli.js
+
+      - name: Migrate again (must be a no-op)
+        working-directory: server
+        run: |
+          out=$(node dist/server/src/db/migrate-cli.js)
+          echo "$out"
+          test "$out" = "migrations up to date"
+
+      - name: Create the least-privilege app role and re-apply grants
+        run: |
+          psql -h localhost -U manday -d manday -v ON_ERROR_STOP=1 -v app_password=ci-only-app-password -f scripts/db-create-app-role.sql
+
+      - name: Audit chain intact and app role cannot rewrite history
+        run: |
+          broken=$(psql -h localhost -U manday -d manday -tA -c "SELECT count(*) FROM audit_log_verify()")
+          echo "audit_log_verify rows: $broken"
+          test "$broken" = "0"
+          PGPASSWORD=ci-only-app-password psql -h localhost -U manday_app -d manday -v ON_ERROR_STOP=1 -c "INSERT INTO audit_log (actor_id, action) VALUES (NULL, 'ci.check')"
+          denied=$(psql -h localhost -U manday -d manday -tA -c "SELECT count(*) FROM (VALUES ('audit_log'), ('ticket_score_history')) t(n), (VALUES ('UPDATE'), ('DELETE'), ('TRUNCATE')) p(p) WHERE has_table_privilege('manday_app', t.n, p.p)")
+          echo "forbidden privileges held by manday_app: $denied"
+          test "$denied" = "0"

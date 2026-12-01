@@ -8,8 +8,27 @@
 #   * Postgres is not published on the host
 #   * db-backup always runs: hourly dumps (RPO <= 1 hour), kept 2 days hourly / 14 daily / 8 weekly / 12 monthly
 #   * Adminer stays behind the "tools" profile
+#   * Enterprise P1 (operations), so the API can run as more than one instance:
+#       - `migrate` runs once (schema owner) before api/worker start; the API never migrates on boot
+#       - `api` serves HTTP only (APP_ROLE=api); scale it with `--scale api=N` after removing
+#         container_name / ports, or run more replicas behind the web proxy
+#       - `worker` runs every scheduled job (APP_ROLE=worker); jobs take advisory locks
+#       - `redis` holds the rate-limit counters so limits hold across API instances
+#       - set APP_DATABASE_URL to the least-privilege manday_app role
+#         (scripts/db-create-app-role.sql); it falls back to the owner URL until you do
 #
 # Requires Docker Compose v2.24+ (for !reset).
+
+x-prod-environment: &prod-environment
+  NODE_ENV: production
+  AUTH_DEV_LOGIN: "false"
+  DISABLE_AUTO_SEED: "true"
+  RUN_MIGRATIONS_ON_BOOT: "false"
+  TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:?set TOKEN_ENC_KEY (32+ random chars) for production}
+  DATABASE_URL: ${APP_DATABASE_URL:-postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-manday}}
+  DATABASE_MIGRATION_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-manday}
+  APP_URL: ${APP_URL:?set APP_URL to the public https URL}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379}
 
 services:
   db:
@@ -17,15 +36,36 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD for production}
     ports: !reset []
 
-  api:
+  migrate:
+    profiles: !reset []
     environment:
-      NODE_ENV: production
-      AUTH_DEV_LOGIN: "false"
-      DISABLE_AUTO_SEED: "true"
-      TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:?set TOKEN_ENC_KEY (32+ random chars) for production}
+      <<: *prod-environment
+      APP_ROLE: worker
+      # Owner connection: migrations create tables and triggers.
       DATABASE_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-manday}
-      APP_URL: ${APP_URL:?set APP_URL to the public https URL}
+
+  api:
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *prod-environment
+      APP_ROLE: api
     ports: !reset []
+
+  worker:
+    profiles: !reset []
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *prod-environment
+      APP_ROLE: worker
+
+  redis:
+    profiles: !reset []
 
   db-backup:
     profiles: !reset []

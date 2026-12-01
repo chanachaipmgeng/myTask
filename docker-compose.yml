@@ -4,6 +4,66 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
+# Shared by api, worker and migrate (same image, same settings).
+x-api-environment: &api-environment
+  DATABASE_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:-manday}@db:5432/${POSTGRES_DB:-manday}
+  DB_POOL_MAX: ${DB_POOL_MAX:-20}
+  DATABASE_SSL: ${DATABASE_SSL:-false}
+  # Owner connection for migrations; empty = DATABASE_URL (dev). Production: see docker-compose.prod.yml
+  DATABASE_MIGRATION_URL: ${DATABASE_MIGRATION_URL:-}
+  # all = HTTP + scheduled jobs (dev) · api = HTTP only · worker = jobs only
+  APP_ROLE: ${APP_ROLE:-all}
+  # Empty = true in dev, false when NODE_ENV=production
+  RUN_MIGRATIONS_ON_BOOT: ${RUN_MIGRATIONS_ON_BOOT:-}
+  # Shared rate limiter across API instances; empty = in-memory per instance
+  REDIS_URL: ${REDIS_URL:-}
+  HOST: 0.0.0.0
+  PORT: 3000
+  APP_URL: ${APP_URL:-http://localhost:8080}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+  ALLOWED_INTEGRATION_HOSTS: ${ALLOWED_INTEGRATION_HOSTS:-}
+  # Dev stack ค่าเริ่มเปิด Dev Login — production ต้องตั้ง AUTH_DEV_LOGIN=false และ NODE_ENV=production
+  NODE_ENV: ${NODE_ENV:-development}
+  AUTH_DEV_LOGIN: ${AUTH_DEV_LOGIN:-true}
+  DISABLE_AUTO_SEED: ${DISABLE_AUTO_SEED:-false}
+  TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:-dev-only-insecure-key-change-me-please}
+  TOKEN_ENC_KEY_PREV: ${TOKEN_ENC_KEY_PREV:-}
+  SESSION_DAYS: ${SESSION_DAYS:-7}
+  OPENPROJECT_URL: ${OPENPROJECT_URL:-}
+  OPENPROJECT_API_TOKEN: ${OPENPROJECT_API_TOKEN:-}
+  OPENPROJECT_WRITEBACK: ${OPENPROJECT_WRITEBACK:-false}
+  OPENPROJECT_SYNC_CRON: ${OPENPROJECT_SYNC_CRON:-*/15 * * * *}
+  OPENPROJECT_TEAM_STAGING: ${OPENPROJECT_TEAM_STAGING:-all}
+  GITLAB_URL: ${GITLAB_URL:-}
+  GITLAB_OAUTH_CLIENT_ID: ${GITLAB_OAUTH_CLIENT_ID:-}
+  GITLAB_OAUTH_CLIENT_SECRET: ${GITLAB_OAUTH_CLIENT_SECRET:-}
+  GITLAB_WEBHOOK_SECRET: ${GITLAB_WEBHOOK_SECRET:-}
+  BOOTSTRAP_ADMIN_GITLAB_USERNAMES: ${BOOTSTRAP_ADMIN_GITLAB_USERNAMES:-}
+  GITLAB_API_TOKEN: ${GITLAB_API_TOKEN:-}
+  GITLAB_PROJECT_IDS: ${GITLAB_PROJECT_IDS:-}
+  TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
+  TEAMS_DEFAULT_CHANNEL: ${TEAMS_DEFAULT_CHANNEL:-scorecard-alerts}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  AI_CORE_URL: ${AI_CORE_URL:-}
+  AI_CORE_MGMT_URL: ${AI_CORE_MGMT_URL:-}
+  AI_CORE_API_KEY: ${AI_CORE_API_KEY:-}
+  # Corporate SSO (Microsoft Entra ID / OIDC) — enabled when issuer + client id + secret are set
+  OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+  OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
+  OIDC_CALLBACK_URL: ${OIDC_CALLBACK_URL:-}
+  OIDC_DISPLAY_NAME: ${OIDC_DISPLAY_NAME:-}
+  OIDC_ALLOWED_EMAIL_DOMAINS: ${OIDC_ALLOWED_EMAIL_DOMAINS:-}
+  OIDC_BOOTSTRAP_ADMIN_EMAILS: ${OIDC_BOOTSTRAP_ADMIN_EMAILS:-}
+  # PDPA
+  AI_MASK_PERSONAL_DATA: ${AI_MASK_PERSONAL_DATA:-true}
+  AI_ALLOW_EXTERNAL_PROVIDER: ${AI_ALLOW_EXTERNAL_PROVIDER:-}
+  RETENTION_AUDIT_DAYS: ${RETENTION_AUDIT_DAYS:-1825}
+  RETENTION_SCORE_HISTORY_DAYS: ${RETENTION_SCORE_HISTORY_DAYS:-1825}
+  RETENTION_SYNC_RUNS_DAYS: ${RETENTION_SYNC_RUNS_DAYS:-180}
+  RETENTION_FEEDBACK_DAYS: ${RETENTION_FEEDBACK_DAYS:-730}
+
 services:
   db:
     image: postgres:16-alpine
@@ -30,61 +90,14 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.api
+    image: manday-api:${MANDAY_TAG:-local}
     container_name: manday-api
     logging: *default-logging
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:-manday}@db:5432/${POSTGRES_DB:-manday}
-      DB_POOL_MAX: ${DB_POOL_MAX:-20}
-      DATABASE_SSL: ${DATABASE_SSL:-false}
-      HOST: 0.0.0.0
-      PORT: 3000
-      APP_URL: ${APP_URL:-http://localhost:8080}
-      CORS_ORIGINS: ${CORS_ORIGINS:-}
-      ALLOWED_INTEGRATION_HOSTS: ${ALLOWED_INTEGRATION_HOSTS:-}
-      # Dev stack ค่าเริ่มเปิด Dev Login — production ต้องตั้ง AUTH_DEV_LOGIN=false และ NODE_ENV=production
-      NODE_ENV: ${NODE_ENV:-development}
-      AUTH_DEV_LOGIN: ${AUTH_DEV_LOGIN:-true}
-      DISABLE_AUTO_SEED: ${DISABLE_AUTO_SEED:-false}
-      TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:-dev-only-insecure-key-change-me-please}
-      TOKEN_ENC_KEY_PREV: ${TOKEN_ENC_KEY_PREV:-}
-      SESSION_DAYS: ${SESSION_DAYS:-7}
-      OPENPROJECT_URL: ${OPENPROJECT_URL:-}
-      OPENPROJECT_API_TOKEN: ${OPENPROJECT_API_TOKEN:-}
-      OPENPROJECT_WRITEBACK: ${OPENPROJECT_WRITEBACK:-false}
-      OPENPROJECT_SYNC_CRON: ${OPENPROJECT_SYNC_CRON:-*/15 * * * *}
-      OPENPROJECT_TEAM_STAGING: ${OPENPROJECT_TEAM_STAGING:-all}
-      GITLAB_URL: ${GITLAB_URL:-}
-      GITLAB_OAUTH_CLIENT_ID: ${GITLAB_OAUTH_CLIENT_ID:-}
-      GITLAB_OAUTH_CLIENT_SECRET: ${GITLAB_OAUTH_CLIENT_SECRET:-}
-      GITLAB_WEBHOOK_SECRET: ${GITLAB_WEBHOOK_SECRET:-}
-      BOOTSTRAP_ADMIN_GITLAB_USERNAMES: ${BOOTSTRAP_ADMIN_GITLAB_USERNAMES:-}
-      GITLAB_API_TOKEN: ${GITLAB_API_TOKEN:-}
-      GITLAB_PROJECT_IDS: ${GITLAB_PROJECT_IDS:-}
-      TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
-      TEAMS_DEFAULT_CHANNEL: ${TEAMS_DEFAULT_CHANNEL:-scorecard-alerts}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      AI_CORE_URL: ${AI_CORE_URL:-}
-      AI_CORE_MGMT_URL: ${AI_CORE_MGMT_URL:-}
-      AI_CORE_API_KEY: ${AI_CORE_API_KEY:-}
-      # Corporate SSO (Microsoft Entra ID / OIDC) — enabled when issuer + client id + secret are set
-      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
-      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-      OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
-      OIDC_CALLBACK_URL: ${OIDC_CALLBACK_URL:-}
-      OIDC_DISPLAY_NAME: ${OIDC_DISPLAY_NAME:-}
-      OIDC_ALLOWED_EMAIL_DOMAINS: ${OIDC_ALLOWED_EMAIL_DOMAINS:-}
-      OIDC_BOOTSTRAP_ADMIN_EMAILS: ${OIDC_BOOTSTRAP_ADMIN_EMAILS:-}
-      # PDPA
-      AI_MASK_PERSONAL_DATA: ${AI_MASK_PERSONAL_DATA:-true}
-      AI_ALLOW_EXTERNAL_PROVIDER: ${AI_ALLOW_EXTERNAL_PROVIDER:-}
-      RETENTION_AUDIT_DAYS: ${RETENTION_AUDIT_DAYS:-1825}
-      RETENTION_SCORE_HISTORY_DAYS: ${RETENTION_SCORE_HISTORY_DAYS:-1825}
-      RETENTION_SYNC_RUNS_DAYS: ${RETENTION_SYNC_RUNS_DAYS:-180}
-      RETENTION_FEEDBACK_DAYS: ${RETENTION_FEEDBACK_DAYS:-730}
+      <<: *api-environment
     ports:
       - "${API_PORT:-3000}:3000"
     healthcheck:
@@ -134,6 +147,63 @@ services:
     restart: unless-stopped
     profiles:
       - tools
+
+  # --- Scale-out services (off in dev; docker-compose.prod.yml turns them on) ---
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    image: manday-api:${MANDAY_TAG:-local}
+    container_name: manday-migrate
+    logging: *default-logging
+    command: ["node", "dist/server/src/db/migrate-cli.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *api-environment
+    networks:
+      - manday-net
+    restart: "no"
+    profiles:
+      - scale
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    image: manday-api:${MANDAY_TAG:-local}
+    container_name: manday-worker
+    logging: *default-logging
+    command: ["node", "dist/server/src/worker.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *api-environment
+      APP_ROLE: worker
+    networks:
+      - manday-net
+    restart: unless-stopped
+    profiles:
+      - scale
+
+  redis:
+    image: redis:7-alpine
+    container_name: manday-redis
+    logging: *default-logging
+    # Rate-limit counters only: nothing worth persisting.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - manday-net
+    restart: unless-stopped
+    profiles:
+      - scale
 
   db-backup:
     image: prodrigestivill/postgres-backup-local:16-alpine

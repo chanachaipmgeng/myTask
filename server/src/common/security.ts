@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { NextFunction, Request, Response } from 'express';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -92,71 +92,188 @@ interface RateBucket {
 }
 
 const MAX_RATE_BUCKETS = 10_000;
+const RATE_WINDOW_MS = 60_000;
 
-export function createRateLimiterMiddleware() {
-  const buckets = new Map<string, RateBucket>();
-  const windowMs = 60_000;
+/** One hit on a fixed-window counter. */
+export interface RateHit {
+  count: number;
+  /** Epoch ms when the window ends. */
+  resetAt: number;
+}
 
-  const cleanup = setInterval(() => {
-    const now = Date.now();
-    for (const [k, v] of buckets) {
-      if (v.resetAt <= now) {
-        buckets.delete(k);
+/** Where rate-limit counters live. Memory = per instance; Redis = shared by every API instance. */
+export interface RateLimitStore {
+  readonly kind: 'memory' | 'redis';
+  hit(key: string, windowMs: number): Promise<RateHit>;
+}
+
+export class MemoryRateLimitStore implements RateLimitStore {
+  readonly kind = 'memory' as const;
+  private readonly buckets = new Map<string, RateBucket>();
+
+  constructor() {
+    const cleanup = setInterval(() => {
+      const now = Date.now();
+      for (const [k, v] of this.buckets) {
+        if (v.resetAt <= now) {
+          this.buckets.delete(k);
+        }
       }
+    }, RATE_WINDOW_MS);
+    cleanup.unref();
+  }
+
+  async hit(key: string, windowMs: number): Promise<RateHit> {
+    const now = Date.now();
+    let entry = this.buckets.get(key);
+    if (!entry || entry.resetAt <= now) {
+      if (!entry && this.buckets.size >= MAX_RATE_BUCKETS) {
+        const oldestKey = this.buckets.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.buckets.delete(oldestKey);
+        }
+      }
+      entry = { count: 0, resetAt: now + windowMs };
+      this.buckets.set(key, entry);
     }
-  }, 60_000);
-  cleanup.unref();
+    entry.count++;
+    return { count: entry.count, resetAt: entry.resetAt };
+  }
+}
+
+/** The few Redis commands the limiter needs (ioredis satisfies it; tests pass a fake). */
+export interface RedisRateLimitClient {
+  incr(key: string): Promise<number>;
+  pexpire(key: string, ms: number): Promise<number>;
+  pttl(key: string): Promise<number>;
+}
+
+export class RedisRateLimitStore implements RateLimitStore {
+  readonly kind = 'redis' as const;
+
+  constructor(
+    private readonly client: RedisRateLimitClient,
+    private readonly prefix = 'manday:rl:',
+  ) {}
+
+  async hit(key: string, windowMs: number): Promise<RateHit> {
+    const redisKey = `${this.prefix}${key}`;
+    const count = await this.client.incr(redisKey);
+    if (count === 1) {
+      await this.client.pexpire(redisKey, windowMs);
+      return { count, resetAt: Date.now() + windowMs };
+    }
+    let ttl = await this.client.pttl(redisKey);
+    if (ttl < 0) {
+      // Key lost its expiry (e.g. crash between INCR and PEXPIRE): give it one.
+      await this.client.pexpire(redisKey, windowMs);
+      ttl = windowMs;
+    }
+    return { count, resetAt: Date.now() + ttl };
+  }
+}
+
+export type RedisClientFactory = (url: string) => RedisRateLimitClient;
+
+/** Real client: fail fast when Redis is down so requests are not held in an offline queue. */
+const ioredisFactory: RedisClientFactory = (url) => {
+  // Loaded lazily so instances without REDIS_URL never touch ioredis.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Redis } = require('ioredis') as typeof import('ioredis');
+  const client = new Redis(url, {
+    enableOfflineQueue: false,
+    maxRetriesPerRequest: 1,
+    connectTimeout: 2_000,
+    commandTimeout: 500,
+  });
+  let lastLog = 0;
+  client.on('error', (error: Error) => {
+    const now = Date.now();
+    if (now - lastLog > RATE_WINDOW_MS) {
+      lastLog = now;
+      rateLimitLogger.warn(`Redis rate limiter connection error: ${error.message}`);
+    }
+  });
+  return client;
+};
+
+/** Redis when REDIS_URL is set, otherwise the in-memory Map. */
+export function createRateLimitStore(
+  redisUrl: string | undefined,
+  factory: RedisClientFactory = ioredisFactory,
+): RateLimitStore {
+  const url = (redisUrl ?? '').trim();
+  if (!url) {
+    return new MemoryRateLimitStore();
+  }
+  return new RedisRateLimitStore(factory(url));
+}
+
+const rateLimitLogger = new Logger('RateLimiter');
+
+/** Limits per minute per client IP. */
+export function rateLimitBucket(path: string): { bucketName: string; limit: number } | null {
+  if (!path.startsWith('/api/') || path === '/api/health' || path === '/api/health/live') {
+    return null;
+  }
+  if (path.startsWith('/api/auth/') && path !== '/api/auth/me') {
+    return { bucketName: 'auth', limit: 30 };
+  }
+  if (path.startsWith('/api/ai/') || path.startsWith('/api/analytics/')) {
+    return { bucketName: 'heavy', limit: 20 };
+  }
+  if ((path.startsWith('/api/integrations/') && path.includes('/sync')) || path === '/api/integrations/gitlab/webhook') {
+    return { bucketName: 'sync', limit: 30 };
+  }
+  return { bucketName: 'default', limit: 300 };
+}
+
+export interface RateLimiterOptions {
+  store?: RateLimitStore;
+  /** Warning sink when the store fails (requests are let through). */
+  warn?: (message: string) => void;
+}
+
+export function createRateLimiterMiddleware(options: RateLimiterOptions = {}) {
+  const store = options.store ?? new MemoryRateLimitStore();
+  const warn = options.warn ?? ((message: string) => rateLimitLogger.warn(message));
+  let lastWarn = 0;
 
   return (req: Request, res: Response, next: NextFunction): void => {
     const path = req.path || req.originalUrl || '';
-    if (!path.startsWith('/api/') || path === '/api/health' || path === '/api/health/live') {
+    const bucket = rateLimitBucket(path);
+    if (!bucket) {
       next();
       return;
     }
 
-    let bucketName = 'default';
-    let limit = 300;
-    if (path.startsWith('/api/auth/') && path !== '/api/auth/me') {
-      bucketName = 'auth';
-      limit = 30;
-    } else if (path.startsWith('/api/ai/') || path.startsWith('/api/analytics/')) {
-      bucketName = 'heavy';
-      limit = 20;
-    } else if (
-      (path.startsWith('/api/integrations/') && path.includes('/sync')) ||
-      path === '/api/integrations/gitlab/webhook'
-    ) {
-      bucketName = 'sync';
-      limit = 30;
-    }
-
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const key = `${bucketName}:${ip}`;
-    const now = Date.now();
-    let entry = buckets.get(key);
-    if (!entry || entry.resetAt <= now) {
-      if (!entry && buckets.size >= MAX_RATE_BUCKETS) {
-        const oldestKey = buckets.keys().next().value;
-        if (oldestKey !== undefined) {
-          buckets.delete(oldestKey);
+    const key = `${bucket.bucketName}:${ip}`;
+    store.hit(key, RATE_WINDOW_MS).then(
+      (hit) => {
+        if (hit.count > bucket.limit) {
+          const retryAfterSec = Math.max(1, Math.ceil((hit.resetAt - Date.now()) / 1000));
+          res.setHeader('Retry-After', String(retryAfterSec));
+          res.status(429).json({
+            statusCode: 429,
+            message: 'Too many requests, please retry later',
+          });
+          return;
         }
-      }
-      entry = { count: 0, resetAt: now + windowMs };
-      buckets.set(key, entry);
-    }
-    entry.count++;
-
-    if (entry.count > limit) {
-      const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
-      res.setHeader('Retry-After', String(retryAfterSec));
-      res.status(429).json({
-        statusCode: 429,
-        message: 'Too many requests, please retry later',
-      });
-      return;
-    }
-
-    next();
+        next();
+      },
+      (error: unknown) => {
+        // Fail open: a Redis outage must not take the API down with it.
+        const now = Date.now();
+        if (now - lastWarn > RATE_WINDOW_MS) {
+          lastWarn = now;
+          warn(
+            `rate limiter store (${store.kind}) failed, allowing request: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+        next();
+      },
+    );
   };
 }
 
