@@ -53,6 +53,7 @@ export async function startApi(url: string): Promise<ChildProcess> {
       GITLAB_URL: '',
       GEMINI_API_KEY: '',
       AI_CORE_API_KEY: '',
+      RUBRIC_REQUIRE_APPROVAL: 'true',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
