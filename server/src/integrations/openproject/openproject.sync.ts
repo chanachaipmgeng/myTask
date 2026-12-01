@@ -10,7 +10,7 @@ import {
   teamLabelForId,
 } from '../../../../shared/domain/op-team-staging';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
-import { APP_CONFIG, AppConfig } from '../../config';
+import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
 import { Db } from '../../db/db.service';
 import {
   listPeople,
@@ -98,6 +98,10 @@ export class OpenProjectSyncService implements OnModuleInit {
       }
     } catch (err) {
       this.log.warn(`Skipped stale sync_runs recovery: ${err instanceof Error ? err.message : err}`);
+    }
+    if (!jobsEnabled(this.config)) {
+      this.log.log(`OpenProject scheduled sync not registered (APP_ROLE=${this.config.appRole}; the worker runs it)`);
+      return;
     }
     const expr = this.config.openproject.cron.trim();
     if (!expr) {

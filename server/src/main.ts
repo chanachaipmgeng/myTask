@@ -6,18 +6,22 @@ import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { requestObservabilityMiddleware } from './common/observability';
 import {
+  createRateLimitStore,
   createRateLimiterMiddleware,
   originCsrfMiddleware,
   securityHeadersMiddleware,
 } from './common/security';
 import { loadEnv, readConfig } from './config';
 import { Db, poolAsQueryable } from './db/db.service';
-import { migrate } from './db/migrate';
+import { migrateWithUrl } from './db/migrate';
 import { repairDemoSeed, seedEnterpriseIfEmpty, seedIfEmpty } from './db/seed';
 
 async function bootstrap(): Promise<void> {
   loadEnv();
   const config = readConfig();
+  if (config.appRole === 'worker') {
+    throw new Error('APP_ROLE=worker has no HTTP server: start dist/server/src/worker.js instead');
+  }
   const app = await NestFactory.create(AppModule, { cors: false });
 
   const expressApp = app.getHttpAdapter().getInstance();
@@ -48,12 +52,16 @@ async function bootstrap(): Promise<void> {
 
   app.use(securityHeadersMiddleware(config.production));
   app.use(originCsrfMiddleware(allowedOriginSet, config.production));
-  app.use(createRateLimiterMiddleware());
+  app.use(createRateLimiterMiddleware({ store: createRateLimitStore(config.redisUrl) }));
   app.useGlobalFilters(new AllExceptionsFilter(config.production));
   app.enableShutdownHooks();
 
   const db = app.get(Db);
-  await migrate(db.pool, (line) => console.log(line));
+  if (config.runMigrationsOnBoot) {
+    await migrateWithUrl(config.databaseMigrationUrl, config.dbSsl, (line) => console.log(line));
+  } else {
+    console.log('skip migrations on boot (RUN_MIGRATIONS_ON_BOOT=false; run migrate-cli first)');
+  }
   const disableAutoSeed =
     config.production || String(process.env['DISABLE_AUTO_SEED'] ?? '').toLowerCase() === 'true';
   if (disableAutoSeed) {
@@ -70,7 +78,7 @@ async function bootstrap(): Promise<void> {
   }
 
   await app.listen(config.port, config.host);
-  console.log(`manday server listening on http://${config.host}:${config.port}`);
+  console.log(`manday server (${config.appRole}) listening on http://${config.host}:${config.port}`);
 }
 
 bootstrap().catch((error) => {
