@@ -139,6 +139,26 @@ export interface KpiSnapshotPeriodDto {
   rowCount: number;
 }
 
+/** Rubric maker-checker request (Enterprise P2 #15). */
+export interface RubricChangeDto {
+  id: number;
+  rubricId: string;
+  kind: 'create' | 'update';
+  proposed: Record<string, any>;
+  before: Record<string, any> | null;
+  reason: string;
+  effectiveFrom: string | null;
+  status: 'pending' | 'approved' | 'applied' | 'rejected' | 'cancelled';
+  proposedBy: string;
+  proposedByName: string | null;
+  proposedAt: string;
+  decidedBy: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  appliedAt: string | null;
+}
+
 /** Server Score Ledger (Enterprise P0) */
 export interface ScoreMetaDto {
   ok: boolean;
@@ -1238,18 +1258,39 @@ export class ApiClient {
     });
   }
 
-  getRubrics(): Promise<{ rubrics: any[] }> {
+  getRubrics(): Promise<{ rubrics: any[]; approvalRequired?: boolean }> {
     return api('/api/rubrics');
   }
 
-  createRubric(data: any): Promise<{ ok: boolean; rubric: any }> {
+  /** Maker-checker: open rubric change requests (or a given status). */
+  listRubricChanges(status: 'open' | 'pending' | 'applied' | 'rejected' | 'cancelled' = 'open'): Promise<{
+    ok: boolean;
+    approvalRequired: boolean;
+    changes: RubricChangeDto[];
+  }> {
+    return api(`/api/rubrics/changes?status=${status}`);
+  }
+
+  approveRubricChange(id: number, note?: string): Promise<{ ok: boolean; request: RubricChangeDto }> {
+    return api(`/api/rubrics/changes/${id}/approve`, { method: 'POST', body: JSON.stringify({ note }) });
+  }
+
+  rejectRubricChange(id: number, note?: string): Promise<{ ok: boolean; request: RubricChangeDto }> {
+    return api(`/api/rubrics/changes/${id}/reject`, { method: 'POST', body: JSON.stringify({ note }) });
+  }
+
+  cancelRubricChange(id: number): Promise<{ ok: boolean; request: RubricChangeDto }> {
+    return api(`/api/rubrics/changes/${id}/cancel`, { method: 'POST', body: '{}' });
+  }
+
+  createRubric(data: any): Promise<{ ok: boolean; rubric?: any; pending?: boolean; request?: RubricChangeDto }> {
     return api('/api/rubrics', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
-  updateRubric(rubricId: string, patch: any): Promise<{ ok: boolean; rubric: any }> {
+  updateRubric(rubricId: string, patch: any): Promise<{ ok: boolean; rubric?: any; pending?: boolean; request?: RubricChangeDto }> {
     return api(`/api/rubrics/${encodeURIComponent(rubricId)}`, {
       method: 'PUT',
       body: JSON.stringify(patch),

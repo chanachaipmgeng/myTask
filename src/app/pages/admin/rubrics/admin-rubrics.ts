@@ -4,7 +4,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
-import { ApiClient } from '../../../core/api-client';
+import { ApiClient, RubricChangeDto } from '../../../core/api-client';
+import { currentSession } from '../../../core/session';
 import { DEFAULT_RUBRICS, RubricCategory, RubricDefinition } from '../../../core/rubrics';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
@@ -170,6 +171,86 @@ export class AdminRubricsPage implements OnInit {
   protected readonly rawRubrics = signal<RubricDefinition[]>([]);
   protected readonly loading = signal(true);
 
+  // ----- Maker-checker (Enterprise P2 #15) -----
+  /** True when rubric edits become change requests that another admin must approve. */
+  protected readonly approvalRequired = signal(false);
+  protected readonly openChanges = signal<RubricChangeDto[]>([]);
+  protected readonly changeBusy = signal<number | null>(null);
+  protected readonly selfId = computed(() => currentSession()?.person.id ?? '');
+
+  protected async loadChanges(): Promise<void> {
+    try {
+      const res = await this.api.listRubricChanges('open');
+      this.approvalRequired.set(res.approvalRequired);
+      this.openChanges.set(res.changes ?? []);
+    } catch {
+      this.openChanges.set([]);
+    }
+  }
+
+  /** Field-level differences between the current rubric and a proposal, for the reviewer. */
+  protected changeDiff(change: RubricChangeDto): { field: string; before: string; after: string }[] {
+    const show = (v: unknown) => (v === undefined || v === null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+    const before = change.before ?? {};
+    const after = change.proposed ?? {};
+    const rows: { field: string; before: string; after: string }[] = [];
+    for (const key of ['title', 'is_active', 'applicable_track', 'category']) {
+      if (key in after && show(after[key]) !== show(before[key])) {
+        rows.push({ field: key, before: show(before[key]), after: show(after[key]) });
+      }
+    }
+    const bp = (before['params'] ?? {}) as Record<string, unknown>;
+    const ap = (after['params'] ?? {}) as Record<string, unknown>;
+    for (const key of [...new Set([...Object.keys(bp), ...Object.keys(ap)])].sort()) {
+      if ('params' in after && show(ap[key]) !== show(bp[key])) {
+        rows.push({ field: `params.${key}`, before: show(bp[key]), after: show(ap[key]) });
+      }
+    }
+    return rows;
+  }
+
+  protected async decideChange(change: RubricChangeDto, action: 'approve' | 'reject' | 'cancel'): Promise<void> {
+    this.changeBusy.set(change.id);
+    try {
+      const res =
+        action === 'approve'
+          ? await this.api.approveRubricChange(change.id)
+          : action === 'reject'
+            ? await this.api.rejectRubricChange(change.id)
+            : await this.api.cancelRubricChange(change.id);
+      const status = res.request.status;
+      const label =
+        status === 'applied'
+          ? 'อนุมัติและใช้เกณฑ์ใหม่แล้ว คะแนนจะคำนวณใหม่ภายใน 5 นาที'
+          : status === 'approved'
+            ? `อนุมัติแล้ว จะมีผลวันที่ ${res.request.effectiveFrom}`
+            : status === 'rejected'
+              ? 'ปฏิเสธคำขอแล้ว'
+              : 'ยกเลิกคำขอแล้ว';
+      this.notice.success(label, `เกณฑ์ ${change.rubricId}`);
+      await Promise.all([this.loadChanges(), this.loadRubrics()]);
+    } catch (err: any) {
+      this.notice.error(err?.message || 'ดำเนินการกับคำขอไม่สำเร็จ', `เกณฑ์ ${change.rubricId}`);
+    } finally {
+      this.changeBusy.set(null);
+    }
+  }
+
+  /** Shared toast for a save that either applied or became a change request. */
+  private reportSave(res: { ok: boolean; pending?: boolean } | null | undefined, rubricId: string, title: string): boolean {
+    if (!res?.ok) {
+      this.notice.error('บันทึกเกณฑ์ไม่สำเร็จ');
+      return false;
+    }
+    if (res.pending) {
+      this.notice.success('ส่งคำขอแก้เกณฑ์แล้ว ต้องให้ผู้ดูแลอีกคนอนุมัติก่อนจึงจะมีผลกับคะแนน', `เกณฑ์ ${rubricId}`);
+      void this.loadChanges();
+    } else {
+      this.notice.success(`บันทึกเกณฑ์ ${rubricId} (${title}) เรียบร้อยแล้ว`);
+    }
+    return true;
+  }
+
   // Track filter state (supports ?track=IMP, ?track=RND, etc.)
   protected readonly selectedTrack = signal<string>('ALL');
 
@@ -333,7 +414,7 @@ export class AdminRubricsPage implements OnInit {
       }
     });
 
-    await this.loadRubrics();
+    await Promise.all([this.loadRubrics(), this.loadChanges()]);
   }
 
   protected selectTrack(trackId: string): void {
@@ -498,16 +579,12 @@ export class AdminRubricsPage implements OnInit {
       };
 
       const res = this.drawerMode() === 'create'
-        ? await this.api.createRubric(payload)
-        : await this.api.updateRubric(id, payload);
+        ? await this.api.createRubric({ ...payload, reason: 'สร้างเกณฑ์ใหม่จากแบบฟอร์ม' })
+        : await this.api.updateRubric(id, { ...payload, reason: 'แก้ไขจากแบบฟอร์มเกณฑ์' });
 
-      if (res?.ok) {
-        const msg = `บันทึกเกณฑ์ ${id} (${payload.title}) สำเร็จเรียบร้อยแล้ว`;
-        this.notice.success(msg);
+      if (this.reportSave(res, id, payload.title ?? id)) {
         await this.loadRubrics();
         this.drawerOpen.set(false);
-      } else {
-        this.notice.error('บันทึกเกณฑ์ไม่สำเร็จ');
       }
     } catch (err: any) {
       this.notice.error(err?.message || 'เกิดข้อผิดพลาดในการบันทึกเกณฑ์');
@@ -669,13 +746,10 @@ export class AdminRubricsPage implements OnInit {
         is_active: this.simIsActive(),
         params: newParams,
       };
-      const res = await this.api.updateRubric(r.rubric_id, patch);
-      if (res.ok) {
-        this.notice.success(`บันทึกเกณฑ์ ${r.rubric_id} (${this.simTitle()}) ลงระบบเรียบร้อยแล้ว`);
+      const res = await this.api.updateRubric(r.rubric_id, { ...patch, reason: 'บันทึกจากการจำลองผลคะแนน (Dry-Run)' });
+      if (this.reportSave(res, r.rubric_id, this.simTitle())) {
         await this.loadRubrics();
         this.simDialogOpen.set(false);
-      } else {
-        this.notice.error('บันทึกเกณฑ์ไม่สำเร็จ');
       }
     } catch (err: any) {
       this.notice.error(err?.message || 'เกิดข้อผิดพลาดในการบันทึกเกณฑ์');
@@ -741,9 +815,8 @@ export class AdminRubricsPage implements OnInit {
           applicable_track: row.applicable_track,
           params: parsedParams as Record<string, unknown>,
         };
-        const res = await this.api.updateRubric(row.rubric_id, patch);
-        if (res.ok) {
-          this.notice.success(`บันทึกเกณฑ์ ${row.rubric_id} (${row.title}) เรียบร้อยแล้ว`);
+        const res = await this.api.updateRubric(row.rubric_id, { ...patch, reason: 'แก้ไขในตารางเกณฑ์' });
+        if (this.reportSave(res, row.rubric_id, row.title)) {
           await this.loadRubrics();
         }
       } catch (err: any) {
