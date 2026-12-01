@@ -71,6 +71,28 @@
   gap: 6px;
 }
 
+@media (max-width: 640px) {
+  .me-bento-head {
+    align-items: stretch;
+  }
+
+  .me-bento-head__right,
+  .me-bento-head__actions {
+    width: 100%;
+  }
+
+  .me-bento-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .me-bento-head__actions .e-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 36px;
+    justify-content: center;
+  }
+}
+
 /* Row 1: 5 Compact Agent-Desk KPI Tiles */
 .me-kpi-strip {
   display: grid;

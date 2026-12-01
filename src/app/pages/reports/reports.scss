@@ -60,3 +60,25 @@
   margin: 0;
   color: var(--coral);
 }
+
+@media (max-width: 640px) {
+  .reports-stack {
+    padding-bottom: 4.5rem;
+    gap: 12px;
+  }
+
+  .reports-filters {
+    gap: 10px;
+  }
+
+  .reports-table-wrap {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .reports-table th,
+  .reports-table td {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}

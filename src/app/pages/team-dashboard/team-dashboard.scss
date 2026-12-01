@@ -49,3 +49,21 @@
   outline: 2px solid var(--primary, #2e4fc8);
   outline-offset: 2px;
 }
+
+@media (max-width: 800px) {
+  .team-dashboard .card-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .team-dashboard {
+    padding-bottom: 4.5rem;
+    gap: 12px;
+  }
+
+  .team-dashboard .chart-frame {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

@@ -41,3 +41,15 @@
     color: #2e4fc8;
   }
 }
+
+@media (max-width: 640px) {
+  .people-board {
+    padding-bottom: 4.5rem;
+    gap: 12px;
+  }
+
+  .people-board .chart-frame {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
