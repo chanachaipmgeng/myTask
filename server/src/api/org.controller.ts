@@ -473,15 +473,15 @@ export class OrgController {
       next_due: string | null;
     }>(
       `SELECT
-         COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), NULLIF(data->>'module', ''), '') AS project_key,
+         project_key,
          COUNT(id) AS total,
          COUNT(id) FILTER (WHERE closed = true) AS closed,
          COUNT(id) FILTER (WHERE closed = false) AS open_count,
-         COALESCE(SUM(CASE WHEN closed THEN COALESCE((data->>'estimateMd')::numeric, 0) ELSE 0 END), 0) AS closed_est,
-         COALESCE(SUM(COALESCE((data->>'estimateMd')::numeric, 0)), 0) AS total_est,
+         COALESCE(SUM(CASE WHEN closed THEN COALESCE(estimate_md, 0) ELSE 0 END), 0) AS closed_est,
+         COALESCE(SUM(COALESCE(estimate_md, 0)), 0) AS total_est,
          MIN(
            CASE
-             WHEN closed = false THEN NULLIF(COALESCE(data->>'firstDueOn', data->>'dueOn'), '')
+             WHEN closed = false THEN NULLIF(COALESCE(first_due_on, due_on), '')
              ELSE NULL
            END
          ) AS next_due
@@ -516,10 +516,10 @@ export class OrgController {
     }>(
       `SELECT project_key, assignee_id FROM (
          SELECT
-           COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), NULLIF(data->>'module', ''), '') AS project_key,
+           project_key,
            NULLIF(data->>'assigneeId', '') AS assignee_id,
            ROW_NUMBER() OVER (
-             PARTITION BY COALESCE(NULLIF(data->>'opProject', ''), NULLIF(data->>'project', ''), NULLIF(data->>'module', ''), '')
+             PARTITION BY project_key
              ORDER BY id
            ) AS rn
          FROM work_items
