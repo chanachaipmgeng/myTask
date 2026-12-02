@@ -1315,6 +1315,7 @@ export class IntegrationsController {
     }
 
     let failedCount = 0;
+    let notFoundCount = 0;
     const series = await mapPool(selected.subjects, 4, async (person) => {
       const username = person.gitlabUsername;
       try {
@@ -1332,16 +1333,22 @@ export class IntegrationsController {
         const total = days.reduce((sum, day) => sum + day.count, 0);
         return {
           ok: true as const,
+          notFound: false,
           row: { personId: person.id, nickname: person.nickname, total, days },
         };
-      } catch {
-        return { ok: false as const, row: null };
+      } catch (err) {
+        const is404 = err instanceof Error && /\bGitLab 404\b/.test(err.message);
+        return { ok: false as const, notFound: is404, row: null };
       }
     });
 
     const rows = series.flatMap((item) => {
       if (!item.ok || !item.row) {
-        failedCount += 1;
+        if (item.notFound) {
+          notFoundCount += 1;
+        } else {
+          failedCount += 1;
+        }
         return [];
       }
       return [item.row];
@@ -1349,7 +1356,9 @@ export class IntegrationsController {
     const activityTotal = rows.reduce((sum, row) => sum + row.total, 0);
     const message =
       rows.length === 0
-        ? 'โหลดกิจกรรม Git จาก mygitplus ไม่สำเร็จ'
+        ? failedCount === 0 && notFoundCount > 0
+          ? 'ไม่พบบัญชี GitLab นี้บน mygitplus (ตรวจสอบการผูก GitLab username)'
+          : 'โหลดกิจกรรม Git จาก mygitplus ไม่สำเร็จ'
         : activityTotal === 0
           ? 'ยังไม่มีกิจกรรม Git จาก mygitplus ในช่วงนี้'
           : undefined;
@@ -1362,7 +1371,7 @@ export class IntegrationsController {
       to: window.to,
       days: window.days,
       scope,
-      unboundCount: selected.unboundCount,
+      unboundCount: selected.unboundCount + notFoundCount,
       failedCount,
       matchedCount: selected.matchedCount,
       shownCount: selected.subjects.length,

@@ -16,13 +16,155 @@
 }
 
 :host-context(.e-light-mode) {
-  --login-surface: rgba(255, 255, 255, 0.94);
+  --login-surface: rgba(255, 255, 255, 0.96);
   --login-ink: #14213d;
-  --login-muted: #566886;
+  --login-muted: #52637f;
   --login-line: rgba(39, 70, 179, 0.16);
-  --login-page: #0a1026;
+  --login-page: #f3f6fd;
   --login-input-bg: #f8faff;
   --login-chip-bg: #ffffff;
+}
+
+:host-context(.e-light-mode) .login-shell {
+  background:
+    radial-gradient(ellipse 68% 58% at 14% 88%, rgba(124, 58, 237, 0.1) 0%, transparent 56%),
+    radial-gradient(ellipse 62% 52% at 86% 12%, rgba(49, 84, 204, 0.12) 0%, transparent 58%),
+    radial-gradient(ellipse 50% 44% at 50% 42%, rgba(99, 102, 241, 0.06) 0%, transparent 62%),
+    var(--login-page);
+  color: #14213d;
+}
+
+:host-context(.e-light-mode) .login-cosmos__stars {
+  opacity: 0.12;
+}
+
+:host-context(.e-light-mode) .login-orb {
+  opacity: 0.16;
+}
+
+:host-context(.e-light-mode) .login-topbar {
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom-color: rgba(39, 70, 179, 0.12);
+}
+
+:host-context(.e-light-mode) .login-topbar__name,
+:host-context(.e-light-mode) .login-showcase__title,
+:host-context(.e-light-mode) .login-flow-node__title,
+:host-context(.e-light-mode) .mini-kpi__val,
+:host-context(.e-light-mode) .mini-bento-card__title,
+:host-context(.e-light-mode) .login-pillar__title {
+  color: #14213d;
+}
+
+:host-context(.e-light-mode) .login-topbar__tag {
+  background: rgba(39, 70, 179, 0.1);
+  border-color: rgba(39, 70, 179, 0.24);
+  color: #2746b3;
+}
+
+:host-context(.e-light-mode) .login-scene-tabs {
+  background: rgba(241, 245, 255, 0.92);
+  border-color: rgba(39, 70, 179, 0.15);
+}
+
+:host-context(.e-light-mode) .login-scene-tab {
+  color: #475569;
+
+  &:hover {
+    color: #14213d;
+  }
+
+  &.is-active {
+    background: linear-gradient(90deg, #2746b3 0%, #6d28d9 100%);
+    color: #ffffff;
+  }
+}
+
+:host-context(.e-light-mode) .login-live-pill {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(5, 150, 105, 0.28);
+  color: #047857;
+}
+
+:host-context(.e-light-mode) .login-theme-btn {
+  background: #f1f5fe;
+  border-color: rgba(39, 70, 179, 0.2);
+  color: #2746b3;
+
+  &:hover {
+    background: #e2eafc;
+    color: #1e3a8a;
+  }
+}
+
+:host-context(.e-light-mode) .login-showcase__eyebrow {
+  background: rgba(39, 70, 179, 0.08);
+  border-color: rgba(39, 70, 179, 0.22);
+  color: #2746b3;
+}
+
+:host-context(.e-light-mode) .login-showcase__title-accent {
+  background: linear-gradient(90deg, #2746b3 0%, #7c3aed 60%, #9333ea 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+:host-context(.e-light-mode) .login-showcase__sub,
+:host-context(.e-light-mode) .login-flow-node__sub,
+:host-context(.e-light-mode) .login-flow-detail__copy,
+:host-context(.e-light-mode) .mini-kpi__label,
+:host-context(.e-light-mode) .mini-donut-legend,
+:host-context(.e-light-mode) .mini-ai-item,
+:host-context(.e-light-mode) .login-pillar__desc {
+  color: #475569;
+}
+
+:host-context(.e-light-mode) .login-flow-stage,
+:host-context(.e-light-mode) .login-bento-preview,
+:host-context(.e-light-mode) .login-pillars {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(39, 70, 179, 0.14);
+  box-shadow: 0 12px 32px -14px rgba(39, 70, 179, 0.14);
+}
+
+:host-context(.e-light-mode) .login-flow-node,
+:host-context(.e-light-mode) .mini-kpi,
+:host-context(.e-light-mode) .mini-bento-card {
+  background: #f8faff;
+  border-color: rgba(39, 70, 179, 0.14);
+  color: #14213d;
+}
+
+:host-context(.e-light-mode) .login-flow-node.is-active {
+  background: rgba(39, 70, 179, 0.08);
+  border-color: rgba(39, 70, 179, 0.52);
+  box-shadow: 0 8px 20px -10px rgba(39, 70, 179, 0.25);
+}
+
+:host-context(.e-light-mode) .login-flow-detail {
+  background: rgba(239, 246, 255, 0.9);
+  border-color: rgba(39, 70, 179, 0.18);
+}
+
+:host-context(.e-light-mode) .login-flow-detail__badge,
+:host-context(.e-light-mode) .mini-ai-prompt,
+:host-context(.e-light-mode) .login-text-btn {
+  color: #2746b3;
+}
+
+:host-context(.e-light-mode) .mini-ai-prompt {
+  background: rgba(39, 70, 179, 0.08);
+  border-color: rgba(39, 70, 179, 0.22);
+}
+
+:host-context(.e-light-mode) .mini-donut-legend b {
+  color: #14213d;
+}
+
+:host-context(.e-light-mode) .login-card {
+  box-shadow:
+    0 20px 50px -18px rgba(39, 70, 179, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 @keyframes loginOrbFloat {

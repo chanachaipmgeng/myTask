@@ -1046,6 +1046,8 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
 
 /* Frosted Floating Popups (Dropdowns, DatePicker, DateRangePicker) */
 .e-ddl.e-popup,
+.e-dropdownbase.e-popup,
+.e-multiselect.e-popup,
 .e-datepicker.e-popup,
 .e-daterangepicker.e-popup {
   border-radius: 18px !important;
@@ -1058,13 +1060,36 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
   padding: 5px;
 }
 
-.e-ddl.e-popup .e-list-item {
+.e-ddl.e-popup,
+.e-dropdownbase.e-popup,
+.e-multiselect.e-popup {
+  max-width: min(calc(100vw - 24px), 540px) !important;
+}
+
+.e-ddl.e-popup .e-list-item,
+.e-dropdownbase.e-popup .e-list-item {
   border-radius: 10px;
   transition: background-color var(--dur-instant) ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .e-ddl.e-popup,
+  .e-dropdownbase.e-popup,
+  .e-multiselect.e-popup {
+    max-width: calc(100vw - 24px) !important;
+  }
 }
 
 /* Frosted Dialogs & Soft Blur Backdrop */
+.e-dlg-container {
+  z-index: 1350 !important;
+}
+
 .e-dialog.app-modal,
+.e-dialog.app-modal-confirm,
 .e-dialog.ticket-detail-dialog {
   border-radius: var(--radius-panel) !important;
   background: var(--surface-glass-strong) !important;
@@ -1073,6 +1098,39 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
   border: 1px solid var(--border-glass) !important;
   box-shadow: var(--shadow-floating) !important;
   overflow: hidden;
+  max-height: calc(100dvh - 32px) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.e-dialog.app-modal .e-dlg-header-content,
+.e-dialog.app-modal-confirm .e-dlg-header-content {
+  flex-shrink: 0;
+}
+
+.e-dialog.app-modal .e-dlg-content,
+.e-dialog.app-modal-confirm .e-dlg-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.e-dialog.app-modal .e-footer-content,
+.e-dialog.app-modal-confirm .e-footer-content {
+  flex-shrink: 0;
+}
+
+body.e-dark-mode .e-dialog.app-modal,
+body.e-dark-mode .e-dialog.app-modal-confirm {
+  border-color: rgba(148, 163, 255, 0.24) !important;
+  color: var(--ink) !important;
+}
+
+body.e-dark-mode .e-dialog.app-modal .e-dlg-header,
+body.e-dark-mode .e-dialog.app-modal-confirm .e-dlg-header,
+body.e-dark-mode .e-dialog.app-modal .e-dlg-closeicon-btn .e-icon-dlg-close,
+body.e-dark-mode .e-dialog.app-modal-confirm .e-dlg-closeicon-btn .e-icon-dlg-close {
+  color: var(--ink) !important;
 }
 
 .e-dlg-overlay {
@@ -1091,12 +1149,73 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
   border-color: var(--border-glass) !important;
 }
 
+.pipeline-board.e-kanban .e-limits {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+  color: #fbbf24 !important;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+body.e-light-mode .pipeline-board.e-kanban .e-limits {
+  color: #b45309 !important;
+}
+
 .pipeline-board.e-kanban .e-card {
   border-radius: var(--radius-nested) !important;
   box-shadow: var(--shadow-pill) !important;
 }
 
-/* Icon-only tooltips sit above the AppBar and drawers. Colors come from the Tailwind 3 theme. */
+/* Accordion header wrap on small viewports */
+.e-accordion .e-acrdn-header .e-acrdn-header-content {
+  white-space: normal;
+  line-height: 1.38;
+  padding-right: 26px;
+}
+
+/* NumericTextBox stepper icon contrast */
+.e-numeric .e-input-group-icon.e-spin-up,
+.e-numeric .e-input-group-icon.e-spin-down {
+  min-width: 24px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+@media (max-width: 640px) {
+  .e-grid .e-toolbar .e-toolbar-items {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .e-grid .e-toolbar .e-toolbar-items::-webkit-scrollbar {
+    display: none;
+  }
+  .e-toolbar .e-tbar-btn,
+  .e-grid .e-btn.e-small,
+  .e-grid .e-btn.e-link {
+    min-height: 36px !important;
+  }
+}
+
+/* Icon-only tooltips sit above the AppBar and drawers. */
 .e-tooltip-wrap.app-sf-tooltip {
   z-index: 11000;
+}
+
+body.e-dark-mode .e-tooltip-wrap.app-sf-tooltip {
+  background: #13182e !important;
+  border: 1px solid rgba(148, 163, 255, 0.28) !important;
+  color: #f1f5ff !important;
+  box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.72) !important;
+}
+
+body.e-dark-mode .e-tooltip-wrap.app-sf-tooltip .e-tip-content {
+  color: #f1f5ff !important;
+}
+
+body.e-dark-mode .e-tooltip-wrap.app-sf-tooltip .e-arrow-tip-outer,
+body.e-dark-mode .e-tooltip-wrap.app-sf-tooltip .e-arrow-tip-inner {
+  color: #13182e !important;
+  border-color: #13182e !important;
 }

@@ -146,7 +146,7 @@ export class WorkTimeline {
     bottomTier: { unit: 'Day' as const, count: 1 },
   };
   protected readonly workWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-  protected readonly splitterSettings = { position: '42%' };
+  protected readonly splitterSettings = { position: '38%' };
 
   protected readonly selfId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
@@ -289,7 +289,7 @@ export class WorkTimeline {
     const minCutoff = Date.now() - 14 * 86_400_000;
     const earliestMs = Math.max(Math.min(...timestamps), minCutoff);
     const earliest = new Date(earliestMs);
-    earliest.setDate(earliest.getDate() - 3);
+    earliest.setDate(earliest.getDate() - 5);
     return earliest;
   });
 

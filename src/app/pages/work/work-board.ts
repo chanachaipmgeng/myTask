@@ -403,9 +403,9 @@ export class WorkBoard {
   }
 
   protected openTicket360(id: string): void {
-    if (id) {
-      this.ticketDetail.open(id);
-    }
+    if (!id) return;
+    this.editDialog?.close();
+    setTimeout(() => this.ticketDetail.open(id), 80);
   }
 
   protected onCardClick(args: { data?: Record<string, any> }): void {
@@ -419,6 +419,10 @@ export class WorkBoard {
 
   protected closeEditDialog(): void {
     this.editDialog?.close();
+  }
+
+  protected onEditDialogClosed(): void {
+    this.selectedId.set(null);
   }
 
   protected onDialogOpen(args: { cancel?: boolean }): void {

@@ -827,10 +827,14 @@ export class SfGridComponent {
     ];
   });
 
-  protected readonly pageSettings = computed<PageSettingsModel>(() => ({
-    pageSize: this.options().pageSize ?? 12,
-    pageSizes: this.options().pageSizes ?? false,
-  }));
+  protected readonly pageSettings = computed<PageSettingsModel>(() => {
+    const pageSize = this.options().pageSize ?? 12;
+    const rawSizes = this.options().pageSizes ?? false;
+    const pageSizes = Array.isArray(rawSizes)
+      ? Array.from(new Set([...rawSizes, pageSize])).sort((a, b) => a - b)
+      : rawSizes;
+    return { pageSize, pageSizes };
+  });
 
   protected readonly sortSettings = computed<SortSettingsModel>(
     () => this.options().sortSettings ?? {},
