@@ -338,16 +338,24 @@
 }
 
 .sidebar-brand__mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #ffffff;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.96);
   color: #2746b3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   box-shadow: 0 3px 10px rgba(11, 20, 55, 0.25);
+}
+
+.sidebar-brand__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .sidebar-brand__name {

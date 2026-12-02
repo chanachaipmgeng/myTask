@@ -338,14 +338,22 @@
 }
 
 .login-topbar__mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  padding: 4px;
   display: inline-grid;
   place-items: center;
-  background: linear-gradient(135deg, #3154cc 0%, #8b5cf6 100%);
-  color: #ffffff;
-  box-shadow: 0 0 18px -2px rgba(139, 92, 246, 0.72);
+  background: rgba(255, 255, 255, 0.96);
+  color: #2746b3;
+  box-shadow: 0 0 18px -2px rgba(139, 92, 246, 0.55);
+}
+
+.login-topbar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .login-topbar__name {
@@ -973,6 +981,69 @@
 
 .login-card__head {
   margin-bottom: 1.25rem;
+}
+
+.login-card__logo-row {
+  margin-bottom: 12px;
+}
+
+.login-card__lockup {
+  display: none;
+  height: 38px;
+  width: auto;
+  object-fit: contain;
+}
+
+:host-context(.e-light-mode) .login-card__lockup {
+  display: block;
+}
+
+.login-card__brand-dark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:host-context(.e-light-mode) .login-card__brand-dark {
+  display: none;
+}
+
+.login-card__brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  padding: 5px;
+  background: rgba(255, 255, 255, 0.96);
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 4px 16px -4px rgba(139, 92, 246, 0.55);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+}
+
+.login-card__brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+
+  strong {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+
+  small {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--login-muted);
+  }
 }
 
 .login-card__brand-badge {

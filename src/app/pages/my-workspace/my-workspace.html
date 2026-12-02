@@ -10,8 +10,6 @@
         [value]="activeTab()"
         (valueChange)="setActiveTab($event)"
       ></app-filter-chips>
-      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">บอร์ด</a>
-      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-timeline-work-week" routerLink="/work/timeline">ไทม์ไลน์</a>
     </div>
   </app-page-head>
 
@@ -23,15 +21,15 @@
       trendDirection="up"
       hint="อัตราปิดงานสะสมรอบนี้"
       iconCss="e-icons e-list-unordered"
-      accent="danger"
+      accent="default"
       layout="icon-start"
     />
     <app-kpi-stat
       title="กำลังทำ (Active WIP)"
-      [value]="view().openCount"
-      [trendValue]="view().openCount <= 2 ? 'WIP ปกติ' : 'WIP ล้น'"
-      [trendDirection]="view().openCount <= 2 ? 'up' : 'down'"
-      hint="เพดานควบคุม ≤ 2 ใบ/คน"
+      [value]="activeWipCount()"
+      [trendValue]="activeWipCount() <= 2 ? 'WIP ปกติ' : 'WIP ล้น'"
+      [trendDirection]="activeWipCount() <= 2 ? 'up' : 'down'"
+      [hint]="'เพดาน ≤ 2 ใบ/คน · เปิดค้างทั้งหมด ' + view().openCount + ' ใบ'"
       iconCss="e-icons e-clock"
       accent="violet"
       layout="icon-start"
@@ -61,7 +59,7 @@
       [value]="freeMdLabel()"
       trendValue="MD"
       trendDirection="flat"
-      [hint]="'ฐานโควตา ' + view().quota + ' MD/สัปดาห์'"
+      [hint]="'ฐาน ' + view().quota + ' MD − เปิดค้าง ' + openMdLabel() + ' MD − กันสำรอง 1 MD'"
       iconCss="e-icons e-timeline-today"
       accent="default"
       layout="icon-start"
@@ -81,8 +79,6 @@
   }
 
   @if (activeTab() === 'bento') {
-    <app-git-activity-heatmap scope="self" />
-
     <!-- Row 2: Overview Donut (5) + What to do (7) -->
     <div class="me-bento-row me-bento-row--mid">
       <!-- Overview Card -->
@@ -139,10 +135,10 @@
               <app-status-badge
                 [label]="
                   coach.estimationAccuracyPct === 0
-                    ? 'แม่นยำ 0% · รอ Actual MD'
+                    ? 'ความแม่นยำ: รอ Actual MD'
                     : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
                 "
-                tone="info"
+                [tone]="coach.estimationAccuracyPct === 0 ? 'secondary' : 'info'"
               ></app-status-badge>
               <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
             </div>
@@ -265,7 +261,18 @@
         subtitle="โค้ชคะแนนและคำสั่งด่วนประจำตัว"
         glowTone="ai"
       >
-        <a actions ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
+        <div actions class="flex flex-wrap items-center gap-1.5">
+          <button
+            ejs-button
+            cssClass="e-btn-violet e-small"
+            iconCss="e-icons e-comment-show"
+            type="button"
+            (click)="openAiCopilot()"
+          >
+            คุยต่อใน AI Copilot
+          </button>
+          <a ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
+        </div>
 
         <div class="me-coach-insights">
           @if (myCoaching(); as coach) {
@@ -368,6 +375,8 @@
         </div>
       </app-section-card>
     </div>
+
+    <app-git-activity-heatmap scope="self" [compactWhenEmpty]="true" />
   } @else if (activeTab() === 'open') {
     <div class="tab-stage-in">
       <app-section-card

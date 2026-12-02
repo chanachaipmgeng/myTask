@@ -76,8 +76,6 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     children: [
       { id: 'ov-cockpit', text: 'ภาพรวมองค์กร (Cockpit)', route: '/cockpit', iconCss: 'e-icons e-grid-view' },
       { id: 'ov-team', text: 'แดชบอร์ดทีม', route: '/team', iconCss: 'e-icons e-people' },
-      { id: 'ov-report', text: 'ศูนย์วิเคราะห์ & Hygiene', route: '/quality/report', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
-      { id: 'ov-time-audit', text: 'เช็กเวลา 3 ทาง', route: '/quality/time-audit', iconCss: 'e-icons e-clock' },
     ],
   },
   {
@@ -133,7 +131,6 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
     children: [
       { id: 'org-structure', text: 'โครงสร้างองค์กร & แผนก', route: '/org/structure', iconCss: 'e-icons e-organization', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'org-people', text: 'ทำเนียบพนักงาน & ทีม', route: '/workspace/people', iconCss: 'e-icons e-people' },
-      { id: 'org-table', text: 'ตารางพนักงาน', route: '/people', iconCss: 'e-icons e-table' },
       { id: 'org-projects', text: 'จัดการโปรเจกต์', route: '/admin/projects', iconCss: 'e-icons e-folder', roles: ['admin', 'executive', 'manager'] },
     ],
   },
@@ -429,8 +426,6 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path === '/cockpit' ||
     path.startsWith('/cockpit/') ||
     path === '/team' ||
-    path === '/quality/report' ||
-    path === '/quality/time-audit' ||
     path.startsWith('/analytics')
   ) {
     return 'hub-cockpit';

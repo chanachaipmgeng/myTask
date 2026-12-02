@@ -17,6 +17,7 @@ import { Person, trackDisplayLabel } from '../../core/models';
 import {
   CARD_PAGE_SIZE,
   CardSortMode,
+  FilterChipOption,
   FilterChipsComponent,
   PageHeadComponent,
   PersonAvatarComponent,
@@ -37,7 +38,6 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
-import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 
 type DirectoryView = 'people' | 'teams';
 
@@ -46,7 +46,6 @@ type DirectoryView = 'people' | 'teams';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
-    SfTooltipComponent,
     SfDropdownComponent,
     SfTextBoxComponent,
     SfGridComponent,
@@ -70,7 +69,13 @@ export class PersonDirectoryPage {
   protected readonly sortMode = signal<CardSortMode>('name');
   protected readonly cardPage = signal(1);
   protected readonly cardPageSize = CARD_PAGE_SIZE;
-  protected readonly viewMode = signal<'grid' | 'table'>('grid');
+  protected readonly viewMode = signal<'grid' | 'table'>(
+    this.route.snapshot.queryParamMap.get('mode') === 'table' ? 'table' : 'grid',
+  );
+  protected readonly viewModeOptions: FilterChipOption[] = [
+    { id: 'grid', label: 'การ์ด' },
+    { id: 'table', label: 'ตาราง' },
+  ];
   protected readonly directoryView = signal<DirectoryView>('people');
   protected readonly teamQuery = signal('');
 
@@ -124,11 +129,25 @@ export class PersonDirectoryPage {
     },
   );
 
+  private readonly routeViewMode = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params): 'grid' | 'table' => (params.get('mode') === 'table' ? 'table' : 'grid')),
+    ),
+    {
+      initialValue:
+        this.route.snapshot.queryParamMap.get('mode') === 'table' ? ('table' as const) : ('grid' as const),
+    },
+  );
+
   constructor() {
     effect(() => {
       const view = this.routeDirectoryView();
       if (this.directoryView() !== view) {
         this.directoryView.set(view);
+      }
+      const mode = this.routeViewMode();
+      if (this.viewMode() !== mode) {
+        this.viewMode.set(mode);
       }
     });
   }
@@ -166,6 +185,17 @@ export class PersonDirectoryPage {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { view: view === 'teams' ? 'teams' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected setViewMode(id: string): void {
+    const mode: 'grid' | 'table' = id === 'table' ? 'table' : 'grid';
+    this.viewMode.set(mode);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { mode: mode === 'table' ? 'table' : null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

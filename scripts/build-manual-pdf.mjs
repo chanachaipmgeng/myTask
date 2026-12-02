@@ -9,8 +9,18 @@ import { spawn } from 'node:child_process';
 import { existsSync, writeFileSync, copyFileSync, statSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const MD_PATH = resolve(process.cwd(), 'docs/คู่มือการใช้งานหน้าจอ.md');
+const argVal = (prefix) => {
+  const found = process.argv.find((a) => a.startsWith(prefix));
+  return found ? found.slice(prefix.length) : '';
+};
+
+const MD_PATH = resolve(process.cwd(), argVal('--input=') || 'docs/คู่มือการใช้งานหน้าจอ.md');
 const DOCS = resolve(process.cwd(), 'docs');
+const OUT_HTML = argVal('--html=');
+const OUT_PDF = argVal('--pdf=');
+const COVER_TITLE = argVal('--title=');
+const COVER_SUB = argVal('--subtitle=');
+const SOURCE_LABEL = argVal('--input=') || 'docs/คู่มือการใช้งานหน้าจอ.md';
 
 function escapeHtml(s) {
   return String(s)
@@ -137,7 +147,7 @@ function markdownToHtml(md) {
     if (img) {
       closeLists();
       let src = img[2].replace(/^\.\//, '');
-      if (src.startsWith('manual-screenshots/')) {
+      if ((src.startsWith('manual-screenshots/') || src.startsWith('images/')) && !src.includes('..')) {
         const abs = resolve(DOCS, src);
         if (existsSync(abs)) {
           out.push(`<figure class="shot"><img src="${src}" alt="${escapeHtml(img[1])}" /><figcaption>${escapeHtml(img[1] || src)}</figcaption></figure>`);
@@ -392,10 +402,10 @@ function buildHtmlDocument(bodyHtml) {
 <body>
   <section class="cover">
     <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
-    <h1>คู่มือการใช้งานหน้าจอ<br/>มุมชนะชัย (Admin)</h1>
-    <p class="meta">ฉบับละเอียด v2.3.0 — จุดประสงค์ · สิ่งที่เห็นบนจอ · ปุ่มสำคัญ · ผลเมื่อกด · สิทธิ์ admin</p>
-    <p class="meta">แคปจอ Light Mode · รองรับ Zero-Flash Dark/Light · WCAG 2.1 AA · Observability & Docker Hardening</p>
-    <p class="meta">แหล่ง: docs/คู่มือการใช้งานหน้าจอ.md</p>
+    <h1>${COVER_TITLE || 'คู่มือการใช้งานระบบ myTask<br/>ครบทุกบทบาท (ผู้ใช้งานทั่วไป · หัวหน้างาน · ผู้ดูแลระบบ)'}</h1>
+    <p class="meta">${COVER_SUB || 'ฉบับล่าสุด 2 ธ.ค. 2026 — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง'}</p>
+    <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
+    <p class="meta">แหล่ง: ${escapeHtml(SOURCE_LABEL)}</p>
   </section>
   ${bodyHtml}
 </body>
@@ -411,8 +421,8 @@ async function main() {
   const body = markdownToHtml(md);
   const html = buildHtmlDocument(body);
 
-  const htmlPath = resolve(DOCS, 'user-manual.html');
-  const pdfPathEn = resolve(DOCS, 'user-manual.pdf');
+  const htmlPath = OUT_HTML ? resolve(process.cwd(), OUT_HTML) : resolve(DOCS, 'user-manual.html');
+  const pdfPathEn = OUT_PDF ? resolve(process.cwd(), OUT_PDF) : resolve(DOCS, 'user-manual.pdf');
   const pdfPathTh = resolve(DOCS, 'คู่มือการใช้งานระบบ.pdf');
 
   writeFileSync(htmlPath, html, 'utf-8');
@@ -448,19 +458,22 @@ async function main() {
     });
   });
 
-  let copied = false;
-  for (let attempt = 0; attempt < 5 && !copied; attempt += 1) {
-    try {
-      copyFileSync(pdfPathEn, pdfPathTh);
-      copied = true;
-    } catch {
-      await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
-    }
-  }
   const mb = (statSync(pdfPathEn).size / 1024 / 1024).toFixed(2);
-  console.log(`✅ user-manual.pdf (${mb} MB)`);
-  if (copied) console.log(`✅ ${pdfPathTh}`);
-  else console.warn(`⚠️ คัดลอกไปชื่อไทยไม่สำเร็จ (ไฟล์อาจถูกเปิดค้าง) — ใช้ docs/user-manual.pdf`);
+  console.log(`✅ ${pdfPathEn} (${mb} MB)`);
+
+  if (!OUT_PDF) {
+    let copied = false;
+    for (let attempt = 0; attempt < 5 && !copied; attempt += 1) {
+      try {
+        copyFileSync(pdfPathEn, pdfPathTh);
+        copied = true;
+      } catch {
+        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+      }
+    }
+    if (copied) console.log(`✅ ${pdfPathTh}`);
+    else console.warn(`⚠️ คัดลอกไปชื่อไทยไม่สำเร็จ (ไฟล์อาจถูกเปิดค้าง) — ใช้ docs/user-manual.pdf`);
+  }
 }
 
 main().catch((err) => {

@@ -26,6 +26,7 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   TicketBrowseBarComponent,
+  formatThaiDate,
   prismChartPalette,
   trackHexColor,
   wipLoadHexColor,
@@ -227,14 +228,7 @@ export class WorkSummary {
 
   protected formatDue(iso: string | null): string {
     if (!iso) return 'ไม่มีกำหนดส่ง';
-    const [year, month, day] = iso.split('-').map(Number);
-    if (!year || !month || !day) return iso;
-    return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('th-TH', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
+    return formatThaiDate(iso);
   }
 
   protected projectRoute(key: string): string[] | null {

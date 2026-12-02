@@ -112,17 +112,17 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly maximizedCard = signal<BentoMaximizeType>(null);
 
   // Advanced Visual Controls
-  protected readonly periodFilter = signal<'ALL' | '1M' | '2W' | '1W'>('ALL');
+  protected readonly periodFilter = signal<'ALL' | '6M' | '3M' | '2M'>('ALL');
   protected readonly periodChipOptions: FilterChipOption[] = [
     { id: 'ALL', label: 'ทั้งหมด' },
-    { id: '1M', label: '1 เดือน' },
-    { id: '2W', label: '2 สัปดาห์' },
-    { id: '1W', label: '1 สัปดาห์' },
+    { id: '6M', label: '6 เดือน' },
+    { id: '3M', label: '3 เดือน' },
+    { id: '2M', label: '2 เดือน' },
   ];
   protected readonly viewMode = signal<'combo' | 'split'>('combo');
 
   protected setPeriodFilter(id: string): void {
-    if (id === 'ALL' || id === '1M' || id === '2W' || id === '1W') {
+    if (id === 'ALL' || id === '6M' || id === '3M' || id === '2M') {
       this.periodFilter.set(id);
     }
   }
@@ -188,9 +188,9 @@ export class CockpitPage implements OnInit, OnDestroy {
   // Hero KPI Calculations
   // ==========================================
   protected readonly heroKpis = computed(() => {
-    const tickets = this.scopedTickets();
-    const closed = tickets.filter((t) => t.closed);
-    const active = tickets.filter((t) => !t.closed);
+    const active = this.scopedTickets().filter((t) => !t.closed);
+    const allScoped = this.glanceTickets();
+    const closed = allScoped.filter((t) => t.closed);
 
     // 1. Score / Index
     let mainScore = 0;
@@ -208,22 +208,24 @@ export class CockpitPage implements OnInit, OnDestroy {
           : 0;
     }
 
-    // 2. Sprint Pace & WIP
-    const activeWipMd = Math.round(active.reduce((sum, t) => sum + (t.estimateMd || 1), 0) * 10) / 10;
+    // 2. Sprint Pace & WIP (ใช้ค่า Estimate จริง ไม่สมมติ 1 MD ต่อใบที่ว่าง)
+    const activeWipMd = Math.round(active.reduce((sum, t) => sum + (t.estimateMd || 0), 0) * 10) / 10;
+    const openMissingEstimateCount = active.filter((t) => !(t.estimateMd > 0)).length;
     const closedTotalMd = Math.round(closed.reduce((sum, t) => sum + (t.actualMd || 0), 0) * 10) / 10;
 
-    // 3. On-Time Reliability
+    // 3. On-Time Reliability (สอดคล้องกับ Overview Glance ด้านบน)
     const onTimeCount = closed.filter((t) => (t.weekOffset ?? 0) <= 0).length;
     const onTimeRate = closed.length > 0 ? Math.round((onTimeCount / closed.length) * 100) : 0;
 
-    // 4. Quality & AI Health
-    const qualityReport = computeQualityAuditSummary(tickets, this.scorecard.people());
+    // 4. Quality & AI Health (สอดคล้องกับ Overview Glance ด้านบน)
+    const qualityReport = computeQualityAuditSummary(allScoped, this.scorecard.people());
     const ftRate = closed.length > 0 ? (qualityReport.kpis.firstTimeRightPct ?? 0) : 0;
 
     return {
       mainScore,
       activeWipMd,
       activeCount: active.length,
+      openMissingEstimateCount,
       closedTotalMd,
       closedCount: closed.length,
       onTimeRate,
@@ -238,7 +240,7 @@ export class CockpitPage implements OnInit, OnDestroy {
 
   /** ใบปิดที่มีอยู่แต่ยังไม่มี Estimate และ Actual — กราฟ MD จะราบเพราะไม่มีชั่วโมง */
   protected readonly closedMissingEffort = computed(() => {
-    const closed = this.scopedTickets().filter((t) => t.closed);
+    const closed = this.glanceTickets().filter((t) => t.closed);
     const missing = closed.filter((t) => !(t.actualMd > 0) && !(t.estimateMd > 0)).length;
     return { closed: closed.length, missing };
   });
@@ -254,12 +256,12 @@ export class CockpitPage implements OnInit, OnDestroy {
 
   protected readonly periodScopeHint = computed(() => {
     switch (this.periodFilter()) {
-      case '1W':
-        return 'ช่วง 7 วันล่าสุดบนกราฟ';
-      case '2W':
-        return 'ช่วง 8 สัปดาห์ล่าสุดบนกราฟ';
-      case '1M':
-        return 'ช่วง 1 เดือนล่าสุดบนกราฟ';
+      case '2M':
+        return 'ช่วง 2 เดือนล่าสุดบนกราฟ';
+      case '3M':
+        return 'ช่วง 3 เดือนล่าสุดบนกราฟ';
+      case '6M':
+        return 'ช่วง 6 เดือนล่าสุดบนกราฟ';
       default:
         return 'ทั้งชุดที่โหลดในตัวกรองปัจจุบัน';
     }
@@ -291,6 +293,8 @@ export class CockpitPage implements OnInit, OnDestroy {
     const kpis = this.heroKpis();
     const target = INDEX_TARGET;
     const onScore = kpis.mainScore >= target;
+    const missingEstHint =
+      kpis.openMissingEstimateCount > 0 ? ` · ยังไม่ระบุ Est ${kpis.openMissingEstimateCount} ใบ` : '';
     return [
       {
         label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม',
@@ -304,7 +308,7 @@ export class CockpitPage implements OnInit, OnDestroy {
         label: 'ภาระงานในมือ',
         value: kpis.activeWipMd,
         unit: 'MD',
-        hint: `${kpis.activeCount} ใบ · ${this.closedMdHint()}`,
+        hint: `${kpis.activeCount} ใบเปิด${missingEstHint} · ${this.closedMdHint()}`,
       },
       {
         label: 'ส่งมอบตรงเวลา',
@@ -325,7 +329,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   // Chart 1: Workload Composition (Planned vs Unplanned vs MD Mandate)
   // ==========================================
   protected readonly workloadData = computed<MdCompositionPoint[]>(() =>
-    mdCompositionTrend(this.scopedTickets()),
+    mdCompositionTrend(this.glanceTickets()),
   );
 
   // ==========================================
@@ -338,7 +342,7 @@ export class CockpitPage implements OnInit, OnDestroy {
       return { points: [], slopeText: '+0.0/เดือน', isPositive: true };
     }
 
-    const closed = this.scopedTickets().filter((t) => t.closed);
+    const closed = this.glanceTickets().filter((t) => t.closed);
     const byMonth = new Map<string, { onTime: number; total: number }>();
     for (const t of closed) {
       const m = String(t.closedOn ?? '').slice(0, 7);
@@ -403,14 +407,14 @@ export class CockpitPage implements OnInit, OnDestroy {
     const filter = this.periodFilter();
 
     let sliceLen = workload.length;
-    if (filter === '1W') sliceLen = Math.min(workload.length, 2);
-    else if (filter === '2W') sliceLen = Math.min(workload.length, 3);
-    else if (filter === '1M') sliceLen = Math.min(workload.length, 4);
+    if (filter === '2M') sliceLen = Math.min(workload.length, 2);
+    else if (filter === '3M') sliceLen = Math.min(workload.length, 3);
+    else if (filter === '6M') sliceLen = Math.min(workload.length, 6);
 
     const rawSlice = workload.slice(workload.length - sliceLen);
     const olsSlice = ols.slice(ols.length - sliceLen);
 
-    const closed = this.scopedTickets().filter((t) => t.closed);
+    const closed = this.glanceTickets().filter((t) => t.closed);
     const monthOnTime = new Map<string, { onTime: number; total: number }>();
     for (const t of closed) {
       const m = String(t.closedOn ?? '').slice(0, 7);
@@ -443,7 +447,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   // Chart 3: Quality Gate Pie (Mutually exclusive buckets summing to 100%)
   // ==========================================
   protected readonly qualityPieData = computed<QualityPiePoint[]>(() => {
-    const tickets = this.scopedTickets();
+    const tickets = this.glanceTickets();
     const closed = tickets.filter((t) => t.closed);
     if (closed.length === 0) {
       return [];
