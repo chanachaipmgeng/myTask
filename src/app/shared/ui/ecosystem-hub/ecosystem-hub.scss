@@ -66,6 +66,96 @@
   background: radial-gradient(ellipse 85% 75% at 50% 45%, rgba(49, 84, 204, 0.08) 0%, rgba(241, 245, 249, 0.96) 72%, #e2e8f0 100%);
   border-color: rgba(39, 70, 179, 0.18);
   box-shadow: 0 10px 30px -10px rgba(39, 70, 179, 0.1);
+  color: #14213d;
+
+  .eco-hub__eyebrow {
+    background: rgba(39, 70, 179, 0.1);
+    border-color: rgba(39, 70, 179, 0.25);
+    color: #2746b3;
+  }
+
+  .eco-hub__title {
+    color: #14213d;
+  }
+
+  .eco-hub__sub {
+    color: #475569;
+  }
+
+  .eco-node {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(var(--node-rgb), 0.28);
+    color: #14213d;
+    box-shadow: 0 8px 22px -10px rgba(39, 70, 179, 0.14);
+
+    &.is-clickable:hover,
+    &.is-clickable.is-selected {
+      background: #ffffff;
+      border-color: rgba(var(--node-rgb), 0.72);
+    }
+  }
+
+  .eco-node__name {
+    color: #14213d;
+  }
+
+  .eco-node__sub {
+    color: #475569;
+  }
+
+  .eco-node__status {
+    color: #475569;
+
+    &[data-status='connected'] {
+      color: #047857;
+    }
+    &[data-status='syncing'] {
+      color: #0369a1;
+    }
+    &[data-status='pending'] {
+      color: #b45309;
+    }
+  }
+
+  .eco-center-caption__top {
+    color: #334155;
+  }
+
+  .eco-center-caption__brand {
+    background: linear-gradient(90deg, #2746b3 0%, #7c3aed 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .eco-pillars {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(39, 70, 179, 0.14);
+  }
+
+  .eco-pillar__title {
+    color: #14213d;
+  }
+
+  .eco-pillar__desc {
+    color: #475569;
+  }
+}
+
+:host-context(.e-light-mode) .eco-hub.is-frameless {
+  .eco-node__tag {
+    color: #1e293b;
+    text-shadow: none;
+  }
+
+  .eco-center-caption__top {
+    color: #334155;
+  }
+
+  .eco-center-caption__brand {
+    background: linear-gradient(90deg, #2746b3 0%, #7c3aed 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 }
 
 .eco-hub__backdrop {

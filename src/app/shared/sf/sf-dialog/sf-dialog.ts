@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, input, output } from '@angular/core';
-import { AnimationSettingsModel, DialogComponent, DialogModule } from '@syncfusion/ej2-angular-popups';
+import { AnimationSettingsModel, BeforeCloseEventArgs, DialogComponent, DialogModule } from '@syncfusion/ej2-angular-popups';
 import { ViewportService } from '../../../core/viewport.service';
 
 export interface SfDialogOptions {
@@ -35,7 +35,8 @@ export interface SfDialogOptions {
       [closeOnEscape]="options().closeOnEscape ?? true"
       [animationSettings]="animationSettings()"
       [cssClass]="resolvedCssClass()"
-      (open)="opened.emit()"
+      (open)="onOpen()"
+      (beforeClose)="onBeforeClose($event)"
       (close)="closed.emit()"
     >
       <ng-template #content>
@@ -89,6 +90,25 @@ export class SfDialogComponent {
     effect: this.options().animationEffect ?? 'Fade',
     duration: 200,
   }));
+
+  protected onOpen(): void {
+    const el = this.dlg?.element;
+    if (el) {
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', String(this.options().isModal ?? this.isModal()));
+    }
+    this.opened.emit();
+  }
+
+  protected onBeforeClose(args: BeforeCloseEventArgs): void {
+    const ev = args.event as KeyboardEvent | undefined;
+    if (ev?.type === 'keydown' && ev.key === 'Escape') {
+      const openPopup = document.querySelector('.e-ddl.e-popup-open, .e-datepicker.e-popup-open, .e-daterangepicker.e-popup-open');
+      if (openPopup) {
+        args.cancel = true;
+      }
+    }
+  }
 
   open(): void {
     this.dlg?.show();

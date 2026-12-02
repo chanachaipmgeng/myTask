@@ -11,7 +11,7 @@
         [disabled]="syncingBranches()"
         (click)="syncBranchesFromGitLab()"
       >
-        <span class="e-icons e-sync me-1.5" [class.e-spin]="syncingBranches()"></span>
+        <span class="e-icons e-refresh me-1.5" [class.e-spin]="syncingBranches()"></span>
         {{ syncingBranches() ? 'กำลังซิงก์...' : 'ซิงก์ Branch จาก mygitplus' }}
       </button>
 

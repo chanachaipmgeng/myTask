@@ -10,7 +10,7 @@
         [disabled]="!canEdit() || syncing()"
         (click)="syncFromOpenProject()"
       >
-        <span class="e-icons e-sync me-1.5" [class.e-spin]="syncing()"></span>
+        <span class="e-icons e-refresh me-1.5" [class.e-spin]="syncing()"></span>
         {{ syncing() ? 'กำลังซิงก์โปรเจกต์...' : 'ซิงก์โปรเจกต์จาก myProject' }}
       </button>
 

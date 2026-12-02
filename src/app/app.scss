@@ -250,7 +250,7 @@
   position: fixed;
   right: 22px;
   bottom: 22px;
-  z-index: 1200;
+  z-index: 45;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -855,7 +855,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 240px;
+  width: 268px;
   height: 34px;
   padding: 0 8px 0 10px;
   border-radius: 9px;
@@ -869,7 +869,7 @@
 
   &:focus-within {
     border-color: #2e4fc8;
-    width: 284px;
+    width: 308px;
     box-shadow: 0 0 0 3px rgba(46, 79, 200, 0.14);
   }
 }
@@ -1027,7 +1027,7 @@
 .navbar-action-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
 }
 
 .navbar-icon-btn {
@@ -1067,19 +1067,25 @@
   display: inline-flex;
   overflow: visible;
 
+  &.has-alerts {
+    margin-right: 6px;
+  }
+
   .e-badge-notification {
-    top: -5px !important;
+    top: -6px !important;
     right: -8px !important;
-    font-size: 10px !important;
-    min-width: 26px !important;
+    font-size: 9.5px !important;
+    min-width: 20px !important;
     width: auto !important;
     max-width: none !important;
-    height: 18px !important;
-    line-height: 18px !important;
-    padding: 0 5px !important;
+    height: 17px !important;
+    line-height: 17px !important;
+    padding: 0 4.5px !important;
     border-radius: 999px !important;
     overflow: visible !important;
     white-space: nowrap !important;
+    pointer-events: none;
+    z-index: 2;
   }
 }
 

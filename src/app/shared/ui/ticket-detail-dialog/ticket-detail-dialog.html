@@ -1,3 +1,6 @@
+@if (isOpen()) {
+  <div class="ticket-drawer-backdrop" (click)="onClose()" aria-hidden="true"></div>
+}
 <ejs-sidebar
   #drawer
   id="ticket-detail-drawer"
@@ -6,7 +9,7 @@
   type="Over"
   [width]="drawerWidth()"
   [isOpen]="isOpen()"
-  [showBackdrop]="true"
+  [showBackdrop]="false"
   [closeOnDocumentClick]="true"
   [enableGestures]="false"
   [animate]="true"
