@@ -67,6 +67,8 @@ x-api-environment: &api-environment
   METRICS_TOKEN: ${METRICS_TOKEN:-}
   OPS_ALERTS: ${OPS_ALERTS:-true}
   LOG_FORMAT: ${LOG_FORMAT:-}
+  # Rubric maker-checker (P2): empty = on in production, off in dev
+  RUBRIC_REQUIRE_APPROVAL: ${RUBRIC_REQUIRE_APPROVAL:-}
 
 services:
   db:
