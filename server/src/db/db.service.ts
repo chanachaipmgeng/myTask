@@ -30,7 +30,7 @@ export class Db implements OnModuleDestroy, Queryable {
       connectionTimeoutMillis: 5_000,
       idleTimeoutMillis: 30_000,
       statement_timeout: 30_000,
-      ...(config.dbSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+      ...(config.dbSsl ? { ssl: config.dbSsl } : {}),
     });
     this.pool.on('error', (err) => {
       this.log.error(`Unexpected idle PostgreSQL client error: ${err.message}`);
