@@ -15,7 +15,7 @@
       <a routerLink="/admin" ejs-button cssClass="e-outline e-small" iconCss="e-icons e-home">
         สิทธิ์ &amp; โควตา
       </a>
-      <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="loadRubrics()">
+      <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="loadRubrics(); loadChanges()">
         รีเฟรชข้อมูล
       </button>
     </div>
@@ -35,7 +35,7 @@
       @if (openChanges().length === 0) {
         <p class="text-sm opacity-75">ไม่มีคำขอค้าง</p>
       } @else {
-        <ul class="flex flex-col gap-3">
+        <ul class="m-0 flex list-none flex-col gap-3 p-0">
           @for (c of openChanges(); track c.id) {
             <li class="rounded-xl border border-[var(--line,#2a3150)] p-3">
               <div class="flex flex-wrap items-center justify-between gap-2">

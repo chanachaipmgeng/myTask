@@ -131,7 +131,7 @@
                   [attr.aria-haspopup]="item.children?.length ? 'menu' : null"
                   [attr.aria-label]="!narrow() && collapsed() ? item.text : null"
                   [routerLink]="item.route"
-                  queryParamsHandling="preserve"
+                  [queryParams]="navQuery()"
                   (mouseenter)="onNavItemEnter(item, $event)"
                   (mouseleave)="onNavItemLeave()"
                   (click)="closeFlyout()"
@@ -258,7 +258,7 @@
         <a
           class="nav-flyout__head"
           [routerLink]="hub.route"
-          queryParamsHandling="preserve"
+          [queryParams]="navQuery()"
           (click)="closeFlyout()"
         >
           <span>{{ hub.text }}</span>
@@ -721,8 +721,8 @@
               <a
                 class="hub-underline-tab"
                 role="tab"
-                [routerLink]="tab.route"
-                queryParamsHandling="preserve"
+                [routerLink]="tabPath(tab.route)"
+                [queryParams]="tabQuery(tab.route)"
                 [class.is-active]="tab.active"
                 [attr.aria-selected]="tab.active"
               >
