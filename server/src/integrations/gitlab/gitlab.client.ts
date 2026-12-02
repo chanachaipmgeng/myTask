@@ -1,4 +1,5 @@
 import { GitLabMergeRequestRaw } from '../../../../shared/domain/gitlab-mr';
+import { outgoingTraceHeaders } from '../../common/request-context';
 import {
   backoffWithJitterMs,
   CircuitBreaker,
@@ -445,6 +446,7 @@ export class GitLabClient {
         headers: {
           Accept: 'application/json',
           'PRIVATE-TOKEN': this.token,
+          ...outgoingTraceHeaders(),
         },
       });
     } catch (err) {
@@ -478,6 +480,7 @@ export class GitLabClient {
         headers: {
           Accept: 'application/json',
           'PRIVATE-TOKEN': this.token,
+          ...outgoingTraceHeaders(),
         },
       });
     } catch (err) {

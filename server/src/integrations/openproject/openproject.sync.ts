@@ -10,6 +10,7 @@ import {
   teamLabelForId,
 } from '../../../../shared/domain/op-team-staging';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
+import { sendOpsAlert } from '../../common/ops-alert';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
 import { Db } from '../../db/db.service';
 import {
@@ -127,9 +128,25 @@ export class OpenProjectSyncService implements OnModuleInit {
       return;
     }
     try {
-      await this.sync('schedule', null);
+      const result = await this.sync('schedule', null);
+      // runId 0 = sync switched off by an admin: not an incident.
+      if (result.status === 'failed' && result.runId !== 0) {
+        await sendOpsAlert(this.db, this.config, {
+          key: 'openproject-sync',
+          title: 'ซิงก์ myProject (OpenProject) ตามรอบล้มเหลว',
+          detail: `run #${result.runId}: ${result.errors.slice(0, 5).join(' | ')}`,
+        });
+      }
     } catch (error) {
-      this.log.warn(`scheduled sync skipped/failed: ${error instanceof Error ? error.message : error}`);
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`scheduled sync skipped/failed: ${message}`);
+      if (!/already running/i.test(message)) {
+        await sendOpsAlert(this.db, this.config, {
+          key: 'openproject-sync',
+          title: 'ซิงก์ myProject (OpenProject) ตามรอบล้มเหลว',
+          detail: message,
+        });
+      }
     }
   }
 

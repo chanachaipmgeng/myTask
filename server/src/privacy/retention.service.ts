@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
+import { sendOpsAlert } from '../common/ops-alert';
 import { Db } from '../db/db.service';
 
 export interface RetentionRunResult {
@@ -43,7 +44,13 @@ export class RetentionService {
         }
       }
     } catch (error) {
-      this.log.warn(`retention purge failed: ${error instanceof Error ? error.message : error}`);
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`retention purge failed: ${message}`);
+      await sendOpsAlert(this.db, this.config, {
+        key: 'retention',
+        title: 'งานลบข้อมูลตามระยะเก็บ (PDPA) ล้มเหลว',
+        detail: message,
+      });
     }
   }
 

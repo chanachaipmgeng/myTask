@@ -4,7 +4,7 @@
 #
 # Differences from the dev stack:
 #   * NODE_ENV=production, dev login off, auto-seed off
-#   * TOKEN_ENC_KEY and POSTGRES_PASSWORD must be set (compose refuses to start otherwise)
+#   * POSTGRES_PASSWORD must be set; TOKEN_ENC_KEY (or TOKEN_ENC_KEY_FILE) is enforced by the API itself
 #   * Postgres is not published on the host
 #   * db-backup always runs: hourly dumps (RPO <= 1 hour), kept 2 days hourly / 14 daily / 8 weekly / 12 monthly
 #   * Adminer stays behind the "tools" profile
@@ -24,7 +24,9 @@ x-prod-environment: &prod-environment
   AUTH_DEV_LOGIN: "false"
   DISABLE_AUTO_SEED: "true"
   RUN_MIGRATIONS_ON_BOOT: "false"
-  TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:?set TOKEN_ENC_KEY (32+ random chars) for production}
+  # Required: either this variable or TOKEN_ENC_KEY_FILE (docker-compose.secrets.yml). The API refuses
+  # to start in production without a 32+ char key, so leaving both unset fails loudly.
+  TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:-}
   DATABASE_URL: ${APP_DATABASE_URL:-postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-manday}}
   DATABASE_MIGRATION_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-manday}
   APP_URL: ${APP_URL:?set APP_URL to the public https URL}
