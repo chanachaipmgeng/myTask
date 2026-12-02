@@ -168,14 +168,18 @@ export class WorkBoard {
     return {};
   });
 
-  /** WIP limit สอดคล้อง MD-DIRECT — In Progress / Code Review จำกัดการ์ดต่อคอลัมน์ */
-  protected readonly columns = WORKFLOW_STATUSES.map((status) => ({
-    headerText: PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status,
-    keyField: status,
-    showItemCount: true,
-    showAddButton: false,
-    ...(status === 'In Progress' || status === 'Code Review' ? { maxCount: 3 } : {}),
-  }));
+  /** WIP limit สอดคล้อง MD-DIRECT — จำกัดการ์ดต่อคอลัมน์เฉพาะมุมมองคนเดียวเพื่อไม่ขึ้นเตือนแดงเกินจริงทั้งทีม */
+  protected readonly columns = computed(() => {
+    const singlePersonScope =
+      this.isMine() || this.browse.peopleScope() === 'mine' || this.browse.personIds().length === 1;
+    return WORKFLOW_STATUSES.map((status) => ({
+      headerText: PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status,
+      keyField: status,
+      showItemCount: true,
+      showAddButton: false,
+      ...(singlePersonScope && (status === 'In Progress' || status === 'Code Review') ? { maxCount: 3 } : {}),
+    }));
+  });
   protected readonly cardSettings = { headerField: 'id', contentField: 'summary' };
   protected readonly disciplineOptions = [
     { text: 'ยังไม่เลือก', value: '' },

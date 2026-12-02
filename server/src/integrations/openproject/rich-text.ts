@@ -26,28 +26,37 @@ function decodeEntities(text: string): string {
   });
 }
 
+/** Applies a replacement until the text stops changing, so nested or split tags cannot survive one pass. */
+function replaceUntilStable(text: string, pattern: RegExp, replacement: string): string {
+  let previous: string;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replace(pattern, replacement);
+  } while (current !== previous);
+  return current;
+}
+
 /** HTML → plain text with line breaks for blocks and bullets for list items. */
 export function htmlToPlainText(html: string): string {
-  const text = html
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+  const text = replaceUntilStable(html, /<(script|style)[\s\S]*?<\/\1>/gi, '')
     .replace(/<img\b[^>]*>/gi, ' [รูปภาพ] ')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<li\b[^>]*>/gi, '\n• ')
     .replace(/<\/li>/gi, '')
     .replace(/<\/(ul|ol)>/gi, '\n\n')
     .replace(/<\/(p|div|h[1-6]|tr|blockquote|pre|figure|table)>/gi, '\n')
-    .replace(/<(td|th)\b[^>]*>/gi, ' | ')
-    .replace(/<[^>]+>/g, '');
-  return tidy(decodeEntities(text));
+    .replace(/<(td|th)\b[^>]*>/gi, ' | ');
+  return tidy(decodeEntities(replaceUntilStable(text, /<[^>]+>/g, '')));
 }
 
 /** Raw OpenProject markdown → plain text (fallback when the API gave no HTML). */
 export function rawToPlainText(raw: string): string {
-  const withoutHtml = raw
+  const withoutMarkup = raw
     .replace(/<mention\b[^>]*data-text="([^"]*)"[^>]*>[\s\S]*?<\/mention>/gi, '$1')
     .replace(/<img\b[^>]*>/gi, ' [รูปภาพ] ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '');
+    .replace(/<br\s*\/?>/gi, '\n');
+  const withoutHtml = replaceUntilStable(withoutMarkup, /<[^>]+>/g, '');
   // Bold markers go before un-escaping, so escaped "\*" stays a literal asterisk.
   const text = decodeEntities(withoutHtml)
     .replace(/\*\*(.+?)\*\*/g, '$1')

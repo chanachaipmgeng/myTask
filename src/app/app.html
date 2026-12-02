@@ -5,6 +5,7 @@
 } @else if (bootstrapState() === 'loading') {
   <div class="shell-boot-guard" role="status" aria-live="polite">
     <div class="shell-boot-card">
+      <img src="assets/brand/mytask-icon.png" alt="myTask" width="44" height="44" class="shell-boot-card__logo" />
       <span class="e-icons e-spinner e-spin shell-boot-card__icon" aria-hidden="true"></span>
       <h2 class="shell-boot-card__title">กำลังเตรียมพื้นที่ทำงาน…</h2>
       <p class="shell-boot-card__sub">กำลังตรวจสอบสิทธิ์และซิงก์ข้อมูลล่าสุด</p>
@@ -27,6 +28,7 @@
 } @else if (!hasActiveSession()) {
   <div class="shell-boot-guard" role="status" aria-live="polite">
     <div class="shell-boot-card">
+      <img src="assets/brand/mytask-icon.png" alt="myTask" width="44" height="44" class="shell-boot-card__logo" />
       <span class="e-icons e-spinner e-spin shell-boot-card__icon" aria-hidden="true"></span>
       <h2 class="shell-boot-card__title">กำลังเปลี่ยนเส้นทาง…</h2>
       <p class="shell-boot-card__sub">กำลังไปยังหน้าเข้าสู่ระบบ</p>
@@ -69,10 +71,7 @@
             [attr.aria-label]="!narrow() && collapsed() ? 'หน้าหลัก' : null"
           >
             <span class="sidebar-brand__mark">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.5l-1.9-5.4L5 10.2l5.1-1.9L12 3z" fill="currentColor" fill-opacity="0.22"></path>
-                <path d="M19 3v3M20.5 4.5h-3"></path>
-              </svg>
+              <img src="assets/brand/mytask-icon.png" alt="myTask" class="sidebar-brand__img" width="22" height="22" />
             </span>
             @if (narrow() || !collapsed()) {
               <span class="sidebar-brand__name">myTask</span>
@@ -159,7 +158,7 @@
         </nav>
 
         <!-- 3. Compact Glowing My Scorecard Pulse Card -->
-        @if ((narrow() || !collapsed()) && sidebarScoreSummary(); as sc) {
+        @if ((narrow() || !collapsed()) && !isOnMyHome() && sidebarScoreSummary(); as sc) {
           <a
             class="sidebar-score-card cosmic-border-beam"
             routerLink="/quality"

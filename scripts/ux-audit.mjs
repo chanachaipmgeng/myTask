@@ -229,7 +229,12 @@ async function runAction(page, action) {
 async function run() {
   mkdirSync(OUT, { recursive: true });
   const reportPath = join(OUT, 'report.json');
-  const report = existsSync(reportPath) ? JSON.parse(readFileSync(reportPath, 'utf8')) : {};
+  let report = {};
+  try {
+    report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  } catch {
+    // No earlier report (or unreadable): start fresh.
+  }
   // Installed Edge avoids a Playwright browser download; set CAPTURE_CHANNEL= to use bundled Chromium.
   const channel = process.env.CAPTURE_CHANNEL ?? 'msedge';
   const browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });

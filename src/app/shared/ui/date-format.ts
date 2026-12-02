@@ -21,7 +21,16 @@ const THAI_MONTH_SHORT = [
 export function parseDate(raw: string | Date | null | undefined): Date | null {
   if (!raw) return null;
   if (raw instanceof Date) return isNaN(raw.getTime()) ? null : raw;
-  const d = new Date(raw);
+  const trimmed = String(raw).trim();
+  const isoDateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (isoDateOnly) {
+    const year = Number(isoDateOnly[1]);
+    const month = Number(isoDateOnly[2]);
+    const day = Number(isoDateOnly[3]);
+    const localDate = new Date(year, month - 1, day);
+    return isNaN(localDate.getTime()) ? null : localDate;
+  }
+  const d = new Date(trimmed);
   return isNaN(d.getTime()) ? null : d;
 }
 
