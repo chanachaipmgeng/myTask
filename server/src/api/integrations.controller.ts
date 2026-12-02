@@ -811,6 +811,55 @@ export class IntegrationsController {
       throw new UnauthorizedException('GITLAB_WEBHOOK_SECRET is not configured');
     }
 
+    // Idempotency (P2 #17): GitLab redelivers on timeouts and retries; each delivery carries a
+    // unique X-Gitlab-Event-UUID. Record it first and skip any delivery already processed.
+    const uuidRaw = req.headers['x-gitlab-event-uuid'];
+    const deliveryId = String(Array.isArray(uuidRaw) ? uuidRaw[0] : (uuidRaw ?? '')).trim().slice(0, 100);
+    const eventRaw = req.headers['x-gitlab-event'];
+    const event = String(Array.isArray(eventRaw) ? eventRaw[0] : (eventRaw ?? payload?.object_kind ?? '')).slice(0, 80);
+    if (deliveryId) {
+      const inserted = await this.db.query<{ id: string }>(
+        `INSERT INTO webhook_deliveries (source, delivery_id, event) VALUES ('gitlab', $1, $2)
+         ON CONFLICT (source, delivery_id) DO NOTHING RETURNING id`,
+        [deliveryId, event],
+      );
+      if (inserted.length === 0) {
+        const prior = await this.db.one<{ status: string }>(
+          `SELECT status FROM webhook_deliveries WHERE source = 'gitlab' AND delivery_id = $1`,
+          [deliveryId],
+        );
+        // A delivery that failed before may be processed again; anything else is a duplicate.
+        if (prior?.status !== 'failed') {
+          return { ok: true, duplicate: true };
+        }
+      }
+    }
+    const markDelivery = async (status: 'processed' | 'ignored' | 'failed', error?: string) => {
+      if (!deliveryId) return;
+      await this.db.query(
+        `UPDATE webhook_deliveries SET status = $2, error = $3, processed_at = now()
+          WHERE source = 'gitlab' AND delivery_id = $1`,
+        [deliveryId, status, error ? error.slice(0, 500) : null],
+      );
+    };
+
+    try {
+      const result = await this.handleGitlabPush(payload);
+      await markDelivery(result.ignored ? 'ignored' : 'processed');
+      return result;
+    } catch (error) {
+      await markDelivery('failed', error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  }
+
+  private async handleGitlabPush(payload: any): Promise<{
+    ok: true;
+    ignored?: true;
+    branch?: string;
+    ticketId?: string | null;
+    unmatched?: boolean;
+  }> {
     if (!payload || payload.object_kind !== 'push') {
       return { ok: true, ignored: true };
     }
