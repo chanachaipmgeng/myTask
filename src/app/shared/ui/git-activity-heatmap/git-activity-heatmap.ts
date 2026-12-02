@@ -23,6 +23,8 @@ export class GitActivityHeatmapComponent {
 
   /** `self` = คนที่ล็อกอิน · `team` = ทีมในขอบเขตที่มองเห็น */
   readonly scope = input<'self' | 'team'>('self');
+  /** แสดงเป็นแถบกะทัดรัด 1 บรรทัดเมื่อไม่มีข้อมูล (เหมาะกับหน้า Bento) */
+  readonly compactWhenEmpty = input<boolean>(false);
 
   protected readonly loading = signal(true);
   protected readonly payload = signal<GitActivityHeatmapPayload | null>(null);

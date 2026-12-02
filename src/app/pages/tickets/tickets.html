@@ -180,12 +180,6 @@
     </div>
   </ng-template>
 
-  <app-sf-accordion
-    [items]="accordionItems()"
-    [itemTemplates]="{ import: importAccTpl, add: addAccTpl, rubric: rubricAccTpl }"
-    [options]="{ id: 'tickets-accordion', expandMode: 'Multiple' }"
-  />
-
   <app-section-card
     title="รายการใบงานและผลคะแนน"
     subtitle="กรองตามสายงาน ชนิดใบงาน หรือค้นหารหัส/โมดูล พร้อมส่งออกเป็น Excel หรือ CSV"
@@ -329,6 +323,12 @@
       (dataStateChange)="onGridDataStateChange($event)"
     />
   </app-section-card>
+
+  <app-sf-accordion
+    [items]="accordionItems()"
+    [itemTemplates]="{ import: importAccTpl, add: addAccTpl, rubric: rubricAccTpl }"
+    [options]="{ id: 'tickets-accordion', expandMode: 'Multiple' }"
+  />
 
   <app-sf-dialog
     #selfUpdateDialog
