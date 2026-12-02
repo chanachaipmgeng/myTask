@@ -143,6 +143,9 @@ export interface MrDiscussionSummary {
 
 export type CiStatus = 'passed' | 'failed' | 'running' | 'canceled' | 'skipped' | 'unknown';
 
+/** username → GitLab user id (null = no such user), shared by every client instance. */
+const gitlabUserIdCache = new Map<string, number | null>();
+
 export class GitLabClient {
   constructor(
     private readonly baseUrl: string,
@@ -318,9 +321,33 @@ export class GitLabClient {
     if (params?.before) {
       query.set('before', params.before);
     }
-    return this.paginateAll<GitLabUserEvent>(
-      `/api/v4/users/${encodeURIComponent(String(userId))}/events?${query.toString()}`,
+    const id = await this.resolveUserId(userId);
+    if (id == null) {
+      throw new Error(`GitLab user not found: ${String(userId)}`);
+    }
+    return this.paginateAll<GitLabUserEvent>(`/api/v4/users/${id}/events?${query.toString()}`);
+  }
+
+  /**
+   * `/users/:username/...` 404s for usernames with a dot ("chanachai.o" reads as a ".o" format
+   * suffix), so user endpoints are called by numeric id, looked up once per username.
+   */
+  async resolveUserId(user: number | string): Promise<number | null> {
+    if (typeof user === 'number') return user;
+    const name = user.trim();
+    if (/^\d+$/.test(name)) return Number(name);
+    const key = `${this.baseUrl}|${name.toLowerCase()}`;
+    const cached = gitlabUserIdCache.get(key);
+    if (cached !== undefined) return cached;
+    const users = await this.get<Array<{ id?: number; username?: string }>>(
+      `/api/v4/users?username=${encodeURIComponent(name)}`,
     );
+    const match = (Array.isArray(users) ? users : []).find(
+      (u) => typeof u.id === 'number' && (u.username ?? '').toLowerCase() === name.toLowerCase(),
+    );
+    const id = match?.id ?? null;
+    if (id != null) gitlabUserIdCache.set(key, id);
+    return id;
   }
 
   static commitSpan(commits: readonly GitLabCommit[]): MrCommitSpan {

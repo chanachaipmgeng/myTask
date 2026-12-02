@@ -196,7 +196,9 @@ export class WorkShell {
     const found = this.tabs().find(
       (tab) => path.endsWith(`${base}/${tab.path}`) || path.includes(`${base}/${tab.path}`),
     );
-    return found?.path ?? 'summary';
+    // Pages outside the tab set (e.g. team-time) highlight no tab; only the bare hub falls back to summary.
+    if (found) return found.path;
+    return path.replace(/\/+$/, '').endsWith(base) ? 'summary' : '';
   });
 
   protected readonly teamOptions = computed(() => {

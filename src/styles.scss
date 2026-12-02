@@ -1498,6 +1498,14 @@ body:not(.e-dark-mode) .hub-underline-tab {
     padding: 5px 12px !important;
   }
 
+  // Keep the label centred in the taller touch target (it sat at the top before).
+  // Utility-hidden buttons stay hidden.
+  .e-btn.e-small:not(.hidden):not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
   /* Data grids scroll inside their card, not the whole page */
   .e-grid.e-control {
     min-width: 0;

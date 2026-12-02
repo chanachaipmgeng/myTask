@@ -1,8 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { RatingModule } from '@syncfusion/ej2-angular-inputs';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, input, output, viewChild } from '@angular/core';
+import { RatingComponent, RatingModule } from '@syncfusion/ej2-angular-inputs';
 import { opinionStarsOrNull } from '../../../../../shared/domain/opinion-stars';
 
 let nextRatingId = 1;
+
+/**
+ * Inside a grid cell template the grid clears its rows before Angular destroys the rating, so
+ * Syncfusion's destroy removes stars, label and wrapper that are no longer in the DOM and throws
+ * "Cannot read properties of null (reading 'removeChild')". Before destroy, detached pieces get a
+ * throwaway parent so the full cleanup still runs. Patched per instance: a prototype patch did not
+ * reach the class the Angular component extends.
+ */
+type RatingInternals = {
+  destroy?: () => void;
+  wrapper?: HTMLElement | null;
+  spanLabel?: HTMLElement | null;
+  resetElement?: HTMLElement | null;
+  ratingItemList?: HTMLElement | null;
+  itemElements?: HTMLElement[];
+};
+
+function adoptDetachedParts(rating: RatingComponent | undefined): void {
+  const target = rating as unknown as RatingInternals | undefined;
+  const destroy = target?.destroy;
+  if (!target || !destroy) return;
+  target.destroy = function (this: RatingInternals) {
+    const scratch = document.createElement('div');
+    const parts = [this.wrapper, this.ratingItemList, this.spanLabel, this.resetElement, ...(this.itemElements ?? [])];
+    for (const part of parts) {
+      if (part && !part.parentNode) scratch.appendChild(part);
+    }
+    destroy.call(this);
+  };
+}
 
 interface RatingValueEvent {
   value?: number;
@@ -125,6 +155,11 @@ interface RatingLabelContext {
 })
 export class SfRatingComponent {
   private readonly autoId = `sf-rating-${nextRatingId++}`;
+  private readonly rating = viewChild(RatingComponent);
+
+  constructor() {
+    afterNextRender(() => adoptDetachedParts(this.rating()));
+  }
 
   readonly value = input<number | null>(null);
   readonly readOnly = input(false);

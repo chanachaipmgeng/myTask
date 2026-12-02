@@ -108,7 +108,7 @@ export class MyWorkspacePage {
   ] as const;
 
   protected readonly tabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'bento', label: 'ภาพรวม Bento' },
+    { id: 'bento', label: 'ภาพรวม' },
     { id: 'open', label: 'ตารางงานเปิด', count: this.openRows().length },
     { id: 'closed', label: 'ประวัติงานปิด', count: this.closedRows().length },
     { id: 'trend', label: 'แนวโน้มดัชนี' },

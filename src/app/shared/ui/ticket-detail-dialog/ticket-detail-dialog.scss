@@ -166,6 +166,8 @@ a.ticket-drawer__project--link {
 
 .desc-block {
   white-space: pre-wrap;
+  /* Long URLs in ticket text wrap instead of running past the box on phones. */
+  overflow-wrap: anywhere;
   font-family: inherit;
   font-size: 0.9rem;
   line-height: 1.55;

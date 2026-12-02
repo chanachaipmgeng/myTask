@@ -22,8 +22,8 @@
       "
       [metrics]="[
         { label: 'ดัชนีพัฒนา', value: view().indexLabel, hint: 'เป้า ' + view().target, tone: view().index >= view().target ? 'good' : 'bad' },
-        { label: 'งานเปิด', value: view().openCount, unit: 'ใบ', hint: view().level },
-        { label: 'ปิดแล้ว', value: view().closedCount, unit: 'ใบ', hint: view().trackLabel },
+        { label: 'งานเปิด', value: view().openCount, unit: 'ใบ', hint: 'ยังไม่ปิด' },
+        { label: 'ปิดแล้ว', value: view().closedCount, unit: 'ใบ', hint: 'ส่งมอบแล้ว' },
         { label: 'โควต้า', value: view().quota, unit: 'MD', hint: 'ต่อสัปดาห์' }
       ]"
     >

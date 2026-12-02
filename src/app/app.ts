@@ -813,6 +813,16 @@ export class App implements AfterViewInit {
     const isNarrowNow = typeof window !== 'undefined' ? window.innerWidth <= 800 : false;
     this.narrow.set(isNarrowNow);
     this.navOpen.set(!isNarrowNow);
+    // Tablets (801-1180px) start with the 64px icon rail so content keeps most of the width;
+    // Ctrl+B or the toggle still expands it.
+    const railMedia = window.matchMedia('(min-width: 801px) and (max-width: 1180px)');
+    if (railMedia.matches) this.collapsed.set(true);
+    railMedia.addEventListener('change', (event) => {
+      this.zone.run(() => {
+        this.collapsed.set(event.matches);
+        this.cdr.markForCheck();
+      });
+    });
     const media = window.matchMedia('(max-width: 800px)');
     media.addEventListener('change', (event) => {
       this.zone.run(() => {

@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
@@ -400,6 +400,9 @@ export class ProjectDetailPage {
   }
 
   // Unique Members working on this project
+  /** Team id → name, for the Teams tab badges (falls back to the id). */
+  protected readonly teamNames = computed(() => new Map(this.scorecard.teams().map((team) => [team.id, team.name])));
+
   readonly projectMembers = computed<{ personId: string; name: string; ticketCount: number; totalMd: number }[]>(() => {
     const tickets = this.projectTickets();
     const peopleMap = this.scorecard.peopleById();
@@ -419,11 +422,28 @@ export class ProjectDetailPage {
   });
 
   constructor() {
+    // ?tab= opens a tab directly (links from other pages and the manual).
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = params.get('tab');
+      if (tab && TABS.some((t) => t.id === tab)) {
+        this.activeTab.set(tab as ProjectDetailTab);
+      }
+    });
     effect(() => {
       const id = this.routeProjectId();
       if (id) {
         void this.loadProject(id);
       }
+    });
+  }
+
+  protected selectTab(tab: ProjectDetailTab): void {
+    this.activeTab.set(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'overview' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

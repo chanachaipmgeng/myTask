@@ -1,6 +1,6 @@
 import { SlicePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { map } from 'rxjs';
@@ -106,6 +106,12 @@ export class PersonWorkspaceDetailPage {
   );
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = params.get('tab');
+      if (tab && TABS.some((t) => t.id === tab)) {
+        this.activeTab.set(tab as PersonWsTab);
+      }
+    });
     this.browse.status.set('all');
     effect(() => {
       const pid = this.selectedPersonId();

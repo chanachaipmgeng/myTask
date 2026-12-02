@@ -97,3 +97,13 @@
   flex-direction: column !important;
   justify-content: flex-start !important;
 }
+
+/* The card fills the pane: the header keeps its height (it was squeezed under the grid
+   toolbar) and the body takes the rest, so the detail header stays at the top. */
+:host ::ng-deep .disputes-pane > app-section-card > .e-card.section-card > .e-card-header {
+  flex: 0 0 auto !important;
+}
+
+:host ::ng-deep .disputes-pane > app-section-card > .e-card.section-card > .e-card-content {
+  flex: 1 1 auto;
+}

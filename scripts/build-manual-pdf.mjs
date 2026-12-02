@@ -251,7 +251,7 @@ function buildHtmlDocument(bodyHtml) {
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <title>คู่มือหน้าจอ Man-day Scorecard — มุมชนะชัย (Admin) v2026.11</title>
+  <title>${escapeHtml((COVER_TITLE || 'คู่มือการใช้งานระบบ myTask ครบทุกบทบาท').replace(/<br\s*\/?>/gi, ' '))}</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     @page {
