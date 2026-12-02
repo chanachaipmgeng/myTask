@@ -820,10 +820,10 @@
       </div>
       @if (scoreMeta(); as meta) {
         <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-          <div class="min-w-0"><dt class="opacity-70">เวอร์ชันสูตร</dt><dd class="break-all font-mono text-xs">{{ meta.formulaVersion }}</dd></div>
-          <div class="min-w-0"><dt class="opacity-70">ชุดเกณฑ์ (rubric)</dt><dd class="break-all font-mono text-xs">{{ meta.rubricVersion }}</dd></div>
-          <div><dt class="opacity-70">ใบงานที่บันทึก</dt><dd class="tabular-nums">{{ meta.ticketCount.toLocaleString('th-TH') }} ใบ</dd></div>
-          <div><dt class="opacity-70">คำนวณล่าสุด</dt><dd>{{ meta.lastComputedAt ? (meta.lastComputedAt | dateTime) : '—' }}</dd></div>
+          <div class="min-w-0"><dt class="opacity-70">เวอร์ชันสูตร</dt><dd class="m-0 break-all font-mono text-xs">{{ meta.formulaVersion }}</dd></div>
+          <div class="min-w-0"><dt class="opacity-70">ชุดเกณฑ์ (rubric)</dt><dd class="m-0 break-all font-mono text-xs">{{ meta.rubricVersion }}</dd></div>
+          <div><dt class="opacity-70">ใบงานที่บันทึก</dt><dd class="m-0 tabular-nums">{{ meta.ticketCount.toLocaleString('th-TH') }} ใบ</dd></div>
+          <div><dt class="opacity-70">คำนวณล่าสุด</dt><dd class="m-0">{{ meta.lastComputedAt ? (meta.lastComputedAt | dateTime) : '—' }}</dd></div>
         </dl>
         <div class="mt-3 flex flex-wrap gap-2">
           <app-status-badge

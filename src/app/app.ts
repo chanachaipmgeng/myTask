@@ -64,6 +64,9 @@ import {
 } from './core/navigation';
 import { resolvePersonTeamId } from '../../shared/domain/work-views';
 
+/** Workspace-wide filters (WorkspaceFilter) that follow the user from page to page. */
+const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusScope', 'track', 'cycle', 'from', 'to', 'year'] as const;
+
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -743,6 +746,29 @@ export class App implements AfterViewInit {
     { initialValue: this.initialPath },
   );
   protected readonly title = computed(() => screenTitle(this.url(), this.role()));
+  /**
+   * Query params the sidebar and hub tabs carry to the next page: only the workspace-wide
+   * filters. Page-local params (e.g. `?tab=governance` on /admin) must not leak into every link.
+   */
+  /** Hub tab routes may carry their own query ("/mygit?scope=mine"); split it so the link is not URL-encoded. */
+  protected tabPath(route: string): string {
+    return route.split('?')[0] ?? route;
+  }
+
+  protected tabQuery(route: string): Record<string, string> {
+    const own = route.includes('?') ? Object.fromEntries(new URLSearchParams(route.slice(route.indexOf('?') + 1))) : {};
+    return { ...this.navQuery(), ...own };
+  }
+
+  protected readonly navQuery = computed(() => {
+    const params = this.router.parseUrl(this.url()).queryParams;
+    const kept: Record<string, string> = {};
+    for (const key of GLOBAL_NAV_QUERY_KEYS) {
+      const value = params[key];
+      if (typeof value === 'string' && value !== '') kept[key] = value;
+    }
+    return kept;
+  });
   protected readonly isAuthScreen = computed(() => {
     const u = this.url();
     return u === '/login' || u.startsWith('/login?') || u.startsWith('/login#');

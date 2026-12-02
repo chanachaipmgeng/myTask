@@ -888,6 +888,13 @@ app-section-card:hover .e-card.section-card,
   background: transparent !important;
 }
 
+/* Title block keeps a usable width; actions wrap below it on narrow screens instead of squeezing it. */
+.section-card-head > .section-card-copy,
+.e-card.section-card > .e-card-header.section-card-head > .e-card-header-caption.section-card-copy {
+  flex: 1 1 14rem !important;
+  min-width: min(100%, 14rem) !important;
+}
+
 .section-card-head h3,
 .e-card.section-card .e-card-header-title {
   margin: 0 !important;
