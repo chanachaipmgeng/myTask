@@ -23,7 +23,7 @@ import {
   countTicketBrowseStatuses,
   viewerTeamId,
 } from '../../core/ticket-browse';
-import { currentViewer } from '../../core/admin-settings';
+import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workListRows, type WorkListRow } from '../../core/work-views';
@@ -199,12 +199,33 @@ export class WorkList {
   );
 
   protected readonly remoteGridData = computed<SfGridRemoteData<WorkListRow>>(() => ({
-    result: this.remoteRows(),
+    result: this.withProjectNames(this.remoteRows()),
     count: this.remoteTotal(),
   }));
 
+  /** Tickets keep the myProject project id or identifier; show the project name instead. */
+  private readonly projectNames = computed(() => {
+    const names = new Map<string, string>();
+    for (const project of openprojectProjectCatalog()) {
+      const name = project.name?.trim();
+      if (!name) continue;
+      if (project.identifier) names.set(project.identifier, name);
+      names.set(String(project.id), name);
+    }
+    return names;
+  });
+
+  private withProjectNames(rows: WorkListRow[]): WorkListRow[] {
+    const names = this.projectNames();
+    if (names.size === 0) return rows;
+    return rows.map((row) => {
+      const name = names.get(row.projectLabel);
+      return name ? { ...row, projectLabel: name } : row;
+    });
+  }
+
   protected readonly gridData = computed(() =>
-    this.useRemote() ? this.remoteGridData() : this.localRows(),
+    this.useRemote() ? this.remoteGridData() : this.withProjectNames(this.localRows()),
   );
 
   protected readonly rows = computed(() =>

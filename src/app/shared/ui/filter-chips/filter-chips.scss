@@ -100,6 +100,12 @@
     color: #ffffff;
     font-weight: 700;
   }
+
+  // Touch target: same 36px minimum as small buttons on phones.
+  @media (max-width: 640px) {
+    min-height: 36px;
+    padding-inline: 12px;
+  }
 }
 
 .chip-pill-count {

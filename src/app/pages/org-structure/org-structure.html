@@ -12,10 +12,10 @@
       </a>
       @if (canEdit()) {
         <button ejs-button cssClass="e-outline e-small" type="button" (click)="openAddDeptDialog()">
-          <span class="e-icons e-plus mr-1"></span> + เพิ่มแผนก
+          <span class="e-icons e-plus mr-1"></span> เพิ่มแผนก
         </button>
         <button ejs-button cssClass="e-primary e-small" type="button" (click)="openAddTeamDialog()">
-          <span class="e-icons e-plus mr-1"></span> + เพิ่มทีม
+          <span class="e-icons e-plus mr-1"></span> เพิ่มทีม
         </button>
       }
     </div>
@@ -24,16 +24,15 @@
   <!-- KPI Summary Banner -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <app-kpi-stat
-      title="องค์กร / บริษัท"
-      [value]="company().name"
-      [hint]="'สำนักงานใหญ่: ' + company().headquarters"
+      title="ชั่วโมงต่อ 1 MD"
+      [value]="company().workHoursPerDay"
+      [hint]="'มาตรฐานของ ' + company().name"
       iconCss="e-icons e-home"
       accent="default"
     />
     <app-kpi-stat
       title="แผนกทั้งหมด"
       [value]="departments().length"
-      unit="แผนก"
       hint="โครงสร้างสายงานระดับฝ่าย"
       iconCss="e-icons e-grid-view"
       accent="teal"
@@ -41,7 +40,6 @@
     <app-kpi-stat
       title="ทีมปฏิบัติการ"
       [value]="teams().length"
-      unit="ทีม"
       hint="แบ่งตามฟังก์ชันและเป้าหมาย"
       iconCss="e-icons e-people"
       accent="violet"
@@ -49,8 +47,7 @@
     <app-kpi-stat
       title="บุคลากรในระบบ"
       [value]="people().length"
-      unit="คน"
-      [hint]="'เวลามาตรฐาน ' + company().workHoursPerDay + ' ชม./MD'"
+      hint="พนักงานที่เปิดใช้งานในระบบ"
       iconCss="e-icons e-user"
       accent="info"
     />
