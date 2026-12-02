@@ -45,6 +45,7 @@ import { getPerson } from '../data/people.repo';
 import { connectionToken, getConnection } from '../data/settings.repo';
 import { getWorkItem, listWorkItems, upsertWorkItem } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
+import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
 
 const ALLOWED_DISPUTE_FLAGS = new Set(['REQ', 'BLK', 'ENV']);
 const ALLOWED_LEAVE_TYPES = new Set(['ANNUAL', 'SICK', 'PERSONAL', 'TRAINING', 'PUBLIC_HOLIDAY']);
@@ -55,6 +56,7 @@ export class V2EnterpriseController {
     private readonly db: Db,
     private readonly scope: VisibilityScopeService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly outbox: TeamsOutboxService,
   ) {}
 
   @Get('work/handoff-sla')
@@ -100,22 +102,14 @@ export class V2EnterpriseController {
     let sent = false;
     let sendError: string | undefined;
     if (webhookUrl) {
-      try {
-        const response = await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: `**Handoff SLA Ping**\n- ใบงาน: **${ticketId}**\n- ข้อความ: ${messageText}`,
-          }),
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!response.ok) {
-          sendError = `Teams webhook HTTP ${response.status}`;
-        } else {
-          sent = true;
-        }
-      } catch (err) {
-        sendError = err instanceof Error ? err.message : String(err);
+      const outcome = await this.outbox.sendTeams(
+        `**Handoff SLA Ping**\n- ใบงาน: **${ticketId}**\n- ข้อความ: ${messageText}`,
+        'handoff.ping',
+        req.authUser?.person.id ?? null,
+      );
+      sent = outcome.sent;
+      if (!outcome.sent) {
+        sendError = outcome.queued ? `${outcome.error} (ระบบจะลองส่งใหม่อัตโนมัติ)` : outcome.error;
       }
     } else {
       sendError = 'ยังไม่ได้ตั้งค่า TEAMS_WEBHOOK_URL';

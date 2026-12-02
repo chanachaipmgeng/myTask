@@ -11,6 +11,7 @@ import { finishSyncRun, listWorkItems, startSyncRun } from '../data/work-items.r
 import { PiiMasker } from '../common/pii-mask';
 import { listPeople } from '../data/people.repo';
 import { Db } from '../db/db.service';
+import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
 import { aiCoreEnabled, createAiCoreClientFromConfig } from './ai-core.client';
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
@@ -375,6 +376,7 @@ export class AiCopilotService {
   constructor(
     private readonly db: Db,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly outbox: TeamsOutboxService,
   ) {}
 
   private maskerCache: { at: number; masker: PiiMasker } | null = null;
@@ -609,15 +611,12 @@ export class AiCopilotService {
         });
         try {
           const payloadText = `**myTask AI ${period === 'daily' ? 'Daily' : 'Weekly'} Briefing · ช่อง ${channel}**\n\n${briefingText}`;
-          const res = await fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: payloadText }),
-            signal: AbortSignal.timeout(10_000),
-          });
-          if (!res.ok) {
-            const errBody = await res.text();
-            teamsMessage = `Teams webhook HTTP ${res.status}: ${errBody.slice(0, 140)}`;
+          // Outbox (P2 #17): transient failures are retried by the worker.
+          const outcome = await this.outbox.sendTeams(payloadText, 'ai.briefing', authUser.person.id);
+          if (!outcome.sent) {
+            teamsMessage = outcome.queued
+              ? `ส่งไม่สำเร็จตอนนี้ (${outcome.error.slice(0, 140)}) ระบบจะลองส่งใหม่อัตโนมัติ`
+              : outcome.error.slice(0, 160);
             await finishSyncRun(this.db, runId, {
               status: 'failed',
               added: 0,
