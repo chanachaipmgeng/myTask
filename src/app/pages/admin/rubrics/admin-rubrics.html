@@ -21,6 +21,73 @@
     </div>
   </app-page-head>
 
+  <!-- Maker-checker: rubric change requests waiting for a second admin -->
+  @if (approvalRequired() || openChanges().length) {
+    <app-section-card
+      class="mb-5 block"
+      title="คำขอแก้เกณฑ์ที่รออนุมัติ"
+      [subtitle]="approvalRequired()
+        ? 'การแก้เกณฑ์ต้องให้ผู้ดูแลอีกคนอนุมัติ (ผู้เสนออนุมัติเองไม่ได้) คะแนนที่แช่แข็งแล้วจะไม่เปลี่ยน'
+        : 'ระบบไม่ได้บังคับอนุมัติ (RUBRIC_REQUIRE_APPROVAL=false) แต่ยังมีคำขอค้างอยู่'"
+      [badge]="openChanges().length + ' รายการ'"
+      [badgeTone]="openChanges().length ? 'warning' : 'success'"
+    >
+      @if (openChanges().length === 0) {
+        <p class="text-sm opacity-75">ไม่มีคำขอค้าง</p>
+      } @else {
+        <ul class="flex flex-col gap-3">
+          @for (c of openChanges(); track c.id) {
+            <li class="rounded-xl border border-[var(--line,#2a3150)] p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                  <strong class="font-mono">{{ c.rubricId }}</strong>
+                  <span class="e-badge e-badge-pill" [class.e-badge-info]="c.kind === 'update'" [class.e-badge-success]="c.kind === 'create'">
+                    {{ c.kind === 'create' ? 'เพิ่มใหม่' : 'แก้ไข' }}
+                  </span>
+                  @if (c.status === 'approved') {
+                    <span class="e-badge e-badge-pill e-badge-violet">อนุมัติแล้ว · มีผล {{ c.effectiveFrom }}</span>
+                  }
+                  <span class="opacity-75">โดย {{ c.proposedByName || c.proposedBy }} · {{ c.proposedAt.slice(0, 16).replace('T', ' ') }}</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  @if (c.status === 'pending' && c.proposedBy !== selfId()) {
+                    <button ejs-button cssClass="e-success e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'approve')">อนุมัติ</button>
+                  }
+                  @if (c.proposedBy !== selfId()) {
+                    <button ejs-button cssClass="e-danger e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'reject')">ปฏิเสธ</button>
+                  }
+                  @if (c.status === 'pending' && c.proposedBy === selfId()) {
+                    <span class="text-xs opacity-75 self-center">รอผู้ดูแลคนอื่นอนุมัติ</span>
+                    <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'cancel')">ยกเลิกคำขอ</button>
+                  }
+                </div>
+              </div>
+              @if (c.reason) {
+                <p class="mt-1 text-xs opacity-75">เหตุผล: {{ c.reason }}</p>
+              }
+              @if (changeDiff(c); as diff) {
+                @if (diff.length) {
+                  <div class="mt-2 overflow-x-auto">
+                    <table class="w-full text-xs tabular-nums">
+                      <thead><tr class="text-left opacity-70"><th class="pr-3">ฟิลด์</th><th class="pr-3">ค่าปัจจุบัน</th><th>ค่าที่เสนอ</th></tr></thead>
+                      <tbody>
+                        @for (d of diff; track d.field) {
+                          <tr><td class="pr-3 font-mono">{{ d.field }}</td><td class="pr-3">{{ d.before }}</td><td><strong>{{ d.after }}</strong></td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="mt-1 text-xs opacity-75">ไม่มีค่าที่เปลี่ยน</p>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    </app-section-card>
+  }
+
   <!-- KPI Summary Cards -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
     <app-kpi-stat
