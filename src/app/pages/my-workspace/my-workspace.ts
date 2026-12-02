@@ -11,6 +11,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
+import { AiAssistantService } from '../../core/ai-assistant.service';
 import {
   FilterChipOption,
   FilterChipsComponent,
@@ -80,9 +81,14 @@ interface SmartCoachReply {
 export class MyWorkspacePage {
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly aiAssistant = inject(AiAssistantService);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
   protected readonly browse = inject(TicketBrowseState);
+
+  protected openAiCopilot(): void {
+    this.aiAssistant.open.set(true);
+  }
 
   constructor() {
     this.browse.peopleScope.set('mine');
@@ -339,17 +345,39 @@ export class MyWorkspacePage {
     return `${salutation} ${this.view().name}`;
   });
 
+  /** รหัสใบเปิดที่เสี่ยง / เลยกำหนด / Blocked / Reopened — ใช้แหล่งเดียวร่วมกันทั้ง KPI 4 และ Donut */
+  protected readonly riskTicketIds = computed(() => {
+    const personId = this.activePerson()?.id ?? '';
+    const riskSet = new Set(this.myRisks().map((r) => r.ticketId));
+    for (const ticket of this.scorecard.tickets()) {
+      if (ticket.closed || ticket.assigneeId !== personId) continue;
+      const status = ticket.workflowStatus ?? 'In Progress';
+      if (ticket.weekOffset > 0 || String(status) === 'Blocked' || status === 'Reopened') {
+        riskSet.add(ticket.id);
+      }
+    }
+    return riskSet;
+  });
+
+  /** นับเฉพาะใบที่กำลังลงมือทำจริง (In Progress / Reopened) ไม่รวม Backlog, Code Review หรือ QA */
+  protected readonly activeWipCount = computed(
+    () =>
+      this.view().openWork.filter(
+        (item) => item.status === 'In Progress' || item.status === 'Reopened',
+      ).length,
+  );
+
   /** Agenda งานเปิดเรียงตามกำหนดส่ง + checklist ส่งมอบถัดไป */
   protected readonly dueAgenda = computed(() => {
     const personId = this.activePerson()?.id ?? '';
-    const riskIds = new Set(this.myRisks().map((r) => r.ticketId));
+    const riskIds = this.riskTicketIds();
     return this.scorecard
       .tickets()
       .filter((ticket) => !ticket.closed && ticket.assigneeId === personId)
       .map((ticket) => {
         const dueKey = ticket.dueOn ?? ticket.firstDueOn ?? '';
         const status = ticket.workflowStatus ?? 'In Progress';
-        const isHighRisk = riskIds.has(ticket.id) || ticket.weekOffset > 0 || String(status) === 'Blocked' || status === 'Reopened';
+        const isHighRisk = riskIds.has(ticket.id);
         const isMedium = status === 'Code Review' || status === 'Ready for QA' || status === 'In QA';
         return {
           id: ticket.id,
@@ -381,18 +409,24 @@ export class MyWorkspacePage {
   protected readonly totalTaskCount = computed(() => this.view().openCount + this.view().closedCount);
 
   protected readonly overdueOrRiskCount = computed(() => {
-    const riskSet = new Set(this.myRisks().map((r) => r.ticketId));
-    for (const item of this.dueAgenda()) {
-      if (item.slipped) riskSet.add(item.id);
+    const openIds = new Set(this.dueAgenda().map((item) => item.id));
+    let count = 0;
+    for (const id of this.riskTicketIds()) {
+      if (openIds.has(id)) count++;
     }
-    return riskSet.size;
+    return count;
+  });
+
+  protected readonly openMdLabel = computed(() => {
+    const openMd = this.view().openWork.reduce((sum, item) => sum + (item.estimateMd || 0), 0);
+    return openMd.toFixed(1);
   });
 
   protected readonly freeMdLabel = computed(() => {
     const person = this.activePerson();
     if (!person) return '0.0';
     const quota = weeklyQuotas()[person.level];
-    const openMd = this.view().openWork.reduce((sum, item) => sum + item.estimateMd, 0);
+    const openMd = this.view().openWork.reduce((sum, item) => sum + (item.estimateMd || 0), 0);
     const free = Math.max(0, quota - openMd - 1);
     return free.toFixed(1);
   });
@@ -407,12 +441,13 @@ export class MyWorkspacePage {
   protected readonly overviewSegments = computed(() => {
     const closed = this.view().closedCount;
     const agenda = this.dueAgenda();
+    const riskIds = this.riskTicketIds();
     let inProgress = 0;
     let reviewQa = 0;
     let riskOverdue = 0;
 
     for (const item of agenda) {
-      if (item.priorityLevel === 'high') {
+      if (riskIds.has(item.id)) {
         riskOverdue++;
       } else if (item.priorityLevel === 'medium') {
         reviewQa++;

@@ -725,6 +725,7 @@ export class App implements AfterViewInit {
 
   /** Path key so shell can restart enter cascade when the route changes. */
   protected readonly navKey = computed(() => this.url().split('?')[0] || '/');
+  protected readonly isOnMyHome = computed(() => this.navKey() === '/me');
 
   protected goHomeHub(): void {
     const target = this.role() === 'member' ? '/me' : '/cockpit';
