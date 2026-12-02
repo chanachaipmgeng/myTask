@@ -81,6 +81,10 @@ export interface AppConfig {
   databaseMigrationUrl: string;
   /** Shared rate-limit store. Empty = in-memory per instance. */
   redisUrl: string;
+  /** Bearer token for GET /metrics (Prometheus). Required in production; open in dev when empty. */
+  metricsToken: string;
+  /** Teams alerts when scheduled jobs fail (default on when a Teams webhook is configured). */
+  opsAlerts: boolean;
   /** Rubric edits need a second admin's approval (maker-checker). Default: on in production. */
   rubricRequireApproval: boolean;
   port: number;
@@ -236,6 +240,8 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
     runMigrationsOnBoot: bool(env['RUN_MIGRATIONS_ON_BOOT'], !production),
     databaseMigrationUrl: (env['DATABASE_MIGRATION_URL'] ?? '').trim() || databaseUrl,
     redisUrl: (env['REDIS_URL'] ?? '').trim(),
+    metricsToken: (env['METRICS_TOKEN'] ?? '').trim(),
+    opsAlerts: bool(env['OPS_ALERTS'], true),
     rubricRequireApproval: bool(env['RUBRIC_REQUIRE_APPROVAL'], production),
     port: Number(env['PORT'] ?? 3000),
     host: (env['HOST'] ?? '127.0.0.1').trim() || '127.0.0.1',

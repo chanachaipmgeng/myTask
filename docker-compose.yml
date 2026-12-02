@@ -63,6 +63,10 @@ x-api-environment: &api-environment
   RETENTION_SCORE_HISTORY_DAYS: ${RETENTION_SCORE_HISTORY_DAYS:-1825}
   RETENTION_SYNC_RUNS_DAYS: ${RETENTION_SYNC_RUNS_DAYS:-180}
   RETENTION_FEEDBACK_DAYS: ${RETENTION_FEEDBACK_DAYS:-730}
+  # Observability (P2): /metrics token, Teams alerts for failed jobs, JSON logs
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
+  OPS_ALERTS: ${OPS_ALERTS:-true}
+  LOG_FORMAT: ${LOG_FORMAT:-}
   # Rubric maker-checker (P2): empty = on in production, off in dev
   RUBRIC_REQUIRE_APPROVAL: ${RUBRIC_REQUIRE_APPROVAL:-}
 
@@ -231,6 +235,50 @@ services:
     profiles:
       - backup
 
+  # Metrics + dashboards: docker compose --profile observability up -d
+  # Grafana http://127.0.0.1:3001 (admin / GRAFANA_ADMIN_PASSWORD), Prometheus http://127.0.0.1:9090
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: manday-prometheus
+    logging: *default-logging
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ${METRICS_TOKEN_FILE:-./docker/observability/metrics_token.example}:/etc/prometheus/metrics_token:ro
+      - manday-prometheus:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - manday-net
+    restart: unless-stopped
+    profiles:
+      - observability
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: manday-grafana
+    logging: *default-logging
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./docker/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - manday-grafana:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    networks:
+      - manday-net
+    restart: unless-stopped
+    profiles:
+      - observability
+
 networks:
   manday-net:
     name: manday-net
@@ -240,3 +288,7 @@ volumes:
   manday-db:
     name: manday-db
 
+  manday-prometheus:
+    name: manday-prometheus
+  manday-grafana:
+    name: manday-grafana
