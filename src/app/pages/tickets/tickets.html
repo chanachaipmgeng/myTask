@@ -189,7 +189,7 @@
   <app-section-card
     title="รายการใบงานและผลคะแนน"
     subtitle="กรองตามสายงาน ชนิดใบงาน หรือค้นหารหัส/โมดูล พร้อมส่งออกเป็น Excel หรือ CSV"
-    [badge]="rows().length + ' ใบ'"
+    [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
     <ng-template #searchTemplate>
@@ -426,25 +426,26 @@
           placeholder="บันทึกรายละเอียดเพิ่มเติมสำหรับหัวหน้าทีมหรือ QA..."
         />
       </label>
-
-      <div class="mt-2 flex flex-wrap justify-between gap-2">
-        @if (editingTicketId(); as tid) {
-          <button
-            ejs-button
-            cssClass="e-outline"
-            iconCss="e-icons e-warning"
-            type="button"
-            (click)="closeSelfUpdate(); goToDispute(tid)"
-          >
-            ขอทบทวนคะแนน / ขอพักเวลาใบนี้
-          </button>
-        }
-        <div class="flex gap-2">
-          <button ejs-button cssClass="e-flat" type="button" (click)="closeSelfUpdate()">ยกเลิก</button>
-          <button ejs-button cssClass="e-primary" iconCss="e-icons e-check" type="button" (click)="saveSelfUpdate()">
-            บันทึกการอัปเดต
-          </button>
-        </div>
+    </div>
+    <div sf-dialog-footer class="w-full flex flex-wrap items-center justify-between gap-2">
+      @if (editingTicketId(); as tid) {
+        <button
+          ejs-button
+          cssClass="e-outline e-small"
+          iconCss="e-icons e-warning"
+          type="button"
+          (click)="closeSelfUpdate(); goToDispute(tid)"
+        >
+          ขอทบทวนคะแนน
+        </button>
+      } @else {
+        <span></span>
+      }
+      <div class="flex flex-wrap gap-2">
+        <button ejs-button cssClass="e-flat" type="button" (click)="closeSelfUpdate()">ยกเลิก</button>
+        <button ejs-button cssClass="e-primary" iconCss="e-icons e-check" type="button" (click)="saveSelfUpdate()">
+          บันทึกการอัปเดต
+        </button>
       </div>
     </div>
   </app-sf-dialog>

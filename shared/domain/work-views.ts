@@ -583,6 +583,18 @@ export function workSummaryStats(
   };
 }
 
+function sanitizeGanttLabel(raw: string): string {
+  return raw
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '[')
+    .replace(/&gt;/gi, ']')
+    .replace(/<([^>]{1,24})>/g, '[$1]')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function workGanttTasks(
   tickets: readonly Ticket[],
   people: readonly Person[],
@@ -619,7 +631,7 @@ export function workGanttTasks(
     const parentId = rawParent && rawParent !== ticket.id && visibleIds.has(rawParent) ? rawParent : null;
     return {
       TaskID: ticket.id,
-      TaskName: (ticket.title?.trim() || ticket.module || ticket.id).slice(0, 80),
+      TaskName: sanitizeGanttLabel(ticket.title?.trim() || ticket.module || ticket.id).slice(0, 80),
       ParentID: parentId,
       StartDate: start,
       EndDate: end,

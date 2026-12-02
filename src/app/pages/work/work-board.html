@@ -96,7 +96,7 @@
   header="แก้ไขรายละเอียดใบงานบนกระดาน"
   [visible]="false"
   [options]="{ width: '680px', isModal: true, showCloseIcon: true, animationEffect: 'Fade' }"
-  (closed)="closeEditDialog()"
+  (closed)="onEditDialogClosed()"
 >
   @if (selected(); as ticket) {
     <form id="board-edit-form" class="grid grid-cols-1 gap-3 md:grid-cols-2" (submit)="$event.preventDefault(); saveFields()">

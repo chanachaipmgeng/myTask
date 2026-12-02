@@ -124,11 +124,14 @@
 }
 
 .sched-task {
+  position: sticky;
+  left: 6px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
   width: 100%;
+  max-width: max-content;
   color: inherit;
 }
 

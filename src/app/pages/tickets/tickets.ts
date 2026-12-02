@@ -550,6 +550,10 @@ export class TicketsPage {
     this.useRemote() ? this.remoteRows() : this.localRows(),
   );
 
+  protected readonly totalRowCount = computed(() =>
+    this.useRemote() ? this.remoteTotal() : this.localRows().length,
+  );
+
   protected readonly myTicketStats = computed(() => {
     const list = this.rows();
     const closedRows = list.filter((r) => r.score !== null);

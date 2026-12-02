@@ -24,7 +24,12 @@
     flex-wrap: nowrap;
     max-width: 100%;
     overflow-x: auto;
-    scrollbar-width: thin;
+    overflow-y: hidden;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   &.is-ink .chip-pill-indicator {
