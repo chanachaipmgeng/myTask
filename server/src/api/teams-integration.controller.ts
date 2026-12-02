@@ -8,6 +8,7 @@ import { APP_CONFIG, AppConfig } from '../config';
 import { connectionToken, getConnection, getSettings, upsertConnection } from '../data/settings.repo';
 import { finishSyncRun, listSyncRuns, listWorkItems, startSyncRun } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
+import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
 
 @Controller('api')
 export class TeamsIntegrationController {
@@ -15,6 +16,7 @@ export class TeamsIntegrationController {
     private readonly db: Db,
     private readonly scope: VisibilityScopeService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly outbox: TeamsOutboxService,
   ) {}
 
   @Get('integrations/teams')
@@ -178,36 +180,12 @@ export class TeamsIntegrationController {
       ...messages.map((item) => `- **${item.ticketId}**: ${item.text}`),
     ].join('\n');
 
-    try {
-      const response = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: summaryText }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) {
-        const errBody = await response.text();
-        const errMsg = `Teams webhook HTTP ${response.status}: ${errBody.slice(0, 160)}`;
-        await finishSyncRun(this.db, runId, {
-          status: 'failed',
-          added: 0,
-          updated: 0,
-          unchanged: messages.length,
-          errors: [errMsg],
-        });
-        return { ok: false, sent: false, message: errMsg, messages };
-      }
-      await finishSyncRun(this.db, runId, {
-        status: 'success',
-        added: messages.length,
-        updated: 0,
-        unchanged: 0,
-        errors: [],
-      });
-      await this.db.audit(actor, 'teams.send', channel, { runId, count: messages.length });
-      return { ok: true, sent: true, count: messages.length, messages };
-    } catch (err) {
-      const errMsg = err instanceof Error ? err.message : String(err);
+    // Outbox (P2 #17): a transient Teams failure is queued and retried by the worker.
+    const outcome = await this.outbox.sendTeams(summaryText, 'teams.alerts', actor);
+    if (!outcome.sent) {
+      const errMsg = outcome.queued
+        ? `ส่งไม่สำเร็จตอนนี้ (${outcome.error}) ระบบจะลองส่งใหม่อัตโนมัติ`
+        : outcome.error;
       await finishSyncRun(this.db, runId, {
         status: 'failed',
         added: 0,
@@ -215,7 +193,16 @@ export class TeamsIntegrationController {
         unchanged: messages.length,
         errors: [errMsg],
       });
-      return { ok: false, sent: false, message: errMsg, messages };
+      return { ok: false, sent: false, queued: outcome.queued, message: errMsg, messages };
     }
+    await finishSyncRun(this.db, runId, {
+      status: 'success',
+      added: messages.length,
+      updated: 0,
+      unchanged: 0,
+      errors: [],
+    });
+    await this.db.audit(actor, 'teams.send', channel, { runId, count: messages.length });
+    return { ok: true, sent: true, count: messages.length, messages };
   }
 }
