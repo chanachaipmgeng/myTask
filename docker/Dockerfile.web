@@ -14,7 +14,7 @@ ENV SYNCFUSION_LICENSE=$SYNCFUSION_LICENSE
 RUN npm run build
 
 # Unprivileged nginx: runs as uid 101, listens on 8080 (no root, Trivy AVD-DS-0002).
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Pick up Alpine security fixes released after the base image (openssl, zlib, musl, ...).
 USER root
 RUN apk upgrade --no-cache
