@@ -77,7 +77,24 @@
 
 :host ::ng-deep .disputes-pane > app-section-card,
 :host ::ng-deep .disputes-pane > app-section-card > .e-card.section-card {
-  height: 100%;
+  height: auto;
+  min-height: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+}
+
+:host ::ng-deep .disputes-pane .e-card-header.section-card-head {
+  flex: none !important;
+  height: auto !important;
+  margin-bottom: 4px;
+}
+
+:host ::ng-deep .disputes-pane .e-card-content.section-card-body {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
   justify-content: flex-start !important;
 }
 

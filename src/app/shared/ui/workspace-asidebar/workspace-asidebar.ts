@@ -168,7 +168,7 @@ export interface AsideNavItem {
       grid-template-columns: var(--ws-aside-w, 224px) minmax(0, 1fr);
     }
 
-    @media (min-width: 1200px) and (min-height: 720px) {
+    @media (min-width: 1024px) and (min-height: 720px) {
       .ws-aside.is-locked {
         height: calc(100vh - var(--ws-chrome-offset, 148px));
         max-height: calc(100vh - var(--ws-chrome-offset, 148px));
@@ -507,7 +507,7 @@ export interface AsideNavItem {
       }
     }
 
-    @media (max-width: 1199px) {
+    @media (max-width: 1023px) {
       .ws-aside--right,
       .ws-aside--left-nav {
         grid-template-columns: minmax(0, 1fr) !important;

@@ -52,7 +52,7 @@ export class SfDropdownComponent {
   readonly showClearButton = input<boolean>(false);
   readonly disabled = input<boolean>(false);
   readonly width = input<string>('100%');
-  readonly popupWidth = input<string>('auto');
+  readonly popupWidth = input<string>('100%');
   readonly cssClass = input<string>('');
   readonly options = input<SfDropdownOptions>({});
 

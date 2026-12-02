@@ -154,18 +154,32 @@ export class TicketDetailDialogComponent {
     toDeliveryTimelineModels(this.deliveryTimeline()),
   );
   protected readonly drawerWidth = computed(() =>
-    this.viewport.isMobile()
-      ? typeof window !== 'undefined'
-        ? `${Math.max(280, window.innerWidth)}px`
-        : '100vw'
-      : '640px',
+    this.viewport.isMobile() ? '100%' : '640px',
   );
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const id = this.detail.ticketId();
       if (id) {
         void this.load(id);
+        if (typeof window !== 'undefined') {
+          const prevOverflow = document.body.style.overflow;
+          document.body.style.overflow = 'hidden';
+          const onKey = (ev: KeyboardEvent) => {
+            if (ev.key !== 'Escape') return;
+            const openPopup = document.querySelector(
+              '.e-ddl.e-popup-open, .e-datepicker.e-popup-open, .e-daterangepicker.e-popup-open, .e-dialog.e-popup-open',
+            );
+            if (openPopup) return;
+            ev.preventDefault();
+            this.onClose();
+          };
+          window.addEventListener('keydown', onKey, true);
+          onCleanup(() => {
+            window.removeEventListener('keydown', onKey, true);
+            document.body.style.overflow = prevOverflow;
+          });
+        }
       } else {
         this.data.set(null);
       }

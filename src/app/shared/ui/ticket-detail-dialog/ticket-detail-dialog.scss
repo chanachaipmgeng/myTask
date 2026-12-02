@@ -3,14 +3,29 @@
 }
 
 :host ::ng-deep #ticket-detail-drawer.e-sidebar {
-  z-index: 1400;
-  background: var(--color-surface, #ffffff);
+  z-index: 1400 !important;
+  position: fixed !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  right: 0 !important;
+  background: var(--surface, #ffffff);
   border-left: 1px solid color-mix(in srgb, #94a3b8 35%, transparent);
   box-shadow: var(--shadow-floating, 0 12px 40px rgba(15, 23, 42, 0.18));
+  overflow: hidden !important;
+  box-sizing: border-box;
 }
 
-:host ::ng-deep .e-sidebar-overlay {
+.ticket-drawer-backdrop {
+  position: fixed;
+  inset: 0;
   z-index: 1390;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+:host-context(.e-dark-mode) .ticket-drawer-backdrop {
+  background: rgba(2, 6, 23, 0.62);
 }
 
 .ticket-drawer {
@@ -18,6 +33,9 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   color: inherit;
 }
 
@@ -116,8 +134,19 @@ a.ticket-drawer__project--link {
 .ticket-drawer__body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 0.65rem 1rem 1.25rem;
+}
+
+:host ::ng-deep #ticket-detail-drawer .delivery-timeline {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+:host ::ng-deep #ticket-detail-drawer .e-tab .e-content,
+:host ::ng-deep #ticket-detail-drawer .e-tab .e-content > .e-item.e-active {
+  overflow: visible !important;
 }
 
 .meta-chip {
@@ -501,7 +530,7 @@ a.ticket-drawer__project--link {
 
 :host-context(.e-dark-mode) ::ng-deep #ticket-detail-drawer.e-sidebar,
 :host-context(.e-dark-mode) .ticket-drawer__head {
-  background: #0f1838;
+  background: var(--surface, #0c0f1c);
   border-left-color: color-mix(in srgb, #64748b 40%, transparent);
 }
 
@@ -527,7 +556,7 @@ a.ticket-drawer__project--link {
   .desc-block,
   .people-card,
   .field-cell {
-    background: color-mix(in srgb, #0f1838 80%, #64748b);
+    background: rgba(20, 26, 48, 0.85);
   }
 }
 
@@ -570,20 +599,23 @@ a.ticket-drawer__project--link {
 
 @media (max-width: 640px) {
   :host ::ng-deep #ticket-detail-drawer.e-sidebar {
-    width: 100vw !important;
-    max-width: 100vw !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    border-left: 0 !important;
   }
 
   .ticket-drawer__head {
-    padding: 0.85rem 0.85rem 0.65rem;
+    padding: 0.9rem 1rem 0.7rem !important;
   }
 
   .ticket-drawer__project {
-    margin: 0 0.85rem;
+    margin: 0 1rem;
   }
 
   .ticket-drawer__body {
-    padding: 0.75rem 0.85rem 1.5rem;
+    padding: 0.75rem 1rem 1.5rem;
   }
 
   .ticket-drawer__subject {
