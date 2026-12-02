@@ -6,6 +6,16 @@ import { ScorecardService } from './scorecard.service';
 import { currentSession } from './session';
 import { ShellNotice } from './shell-notice';
 
+/**
+ * Where a blocked role lands. It must be a page that role can open: executive/manager cannot open
+ * `/team` (or `/me`), so sending them there looped the guard back onto itself.
+ */
+export function fallbackPathFor(role: AccessRole): string {
+  if (role === 'member') return '/me';
+  if (role === 'admin' || role === 'lead') return '/team';
+  return '/workspace/people';
+}
+
 export function requireRoles(...allowed: AccessRole[]): CanActivateFn {
   return async (_route, state) => {
     const scorecard = inject(ScorecardService);
@@ -39,7 +49,7 @@ export function requireRoles(...allowed: AccessRole[]): CanActivateFn {
     }
 
     notice.warning(`สิทธิ์ปัจจุบัน (${trueRole}) ไม่สามารถเข้าหน้านี้ได้ — ต้องใช้สิทธิ์ ${allowed.join(' หรือ ')}`);
-    return router.createUrlTree([trueRole === 'member' ? '/me' : '/team']);
+    return router.createUrlTree([fallbackPathFor(trueRole)]);
   };
 }
 

@@ -335,6 +335,11 @@
   @media (max-width: 1040px) {
     grid-template-columns: 1fr;
     gap: 24px;
+
+    /* One column: sign-in comes first, the product showcase follows below it. */
+    > .login-panel {
+      order: -1;
+    }
   }
 }
 

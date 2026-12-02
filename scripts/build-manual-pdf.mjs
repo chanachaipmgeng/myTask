@@ -241,7 +241,7 @@ function buildHtmlDocument(bodyHtml) {
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <title>คู่มือหน้าจอ Man-day Scorecard — มุมชนะชัย (Admin) v2026.11</title>
+  <title>คู่มือหน้าจอ myTask / Man-day Scorecard v2.3.0 (ธ.ค. 2026)</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     @page {
@@ -392,9 +392,9 @@ function buildHtmlDocument(bodyHtml) {
 <body>
   <section class="cover">
     <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
-    <h1>คู่มือการใช้งานหน้าจอ<br/>มุมชนะชัย (Admin)</h1>
-    <p class="meta">ฉบับละเอียด v2.3.0 — จุดประสงค์ · สิ่งที่เห็นบนจอ · ปุ่มสำคัญ · ผลเมื่อกด · สิทธิ์ admin</p>
-    <p class="meta">แคปจอ Light Mode · รองรับ Zero-Flash Dark/Light · WCAG 2.1 AA · Observability & Docker Hardening</p>
+    <h1>คู่มือการใช้งานหน้าจอ<br/>ครบทุกหน้า (66 หน้าจอ)</h1>
+    <p class="meta">ฉบับละเอียด v2.3.0 — จุดประสงค์ · สิ่งที่เห็นบนจอ · ปุ่มสำคัญ · ผลเมื่อกด · สิทธิ์ 5 ระดับ</p>
+    <p class="meta">แคปจอ 2 ธ.ค. 2026 · โหมดสว่าง/มืด · Desktop / Tablet / มือถือ · มุมมอง Admin และ Member</p>
     <p class="meta">แหล่ง: docs/คู่มือการใช้งานหน้าจอ.md</p>
   </section>
   ${bodyHtml}

@@ -1,0 +1,83 @@
+/**
+ * OpenProject "formattable" fields (description, comments) come as `{ format, raw, html }`.
+ * `raw` is CommonMark mixed with OpenProject HTML (mentions, figures, escaped characters), which
+ * reads as noise when shown as-is. The Scorecard shows these fields as plain text, so this turns
+ * the rendered HTML (or the raw text when no HTML is given) into readable lines.
+ */
+export type OpFormattable = string | { raw?: string | null; html?: string | null } | null | undefined;
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  '#39': "'",
+};
+
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
+    const lower = name.toLowerCase();
+    if (lower in ENTITIES) return ENTITIES[lower]!;
+    if (lower.startsWith('#x')) return String.fromCodePoint(parseInt(lower.slice(2), 16));
+    if (lower.startsWith('#')) return String.fromCodePoint(parseInt(lower.slice(1), 10));
+    return whole;
+  });
+}
+
+/** HTML → plain text with line breaks for blocks and bullets for list items. */
+export function htmlToPlainText(html: string): string {
+  const text = html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<img\b[^>]*>/gi, ' [รูปภาพ] ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '\n• ')
+    .replace(/<\/li>/gi, '')
+    .replace(/<\/(ul|ol)>/gi, '\n\n')
+    .replace(/<\/(p|div|h[1-6]|tr|blockquote|pre|figure|table)>/gi, '\n')
+    .replace(/<(td|th)\b[^>]*>/gi, ' | ')
+    .replace(/<[^>]+>/g, '');
+  return tidy(decodeEntities(text));
+}
+
+/** Raw OpenProject markdown → plain text (fallback when the API gave no HTML). */
+export function rawToPlainText(raw: string): string {
+  const withoutHtml = raw
+    .replace(/<mention\b[^>]*data-text="([^"]*)"[^>]*>[\s\S]*?<\/mention>/gi, '$1')
+    .replace(/<img\b[^>]*>/gi, ' [รูปภาพ] ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '');
+  // Bold markers go before un-escaping, so escaped "\*" stays a literal asterisk.
+  const text = decodeEntities(withoutHtml)
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\\([\\`*_{}[\]()#+\-.!|>~])/g, '$1')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (_m, label: string, url: string) => (label === url ? url : `${label} (${url})`));
+  return tidy(text);
+}
+
+function tidy(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => line.replace(/[ \t ]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Tickets sometimes carry server logins ("pass: …"). The Scorecard never needs them, so the
+ * value after a password/secret/token label is hidden before the text leaves the API.
+ */
+const SECRET_LABEL = /((?<![a-z])(?:pass(?:word|wd)?|pwd|รหัสผ่าน|secret|token|api[ _-]?key)\s*[:=：]\s*)([^\n]+)/gi;
+
+export function maskSecrets(text: string): string {
+  return text.replace(SECRET_LABEL, (_m, label: string) => `${label}•••••• (ซ่อนโดยระบบ)`);
+}
+
+export function opFormattableToText(value: OpFormattable): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return maskSecrets(rawToPlainText(value));
+  if (value.html && value.html.trim()) return maskSecrets(htmlToPlainText(value.html));
+  return maskSecrets(rawToPlainText(value.raw ?? ''));
+}

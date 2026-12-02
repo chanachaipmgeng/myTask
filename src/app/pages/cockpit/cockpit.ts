@@ -209,7 +209,9 @@ export class CockpitPage implements OnInit, OnDestroy {
     }
 
     // 2. Sprint Pace & WIP
-    const activeWipMd = Math.round(active.reduce((sum, t) => sum + (t.estimateMd || 1), 0) * 10) / 10;
+    // Only real estimates count as MD; tickets without one are reported separately, not as 1 MD each.
+    const activeWipMd = Math.round(active.reduce((sum, t) => sum + (t.estimateMd > 0 ? t.estimateMd : 0), 0) * 10) / 10;
+    const activeNoEstimate = active.filter((t) => !(t.estimateMd > 0)).length;
     const closedTotalMd = Math.round(closed.reduce((sum, t) => sum + (t.actualMd || 0), 0) * 10) / 10;
 
     // 3. On-Time Reliability
@@ -224,6 +226,7 @@ export class CockpitPage implements OnInit, OnDestroy {
       mainScore,
       activeWipMd,
       activeCount: active.length,
+      activeNoEstimate,
       closedTotalMd,
       closedCount: closed.length,
       onTimeRate,
@@ -304,7 +307,9 @@ export class CockpitPage implements OnInit, OnDestroy {
         label: 'ภาระงานในมือ',
         value: kpis.activeWipMd,
         unit: 'MD',
-        hint: `${kpis.activeCount} ใบ · ${this.closedMdHint()}`,
+        hint: kpis.activeNoEstimate > 0
+          ? `${kpis.activeCount} ใบ · ไม่มี Estimate ${kpis.activeNoEstimate} ใบ (ไม่นับใน MD)`
+          : `${kpis.activeCount} ใบ · ${this.closedMdHint()}`,
       },
       {
         label: 'ส่งมอบตรงเวลา',

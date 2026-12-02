@@ -85,7 +85,7 @@
             role="tab"
             [class.is-active]="activeTab() === t.id"
             [attr.aria-selected]="activeTab() === t.id"
-            (click)="activeTab.set(t.id)"
+            (click)="selectTab(t.id)"
           >
             <span [class]="t.icon"></span>
             <span>{{ t.text }}</span>
@@ -621,7 +621,7 @@
           @if (p.assignedTeamIds.length > 0) {
             <div class="flex flex-wrap gap-2 pt-2">
               @for (teamId of p.assignedTeamIds; track teamId) {
-                <app-status-badge [label]="'ทีม: ' + teamId" tone="primary" />
+                <app-status-badge [label]="'ทีม: ' + (teamNames().get(teamId) ?? teamId)" tone="primary" />
               }
             </div>
           } @else {

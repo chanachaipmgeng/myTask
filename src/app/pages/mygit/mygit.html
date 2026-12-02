@@ -4,16 +4,18 @@
     description="คิวรีวิว MR · สร้างใบงานจาก Branch ที่ยังไม่ผูก · หรือเปิด drawer ใบงานแท็บโค้ดเพื่อสร้าง branch ตามใบงาน (feat/OP-…)"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <button
-        ejs-button
-        cssClass="e-btn-teal"
-        type="button"
-        [disabled]="syncingBranches()"
-        (click)="syncBranchesFromGitLab()"
-      >
-        <span class="e-icons e-sync me-1.5" [class.e-spin]="syncingBranches()"></span>
-        {{ syncingBranches() ? 'กำลังซิงก์...' : 'ซิงก์ Branch จาก mygitplus' }}
-      </button>
+      @if (canSyncApi()) {
+        <button
+          ejs-button
+          cssClass="e-btn-teal"
+          type="button"
+          [disabled]="syncingBranches()"
+          (click)="syncBranchesFromGitLab()"
+        >
+          <span class="e-icons e-sync me-1.5" [class.e-spin]="syncingBranches()"></span>
+          {{ syncingBranches() ? 'กำลังซิงก์...' : 'ซิงก์ Branch จาก mygitplus' }}
+        </button>
+      }
 
       @if (isMine()) {
         <a ejs-button cssClass="e-outline e-btn-violet" iconCss="e-icons e-table" routerLink="/quality/tickets">

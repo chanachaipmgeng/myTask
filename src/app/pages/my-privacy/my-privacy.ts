@@ -19,6 +19,7 @@ interface AccessRow {
 const SOURCE_LABELS: Record<string, string> = {
   'scores/tickets': 'ตารางคะแนนรายใบ',
   'scores/totals': 'ตารางคะแนนทีม',
+  'scores/people': 'ดัชนีคะแนนรายคน',
   'scores/history': 'ประวัติคะแนนใบงาน',
   'kpi-snapshots': 'คะแนนแช่แข็งรายเดือน/ไตรมาส',
 };

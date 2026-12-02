@@ -30,6 +30,7 @@ import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { joinQueryList, ListQuery, parseListQuery, resolveListedAssignees, toListPageResult } from '../common/list-query';
 import { sanitizeEvidenceUrl } from '../common/security';
+import { opFormattableToText } from '../integrations/openproject/rich-text';
 import { TtlCache } from '../common/ttl-cache';
 import { APP_CONFIG, AppConfig } from '../config';
 import { closeOpenStageLog, insertDueShift, insertStageLog } from '../data/multi-team.repo';
@@ -339,7 +340,7 @@ export class WorkItemsController {
           client.getActivities(opId),
           client.listWorkPackageWatchers(opId).catch(() => []),
         ]);
-        description = String((wp as { description?: { raw?: string } }).description?.raw ?? '');
+        description = opFormattableToText((wp as { description?: { raw?: string; html?: string } }).description);
         createdAt = wp.createdAt ?? null;
         updatedAt = wp.updatedAt ?? null;
         const authorLink = wp._links?.['author'];
@@ -379,20 +380,10 @@ export class WorkItemsController {
           spentOn: e.spentOn ?? '',
           hours: isoDurationToHours(e.hours),
           userTitle: e._links?.user?.title ?? '',
-          comment:
-            typeof e.comment === 'string'
-              ? e.comment
-              : e.comment && typeof e.comment === 'object'
-                ? e.comment.raw ?? ''
-                : '',
+          comment: opFormattableToText(e.comment),
         }));
         activities = acts.map((a) => {
-          const commentText =
-            typeof a.comment === 'string'
-              ? a.comment
-              : a.comment && typeof a.comment === 'object'
-                ? a.comment.raw ?? ''
-                : '';
+          const commentText = opFormattableToText(a.comment);
           const detailText = (a.details ?? []).map((d) => d.raw ?? '').filter(Boolean).join(' · ');
           return {
             createdAt: a.createdAt ?? '',
