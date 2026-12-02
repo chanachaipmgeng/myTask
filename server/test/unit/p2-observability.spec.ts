@@ -37,6 +37,24 @@ describe('P2 observability - trace context', () => {
 });
 
 describe('P2 observability - metrics', () => {
+  it('stays bounded and never recurses under many distinct methods and routes (DoS regression)', () => {
+    resetHttpSeriesForTest();
+    // The reported attack: ~400 distinct methods against unmatched paths filled the map and
+    // the overflow path recursed until the stack blew. Use far more than the cap.
+    for (let i = 0; i < 2_000; i++) {
+      observeHttp(`M${i}`, `/api/x/${i}`, 404, 0.001);
+      observeHttp('GET', `/api/route/${i}`, 200, 0.001);
+    }
+    const text = renderHttpHistogram().join('\n');
+    const series = new Set(
+      text.split('\n').filter((l) => l.startsWith('http_server_request_duration_seconds_count')),
+    );
+    assert.ok(series.size <= 400 + 8 * 10, `series bounded, got ${series.size}`);
+    assert.ok(!/method="M\d+"/.test(text), 'unknown methods are folded into OTHER');
+    assert.match(text, /method="OTHER",route="\/api\/x\/0"/);
+    assert.match(text, /method="GET",route="other",status_class="2xx"\} \d+/);
+  });
+
   it('renders a cumulative Prometheus histogram per route template', () => {
     resetHttpSeriesForTest();
     observeHttp('GET', '/api/scores/history/:ticketId', 200, 0.02);

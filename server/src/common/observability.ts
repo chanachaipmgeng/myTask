@@ -24,16 +24,35 @@ interface RouteSeries {
 
 const routeSeries = new Map<string, RouteSeries>();
 
-/** Records one request into the per-route histogram (label cardinality is capped). */
+const KNOWN_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
+
+/**
+ * Records one request into the per-route histogram. Label cardinality is bounded: the method
+ * comes from a fixed set (anything else is OTHER) and, once MAX_ROUTE_SERIES is reached, new
+ * routes fold into route="other" (at most 8 methods x 6 status classes extra series).
+ * No recursion, so attacker-controlled methods/paths cannot exhaust the stack.
+ */
 export function observeHttp(method: string, route: string, status: number, durationSec: number): void {
-  const statusClass = `${Math.floor(status / 100)}xx`;
-  const key = `${method}|${route}|${statusClass}`;
+  const upper = String(method).toUpperCase();
+  const safeMethod = KNOWN_METHODS.has(upper) ? upper : 'OTHER';
+  const statusClass = `${Math.min(9, Math.max(0, Math.floor(status / 100)))}xx`;
+  let safeRoute = route;
+  let key = `${safeMethod}|${safeRoute}|${statusClass}`;
   let series = routeSeries.get(key);
+  if (!series && routeSeries.size >= MAX_ROUTE_SERIES) {
+    safeRoute = 'other';
+    key = `${safeMethod}|other|${statusClass}`;
+    series = routeSeries.get(key);
+  }
   if (!series) {
-    if (routeSeries.size >= MAX_ROUTE_SERIES) {
-      return observeHttp(method, 'other', status, durationSec);
-    }
-    series = { method, route, statusClass, count: 0, sumSec: 0, buckets: HTTP_BUCKETS.map(() => 0) };
+    series = {
+      method: safeMethod,
+      route: safeRoute,
+      statusClass,
+      count: 0,
+      sumSec: 0,
+      buckets: HTTP_BUCKETS.map(() => 0),
+    };
     routeSeries.set(key, series);
   }
   series.count += 1;
