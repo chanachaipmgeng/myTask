@@ -139,4 +139,24 @@ describe('GitLabClient', () => {
     assert.ok(calls[0]?.url.includes('branch=feat%2FOP-1-demo'));
     assert.ok(calls[0]?.url.includes('ref=main'));
   });
+  it('looks up the numeric id before reading events of a dotted username', async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes('/api/v4/users?username=')) {
+        return new Response(JSON.stringify([{ id: 35, username: 'dev.o' }]), { status: 200 });
+      }
+      if (url.includes('/api/v4/users/35/events')) {
+        return new Response(JSON.stringify([{ id: 1, action_name: 'pushed to' }]), { status: 200 });
+      }
+      return new Response('{"error":"404 Not Found"}', { status: 404 });
+    };
+    const client = new GitLabClient('https://gl.dotted.example', 'token', fetchImpl);
+    const events = await client.getUserEvents('dev.o', { after: '2026-01-01' });
+    assert.equal(events.length, 1);
+    await client.getUserEvents('dev.o');
+    assert.equal(calls.filter((url) => url.includes('users?username=')).length, 1);
+    assert.ok(calls.every((url) => !url.includes('/users/dev.o/')));
+  });
 });

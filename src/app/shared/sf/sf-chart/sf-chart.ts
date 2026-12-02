@@ -237,13 +237,13 @@ export interface SfChartOptions {
         </div>
       }
 
-      @for (themeName of [theme.sfTheme()]; track themeName) {
+      @for (chartKey of [chartInstanceKey()]; track chartKey) {
       <ejs-chart
         #chartRef
         style="display: block; width: 100%"
         [style.height]="fullscreen() ? 'calc(100vh - 96px)' : resolvedHeight()"
         background="transparent"
-        [theme]="themeName"
+        [theme]="theme.sfTheme()"
         [palettes]="prismPalettes()"
         [title]="options().title ?? ''"
         [titleStyle]="titleStyle()"
@@ -350,6 +350,14 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
   protected readonly prismPalettes = computed(() => prismChartPalette(this.theme.isDark()));
   protected readonly isRadar = computed(() =>
     this.series().some((s) => s.type === 'Radar' || s.type === 'Polar'),
+  );
+  /**
+   * The chart is rebuilt when the theme or the set of series changes. Adding or removing
+   * <e-series> on a live chart makes Syncfusion read an undefined series list
+   * ("getVisibleSeries … reading 'length'"); data changes still update in place.
+   */
+  protected readonly chartInstanceKey = computed(() =>
+    [this.theme.sfTheme(), ...this.series().map((s) => `${s.type}:${s.name ?? s.yName}`)].join('|'),
   );
   protected readonly displaySeries = computed(() => {
     const dark = this.theme.isDark();

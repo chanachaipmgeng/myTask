@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SAMPLE_VIEWERS } from '../../data/seed';
 import {
@@ -539,10 +540,13 @@ export class AdminPage {
   constructor() {
     void this.scorecard.whenReady().then(() => this.loadAuditLogs());
     void this.loadRbacMatrix();
-    const tab = this.route.snapshot.queryParamMap.get('tab');
-    if (tab && isAdminSection(tab)) {
-      this.setAdminSection(tab);
-    }
+    // Follow ?tab= on every change: the page is reused when only the query string changes.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = params.get('tab');
+      if (tab && isAdminSection(tab)) {
+        this.setAdminSection(tab);
+      }
+    });
     effect(() => {
       const v = this.scorecard.visibility();
       if (!this.matrixInitialized() && v.matrix) {

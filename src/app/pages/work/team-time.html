@@ -12,7 +12,7 @@
     [subtitle]="
       data()
         ? (data()!.from + ' → ' + data()!.to + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ออฟไลน์/seed'))
-        : 'ยังไม่มีข้อมูล'
+        : (loading() ? 'กำลังโหลด…' : 'ยังไม่มีข้อมูล')
     "
   >
     @if (loading() && !data()) {
