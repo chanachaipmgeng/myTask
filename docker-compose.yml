@@ -63,6 +63,8 @@ x-api-environment: &api-environment
   RETENTION_SCORE_HISTORY_DAYS: ${RETENTION_SCORE_HISTORY_DAYS:-1825}
   RETENTION_SYNC_RUNS_DAYS: ${RETENTION_SYNC_RUNS_DAYS:-180}
   RETENTION_FEEDBACK_DAYS: ${RETENTION_FEEDBACK_DAYS:-730}
+  # Rubric maker-checker (P2): empty = on in production, off in dev
+  RUBRIC_REQUIRE_APPROVAL: ${RUBRIC_REQUIRE_APPROVAL:-}
 
 services:
   db:

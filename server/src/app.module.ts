@@ -25,6 +25,7 @@ import { AiCopilotService } from './ai/ai-copilot.service';
 import { OpenProjectSyncService } from './integrations/openproject/openproject.sync';
 import { KpiSnapshotService } from './kpi/kpi-snapshot.service';
 import { RetentionService } from './privacy/retention.service';
+import { RubricApprovalService } from './scoring/rubric-approval.service';
 import { ScoreLedgerService } from './scoring/score-ledger.service';
 import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
 
@@ -55,6 +56,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
     KpiSnapshotService,
     ScoreLedgerService,
     TeamsOutboxService,
+    RubricApprovalService,
     RetentionService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],

@@ -81,6 +81,8 @@ export interface AppConfig {
   databaseMigrationUrl: string;
   /** Shared rate-limit store. Empty = in-memory per instance. */
   redisUrl: string;
+  /** Rubric edits need a second admin's approval (maker-checker). Default: on in production. */
+  rubricRequireApproval: boolean;
   port: number;
   /** Bind address. Use 0.0.0.0 inside Docker so other containers can reach the API. */
   host: string;
@@ -175,6 +177,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     runMigrationsOnBoot: bool(env['RUN_MIGRATIONS_ON_BOOT'], !production),
     databaseMigrationUrl: (env['DATABASE_MIGRATION_URL'] ?? '').trim() || databaseUrl,
     redisUrl: (env['REDIS_URL'] ?? '').trim(),
+    rubricRequireApproval: bool(env['RUBRIC_REQUIRE_APPROVAL'], production),
     port: Number(env['PORT'] ?? 3000),
     host: (env['HOST'] ?? '127.0.0.1').trim() || '127.0.0.1',
     databaseUrl,
