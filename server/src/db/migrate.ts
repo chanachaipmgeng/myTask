@@ -2,19 +2,19 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pool } from 'pg';
-import { findUp } from '../config';
+import { DbSslConfig, findUp } from '../config';
 
 /** Opens a short-lived pool on `connectionString` (the schema owner), migrates, closes it. */
 export async function migrateWithUrl(
   connectionString: string,
-  ssl: boolean,
+  ssl: DbSslConfig,
   log: (line: string) => void = () => undefined,
 ): Promise<string[]> {
   const pool = new Pool({
     connectionString,
     max: 2,
     connectionTimeoutMillis: 10_000,
-    ...(ssl ? { ssl: { rejectUnauthorized: false } } : {}),
+    ...(ssl ? { ssl } : {}),
   });
   try {
     return await migrate(pool, log);
