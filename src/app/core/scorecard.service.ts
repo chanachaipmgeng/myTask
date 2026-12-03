@@ -11,6 +11,7 @@ import {
   accessOverrides,
   alertRules,
   applyMasterRegistrySnapshot,
+  applyMyPermissions,
   applyRemoteSettings,
   teamStagingMode,
   levelOverrides,
@@ -462,6 +463,7 @@ export class ScorecardService {
 
       if (!data.auth.authenticated || !data.auth.person) {
         setSessionUser(null, null);
+        applyMyPermissions(null);
         this.peopleState.set([]);
         this.ticketsState.set([]);
         this.ticketsSync = null;
@@ -505,6 +507,7 @@ export class ScorecardService {
       if (data.masterData) {
         applyMasterRegistrySnapshot(data.masterData);
       }
+      applyMyPermissions(data.auth.myPermissions ?? null);
       this.effectiveAllowedTeamsState.set(data.auth.effectiveAllowedTeams ?? null);
       setSessionUser(data.auth.person, data.auth.access ?? data.auth.person.access ?? 'member');
 

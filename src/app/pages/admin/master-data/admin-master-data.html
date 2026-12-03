@@ -1,28 +1,50 @@
 <section class="page master-page flex flex-col gap-4">
   <app-page-head
     title="ทะเบียนระบบ (myProject Master Data)"
-    subtitle="ศูนย์กลางทะเบียนกรุ๊ป ประเภทใบงาน สถานะ ความสำคัญ และบทบาท — ซิงก์ตรงจาก myProject พร้อมแก้ไขแบบ Standalone ได้"
+    description="ศูนย์กลางทะเบียนกรุ๊ป ประเภทใบงาน สถานะ ความสำคัญ และบทบาท — ซิงก์ตรงจาก myProject พร้อมแก้ไขแบบ Standalone ได้"
+    badge="MASTER REGISTRY"
   >
     @if (canEdit()) {
-      <button
-        ejs-button
-        cssClass="e-info"
-        type="button"
-        iconCss="e-icons e-refresh"
-        [disabled]="syncing() || loading()"
-        (click)="syncFromMyProject()"
-      >
-        {{ syncing() ? 'กำลังซิงก์จาก myProject…' : 'ซิงก์ทะเบียนจาก myProject' }}
-      </button>
-      <button
-        ejs-button
-        cssClass="e-success"
-        type="button"
-        [disabled]="saving() || loading()"
-        (click)="openCreateModal()"
-      >
-        + เพิ่มรายการใหม่
-      </button>
+      <div actions class="flex flex-wrap items-center gap-2">
+        <button
+          ejs-button
+          cssClass="e-info"
+          type="button"
+          iconCss="e-icons e-refresh"
+          [disabled]="syncing() || syncingMemberships() || loading()"
+          (click)="syncFromMyProject()"
+        >
+          {{ syncing() ? 'กำลังซิงก์จาก myProject…' : 'ซิงก์ทะเบียนจาก myProject' }}
+        </button>
+        <button
+          ejs-button
+          cssClass="e-btn-teal"
+          type="button"
+          iconCss="e-icons e-people"
+          [disabled]="syncing() || syncingMemberships() || loading()"
+          (click)="syncAllProjectsMemberships()"
+        >
+          {{ syncingMemberships() ? 'กำลังซิงก์สมาชิกทุกโปรเจกต์…' : 'ซิงก์สมาชิกทุกโปรเจกต์' }}
+        </button>
+        <button
+          ejs-button
+          cssClass="e-btn-violet e-outline"
+          type="button"
+          iconCss="e-icons e-eye"
+          (click)="openInspectModal()"
+        >
+          ตรวจสิทธิ์รายบุคคล
+        </button>
+        <button
+          ejs-button
+          cssClass="e-success"
+          type="button"
+          [disabled]="saving() || loading()"
+          (click)="openCreateModal()"
+        >
+          + เพิ่มรายการใหม่
+        </button>
+      </div>
     }
   </app-page-head>
 
@@ -387,3 +409,113 @@
   (confirmed)="executeDelete()"
   (cancelled)="pendingDelete.set(null)"
 />
+
+<!-- Effective Permissions Inspector Modal (Phase 3) -->
+<app-sf-dialog
+  id="masterInspectAccessDialog"
+  header="ตรวจสอบสิทธิ์ที่มีผลจริง (Effective RBAC Inspector)"
+  [visible]="inspectModalOpen()"
+  width="900px"
+  (closed)="inspectModalOpen.set(false)"
+>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+    <label class="field">
+      <span>เลือกพนักงาน *</span>
+      <app-sf-dropdown
+        [items]="peopleOptions()"
+        [value]="inspectPersonId()"
+        [allowFiltering]="true"
+        placeholder="เลือกพนักงาน..."
+        (valueChange)="onInspectPersonChange($event)"
+      />
+    </label>
+    <label class="field">
+      <span>จำลองบริบทโปรเจกต์ (ไม่เลือก = สิทธิ์ฐานระบบ)</span>
+      <app-sf-dropdown
+        [items]="inspectProjectOptions()"
+        [value]="inspectProjectIdStr()"
+        [allowFiltering]="true"
+        placeholder="— สิทธิ์ระดับองค์กร —"
+        (valueChange)="onInspectProjectChange($event)"
+      />
+    </label>
+  </div>
+
+  @if (inspectLoading()) {
+    <p class="text-sm opacity-75 m-0 py-6 text-center">กำลังคำนวณสิทธิ์ที่มีผลจริง…</p>
+  } @else if (inspectSnapshot(); as snap) {
+    <div class="flex flex-col gap-2.5 mb-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="opacity-70">สิทธิ์บัญชีฐาน:</span>
+        <app-status-badge [label]="snap.accountAccess" [tone]="baseAccessToneMap[snap.accountAccess] || 'secondary'" />
+        <span class="opacity-70">สิทธิ์สูงสุดตามบริบท:</span>
+        <app-status-badge [label]="snap.highestRoleAccess" [tone]="baseAccessToneMap[snap.highestRoleAccess] || 'secondary'" />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="opacity-70">กรุ๊ปที่สังกัด ({{ snap.groupNames.length }}):</span>
+        @if (snap.groupNames.length === 0) {
+          <span class="opacity-55">ไม่อยู่ในกรุ๊ปใด</span>
+        } @else {
+          @for (gn of snap.groupNames; track gn) {
+            <app-status-badge [label]="gn" tone="violet" />
+          }
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="opacity-70">บทบาทในโปรเจกต์ที่เลือก:</span>
+        @if (snap.projectRoles.length === 0) {
+          <span class="opacity-55">
+            {{ snap.projectId ? 'ไม่ได้กำหนดเฉพาะโปรเจกต์ — ใช้สิทธิ์ฐานของบัญชี' : 'โหมดระดับองค์กร (ไม่ได้เลือกโปรเจกต์)' }}
+          </span>
+        } @else {
+          @for (pr of snap.projectRoles; track pr.roleId + pr.via + (pr.groupName || '')) {
+            <app-status-badge
+              [label]="pr.roleName + (pr.via === 'group' && pr.groupName ? ' · ผ่านกรุ๊ป ' + pr.groupName : ' · มอบหมายตรง')"
+              [tone]="baseAccessToneMap[pr.baseAccess] || 'info'"
+            />
+          }
+        }
+      </div>
+    </div>
+
+    <div class="master-perm-table-wrap">
+      <table class="master-perm-table">
+        <thead>
+          <tr>
+            <th>โมดูล</th>
+            <th>ดู</th>
+            <th>สร้าง</th>
+            <th>แก้ไข</th>
+            <th>ลบ</th>
+            <th>อนุมัติ</th>
+            <th>ซิงก์</th>
+            <th>ส่งออก</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of snap.modules; track row.moduleKey) {
+            <tr>
+              <td>
+                <div class="font-medium">{{ moduleName(row.moduleKey) }}</div>
+                <div class="text-xs opacity-65">{{ row.isOverride ? 'รวม Role Override แล้ว' : 'ตามสิทธิ์ฐาน' }}</div>
+              </td>
+              <td class="text-center">{{ row.canView ? '✓' : '—' }}</td>
+              <td class="text-center">{{ row.canCreate ? '✓' : '—' }}</td>
+              <td class="text-center">{{ row.canEdit ? '✓' : '—' }}</td>
+              <td class="text-center">{{ row.canDelete ? '✓' : '—' }}</td>
+              <td class="text-center">{{ row.canApprove ? '✓' : '—' }}</td>
+              <td class="text-center">{{ row.canSync ? '✓' : '—' }}</td>
+              <td class="text-center">{{ row.canExport ? '✓' : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div sf-dialog-footer class="flex gap-2 justify-end">
+    <button ejs-button cssClass="e-outline" type="button" (click)="inspectModalOpen.set(false)">ปิด</button>
+  </div>
+</app-sf-dialog>

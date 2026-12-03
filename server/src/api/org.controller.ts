@@ -1,5 +1,23 @@
-import { Body, Controller, ForbiddenException, Get, Inject, Param, Post, Put, Query, Req } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Inject,
+  NotFoundException,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { AccessRole, Level, Track } from '../../../shared/domain/models';
+import {
+  ProjectMembershipPrincipalType,
+  hasModulePermission,
+} from '../../../shared/domain/master-registry';
 import {
   ProjectDetail,
   ProjectGitReleaseItem,
@@ -13,6 +31,15 @@ import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { compareByField, paginateItems, parseListQuery } from '../common/list-query';
 import { APP_CONFIG, AppConfig } from '../config';
 import { listGitBranches } from '../data/git.repo';
+import {
+  deleteProjectMembership,
+  getPersonMembershipContext,
+  getProjectMembershipCounts,
+  listProjectMemberships,
+  resolvePersonEffectivePermissions,
+  syncProjectMembershipsFromOpenProject,
+  upsertProjectMembership,
+} from '../data/project-memberships.repo';
 import {
   getPerson,
   listDepartments,
@@ -446,9 +473,10 @@ export class OrgController {
     };
   }
 
-  @Roles('admin')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
   @Get('projects')
   async listProjects(
+    @Req() req: AuthedRequest,
     @Query('q') q?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
@@ -457,11 +485,16 @@ export class OrgController {
     @Query('teamId') teamId?: string,
     @Query('active') active?: string,
   ) {
+    const ctx = await this.scope.resolve(req.authUser);
     const listQuery = parseListQuery(
       { q, page, pageSize, sort, dir, teamId, active },
       { defaultSort: 'name', defaultDir: 'asc', defaultPageSize: 12 },
     );
-    const settings = await getSettings(this.db);
+    const [settings, membershipCtx, membershipCounts] = await Promise.all([
+      getSettings(this.db),
+      getPersonMembershipContext(this.db, ctx.selfId),
+      getProjectMembershipCounts(this.db),
+    ]);
     const catalog = settings.openprojectProjectCatalog ?? [];
 
     const stats = await this.db.query<{
@@ -554,30 +587,39 @@ export class OrgController {
       statsMap.get(p.name) ??
       emptyAgg();
 
-    let projectsWithStats: OpenProjectCatalogEntry[] = catalog.map((p) => {
-      const agg = resolveAgg(p);
-      const progressPercent =
-        agg.totalEst > 0
-          ? Math.round((agg.closedEst / agg.totalEst) * 100)
-          : agg.total > 0
-            ? Math.round((agg.closed / agg.total) * 100)
-            : 0;
-      const sampleAssigneeIds =
-        assigneeMap.get(String(p.id)) ??
-        assigneeMap.get(p.identifier) ??
-        assigneeMap.get(p.name) ??
-        [];
-      return {
-        ...p,
-        activeTicketsCount: agg.open,
-        totalTickets: agg.total,
-        closedTicketsCount: agg.closed,
-        progressPercent,
-        sampleAssigneeIds,
-        nextDueOn: agg.nextDue,
-        assignedTeamIds: Array.isArray(p.assignedTeamIds) ? p.assignedTeamIds : [],
-      };
-    });
+    let projectsWithStats: OpenProjectCatalogEntry[] = catalog
+      .filter((p) => {
+        if (ctx.isAdmin || ctx.access === 'executive' || ctx.allowedTeams === null) return true;
+        const assigned = p.assignedTeamIds ?? [];
+        if (assigned.length === 0) return true;
+        if (assigned.some((t) => ctx.allowedTeams!.includes(t))) return true;
+        return membershipCtx.memberProjectIds.has(p.id);
+      })
+      .map((p) => {
+        const agg = resolveAgg(p);
+        const progressPercent =
+          agg.totalEst > 0
+            ? Math.round((agg.closedEst / agg.totalEst) * 100)
+            : agg.total > 0
+              ? Math.round((agg.closed / agg.total) * 100)
+              : 0;
+        const sampleAssigneeIds =
+          assigneeMap.get(String(p.id)) ??
+          assigneeMap.get(p.identifier) ??
+          assigneeMap.get(p.name) ??
+          [];
+        return {
+          ...p,
+          activeTicketsCount: agg.open,
+          totalTickets: agg.total,
+          closedTicketsCount: agg.closed,
+          progressPercent,
+          sampleAssigneeIds,
+          nextDueOn: agg.nextDue,
+          membershipCount: membershipCounts.get(p.id)?.total ?? 0,
+          assignedTeamIds: Array.isArray(p.assignedTeamIds) ? p.assignedTeamIds : [],
+        };
+      });
 
     if (listQuery.active === 'active') {
       projectsWithStats = projectsWithStats.filter((p) => p.active !== false);
@@ -609,6 +651,7 @@ export class OrgController {
       'totalTickets',
       'closedTicketsCount',
       'progressPercent',
+      'membershipCount',
       'nextDueOn',
       'id',
     ]);
@@ -649,13 +692,18 @@ export class OrgController {
     if (!project) {
       return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
     }
+    const assignedTeams = project.assignedTeamIds ?? [];
     if (
       !ctx.isAdmin &&
+      ctx.access !== 'executive' &&
       ctx.allowedTeams !== null &&
-      (project.assignedTeamIds ?? []).length > 0 &&
-      !(project.assignedTeamIds ?? []).some((t) => ctx.allowedTeams!.includes(t))
+      assignedTeams.length > 0 &&
+      !assignedTeams.some((t) => ctx.allowedTeams!.includes(t))
     ) {
-      throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงโปรเจกต์นอกขอบเขตทีม');
+      const mCtx = await getPersonMembershipContext(this.db, ctx.selfId);
+      if (!mCtx.memberProjectIds.has(project.id)) {
+        throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงโปรเจกต์นอกขอบเขตทีม');
+      }
     }
 
     const projectIdStr = String(project.id);
@@ -824,7 +872,13 @@ export class OrgController {
       stats,
     };
 
-    return { ok: true, project: detail };
+    const myProjectAccess = await resolvePersonEffectivePermissions(
+      this.db,
+      ctx.selfId,
+      project.id,
+    );
+
+    return { ok: true, project: detail, myProjectAccess };
   }
 
   @Get('projects/:id/git-summary')
@@ -837,13 +891,18 @@ export class OrgController {
     if (!project) {
       return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
     }
+    const assignedTeams = project.assignedTeamIds ?? [];
     if (
       !ctx.isAdmin &&
+      ctx.access !== 'executive' &&
       ctx.allowedTeams !== null &&
-      (project.assignedTeamIds ?? []).length > 0 &&
-      !(project.assignedTeamIds ?? []).some((t) => ctx.allowedTeams!.includes(t))
+      assignedTeams.length > 0 &&
+      !assignedTeams.some((t) => ctx.allowedTeams!.includes(t))
     ) {
-      throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงโปรเจกต์นอกขอบเขตทีม');
+      const mCtx = await getPersonMembershipContext(this.db, ctx.selfId);
+      if (!mCtx.memberProjectIds.has(project.id)) {
+        throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงโปรเจกต์นอกขอบเขตทีม');
+      }
     }
 
     const repoIdStrs = (project.gitRepoIds ?? []).map(String).filter(Boolean);
@@ -1116,6 +1175,171 @@ export class OrgController {
     });
 
     return { ok: true, total: merged.length, projects: merged };
+  }
+
+  private async resolveScopedProject(id: string, req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const settings = await getSettings(this.db);
+    const catalog = settings.openprojectProjectCatalog ?? [];
+    const project = catalog.find((p) => String(p.id) === id || p.identifier === id);
+    if (!project) {
+      throw new NotFoundException(`ไม่พบโปรเจกต์ "${id}"`);
+    }
+    const assignedTeams = project.assignedTeamIds ?? [];
+    if (
+      !ctx.isAdmin &&
+      ctx.access !== 'executive' &&
+      ctx.allowedTeams !== null &&
+      assignedTeams.length > 0 &&
+      !assignedTeams.some((t) => ctx.allowedTeams!.includes(t))
+    ) {
+      const mCtx = await getPersonMembershipContext(this.db, ctx.selfId);
+      if (!mCtx.memberProjectIds.has(project.id)) {
+        throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงโปรเจกต์นอกขอบเขตทีม');
+      }
+    }
+    return { ctx, project };
+  }
+
+  private async assertCanManageProjectMemberships(
+    ctx: Awaited<ReturnType<VisibilityScopeService['resolve']>>,
+    projectId: number,
+  ): Promise<void> {
+    if (ctx.isAdmin || ctx.access === 'lead' || ctx.access === 'manager') return;
+    const eff = await resolvePersonEffectivePermissions(this.db, ctx.selfId, projectId);
+    if (eff && hasModulePermission(eff.modules, 'org_projects', 'canEdit')) {
+      return;
+    }
+    throw new ForbiddenException('ไม่มีสิทธิ์จัดการสมาชิกและบทบาทในโปรเจกต์นี้');
+  }
+
+  @Get('projects/:id/memberships')
+  async getProjectMemberships(@Param('id') id: string, @Req() req: AuthedRequest) {
+    const { project } = await this.resolveScopedProject(id, req);
+    const memberships = await listProjectMemberships(this.db, project.id);
+    return { ok: true, projectId: project.id, memberships };
+  }
+
+  @Post('projects/:id/memberships/sync')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async syncProjectMemberships(@Param('id') id: string, @Req() req: AuthedRequest) {
+    const { ctx, project } = await this.resolveScopedProject(id, req);
+    await this.assertCanManageProjectMemberships(ctx, project.id);
+    const client = await this.opSync.getClient();
+    if (!client) {
+      return { ok: false, message: 'ไม่ได้ตั้งค่าการเชื่อมต่อ myProject (OpenProject)' };
+    }
+    let opMemberships = await client.listMemberships({ project: String(project.id) });
+    if (opMemberships.length === 0 && project.identifier) {
+      opMemberships = await client.listMemberships({ project: project.identifier });
+    }
+    const result = await syncProjectMembershipsFromOpenProject(this.db, {
+      projectId: project.id,
+      projectIdentifier: project.identifier,
+      memberships: opMemberships,
+    });
+    await this.db.audit(ctx.selfId, 'project_membership.sync_openproject', project.identifier, {
+      projectId: project.id,
+      synced: result.synced,
+      removed: result.removed,
+    });
+    return { ok: true, projectId: project.id, ...result };
+  }
+
+  @Post('projects/:id/memberships')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async createProjectMembership(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      principalType?: ProjectMembershipPrincipalType;
+      personId?: string | null;
+      groupId?: string | null;
+      roleIds?: string[];
+    },
+    @Req() req: AuthedRequest,
+  ) {
+    return this.saveProjectMembershipRecord(id, undefined, body, req);
+  }
+
+  @Put('projects/:id/memberships/:membershipId')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async updateProjectMembership(
+    @Param('id') id: string,
+    @Param('membershipId') membershipId: string,
+    @Body()
+    body: {
+      principalType?: ProjectMembershipPrincipalType;
+      personId?: string | null;
+      groupId?: string | null;
+      roleIds?: string[];
+    },
+    @Req() req: AuthedRequest,
+  ) {
+    return this.saveProjectMembershipRecord(id, membershipId, body, req);
+  }
+
+  private async saveProjectMembershipRecord(
+    id: string,
+    membershipId: string | undefined,
+    body: {
+      principalType?: ProjectMembershipPrincipalType;
+      personId?: string | null;
+      groupId?: string | null;
+      roleIds?: string[];
+    },
+    req: AuthedRequest,
+  ) {
+    const { ctx, project } = await this.resolveScopedProject(id, req);
+    await this.assertCanManageProjectMemberships(ctx, project.id);
+    const principalType: ProjectMembershipPrincipalType =
+      body.principalType === 'group' ? 'group' : 'user';
+    const roleIds = Array.isArray(body.roleIds) ? body.roleIds.map(String).filter(Boolean) : [];
+    if (roleIds.length === 0) {
+      throw new BadRequestException('กรุณาเลือกอย่างน้อย 1 บทบาท (Role)');
+    }
+    try {
+      const membership = await upsertProjectMembership(this.db, {
+        id: membershipId,
+        projectId: project.id,
+        projectIdentifier: project.identifier,
+        principalType,
+        personId: body.personId,
+        groupId: body.groupId,
+        roleIds,
+        source: 'local',
+      });
+      await this.db.audit(ctx.selfId, 'project_membership.save', membership.id, {
+        projectId: project.id,
+        principalType,
+        principalName: membership.principalName,
+        roleIds: membership.roleIds,
+      });
+      const memberships = await listProjectMemberships(this.db, project.id);
+      return { ok: true, membership, memberships };
+    } catch (err) {
+      throw new BadRequestException(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  @Delete('projects/:id/memberships/:membershipId')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async removeProjectMembership(
+    @Param('id') id: string,
+    @Param('membershipId') membershipId: string,
+    @Req() req: AuthedRequest,
+  ) {
+    const { ctx, project } = await this.resolveScopedProject(id, req);
+    await this.assertCanManageProjectMemberships(ctx, project.id);
+    const deleted = await deleteProjectMembership(this.db, project.id, membershipId);
+    if (!deleted) {
+      throw new NotFoundException(`ไม่พบสมาชิก "${membershipId}" ในโปรเจกต์`);
+    }
+    await this.db.audit(ctx.selfId, 'project_membership.delete', membershipId, {
+      projectId: project.id,
+    });
+    const memberships = await listProjectMemberships(this.db, project.id);
+    return { ok: true, memberships };
   }
 
   private async resolveGitLabClient(): Promise<{

@@ -129,6 +129,7 @@
                       <span class="project-card__meta">
                         {{ project.identifier }}
                         · ทีม {{ teamLabels(project) }}
+                        · สมาชิก {{ project.membershipCount || 0 }}
                         @if (project.gitRepoNames?.length) {
                           · Git {{ project.gitRepoNames!.length }} repo
                         }
@@ -298,6 +299,10 @@
         />
       </ng-template>
 
+      <ng-template #membershipCountTpl let-data>
+        <span class="font-mono text-xs font-semibold tabular-nums">{{ data.membershipCount || 0 }}</span>
+      </ng-template>
+
       <ng-template #activeTpl let-data>
         <div class="flex items-center justify-center gap-2">
           <app-sf-checkbox
@@ -344,6 +349,7 @@
             name: nameTpl,
             activeTicketsCount: activeTicketsTpl,
             assignedTeamIds: assignedTeamsTpl,
+            membershipCount: membershipCountTpl,
             active: activeTpl,
             actions: actionsTpl
           }"

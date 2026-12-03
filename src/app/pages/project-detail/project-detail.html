@@ -612,52 +612,230 @@
 
     <!-- TAB 4: Teams & Members -->
     @if (activeTab() === 'teams') {
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Assigned Teams -->
-        <app-section-card
-          title="ทีมและแผนกที่รับผิดชอบ"
-          subtitle="แผนกที่ได้รับสิทธิ์ดูแลโปรเจกต์นี้ตามการตั้งค่าขององค์กร"
-        >
-          @if (p.assignedTeamIds.length > 0) {
-            <div class="flex flex-wrap gap-2 pt-2">
-              @for (teamId of p.assignedTeamIds; track teamId) {
-                <app-status-badge [label]="'ทีม: ' + (teamNames().get(teamId) ?? teamId)" tone="primary" />
+      <div class="flex flex-col gap-6 pb-20">
+        @if (myProjectAccess(); as access) {
+          <app-section-card
+            title="บทบาทและสิทธิ์ของคุณในโปรเจกต์นี้ (Effective Project Access)"
+            subtitle="คำนวณจากสิทธิ์บัญชีฐาน รวมกับบทบาทจาก myProject ทั้งที่ผูกโดยตรงและสืบทอดผ่านกรุ๊ป"
+          >
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="opacity-70">ระดับสิทธิ์สูงสุด:</span>
+              <app-status-badge [label]="access.highestRoleAccess" [tone]="roleBadgeTone(access.highestRoleAccess)" />
+              @if (access.projectRoles.length > 0) {
+                <span class="opacity-70 ms-2">บทบาทที่ได้รับ:</span>
+                @for (pr of access.projectRoles; track pr.roleId + pr.via + (pr.groupName || '')) {
+                  <app-status-badge
+                    [label]="pr.roleName + (pr.via === 'group' && pr.groupName ? ' · ผ่านกรุ๊ป ' + pr.groupName : ' · มอบหมายตรง')"
+                    [tone]="roleBadgeTone(pr.baseAccess)"
+                  />
+                }
+              } @else {
+                <span class="opacity-65 ms-2">ใช้สิทธิ์ตามระดับบัญชีฐาน ({{ access.accountAccess }})</span>
               }
             </div>
-          } @else {
-            <div class="text-xs text-[color:var(--text-muted)] pt-2">
-              โปรเจกต์ส่วนกลาง (ไม่ได้จำกัดทีมไว้ ทุกทีมสามารถเข้าถึงได้)
+          </app-section-card>
+        }
+
+        <!-- Project Memberships (myProject Users/Groups + Master Roles) -->
+        <app-section-card
+          title="สมาชิกและบทบาทในโปรเจกต์ (Project Memberships)"
+          subtitle="รายชื่อบุคคลและกรุ๊ปที่ได้รับมอบหมายพร้อม Role ในโปรเจกต์นี้ — ซิงก์จาก myProject หรือจัดการแบบ Standalone ได้"
+          [badge]="memberships().length + ' รายการ'"
+          badgeTone="info"
+        >
+          @if (canManageMemberships()) {
+            <div class="flex flex-wrap gap-2 mb-4">
+              <button
+                ejs-button
+                cssClass="e-info e-small"
+                iconCss="e-icons e-refresh"
+                type="button"
+                [disabled]="syncingMemberships() || membershipsLoading()"
+                (click)="syncMembershipsFromMyProject()"
+              >
+                {{ syncingMemberships() ? 'กำลังซิงก์จาก myProject…' : 'ซิงก์สมาชิกจาก myProject' }}
+              </button>
+              <button
+                ejs-button
+                cssClass="e-success e-small"
+                type="button"
+                [disabled]="saving()"
+                (click)="openAddMembershipModal()"
+              >
+                + เพิ่มสมาชิก / กรุ๊ป
+              </button>
             </div>
           }
-        </app-section-card>
 
-        <!-- Project Members Working -->
-        <app-section-card
-          title="กำลังพลในโปรเจกต์ (Project Members)"
-          subtitle="พนักงานที่มีใบงานในโปรเจกต์นี้และสัดส่วนภาระงาน"
-        >
-          @if (projectMembers().length > 0) {
-            <div class="divide-y divide-slate-100 dark:divide-slate-800">
-              @for (m of projectMembers(); track m.personId) {
-                <div class="py-2.5 flex items-center justify-between">
-                  <div class="flex items-center gap-2">
-                    <app-person-avatar [personId]="m.personId" [name]="m.name" [showName]="true" size="sm" />
-                    <div class="text-xs text-[color:var(--text-muted)]">{{ m.ticketCount }} ใบงาน</div>
+          @if (membershipsLoading()) {
+            <p class="text-xs text-[color:var(--text-muted)] text-center py-6 m-0">กำลังโหลดรายชื่อสมาชิกโปรเจกต์…</p>
+          } @else if (memberships().length === 0) {
+            <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
+              ยังไม่มีข้อมูลสมาชิกของโปรเจกต์นี้ — กด “ซิงก์สมาชิกจาก myProject” หรือ “+ เพิ่มสมาชิก / กรุ๊ป”
+            </div>
+          } @else {
+            <div class="divide-y divide-slate-200/60 dark:divide-slate-800">
+              @for (m of memberships(); track m.id) {
+                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    @if (m.principalType === 'user' && m.personId) {
+                      <app-person-avatar [personId]="m.personId" [name]="m.principalName" [showName]="true" size="sm" />
+                    } @else {
+                      <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-500/15 text-indigo-400 shrink-0">
+                        <span class="e-icons e-people"></span>
+                      </span>
+                      <span class="font-medium text-sm truncate">{{ m.principalName }}</span>
+                    }
+                    <app-status-badge
+                      [label]="m.principalType === 'group' ? 'กรุ๊ป · ' + (m.groupMemberCount ?? 0) + ' คน' : 'บุคคล'"
+                      [tone]="m.principalType === 'group' ? 'violet' : 'teal'"
+                    />
+                    <app-status-badge
+                      [label]="m.source === 'openproject' ? 'myProject' : 'Standalone'"
+                      [tone]="m.source === 'openproject' ? 'info' : 'secondary'"
+                    />
                   </div>
-                  <div class="text-right font-mono text-xs">
-                    <strong>{{ m.totalMd }}</strong> MD
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    @for (role of m.roles; track role.id) {
+                      <app-status-badge [label]="role.name" [tone]="roleBadgeTone(role.baseAccess)" />
+                    }
+                    @if (canManageMemberships()) {
+                      <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditMembershipModal(m)">
+                        แก้ไข
+                      </button>
+                      <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDeleteMembership(m)">
+                        ลบ
+                      </button>
+                    }
                   </div>
                 </div>
               }
             </div>
-          } @else {
-            <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
-              ยังไม่มีพนักงานได้รับมอบหมายงานในโปรเจกต์นี้
-            </div>
           }
         </app-section-card>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Assigned Teams -->
+          <app-section-card
+            title="ทีมและแผนกที่รับผิดชอบ"
+            subtitle="แผนกที่ได้รับสิทธิ์ดูแลโปรเจกต์นี้ตามการตั้งค่าขององค์กร"
+          >
+            @if (p.assignedTeamIds.length > 0) {
+              <div class="flex flex-wrap gap-2 pt-2">
+                @for (teamId of p.assignedTeamIds; track teamId) {
+                  <app-status-badge [label]="'ทีม: ' + (teamNames().get(teamId) ?? teamId)" tone="primary" />
+                }
+              </div>
+            } @else {
+              <div class="text-xs text-[color:var(--text-muted)] pt-2">
+                โปรเจกต์ส่วนกลาง (ไม่ได้จำกัดทีมไว้ ทุกทีมสามารถเข้าถึงได้)
+              </div>
+            }
+          </app-section-card>
+
+          <!-- Project Members Working -->
+          <app-section-card
+            title="กำลังพลตามใบงาน (Ticket Assignees)"
+            subtitle="พนักงานที่มีใบงานในโปรเจกต์นี้และสัดส่วนภาระงาน"
+          >
+            @if (projectMembers().length > 0) {
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                @for (m of projectMembers(); track m.personId) {
+                  <div class="py-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      <app-person-avatar [personId]="m.personId" [name]="m.name" [showName]="true" size="sm" />
+                      <div class="text-xs text-[color:var(--text-muted)]">{{ m.ticketCount }} ใบงาน</div>
+                    </div>
+                    <div class="text-right font-mono text-xs">
+                      <strong>{{ m.totalMd }}</strong> MD
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
+                ยังไม่มีพนักงานได้รับมอบหมายงานในโปรเจกต์นี้
+              </div>
+            }
+          </app-section-card>
+        </div>
       </div>
     }
+
+    <!-- Add / Edit Project Membership Modal -->
+    <app-sf-dialog
+      id="projectMembershipDialog"
+      [header]="editingMembershipId() ? 'แก้ไขบทบาทสมาชิกโปรเจกต์' : 'เพิ่มสมาชิก / กรุ๊ปในโปรเจกต์'"
+      [visible]="membershipModalOpen()"
+      width="540px"
+      (closed)="membershipModalOpen.set(false)"
+    >
+      <div class="flex flex-col gap-4 py-1">
+        @if (!editingMembershipId()) {
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-medium text-[color:var(--text-muted)]">ประเภทสมาชิก</span>
+            <app-filter-chips
+              [options]="principalTypeOptions"
+              [value]="membershipPrincipalType()"
+              (valueChange)="setPrincipalType($event)"
+            />
+          </div>
+        }
+
+        @if (membershipPrincipalType() === 'user') {
+          <label class="field">
+            <span>พนักงาน *</span>
+            <app-sf-dropdown
+              [items]="membershipPersonOptions()"
+              [value]="membershipPersonId()"
+              [disabled]="!!editingMembershipId()"
+              [allowFiltering]="true"
+              placeholder="เลือกพนักงาน..."
+              (valueChange)="membershipPersonId.set($event)"
+            />
+          </label>
+        } @else {
+          <label class="field">
+            <span>กรุ๊ป (Master Group) *</span>
+            <app-sf-dropdown
+              [items]="membershipGroupOptions()"
+              [value]="membershipGroupId()"
+              [disabled]="!!editingMembershipId()"
+              [allowFiltering]="true"
+              placeholder="เลือกกรุ๊ป..."
+              (valueChange)="membershipGroupId.set($event)"
+            />
+          </label>
+        }
+
+        <label class="field">
+          <span>บทบาทในโปรเจกต์ (Roles) *</span>
+          <app-sf-multiselect
+            [items]="membershipRoleOptions()"
+            [value]="membershipRoleIds()"
+            [options]="{ placeholder: 'เลือก 1 บทบาทขึ้นไป...', mode: 'CheckBox', showSelectAll: false }"
+            (valueChange)="onMembershipRolesChange($event)"
+          />
+        </label>
+      </div>
+      <div sf-dialog-footer class="flex gap-2 justify-end">
+        <button ejs-button cssClass="e-outline" type="button" (click)="membershipModalOpen.set(false)">ยกเลิก</button>
+        <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveMembershipModal()">
+          {{ saving() ? 'กำลังบันทึก…' : 'บันทึกสมาชิก' }}
+        </button>
+      </div>
+    </app-sf-dialog>
+
+    <app-confirm-dialog
+      #deleteMembershipConfirm
+      header="ยืนยันการลบสมาชิกออกจากโปรเจกต์"
+      [message]="deleteMembershipMessage()"
+      confirmLabel="ลบออกจากโปรเจกต์"
+      confirmCssClass="e-danger"
+      (confirmed)="executeDeleteMembership()"
+      (cancelled)="pendingDeleteMembership.set(null)"
+    />
 
     <!-- 1-Click Ticket Create Dialog Modal -->
     <app-ticket-create-dialog

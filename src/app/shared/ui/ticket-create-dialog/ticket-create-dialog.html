@@ -53,7 +53,7 @@
       />
     </app-form-field>
 
-    <!-- Project & Type Grid -->
+    <!-- Project, Type & Priority Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <app-form-field label="โปรเจกต์ใน myProject">
         <app-sf-dropdown
@@ -70,6 +70,15 @@
           [value]="selectedType()"
           [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชนิดใบงานจาก myProject...' }"
           (valueChange)="selectedType.set(+$event)"
+        />
+      </app-form-field>
+
+      <app-form-field label="ระดับความสำคัญ (Priority)" class="sm:col-span-2">
+        <app-sf-dropdown
+          [items]="priorityOptions()"
+          [value]="selectedPriorityId()"
+          [options]="{ placeholder: 'เลือกระดับความสำคัญ...' }"
+          (valueChange)="selectedPriorityId.set(+$event)"
         />
       </app-form-field>
     </div>

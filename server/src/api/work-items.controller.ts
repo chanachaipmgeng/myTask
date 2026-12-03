@@ -18,6 +18,7 @@ import {
 import type { Response } from 'express';
 import { extractTicketIdFromText, GitLabMergeRequestRaw } from '../../../shared/domain/gitlab-mr';
 import { Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
+import { applyMasterStatusToTicketPatch } from '../../../shared/domain/master-registry';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { scoreTicket } from '../../../shared/domain/scoring';
 import {
@@ -33,6 +34,7 @@ import { sanitizeEvidenceUrl } from '../common/security';
 import { opFormattableToText } from '../integrations/openproject/rich-text';
 import { TtlCache } from '../common/ttl-cache';
 import { APP_CONFIG, AppConfig } from '../config';
+import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import { closeOpenStageLog, insertDueShift, insertStageLog } from '../data/multi-team.repo';
 import { getPerson } from '../data/people.repo';
 import { connectionToken, getConnection, getSettings } from '../data/settings.repo';
@@ -705,6 +707,41 @@ export class WorkItemsController {
       };
     }
 
+    if (ticket.opType || ticket.opStatus) {
+      const master = await getMasterRegistrySnapshot(this.db, { activeOnly: false });
+      if (ticket.opType) {
+        const matchedType = master.types.find(
+          (t) => t.name.trim().toLowerCase() === ticket.opType!.trim().toLowerCase(),
+        );
+        if (matchedType) {
+          ticket = {
+            ...ticket,
+            type: matchedType.scoringCategory,
+            ...(matchedType.opTypeId != null ? { opTypeId: matchedType.opTypeId } : {}),
+          };
+        }
+      }
+      if (ticket.opStatus) {
+        const statusPatch = applyMasterStatusToTicketPatch(master.statuses, ticket.opStatus);
+        if (statusPatch) {
+          const check = canMoveWorkflowByRole(ctx.access, statusPatch.workflowStatus, statusPatch.workflowStatus);
+          if (!check.ok) {
+            throw new ForbiddenException(check.message);
+          }
+          if (ctx.access === 'member' && statusPatch.isClosed) {
+            throw new ForbiddenException('สมาชิกไม่สามารถสร้างใบงานในสถานะปิดแล้ว (Done) ได้');
+          }
+          ticket = {
+            ...ticket,
+            opStatus: statusPatch.opStatus,
+            workflowStatus: statusPatch.workflowStatus,
+            closed: statusPatch.isClosed,
+            closedOn: statusPatch.isClosed ? (ticket.closedOn ?? todayInBangkok()) : null,
+          };
+        }
+      }
+    }
+
     const saved = await upsertWorkItem(this.db, ticket);
     await this.db.audit(ctx.selfId, 'work_item.create', id, { id });
     return { ok: true, ticket: saved };
@@ -773,19 +810,43 @@ export class WorkItemsController {
     }
     ctx.assertCanAccessTicket(existing, { allowUnassignedForMember: false });
 
+    const incomingOpStatus = body.ticket.opStatus?.trim();
+    const incomingOpType = body.ticket.opType?.trim();
+    const masterSnapshot =
+      incomingOpStatus || incomingOpType
+        ? await getMasterRegistrySnapshot(this.db, { activeOnly: false })
+        : null;
+    const statusPatch =
+      masterSnapshot && incomingOpStatus
+        ? applyMasterStatusToTicketPatch(masterSnapshot.statuses, incomingOpStatus)
+        : null;
+    const matchedOpType =
+      masterSnapshot && incomingOpType
+        ? masterSnapshot.types.find(
+            (t) => t.name.trim().toLowerCase() === incomingOpType.toLowerCase(),
+          )
+        : undefined;
+
     const fromStatus = workflowStatusOf(existing);
-    const toStatus = workflowStatusOf(body.ticket);
+    const toStatus = statusPatch ? statusPatch.workflowStatus : workflowStatusOf(body.ticket);
     const roleCheck = canMoveWorkflowByRole(ctx.access, fromStatus, toStatus);
     if (!roleCheck.ok) {
       throw new ForbiddenException(roleCheck.message);
     }
+
+    const enteringQa =
+      (statusPatch?.isFairCutoff || toStatus === 'Ready for QA') &&
+      fromStatus !== 'Ready for QA' &&
+      !existing.readyForQaAt;
+    const enteringReopen =
+      (statusPatch?.isReopenTrigger || toStatus === 'Reopened') && fromStatus !== 'Reopened';
 
     let nextTicket: Ticket;
     if (ctx.access === 'member') {
       if (existing.assigneeId !== ctx.selfId) {
         throw new ForbiddenException('สมาชิกแก้ไขได้เฉพาะใบงานที่มอบหมายให้ตนเอง');
       }
-      if (body.ticket.closed === true || toStatus === 'Done') {
+      if (body.ticket.closed === true || statusPatch?.isClosed || toStatus === 'Done') {
         throw new ForbiddenException('สมาชิกไม่สามารถปิดใบงานเป็น Done ได้ด้วยตนเอง');
       }
       const nextActualMd =
@@ -798,10 +859,10 @@ export class WorkItemsController {
           : body.ticket.mrLink.trim() === ''
             ? ''
             : (sanitizeEvidenceUrl(body.ticket.mrLink) ?? '');
-      const enteringQa = toStatus === 'Ready for QA' && fromStatus !== 'Ready for QA';
       nextTicket = {
         ...existing,
-        workflowStatus: body.ticket.workflowStatus ?? existing.workflowStatus,
+        workflowStatus: statusPatch?.workflowStatus ?? body.ticket.workflowStatus ?? existing.workflowStatus,
+        opStatus: statusPatch?.opStatus ?? body.ticket.opStatus ?? existing.opStatus,
         actualMd: nextActualMd,
         actualStartOn:
           body.ticket.actualStartOn !== undefined ? body.ticket.actualStartOn : existing.actualStartOn,
@@ -812,6 +873,10 @@ export class WorkItemsController {
         pocResult: body.ticket.pocResult !== undefined ? body.ticket.pocResult : existing.pocResult,
         blocker: typeof body.ticket.blocker === 'boolean' ? body.ticket.blocker : existing.blocker,
         note: body.ticket.note !== undefined ? body.ticket.note : existing.note,
+        reopenCount:
+          enteringReopen && body.ticket.reopenCount === existing.reopenCount
+            ? (existing.reopenCount ?? 0) + 1
+            : existing.reopenCount,
         // Fair Cutoff: คำนวณฝั่งเซิร์ฟเวอร์เฉพาะตอนเข้า Ready for QA ครั้งแรก ห้ามส่งย้อนหลังเอง
         readyForQaAt:
           enteringQa && !existing.readyForQaAt ? new Date().toISOString() : existing.readyForQaAt,
@@ -829,6 +894,28 @@ export class WorkItemsController {
       nextTicket = {
         ...body.ticket,
         id: existing.id,
+        workflowStatus: statusPatch?.workflowStatus ?? body.ticket.workflowStatus,
+        opStatus: statusPatch?.opStatus ?? body.ticket.opStatus,
+        closed: statusPatch ? statusPatch.isClosed : body.ticket.closed,
+        closedOn: statusPatch
+          ? statusPatch.isClosed
+            ? (body.ticket.closedOn ?? existing.closedOn ?? todayInBangkok())
+            : null
+          : body.ticket.closedOn,
+        ...(matchedOpType
+          ? {
+              type: matchedOpType.scoringCategory,
+              ...(matchedOpType.opTypeId != null ? { opTypeId: matchedOpType.opTypeId } : {}),
+            }
+          : {}),
+        reopenCount:
+          enteringReopen && body.ticket.reopenCount === existing.reopenCount
+            ? (existing.reopenCount ?? 0) + 1
+            : body.ticket.reopenCount,
+        readyForQaAt:
+          enteringQa && !existing.readyForQaAt ? new Date().toISOString() : body.ticket.readyForQaAt,
+        devDeliveredOn:
+          enteringQa && !existing.devDeliveredOn ? todayInBangkok() : body.ticket.devDeliveredOn,
         // ป้องกันการเขียนทับ firstDueOn ที่มีอยู่แล้วจาก PATCH ทั่วไป (ยกเว้น admin หรือคำสั่ง shift)
         firstDueOn:
           ctx.isAdmin || !existing.firstDueOn

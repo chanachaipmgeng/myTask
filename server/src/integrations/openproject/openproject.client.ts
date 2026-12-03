@@ -369,6 +369,7 @@ export class OpenProjectClient {
       subject: string;
       description?: string;
       typeId?: number;
+      priorityId?: number;
       assigneeId?: number;
       estimatedHours?: number;
       startDate?: string | null;
@@ -404,6 +405,9 @@ export class OpenProjectClient {
     const links: Record<string, unknown> = {};
     if (payload.typeId) {
       links['type'] = { href: `/api/v3/types/${payload.typeId}` };
+    }
+    if (payload.priorityId) {
+      links['priority'] = { href: `/api/v3/priorities/${payload.priorityId}` };
     }
     if (payload.assigneeId) {
       links['assignee'] = { href: `/api/v3/users/${payload.assigneeId}` };

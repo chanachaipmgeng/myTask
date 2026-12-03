@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
-import { currentViewer, effectiveRole, openprojectTypeCatalog } from '../../core/admin-settings';
+import {
+  currentViewer,
+  effectiveRole,
+  masterPriorities,
+  masterStatuses,
+  masterTypes,
+  openprojectTypeCatalog,
+} from '../../core/admin-settings';
 import {
   ApiClient,
   ListQueryParams,
@@ -13,6 +20,8 @@ import { MyProjectSyncAdapter } from '../../core/myproject-sync';
 import { ScorecardService, TicketRow } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { BugCause, PocResult, Size, Ticket, TicketType, Track, VarianceCode, WorkflowStatus, normalizeTrack } from '../../core/models';
+import { applyMasterStatusToTicketPatch } from '../../../../shared/domain/master-registry';
+import { canMoveWorkflowByRole } from '../../../../shared/domain/workflow';
 import { SIZE_POINTS, SIZE_STANDARD_MD, scoreTicket } from '../../core/scoring';
 import { parseClosedTicketCsv, parseClosedTicketJson } from '../../core/ticket-file';
 import { ShellNotice } from '../../core/shell-notice';
@@ -428,6 +437,8 @@ export class TicketsPage {
 
   protected readonly track = signal<Track>('Implement');
   protected readonly type = signal<TicketType>('Bug-Fix');
+  protected readonly opTypeChoice = signal('');
+  protected readonly priorityChoice = signal('');
   protected readonly moduleName = signal('');
   protected readonly size = signal<Size>('S');
   protected readonly estimateMd = signal<number | null>(0.5);
@@ -450,6 +461,8 @@ export class TicketsPage {
   // Self-Service Ticket Update Dialog state
   protected readonly editingTicketId = signal<string | null>(null);
   protected readonly editWorkflowStatus = signal<WorkflowStatus>('In Progress');
+  protected readonly editOpStatus = signal('');
+  protected readonly editPriority = signal('');
   protected readonly editActualMd = signal<number | null>(0);
   protected readonly editMrLink = signal('');
   protected readonly editPocResult = signal<string>('');
@@ -459,6 +472,46 @@ export class TicketsPage {
   protected readonly editUnitTestDone = signal(false);
   protected readonly editMrAttached = signal(false);
   protected readonly editNote = signal('');
+
+  protected readonly masterOpTypeOptions = computed<{ text: string; value: string }[]>(() => [
+    { text: '— ตามชนิดใบงานมาตรฐาน —', value: '' },
+    ...masterTypes()
+      .filter((t) => t.active !== false && !t.isMilestone)
+      .map((t) => ({ text: `${t.name} (${t.scoringCategory})`, value: t.name })),
+  ]);
+
+  protected readonly priorityOptions = computed<{ text: string; value: string }[]>(() => {
+    const active = masterPriorities().filter((p) => p.active !== false);
+    if (active.length > 0) {
+      return [
+        { text: '— ไม่ระบุ —', value: '' },
+        ...active.map((p) => ({ text: p.name, value: p.name })),
+      ];
+    }
+    return [
+      { text: '— ไม่ระบุ —', value: '' },
+      { text: 'Immediate', value: 'Immediate' },
+      { text: 'High', value: 'High' },
+      { text: 'Normal', value: 'Normal' },
+      { text: 'Low', value: 'Low' },
+    ];
+  });
+
+  protected readonly opStatusOptions = computed<{ text: string; value: string }[]>(() => {
+    const editingId = this.editingTicketId();
+    const existing = editingId ? this.scorecard.tickets().find((t) => t.id === editingId) : null;
+    const fromStage = existing ? existing.workflowStatus ?? (existing.closed ? 'Done' : 'In Progress') : 'In Progress';
+    const role = this.isMine() ? 'member' : this.role();
+    const list = masterStatuses().filter((s) => {
+      if (s.active === false) return false;
+      if (this.isMine() && (s.isClosed || s.stageBucket === 'Done')) return false;
+      return canMoveWorkflowByRole(role, fromStage, s.stageBucket).ok;
+    });
+    return [
+      { text: '— กำหนดเฉพาะคอลัมน์บอร์ด —', value: '' },
+      ...list.map((s) => ({ text: `${s.name} → ${s.stageBucket}`, value: s.name })),
+    ];
+  });
 
   protected readonly pocResultOptions = computed<{ text: string; value: string }[]>(() => {
     const base: { text: string; value: string }[] = [
@@ -692,6 +745,8 @@ export class TicketsPage {
     if (!ticket) return;
     this.editingTicketId.set(ticket.id);
     this.editWorkflowStatus.set(ticket.workflowStatus ?? (ticket.closed ? 'Done' : 'In Progress'));
+    this.editOpStatus.set(ticket.opStatus ?? '');
+    this.editPriority.set(ticket.priority ?? '');
     this.editActualMd.set(ticket.actualMd);
     this.editMrLink.set(ticket.mrLink ?? '');
     this.editPocResult.set(ticket.pocResult ?? '');
@@ -715,6 +770,16 @@ export class TicketsPage {
     }
   }
 
+  protected onEditOpStatusChange(value: string): void {
+    const nextOpStatus = (value ?? '').trim();
+    this.editOpStatus.set(nextOpStatus);
+    if (!nextOpStatus) return;
+    const patch = applyMasterStatusToTicketPatch(masterStatuses(), nextOpStatus);
+    if (patch) {
+      this.editWorkflowStatus.set(patch.workflowStatus);
+    }
+  }
+
   protected onEditPocResultChange(value: string): void {
     this.editPocResult.set(value ?? '');
   }
@@ -729,14 +794,27 @@ export class TicketsPage {
     const existing = this.scorecard.tickets().find((t) => t.id === id);
     if (!existing) return;
 
-    const nextStatus = this.editWorkflowStatus();
-    const isClosed = nextStatus === 'Done' ? true : existing.closed && this.isMine() ? true : false;
+    const opStatus = this.editOpStatus().trim();
+    const statusPatch = opStatus
+      ? applyMasterStatusToTicketPatch(masterStatuses(), opStatus)
+      : null;
+    const nextStatus = statusPatch ? statusPatch.workflowStatus : this.editWorkflowStatus();
+    const isClosed = statusPatch
+      ? statusPatch.isClosed
+      : nextStatus === 'Done'
+        ? true
+        : existing.closed && this.isMine()
+          ? true
+          : false;
     const mrLink = this.editMrLink().trim();
     const pocResult = this.editPocResult().trim();
     const bugCause = this.editBugCause().trim();
+    const nextPriority = this.editPriority().trim();
     const next: Ticket = {
       ...existing,
       workflowStatus: nextStatus,
+      opStatus: statusPatch?.opStatus ?? (opStatus || existing.opStatus),
+      priority: !this.isMine() && nextPriority ? nextPriority : existing.priority,
       closed: isClosed,
       actualMd: Math.max(0, Number(this.editActualMd() ?? existing.actualMd)),
       mrLink: mrLink || undefined,
@@ -948,6 +1026,21 @@ export class TicketsPage {
     }
   }
 
+  protected setOpTypeChoice(value: string): void {
+    const clean = (value ?? '').trim();
+    this.opTypeChoice.set(clean);
+    if (!clean) return;
+    const hit = masterTypes().find(
+      (t) => t.name.trim().toLowerCase() === clean.toLowerCase(),
+    );
+    if (hit) {
+      this.type.set(hit.scoringCategory);
+      if (hit.defaultTrack) {
+        this.track.set(hit.defaultTrack);
+      }
+    }
+  }
+
   protected add(): void {
     const moduleName = this.moduleName().trim();
     if (moduleName.length === 0) {
@@ -968,6 +1061,8 @@ export class TicketsPage {
     }
     const ticket = this.scorecard.addTicket(this.draft('', moduleName, week));
     this.moduleName.set('');
+    this.opTypeChoice.set('');
+    this.priorityChoice.set('');
     this.error.set('');
     const hidden =
       (this.trackFilter() !== 'All' && normalizeTrack(this.trackFilter()) !== normalizeTrack(ticket.track)) ||
@@ -979,10 +1074,18 @@ export class TicketsPage {
 
   private draft(id: string, moduleName = this.moduleName().trim() || 'Preview', week = Number(this.weekOffset())): Omit<Ticket, 'id'> & { id: string } {
     const isSpike = this.type() === 'Spike';
+    const opTypeName = this.opTypeChoice().trim();
+    const matchedOpType = opTypeName
+      ? masterTypes().find((t) => t.name.trim().toLowerCase() === opTypeName.toLowerCase())
+      : undefined;
+    const priority = this.priorityChoice().trim();
     return {
       id,
       track: this.track(),
       type: this.type(),
+      ...(opTypeName ? { opType: opTypeName } : {}),
+      ...(matchedOpType?.opTypeId != null ? { opTypeId: matchedOpType.opTypeId } : {}),
+      ...(priority ? { priority } : {}),
       module: moduleName,
       size: this.size(),
       estimateMd: this.estimateMd() ?? 0,

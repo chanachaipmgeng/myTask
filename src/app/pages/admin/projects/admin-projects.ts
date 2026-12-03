@@ -174,7 +174,14 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
       textAlign: 'Right',
       type: 'number',
     },
-    { field: 'assignedTeamIds', headerText: 'ทีมที่รับผิดชอบ', width: 180, minWidth: 150 },
+    { field: 'assignedTeamIds', headerText: 'ทีมที่รับผิดชอบ', width: 175, minWidth: 145 },
+    {
+      field: 'membershipCount',
+      headerText: 'สมาชิก',
+      width: 96,
+      textAlign: 'Right',
+      type: 'number',
+    },
     {
       field: 'active',
       headerText: 'สถานะใช้งาน',
@@ -184,7 +191,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
     {
       field: 'actions',
       headerText: 'จัดการ',
-      width: 200,
+      width: 195,
       textAlign: 'Center',
       allowFiltering: false,
       allowSorting: false,
@@ -192,7 +199,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'admin-projects-catalog-grid-v3',
+    id: 'admin-projects-catalog-grid-v4',
     height: 520,
     search: false,
     filtering: false,
