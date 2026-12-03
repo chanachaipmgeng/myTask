@@ -11,7 +11,11 @@ import {
   OpenProjectSyncAudit,
   TeamsIntegration,
 } from '../../core/api-client';
-import { canEditAdmin } from '../../core/admin-settings';
+import {
+  canEditAdmin,
+  masterPriorities,
+  masterTypes,
+} from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketType, WORKFLOW_STATUSES } from '../../core/models';
@@ -386,10 +390,13 @@ export class IntegrationsPage {
   );
 
   protected readonly priorityOptions = computed<{ text: string; value: string }[]>(() => {
+    const masterNames = masterPriorities()
+      .filter((p) => p.active !== false && p.name?.trim())
+      .map((p) => p.name.trim());
     const fromCat = this.enumerationCatalog()
       .filter((e) => e.type === 'Priority' && e.active !== false && e.name?.trim())
       .map((e) => e.name.trim());
-    const base = fromCat.length > 0 ? fromCat : [...DEFAULT_PRIORITY_ORDER];
+    const base = masterNames.length > 0 ? masterNames : (fromCat.length > 0 ? fromCat : [...DEFAULT_PRIORITY_ORDER]);
     const orderMap = new Map<string, number>(
       DEFAULT_PRIORITY_ORDER.map((p, idx) => [p.toLowerCase(), idx]),
     );
@@ -410,7 +417,9 @@ export class IntegrationsPage {
       { text: '* · ทุก Type (ค่าเริ่มต้นของ Priority นี้)', value: '*' },
     ];
     const seen = new Set<string>(['*']);
-    for (const t of this.typeCatalog()) {
+    const masterList = masterTypes().filter((t) => t.active !== false);
+    const typeSource = masterList.length > 0 ? masterList : this.typeCatalog();
+    for (const t of typeSource) {
       const name = t.name?.trim();
       if (!name || seen.has(name.toLowerCase())) continue;
       seen.add(name.toLowerCase());

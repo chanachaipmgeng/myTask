@@ -10,6 +10,7 @@ import {
 import {
   accessOverrides,
   alertRules,
+  applyMasterRegistrySnapshot,
   applyRemoteSettings,
   teamStagingMode,
   levelOverrides,
@@ -500,6 +501,9 @@ export class ScorecardService {
       }
       if (data.visibility) {
         this.visibilityState.set(data.visibility);
+      }
+      if (data.masterData) {
+        applyMasterRegistrySnapshot(data.masterData);
       }
       this.effectiveAllowedTeamsState.set(data.auth.effectiveAllowedTeams ?? null);
       setSessionUser(data.auth.person, data.auth.access ?? data.auth.person.access ?? 'member');

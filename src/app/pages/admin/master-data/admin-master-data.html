@@ -1,0 +1,389 @@
+<section class="page master-page flex flex-col gap-4">
+  <app-page-head
+    title="ทะเบียนระบบ (myProject Master Data)"
+    subtitle="ศูนย์กลางทะเบียนกรุ๊ป ประเภทใบงาน สถานะ ความสำคัญ และบทบาท — ซิงก์ตรงจาก myProject พร้อมแก้ไขแบบ Standalone ได้"
+  >
+    @if (canEdit()) {
+      <button
+        ejs-button
+        cssClass="e-info"
+        type="button"
+        iconCss="e-icons e-refresh"
+        [disabled]="syncing() || loading()"
+        (click)="syncFromMyProject()"
+      >
+        {{ syncing() ? 'กำลังซิงก์จาก myProject…' : 'ซิงก์ทะเบียนจาก myProject' }}
+      </button>
+      <button
+        ejs-button
+        cssClass="e-success"
+        type="button"
+        [disabled]="saving() || loading()"
+        (click)="openCreateModal()"
+      >
+        + เพิ่มรายการใหม่
+      </button>
+    }
+  </app-page-head>
+
+  @if (error()) {
+    <app-sf-message severity="Error" [content]="error()" />
+  }
+
+  <div class="master-kpi-grid">
+    <app-kpi-stat
+      title="กรุ๊ป (Groups)"
+      [value]="activeCounts().groups"
+      [hint]="'ทั้งหมด ' + groups().length + ' กรุ๊ป'"
+      accent="default"
+      iconCss="e-icons e-people"
+    />
+    <app-kpi-stat
+      title="ประเภทใบงาน (Types)"
+      [value]="activeCounts().types"
+      [hint]="'ทั้งหมด ' + types().length + ' ชนิด'"
+      accent="teal"
+      iconCss="e-icons e-folder"
+    />
+    <app-kpi-stat
+      title="สถานะ (Statuses)"
+      [value]="activeCounts().statuses"
+      [hint]="'ทั้งหมด ' + statuses().length + ' สถานะ'"
+      accent="info"
+      iconCss="e-icons e-check-box"
+    />
+    <app-kpi-stat
+      title="ความสำคัญ (Priorities)"
+      [value]="activeCounts().priorities"
+      [hint]="'ทั้งหมด ' + priorities().length + ' ระดับ'"
+      accent="warning"
+      iconCss="e-icons e-arrow-up"
+    />
+    <app-kpi-stat
+      title="บทบาท (Roles)"
+      [value]="activeCounts().roles"
+      [hint]="'ทั้งหมด ' + roles().length + ' บทบาท'"
+      accent="violet"
+      iconCss="e-icons e-lock"
+    />
+  </div>
+
+  <app-section-card [title]="activeTabTitle()">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <app-filter-chips
+        [options]="tabOptions()"
+        [value]="activeTab()"
+        (valueChange)="setTab($event)"
+      />
+      <div class="w-full sm:w-64">
+        <app-sf-textbox
+          placeholder="ค้นหาชื่อ, รหัส, หมวด..."
+          [value]="searchQuery()"
+          (valueInput)="searchQuery.set($event)"
+          (valueChange)="searchQuery.set($event)"
+        />
+      </div>
+    </div>
+
+    <ng-template #swatchNameTpl let-row>
+      <div class="flex items-center gap-2 min-w-0">
+        @if (row.color) {
+          <span class="master-swatch" [style.background]="row.color"></span>
+        }
+        <span class="truncate font-medium">{{ row.name }}</span>
+      </div>
+    </ng-template>
+
+    <ng-template #groupActionsTpl let-row>
+      <div class="flex items-center justify-center gap-1">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openMembersModal(row)">
+          สมาชิก
+        </button>
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('groups', row)">
+          แก้ไข
+        </button>
+        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('groups', row)">
+          ลบ
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #typeActionsTpl let-row>
+      <div class="flex items-center justify-center gap-1">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('types', row)">
+          แก้ไข
+        </button>
+        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('types', row)">
+          ลบ
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #statusActionsTpl let-row>
+      <div class="flex items-center justify-center gap-1">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('statuses', row)">
+          แก้ไข
+        </button>
+        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('statuses', row)">
+          ลบ
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #priorityActionsTpl let-row>
+      <div class="flex items-center justify-center gap-1">
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('priorities', row)">
+          แก้ไข
+        </button>
+        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('priorities', row)">
+          ลบ
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #roleActionsTpl let-row>
+      <div class="flex items-center justify-center gap-1">
+        <button ejs-button cssClass="e-outline e-info e-small" type="button" (click)="openRolePermissionsModal(row)">
+          สิทธิ์ 13×7
+        </button>
+        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('roles', row)">
+          แก้ไข
+        </button>
+        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('roles', row)">
+          ลบ
+        </button>
+      </div>
+    </ng-template>
+
+    @if (activeTab() === 'groups') {
+      <app-sf-grid
+        [data]="filteredGroups()"
+        [columns]="groupColumns"
+        [options]="groupGridOptions"
+        [cellTemplates]="{ actions: groupActionsTpl }"
+      />
+    } @else if (activeTab() === 'types') {
+      <app-sf-grid
+        [data]="filteredTypes()"
+        [columns]="typeColumns"
+        [options]="typeGridOptions"
+        [cellTemplates]="{ name: swatchNameTpl, actions: typeActionsTpl }"
+      />
+    } @else if (activeTab() === 'statuses') {
+      <app-sf-grid
+        [data]="filteredStatuses()"
+        [columns]="statusColumns"
+        [options]="statusGridOptions"
+        [cellTemplates]="{ name: swatchNameTpl, actions: statusActionsTpl }"
+      />
+    } @else if (activeTab() === 'priorities') {
+      <app-sf-grid
+        [data]="filteredPriorities()"
+        [columns]="priorityColumns"
+        [options]="priorityGridOptions"
+        [cellTemplates]="{ name: swatchNameTpl, actions: priorityActionsTpl }"
+      />
+    } @else {
+      <app-sf-grid
+        [data]="filteredRoles()"
+        [columns]="roleColumns"
+        [options]="roleGridOptions"
+        [cellTemplates]="{ actions: roleActionsTpl }"
+      />
+    }
+  </app-section-card>
+</section>
+
+<!-- Edit / Create Master Entry Modal -->
+<app-sf-dialog
+  id="masterEditDialog"
+  [header]="editModalTitle()"
+  [visible]="editModalOpen()"
+  width="560px"
+  (closed)="closeEditModal()"
+>
+  <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
+    <label class="field md:col-span-2">
+      <span>ชื่อรายการ *</span>
+      <app-sf-textbox [value]="formName()" (valueChange)="formName.set($event)" />
+    </label>
+
+    @if (editTab() === 'groups') {
+      <label class="field md:col-span-2">
+        <span>ผูกทีม/แผนก</span>
+        <app-sf-dropdown [items]="teamOptions()" [value]="formTeamId()" (valueChange)="formTeamId.set($event)" [allowFiltering]="true" />
+      </label>
+      <label class="field md:col-span-2">
+        <span>คำอธิบาย</span>
+        <app-sf-textbox [value]="formDescription()" (valueChange)="formDescription.set($event)" />
+      </label>
+    } @else if (editTab() === 'types') {
+      <label class="field">
+        <span>หมวดคิดคะแนน (TicketType)</span>
+        <app-sf-dropdown [items]="ticketTypeOptions" [value]="formScoringCategory()" (valueChange)="setFormScoringCategory($event)" />
+      </label>
+      <label class="field">
+        <span>สายงานเริ่มต้น</span>
+        <app-sf-dropdown [items]="trackOptions" [value]="formDefaultTrack()" (valueChange)="formDefaultTrack.set($event)" />
+      </label>
+      <label class="field">
+        <span>สี (Hex)</span>
+        <app-sf-textbox [value]="formColor()" (valueChange)="formColor.set($event)" placeholder="#3b82f6" />
+      </label>
+      <div class="field flex items-center pt-5">
+        <app-sf-checkbox label="เป็น Milestone" [checked]="formIsMilestone()" (checkedChange)="formIsMilestone.set($event)" />
+      </div>
+    } @else if (editTab() === 'statuses') {
+      <label class="field">
+        <span>คอลัมน์บนบอร์ด (Workflow Stage)</span>
+        <app-sf-dropdown [items]="workflowStatusOptions" [value]="formStageBucket()" (valueChange)="setFormStageBucket($event)" />
+      </label>
+      <label class="field">
+        <span>สี (Hex)</span>
+        <app-sf-textbox [value]="formColor()" (valueChange)="formColor.set($event)" placeholder="#10b981" />
+      </label>
+      <div class="field flex flex-wrap gap-3 md:col-span-2">
+        <app-sf-checkbox label="สถานะปิดงาน (Closed)" [checked]="formIsClosed()" (checkedChange)="formIsClosed.set($event)" />
+        <app-sf-checkbox label="Fair Cutoff (*Developed)" [checked]="formIsFairCutoff()" (checkedChange)="formIsFairCutoff.set($event)" />
+        <app-sf-checkbox label="นับเป็น Reopen" [checked]="formIsReopenTrigger()" (checkedChange)="formIsReopenTrigger.set($event)" />
+      </div>
+    } @else if (editTab() === 'priorities') {
+      <label class="field">
+        <span>สี (Hex)</span>
+        <app-sf-textbox [value]="formColor()" (valueChange)="formColor.set($event)" placeholder="#f59f00" />
+      </label>
+      <div class="field flex items-center pt-5">
+        <app-sf-checkbox label="เป็นค่าเริ่มต้น (Default)" [checked]="formIsDefault()" (checkedChange)="formIsDefault.set($event)" />
+      </div>
+    } @else if (editTab() === 'roles') {
+      <label class="field">
+        <span>รหัสบทบาท (เช่น 30, 31)</span>
+        <app-sf-textbox [value]="formCode()" (valueChange)="formCode.set($event)" />
+      </label>
+      <label class="field">
+        <span>ระดับสิทธิ์ฐาน (RBAC Tier)</span>
+        <app-sf-dropdown [items]="baseAccessOptions" [value]="formBaseAccess()" (valueChange)="setFormBaseAccess($event)" />
+      </label>
+      <label class="field md:col-span-2">
+        <span>คำอธิบาย</span>
+        <app-sf-textbox [value]="formDescription()" (valueChange)="formDescription.set($event)" />
+      </label>
+    }
+
+    <label class="field">
+      <span>ลำดับแสดงผล</span>
+      <app-sf-number [value]="formSortOrder()" (valueChange)="formSortOrder.set($event)" [min]="0" [max]="9999" format="n0" />
+    </label>
+    <div class="field flex items-center pt-5">
+      <app-sf-checkbox label="เปิดใช้งาน (Active)" [checked]="formActive()" (checkedChange)="formActive.set($event)" />
+    </div>
+  </div>
+
+  <div sf-dialog-footer class="flex gap-2 justify-end">
+    <button ejs-button cssClass="e-outline" type="button" (click)="closeEditModal()">ยกเลิก</button>
+    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveEditModal()">
+      {{ saving() ? 'กำลังบันทึก…' : 'บันทึก' }}
+    </button>
+  </div>
+</app-sf-dialog>
+
+<!-- Group Members Modal -->
+<app-sf-dialog
+  id="masterGroupMembersDialog"
+  [header]="'สมาชิกในกรุ๊ป: ' + (membersTargetGroup()?.name ?? '')"
+  [visible]="membersModalOpen()"
+  width="560px"
+  (closed)="membersModalOpen.set(false)"
+>
+  <label class="field block">
+    <span>เลือกสมาชิกในกรุ๊ป ({{ selectedMemberIds().length }} คน)</span>
+    <app-sf-multiselect
+      [items]="peopleOptions()"
+      [value]="selectedMemberIds()"
+      (valueChange)="onMembersChange($event)"
+      [options]="{ placeholder: 'เลือกพนักงาน...', showSelectAll: true, mode: 'CheckBox' }"
+    />
+  </label>
+  <div sf-dialog-footer class="flex gap-2 justify-end">
+    <button ejs-button cssClass="e-outline" type="button" (click)="membersModalOpen.set(false)">ยกเลิก</button>
+    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveGroupMembers()">
+      บันทึกสมาชิก
+    </button>
+  </div>
+</app-sf-dialog>
+
+<!-- Role 13x7 Permissions Matrix Modal -->
+<app-sf-dialog
+  id="masterRolePermDialog"
+  [header]="'ตั้งสิทธิ์ 13 โมดูล × 7 การกระทำ: ' + (permTargetRole()?.name ?? '')"
+  [visible]="permModalOpen()"
+  width="880px"
+  (closed)="permModalOpen.set(false)"
+>
+  @if (permTargetRole(); as role) {
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-sm">
+      <div class="flex items-center gap-2">
+        <span>ระดับสิทธิ์ฐาน:</span>
+        <app-status-badge [label]="role.baseAccess" [tone]="baseAccessToneMap[role.baseAccess] || 'secondary'" />
+      </div>
+      <button ejs-button cssClass="e-outline e-warning e-small" type="button" [disabled]="saving()" (click)="resetRolePermissions()">
+        รีเซ็ตกลับตามระดับสิทธิ์ฐาน
+      </button>
+    </div>
+  }
+
+  @if (permLoading()) {
+    <p class="text-sm opacity-75 m-0 py-4 text-center">กำลังโหลดตารางสิทธิ์…</p>
+  } @else {
+    <div class="master-perm-table-wrap">
+      <table class="master-perm-table">
+        <thead>
+          <tr>
+            <th>โมดูล</th>
+            <th>ดู</th>
+            <th>สร้าง</th>
+            <th>แก้ไข</th>
+            <th>ลบ</th>
+            <th>อนุมัติ</th>
+            <th>ซิงก์</th>
+            <th>ส่งออก</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of permRows(); track row.moduleKey) {
+            <tr>
+              <td>
+                <div class="font-medium">{{ moduleName(row.moduleKey) }}</div>
+                <div class="text-xs opacity-65">{{ row.isOverride ? 'ปรับเฉพาะ Role นี้' : 'สืบทอดจากสิทธิ์ฐาน' }}</div>
+              </td>
+              <td class="text-center"><app-sf-checkbox [checked]="row.canView" (checkedChange)="togglePerm(row.moduleKey, 'canView', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [checked]="row.canCreate" (checkedChange)="togglePerm(row.moduleKey, 'canCreate', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [checked]="row.canEdit" (checkedChange)="togglePerm(row.moduleKey, 'canEdit', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [checked]="row.canDelete" (checkedChange)="togglePerm(row.moduleKey, 'canDelete', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [checked]="row.canApprove" (checkedChange)="togglePerm(row.moduleKey, 'canApprove', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [checked]="row.canSync" (checkedChange)="togglePerm(row.moduleKey, 'canSync', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [checked]="row.canExport" (checkedChange)="togglePerm(row.moduleKey, 'canExport', $event)" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <div sf-dialog-footer class="flex gap-2 justify-end">
+    <button ejs-button cssClass="e-outline" type="button" (click)="permModalOpen.set(false)">ปิด</button>
+    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving() || permLoading()" (click)="saveRolePermissions()">
+      บันทึกสิทธิ์เฉพาะ Role
+    </button>
+  </div>
+</app-sf-dialog>
+
+<app-confirm-dialog
+  #deleteConfirm
+  header="ยืนยันการลบรายการ"
+  [message]="deleteConfirmMessage()"
+  confirmLabel="ลบรายการ"
+  confirmCssClass="e-danger"
+  (confirmed)="executeDelete()"
+  (cancelled)="pendingDelete.set(null)"
+/>

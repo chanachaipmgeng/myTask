@@ -10,6 +10,7 @@ import { OpsController } from './api/ops.controller';
 import { MetricsController } from './api/metrics.controller';
 import { IntegrationsController } from './api/integrations.controller';
 import { KpiSnapshotsController } from './api/kpi-snapshots.controller';
+import { MasterDataController } from './api/master-data.controller';
 import { OrgController } from './api/org.controller';
 import { RbacController } from './api/rbac.controller';
 import { RubricsController } from './api/rubrics.controller';
@@ -40,6 +41,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
     ScorecardCyclesController,
     RubricsController,
     IntegrationsController,
+    MasterDataController,
     TeamsIntegrationController,
     TimeEntriesController,
     OrgController,

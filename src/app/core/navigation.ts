@@ -141,6 +141,7 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
     route: '/admin',
     children: [
       { id: 'adm-rbac', text: 'สิทธิ์ RBAC & ตั้งค่า', route: '/admin', iconCss: 'e-icons e-lock', roles: ['admin'] },
+      { id: 'adm-master-data', text: 'ทะเบียนระบบ', route: '/admin/master-data', iconCss: 'e-icons e-list-unordered', roles: ['admin'] },
       { id: 'adm-feedback', text: 'ความเห็นผู้ใช้', route: '/admin/feedback', iconCss: 'e-icons e-comment-show', roles: ['admin'] },
       { id: 'adm-rubrics', text: 'เกณฑ์คะแนน Rubric', route: '/admin/rubrics', iconCss: 'e-icons e-bookmark', roles: ['admin'] },
       { id: 'adm-snapshot', text: 'ตรวจก่อนล็อกคะแนน', route: '/admin/snapshot-check', iconCss: 'e-icons e-check-box', roles: ['admin'] },
@@ -544,6 +545,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/org/projects') || url.startsWith('/projects/')) return 'รายละเอียดโปรเจกต์';
   if (url.startsWith('/cockpit')) return isMember ? 'ภาพรวมของฉัน' : 'ภาพรวมงาน';
   if (url.startsWith('/admin/feedback')) return 'ความเห็นผู้ใช้';
+  if (url.startsWith('/admin/master-data')) return 'ทะเบียนระบบ';
   if (url.startsWith('/admin/projects')) return 'จัดการโปรเจกต์';
   if (url.startsWith('/admin/rubrics')) return 'เกณฑ์คะแนน';
   if (url.startsWith('/admin/snapshot-check')) return 'ตรวจก่อนล็อกคะแนน';

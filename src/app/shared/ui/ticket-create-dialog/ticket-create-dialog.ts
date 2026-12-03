@@ -13,6 +13,7 @@ import {
   cleanBranchToTicketTitle,
 } from '../../../../../shared/domain/git-branch';
 import {
+  masterTypes,
   openprojectProjectCatalog,
   openprojectTypeCatalog,
 } from '../../../core/admin-settings';
@@ -145,6 +146,15 @@ export class TicketCreateDialogComponent {
   });
 
   protected readonly typeOptions = computed(() => {
+    const master = masterTypes().filter((t) => t.active !== false);
+    if (master.length > 0) {
+      const nonMilestone = master.filter((t) => !t.isMilestone);
+      const source = nonMilestone.length > 0 ? nonMilestone : master;
+      return source.map((t, index) => ({
+        text: t.name,
+        value: t.opTypeId ?? index + 1,
+      }));
+    }
     const catalog = openprojectTypeCatalog();
     if (catalog.length > 0) {
       const nonMilestone = catalog.filter((t) => !t.isMilestone);

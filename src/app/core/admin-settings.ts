@@ -243,10 +243,34 @@ export interface OpenProjectStatusCatalogEntry {
   color?: string;
 }
 
+import type {
+  MasterGroup,
+  MasterPriority,
+  MasterRegistrySnapshot,
+  MasterRole,
+  MasterStatus,
+  MasterType,
+} from '../../../shared/domain/master-registry';
+
 export const openprojectProjectCatalog = signal<OpenProjectCatalogEntry[]>([]);
 export const openprojectTypeCatalog = signal<OpenProjectTypeCatalogEntry[]>([]);
 export const openprojectStatusCatalog = signal<OpenProjectStatusCatalogEntry[]>([]);
 export const teamStagingMode = signal<'rd' | 'all'>('all');
+
+export const masterGroups = signal<MasterGroup[]>([]);
+export const masterTypes = signal<MasterType[]>([]);
+export const masterStatuses = signal<MasterStatus[]>([]);
+export const masterPriorities = signal<MasterPriority[]>([]);
+export const masterRoles = signal<MasterRole[]>([]);
+
+export function applyMasterRegistrySnapshot(snapshot: MasterRegistrySnapshot | null | undefined): void {
+  if (!snapshot) return;
+  masterGroups.set(snapshot.groups ?? []);
+  masterTypes.set(snapshot.types ?? []);
+  masterStatuses.set(snapshot.statuses ?? []);
+  masterPriorities.set(snapshot.priorities ?? []);
+  masterRoles.set(snapshot.roles ?? []);
+}
 
 export function applyRemoteSettings(settings: {
   weeklyQuotas?: Record<string, number>;

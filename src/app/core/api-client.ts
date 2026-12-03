@@ -298,6 +298,7 @@ export interface BootstrapResponse {
   teams: Team[];
   teamStaging?: 'rd' | 'all';
   visibility?: VisibilityConfig | null;
+  masterData?: import('../../../shared/domain/master-registry').MasterRegistrySnapshot | null;
   rubrics?: RubricDefinition[];
   effectiveAllowedTeams?: string[] | null;
   disputes?: import('./models').TicketDispute[];
@@ -1510,6 +1511,158 @@ export class ApiClient {
     message?: string;
   }> {
     return api('/api/integrations/gitlab/projects');
+  }
+
+  getMasterData(
+    includeInactive = false,
+  ): Promise<{ ok: boolean } & import('../../../shared/domain/master-registry').MasterRegistrySnapshot> {
+    const qs = includeInactive ? '?includeInactive=1' : '';
+    return api(`/api/master-data${qs}`);
+  }
+
+  syncMasterDataFromOpenProject(): Promise<{
+    ok: boolean;
+    message?: string;
+    counts?: {
+      groups: number;
+      groupMembers: number;
+      types: number;
+      statuses: number;
+      priorities: number;
+      roles: number;
+    };
+  } & Partial<import('../../../shared/domain/master-registry').MasterRegistrySnapshot>> {
+    return api('/api/master-data/sync-from-openproject', { method: 'POST', body: '{}' });
+  }
+
+  saveMasterGroup(body: {
+    id?: string;
+    name: string;
+    description?: string;
+    teamId?: string | null;
+    active?: boolean;
+    sortOrder?: number;
+  }): Promise<{ ok: boolean; group: import('../../../shared/domain/master-registry').MasterGroup }> {
+    const path = body.id ? `/api/master-data/groups/${encodeURIComponent(body.id)}` : '/api/master-data/groups';
+    return api(path, { method: body.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  }
+
+  setMasterGroupMembers(
+    groupId: string,
+    personIds: readonly string[],
+  ): Promise<{ ok: boolean; groupId: string; memberIds: string[] }> {
+    return api(`/api/master-data/groups/${encodeURIComponent(groupId)}/members`, {
+      method: 'PUT',
+      body: JSON.stringify({ personIds }),
+    });
+  }
+
+  deleteMasterGroup(id: string): Promise<{ ok: boolean }> {
+    return api(`/api/master-data/groups/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  saveMasterType(body: {
+    id?: string;
+    name: string;
+    color?: string | null;
+    isMilestone?: boolean;
+    scoringCategory: import('./models').TicketType;
+    defaultTrack?: import('./models').Track | null;
+    active?: boolean;
+    sortOrder?: number;
+  }): Promise<{ ok: boolean; type: import('../../../shared/domain/master-registry').MasterType }> {
+    const path = body.id ? `/api/master-data/types/${encodeURIComponent(body.id)}` : '/api/master-data/types';
+    return api(path, { method: body.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  }
+
+  deleteMasterType(id: string): Promise<{ ok: boolean }> {
+    return api(`/api/master-data/types/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  saveMasterStatus(body: {
+    id?: string;
+    name: string;
+    color?: string | null;
+    isClosed?: boolean;
+    stageBucket: import('./models').WorkflowStatus;
+    isFairCutoff?: boolean;
+    isReopenTrigger?: boolean;
+    active?: boolean;
+    sortOrder?: number;
+  }): Promise<{ ok: boolean; status: import('../../../shared/domain/master-registry').MasterStatus }> {
+    const path = body.id ? `/api/master-data/statuses/${encodeURIComponent(body.id)}` : '/api/master-data/statuses';
+    return api(path, { method: body.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  }
+
+  deleteMasterStatus(id: string): Promise<{ ok: boolean }> {
+    return api(`/api/master-data/statuses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  saveMasterPriority(body: {
+    id?: string;
+    name: string;
+    color?: string | null;
+    rankOrder?: number;
+    isDefault?: boolean;
+    active?: boolean;
+  }): Promise<{ ok: boolean; priority: import('../../../shared/domain/master-registry').MasterPriority }> {
+    const path = body.id
+      ? `/api/master-data/priorities/${encodeURIComponent(body.id)}`
+      : '/api/master-data/priorities';
+    return api(path, { method: body.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  }
+
+  deleteMasterPriority(id: string): Promise<{ ok: boolean }> {
+    return api(`/api/master-data/priorities/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  saveMasterRole(body: {
+    id?: string;
+    name: string;
+    code?: string | null;
+    baseAccess: AccessRole;
+    description?: string;
+    active?: boolean;
+    sortOrder?: number;
+  }): Promise<{ ok: boolean; role: import('../../../shared/domain/master-registry').MasterRole }> {
+    const path = body.id ? `/api/master-data/roles/${encodeURIComponent(body.id)}` : '/api/master-data/roles';
+    return api(path, { method: body.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  }
+
+  deleteMasterRole(id: string): Promise<{ ok: boolean }> {
+    return api(`/api/master-data/roles/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  getMasterRolePermissions(roleId: string): Promise<{
+    ok: boolean;
+    role: import('../../../shared/domain/master-registry').MasterRole;
+    permissions: import('../../../shared/domain/master-registry').MasterRolePermission[];
+  }> {
+    return api(`/api/master-data/roles/${encodeURIComponent(roleId)}/permissions`);
+  }
+
+  saveMasterRolePermissions(
+    roleId: string,
+    permissions: import('../../../shared/domain/master-registry').MasterRolePermission[],
+  ): Promise<{
+    ok: boolean;
+    roleId: string;
+    permissions: import('../../../shared/domain/master-registry').MasterRolePermission[];
+  }> {
+    return api(`/api/master-data/roles/${encodeURIComponent(roleId)}/permissions`, {
+      method: 'PUT',
+      body: JSON.stringify({ permissions }),
+    });
+  }
+
+  resetMasterRolePermissions(roleId: string): Promise<{
+    ok: boolean;
+    role: import('../../../shared/domain/master-registry').MasterRole;
+    permissions: import('../../../shared/domain/master-registry').MasterRolePermission[];
+  }> {
+    return api(`/api/master-data/roles/${encodeURIComponent(roleId)}/permissions`, {
+      method: 'DELETE',
+    });
   }
 }
 

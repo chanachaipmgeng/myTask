@@ -8,6 +8,7 @@ import { APP_CONFIG, AppConfig } from '../config';
 import { listAllocations, listDisputes, listLeaves, listStageLogs } from '../data/multi-team.repo';
 import { listDepartments, listPeople, listTeams } from '../data/people.repo';
 import { listRubrics } from '../data/rubrics.repo';
+import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import { getSettings } from '../data/settings.repo';
 import { getVisibilityConfig } from '../data/visibility.repo';
 import { listWorkItemsDelta, listWorkItemsForWorkspace } from '../data/work-items.repo';
@@ -107,6 +108,7 @@ export class BootstrapController {
         allocations: [],
         rubrics: [],
         visibility: null,
+        masterData: null,
         auth: {
           authenticated: false,
           person: null,
@@ -133,6 +135,7 @@ export class BootstrapController {
       allocations,
       visibility,
       rubrics,
+      masterData,
     ] = await Promise.all([
       listPeople(this.db),
       getSettings(this.db),
@@ -144,6 +147,7 @@ export class BootstrapController {
       listAllocations(this.db),
       getVisibilityConfig(this.db),
       listRubrics(this.db),
+      getMasterRegistrySnapshot(this.db, { activeOnly: true }),
     ]);
 
     const opBaseUrl = this.config.openproject.url;
@@ -207,6 +211,7 @@ export class BootstrapController {
       allocations: scopedAllocations,
       rubrics,
       visibility: scopedVisibility,
+      masterData,
       auth: {
         authenticated: true,
         person: {
