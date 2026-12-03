@@ -9,6 +9,10 @@ import { listAllocations, listDisputes, listLeaves, listStageLogs } from '../dat
 import { listDepartments, listPeople, listTeams } from '../data/people.repo';
 import { listRubrics } from '../data/rubrics.repo';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
+import {
+  getPersonMembershipContext,
+  resolvePersonEffectivePermissions,
+} from '../data/project-memberships.repo';
 import { getSettings } from '../data/settings.repo';
 import { getVisibilityConfig } from '../data/visibility.repo';
 import { listWorkItemsDelta, listWorkItemsForWorkspace } from '../data/work-items.repo';
@@ -136,6 +140,8 @@ export class BootstrapController {
       visibility,
       rubrics,
       masterData,
+      myMembershipCtx,
+      myEffective,
     ] = await Promise.all([
       listPeople(this.db),
       getSettings(this.db),
@@ -148,6 +154,8 @@ export class BootstrapController {
       getVisibilityConfig(this.db),
       listRubrics(this.db),
       getMasterRegistrySnapshot(this.db, { activeOnly: true }),
+      getPersonMembershipContext(this.db, authUser.person.id),
+      resolvePersonEffectivePermissions(this.db, authUser.person.id, null),
     ]);
 
     const opBaseUrl = this.config.openproject.url;
@@ -225,6 +233,15 @@ export class BootstrapController {
         },
         access: authUser.access,
         effectiveAllowedTeams,
+        myPermissions: myEffective
+          ? {
+              groupIds: myMembershipCtx.groupIds,
+              groupNames: myMembershipCtx.groupNames,
+              memberProjectIds: Array.from(myMembershipCtx.memberProjectIds),
+              highestRoleAccess: myEffective.highestRoleAccess,
+              modules: myEffective.modules,
+            }
+          : null,
         devLoginEnabled: this.config.devLogin,
         db: this.dbInfo(),
       },

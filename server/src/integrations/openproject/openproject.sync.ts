@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { AccessRole, Level, Person } from '../../../../shared/domain/models';
+import { buildMasterMapperRules } from '../../../../shared/domain/master-registry';
 import { WEEKLY_QUOTA } from '../../../../shared/domain/scoring';
 import {
   mapDepartmentToTeam,
@@ -37,6 +38,10 @@ import {
   upsertWorkItem,
 } from '../../data/work-items.repo';
 import { getBlockedExternalIds, getSyncSourcesEnabled } from '../../data/sync-blocklist.repo';
+import {
+  getMasterRegistrySnapshot,
+  syncMasterRegistryFromOpenProject,
+} from '../../data/master-registry.repo';
 import { OpenProjectClient } from './openproject.client';
 import {
   idFromHref,
@@ -238,9 +243,19 @@ export class OpenProjectSyncService implements OnModuleInit {
             },
             startedBy,
           );
+          await syncMasterRegistryFromOpenProject(this.db, {
+            groups: [],
+            types: opTypes,
+            statuses: opStatuses,
+            enumerations: opEnums,
+            roles: [],
+            mapping,
+          });
         } catch (catErr) {
           this.log.warn(`Skipped OP type/status catalog refresh: ${catErr instanceof Error ? catErr.message : catErr}`);
         }
+        const masterSnapshot = await getMasterRegistrySnapshot(this.db, { activeOnly: false });
+        const masterRules = buildMasterMapperRules(masterSnapshot);
         // Incremental sync (since != null) MUST NOT overwrite cumulative actualMd with delta time entries.
         // OpenProject v3 work packages already carry cumulative wp.spentTime; only aggregate all entries on full sync.
         const spentHours = since ? new Map<number, number>() : await this.loadSpentHours(client, null);
@@ -351,6 +366,7 @@ export class OpenProjectSyncService implements OnModuleInit {
               activities,
               today: todayInBangkok(),
               approvedDueShift,
+              masterRules,
             });
             if (existing && stableTicketJson(existing) === stableTicketJson(mapped)) {
               unchanged += 1;

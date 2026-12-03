@@ -1,3 +1,4 @@
+import { MasterMapperRules } from '../../../../shared/domain/master-registry';
 import { SIZE_STANDARD_MD } from '../../../../shared/domain/scoring';
 import {
   AutoSlaConfig,
@@ -301,6 +302,26 @@ export interface MapContext {
   today: string;
   /** Approved shifted first due date from ticket_due_shifts, if any */
   approvedDueShift?: string | null;
+  /** Optional Master Registry semantic rules (overlay status/type/fairCutoff/reopen/defaultTrack) */
+  masterRules?: MasterMapperRules;
+}
+
+export function mergeMappingWithMasterRules(
+  mapping: OpenProjectMapping,
+  rules?: MasterMapperRules,
+): OpenProjectMapping {
+  if (!rules) return mapping;
+  return {
+    ...mapping,
+    statusMap: {
+      ...mapping.statusMap,
+      ...rules.statusStageMap,
+    },
+    typeMap: {
+      ...mapping.typeMap,
+      ...rules.typeCategoryMap,
+    },
+  };
 }
 
 /** Fields owned by OpenProject. Everything else on an existing ticket is kept on resync. */
@@ -413,7 +434,7 @@ export function inferTicketTypeFromOpName(typeName: string, mapping: OpenProject
 }
 
 export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
-  const { mapping } = ctx;
+  const mapping = mergeMappingWithMasterRules(ctx.mapping, ctx.masterRules);
   const links = wp._links ?? {};
   const statusName = linkTitle(links['status']) || wp._embedded?.status?.name || '';
   const typeName = linkTitle(links['type']);
@@ -424,7 +445,11 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const projectTitle = linkTitle(links['project']);
 
   const workflowStatus = lookup(mapping.statusMap, statusName);
-  const closed = workflowStatus === 'Done' || wp._embedded?.status?.isClosed === true;
+  const closedSet = new Set(ctx.masterRules?.closedStatusNames ?? []);
+  const closed =
+    workflowStatus === 'Done' ||
+    wp._embedded?.status?.isClosed === true ||
+    closedSet.has(statusName.trim().toLowerCase());
 
   const cf = mapping.customFields;
   const nativeEstimateHours = isoDurationToHours(wp.estimatedTime ?? wp.derivedEstimatedTime);
@@ -449,10 +474,14 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
       ? coerceTrack(ctx.personTrackById?.get(assigneeId) ?? null)
       : null;
   const projectTrack = coerceTrack(mapping.projectTrack[project] ?? null);
+  const masterTypeTrack = coerceTrack(
+    ctx.masterRules?.defaultTrackByOpType[typeName.trim().toLowerCase()] ?? null,
+  );
   const track =
     asTrack(customValue(wp, cf.track)) ??
     projectTrack ??
     assigneeTrack ??
+    masterTypeTrack ??
     coerceTrack(ctx.existing?.track) ??
     coerceTrack(mapping.defaultTrack) ??
     'Implement';
@@ -488,7 +517,9 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const rawPolicyDate = dateOnly(customValue(wp, cf.policyDate) ?? undefined);
 
   const actualStartOn = dateOnly(wp.startDate ?? undefined) ?? rawReceiptDate;
-  const closedOn = closed ? (closedOnFromActivities(ctx.activities, mapping) ?? dateOnly(wp.updatedAt)) : null;
+  const closedOn = closed
+    ? (closedOnFromActivities(ctx.activities, mapping, ctx.masterRules) ?? dateOnly(wp.updatedAt))
+    : null;
 
   const resolvedSla = resolveTicketSlaAndDueDates({
     wpDueDate: wp.dueDate ?? null,
@@ -520,10 +551,12 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     firstDueOverride ||
     dueOn;
   const activityReopens =
-    ctx.activities && mapping.countReopens ? countReopens(ctx.activities, mapping) : (ctx.existing?.reopenCount ?? 0);
+    ctx.activities && mapping.countReopens
+      ? countReopens(ctx.activities, mapping, ctx.masterRules)
+      : (ctx.existing?.reopenCount ?? 0);
   const cfTestFailed = asNonNegInt(customValue(wp, cf.testFailedCount));
   const reopenCount = Math.max(activityReopens, cfTestFailed ?? 0);
-  const activityReadyForQa = firstReadyForQaFromActivities(ctx.activities, mapping);
+  const activityReadyForQa = firstReadyForQaFromActivities(ctx.activities, mapping, ctx.masterRules);
   const effectiveReadyForQa = ctx.existing?.readyForQaAt ?? activityReadyForQa ?? undefined;
 
   const isRejectedStatus = /rejected|not applicable|cancelled|ปฏิเสธ/i.test(statusName);
@@ -733,12 +766,24 @@ export function statusChanges(activities: readonly OpActivity[]): { at: string; 
   return changes;
 }
 
-export function countReopens(activities: readonly OpActivity[], mapping: OpenProjectMapping): number {
+export function countReopens(
+  activities: readonly OpActivity[],
+  mapping: OpenProjectMapping,
+  masterRules?: MasterMapperRules,
+): number {
+  const reopenSet = new Set(masterRules?.reopenTriggerStatusNames ?? []);
   return statusChanges(activities).filter((change) => {
-    const reopenedFromDone = isDone(change.from, mapping) && !isDone(change.to, mapping);
-    const failedIntoReopen =
-      lookup(mapping.statusMap, change.to) === 'Reopened' &&
-      lookup(mapping.statusMap, change.from) !== 'Reopened';
+    const reopenedFromDone =
+      isDone(change.from, mapping, masterRules) && !isDone(change.to, mapping, masterRules);
+    const toLower = change.to.trim().toLowerCase();
+    const fromLower = change.from.trim().toLowerCase();
+    const toIsReopen =
+      (reopenSet.size > 0 && reopenSet.has(toLower)) ||
+      lookup(mapping.statusMap, change.to) === 'Reopened';
+    const fromIsReopen =
+      (reopenSet.size > 0 && reopenSet.has(fromLower)) ||
+      lookup(mapping.statusMap, change.from) === 'Reopened';
+    const failedIntoReopen = toIsReopen && !fromIsReopen;
     return reopenedFromDone || failedIntoReopen;
   }).length;
 }
@@ -746,26 +791,42 @@ export function countReopens(activities: readonly OpActivity[], mapping: OpenPro
 export function firstReadyForQaFromActivities(
   activities: readonly OpActivity[] | undefined,
   mapping: OpenProjectMapping,
+  masterRules?: MasterMapperRules,
 ): string | null {
   if (!activities) {
     return null;
   }
-  const hit = statusChanges(activities).find(
-    (change) => lookup(mapping.statusMap, change.to) === 'Ready for QA' && change.at,
-  );
+  const fairCutoffSet = new Set(masterRules?.fairCutoffStatusNames ?? []);
+  const hit = statusChanges(activities).find((change) => {
+    if (!change.at) return false;
+    if (fairCutoffSet.size > 0 && fairCutoffSet.has(change.to.trim().toLowerCase())) {
+      return true;
+    }
+    return lookup(mapping.statusMap, change.to) === 'Ready for QA';
+  });
   return hit ? dateOnly(hit.at) : null;
 }
 
-function closedOnFromActivities(activities: readonly OpActivity[] | undefined, mapping: OpenProjectMapping): string | null {
+function closedOnFromActivities(
+  activities: readonly OpActivity[] | undefined,
+  mapping: OpenProjectMapping,
+  masterRules?: MasterMapperRules,
+): string | null {
   if (!activities) {
     return null;
   }
-  const closes = statusChanges(activities).filter((change) => isDone(change.to, mapping) && change.at);
+  const closes = statusChanges(activities).filter(
+    (change) => isDone(change.to, mapping, masterRules) && change.at,
+  );
   const last = closes[closes.length - 1];
   return last ? dateOnly(last.at) : null;
 }
 
-function isDone(status: string, mapping: OpenProjectMapping): boolean {
+function isDone(status: string, mapping: OpenProjectMapping, masterRules?: MasterMapperRules): boolean {
+  const closedSet = new Set(masterRules?.closedStatusNames ?? []);
+  if (closedSet.size > 0 && closedSet.has(status.trim().toLowerCase())) {
+    return true;
+  }
   return lookup(mapping.statusMap, status) === 'Done';
 }
 

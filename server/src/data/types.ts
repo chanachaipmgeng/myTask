@@ -29,6 +29,8 @@ export interface OpenProjectCatalogEntry {
   sampleAssigneeIds?: string[];
   /** Earliest open firstDueOn/dueOn ISO day (list API only). */
   nextDueOn?: string | null;
+  /** Number of users + groups in project_memberships (list API only). */
+  membershipCount?: number;
 }
 
 export interface OpenProjectTypeCatalogEntry {

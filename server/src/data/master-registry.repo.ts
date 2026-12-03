@@ -673,6 +673,32 @@ export async function resetMasterRolePermissions(db: Queryable, roleId: string):
   await db.query(`DELETE FROM master_role_permissions WHERE role_id = $1`, [roleId]);
 }
 
+export async function getAllMasterRolePermissionOverrides(
+  db: Queryable,
+): Promise<MasterRolePermission[]> {
+  try {
+    const rows = await db.query<RolePermissionRow>(`SELECT * FROM master_role_permissions`);
+    return rows.map((row) => ({
+      roleId: row.role_id,
+      moduleKey: row.module_key,
+      canView: Boolean(row.can_view),
+      canCreate: Boolean(row.can_create),
+      canEdit: Boolean(row.can_edit),
+      canDelete: Boolean(row.can_delete),
+      canApprove: Boolean(row.can_approve),
+      canSync: Boolean(row.can_sync),
+      canExport: Boolean(row.can_export),
+      isOverride: true,
+      updatedAt: isoString(row.updated_at),
+      updatedBy: row.updated_by ?? null,
+    }));
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code === '42P01') return [];
+    throw err;
+  }
+}
+
 export async function syncMasterRegistryFromOpenProject(
   db: Db,
   input: {

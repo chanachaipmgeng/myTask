@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import {
+  EffectivePersonPermissionsSnapshot,
   MASTER_TICKET_TYPES,
   MASTER_TRACKS,
   MasterGroup,
@@ -18,7 +19,11 @@ import {
   WorkflowStatus,
 } from '../../../../../shared/domain/models';
 import { RBAC_MODULES, ROLE_LABELS, RbacAction } from '../../../../../shared/domain/rbac';
-import { applyMasterRegistrySnapshot, canEditAdmin } from '../../../core/admin-settings';
+import {
+  applyMasterRegistrySnapshot,
+  canEditAdmin,
+  openprojectProjectCatalog,
+} from '../../../core/admin-settings';
 import { ApiClient } from '../../../core/api-client';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
@@ -133,6 +138,22 @@ export class AdminMasterDataPage {
   protected readonly permRows = signal<MasterRolePermission[]>([]);
   protected readonly permLoading = signal(false);
   protected readonly rbacModules = RBAC_MODULES;
+
+  // Phase 3: Bulk project memberships sync + Effective Access Inspector modal
+  protected readonly syncingMemberships = signal(false);
+  protected readonly inspectModalOpen = signal(false);
+  protected readonly inspectPersonId = signal('');
+  protected readonly inspectProjectIdStr = signal('');
+  protected readonly inspectLoading = signal(false);
+  protected readonly inspectSnapshot = signal<EffectivePersonPermissionsSnapshot | null>(null);
+
+  protected readonly inspectProjectOptions = computed(() => [
+    { text: '— สิทธิ์ระดับองค์กร (ไม่เลือกโปรเจกต์) —', value: '' },
+    ...openprojectProjectCatalog()
+      .filter((p) => p.active !== false)
+      .map((p) => ({ text: `${p.name} (#${p.id})`, value: String(p.id) }))
+      .sort((a, b) => a.text.localeCompare(b.text, 'th')),
+  ]);
 
   protected readonly tabOptions = computed<FilterChipOption[]>(() => [
     { id: 'groups', label: 'กรุ๊ป & สมาชิก', count: this.groups().length },
@@ -303,61 +324,61 @@ export class AdminMasterDataPage {
   };
 
   protected readonly groupColumns: SfGridColumn[] = [
-    { field: 'name', headerText: 'ชื่อกรุ๊ป (Group)', width: 220 },
-    { field: 'opGroupId', headerText: 'OP ID', width: 90, textAlign: 'Right', cellType: 'code' },
-    { field: 'memberCount', headerText: 'สมาชิก', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0', suffix: ' คน' },
-    { field: 'teamLabel', headerText: 'ทีม/แผนกที่ผูก', width: 185 },
-    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 110, cellType: 'badge', toneMap: this.sourceToneMap },
-    { field: 'activeLabel', headerText: 'สถานะ', width: 105, cellType: 'badge', toneMap: this.activeToneMap },
-    { field: 'actions', headerText: 'จัดการ', width: 195, textAlign: 'Center', allowFiltering: false, allowSorting: false },
+    { field: 'name', headerText: 'ชื่อกรุ๊ป (Group)', width: 195 },
+    { field: 'opGroupId', headerText: 'OP ID', width: 76, textAlign: 'Right', cellType: 'code' },
+    { field: 'memberCount', headerText: 'สมาชิก', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N0', suffix: ' คน' },
+    { field: 'teamLabel', headerText: 'ทีม/แผนกที่ผูก', width: 155 },
+    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 96, cellType: 'badge', toneMap: this.sourceToneMap },
+    { field: 'activeLabel', headerText: 'สถานะ', width: 92, cellType: 'badge', toneMap: this.activeToneMap },
+    { field: 'actions', headerText: 'จัดการ', width: 185, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
   protected readonly typeColumns: SfGridColumn[] = [
-    { field: 'name', headerText: 'ประเภทใบงาน (OP Type)', width: 230 },
-    { field: 'opTypeId', headerText: 'OP ID', width: 90, textAlign: 'Right', cellType: 'code' },
-    { field: 'scoringCategory', headerText: 'หมวดคิดคะแนน', width: 145, cellType: 'badge', badgeTone: 'primary' },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 100 },
-    { field: 'milestoneLabel', headerText: 'ชนิด', width: 120 },
-    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 110, cellType: 'badge', toneMap: this.sourceToneMap },
-    { field: 'activeLabel', headerText: 'สถานะ', width: 105, cellType: 'badge', toneMap: this.activeToneMap },
-    { field: 'actions', headerText: 'จัดการ', width: 145, textAlign: 'Center', allowFiltering: false, allowSorting: false },
+    { field: 'name', headerText: 'ประเภทใบงาน (OP Type)', width: 200 },
+    { field: 'opTypeId', headerText: 'OP ID', width: 76, textAlign: 'Right', cellType: 'code' },
+    { field: 'scoringCategory', headerText: 'หมวดคิดคะแนน', width: 130, cellType: 'badge', badgeTone: 'primary' },
+    { field: 'trackLabel', headerText: 'สายงาน', width: 88 },
+    { field: 'milestoneLabel', headerText: 'ชนิด', width: 108 },
+    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 96, cellType: 'badge', toneMap: this.sourceToneMap },
+    { field: 'activeLabel', headerText: 'สถานะ', width: 92, cellType: 'badge', toneMap: this.activeToneMap },
+    { field: 'actions', headerText: 'จัดการ', width: 135, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
   protected readonly statusColumns: SfGridColumn[] = [
-    { field: 'name', headerText: 'ชื่อสถานะ (OP Status)', width: 225 },
-    { field: 'opStatusId', headerText: 'OP ID', width: 90, textAlign: 'Right', cellType: 'code' },
-    { field: 'stageBucket', headerText: 'คอลัมน์บอร์ด', width: 140, cellType: 'badge', badgeTone: 'teal' },
-    { field: 'flagsLabel', headerText: 'กฎคะแนน / Fair Cutoff', width: 185 },
-    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 110, cellType: 'badge', toneMap: this.sourceToneMap },
-    { field: 'activeLabel', headerText: 'สถานะ', width: 105, cellType: 'badge', toneMap: this.activeToneMap },
-    { field: 'actions', headerText: 'จัดการ', width: 145, textAlign: 'Center', allowFiltering: false, allowSorting: false },
+    { field: 'name', headerText: 'ชื่อสถานะ (OP Status)', width: 195 },
+    { field: 'opStatusId', headerText: 'OP ID', width: 76, textAlign: 'Right', cellType: 'code' },
+    { field: 'stageBucket', headerText: 'คอลัมน์บอร์ด', width: 128, cellType: 'badge', badgeTone: 'teal' },
+    { field: 'flagsLabel', headerText: 'กฎคะแนน / Fair Cutoff', width: 165 },
+    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 96, cellType: 'badge', toneMap: this.sourceToneMap },
+    { field: 'activeLabel', headerText: 'สถานะ', width: 92, cellType: 'badge', toneMap: this.activeToneMap },
+    { field: 'actions', headerText: 'จัดการ', width: 135, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
   protected readonly priorityColumns: SfGridColumn[] = [
-    { field: 'rankOrder', headerText: 'ลำดับ', width: 90, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'name', headerText: 'ระดับความสำคัญ (Priority)', width: 210 },
-    { field: 'opPriorityId', headerText: 'OP ID', width: 95, textAlign: 'Right', cellType: 'code' },
-    { field: 'defaultLabel', headerText: 'ค่าเริ่มต้น', width: 115 },
-    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 110, cellType: 'badge', toneMap: this.sourceToneMap },
-    { field: 'activeLabel', headerText: 'สถานะ', width: 105, cellType: 'badge', toneMap: this.activeToneMap },
-    { field: 'actions', headerText: 'จัดการ', width: 145, textAlign: 'Center', allowFiltering: false, allowSorting: false },
+    { field: 'rankOrder', headerText: 'ลำดับ', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'name', headerText: 'ระดับความสำคัญ (Priority)', width: 195 },
+    { field: 'opPriorityId', headerText: 'OP ID', width: 84, textAlign: 'Right', cellType: 'code' },
+    { field: 'defaultLabel', headerText: 'ค่าเริ่มต้น', width: 105 },
+    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 98, cellType: 'badge', toneMap: this.sourceToneMap },
+    { field: 'activeLabel', headerText: 'สถานะ', width: 94, cellType: 'badge', toneMap: this.activeToneMap },
+    { field: 'actions', headerText: 'จัดการ', width: 135, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
   protected readonly roleColumns: SfGridColumn[] = [
-    { field: 'codeLabel', headerText: 'รหัส', width: 82, cellType: 'code' },
-    { field: 'name', headerText: 'ชื่อบทบาท (Role)', width: 245 },
-    { field: 'baseAccess', headerText: 'ระดับสิทธิ์ฐาน', width: 135, cellType: 'badge', toneMap: this.baseAccessToneMap },
-    { field: 'overrideLabel', headerText: 'สิทธิ์เฉพาะโมดูล', width: 145 },
-    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 110, cellType: 'badge', toneMap: this.sourceToneMap },
-    { field: 'activeLabel', headerText: 'สถานะ', width: 105, cellType: 'badge', toneMap: this.activeToneMap },
-    { field: 'actions', headerText: 'จัดการ', width: 215, textAlign: 'Center', allowFiltering: false, allowSorting: false },
+    { field: 'codeLabel', headerText: 'รหัส', width: 70, cellType: 'code' },
+    { field: 'name', headerText: 'ชื่อบทบาท (Role)', width: 200 },
+    { field: 'baseAccess', headerText: 'ระดับสิทธิ์ฐาน', width: 116, cellType: 'badge', toneMap: this.baseAccessToneMap },
+    { field: 'overrideLabel', headerText: 'สิทธิ์เฉพาะโมดูล', width: 126 },
+    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 92, cellType: 'badge', toneMap: this.sourceToneMap },
+    { field: 'activeLabel', headerText: 'สถานะ', width: 88, cellType: 'badge', toneMap: this.activeToneMap },
+    { field: 'actions', headerText: 'จัดการ', width: 192, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
-  protected readonly groupGridOptions: SfGridOptions = listGridOptions({ id: 'master-groups-grid-v1', pageSize: 15, search: false });
-  protected readonly typeGridOptions: SfGridOptions = listGridOptions({ id: 'master-types-grid-v1', pageSize: 15, search: false });
-  protected readonly statusGridOptions: SfGridOptions = listGridOptions({ id: 'master-statuses-grid-v1', pageSize: 15, search: false });
-  protected readonly priorityGridOptions: SfGridOptions = listGridOptions({ id: 'master-priorities-grid-v1', pageSize: 15, search: false });
-  protected readonly roleGridOptions: SfGridOptions = listGridOptions({ id: 'master-roles-grid-v1', pageSize: 15, search: false });
+  protected readonly groupGridOptions: SfGridOptions = listGridOptions({ id: 'master-groups-grid-v2', pageSize: 15, search: false });
+  protected readonly typeGridOptions: SfGridOptions = listGridOptions({ id: 'master-types-grid-v2', pageSize: 15, search: false });
+  protected readonly statusGridOptions: SfGridOptions = listGridOptions({ id: 'master-statuses-grid-v2', pageSize: 15, search: false });
+  protected readonly priorityGridOptions: SfGridOptions = listGridOptions({ id: 'master-priorities-grid-v2', pageSize: 15, search: false });
+  protected readonly roleGridOptions: SfGridOptions = listGridOptions({ id: 'master-roles-grid-v3', pageSize: 15, search: false });
 
   constructor() {
     void this.scorecard.whenReady().then(() => this.reload());
@@ -677,5 +698,64 @@ export class AdminMasterDataPage {
 
   protected setFormBaseAccess(v: string): void {
     this.formBaseAccess.set(v as AccessRole);
+  }
+
+  protected async syncAllProjectsMemberships(): Promise<void> {
+    if (!this.canEdit() || this.syncingMemberships()) return;
+    this.syncingMemberships.set(true);
+    try {
+      const res = await this.api.syncAllProjectMemberships();
+      if (!res.ok) {
+        this.notice.error(res.message || 'ซิงก์สมาชิกโปรเจกต์ทั้งหมดไม่สำเร็จ');
+        return;
+      }
+      const errCount = res.errors?.length ?? 0;
+      this.notice.success(
+        `ซิงก์สมาชิกโปรเจกต์แล้ว ${res.projectsSynced ?? 0} โปรเจกต์ (${res.totalMemberships ?? 0} รายการ)${errCount > 0 ? ` · ข้าม ${errCount}` : ''}`,
+      );
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'ซิงก์สมาชิกโปรเจกต์ไม่สำเร็จ');
+    } finally {
+      this.syncingMemberships.set(false);
+    }
+  }
+
+  protected async openInspectModal(): Promise<void> {
+    const firstPerson = this.peopleOptions()[0]?.value ?? '';
+    if (!this.inspectPersonId() && firstPerson) {
+      this.inspectPersonId.set(firstPerson);
+    }
+    this.inspectModalOpen.set(true);
+    await this.loadInspectSnapshot();
+  }
+
+  protected onInspectPersonChange(personId: string): void {
+    this.inspectPersonId.set(personId ?? '');
+    void this.loadInspectSnapshot();
+  }
+
+  protected onInspectProjectChange(projectIdStr: string): void {
+    this.inspectProjectIdStr.set(projectIdStr ?? '');
+    void this.loadInspectSnapshot();
+  }
+
+  private async loadInspectSnapshot(): Promise<void> {
+    const pid = this.inspectPersonId().trim();
+    if (!pid) {
+      this.inspectSnapshot.set(null);
+      return;
+    }
+    this.inspectLoading.set(true);
+    try {
+      const rawProj = this.inspectProjectIdStr().trim();
+      const projectId = rawProj && Number.isFinite(Number(rawProj)) ? Number(rawProj) : null;
+      const res = await this.api.getEffectivePermissions({ personId: pid, projectId });
+      this.inspectSnapshot.set(res);
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'ไม่สามารถคำนวณสิทธิ์รายบุคคลได้');
+      this.inspectSnapshot.set(null);
+    } finally {
+      this.inspectLoading.set(false);
+    }
   }
 }

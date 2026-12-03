@@ -89,6 +89,14 @@
           <app-sf-dropdown [items]="typeOptions" [value]="type()" (valueChange)="setChoice('type', $event)" />
         </label>
         <label class="field">
+          <span>ประเภทใบงาน (OP Type)</span>
+          <app-sf-dropdown [items]="masterOpTypeOptions()" [value]="opTypeChoice()" [allowFiltering]="true" (valueChange)="setOpTypeChoice($event)" />
+        </label>
+        <label class="field">
+          <span>ความสำคัญ (Priority)</span>
+          <app-sf-dropdown [items]="priorityOptions()" [value]="priorityChoice()" (valueChange)="priorityChoice.set($event)" />
+        </label>
+        <label class="field">
           <span>โมดูล</span>
           <app-sf-textbox [value]="moduleName()" (valueChange)="onModule($event)" placeholder="เช่น Billing" />
         </label>
@@ -340,11 +348,30 @@
     <div class="flex flex-col gap-3 p-1">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
         <label class="field">
-          <span>สถานะการทำงาน (Workflow Status)</span>
+          <span>สถานะ myProject (OP Status)</span>
+          <app-sf-dropdown
+            [items]="opStatusOptions()"
+            [value]="editOpStatus()"
+            [allowFiltering]="true"
+            placeholder="เลือกสถานะจาก myProject..."
+            (valueChange)="onEditOpStatusChange($event)"
+          />
+        </label>
+        <label class="field">
+          <span>คอลัมน์บนบอร์ด (Workflow Stage)</span>
           <app-sf-dropdown
             [items]="workflowStatusOptions()"
             [value]="editWorkflowStatus()"
             (valueChange)="onEditStatusChange($event)"
+          />
+        </label>
+        <label class="field">
+          <span>ความสำคัญ (Priority)</span>
+          <app-sf-dropdown
+            [items]="priorityOptions()"
+            [value]="editPriority()"
+            [disabled]="isMine()"
+            (valueChange)="editPriority.set($event)"
           />
         </label>
         <label class="field">

@@ -30,6 +30,8 @@ export interface CreateTicketFromBranchPayload {
   subject: string;
   description?: string;
   typeId?: number;
+  priorityId?: number;
+  priority?: string;
   assigneePersonId?: string;
   estimateMd?: number;
 }

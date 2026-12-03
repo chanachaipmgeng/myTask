@@ -51,6 +51,7 @@ import { timingSafeEqualStr } from '../common/crypto';
 import { validateExternalUrl } from '../common/security';
 import { APP_CONFIG, AppConfig } from '../config';
 import { getPerson, listPeople, listUnmappedOpUsers, setPersonOpenProjectUser } from '../data/people.repo';
+import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import {
   connectionToken,
   getConnection,
@@ -1237,10 +1238,27 @@ export class IntegrationsController {
     const estimatedHours = (body.estimateMd ?? 1) * hoursPerMd;
     const today = todayInBangkok();
     const mapping = settings.openprojectMapping;
+    const masterSnapshot = await getMasterRegistrySnapshot(this.db, { activeOnly: false });
+    const matchedType = body.typeId != null
+      ? masterSnapshot.types.find((t) => t.opTypeId === Number(body.typeId))
+      : undefined;
+    const matchedPriority =
+      (body.priorityId != null
+        ? masterSnapshot.priorities.find((p) => p.opPriorityId === Number(body.priorityId))
+        : undefined) ??
+      (body.priority
+        ? masterSnapshot.priorities.find(
+            (p) => p.name.trim().toLowerCase() === body.priority!.trim().toLowerCase(),
+          )
+        : undefined) ??
+      masterSnapshot.priorities.find((p) => p.isDefault);
+
     const sla = resolveTicketSlaAndDueDates({
       startDate: today,
       createdDate: today,
-      ticketType: 'Feature',
+      ticketType: matchedType?.scoringCategory ?? 'Feature',
+      priority: matchedPriority?.name ?? body.priority ?? null,
+      opType: matchedType?.name ?? null,
       closed: false,
       autoSla: mapping.autoSla,
     });
@@ -1260,6 +1278,7 @@ export class IntegrationsController {
         subject: body.subject,
         description: body.description ?? `สร้างจาก Git Branch: ${body.branchName}`,
         typeId: body.typeId,
+        priorityId: matchedPriority?.opPriorityId ?? body.priorityId,
         assigneeId: assigneeOpId,
         estimatedHours,
         startDate: today,

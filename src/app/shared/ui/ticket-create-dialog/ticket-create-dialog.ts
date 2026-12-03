@@ -13,6 +13,7 @@ import {
   cleanBranchToTicketTitle,
 } from '../../../../../shared/domain/git-branch';
 import {
+  masterPriorities,
   masterTypes,
   openprojectProjectCatalog,
   openprojectTypeCatalog,
@@ -55,6 +56,7 @@ export class TicketCreateDialogComponent {
   protected readonly selectedProject = signal('');
   protected readonly selectedAssignee = signal('');
   protected readonly selectedType = signal<number>(1);
+  protected readonly selectedPriorityId = signal<number>(8);
   protected readonly estimateMd = signal<number>(1.0);
   protected readonly submitting = signal(false);
   protected readonly draftingAi = signal(false);
@@ -171,6 +173,22 @@ export class TicketCreateDialogComponent {
     ];
   });
 
+  protected readonly priorityOptions = computed(() => {
+    const master = masterPriorities().filter((p) => p.active !== false);
+    if (master.length > 0) {
+      return master.map((p, index) => ({
+        text: p.name,
+        value: p.opPriorityId ?? index + 1,
+      }));
+    }
+    return [
+      { text: 'Immediate', value: 10 },
+      { text: 'High', value: 9 },
+      { text: 'Normal', value: 8 },
+      { text: 'Low', value: 7 },
+    ];
+  });
+
   open(branch: GitBranchItem): void {
     this.branch.set(branch);
     this.aiDraftNote.set(null);
@@ -202,6 +220,13 @@ export class TicketCreateDialogComponent {
         : opts.find((o) => /enhancement|request|feature|implement/i.test(o.text));
     this.selectedType.set(preferred?.value ?? opts[0]?.value ?? 1);
 
+    const prioList = masterPriorities().filter((p) => p.active !== false);
+    const defaultPrio =
+      prioList.find((p) => p.isDefault) ??
+      prioList.find((p) => p.name.toLowerCase() === 'normal') ??
+      prioList[0];
+    this.selectedPriorityId.set(defaultPrio?.opPriorityId ?? 8);
+
     this.dialog?.open();
   }
 
@@ -224,6 +249,9 @@ export class TicketCreateDialogComponent {
 
     this.submitting.set(true);
     try {
+      const selectedPrioOpt = this.priorityOptions().find(
+        (p) => p.value === this.selectedPriorityId(),
+      );
       const res = await this.api.createTicketFromBranch({
         branchId: b ? b.id : 0,
         branchName: b ? b.branchName : subj,
@@ -231,6 +259,8 @@ export class TicketCreateDialogComponent {
         subject: subj,
         assigneePersonId: this.selectedAssignee(),
         typeId: this.selectedType(),
+        priorityId: this.selectedPriorityId(),
+        priority: selectedPrioOpt?.text,
         estimateMd: this.estimateMd() || 1.0,
       });
 

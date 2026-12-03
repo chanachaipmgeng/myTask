@@ -248,9 +248,12 @@ import type {
   MasterPriority,
   MasterRegistrySnapshot,
   MasterRole,
+  MasterRolePermission,
   MasterStatus,
   MasterType,
 } from '../../../shared/domain/master-registry';
+import { hasModulePermission } from '../../../shared/domain/master-registry';
+import type { RbacAction } from '../../../shared/domain/rbac';
 
 export const openprojectProjectCatalog = signal<OpenProjectCatalogEntry[]>([]);
 export const openprojectTypeCatalog = signal<OpenProjectTypeCatalogEntry[]>([]);
@@ -262,6 +265,44 @@ export const masterTypes = signal<MasterType[]>([]);
 export const masterStatuses = signal<MasterStatus[]>([]);
 export const masterPriorities = signal<MasterPriority[]>([]);
 export const masterRoles = signal<MasterRole[]>([]);
+
+export const myGroupIds = signal<string[]>([]);
+export const myGroupNames = signal<string[]>([]);
+export const myMemberProjectIds = signal<number[]>([]);
+export const myEffectivePermissions = signal<MasterRolePermission[]>([]);
+
+export interface MyPermissionsBootstrapDto {
+  groupIds: string[];
+  groupNames: string[];
+  memberProjectIds: number[];
+  highestRoleAccess: AccessRole;
+  modules: MasterRolePermission[];
+}
+
+export function applyMyPermissions(payload: MyPermissionsBootstrapDto | null | undefined): void {
+  if (!payload) {
+    myGroupIds.set([]);
+    myGroupNames.set([]);
+    myMemberProjectIds.set([]);
+    myEffectivePermissions.set([]);
+    return;
+  }
+  myGroupIds.set(payload.groupIds ?? []);
+  myGroupNames.set(payload.groupNames ?? []);
+  myMemberProjectIds.set(payload.memberProjectIds ?? []);
+  myEffectivePermissions.set(payload.modules ?? []);
+}
+
+export function canModuleAction(moduleKey: string, action: RbacAction): boolean {
+  if (actualRole() === 'admin' && effectiveRole() === 'admin') {
+    return true;
+  }
+  const mods = myEffectivePermissions();
+  if (mods.length === 0) {
+    return false;
+  }
+  return hasModulePermission(mods, moduleKey, action);
+}
 
 export function applyMasterRegistrySnapshot(snapshot: MasterRegistrySnapshot | null | undefined): void {
   if (!snapshot) return;

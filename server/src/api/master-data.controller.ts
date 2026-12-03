@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   NotFoundException,
   Param,
@@ -44,6 +45,10 @@ import {
   upsertMasterStatus,
   upsertMasterType,
 } from '../data/master-registry.repo';
+import {
+  resolvePersonEffectivePermissions,
+  syncProjectMembershipsFromOpenProject,
+} from '../data/project-memberships.repo';
 import { listPeople } from '../data/people.repo';
 import { getSettings, updateSettingsTransactional } from '../data/settings.repo';
 import { Db } from '../db/db.service';
@@ -67,6 +72,32 @@ export class MasterDataController {
     const snapshot = await getMasterRegistrySnapshot(this.db, {
       activeOnly: !canIncludeInactive,
     });
+    return { ok: true, ...snapshot };
+  }
+
+  @Get('effective-permissions')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async getEffectivePermissions(
+    @Req() req: AuthedRequest,
+    @Query('personId') personIdRaw?: string,
+    @Query('projectId') projectIdRaw?: string,
+  ) {
+    const callerId = req.authUser?.person.id;
+    const requestedPerson = (personIdRaw ?? '').trim() || callerId || '';
+    if (!requestedPerson) {
+      throw new BadRequestException('กรุณาระบุ personId');
+    }
+    if (requestedPerson !== callerId && req.authUser?.access !== 'admin') {
+      throw new ForbiddenException('ดูสิทธิ์ที่มีผลจริงของผู้อื่นได้เฉพาะ Admin เท่านั้น');
+    }
+    const projectId =
+      projectIdRaw != null && projectIdRaw.trim() !== '' && Number.isFinite(Number(projectIdRaw))
+        ? Number(projectIdRaw)
+        : null;
+    const snapshot = await resolvePersonEffectivePermissions(this.db, requestedPerson, projectId);
+    if (!snapshot) {
+      throw new NotFoundException(`ไม่พบบุคลากร "${requestedPerson}"`);
+    }
     return { ok: true, ...snapshot };
   }
 
@@ -645,5 +676,68 @@ export class MasterDataController {
     await this.db.audit(req.authUser?.person.id ?? null, 'master_data.role.permissions_reset', id, {});
     const res = await getMasterRolePermissions(this.db, id);
     return { ok: true, ...res };
+  }
+
+  @Post('sync-project-memberships')
+  @Roles('admin')
+  async syncAllProjectMemberships(
+    @Body() body: { projectId?: number | string },
+    @Req() req: AuthedRequest,
+  ) {
+    const client = await this.syncService.getClient();
+    if (!client) {
+      return {
+        ok: false,
+        message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ OpenProject (myProject)',
+      };
+    }
+
+    const settings = await getSettings(this.db);
+    const catalog = settings.openprojectProjectCatalog ?? [];
+    const targetProjects = body?.projectId != null && String(body.projectId).trim() !== ''
+      ? catalog.filter(
+          (p) =>
+            String(p.id) === String(body.projectId).trim() ||
+            p.identifier === String(body.projectId).trim(),
+        )
+      : catalog.filter((p) => p.active !== false);
+
+    let totalMemberships = 0;
+    const errors: string[] = [];
+
+    await mapPool(targetProjects, 4, async (proj) => {
+      try {
+        let items = await client.listMemberships({ project: String(proj.id) });
+        if (items.length === 0 && proj.identifier) {
+          items = await client.listMemberships({ project: proj.identifier });
+        }
+        const res = await syncProjectMembershipsFromOpenProject(this.db, {
+          projectId: proj.id,
+          projectIdentifier: proj.identifier,
+          memberships: items,
+        });
+        totalMemberships += res.synced;
+      } catch (err) {
+        errors.push(`${proj.identifier || proj.id}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    });
+
+    await this.db.audit(
+      req.authUser?.person.id ?? null,
+      'master_data.sync_project_memberships',
+      'project_memberships',
+      {
+        projectsSynced: targetProjects.length - errors.length,
+        totalMemberships,
+        errorCount: errors.length,
+      },
+    );
+
+    return {
+      ok: true,
+      projectsSynced: targetProjects.length - errors.length,
+      totalMemberships,
+      errors,
+    };
   }
 }

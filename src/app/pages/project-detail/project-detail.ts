@@ -14,6 +14,12 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
 import { extractTicketIdFromText } from '../../../../shared/domain/gitlab-mr';
 import {
+  EffectivePersonPermissionsSnapshot,
+  ProjectMembership,
+  ProjectMembershipPrincipalType,
+  hasModulePermission,
+} from '../../../../shared/domain/master-registry';
+import {
   ProjectDetail,
   ProjectGitReleaseItem,
   ProjectGitSummary,
@@ -27,13 +33,17 @@ import {
 } from '../../../../shared/domain/project-work';
 import { resolveProjectKey } from '../../../../shared/domain/work-views';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
-import { effectiveRole } from '../../core/admin-settings';
+import { canModuleAction, effectiveRole, masterGroups, masterRoles } from '../../core/admin-settings';
 import { projectDetailCommands } from '../../core/project-link';
 import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import {
+  BadgeTone,
+  ConfirmDialogComponent,
+  FilterChipOption,
+  FilterChipsComponent,
   KpiAccent,
   KpiStatCardComponent,
   PageHeadComponent,
@@ -45,6 +55,8 @@ import {
   workflowStageHexColor,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
+import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
+import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
   SfGridColumn,
   SfGridComponent,
@@ -90,7 +102,11 @@ const TABS: TabItem[] = [
     SectionCardComponent,
     SfGridComponent,
     SfChartComponent,
+    SfDialogComponent,
+    SfDropdownComponent,
     SfMultiSelectComponent,
+    ConfirmDialogComponent,
+    FilterChipsComponent,
     PersonAvatarComponent,
     StatusBadgeComponent,
     TicketCreateDialogComponent,
@@ -100,6 +116,7 @@ const TABS: TabItem[] = [
 })
 export class ProjectDetailPage {
   @ViewChild('createTicketDialog') createTicketDialog?: TicketCreateDialogComponent;
+  @ViewChild('deleteMembershipConfirm') private deleteMembershipConfirm?: ConfirmDialogComponent;
 
   readonly TABS = TABS;
   readonly activeTab = signal<ProjectDetailTab>('overview');
@@ -112,6 +129,58 @@ export class ProjectDetailPage {
   readonly gitLoaded = signal(false);
   readonly availableGitRepos = signal<{ id: string; name: string }[]>([]);
   readonly selectedRepoIds = signal<string[]>([]);
+
+  // Phase 2: Project Memberships state
+  readonly memberships = signal<ProjectMembership[]>([]);
+  readonly membershipsLoading = signal<boolean>(false);
+  readonly syncingMemberships = signal<boolean>(false);
+  readonly membershipModalOpen = signal<boolean>(false);
+  readonly editingMembershipId = signal<string | undefined>(undefined);
+  readonly membershipPrincipalType = signal<ProjectMembershipPrincipalType>('user');
+  readonly membershipPersonId = signal<string>('');
+  readonly membershipGroupId = signal<string>('');
+  readonly membershipRoleIds = signal<string[]>([]);
+  readonly pendingDeleteMembership = signal<ProjectMembership | null>(null);
+
+  readonly principalTypeOptions: FilterChipOption[] = [
+    { id: 'user', label: 'บุคคล (User)' },
+    { id: 'group', label: 'กรุ๊ป (Group)' },
+  ];
+
+  readonly membershipPersonOptions = computed(() =>
+    this.scorecard
+      .people()
+      .filter((p) => p.active !== false)
+      .map((p) => ({
+        text: `${p.nickname || p.fullName} (${p.department || p.track})`,
+        value: p.id,
+      }))
+      .sort((a, b) => a.text.localeCompare(b.text, 'th')),
+  );
+
+  readonly membershipGroupOptions = computed(() =>
+    masterGroups()
+      .filter((g) => g.active !== false)
+      .map((g) => ({
+        text: `${g.name} (${g.memberCount} คน)`,
+        value: g.id,
+      }))
+      .sort((a, b) => a.text.localeCompare(b.text, 'th')),
+  );
+
+  readonly membershipRoleOptions = computed(() =>
+    masterRoles()
+      .filter((r) => r.active !== false)
+      .map((r) => ({
+        text: `${r.name} [${r.baseAccess}]`,
+        value: r.id,
+      })),
+  );
+
+  readonly deleteMembershipMessage = computed(() => {
+    const m = this.pendingDeleteMembership();
+    return m ? `ต้องการลบ "${m.principalName}" ออกจากโปรเจกต์นี้ใช่หรือไม่?` : '';
+  });
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -150,7 +219,17 @@ export class ProjectDetailPage {
 
   readonly canEdit = computed(() => {
     const role = effectiveRole();
-    return role === 'admin' || role === 'lead';
+    return role === 'admin' || role === 'lead' || role === 'manager';
+  });
+
+  readonly myProjectAccess = signal<EffectivePersonPermissionsSnapshot | null>(null);
+
+  readonly canManageMemberships = computed(() => {
+    if (this.canEdit() || canModuleAction('org_projects', 'canEdit')) {
+      return true;
+    }
+    const access = this.myProjectAccess();
+    return access ? hasModulePermission(access.modules, 'org_projects', 'canEdit') : false;
   });
 
   private readonly paramMap = toSignal(this.route.paramMap);
@@ -451,6 +530,7 @@ export class ProjectDetailPage {
     const seq = ++this.loadSeq;
     this.loading.set(true);
     this.errorMsg.set('');
+    this.myProjectAccess.set(null);
     this.gitSummary.set(null);
     this.gitLoaded.set(false);
 
@@ -459,8 +539,10 @@ export class ProjectDetailPage {
       if (seq !== this.loadSeq) return;
       if (res.ok && res.project) {
         this.project.set(res.project);
+        this.myProjectAccess.set(res.myProjectAccess ?? null);
         this.selectedRepoIds.set(res.project.gitRepoIds || []);
 
+        void this.loadMemberships(String(res.project.id), seq);
         void this.loadGitSummary(id, seq);
         void this.loadAvailableGitRepos();
       } else {
@@ -566,6 +648,154 @@ export class ProjectDetailPage {
     if (proj) {
       void this.loadGitSummary(String(proj.id));
       void this.scorecard.reloadFromApi();
+    }
+  }
+
+  async loadMemberships(id: string, seq = this.loadSeq) {
+    this.membershipsLoading.set(true);
+    try {
+      const res = await this.api.getProjectMemberships(id);
+      if (seq !== this.loadSeq) return;
+      this.memberships.set(res.memberships ?? []);
+    } catch {
+      if (seq === this.loadSeq) {
+        this.memberships.set([]);
+      }
+    } finally {
+      if (seq === this.loadSeq) {
+        this.membershipsLoading.set(false);
+      }
+    }
+  }
+
+  protected async syncMembershipsFromMyProject(): Promise<void> {
+    const proj = this.project();
+    if (!proj || this.syncingMemberships()) return;
+    this.syncingMemberships.set(true);
+    try {
+      const res = await this.api.syncProjectMemberships(proj.id);
+      if (!res.ok) {
+        this.notice.error(res.message || 'ซิงก์สมาชิกโปรเจกต์ไม่สำเร็จ');
+        return;
+      }
+      this.memberships.set(res.memberships ?? []);
+      this.notice.success(
+        `ซิงก์สมาชิกโปรเจกต์จาก myProject เรียบร้อย (${res.synced ?? 0} รายการ)`,
+      );
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'ซิงก์สมาชิกโปรเจกต์ไม่สำเร็จ');
+    } finally {
+      this.syncingMemberships.set(false);
+    }
+  }
+
+  protected openAddMembershipModal(): void {
+    this.editingMembershipId.set(undefined);
+    this.membershipPrincipalType.set('user');
+    this.membershipPersonId.set(this.membershipPersonOptions()[0]?.value ?? '');
+    this.membershipGroupId.set(this.membershipGroupOptions()[0]?.value ?? '');
+    const devRole =
+      masterRoles().find((r) => r.code === '31') ??
+      masterRoles().find((r) => r.active !== false);
+    this.membershipRoleIds.set(devRole ? [devRole.id] : []);
+    this.membershipModalOpen.set(true);
+  }
+
+  protected openEditMembershipModal(m: ProjectMembership): void {
+    this.editingMembershipId.set(m.id);
+    this.membershipPrincipalType.set(m.principalType);
+    this.membershipPersonId.set(m.personId ?? '');
+    this.membershipGroupId.set(m.groupId ?? '');
+    this.membershipRoleIds.set([...(m.roleIds ?? [])]);
+    this.membershipModalOpen.set(true);
+  }
+
+  protected setPrincipalType(value: string): void {
+    this.membershipPrincipalType.set(value === 'group' ? 'group' : 'user');
+  }
+
+  protected onMembershipRolesChange(values: unknown): void {
+    this.membershipRoleIds.set(
+      Array.isArray(values) ? values.map((v) => String(v)).filter(Boolean) : [],
+    );
+  }
+
+  protected async saveMembershipModal(): Promise<void> {
+    const proj = this.project();
+    if (!proj || this.saving()) return;
+    const principalType = this.membershipPrincipalType();
+    const personId = this.membershipPersonId().trim();
+    const groupId = this.membershipGroupId().trim();
+    const roleIds = this.membershipRoleIds();
+    if (principalType === 'user' && !personId) {
+      this.notice.warning('กรุณาเลือกพนักงาน');
+      return;
+    }
+    if (principalType === 'group' && !groupId) {
+      this.notice.warning('กรุณาเลือกกรุ๊ป');
+      return;
+    }
+    if (roleIds.length === 0) {
+      this.notice.warning('กรุณาเลือกอย่างน้อย 1 บทบาท (Role)');
+      return;
+    }
+
+    this.saving.set(true);
+    try {
+      const res = await this.api.saveProjectMembership(
+        proj.id,
+        {
+          principalType,
+          personId: principalType === 'user' ? personId : null,
+          groupId: principalType === 'group' ? groupId : null,
+          roleIds,
+        },
+        this.editingMembershipId(),
+      );
+      this.memberships.set(res.memberships ?? []);
+      this.membershipModalOpen.set(false);
+      this.notice.success('บันทึกสมาชิกและบทบาทในโปรเจกต์เรียบร้อยแล้ว');
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'บันทึกสมาชิกโปรเจกต์ไม่สำเร็จ');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected confirmDeleteMembership(m: ProjectMembership): void {
+    this.pendingDeleteMembership.set(m);
+    this.deleteMembershipConfirm?.open();
+  }
+
+  protected async executeDeleteMembership(): Promise<void> {
+    const proj = this.project();
+    const m = this.pendingDeleteMembership();
+    if (!proj || !m || this.saving()) return;
+    this.saving.set(true);
+    try {
+      const res = await this.api.deleteProjectMembership(proj.id, m.id);
+      this.memberships.set(res.memberships ?? []);
+      this.pendingDeleteMembership.set(null);
+      this.notice.success(`ลบ "${m.principalName}" ออกจากโปรเจกต์แล้ว`);
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'ลบสมาชิกโปรเจกต์ไม่สำเร็จ');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected roleBadgeTone(baseAccess: string): BadgeTone {
+    switch (baseAccess) {
+      case 'admin':
+        return 'danger';
+      case 'executive':
+        return 'violet';
+      case 'manager':
+        return 'info';
+      case 'lead':
+        return 'teal';
+      default:
+        return 'secondary';
     }
   }
 }

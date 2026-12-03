@@ -13,7 +13,7 @@ import { GitActivityHeatmapPayload, GitActivityRow } from '../../../shared/domai
 import { ProjectDetail, ProjectGitSummary } from '../../../shared/domain/project-detail';
 import { KpiPeriodType } from './kpi-snapshot';
 import { PersonScore, TrackWeights } from './scoring';
-import { AlertRules } from './admin-settings';
+import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
 import { FeedbackKind, FeedbackStatus, UserFeedback } from '../../../shared/domain/feedback';
 
 export class ApiError extends Error {
@@ -248,6 +248,7 @@ export interface OpenProjectCatalogEntry {
   progressPercent?: number;
   sampleAssigneeIds?: string[];
   nextDueOn?: string | null;
+  membershipCount?: number;
 }
 
 export interface DiscoveredOpCustomFieldDto {
@@ -310,6 +311,7 @@ export interface BootstrapResponse {
     person: Person | null;
     access: AccessRole | null;
     effectiveAllowedTeams?: string[] | null;
+    myPermissions?: MyPermissionsBootstrapDto | null;
     devLoginEnabled?: boolean;
     db?: {
       active: 'primary' | 'demo';
@@ -980,7 +982,14 @@ export class ApiClient {
     return api(`/api/org/projects${toListQueryString(params)}`);
   }
 
-  getProjectDetail(id: string | number): Promise<{ ok: boolean; project: ProjectDetail; message?: string }> {
+  getProjectDetail(
+    id: string | number,
+  ): Promise<{
+    ok: boolean;
+    project: ProjectDetail;
+    myProjectAccess?: import('../../../shared/domain/master-registry').EffectivePersonPermissionsSnapshot | null;
+    message?: string;
+  }> {
     return api(`/api/org/projects/${encodeURIComponent(String(id))}`);
   }
 
@@ -1008,6 +1017,81 @@ export class ApiClient {
       method: 'POST',
       body: '{}',
     });
+  }
+
+  getProjectMemberships(
+    projectId: string | number,
+  ): Promise<{
+    ok: boolean;
+    projectId: number;
+    memberships: import('../../../shared/domain/master-registry').ProjectMembership[];
+  }> {
+    return api(`/api/org/projects/${encodeURIComponent(String(projectId))}/memberships`);
+  }
+
+  syncProjectMemberships(projectId: string | number): Promise<{
+    ok: boolean;
+    projectId?: number;
+    synced?: number;
+    removed?: number;
+    memberships?: import('../../../shared/domain/master-registry').ProjectMembership[];
+    message?: string;
+  }> {
+    return api(`/api/org/projects/${encodeURIComponent(String(projectId))}/memberships/sync`, {
+      method: 'POST',
+      body: '{}',
+    });
+  }
+
+  saveProjectMembership(
+    projectId: string | number,
+    payload: {
+      principalType: import('../../../shared/domain/master-registry').ProjectMembershipPrincipalType;
+      personId?: string | null;
+      groupId?: string | null;
+      roleIds: string[];
+    },
+    membershipId?: string,
+  ): Promise<{
+    ok: boolean;
+    membership: import('../../../shared/domain/master-registry').ProjectMembership;
+    memberships: import('../../../shared/domain/master-registry').ProjectMembership[];
+  }> {
+    const base = `/api/org/projects/${encodeURIComponent(String(projectId))}/memberships`;
+    return api(membershipId ? `${base}/${encodeURIComponent(membershipId)}` : base, {
+      method: membershipId ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteProjectMembership(
+    projectId: string | number,
+    membershipId: string,
+  ): Promise<{
+    ok: boolean;
+    memberships: import('../../../shared/domain/master-registry').ProjectMembership[];
+  }> {
+    return api(
+      `/api/org/projects/${encodeURIComponent(String(projectId))}/memberships/${encodeURIComponent(membershipId)}`,
+      { method: 'DELETE' },
+    );
+  }
+
+  syncAllProjectMemberships(projectId?: string | number): Promise<{
+    ok: boolean;
+    projectsSynced?: number;
+    totalMemberships?: number;
+    errors?: string[];
+    message?: string;
+  }> {
+    return api(
+      '/api/master-data/sync-project-memberships',
+      {
+        method: 'POST',
+        body: JSON.stringify(projectId != null ? { projectId } : {}),
+      },
+      { timeoutMs: 120_000 },
+    );
   }
 
   getGitBranches(params?: {
@@ -1663,6 +1747,19 @@ export class ApiClient {
     return api(`/api/master-data/roles/${encodeURIComponent(roleId)}/permissions`, {
       method: 'DELETE',
     });
+  }
+
+  getEffectivePermissions(params?: {
+    personId?: string;
+    projectId?: number | null;
+  }): Promise<
+    { ok: boolean } & import('../../../shared/domain/master-registry').EffectivePersonPermissionsSnapshot
+  > {
+    const query = new URLSearchParams();
+    if (params?.personId) query.set('personId', params.personId);
+    if (params?.projectId != null) query.set('projectId', String(params.projectId));
+    const qs = query.toString();
+    return api(`/api/master-data/effective-permissions${qs ? `?${qs}` : ''}`);
   }
 }
 
