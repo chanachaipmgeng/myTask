@@ -154,7 +154,7 @@
   <section class="cover">
     <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
     <h1>คู่มือการใช้งานระบบ myTask<br/>ครบทุกบทบาท (ผู้ใช้งานทั่วไป · หัวหน้างาน · ผู้ดูแลระบบ)</h1>
-    <p class="meta">ฉบับล่าสุด 2 ธ.ค. 2026 — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง</p>
+    <p class="meta">ฉบับล่าสุด 3 ธ.ค. 2026 — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือการใช้งานหน้าจอ.md</p>
   </section>
@@ -511,7 +511,7 @@
 <tr><td><code>web</code> (<code>manday-web</code>)</td><td><code>:8080</code></td><td>Nginx SPA + Reverse Proxy <code>/api/</code> ไปยัง NestJS API</td></tr>
 <tr><td><code>api</code> (<code>manday-api</code>)</td><td><code>:3000</code></td><td>NestJS Engine, Cron Sync, Score Ledger, RBAC 2 ชั้น, Python Analytics (<code>GET /api/health</code>)</td></tr>
 <tr><td><code>db</code> (<code>manday-db</code>)</td><td><code>:5433</code></td><td>PostgreSQL 16 พร้อม Volume ถาวร</td></tr>
-<tr><td><code>adminer</code></td><td><code>:8088</code></td><td>GUI ตรวจสอบ/จัดการฐานข้อมูล PostgreSQL</td></tr>
+<tr><td><code>adminer</code></td><td><code>:8088</code></td><td>GUI ตรวจสอบ/จัดการฐานข้อมูล PostgreSQL (รันเมื่อระบุ <code>--profile tools</code>)</td></tr>
 <tr><td><code>db-backup</code> (<code>--profile backup</code>)</td><td>Daily Cron</td><td>สำรองฐานข้อมูลอัตโนมัติประจำวัน</td></tr>
 <tr><td><code>OPENPROJECT_WRITEBACK</code></td><td><code>false</code> (ค่าเริ่มต้น)</td><td>ป้องกันไม่ให้แก้ไขข้อมูลกลับ myProject โดยไม่ได้ตั้งใจ (ต้องตั้ง <code>true</code> + ยืนยัน Dialog เมื่อต้องการเปิด)</td></tr>
 </tbody></table>
