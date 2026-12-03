@@ -151,6 +151,15 @@ export interface OpEnumeration {
   };
 }
 
+export interface OpRole {
+  id: number;
+  name?: string;
+  _type?: string;
+  _links?: {
+    self?: { href?: string };
+  };
+}
+
 export class OpenProjectClient {
   constructor(
     private readonly baseUrl: string,
@@ -435,6 +444,21 @@ export class OpenProjectClient {
   async listTypes(): Promise<OpType[]> {
     const data = await this.get<OpCollection<OpType>>('/api/v3/types?pageSize=200');
     return data._embedded?.elements ?? [];
+  }
+
+  async listRoles(): Promise<OpRole[]> {
+    const roles: OpRole[] = [];
+    const pageSize = 200;
+    let offset = 1;
+    for (;;) {
+      const query = new URLSearchParams({ pageSize: String(pageSize), offset: String(offset) });
+      const page = await this.get<OpCollection<OpRole>>(`/api/v3/roles?${query.toString()}`);
+      const elements = page._embedded?.elements ?? [];
+      roles.push(...elements);
+      if (elements.length < pageSize) break;
+      offset += 1;
+    }
+    return roles;
   }
 
   async listGroups(params?: { pageSize?: number }): Promise<OpGroup[]> {
