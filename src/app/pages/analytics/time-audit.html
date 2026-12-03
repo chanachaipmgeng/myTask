@@ -51,16 +51,6 @@
     title="ตารางเปรียบเทียบเวลา 3 มิติ (3-Way Time Matching)"
     subtitle="ตรวจจับ Ghost In-Progress, Outlier, และการลืมบันทึกเวลาปิดงาน"
   >
-    <button
-      actions
-      ejs-button
-      cssClass="e-outline"
-      iconCss="e-icons e-export-excel"
-      (click)="timeGrid.exportExcel()"
-    >
-      ส่งออก Excel
-    </button>
-
     <ng-template #ticketIdTpl let-data>
       <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
         {{ data.ticketId }}

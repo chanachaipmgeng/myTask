@@ -68,8 +68,8 @@ export class SnapshotCheckPage {
   private static readonly STAGE_SHORT_NAMES: Record<number, string> = {
     1: 'ซิงก์ OpenProject',
     2: 'ข้อพิพาท & เลื่อนวัน',
-    3: 'ตรวจสอบวันลา',
-    4: 'สรุปโควตา/คะแนน',
+    3: 'ลงเวลา Actual MD',
+    4: 'ตรวจสอบวันลา & โควตา',
   };
 
   protected readonly checks = computed(() =>

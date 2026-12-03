@@ -107,7 +107,7 @@
             @let preview = teamMembersPreview(card.id);
             @if (preview.length) {
               <div class="flex items-center gap-2 mt-2">
-                <div class="flex items-center -space-x-2">
+                <div class="flex items-center gap-1.5">
                   @for (m of preview; track m.id) {
                     <app-person-avatar [personId]="m.id" [name]="m.nickname" size="sm"></app-person-avatar>
                   }

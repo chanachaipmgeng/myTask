@@ -159,4 +159,23 @@ describe('GitLabClient', () => {
     assert.equal(calls.filter((url) => url.includes('users?username=')).length, 1);
     assert.ok(calls.every((url) => !url.includes('/users/dev.o/')));
   });
+
+  it('falls back to /users?search= when resolving an email handle', async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes('/api/v4/users?search=alice%40myhr.co.th')) {
+        return new Response(
+          JSON.stringify([{ id: 77, username: 'alice.w', email: 'alice@myhr.co.th' }]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    };
+    const client = new GitLabClient('https://gl.email.example', 'token', fetchImpl);
+    const id = await client.resolveUserId('alice@myhr.co.th');
+    assert.equal(id, 77);
+    assert.equal(calls.some((u) => u.includes('/api/v4/users?search=alice%40myhr.co.th')), true);
+  });
 });

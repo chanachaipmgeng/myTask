@@ -58,17 +58,17 @@ export class TimeAuditPage {
 
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัสใบงาน', width: 115, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'ชื่องาน', width: 195 },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 150, cellType: 'person' },
-    { field: 'estimateMd', headerText: 'Est (1)', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'openProjectActualMd', headerText: 'OP Act (2)', width: 100, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'gitlabSpanMd', headerText: 'GitLab (3)', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'ratio', headerText: 'สัดส่วน', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
+    { field: 'title', headerText: 'ชื่องาน', width: 205 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 155, cellType: 'person' },
+    { field: 'estimateMd', headerText: 'Est (1)', width: 105, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'openProjectActualMd', headerText: 'OP Act (2)', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'gitlabSpanMd', headerText: 'GitLab (3)', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'ratio', headerText: 'สัดส่วน', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
     { field: 'anomalyLabel', headerText: 'ความผิดปกติ', width: 165, cellType: 'badge' },
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'time-audit-grid',
+    id: 'time-audit-grid-v2',
     filtering: 'Excel',
     columnChooser: true,
     excelExport: true,

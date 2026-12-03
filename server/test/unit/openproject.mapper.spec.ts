@@ -525,4 +525,100 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     assert.equal(ticket.workflowStatus, 'In QA');
     assert.equal(ticket.bugCause, 'Session token expired on SSO callback');
   });
+
+  it('falls back to customField190/189 man-hours and auto-sizes from estimate', () => {
+    const wp: OpWorkPackage = {
+      id: 74100,
+      subject: 'Sync fallback hours',
+      estimatedTime: null,
+      spentTime: null,
+      customField190: 6, // 6h / 6 = 1.0 MD -> M
+      customField189: 4.5, // 4.5h / 6 = 0.75 MD
+      _links: {
+        status: { href: '/api/v3/statuses/9', title: 'Completed/Closed' },
+        type: { href: '/api/v3/types/1', title: 'DEV-Customization' },
+        project: { href: '/api/v3/projects/demo', title: 'Demo' },
+        assignee: { href: '/api/v3/users/10', title: 'Itsara' },
+      },
+    };
+    const ticket = mapWorkPackage(wp, baseCtx());
+    assert.equal(ticket.estimateMd, 1);
+    assert.equal(ticket.actualMd, 0.75);
+    assert.equal(ticket.size, 'M');
+  });
+
+  it('preserves leading asterisk in activity status names for closedOn, readyForQaAt, and reopenCount', () => {
+    const activities = [
+      { createdAt: '2026-11-10T03:00:00Z', details: [{ raw: 'Status changed from Work in Progress to *Developed' }] },
+      { createdAt: '2026-11-11T04:00:00Z', details: [{ raw: 'Status changed from *Testing in Progress to *Test Failed and Re-Work' }] },
+      { createdAt: '2026-11-12T05:00:00Z', details: [{ raw: 'Status changed from Work in Progress to *Developed' }] },
+      { createdAt: '2026-11-18T06:00:00Z', details: [{ raw: 'Status changed from *Testing in Progress to *Tested and Implement' }] },
+    ];
+    const wp: OpWorkPackage = {
+      id: 74101,
+      subject: 'Asterisk status activities',
+      dueDate: '2026-11-13',
+      updatedAt: '2026-12-03T10:00:00Z',
+      customField127: 2,
+      _links: {
+        status: { href: '/api/v3/statuses/12', title: '*Tested and Implement' },
+        type: { href: '/api/v3/types/1', title: 'DEV-Bugs Fix' },
+        project: { href: '/api/v3/projects/demo', title: 'Demo' },
+        assignee: { href: '/api/v3/users/10', title: 'Itsara' },
+      },
+    };
+    const ticket = mapWorkPackage(wp, { ...baseCtx(), activities, today: '2026-12-03' });
+    assert.equal(ticket.closedOn, '2026-11-18');
+    assert.equal(ticket.readyForQaAt, '2026-11-10');
+    assert.equal(ticket.reopenCount, 2);
+    assert.equal(ticket.weekOffset, 0);
+  });
+
+  it('updates dodPassed to true on close and grants REQ fair credit for reviewed Rejected tickets', () => {
+    const baseWp: OpWorkPackage = {
+      id: 74102,
+      subject: 'Close and reject tests',
+      estimatedTime: 'PT6H',
+      dueDate: '2026-11-20',
+      updatedAt: '2026-11-10T10:00:00Z',
+      _links: {
+        status: { href: '/api/v3/statuses/1', title: 'In progress' },
+        type: { href: '/api/v3/types/1', title: 'Bug' },
+        project: { href: '/api/v3/projects/demo', title: 'Demo' },
+        assignee: { href: '/api/v3/users/10', title: 'Itsara' },
+      },
+    };
+    const existing: Ticket = {
+      ...mapWorkPackage(baseWp, baseCtx()),
+      closed: false,
+      dodPassed: false,
+      varianceCode: 'NONE',
+    };
+    const closedWp: OpWorkPackage = {
+      ...baseWp,
+      updatedAt: '2026-11-15T10:00:00Z',
+      _links: {
+        ...baseWp._links,
+        status: { href: '/api/v3/statuses/9', title: 'Completed/Closed' },
+      },
+      _embedded: { status: { name: 'Completed/Closed', isClosed: true } },
+    };
+    const closedTicket = mapWorkPackage(closedWp, { ...baseCtx(), existing });
+    assert.equal(closedTicket.closed, true);
+    assert.equal(closedTicket.dodPassed, true);
+
+    const rejectedWp: OpWorkPackage = {
+      ...baseWp,
+      id: 74103,
+      customField44: '2026-11-12',
+      _links: {
+        ...baseWp._links,
+        status: { href: '/api/v3/statuses/15', title: 'Rejected/Not Applicable' },
+      },
+      _embedded: { status: { name: 'Rejected/Not Applicable', isClosed: true } },
+    };
+    const rejectedTicket = mapWorkPackage(rejectedWp, baseCtx());
+    assert.equal(rejectedTicket.closed, true);
+    assert.equal(rejectedTicket.varianceCode, 'REQ');
+  });
 });

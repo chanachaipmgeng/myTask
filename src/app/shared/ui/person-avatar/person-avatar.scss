@@ -46,11 +46,20 @@
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
   user-select: none;
 
-  img {
+  img,
+  .person-av__img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .person-av__img.is-loaded {
+    opacity: 1;
   }
 }
 
@@ -94,6 +103,7 @@
 
 .person-av__initials {
   line-height: 1;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
 }
 
 .person-av__copy {

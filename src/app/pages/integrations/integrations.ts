@@ -78,7 +78,10 @@ type CustomFieldKey =
   | 'baselineDue'
   | 'exceptionTag'
   | 'rdWorkTrack'
-  | 'spikeOutcome';
+  | 'spikeOutcome'
+  | 'estimatedHours'
+  | 'actualHours'
+  | 'testFailedCount';
 
 function emptyCustomFields(): Record<CustomFieldKey, string> {
   return {
@@ -112,6 +115,9 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     exceptionTag: '',
     rdWorkTrack: '',
     spikeOutcome: '',
+    estimatedHours: '',
+    actualHours: '',
+    testFailedCount: '',
   };
 }
 
@@ -336,6 +342,9 @@ export class IntegrationsPage {
     { key: 'exceptionTag', label: 'Exception Tag', hint: 'เช่น BUG / EXCEPTION' },
     { key: 'rdWorkTrack', label: 'RD Work Track', hint: 'แนวงาน R&D จาก CF' },
     { key: 'spikeOutcome', label: 'Spike Outcome', hint: 'ผล Spike / PoC จาก CF' },
+    { key: 'estimatedHours', label: 'Estimated Man-hours (ชม. ประมาณการ)', hint: 'เช่น customField190 · ใช้เมื่อ estimatedTime ว่าง' },
+    { key: 'actualHours', label: 'Actual Man-hours (ชม. ทำจริง)', hint: 'เช่น customField189 · ใช้เมื่อ spentTime ว่าง' },
+    { key: 'testFailedCount', label: 'Test Failed (จำนวนครั้งทดสอบไม่ผ่าน)', hint: 'เช่น customField127 · นับร่วมกับ reopen' },
   ];
 
   protected readonly defaultTrackOptions: { text: string; value: string }[] = [

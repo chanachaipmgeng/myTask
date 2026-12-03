@@ -56,7 +56,7 @@ export class OrgStructurePage implements OnInit {
     name: 'myHR Information Technology Co., Ltd.',
     workHoursPerDay: 6,
     workDaysPerWeek: 5,
-    standardQuota: { Senior: 5, Mid: 5, Junior: 5, FirstMonth: 3 },
+    standardQuota: { Senior: 3.5, Mid: 4, Junior: 3, FirstMonth: 2 },
     headquarters: 'Bangkok, Thailand',
   });
 

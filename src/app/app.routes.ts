@@ -295,6 +295,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminPage),
   },
   {
+    path: 'admin/people',
+    redirectTo: 'workspace/people',
+    pathMatch: 'full',
+  },
+  {
     path: 'admin/projects',
     canActivate: [requireRoles('admin', 'executive', 'manager')],
     loadComponent: () => import('./pages/admin/projects/admin-projects').then((m) => m.AdminProjectsComponent),

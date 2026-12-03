@@ -189,24 +189,24 @@
     <ng-template #searchTemplate>
       <label class="toolbar-field">
         <span>ค้นหา</span>
-        <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="220px" [clearButton]="true" [value]="query()" (valueChange)="onSearch($event)" />
+        <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="190px" [clearButton]="true" [value]="query()" (valueChange)="onSearch($event)" />
       </label>
     </ng-template>
     <ng-template #trackTemplate>
       <label class="toolbar-field">
         <span>สาย</span>
-        <app-sf-dropdown [items]="trackFilters()" [value]="trackFilter()" [options]="{ width: '160px' }" (valueChange)="setTrackFilter($event)" />
+        <app-sf-dropdown [items]="trackFilters()" [value]="trackFilter()" [options]="{ width: '145px' }" (valueChange)="setTrackFilter($event)" />
       </label>
     </ng-template>
     <ng-template #typeTemplate>
       <label class="toolbar-field">
         <span>ชนิด</span>
-        <app-sf-dropdown [items]="typeFilters()" [value]="typeFilter()" [options]="{ width: '215px', allowFiltering: true, filterBarPlaceholder: 'ค้นหาชนิดใบงาน...' }" (valueChange)="setTypeFilter($event)" />
+        <app-sf-dropdown [items]="typeFilters()" [value]="typeFilter()" [options]="{ width: '190px', allowFiltering: true, filterBarPlaceholder: 'ค้นหาชนิดใบงาน...' }" (valueChange)="setTypeFilter($event)" />
       </label>
     </ng-template>
     <app-sf-toolbar
       [items]="isMine() ? [{ template: searchTemplate }, { template: typeTemplate }] : [{ template: searchTemplate }, { template: trackTemplate }, { template: typeTemplate }]"
-      [options]="{ id: 'ticket-toolbar', cssClass: 'page-toolbar m-0', overflowMode: 'Scrollable' }"
+      [options]="{ id: 'ticket-toolbar', cssClass: 'page-toolbar m-0', overflowMode: 'MultiRow' }"
     />
     <app-ticket-browse-bar
       class="mt-2"

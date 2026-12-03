@@ -267,12 +267,18 @@ export function buildAnalyticsReport(
       reasons.push(`เวลาจริงแตะ/เกิน Estimate (${round2(ratio)}x)`);
     }
 
-    if (ticket.workingDaysLeft !== null && ticket.workingDaysLeft <= 1) {
+    if (ticket.workingDaysLeft !== null && ticket.workingDaysLeft < 0) {
       score += 30;
-      reasons.push(`เหลือเวลาในสัปดาห์ที่ commit เพียง ${ticket.workingDaysLeft} วัน`);
+      reasons.push(`เกินกำหนดส่งแล้ว ${Math.abs(ticket.workingDaysLeft)} วันทำการ`);
+    } else if (ticket.workingDaysLeft !== null && ticket.workingDaysLeft === 0) {
+      score += 30;
+      reasons.push('ครบกำหนดส่งวันนี้');
+    } else if (ticket.workingDaysLeft !== null && ticket.workingDaysLeft <= 1) {
+      score += 30;
+      reasons.push(`เหลือเวลาทำงานอีก ${ticket.workingDaysLeft} วันทำการ`);
     } else if (ticket.workingDaysLeft !== null && ticket.workingDaysLeft <= 2) {
       score += 15;
-      reasons.push(`เหลือเวลาทำงาน ${ticket.workingDaysLeft} วัน`);
+      reasons.push(`เหลือเวลาทำงาน ${ticket.workingDaysLeft} วันทำการ`);
     }
 
     const wip = openCountByPerson.get(ticket.assigneeId) ?? 0;

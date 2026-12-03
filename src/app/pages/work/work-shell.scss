@@ -33,6 +33,11 @@
     align-items: stretch;
   }
 
+  .work-hub-topbar__tabs {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
   .work-hub-topbar__actions {
     width: 100%;
   }

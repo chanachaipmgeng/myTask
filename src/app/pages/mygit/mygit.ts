@@ -98,12 +98,12 @@ export class MyGitPage {
   );
 
   protected readonly unmatchedBranchColumns: SfGridColumn[] = [
-    { field: 'actions', headerText: 'สร้างใบงาน', width: 112, textAlign: 'Center' },
-    { field: 'branchName', headerText: 'ชื่อ Branch', width: 190, cellType: 'code', linkField: 'webUrl' },
-    { field: 'projectName', headerText: 'โปรเจกต์ Git', width: 130, cellType: 'badge', badgeTone: 'indigo' },
-    { field: 'personName', headerText: 'ผู้สร้าง / Dev', width: 125, cellType: 'person', personIdField: 'personId' },
-    { field: 'lastCommitTitle', headerText: 'Commit ล่าสุด', width: 185 },
-    { field: 'lastCommitAt', headerText: 'เวลา Commit', width: 135, cellType: 'datetime' },
+    { field: 'actions', headerText: 'สร้างใบงาน', width: 108, textAlign: 'Center' },
+    { field: 'branchName', headerText: 'ชื่อ Branch', width: 165, cellType: 'code', linkField: 'webUrl' },
+    { field: 'projectName', headerText: 'โปรเจกต์ Git', width: 115, cellType: 'badge', badgeTone: 'indigo' },
+    { field: 'personName', headerText: 'ผู้สร้าง / Dev', width: 120, cellType: 'person', personIdField: 'personId' },
+    { field: 'lastCommitTitle', headerText: 'Commit ล่าสุด', width: 165 },
+    { field: 'lastCommitAt', headerText: 'เวลา Commit', width: 145, cellType: 'datetime' },
   ];
 
   protected readonly unmatchedBranchGridOptions: SfGridOptions = listGridOptions({

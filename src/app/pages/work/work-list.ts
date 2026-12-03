@@ -104,26 +104,26 @@ export class WorkList {
   );
 
   protected readonly columns: SfGridColumn[] = [
-    { field: 'workLabel', headerText: 'Work', width: 200 },
+    { field: 'workLabel', headerText: 'ใบงาน', width: 200 },
     { field: 'projectLabel', headerText: 'โปรเจกต์', width: 108 },
     { field: 'teamLabel', headerText: 'ทีม', width: 92 },
-    { field: 'type', headerText: 'Type', width: 105 },
-    { field: 'assignee', headerText: 'Assignee', width: 120 },
-    { field: 'status', headerText: 'Status', width: 105 },
-    { field: 'priorityLabel', headerText: 'Priority', width: 95, visible: false },
-    { field: 'size', headerText: 'Size', width: 60 },
-    { field: 'dueOnLabel', headerText: 'Due', width: 90 },
-    { field: 'policyDateLabel', headerText: 'Policy Date', width: 120, visible: false },
-    { field: 'policySlaLabel', headerText: 'สถานะ SLA', width: 92 },
-    { field: 'receiptDateLabel', headerText: 'Receipt Date', width: 105, visible: false },
-    { field: 'alertDateLabel', headerText: 'Alert Date', width: 105, visible: false },
-    { field: 'replyDateLabel', headerText: 'Reply Date', width: 105, visible: false },
-    { field: 'closedOnLabel', headerText: 'Closed', width: 100, visible: false },
+    { field: 'type', headerText: 'ประเภท', width: 105 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 125 },
+    { field: 'status', headerText: 'สถานะ', width: 105 },
+    { field: 'priorityLabel', headerText: 'ความสำคัญ', width: 95, visible: false },
+    { field: 'size', headerText: 'ขนาด', width: 92 },
+    { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: 120 },
+    { field: 'policyDateLabel', headerText: 'กำหนดตาม Policy', width: 120, visible: false },
+    { field: 'policySlaLabel', headerText: 'สถานะ SLA', width: 125 },
+    { field: 'receiptDateLabel', headerText: 'วันรับเรื่อง', width: 105, visible: false },
+    { field: 'alertDateLabel', headerText: 'วันเตือน', width: 105, visible: false },
+    { field: 'replyDateLabel', headerText: 'วันตอบกลับ', width: 105, visible: false },
+    { field: 'closedOnLabel', headerText: 'วันปิดงาน', width: 100, visible: false },
     { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 115, visible: false },
     { field: 'unplannedLabel', headerText: 'แผน', width: 95, visible: false },
     {
       field: 'action',
-      headerText: 'Action',
+      headerText: 'จัดการ',
       width: 82,
       textAlign: 'Center',
       allowFiltering: false,
@@ -135,11 +135,11 @@ export class WorkList {
     listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v11-remote'
-          : 'my-work-operational-list-grid-v11'
+          ? 'my-work-operational-list-grid-v13-remote'
+          : 'my-work-operational-list-grid-v13'
         : this.useRemote()
-          ? 'work-operational-list-grid-v11-remote'
-          : 'work-operational-list-grid-v11',
+          ? 'work-operational-list-grid-v13-remote'
+          : 'work-operational-list-grid-v13',
       enablePersistence: true,
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),

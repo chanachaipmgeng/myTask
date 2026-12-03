@@ -335,17 +335,56 @@ export class GitLabClient {
   async resolveUserId(user: number | string): Promise<number | null> {
     if (typeof user === 'number') return user;
     const name = user.trim();
+    if (!name) return null;
     if (/^\d+$/.test(name)) return Number(name);
-    const key = `${this.baseUrl}|${name.toLowerCase()}`;
+    const lower = name.toLowerCase();
+    const key = `${this.baseUrl}|${lower}`;
     const cached = gitlabUserIdCache.get(key);
     if (cached !== undefined) return cached;
-    const users = await this.get<Array<{ id?: number; username?: string }>>(
-      `/api/v4/users?username=${encodeURIComponent(name)}`,
-    );
-    const match = (Array.isArray(users) ? users : []).find(
-      (u) => typeof u.id === 'number' && (u.username ?? '').toLowerCase() === name.toLowerCase(),
-    );
-    const id = match?.id ?? null;
+
+    let id: number | null = null;
+    if (!name.includes('@')) {
+      const users = await this.get<Array<{ id?: number; username?: string }>>(
+        `/api/v4/users?username=${encodeURIComponent(name)}`,
+      );
+      const match = (Array.isArray(users) ? users : []).find(
+        (u) => typeof u.id === 'number' && (u.username ?? '').toLowerCase() === lower,
+      );
+      id = match?.id ?? null;
+    } else {
+      const users = await this.get<
+        Array<{ id?: number; username?: string; email?: string; public_email?: string; commit_email?: string }>
+      >(`/api/v4/users?search=${encodeURIComponent(name)}`);
+      const list = Array.isArray(users) ? users : [];
+      const emailMatch = list.find(
+        (u) =>
+          typeof u.id === 'number' &&
+          [u.email, u.public_email, u.commit_email].some((e) => (e ?? '').toLowerCase() === lower),
+      );
+      id = emailMatch?.id ?? null;
+      if (id == null) {
+        const localPart = lower.split('@')[0] ?? '';
+        if (localPart) {
+          const usernameMatches = list.filter(
+            (u) => typeof u.id === 'number' && (u.username ?? '').toLowerCase() === localPart,
+          );
+          if (usernameMatches.length === 1) {
+            id = usernameMatches[0]!.id ?? null;
+          } else if (list.length === 0) {
+            const byLocal = await this.get<Array<{ id?: number; username?: string }>>(
+              `/api/v4/users?username=${encodeURIComponent(localPart)}`,
+            );
+            const localExact = (Array.isArray(byLocal) ? byLocal : []).filter(
+              (u) => typeof u.id === 'number' && (u.username ?? '').toLowerCase() === localPart,
+            );
+            if (localExact.length === 1) {
+              id = localExact[0]!.id ?? null;
+            }
+          }
+        }
+      }
+    }
+
     if (id != null) gitlabUserIdCache.set(key, id);
     return id;
   }

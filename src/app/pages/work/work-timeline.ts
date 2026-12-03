@@ -286,10 +286,11 @@ export class WorkTimeline {
       .map((t) => (t.StartDate ? new Date(t.StartDate).getTime() : NaN))
       .filter((n) => !isNaN(n));
     if (timestamps.length === 0) return undefined;
-    const minCutoff = Date.now() - 14 * 86_400_000;
-    const earliestMs = Math.max(Math.min(...timestamps), minCutoff);
-    const earliest = new Date(earliestMs);
-    earliest.setDate(earliest.getDate() - 5);
+    const minCutoff = Date.now() - 7 * 86_400_000;
+    const recent = timestamps.filter((ts) => ts >= minCutoff);
+    const anchorMs = recent.length > 0 ? Math.min(...recent) : Date.now() - 3 * 86_400_000;
+    const earliest = new Date(anchorMs);
+    earliest.setDate(earliest.getDate() - 2);
     return earliest;
   });
 

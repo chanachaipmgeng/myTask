@@ -836,6 +836,20 @@
 
   .me-insight-row {
     background: #f8faff;
+    --ins-fg: #6d28d9;
+
+    &[data-tone='amber'] {
+      --ins-fg: #b45309;
+    }
+    &[data-tone='cyan'] {
+      --ins-fg: #0369a1;
+    }
+    &[data-tone='danger'] {
+      --ins-fg: #dc2626;
+    }
+    &[data-tone='emerald'] {
+      --ins-fg: #047857;
+    }
   }
 
   .me-coach-form {
