@@ -65,7 +65,6 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'me-bento', text: 'งานของฉัน', route: '/me', iconCss: 'e-icons e-home' },
       { id: 'me-schedule', text: 'ปฏิทิน & วันลาของฉัน', route: '/schedule', iconCss: 'e-icons e-timeline-today' },
       { id: 'me-git', text: 'Git & MR ของฉัน', route: '/mygit', queryParams: { scope: 'mine' }, iconCss: 'e-icons e-refresh' },
-      { id: 'me-privacy', text: 'ความเป็นส่วนตัวของฉัน', route: '/me/privacy', iconCss: 'e-icons e-lock' },
     ],
   },
   {
@@ -267,6 +266,7 @@ export function buildContextualTabs(url: string, role: AccessRole): ContextualTa
   const isOverviewQualityRoute =
     path.startsWith('/quality/report') || path.startsWith('/quality/time-audit');
   if (
+    path === '/me/privacy' ||
     path === '/work' ||
     path.startsWith('/work/') ||
     path === '/queue' ||

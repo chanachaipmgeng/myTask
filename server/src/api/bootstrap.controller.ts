@@ -281,6 +281,8 @@ export class BootstrapController {
       mode: staging,
       activePeopleIds,
       allowedAssigneeIds,
+      alwaysIncludeAssigneeId: authUser?.person.id ?? null,
+      selfClosedWithinDays: 365,
       inactiveProjectKeys,
       closedWithinDays: 180,
       openWithinDays: 365,

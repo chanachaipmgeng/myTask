@@ -1,10 +1,14 @@
 <section class="page flex flex-col gap-4">
   <app-page-head
     [title]="isMine() ? 'Git & MR ของฉัน' : 'Git & MR'"
-    description="คิวรีวิว MR · สร้างใบงานจาก Branch ที่ยังไม่ผูก · หรือเปิด drawer ใบงานแท็บโค้ดเพื่อสร้าง branch ตามใบงาน (feat/OP-…)"
+    [description]="
+      isMine()
+        ? 'คิวรีวิว MR · สถิติความถี่การ Commit 12 สัปดาห์ · และใบงานที่รับผิดชอบพร้อมสถานะลิงก์ MR'
+        : 'คิวรีวิว MR · สร้างใบงานจาก Branch ที่ยังไม่ผูก · หรือเปิด drawer ใบงานแท็บโค้ดเพื่อสร้าง branch ตามใบงาน (feat/OP-…)'
+    "
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      @if (canSyncApi()) {
+      @if (!isMine() && canSyncApi()) {
         <button
           ejs-button
           cssClass="e-btn-teal"
@@ -22,7 +26,7 @@
           แนบลิงก์ MR ในตารางใบงานของฉัน
         </a>
       }
-      @if (gitlabInfo(); as info) {
+      @if (!isMine() && gitlabInfo(); as info) {
         <span
           class="e-badge"
           [class.e-badge-success]="info.configured && info.enabled"
@@ -39,6 +43,8 @@
     [value]="inboxTab()"
     (valueChange)="onInboxTab($event)"
   />
+
+  <app-git-activity-heatmap [scope]="isMine() ? 'self' : 'team'" [compactWhenEmpty]="true" />
 
   <!-- Unmatched Branches Guardrail Section -->
   @if (inboxTab() === 'all' || inboxTab() === 'unmatched') {
@@ -164,7 +170,7 @@
     </app-section-card>
   }
 
-  @if (inboxTab() === 'all' || inboxTab() === 'sync') {
+  @if (!isMine() && (inboxTab() === 'all' || inboxTab() === 'sync')) {
     <app-section-card
       title="สั่งซิงก์ข้อมูล Merge Request"
       subtitle="เลือกดึงจากไฟล์ตัวอย่างในเครื่องเพื่อทดสอบ หรือดึงจาก GitLab API v4 จริง"

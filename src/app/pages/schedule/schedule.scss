@@ -10,11 +10,17 @@
 
 @media (min-width: 1200px) and (min-height: 720px) {
   :host {
-    height: calc(100vh - 134px);
+    min-height: calc(100vh - 134px);
+    height: auto;
   }
   .schedule-page.page {
-    height: 100%;
-    overflow: hidden;
+    height: auto;
+    overflow: visible;
+    padding-bottom: 48px;
+  }
+  :host ::ng-deep app-workspace-asidebar {
+    height: 600px;
+    min-height: 540px;
   }
 }
 
@@ -57,12 +63,12 @@
   }
 }
 
-/* ให้คอลัมน์รายชื่อคนฝั่งซ้ายกระชับขึ้น เพื่อให้ช่องวันบน Timeline กว้างอ่านง่าย */
+/* ให้คอลัมน์รายชื่อคนฝั่งซ้ายพอดีอ่านชื่อครบ ไม่โดนตัดสั้นเกินไป */
 :host ::ng-deep .schedule-board-host .e-schedule .e-timeline-view .e-resource-left-td,
 :host ::ng-deep .schedule-board-host .e-schedule .e-timeline-month-view .e-resource-left-td {
-  width: 152px !important;
-  min-width: 140px !important;
-  max-width: 164px !important;
+  width: 180px !important;
+  min-width: 164px !important;
+  max-width: 200px !important;
 }
 
 :host ::ng-deep app-section-card.schedule-layout__timeline,
@@ -256,4 +262,35 @@
 
 .schedule-day-agenda app-section-card.schedule-day-agenda__slipped {
   border-inline-start: 3px solid #f59e0b;
+}
+
+:host ::ng-deep .team-schedule .e-appointment.sched-task-appt.ticket-slipped {
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%) !important;
+  border-color: #f97316 !important;
+  color: #ffffff !important;
+}
+
+.schedule-leave-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.schedule-leave-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.schedule-leave-row__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }

@@ -100,22 +100,18 @@ interface TeamSchedule {
 }
 
 const COLORS = [
-  '#0f6cbd',
-  '#3ec6e0',
-  '#54b054',
-  '#f0b429',
-  '#c239b3',
-  '#8764b8',
-  '#e3008c',
-  '#00b7c3',
-  '#498205',
-  '#d83b01',
-  '#4f6bed',
-  '#038387',
-  '#ca5010',
-  '#881798',
-  '#004e8c',
-  '#8e562e',
+  '#2746b3',
+  '#0d9488',
+  '#0284c7',
+  '#7c3aed',
+  '#16a34a',
+  '#4f46e5',
+  '#0891b2',
+  '#9333ea',
+  '#059669',
+  '#2563eb',
+  '#6d28d9',
+  '#0e7490',
 ];
 
 @Component({
@@ -184,6 +180,40 @@ export class SchedulePage {
       return this.workspace.applyToTickets(tickets).filter((t) => t.assigneeId === selfId);
     }
     return this.workspace.applyToTickets(tickets);
+  });
+
+  protected readonly scopedLeaves = computed(() => {
+    const visibleIds = new Set(this.scopedPeople().map((p) => p.id));
+    const nameById = new Map(this.scorecard.roster().map((p) => [p.id, `${p.nickname} · ${p.fullName}`]));
+    return this.scorecard
+      .leaves()
+      .filter((leave) => visibleIds.has(leave.userId))
+      .slice()
+      .sort((a, b) => b.leaveDate.localeCompare(a.leaveDate))
+      .map((leave) => {
+        const parsed = parseDay(leave.leaveDate);
+        const typeLabel =
+          leave.leaveType === 'VACATION'
+            ? 'ลาพักร้อน'
+            : leave.leaveType === 'SICK'
+              ? 'ลาป่วย'
+              : leave.leaveType === 'PUBLIC_HOLIDAY'
+                ? 'วันหยุดนักขัตฤกษ์'
+                : leave.leaveType;
+        const typeTone: BadgeTone =
+          leave.leaveType === 'VACATION'
+            ? 'info'
+            : leave.leaveType === 'SICK'
+              ? 'warning'
+              : 'violet';
+        return {
+          ...leave,
+          personName: nameById.get(leave.userId) ?? leave.userId,
+          dateLabel: parsed ? formatThaiDay(parsed) : leave.leaveDate,
+          typeLabel,
+          typeTone,
+        };
+      });
   });
   private readonly board = viewChild<SfScheduleComponent>('board');
   private readonly boardHost = viewChild<ElementRef<HTMLElement>>('boardHost');

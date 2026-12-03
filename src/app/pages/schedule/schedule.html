@@ -202,6 +202,43 @@
       }
     </div>
   </app-workspace-asidebar>
+
+  <app-section-card
+    [title]="isMine() ? 'วันลาของฉัน' : 'วันลาของทีม'"
+    subtitle="ข้อมูลวันลาและวันหยุดที่ใช้คำนวณลดโควตาสัปดาห์ (Net Quota) อัตโนมัติ"
+    [badge]="scopedLeaves().length + ' รายการ'"
+    [badgeTone]="scopedLeaves().length > 0 ? 'info' : 'secondary'"
+  >
+    @if (scopedLeaves().length === 0) {
+      <app-sf-message
+        content="ยังไม่มีประวัติวันลาในรอบนี้ — เมื่อมีการบันทึกวันลา ระบบจะคำนวณลดโควตาสัปดาห์ (Net Quota) ให้อัตโนมัติ"
+        severity="Info"
+      />
+    } @else {
+      <div class="schedule-leave-list">
+        @for (leave of scopedLeaves(); track leave.id) {
+          <div class="schedule-leave-row">
+            <div class="schedule-leave-row__main">
+              @if (!isMine()) {
+                <app-person-avatar
+                  [personId]="leave.userId"
+                  [name]="leave.personName"
+                  [showName]="true"
+                  size="xs"
+                />
+              }
+              <span class="font-semibold text-sm tabular-nums">{{ leave.dateLabel }}</span>
+              <app-status-badge [label]="leave.typeLabel" [tone]="leave.typeTone" />
+              @if (leave.reason) {
+                <span class="text-xs text-[color:var(--text-muted)]">{{ leave.reason }}</span>
+              }
+            </div>
+            <span class="text-xs font-semibold tabular-nums">หัก {{ leave.deductMd }} MD</span>
+          </div>
+        }
+      </div>
+    }
+  </app-section-card>
 </section>
 
 <app-sf-dialog
