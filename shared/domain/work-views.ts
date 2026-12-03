@@ -518,8 +518,9 @@ export function workSummaryStats(
 ): WorkSummaryView {
   const filtered = filterWorkTickets(tickets, { ...options, people: options?.people ?? people });
   const today = options?.today ?? todayInBangkok();
-  const open = filtered.filter((ticket) => !ticket.closed);
-  const closed = filtered.filter((ticket) => ticket.closed);
+  const isDone = (ticket: Ticket) => Boolean(ticket.closed) || workflowStatusOf(ticket) === 'Done';
+  const open = filtered.filter((ticket) => !isDone(ticket));
+  const closed = filtered.filter((ticket) => isDone(ticket));
   const overdue = open.filter((ticket) => {
     const due = ticket.dueOn ?? ticket.firstDueOn;
     return !!due && due < today;

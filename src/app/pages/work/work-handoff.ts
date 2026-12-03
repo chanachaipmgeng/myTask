@@ -162,7 +162,7 @@ export class WorkHandoffPage {
   };
 
   protected readonly primaryYAxis = {
-    title: 'ชั่วโมงเฉลี่ยสะสม (ชม.)',
+    title: 'ชั่วโมงค้างสะสมรวม (ชม.)',
     lineStyle: { width: 0 },
     majorTickLines: { width: 0 },
   };

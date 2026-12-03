@@ -91,7 +91,6 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'wk-backlog', text: 'งานรอจัด (Backlog)', route: '/work/backlog', iconCss: 'e-icons e-folder' },
       { id: 'wk-queue', text: 'คิวจ่ายงาน & AI Match', route: '/work/queue', iconCss: 'e-icons e-list-unordered', roles: ['admin', 'lead'] },
       { id: 'wk-handoff', text: 'งานค้าง & SLA', route: '/work/handoff', iconCss: 'e-icons e-clock', roles: ['admin', 'lead'] },
-      { id: 'wk-team-time', text: 'ลงเวลาทีม', route: '/work/team-time', iconCss: 'e-icons e-day' },
     ],
   },
   {
@@ -103,6 +102,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'gt-team', text: 'แดชบอร์ดทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
       { id: 'gt-mygit', text: 'Git & MR / Branch', route: '/mygit', iconCss: 'e-icons e-refresh' },
       { id: 'gt-team-sched', text: 'ปฏิทินทีม & วันลา', route: '/team/schedule', iconCss: 'e-icons e-timeline-today', roles: ['admin', 'executive', 'manager', 'lead'] },
+      { id: 'gt-team-time', text: 'ลงเวลาทีม', route: '/team/time', iconCss: 'e-icons e-day' },
     ],
   },
   {
@@ -307,7 +307,9 @@ export function buildContextualTabs(url: string, role: AccessRole): ContextualTa
     } else if (c.route === '/schedule' && scope === 'team') {
       active = false;
     } else {
-      active = path === c.route || (c.route !== '/me' && c.route !== '/admin' && path.startsWith(c.route + '/'));
+      active =
+        path === c.route ||
+        (c.route !== '/me' && c.route !== '/admin' && c.route !== '/team' && path.startsWith(c.route + '/'));
     }
 
     const queryStr = c.queryParams ? '?' + new URLSearchParams(c.queryParams).toString() : '';
@@ -333,7 +335,7 @@ export const allNavGroups: NavGroup[] = [
       { id: 'hub-work', text: 'งานทีม', iconCss: 'e-icons e-timeline-work-week', route: '/work' },
       { id: 'work-board', text: 'บอร์ดงาน', iconCss: 'e-icons e-columns', route: '/work/board' },
       { id: 'work-timeline', text: 'ไทม์ไลน์', iconCss: 'e-icons e-timeline-work-week', route: '/work/timeline' },
-      { id: 'work-time', text: 'ลงเวลารายวัน', iconCss: 'e-icons e-day', route: '/work/team-time' },
+      { id: 'work-time', text: 'ลงเวลาทีม', iconCss: 'e-icons e-day', route: '/team/time' },
       { id: 'hub-schedule', text: 'ปฏิทิน & วันลา', iconCss: 'e-icons e-timeline-today', route: '/schedule' },
       { id: 'quality-tickets', text: 'ตารางคะแนนใบงาน', iconCss: 'e-icons e-table', route: '/quality/tickets' },
       { id: 'quality-ols', text: 'วิเคราะห์รายคน', iconCss: 'e-icons e-chart', route: '/quality/ols' },

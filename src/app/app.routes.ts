@@ -70,7 +70,7 @@ export const routes: Routes = [
       { path: 'work/backlog', pathMatch: 'full', redirectTo: '/work/backlog' },
       { path: 'work/board', pathMatch: 'full', redirectTo: '/work/board' },
       { path: 'work/list', pathMatch: 'full', redirectTo: '/work/list' },
-      { path: 'time-log', pathMatch: 'full', redirectTo: '/work/team-time' },
+      { path: 'time-log', pathMatch: 'full', redirectTo: '/team/time' },
       { path: 'schedule', pathMatch: 'full', redirectTo: '/schedule' },
       { path: 'tickets', pathMatch: 'full', redirectTo: '/quality/tickets' },
       { path: 'time-audit', pathMatch: 'full', redirectTo: '/quality/time-audit' },
@@ -268,7 +268,8 @@ export const routes: Routes = [
       },
       {
         path: 'team-time',
-        loadComponent: () => import('./pages/work/team-time').then((m) => m.TeamTimePage),
+        pathMatch: 'full',
+        redirectTo: '/team/time',
       },
     ],
   },

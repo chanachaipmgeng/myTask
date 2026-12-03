@@ -330,6 +330,25 @@ export class WorkBoard {
     });
   });
 
+  /** แจ้งเตือนชัดเจนเมื่อมีคอลัมน์เกิน 50 การ์ด เพื่อไม่ให้เข้าใจผิดว่าข้อมูลหาย */
+  protected readonly cappedColumnsHint = computed<string | null>(() => {
+    const totals = new Map<string, number>();
+    for (const ticket of this.visibleTickets()) {
+      const status = workflowStatusOf(ticket);
+      totals.set(status, (totals.get(status) ?? 0) + 1);
+    }
+    const capped: string[] = [];
+    for (const status of WORKFLOW_STATUSES) {
+      const count = totals.get(status) ?? 0;
+      if (count > 50) {
+        const label = PROJECT_STAGE_COLUMNS.find((col) => col.status === status)?.label ?? status;
+        capped.push(`${label} ${count}`);
+      }
+    }
+    if (capped.length === 0) return null;
+    return `แสดงสูงสุด 50 การ์ด/คอลัมน์เพื่อความลื่นไหล (คอลัมน์ที่มีมากกว่า 50 ใบ: ${capped.join(', ')}) — ใช้ตัวกรองคนหรือดูครบทั้งหมดได้ที่แท็บ "รายการใบงาน"`;
+  });
+
   protected readonly report = computed(() => pipelineReport(this.visibleTickets(), this.scorecard.people()));
 
   protected readonly velocityTotal = computed(() =>

@@ -12,6 +12,9 @@
   @if (doneOutsideFilterHint(); as doneHint) {
     <app-sf-message [content]="doneHint" severity="Info" />
   }
+  @if (cappedColumnsHint(); as capHint) {
+    <app-sf-message [content]="capHint" severity="Info" />
+  }
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="flex flex-wrap items-center gap-2 text-xs">
       <app-status-badge [label]="'Velocity ' + velocityTotal() + ' pts'" tone="primary"></app-status-badge>

@@ -15,6 +15,13 @@
     (statusChange)="onBrowseStatus($event)"
   />
 
+  @if (useRemote() && totalRowCount() > statusCounts().all) {
+    <app-sf-message
+      severity="Info"
+      [content]="'กำลังแสดงข้อมูลจากฐานข้อมูลทั้งหมด (' + totalRowCount().toLocaleString('th-TH') + ' รายการ รวมงานที่ปิดย้อนหลังเกิน 180 วัน) · ตัวเลขบนชิปสถานะนับเฉพาะรอบ 180 วันล่าสุด'"
+    />
+  }
+
   @if (!useRemote()) {
     <button
       actions
