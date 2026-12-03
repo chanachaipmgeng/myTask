@@ -5,6 +5,7 @@ import {
   ApiClient,
   DiscoveredOpCustomFieldDto,
   GitLabIntegration,
+  OpenProjectEnumerationCatalogEntry,
   OpenProjectGroupCatalogEntry,
   OpenProjectIntegration,
   OpenProjectSyncAudit,
@@ -16,12 +17,16 @@ import { ShellNotice } from '../../core/shell-notice';
 import { TicketType, WORKFLOW_STATUSES } from '../../core/models';
 import {
   AutoSlaConfig,
+  AutoSlaPriorityTypeRule,
   DEFAULT_AUTO_SLA_CONFIG,
   DEFAULT_AUTO_SLA_DAYS_BY_TYPE,
+  DEFAULT_PRIORITY_ORDER,
   DuePriorityKey,
+  shiftWorkingDays,
 } from '../../../../shared/domain/policy-sla';
 import {
   AsideNavItem,
+  BadgeTone,
   ConfirmDialogComponent,
   DateTimePipe,
   EcosystemHubComponent,
@@ -284,6 +289,10 @@ export class IntegrationsPage {
   protected readonly projectCatalog = signal<
     { id: number; identifier: string; name: string; active: boolean }[]
   >([]);
+  protected readonly typeCatalog = signal<
+    { id: number; name: string; color?: string; isMilestone?: boolean }[]
+  >([]);
+  protected readonly enumerationCatalog = signal<OpenProjectEnumerationCatalogEntry[]>([]);
   protected readonly groupCatalog = signal<OpenProjectGroupCatalogEntry[]>([]);
   protected readonly rosterGroupIds = signal<number[]>([]);
   protected readonly syncAudit = signal<OpenProjectSyncAudit | null>(null);
@@ -366,9 +375,90 @@ export class IntegrationsPage {
   protected readonly autoSlaDaysByType = signal<Record<TicketType, number>>({
     ...DEFAULT_AUTO_SLA_DAYS_BY_TYPE,
   });
+  protected readonly priorityTypeRules = signal<AutoSlaPriorityTypeRule[]>([]);
+  protected readonly newRulePriority = signal<string>('Immediate');
+  protected readonly newRuleOpType = signal<string>('*');
+  protected readonly newRulePolicyDays = signal<number>(1);
+  protected readonly newRuleAlertLeadDays = signal<number>(0);
+  protected readonly reapplyingAutoSla = signal<boolean>(false);
   protected readonly duePriorityPreset = signal<string>(
     DEFAULT_AUTO_SLA_CONFIG.duePriorityChain.join(','),
   );
+
+  protected readonly priorityOptions = computed<{ text: string; value: string }[]>(() => {
+    const fromCat = this.enumerationCatalog()
+      .filter((e) => e.type === 'Priority' && e.active !== false && e.name?.trim())
+      .map((e) => e.name.trim());
+    const base = fromCat.length > 0 ? fromCat : [...DEFAULT_PRIORITY_ORDER];
+    const orderMap = new Map<string, number>(
+      DEFAULT_PRIORITY_ORDER.map((p, idx) => [p.toLowerCase(), idx]),
+    );
+    const merged = new Set<string>(base);
+    for (const rule of this.priorityTypeRules()) {
+      if (rule.priority?.trim()) merged.add(rule.priority.trim());
+    }
+    const sorted = Array.from(merged).sort((a, b) => {
+      const ia = orderMap.get(a.toLowerCase()) ?? 99;
+      const ib = orderMap.get(b.toLowerCase()) ?? 99;
+      return ia !== ib ? ia - ib : a.localeCompare(b);
+    });
+    return sorted.map((p) => ({ text: p, value: p }));
+  });
+
+  protected readonly opTypeOptions = computed<{ text: string; value: string }[]>(() => {
+    const opts: { text: string; value: string }[] = [
+      { text: '* · ทุก Type (ค่าเริ่มต้นของ Priority นี้)', value: '*' },
+    ];
+    const seen = new Set<string>(['*']);
+    for (const t of this.typeCatalog()) {
+      const name = t.name?.trim();
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      opts.push({ text: name, value: name });
+    }
+    for (const rule of this.priorityTypeRules()) {
+      const name = rule.opType?.trim();
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      opts.push({ text: name, value: name });
+    }
+    return opts;
+  });
+
+  protected readonly priorityRuleGroups = computed<
+    { priority: string; tone: BadgeTone; rules: AutoSlaPriorityTypeRule[] }[]
+  >(() => {
+    const orderMap = new Map<string, number>();
+    this.priorityOptions().forEach((opt, idx) => orderMap.set(opt.value.toLowerCase(), idx));
+    const grouped = new Map<string, { priority: string; rules: AutoSlaPriorityTypeRule[] }>();
+    for (const rule of this.priorityTypeRules()) {
+      const key = rule.priority.trim().toLowerCase();
+      const bucket = grouped.get(key);
+      if (bucket) {
+        bucket.rules.push(rule);
+      } else {
+        grouped.set(key, { priority: rule.priority.trim(), rules: [rule] });
+      }
+    }
+    const toneForPriority = (p: string): BadgeTone => {
+      const lower = p.toLowerCase();
+      if (lower.includes('immediate') || lower.includes('urgent') || lower.includes('critical')) return 'danger';
+      if (lower.includes('high')) return 'warning';
+      if (lower.includes('normal') || lower.includes('medium')) return 'primary';
+      return 'secondary';
+    };
+    return Array.from(grouped.entries())
+      .sort(([ka], [kb]) => (orderMap.get(ka) ?? 99) - (orderMap.get(kb) ?? 99))
+      .map(([, group]) => ({
+        priority: group.priority,
+        tone: toneForPriority(group.priority),
+        rules: [...group.rules].sort((a, b) => {
+          if (a.opType === '*') return 1;
+          if (b.opType === '*') return -1;
+          return a.opType.localeCompare(b.opType);
+        }),
+      }));
+  });
 
   protected readonly autoSlaTypeRows: { key: TicketType; label: string; hint: string }[] = [
     { key: 'Bug-Investigate', label: 'Bug-Investigate (วิเคราะห์บั๊ก)', hint: 'แนะนำ 2 วันทำการ' },
@@ -476,6 +566,8 @@ export class IntegrationsPage {
       this.hoursPerMd.set(info.hoursPerMd);
       this.teamStaging.set(info.teamStaging ?? 'all');
       this.projectCatalog.set(info.projectCatalog ?? []);
+      this.typeCatalog.set(info.typeCatalog ?? []);
+      this.enumerationCatalog.set(info.enumerationCatalog ?? []);
       this.groupCatalog.set(info.groupCatalog ?? []);
       this.rosterGroupIds.set(info.rosterGroupIds ?? []);
       if (info.customFieldCatalog?.length) {
@@ -507,6 +599,22 @@ export class IntegrationsPage {
         ...DEFAULT_AUTO_SLA_DAYS_BY_TYPE,
         ...(rawAutoSla?.daysByType ?? {}),
       });
+      this.priorityTypeRules.set(
+        Array.isArray(rawAutoSla?.priorityTypeRules)
+          ? rawAutoSla!.priorityTypeRules
+              .filter((r) => r && typeof r.priority === 'string' && r.priority.trim().length > 0)
+              .map((r) => ({
+                priority: r.priority.trim(),
+                opType: typeof r.opType === 'string' && r.opType.trim() ? r.opType.trim() : '*',
+                policyWorkingDays: Number.isFinite(Number(r.policyWorkingDays))
+                  ? Math.max(0, Math.min(90, Math.round(Number(r.policyWorkingDays))))
+                  : 5,
+                alertLeadWorkingDays: Number.isFinite(Number(r.alertLeadWorkingDays))
+                  ? Math.max(0, Math.min(30, Math.round(Number(r.alertLeadWorkingDays))))
+                  : 1,
+              }))
+          : [],
+      );
       const chain = Array.isArray(rawAutoSla?.duePriorityChain) && rawAutoSla!.duePriorityChain.length > 0
         ? rawAutoSla!.duePriorityChain.join(',')
         : DEFAULT_AUTO_SLA_CONFIG.duePriorityChain.join(',');
@@ -627,6 +735,7 @@ export class IntegrationsPage {
         daysByType: { ...this.autoSlaDaysByType() },
         duePriorityChain:
           duePriorityChain.length > 0 ? duePriorityChain : [...DEFAULT_AUTO_SLA_CONFIG.duePriorityChain],
+        priorityTypeRules: this.priorityTypeRules(),
       };
       const mapping = {
         ...current,
@@ -837,10 +946,152 @@ export class IntegrationsPage {
     this.autoSlaDaysByType.update((prev) => ({ ...prev, [type]: days }));
   }
 
+  protected onNewRulePriority(value: unknown): void {
+    this.newRulePriority.set(String(value ?? '').trim() || 'Normal');
+  }
+
+  protected onNewRuleOpType(value: unknown): void {
+    this.newRuleOpType.set(String(value ?? '').trim() || '*');
+  }
+
+  protected onNewRulePolicyDays(value: unknown): void {
+    const n = Number(value);
+    this.newRulePolicyDays.set(Number.isFinite(n) ? Math.max(0, Math.min(90, Math.round(n))) : 5);
+  }
+
+  protected onNewRuleAlertLeadDays(value: unknown): void {
+    const n = Number(value);
+    this.newRuleAlertLeadDays.set(Number.isFinite(n) ? Math.max(0, Math.min(30, Math.round(n))) : 1);
+  }
+
+  protected addOrUpdatePriorityTypeRule(): void {
+    const priority = this.newRulePriority().trim();
+    if (!priority) return;
+    const opType = this.newRuleOpType().trim() || '*';
+    const policyWorkingDays = Math.max(0, Math.min(90, Math.round(Number(this.newRulePolicyDays()) || 0)));
+    const alertLeadWorkingDays = Math.max(0, Math.min(30, Math.round(Number(this.newRuleAlertLeadDays()) || 0)));
+    const key = `${priority.toLowerCase()}||${opType.toLowerCase()}`;
+    let replaced = false;
+    this.priorityTypeRules.update((prev) => {
+      const next = prev.map((r) => {
+        if (`${r.priority.trim().toLowerCase()}||${r.opType.trim().toLowerCase()}` === key) {
+          replaced = true;
+          return { priority, opType, policyWorkingDays, alertLeadWorkingDays };
+        }
+        return r;
+      });
+      if (!replaced) {
+        next.push({ priority, opType, policyWorkingDays, alertLeadWorkingDays });
+      }
+      return next;
+    });
+    if (replaced) {
+      this.notice.info(`อัปเดตกฎ ${priority} → ${opType} (Policy +${policyWorkingDays} · Alert -${alertLeadWorkingDays} วันทำการ) แล้ว`);
+    } else {
+      this.notice.success(`เพิ่มกฎ ${priority} → ${opType} แล้ว — กด「บันทึกกฎ Auto-SLA」เพื่อใช้งานจริง`);
+    }
+  }
+
+  protected updatePriorityRuleDays(
+    priority: string,
+    opType: string,
+    field: 'policyWorkingDays' | 'alertLeadWorkingDays',
+    value: unknown,
+  ): void {
+    const n = Number(value);
+    const max = field === 'policyWorkingDays' ? 90 : 30;
+    const clean = Number.isFinite(n) ? Math.max(0, Math.min(max, Math.round(n))) : 0;
+    const key = `${priority.trim().toLowerCase()}||${opType.trim().toLowerCase()}`;
+    this.priorityTypeRules.update((prev) =>
+      prev.map((r) =>
+        `${r.priority.trim().toLowerCase()}||${r.opType.trim().toLowerCase()}` === key
+          ? { ...r, [field]: clean }
+          : r,
+      ),
+    );
+  }
+
+  protected removePriorityTypeRule(priority: string, opType: string): void {
+    const key = `${priority.trim().toLowerCase()}||${opType.trim().toLowerCase()}`;
+    this.priorityTypeRules.update((prev) =>
+      prev.filter((r) => `${r.priority.trim().toLowerCase()}||${r.opType.trim().toLowerCase()}` !== key),
+    );
+  }
+
+  protected applyStarterPriorityRules(): void {
+    const catalogTypes = new Set(this.typeCatalog().map((t) => t.name.trim()));
+    const has = (name: string): boolean => catalogTypes.size === 0 || catalogTypes.has(name);
+    const starter: AutoSlaPriorityTypeRule[] = [
+      ...(has('DEV-Bugs Fix')
+        ? [{ priority: 'Immediate', opType: 'DEV-Bugs Fix', policyWorkingDays: 1, alertLeadWorkingDays: 0 }]
+        : []),
+      ...(has('SE-Incident')
+        ? [{ priority: 'Immediate', opType: 'SE-Incident', policyWorkingDays: 1, alertLeadWorkingDays: 0 }]
+        : []),
+      { priority: 'Immediate', opType: '*', policyWorkingDays: 2, alertLeadWorkingDays: 1 },
+      ...(has('DEV-Bugs Fix')
+        ? [{ priority: 'High', opType: 'DEV-Bugs Fix', policyWorkingDays: 2, alertLeadWorkingDays: 1 }]
+        : []),
+      ...(has('CS-Service Request')
+        ? [{ priority: 'High', opType: 'CS-Service Request', policyWorkingDays: 2, alertLeadWorkingDays: 1 }]
+        : []),
+      { priority: 'High', opType: '*', policyWorkingDays: 3, alertLeadWorkingDays: 1 },
+      ...(has('CS-Service Request')
+        ? [{ priority: 'Normal', opType: 'CS-Service Request', policyWorkingDays: 3, alertLeadWorkingDays: 1 }]
+        : []),
+      ...(has('DEV-Customization')
+        ? [{ priority: 'Normal', opType: 'DEV-Customization', policyWorkingDays: 5, alertLeadWorkingDays: 1 }]
+        : []),
+      { priority: 'Normal', opType: '*', policyWorkingDays: 5, alertLeadWorkingDays: 1 },
+      { priority: 'Low', opType: '*', policyWorkingDays: 7, alertLeadWorkingDays: 2 },
+    ];
+    this.priorityTypeRules.set(starter);
+    this.notice.info(
+      `เติมชุดกฎตัวอย่าง Priority → Type (${starter.length} รายการ) แล้ว — ตรวจสอบ/ปรับวันและกด「บันทึกกฎ Auto-SLA」`,
+    );
+  }
+
+  protected previewRuleDates(policyDays: number, alertLeadDays: number): string {
+    const sampleReceipt = '2026-12-07';
+    const pDays = Math.max(0, Math.min(90, Math.round(Number(policyDays) || 0)));
+    const aLead = Math.max(0, Math.min(30, Math.round(Number(alertLeadDays) || 0)));
+    const policy = shiftWorkingDays(sampleReceipt, pDays);
+    const alert = shiftWorkingDays(policy, -aLead);
+    return `ตัวอย่าง (รับ 07/12): เตือน ${alert.slice(8, 10)}/${alert.slice(5, 7)} · Policy ${policy.slice(8, 10)}/${policy.slice(5, 7)}`;
+  }
+
+  protected async reapplyAutoSlaNow(): Promise<void> {
+    if (!this.canEdit() || this.reapplyingAutoSla() || this.saving()) return;
+    this.reapplyingAutoSla.set(true);
+    this.error.set('');
+    try {
+      await this.save();
+      if (this.error()) return;
+      const res = await this.api.reapplyOpenProjectAutoSla();
+      if (!res.ok) {
+        this.error.set(res.message || 'คำนวณ Auto-SLA ใหม่ไม่สำเร็จ');
+        return;
+      }
+      await this.scorecard.reloadFromApi();
+      const msg =
+        res.message ??
+        `คำนวณ Auto-SLA ใหม่เรียบร้อย · อัปเดต ${res.updated.toLocaleString()} / ${res.scanned.toLocaleString()} ใบ (คงค่าจาก myProject ${res.skippedNative.toLocaleString()} ใบ)`;
+      this.message.set(msg);
+      this.notice.success(msg, 'Auto-SLA Reapply');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'คำนวณ Auto-SLA ใหม่ไม่สำเร็จ';
+      this.error.set(msg);
+      this.notice.error(msg);
+    } finally {
+      this.reapplyingAutoSla.set(false);
+    }
+  }
+
   protected resetAutoSlaDefaults(): void {
     this.autoSlaEnabled.set(DEFAULT_AUTO_SLA_CONFIG.enabled);
     this.alertLeadWorkingDays.set(DEFAULT_AUTO_SLA_CONFIG.alertLeadWorkingDays);
     this.autoSlaDaysByType.set({ ...DEFAULT_AUTO_SLA_DAYS_BY_TYPE });
+    this.priorityTypeRules.set([]);
     this.duePriorityPreset.set(DEFAULT_AUTO_SLA_CONFIG.duePriorityChain.join(','));
     this.notice.info('คืนค่าเริ่มต้น Auto-SLA Policy แล้ว — กดบันทึกเพื่อใช้งาน');
   }
@@ -862,6 +1113,12 @@ export class IntegrationsPage {
           active: p.active,
         })),
       );
+      if (res.types?.length) {
+        this.typeCatalog.set(
+          res.types.map((t) => ({ id: t.id, name: t.name, isMilestone: t.isMilestone })),
+        );
+      }
+      if (res.enumerations?.length) this.enumerationCatalog.set(res.enumerations);
       if (res.groups?.length) this.groupCatalog.set(res.groups);
       if (res.rosterGroupIds) this.rosterGroupIds.set(res.rosterGroupIds);
       if (res.customFields?.length) this.discoveredFields.set(res.customFields);

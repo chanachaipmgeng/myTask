@@ -225,6 +225,136 @@ export class IntegrationsController {
     return { ok: result.status === 'success', ...result };
   }
 
+  @Post('integrations/openproject/reapply-auto-sla')
+  @Roles('admin')
+  async reapplyAutoSla(@Req() req: AuthedRequest) {
+    const settings = await getSettings(this.db);
+    const autoSla = settings.openprojectMapping.autoSla;
+    if (!autoSla.enabled) {
+      return {
+        ok: true,
+        scanned: 0,
+        updated: 0,
+        skippedNative: 0,
+        message: 'Auto-SLA ปิดอยู่',
+      };
+    }
+
+    const tickets = await listWorkItems(this.db);
+    const changedTickets: Ticket[] = [];
+    let skippedNative = 0;
+
+    for (const ticket of tickets) {
+      const canRecomputePolicy = !ticket.policyDate || ticket.slaAutoFilled?.policy === true;
+      const canRecomputeAlert = !ticket.alertDate || ticket.slaAutoFilled?.alert === true;
+      const canRecomputeReceipt = !ticket.receiptDate || ticket.slaAutoFilled?.receipt === true;
+      if (!canRecomputePolicy && !canRecomputeAlert) {
+        skippedNative += 1;
+        continue;
+      }
+
+      const resolved = resolveTicketSlaAndDueDates({
+        wpDueDate: null,
+        receiptDate: canRecomputeReceipt ? null : ticket.receiptDate,
+        replyDate: ticket.replyDate ?? null,
+        alertDate: canRecomputeAlert ? null : ticket.alertDate,
+        policyDate: canRecomputePolicy ? null : ticket.policyDate,
+        planDate: ticket.planDate ?? null,
+        cfDueDate: ticket.cfDueDate ?? null,
+        startDate: ticket.actualStartOn ?? ticket.receiptDate ?? null,
+        createdDate: ticket.receiptDate ?? ticket.actualStartOn ?? null,
+        ticketType: ticket.type,
+        priority: ticket.priority ?? null,
+        opType: ticket.opType ?? null,
+        workflowStatus: ticket.workflowStatus,
+        closed: ticket.closed,
+        closedOn: ticket.closedOn ?? null,
+        readyForQaAt: ticket.readyForQaAt ?? null,
+        devDeliveredOn: ticket.devDeliveredOn ?? null,
+        autoSla,
+      });
+
+      const nextReceipt = resolved.receiptDate ?? undefined;
+      const nextPolicy = resolved.policyDate ?? undefined;
+      const nextAlert = resolved.alertDate ?? undefined;
+      const nextFirstDueOn = ticket.firstDueOn || resolved.resolvedDueOn || undefined;
+      const nextDueOn =
+        !ticket.dueOn || (canRecomputePolicy && ticket.policyDate && ticket.dueOn === ticket.policyDate)
+          ? (resolved.resolvedDueOn ?? ticket.dueOn)
+          : ticket.dueOn;
+      const mergedFlags = {
+        ...(resolved.slaAutoFilled?.receipt ? { receipt: true } : {}),
+        ...(resolved.slaAutoFilled?.policy ? { policy: true } : {}),
+        ...(resolved.slaAutoFilled?.alert ? { alert: true } : {}),
+        ...(resolved.slaAutoFilled?.reply || ticket.slaAutoFilled?.reply ? { reply: true } : {}),
+      };
+      const nextFlags = Object.keys(mergedFlags).length > 0 ? mergedFlags : undefined;
+
+      const flagsDiffer =
+        Boolean(nextFlags?.receipt) !== Boolean(ticket.slaAutoFilled?.receipt) ||
+        Boolean(nextFlags?.policy) !== Boolean(ticket.slaAutoFilled?.policy) ||
+        Boolean(nextFlags?.alert) !== Boolean(ticket.slaAutoFilled?.alert) ||
+        Boolean(nextFlags?.reply) !== Boolean(ticket.slaAutoFilled?.reply);
+
+      const changed =
+        nextReceipt !== ticket.receiptDate ||
+        nextPolicy !== ticket.policyDate ||
+        nextAlert !== ticket.alertDate ||
+        nextFirstDueOn !== ticket.firstDueOn ||
+        nextDueOn !== ticket.dueOn ||
+        flagsDiffer;
+
+      if (!changed) continue;
+      changedTickets.push({
+        ...ticket,
+        receiptDate: nextReceipt,
+        policyDate: nextPolicy,
+        alertDate: nextAlert,
+        firstDueOn: nextFirstDueOn,
+        dueOn: nextDueOn,
+        slaAutoFilled: nextFlags,
+      });
+    }
+
+    if (changedTickets.length > 0) {
+      const chunkSize = 500;
+      await this.db.tx(async (tx) => {
+        for (let i = 0; i < changedTickets.length; i += chunkSize) {
+          const chunk = changedTickets.slice(i, i + chunkSize);
+          const params: unknown[] = [];
+          const tuples: string[] = [];
+          for (const t of chunk) {
+            params.push(t.id);
+            const idIdx = params.length;
+            params.push(JSON.stringify(t));
+            const dataIdx = params.length;
+            tuples.push(`($${idIdx}::text, $${dataIdx}::jsonb)`);
+          }
+          await tx.query(
+            `UPDATE work_items AS w
+             SET data = v.data, updated_at = now()
+             FROM (VALUES ${tuples.join(', ')}) AS v(id, data)
+             WHERE w.id = v.id`,
+            params,
+          );
+        }
+      });
+    }
+
+    await this.db.audit(req.authUser?.person.id ?? null, 'openproject.reapply_auto_sla', 'openproject', {
+      scanned: tickets.length,
+      updated: changedTickets.length,
+      skippedNative,
+    });
+
+    return {
+      ok: true,
+      scanned: tickets.length,
+      updated: changedTickets.length,
+      skippedNative,
+    };
+  }
+
   @Post('integrations/openproject/sync-users')
   @Roles('admin')
   async syncUsers(@Req() req: AuthedRequest) {
