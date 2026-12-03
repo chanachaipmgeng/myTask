@@ -825,12 +825,24 @@ export class App implements AfterViewInit {
       });
     });
     const media = window.matchMedia('(max-width: 800px)');
+    const applyNarrowState = (isMobile: boolean) => {
+      this.narrow.set(isMobile);
+      this.navOpen.set(!isMobile);
+    };
     media.addEventListener('change', (event) => {
       this.zone.run(() => {
-        this.narrow.set(event.matches);
-        this.navOpen.set(!event.matches);
+        applyNarrowState(event.matches);
         this.cdr.markForCheck();
       });
+    });
+    window.addEventListener('resize', () => {
+      const isMobile = window.innerWidth <= 800;
+      if (this.narrow() !== isMobile) {
+        this.zone.run(() => {
+          applyNarrowState(isMobile);
+          this.cdr.markForCheck();
+        });
+      }
     });
     this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe((event) => {
       if (this.narrow() && !this.keepNavOpen) {

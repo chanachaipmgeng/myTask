@@ -9,6 +9,7 @@ import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
+import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import {
   BadgeTone,
   FilterChipOption,
@@ -57,18 +58,18 @@ export class TimeAuditPage {
   private readonly ticketDetail = inject(TicketDetailService);
 
   protected readonly gridColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัสใบงาน', width: 115, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'ชื่องาน', width: 205 },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 155, cellType: 'person' },
-    { field: 'estimateMd', headerText: 'Est (1)', width: 105, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'openProjectActualMd', headerText: 'OP Act (2)', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'gitlabSpanMd', headerText: 'GitLab (3)', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'ratio', headerText: 'สัดส่วน', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
-    { field: 'anomalyLabel', headerText: 'ความผิดปกติ', width: 165, cellType: 'badge' },
+    { field: 'ticketId', headerText: 'รหัส', width: 98, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'ชื่องาน', width: 162 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 130, cellType: 'person' },
+    { field: 'estimateMd', headerText: 'Est', width: 84, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'openProjectActualMd', headerText: 'OP Act', width: 96, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'gitlabSpanMd', headerText: 'GitLab', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'ratio', headerText: 'Ratio', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
+    { field: 'anomalyLabel', headerText: 'ผลตรวจ', width: 132, cellType: 'badge' },
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'time-audit-grid-v2',
+    id: 'time-audit-grid-v4',
     filtering: 'Excel',
     columnChooser: true,
     excelExport: true,
@@ -89,26 +90,31 @@ export class TimeAuditPage {
   protected readonly activePersonId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
   );
+  private readonly scopedAllTickets = computed(() => {
+    const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
+    return filterTicketsByWorkspace(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      scope,
+      this.workspace.activeCycle(),
+    );
+  });
   protected readonly myTicketIds = computed(() => {
     const selfId = this.activePersonId();
     return new Set(
-      this.workspace
-        .applyToTickets(this.scorecard.tickets())
+      this.scopedAllTickets()
         .filter((t) => t.assigneeId === selfId)
         .map((t) => t.id),
     );
   });
 
   protected readonly filterType = signal<string>('ALL');
-  protected readonly report = computed(() => {
-    if (this.isMine()) {
-      return this.scorecard.threeWayTimeReport();
-    }
-    return computeThreeWayTimeAudit(
-      this.workspace.applyToTickets(this.scorecard.tickets()),
+  protected readonly report = computed(() =>
+    computeThreeWayTimeAudit(
+      this.scopedAllTickets(),
       this.workspace.applyToPeople(this.scorecard.roster()),
-    );
-  });
+    ),
+  );
 
   protected readonly scopedRows = computed(() => {
     const rows = this.report().rows;
@@ -138,7 +144,7 @@ export class TimeAuditPage {
       },
       {
         id: 'GHOST',
-        label: 'ไม่มี Git Commit',
+        label: 'กำลังทำแต่ไม่มี MR/Commit',
         count: rows.filter((r) => r.anomalyType === 'GHOST_PROGRESS').length,
       },
       {
