@@ -123,20 +123,20 @@ export class WorkTimeline {
       {
         field: 'TaskID',
         headerText: 'รหัส',
-        width: 140,
+        width: 96,
         isPrimaryKey: !resourceMode,
         allowEditing: false,
         visible: !resourceMode,
       },
       {
         field: 'TaskName',
-        headerText: resourceMode ? 'ผู้รับ / งาน' : 'งาน (Epic / Story / Task)',
-        width: resourceMode ? 240 : 210,
+        headerText: resourceMode ? 'ผู้รับ / งาน' : 'ชื่องาน / โครงสร้าง',
+        width: resourceMode ? 220 : 175,
         allowEditing: false,
       },
-      { field: 'StartDate', headerText: 'เริ่ม', width: 105, editType: 'datepickeredit' },
-      { field: 'EndDate', headerText: 'กำหนดส่ง (Due)', width: 120, editType: 'datepickeredit' },
-      { field: 'Duration', headerText: 'วัน', width: 65, allowEditing: false },
+      { field: 'StartDate', headerText: 'เริ่ม', width: 92, editType: 'datepickeredit' },
+      { field: 'EndDate', headerText: 'กำหนดส่ง (Due)', width: 100, editType: 'datepickeredit' },
+      { field: 'Duration', headerText: 'วัน', width: 55, allowEditing: false },
     ];
   });
 
@@ -146,7 +146,7 @@ export class WorkTimeline {
     bottomTier: { unit: 'Day' as const, count: 1 },
   };
   protected readonly workWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-  protected readonly splitterSettings = { position: '38%' };
+  protected readonly splitterSettings = { position: '46%' };
 
   protected readonly selfId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
@@ -281,15 +281,17 @@ export class WorkTimeline {
   });
 
   protected readonly projectStartDate = computed(() => {
+    const todayAnchor = Date.now() - 5 * 86_400_000;
     const list = this.ganttTasks();
     const timestamps = list
       .map((t) => (t.StartDate ? new Date(t.StartDate).getTime() : NaN))
       .filter((n) => !isNaN(n));
-    if (timestamps.length === 0) return undefined;
-    const minCutoff = Date.now() - 7 * 86_400_000;
-    const recent = timestamps.filter((ts) => ts >= minCutoff);
-    const anchorMs = recent.length > 0 ? Math.min(...recent) : Date.now() - 3 * 86_400_000;
-    const earliest = new Date(anchorMs);
+    if (timestamps.length === 0) return new Date(todayAnchor);
+    const recentWindowStart = Date.now() - 14 * 86_400_000;
+    const recentWindowEnd = Date.now() + 7 * 86_400_000;
+    const nearToday = timestamps.filter((ts) => ts >= recentWindowStart && ts <= recentWindowEnd);
+    const anchorMs = nearToday.length > 0 ? Math.min(...nearToday) : todayAnchor;
+    const earliest = new Date(Math.min(anchorMs, todayAnchor));
     earliest.setDate(earliest.getDate() - 2);
     return earliest;
   });

@@ -13,7 +13,6 @@ import {
   filterWorkTickets,
 } from '../../core/work-views';
 import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
-import { FilterChipOption, FilterChipsComponent } from '../../shared/ui/filter-chips/filter-chips';
 import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -22,23 +21,21 @@ import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { WorkHubFilter, WorkHubScope } from './work-hub-filter';
 
 const TEAM_TABS = [
-  { text: 'สรุป', path: 'summary', icon: 'e-icons e-chart' },
-  { text: 'ไทม์ไลน์', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
-  { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-list-unordered' },
-  { text: 'บอร์ด', path: 'board', icon: 'e-icons e-columns' },
-  { text: 'รายการ', path: 'list', icon: 'e-icons e-table' },
-  { text: 'คิวจ่ายงาน', path: 'queue', icon: 'e-icons e-people' },
+  { text: 'สรุปงาน', path: 'summary', icon: 'e-icons e-home' },
+  { text: 'บอร์ด Kanban', path: 'board', icon: 'e-icons e-columns' },
+  { text: 'รายการใบงาน', path: 'list', icon: 'e-icons e-table' },
+  { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
+  { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-folder' },
+  { text: 'คิวจ่ายงาน', path: 'queue', icon: 'e-icons e-list-unordered' },
   { text: 'งานค้าง & SLA', path: 'handoff', icon: 'e-icons e-clock' },
-  { text: 'ลงเวลาทีม', path: 'team-time', icon: 'e-icons e-day' },
 ] as const;
 
 const MINE_TABS = [
-  { text: 'สรุป', path: 'summary', icon: 'e-icons e-chart' },
-  { text: 'ไทม์ไลน์', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
-  { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-list-unordered' },
-  { text: 'บอร์ด', path: 'board', icon: 'e-icons e-columns' },
-  { text: 'รายการ', path: 'list', icon: 'e-icons e-table' },
-  { text: 'ลงเวลาทีม', path: 'team-time', icon: 'e-icons e-day' },
+  { text: 'สรุปงาน', path: 'summary', icon: 'e-icons e-home' },
+  { text: 'บอร์ด Kanban', path: 'board', icon: 'e-icons e-columns' },
+  { text: 'รายการใบงาน', path: 'list', icon: 'e-icons e-table' },
+  { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
+  { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-folder' },
 ] as const;
 
 @Component({
@@ -49,7 +46,6 @@ const MINE_TABS = [
     RouterLink,
     ButtonModule,
     SfTextBoxComponent,
-    FilterChipsComponent,
   ],
   providers: [WorkHubFilter, TicketBrowseState],
   templateUrl: './work-shell.html',
@@ -62,21 +58,6 @@ export class WorkShell {
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly filter = inject(WorkHubFilter);
   private readonly browse = inject(TicketBrowseState);
-
-  protected readonly weekChipOptions: FilterChipOption[] = [
-    { id: '-1', label: 'สัปดาห์ก่อน' },
-    { id: '0', label: 'สัปดาห์นี้' },
-    { id: '1', label: 'สัปดาห์หน้า' },
-  ];
-
-  protected readonly dueBucketOptions: FilterChipOption[] = [
-    { id: 'all', label: 'ทุกถังวัน' },
-    { id: 'overdue', label: 'เกินกำหนด' },
-    { id: 'today', label: 'วันนี้' },
-    { id: 'tomorrow', label: 'พรุ่งนี้' },
-    { id: 'thisWeek', label: 'ในสัปดาห์' },
-    { id: 'later', label: 'หลังจากนี้' },
-  ];
 
   constructor() {
     const initialMine = this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member';

@@ -22,21 +22,11 @@
         <app-sf-textbox
           placeholder="ค้นหารหัสหรือชื่อใบ..."
           [value]="filter.query()"
-          width="172px"
+          width="200px"
           (valueInput)="filter.query.set($event)"
           (valueChange)="filter.query.set($event)"
         />
-        <app-filter-chips
-          [options]="weekChipOptions"
-          [value]="'' + filter.weekOffset()"
-          (valueChange)="setWeekChip($event)"
-        ></app-filter-chips>
-        <app-filter-chips
-          [options]="dueBucketOptions"
-          [value]="filter.dueBucket()"
-          (valueChange)="setDueBucketChip($event)"
-        ></app-filter-chips>
-        @if (filter.query() || filter.weekOffset() !== 0 || filter.dueBucket() !== 'all') {
+        @if (filter.query()) {
           <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearContext()">ล้าง</button>
         }
       }

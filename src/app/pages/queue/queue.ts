@@ -251,13 +251,18 @@ export class QueuePage {
   protected readonly backlogPlans = computed(() =>
     this.plan().plans.filter((p) => p.personId == null),
   );
-  /** ใบ Backlog ที่มีผู้รับแล้ว — คิวว่างแต่ยังมีงานรอจัดให้ไล่ลำดับ */
-  protected readonly assignedBacklogCount = computed(
-    () =>
-      this.scorecard
-        .tickets()
-        .filter((ticket) => workflowStatusOf(ticket) === 'Backlog' && Boolean(ticket.assigneeId)).length,
-  );
+  /** ใบ Backlog ที่มีผู้รับแล้วในทีม/ขอบเขตปัจจุบัน — คิวว่างแต่ยังมีงานรอจัดให้ไล่ลำดับ */
+  protected readonly assignedBacklogCount = computed(() => {
+    const allowedIds = new Set(this.scopedPeople().map((p) => p.id));
+    return this.scorecard
+      .tickets()
+      .filter(
+        (ticket) =>
+          workflowStatusOf(ticket) === 'Backlog' &&
+          Boolean(ticket.assigneeId) &&
+          allowedIds.has(ticket.assigneeId),
+      ).length;
+  });
   protected readonly allOrderedPlans = computed(() => {
     const tracks = new Set(this.scopedPeople().map((person) => normalizeTrack(person.track)));
     return [...this.actionablePlans(), ...this.backlogPlans()].filter((plan) =>
