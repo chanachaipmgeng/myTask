@@ -67,7 +67,9 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: SCORE, hideBar: false };
   }
   if (path.startsWith('/mygit')) {
-    return { org: TEAM, hideBar: false };
+    const rawQuery = url.split('?')[1] || '';
+    const scope = new URLSearchParams(rawQuery).get('scope');
+    return scope === 'mine' ? NONE : { org: TEAM, hideBar: false };
   }
   if (path === '/people' || path.startsWith('/workspace/people')) {
     return { org: TEAM, hideBar: false };

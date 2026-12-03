@@ -2471,3 +2471,49 @@ body:not(.e-dark-mode) .shell-alert-panel__count {
 body.e-dark-mode .navbar-status-pill.is-demo-db {
   color: #c4b5fd;
 }
+
+/* Sidebar footer actions: Privacy link alongside Logout */
+.sidebar-footer__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.sidebar-privacy-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--shell-section-label);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  flex: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--shell-menu-hover-bg, rgba(139, 92, 246, 0.14));
+    color: var(--shell-menu-hover-color, #ffffff);
+  }
+}
+
+/* Deterministic mobile drawer hiding so Syncfusion Sidebar never obscures /me on 390px screens */
+@media (max-width: 800px) {
+  .app-frame.is-narrow:not(.nav-open) #app-nav,
+  .app-frame.is-narrow:not(.nav-open) #app-nav.e-sidebar {
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .app-frame.is-narrow.nav-open #app-nav,
+  .app-frame.is-narrow.nav-open #app-nav.e-sidebar {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+}

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { map } from 'rxjs';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
 import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, GitLabIntegration, OpenMrItem } from '../../core/api-client';
@@ -19,6 +21,7 @@ import {
   StatusBadgeComponent,
   TicketCreateDialogComponent,
 } from '../../shared/ui';
+import { GitActivityHeatmapComponent } from '../../shared/ui/git-activity-heatmap/git-activity-heatmap';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
 import {
   SfGridColumn,
@@ -42,6 +45,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     SfGridComponent,
     SfMessageComponent,
     TicketCreateDialogComponent,
+    GitActivityHeatmapComponent,
   ],
   templateUrl: './mygit.html',
 })
@@ -56,12 +60,21 @@ export class MyGitPage {
   private readonly api = inject(ApiClient, { optional: true });
   private readonly ticketDetail = inject(TicketDetailService);
 
-  protected readonly isMine = computed(
-    () => this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member',
+  private readonly queryScope = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('scope') ?? '')),
+    { initialValue: this.route.snapshot.queryParamMap.get('scope') ?? '' },
   );
-  protected readonly inboxTab = signal<'all' | 'mrs' | 'unmatched' | 'tickets' | 'sync'>('unmatched');
+
+  protected readonly isMine = computed(
+    () =>
+      this.route.snapshot.data['scope'] === 'mine' ||
+      this.queryScope() === 'mine' ||
+      effectiveRole() === 'member',
+  );
+  protected readonly inboxTab = signal<'all' | 'mrs' | 'unmatched' | 'tickets' | 'sync'>('all');
   protected readonly inboxChipOptions = computed((): FilterChipOption[] => {
     const options: FilterChipOption[] = [
+      { id: 'all', label: 'ทั้งหมด' },
       {
         id: 'unmatched',
         label: 'Branch ยังไม่ผูกใบงาน',
@@ -71,9 +84,9 @@ export class MyGitPage {
     ];
     if (this.isMine()) {
       options.push({ id: 'tickets', label: 'ใบงานที่ผูก MR ของฉัน' });
+    } else {
+      options.push({ id: 'sync', label: 'ซิงก์ GitLab & ประวัติ' });
     }
-    options.push({ id: 'sync', label: 'ซิงก์ GitLab & ประวัติ' });
-    options.push({ id: 'all', label: 'ทั้งหมด' });
     return options;
   });
   protected onInboxTab(id: string): void {
@@ -198,7 +211,9 @@ export class MyGitPage {
       void this.loadOpenMrs();
     });
     effect(() => {
-      this.isMine();
+      if (this.isMine() && this.inboxTab() === 'sync') {
+        this.inboxTab.set('all');
+      }
       this.workspace.personId();
       if (this.scorecard.apiReady()) {
         void this.loadBranches();

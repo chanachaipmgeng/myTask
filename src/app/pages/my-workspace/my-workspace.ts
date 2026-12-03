@@ -21,7 +21,6 @@ import {
   StatusBadgeComponent,
   TicketBrowseBarComponent,
 } from '../../shared/ui';
-import { GitActivityHeatmapComponent } from '../../shared/ui/git-activity-heatmap/git-activity-heatmap';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
 import {
@@ -71,7 +70,6 @@ interface SmartCoachReply {
     SfGridComponent,
     SfMessageComponent,
     TicketBrowseBarComponent,
-    GitActivityHeatmapComponent,
     SfTimelineComponent,
   ],
   providers: [TicketBrowseState],
@@ -249,11 +247,11 @@ export class MyWorkspacePage {
     { field: 'priorityLabel', headerText: 'Priority', width: 100, cellType: 'badge' },
     { field: 'estimateMd', headerText: 'Est MD', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
     { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: 115 },
-    { field: 'unplannedLabel', headerText: 'แผน', width: 95, cellType: 'badge' },
+    { field: 'unplannedLabel', headerText: 'ประเภทแผน', width: 108, cellType: 'badge' },
     { field: 'actions', headerText: 'จัดการ', width: 180, allowSorting: false },
   ];
   protected readonly openWorkGridOptions: SfGridOptions = listGridOptions({
-    id: 'my-open-work-grid-v2',
+    id: 'my-open-work-grid-v3',
     height: '320',
   });
   protected readonly closedWorkColumns: SfGridColumn[] = [
@@ -334,9 +332,37 @@ export class MyWorkspacePage {
     return this.analytics().coachingInsights.find((item) => item.personId === id) ?? null;
   });
 
+  protected readonly overdueTicketIds = computed(() => {
+    const personId = this.activePerson()?.id ?? '';
+    const ids = new Set<string>();
+    for (const ticket of this.scorecard.tickets()) {
+      if (ticket.closed || ticket.assigneeId !== personId) continue;
+      if ((ticket.workingDaysLeft !== null && ticket.workingDaysLeft < 0) || ticket.weekOffset > 0) {
+        ids.add(ticket.id);
+      }
+    }
+    return ids;
+  });
+
+  protected readonly overdueCount = computed(() => this.overdueTicketIds().size);
+
+  protected readonly dueTodayCount = computed(() => {
+    const personId = this.activePerson()?.id ?? '';
+    let count = 0;
+    for (const ticket of this.scorecard.tickets()) {
+      if (ticket.closed || ticket.assigneeId !== personId) continue;
+      if (ticket.workingDaysLeft === 0 && ticket.weekOffset <= 0) count++;
+    }
+    return count;
+  });
+
   protected readonly myRisks = computed(() => {
     const id = this.activePerson()?.id ?? '';
-    return this.analytics().deliveryRisks.filter((item) => item.assigneeId === id);
+    return this.analytics().deliveryRisks.filter(
+      (item) =>
+        item.assigneeId === id &&
+        (item.riskLevel === 'สูงมาก' || (item.workingDaysLeft !== null && item.workingDaysLeft < 0)),
+    );
   });
 
   protected readonly greetingLine = computed(() => {
@@ -345,14 +371,17 @@ export class MyWorkspacePage {
     return `${salutation} ${this.view().name}`;
   });
 
-  /** รหัสใบเปิดที่เสี่ยง / เลยกำหนด / Blocked / Reopened — ใช้แหล่งเดียวร่วมกันทั้ง KPI 4 และ Donut */
+  /** รหัสใบเปิดที่เลยกำหนด / ความเสี่ยงสูง / Blocked / Reopened — ใช้แหล่งเดียวร่วมกันทั้ง KPI และ Donut */
   protected readonly riskTicketIds = computed(() => {
     const personId = this.activePerson()?.id ?? '';
-    const riskSet = new Set(this.myRisks().map((r) => r.ticketId));
+    const riskSet = new Set(this.overdueTicketIds());
+    for (const r of this.myRisks()) {
+      riskSet.add(r.ticketId);
+    }
     for (const ticket of this.scorecard.tickets()) {
       if (ticket.closed || ticket.assigneeId !== personId) continue;
       const status = ticket.workflowStatus ?? 'In Progress';
-      if (ticket.weekOffset > 0 || String(status) === 'Blocked' || status === 'Reopened') {
+      if (String(status) === 'Blocked' || status === 'Reopened') {
         riskSet.add(ticket.id);
       }
     }
@@ -417,17 +446,17 @@ export class MyWorkspacePage {
     return count;
   });
 
-  protected readonly openMdLabel = computed(() => {
-    const openMd = this.view().openWork.reduce((sum, item) => sum + (item.estimateMd || 0), 0);
-    return openMd.toFixed(1);
-  });
+  protected readonly openMdNumeric = computed(() =>
+    this.view().openWork.reduce((sum, item) => sum + (item.estimateMd || 0), 0),
+  );
+
+  protected readonly openMdLabel = computed(() => this.openMdNumeric().toFixed(1));
 
   protected readonly freeMdLabel = computed(() => {
     const person = this.activePerson();
     if (!person) return '0.0';
     const quota = weeklyQuotas()[person.level];
-    const openMd = this.view().openWork.reduce((sum, item) => sum + (item.estimateMd || 0), 0);
-    const free = Math.max(0, quota - openMd - 1);
+    const free = Math.max(0, quota - this.openMdNumeric() - 1);
     return free.toFixed(1);
   });
 
@@ -437,7 +466,7 @@ export class MyWorkspacePage {
     return total > 0 ? Math.min(100, Math.round((closed / total) * 100)) : 100;
   });
 
-  /** Breakdown สำหรับ Donut Chart แบบ Agent Desk (4 หมวดชัดเจน) */
+  /** Breakdown สำหรับ Donut Chart (แยกตามสถานะงานจริงและงานเสี่ยง/เลยกำหนด) */
   protected readonly overviewSegments = computed(() => {
     const closed = this.view().closedCount;
     const agenda = this.dueAgenda();
@@ -445,24 +474,35 @@ export class MyWorkspacePage {
     let inProgress = 0;
     let reviewQa = 0;
     let riskOverdue = 0;
+    let backlog = 0;
 
     for (const item of agenda) {
       if (riskIds.has(item.id)) {
         riskOverdue++;
-      } else if (item.priorityLevel === 'medium') {
+      } else if (item.status === 'Code Review' || item.status === 'Ready for QA' || item.status === 'In QA') {
         reviewQa++;
-      } else {
+      } else if (item.status === 'In Progress' || item.status === 'Reopened') {
         inProgress++;
+      } else {
+        backlog++;
       }
     }
 
-    const total = Math.max(1, closed + inProgress + reviewQa + riskOverdue);
+    const total = Math.max(1, closed + inProgress + reviewQa + riskOverdue + backlog);
     const rows = [
       { label: 'ปิดสมบูรณ์', count: closed, pct: Math.round((closed / total) * 100), color: '#22c55e' },
       { label: 'กำลังพัฒนา', count: inProgress, pct: Math.round((inProgress / total) * 100), color: '#a855f7' },
       { label: 'รอตรวจ / QA', count: reviewQa, pct: Math.round((reviewQa / total) * 100), color: '#3b82f6' },
       { label: 'เสี่ยง / เลยกำหนด', count: riskOverdue, pct: Math.round((riskOverdue / total) * 100), color: '#f43f5e' },
     ];
+    if (backlog > 0) {
+      rows.push({
+        label: 'รอเริ่ม (Backlog)',
+        count: backlog,
+        pct: Math.round((backlog / total) * 100),
+        color: '#64748b',
+      });
+    }
     return rows;
   });
 

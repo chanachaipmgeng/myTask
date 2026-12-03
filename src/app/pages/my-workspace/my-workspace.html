@@ -15,21 +15,11 @@
 
   <div class="me-kpi-strip">
     <app-kpi-stat
-      title="งานทั้งหมดของฉัน"
-      [value]="totalTaskCount()"
-      [trendValue]="closedProgressPct() + '%'"
-      trendDirection="up"
-      hint="อัตราปิดงานสะสมรอบนี้"
-      iconCss="e-icons e-list-unordered"
-      accent="default"
-      layout="icon-start"
-    />
-    <app-kpi-stat
       title="กำลังทำ (Active WIP)"
       [value]="activeWipCount()"
       [trendValue]="activeWipCount() <= 2 ? 'WIP ปกติ' : 'WIP ล้น'"
       [trendDirection]="activeWipCount() <= 2 ? 'up' : 'down'"
-      [hint]="'เพดาน ≤ 2 ใบ/คน · เปิดค้างทั้งหมด ' + view().openCount + ' ใบ'"
+      [hint]="'เปิดค้าง ' + view().openCount + ' ใบ · รวมทั้งหมด ' + totalTaskCount() + ' ใบ'"
       iconCss="e-icons e-clock"
       accent="violet"
       layout="icon-start"
@@ -37,19 +27,19 @@
     <app-kpi-stat
       title="ปิดสมบูรณ์แล้ว"
       [value]="view().closedCount"
-      [trendValue]="view().closedCount === 0 ? 'ยังไม่มีงานปิด' : (view().index >= view().target ? 'ผ่านเป้า' : 'ใกล้เป้า')"
+      [trendValue]="view().closedCount === 0 ? 'ยังไม่มีงานปิด' : closedProgressPct() + '% ปิดแล้ว'"
       [trendDirection]="view().closedCount > 0 && view().index >= view().target ? 'up' : 'flat'"
-      [hint]="'ดัชนีล่าสุด ' + view().indexLabel + ' / ' + view().target"
+      [hint]="'ดัชนีคะแนน ' + view().indexLabel + ' / เป้า ' + view().target"
       iconCss="e-icons e-check"
       accent="success"
       layout="icon-start"
     />
     <app-kpi-stat
-      title="เสี่ยง / เลยกำหนด"
+      title="เลยกำหนด / เสี่ยง"
       [value]="overdueOrRiskCount()"
-      [trendValue]="overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องดูด่วน'"
+      [trendValue]="overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องติดตาม'"
       [trendDirection]="overdueOrRiskCount() === 0 ? 'up' : 'down'"
-      hint="สัญญาณเตือนจากแผนส่งมอบ"
+      [hint]="'เลยกำหนด ' + overdueCount() + ' ใบ' + (dueTodayCount() > 0 ? ' · ครบกำหนดวันนี้ ' + dueTodayCount() + ' ใบ' : '')"
       iconCss="e-icons e-warning"
       accent="danger"
       layout="icon-start"
@@ -59,7 +49,9 @@
       [value]="freeMdLabel()"
       trendValue="MD"
       trendDirection="flat"
-      [hint]="'ฐาน ' + view().quota + ' MD − เปิดค้าง ' + openMdLabel() + ' MD − กันสำรอง 1 MD'"
+      [hint]="openMdNumeric() === 0 && view().openCount > 0
+        ? 'ฐาน ' + view().quota + ' MD · งานเปิดยังไม่ประเมิน Est'
+        : 'ฐาน ' + view().quota + ' MD − เปิดค้าง ' + openMdLabel() + ' MD − สำรอง 1 MD'"
       iconCss="e-icons e-timeline-today"
       accent="default"
       layout="icon-start"
@@ -375,8 +367,6 @@
         </div>
       </app-section-card>
     </div>
-
-    <app-git-activity-heatmap scope="self" [compactWhenEmpty]="true" />
   } @else if (activeTab() === 'open') {
     <div class="tab-stage-in">
       <app-section-card

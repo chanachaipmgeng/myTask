@@ -24,6 +24,9 @@ export async function listWorkItemsForWorkspace(
     mode: WorkspaceTicketMode;
     activePeopleIds: readonly string[];
     allowedAssigneeIds?: readonly string[] | null;
+    /** Always merge open & recent closed tickets assigned to the signed-in user so LIMIT maxRows never evicts personal work. */
+    alwaysIncludeAssigneeId?: string | null;
+    selfClosedWithinDays?: number;
     inactiveProjectKeys?: readonly string[];
     closedWithinDays?: number;
     openWithinDays?: number;
@@ -34,64 +37,109 @@ export async function listWorkItemsForWorkspace(
 ): Promise<{ tickets: Ticket[]; truncated: boolean }> {
   const closedDays = Math.max(30, opts.closedWithinDays ?? 180);
   const openDays = Math.max(60, opts.openWithinDays ?? 365);
+  const selfClosedDays = Math.max(90, opts.selfClosedWithinDays ?? 365);
   const maxRows = Math.max(100, Math.min(10_000, opts.maxRows ?? 2_500));
-  const params: unknown[] = [closedDays, openDays];
-  const where: string[] = [
-    'deleted_at IS NULL',
-    `(
-      (closed = true AND (
-        source = 'local'
-        OR closed_on >= (CURRENT_DATE - ($1::int * INTERVAL '1 day'))
-      ))
-      OR (
-        closed = false
-        AND (
-          source = 'local'
-          OR updated_at >= (CURRENT_DATE - ($2::int * INTERVAL '1 day'))
-          OR COALESCE(due_on,'') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
-          OR COALESCE(first_due_on,'') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
-        )
-      )
-    )`,
-  ];
-
-  if (opts.mode === 'rd') {
-    params.push(opts.activePeopleIds);
-    where.push(
-      `(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])))`,
-    );
-  }
-
-  if (opts.allowedAssigneeIds != null) {
-    if (opts.allowedAssigneeIds.length === 0) {
-      return { tickets: [], truncated: false };
-    }
-    params.push(opts.allowedAssigneeIds);
-    where.push(
-      `(assignee_id = '' OR assignee_id = ANY($${params.length}::text[]))`,
-    );
-  }
-
+  const selfId = opts.alwaysIncludeAssigneeId?.trim() || '';
   const inactive = (opts.inactiveProjectKeys ?? []).map((s) => s.trim()).filter(Boolean);
-  if (inactive.length > 0) {
-    params.push(inactive);
-    where.push(`NOT (COALESCE(op_project,'') = ANY($${params.length}::text[]))`);
+
+  let mainRows: WorkItemRow[] = [];
+  let truncated = false;
+
+  if (opts.allowedAssigneeIds == null || opts.allowedAssigneeIds.length > 0) {
+    const params: unknown[] = [closedDays, openDays];
+    const where: string[] = [
+      'deleted_at IS NULL',
+      `(
+        (closed = true AND (
+          source = 'local'
+          OR closed_on >= (CURRENT_DATE - ($1::int * INTERVAL '1 day'))
+        ))
+        OR (
+          closed = false
+          AND (
+            source = 'local'
+            OR updated_at >= (CURRENT_DATE - ($2::int * INTERVAL '1 day'))
+            OR COALESCE(due_on,'') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
+            OR COALESCE(first_due_on,'') >= to_char(CURRENT_DATE - ($2::int * INTERVAL '1 day'), 'YYYY-MM-DD')
+          )
+        )
+      )`,
+    ];
+
+    if (opts.mode === 'rd') {
+      params.push(opts.activePeopleIds);
+      where.push(
+        `(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])))`,
+      );
+    }
+
+    if (opts.allowedAssigneeIds != null) {
+      params.push(opts.allowedAssigneeIds);
+      where.push(
+        `(assignee_id = '' OR assignee_id = ANY($${params.length}::text[]))`,
+      );
+    }
+
+    if (inactive.length > 0) {
+      params.push(inactive);
+      where.push(`NOT (COALESCE(op_project,'') = ANY($${params.length}::text[]))`);
+    }
+
+    if (opts.updatedSince) {
+      params.push(opts.updatedSince.toISOString());
+      where.push(`updated_at > $${params.length}::timestamptz`);
+    }
+
+    params.push(maxRows + 1);
+    const sql = `SELECT * FROM work_items
+      WHERE ${where.join(' AND ')}
+      ORDER BY closed ASC, updated_at DESC, id ASC
+      LIMIT $${params.length}`;
+    const rows = await db.query<WorkItemRow>(sql, params);
+    truncated = rows.length > maxRows;
+    mainRows = truncated ? rows.slice(0, maxRows) : rows;
   }
 
-  if (opts.updatedSince) {
-    params.push(opts.updatedSince.toISOString());
-    where.push(`updated_at > $${params.length}::timestamptz`);
+  let mergedRows = mainRows;
+  if (selfId) {
+    const selfParams: unknown[] = [selfId, selfClosedDays];
+    const selfWhere: string[] = [
+      'deleted_at IS NULL',
+      'assignee_id = $1',
+      `(
+        closed = false
+        OR source = 'local'
+        OR COALESCE(closed_on, (updated_at AT TIME ZONE 'Asia/Bangkok')::date) >= (CURRENT_DATE - ($2::int * INTERVAL '1 day'))::date
+      )`,
+    ];
+    if (inactive.length > 0) {
+      selfParams.push(inactive);
+      selfWhere.push(`NOT (COALESCE(op_project,'') = ANY($${selfParams.length}::text[]))`);
+    }
+    if (opts.updatedSince) {
+      selfParams.push(opts.updatedSince.toISOString());
+      selfWhere.push(`updated_at > $${selfParams.length}::timestamptz`);
+    }
+    const selfRows = await db.query<WorkItemRow>(
+      `SELECT * FROM work_items
+       WHERE ${selfWhere.join(' AND ')}
+       ORDER BY closed ASC, updated_at DESC, id ASC
+       LIMIT 1000`,
+      selfParams,
+    );
+    if (selfRows.length > 0) {
+      const seenIds = new Set(mainRows.map((row) => row.id));
+      mergedRows = [...mainRows];
+      for (const row of selfRows) {
+        if (!seenIds.has(row.id)) {
+          seenIds.add(row.id);
+          mergedRows.push(row);
+        }
+      }
+    }
   }
 
-  params.push(maxRows + 1);
-  const sql = `SELECT * FROM work_items
-    WHERE ${where.join(' AND ')}
-    ORDER BY closed ASC, updated_at DESC, id ASC
-    LIMIT $${params.length}`;
-  const rows = await db.query<WorkItemRow>(sql, params);
-  const truncated = rows.length > maxRows;
-  const sliced = truncated ? rows.slice(0, maxRows) : rows;
-  const tickets = sliced.map((row) => slimTicketForWorkspace(ticketFromRow(row)));
+  const tickets = mergedRows.map((row) => slimTicketForWorkspace(ticketFromRow(row)));
   return { tickets, truncated };
 }
 

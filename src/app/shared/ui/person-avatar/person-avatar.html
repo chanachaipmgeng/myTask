@@ -26,7 +26,7 @@
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
       } @else {
-        <span class="person-av__initials">{{ initials() }}</span>
+        <span class="person-av__initials" [attr.aria-hidden]="showName() ? 'true' : null">{{ initials() }}</span>
       }
       @if (showImage()) {
         <img
