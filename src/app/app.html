@@ -219,6 +219,9 @@
               <div class="sidebar-profile__meta">
                 <span class="sidebar-profile__name">{{ userFullName() }}</span>
                 <span class="sidebar-profile__sub">{{ userTrackLevel() || role() }}</span>
+                @if (workspaceFilter.selfTeamLabel(); as teamLabel) {
+                  <span class="sidebar-profile__sub sidebar-profile__team" [title]="'ทีมของฉัน: ' + teamLabel">ทีม {{ teamLabel }}</span>
+                }
               </div>
             }
           </button>

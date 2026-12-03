@@ -1,6 +1,17 @@
 export type RubricCategory = 'SIZING' | 'TICKET_SCORE' | 'EXCEPTION' | 'PERSON_INDEX';
 
+/** ตัวอย่างใบงานจริงของขนาดนี้ — ให้ทีม/Senior ใช้อ้างอิง และใช้เทียบเสนอขนาดตอนซิงก์ */
+export interface RubricExample {
+  title: string;
+  track?: string;
+  note?: string;
+}
+
 export interface SizingRubricParams {
+  /** ตัวอย่างใบงาน (ไม่มีผลกับสูตรคะแนน) */
+  examples?: RubricExample[];
+  /** คำสำคัญในชื่อใบงานที่บ่งบอกขนาดนี้ (ไม่มีผลกับสูตรคะแนน) */
+  keywords?: string[];
   story_point: number;
   base_md: number;
   focus_hours: number;
