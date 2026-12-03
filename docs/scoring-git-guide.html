@@ -165,7 +165,7 @@
 <h2 class="section">บทที่ 1: โครงสร้างการให้คะแนนทั้งหมด (Scoring System)</h2>
 <article class="screen"><h3>1.1 คะแนนรายใบงาน (เต็ม <code>100 คะแนน</code> — คิดเมื่อปิดใบงาน <code>closed = true</code>)</h3>
 
-<p>ใบงานที่ยังไม่ปิด (<code>closed = false</code>) จะยังไม่ถูกนำมาคิดคะแนนเฉลี่ย เพื่อไม่ให้ดัชนีตกหล่นระหว่างกำลังทำ เมื่อปิดงานแล้วจะคิดจาก <strong>4 แกน (40 + 20 + 20 + 20 = 100)</strong>:</p>
+<p>ใบงานที่ยังไม่ปิด (<code>closed = false</code>) จะยังไม่ถูกนำมาคิดคะแนนเฉลี่ย เพื่อไม่ให้ดัชนีตกหล่นระหว่างกำลังทำ เมื่อปิดงานแล้วจะคิดจาก <strong>4 แกน (40 + 20 + 20 + 20 = 100)</strong> — เป็นค่าเริ่มต้น Admin ปรับน้ำหนักได้ที่ <code>/admin/rubrics</code> (เกณฑ์ <code>RUB-TICK-STD</code>, ต้องรวม 100):</p>
 <table class="md-table"><tbody>
 <tr><th>แกนคะแนน</th><th>เต็ม</th><th>เงื่อนไขได้คะแนนเต็ม</th><th>เงื่อนไขได้ครึ่งหนึ่ง</th><th>ได้ 0 คะแนน</th></tr>
 <tr><td><strong>1. ส่งตรงสัปดาห์ (Plan / Week)</strong></td><td><strong>40</strong></td><td><code>weekOffset ≤ 0</code> (ส่งเข้า <code>Ready for QA</code> ทัน <code>firstDueOn</code>)</td><td><code>weekOffset = 1</code> (<strong>20 คะแนน</strong> — เลื่อน 1 สัปดาห์)</td><td><code>weekOffset ≥ 2</code></td></tr>

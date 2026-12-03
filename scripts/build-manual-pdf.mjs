@@ -403,7 +403,7 @@ function buildHtmlDocument(bodyHtml) {
   <section class="cover">
     <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
     <h1>${COVER_TITLE || 'คู่มือการใช้งานระบบ myTask<br/>ครบทุกบทบาท (ผู้ใช้งานทั่วไป · หัวหน้างาน · ผู้ดูแลระบบ)'}</h1>
-    <p class="meta">${COVER_SUB || 'ฉบับล่าสุด 2 ธ.ค. 2026 — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง'}</p>
+    <p class="meta">${COVER_SUB || 'ฉบับล่าสุด 3 ธ.ค. 2026 — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง'}</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: ${escapeHtml(SOURCE_LABEL)}</p>
   </section>

@@ -201,7 +201,7 @@
 <ol>
 <li><strong>เตรียมโครงสร้างพื้นฐาน (<code>.env</code> และ Docker Stack)</strong>:</li>
 </ol>
-<p>   - ตั้ง <code>OPENPROJECT_WRITEBACK=false</code> (ค่าเริ่มต้นที่ปลอดภัย), <code>TOKEN_ENC_KEY</code> (สำหรับเข้ารหัส API Token ใน PostgreSQL), และรัน <code>npm run docker:up</code> (จะได้ <code>web :8080</code>, <code>api :3000</code>, <code>db :5433</code>, <code>adminer :8088</code>)</p>
+<p>   - ตั้ง <code>OPENPROJECT_WRITEBACK=false</code> (ค่าเริ่มต้นที่ปลอดภัย), <code>TOKEN_ENC_KEY</code> (สำหรับเข้ารหัส API Token ใน PostgreSQL), และรัน <code>npm run docker:up</code> (จะได้ <code>web :8080</code>, <code>api :3000</code>, <code>db :5433</code> · เพิ่ม <code>--profile tools</code> ถ้าต้องการ <code>adminer :8088</code>)</p>
 <ol>
 <li><strong>เชื่อมต่อ <code>myProject (OpenProject)</code> บน <code>/integrations</code></strong>:</li>
 </ol>
@@ -297,6 +297,7 @@
 <figure class="shot"><img src="images/diagrams/06-scoring-decision-tree.png" alt="แผนภาพเงื่อนไขและสูตรคำนวณคะแนน 100 คะแนน และดัชนี 6 สายงาน" /><figcaption>แผนภาพเงื่อนไขและสูตรคำนวณคะแนน 100 คะแนน และดัชนี 6 สายงาน</figcaption></figure>
 <article class="screen"><h3>5.1 ตารางเงื่อนไขคะแนนรายใบงาน (0–100 คะแนน · เฉพาะใบที่ปิดแล้ว)</h3>
 
+<blockquote>ตัวเลขด้านล่างเป็นค่าเริ่มต้น 40/20/20/20 · Admin ปรับน้ำหนัก 4 แกนได้ที่เกณฑ์ <code>RUB-TICK-STD</code> (<code>/admin/rubrics</code>) โดยต้องรวมได้ 100 · ระดับกลางได้ครึ่งหนึ่งของน้ำหนักแกนนั้น และ Reopen 1 ครั้งหักตาม <code>reopen_penalty</code></blockquote>
 <ol>
 <li><strong>แกนที่ 1 — ส่งตรงสัปดาห์ (<code>40 คะแนน</code>)</strong>: <code>weekOffset ≤ 0</code> → <strong>40</strong> · <code>weekOffset = 1</code> → <strong>20</strong> · <code>weekOffset ≥ 2</code> → <strong>0</strong></li>
 <li><strong>แกนที่ 2 — ความแม่นยำ Tiered Tolerance (<code>20 คะแนน</code>)</strong> คำนวณจาก <strong><code>Ratio = Net Actual MD ÷ Estimate MD</code></strong> โดย <code>Net Actual MD = max(0, actualMd − pausedDays − blockedHours/hoursPerMd − qaWaitHours/hoursPerMd)</code>:</li>
