@@ -655,6 +655,16 @@ export class ApiClient {
     return api('/api/integrations/openproject/sync', { method: 'POST', body: '{}' });
   }
 
+  reapplyOpenProjectAutoSla(): Promise<{
+    ok: boolean;
+    scanned: number;
+    updated: number;
+    skippedNative: number;
+    message?: string;
+  }> {
+    return api('/api/integrations/openproject/reapply-auto-sla', { method: 'POST', body: '{}' });
+  }
+
   syncOpenProjectUsers(): Promise<{
     ok: boolean;
     total: number;

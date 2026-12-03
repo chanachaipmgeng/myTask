@@ -1,6 +1,7 @@
 import { SIZE_STANDARD_MD } from '../../../../shared/domain/scoring';
 import {
   AutoSlaConfig,
+  AutoSlaPriorityTypeRule,
   DEFAULT_AUTO_SLA_CONFIG,
   DEFAULT_AUTO_SLA_DAYS_BY_TYPE,
   DUE_PRIORITY_KEYS,
@@ -251,6 +252,7 @@ export const DEFAULT_OPENPROJECT_MAPPING: OpenProjectMapping = {
     alertLeadWorkingDays: DEFAULT_AUTO_SLA_CONFIG.alertLeadWorkingDays,
     daysByType: { ...DEFAULT_AUTO_SLA_CONFIG.daysByType },
     duePriorityChain: [...DEFAULT_AUTO_SLA_CONFIG.duePriorityChain],
+    priorityTypeRules: [],
   },
 };
 
@@ -499,6 +501,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     startDate: actualStartOn,
     createdDate: dateOnly(wp.createdAt),
     ticketType: type,
+    priority,
+    opType: typeName || null,
     workflowStatus: workflowStatus || undefined,
     closed,
     closedOn,
@@ -1041,11 +1045,34 @@ export function validateMapping(input: unknown): { mapping: OpenProjectMapping |
     }
   }
   const leadRaw = Number(rawAuto?.alertLeadWorkingDays);
+  const dedupRules = new Map<string, AutoSlaPriorityTypeRule>();
+  if (Array.isArray(rawAuto?.priorityTypeRules)) {
+    for (const item of rawAuto.priorityTypeRules) {
+      if (!item || typeof item !== 'object') continue;
+      const r = item as Partial<AutoSlaPriorityTypeRule>;
+      const priority = typeof r.priority === 'string' ? r.priority.trim().slice(0, 80) : '';
+      if (!priority) continue;
+      const opTypeRaw = typeof r.opType === 'string' ? r.opType.trim().slice(0, 120) : '';
+      const opType = opTypeRaw || '*';
+      const pDays = Number(r.policyWorkingDays);
+      const aDays = Number(r.alertLeadWorkingDays);
+      const policyWorkingDays = Number.isFinite(pDays) ? Math.max(0, Math.min(90, Math.round(pDays))) : 5;
+      const alertLeadWorkingDays = Number.isFinite(aDays) ? Math.max(0, Math.min(30, Math.round(aDays))) : 1;
+      const dedupKey = `${priority.toLowerCase()}||${opType.toLowerCase()}`;
+      dedupRules.set(dedupKey, {
+        priority,
+        opType,
+        policyWorkingDays,
+        alertLeadWorkingDays,
+      });
+    }
+  }
   const mergedAutoSla: AutoSlaConfig = {
     enabled: typeof rawAuto?.enabled === 'boolean' ? rawAuto.enabled : DEFAULT_AUTO_SLA_CONFIG.enabled,
     alertLeadWorkingDays: Number.isFinite(leadRaw) && leadRaw >= 0 && leadRaw <= 30 ? Math.round(leadRaw) : DEFAULT_AUTO_SLA_CONFIG.alertLeadWorkingDays,
     daysByType: mergedDaysByType,
     duePriorityChain: validChain.length > 0 ? Array.from(new Set(validChain)) : [...DEFAULT_AUTO_SLA_CONFIG.duePriorityChain],
+    priorityTypeRules: Array.from(dedupRules.values()),
   };
 
   const merged: OpenProjectMapping = {

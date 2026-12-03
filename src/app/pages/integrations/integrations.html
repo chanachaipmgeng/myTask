@@ -512,9 +512,18 @@
             <div actions class="flex flex-wrap gap-2 items-center">
               <button
                 ejs-button
+                cssClass="e-outline e-info e-small"
+                type="button"
+                [disabled]="saving() || reapplyingAutoSla() || !autoSlaEnabled()"
+                (click)="reapplyAutoSlaNow()"
+              >
+                {{ reapplyingAutoSla() ? 'กำลังคำนวณ SLA ใหม่…' : 'คำนวณ Auto-SLA ใหม่ (ใบที่ Auto-fill)' }}
+              </button>
+              <button
+                ejs-button
                 cssClass="e-outline e-small"
                 type="button"
-                [disabled]="saving()"
+                [disabled]="saving() || reapplyingAutoSla()"
                 (click)="resetAutoSlaDefaults()"
               >
                 คืนค่าเริ่มต้น
@@ -523,7 +532,7 @@
                 ejs-button
                 cssClass="e-success e-small"
                 type="button"
-                [disabled]="saving()"
+                [disabled]="saving() || reapplyingAutoSla()"
                 (click)="save()"
               >
                 บันทึกกฎ Auto-SLA
@@ -541,13 +550,13 @@
               />
             </div>
             <label class="field">
-              <span>เตือนล่วงหน้า (Alert Lead · วันทำการก่อนครบ Policy)</span>
+              <span>เตือนล่วงหน้า (ค่าเริ่มต้น · วันทำการก่อน Policy)</span>
               <app-sf-number
                 [value]="alertLeadWorkingDays()"
                 (valueChange)="alertLeadWorkingDays.set($event)"
                 [disabled]="!canEdit() || !autoSlaEnabled()"
                 [min]="0"
-                [max]="15"
+                [max]="30"
                 [step]="1"
                 format="n0"
               />
@@ -563,21 +572,184 @@
             </label>
           </div>
 
-          <div class="form-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            @for (item of autoSlaTypeRows; track item.key) {
-              <label class="field">
-                <span>{{ item.label }} <small class="opacity-65">({{ item.hint }})</small></span>
-                <app-sf-number
-                  [value]="autoSlaDaysByType()[item.key]"
-                  (valueChange)="setAutoSlaDaysForType(item.key, $event)"
-                  [disabled]="!canEdit() || !autoSlaEnabled()"
-                  [min]="1"
-                  [max]="60"
-                  [step]="1"
-                  format="n0"
-                />
-              </label>
+          <div class="pt-3 mt-2 border-t border-slate-200/60 dark:border-slate-700/50">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="e-badge e-badge-primary e-badge-pill">ตารางจับคู่ Priority → Type → Policy Date &amp; Alert Date</span>
+                <span class="text-xs opacity-75">เลือก Priority จาก myProject แล้วกำหนดวันตาม Type (Policy = วันรับเรื่อง + X วันทำการ · Alert = ก่อน Policy Y วันทำการ)</span>
+              </div>
+              @if (canEdit()) {
+                <button
+                  ejs-button
+                  cssClass="e-outline e-small"
+                  type="button"
+                  [disabled]="saving() || !autoSlaEnabled()"
+                  (click)="applyStarterPriorityRules()"
+                >
+                  เติมชุดตัวอย่าง
+                </button>
+              }
+            </div>
+
+            @if (canEdit()) {
+              <div class="form-grid grid grid-cols-1 md:grid-cols-12 gap-3 items-end mb-3 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700/60 bg-slate-500/5">
+                <label class="field md:col-span-4">
+                  <span>1. Priority (ความสำคัญ)</span>
+                  <app-sf-dropdown
+                    [items]="priorityOptions()"
+                    [value]="newRulePriority()"
+                    (valueChange)="onNewRulePriority($event)"
+                    [disabled]="!autoSlaEnabled()"
+                    placeholder="เลือก Priority"
+                  />
+                </label>
+                <label class="field md:col-span-4">
+                  <span>2. Type ภายใต้ Priority</span>
+                  <app-sf-dropdown
+                    [items]="opTypeOptions()"
+                    [value]="newRuleOpType()"
+                    (valueChange)="onNewRuleOpType($event)"
+                    [allowFiltering]="true"
+                    [disabled]="!autoSlaEnabled()"
+                    placeholder="เลือก Type หรือ *"
+                  />
+                </label>
+                <label class="field md:col-span-2">
+                  <span>Policy (+วันทำการ)</span>
+                  <app-sf-number
+                    [value]="newRulePolicyDays()"
+                    (valueChange)="onNewRulePolicyDays($event)"
+                    [disabled]="!autoSlaEnabled()"
+                    [min]="0"
+                    [max]="90"
+                    [step]="1"
+                    format="n0"
+                  />
+                </label>
+                <label class="field md:col-span-2">
+                  <span>Alert (-วันก่อน Policy)</span>
+                  <app-sf-number
+                    [value]="newRuleAlertLeadDays()"
+                    (valueChange)="onNewRuleAlertLeadDays($event)"
+                    [disabled]="!autoSlaEnabled()"
+                    [min]="0"
+                    [max]="30"
+                    [step]="1"
+                    format="n0"
+                  />
+                </label>
+                <div class="md:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span class="text-xs opacity-75">
+                    ตัวอย่างคำนวณ: {{ previewRuleDates(newRulePolicyDays(), newRuleAlertLeadDays()) }}
+                  </span>
+                  <button
+                    ejs-button
+                    cssClass="e-primary e-small"
+                    type="button"
+                    [disabled]="!autoSlaEnabled() || !newRulePriority()"
+                    (click)="addOrUpdatePriorityTypeRule()"
+                  >
+                    + เพิ่ม / อัปเดตกฎ
+                  </button>
+                </div>
+              </div>
             }
+
+            @if (priorityRuleGroups().length > 0) {
+              <div class="flex flex-col gap-3 mb-4">
+                @for (grp of priorityRuleGroups(); track grp.priority) {
+                  <div class="rounded-xl border border-slate-200/70 dark:border-slate-700/60 p-3">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <div class="flex items-center gap-2">
+                        <app-status-badge [label]="grp.priority" [tone]="grp.tone" />
+                        <span class="text-xs opacity-70">{{ grp.rules.length }} เงื่อนไข Type</span>
+                      </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                      @for (rule of grp.rules; track rule.opType) {
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-slate-500/5">
+                          <div class="md:col-span-4 flex flex-wrap items-center gap-2">
+                            <span
+                              class="e-badge e-badge-pill"
+                              [class.e-badge-info]="rule.opType === '*'"
+                              [class.e-badge-secondary]="rule.opType !== '*'"
+                            >
+                              {{ rule.opType === '*' ? '* · ทุก Type (Default)' : rule.opType }}
+                            </span>
+                          </div>
+                          <div class="md:col-span-2 field">
+                            <app-sf-number
+                              [value]="rule.policyWorkingDays"
+                              (valueChange)="updatePriorityRuleDays(rule.priority, rule.opType, 'policyWorkingDays', $event)"
+                              [disabled]="!canEdit() || !autoSlaEnabled()"
+                              [min]="0"
+                              [max]="90"
+                              [step]="1"
+                              format="n0"
+                            />
+                          </div>
+                          <div class="md:col-span-2 field">
+                            <app-sf-number
+                              [value]="rule.alertLeadWorkingDays"
+                              (valueChange)="updatePriorityRuleDays(rule.priority, rule.opType, 'alertLeadWorkingDays', $event)"
+                              [disabled]="!canEdit() || !autoSlaEnabled()"
+                              [min]="0"
+                              [max]="30"
+                              [step]="1"
+                              format="n0"
+                            />
+                          </div>
+                          <div class="md:col-span-3 text-xs opacity-75">
+                            {{ previewRuleDates(rule.policyWorkingDays, rule.alertLeadWorkingDays) }}
+                          </div>
+                          <div class="md:col-span-1 flex justify-end">
+                            @if (canEdit()) {
+                              <app-sf-tooltip content="ลบกฎ Priority+Type นี้" position="TopCenter">
+                                <button
+                                  ejs-button
+                                  cssClass="e-flat e-danger e-small"
+                                  type="button"
+                                  aria-label="ลบกฎ"
+                                  (click)="removePriorityTypeRule(rule.priority, rule.opType)"
+                                >
+                                  ×
+                                </button>
+                              </app-sf-tooltip>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="text-xs opacity-75 mb-4 mt-1">
+                ยังไม่มีกฎเฉพาะ Priority + Type — ระบบจะใช้ค่าสำรองระดับ TicketType ด้านล่างเมื่อ Policy / Alert ว่าง (เลือก Priority แล้วเลือก Type ด้านบนเพื่อเพิ่มกฎ)
+              </p>
+            }
+          </div>
+
+          <div class="pt-3 border-t border-slate-200/60 dark:border-slate-700/50">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="e-badge e-badge-secondary e-badge-pill">ค่าสำรองระดับ TicketType (ใช้เมื่อไม่ตรงกฎ Priority + Type ด้านบน)</span>
+            </div>
+            <div class="form-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              @for (item of autoSlaTypeRows; track item.key) {
+                <label class="field">
+                  <span>{{ item.label }} <small class="opacity-65">({{ item.hint }})</small></span>
+                  <app-sf-number
+                    [value]="autoSlaDaysByType()[item.key]"
+                    (valueChange)="setAutoSlaDaysForType(item.key, $event)"
+                    [disabled]="!canEdit() || !autoSlaEnabled()"
+                    [min]="1"
+                    [max]="60"
+                    [step]="1"
+                    format="n0"
+                  />
+                </label>
+              }
+            </div>
           </div>
         </app-section-card>
       </div>

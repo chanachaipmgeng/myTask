@@ -3,6 +3,19 @@ import { Ticket, TicketType, WorkflowStatus } from './models';
 export const DUE_PRIORITY_KEYS = ['dueDate', 'cfDueDate', 'policyDate', 'planDate'] as const;
 export type DuePriorityKey = (typeof DUE_PRIORITY_KEYS)[number];
 
+export const DEFAULT_PRIORITY_ORDER = ['Immediate', 'High', 'Normal', 'Low'] as const;
+
+export interface AutoSlaPriorityTypeRule {
+  /** OpenProject Priority name (case-insensitive, e.g. 'Immediate' | 'High' | 'Normal' | 'Low') */
+  priority: string;
+  /** OpenProject Type name (e.g. 'DEV-Bugs Fix') or '*' for all types under this Priority */
+  opType: string;
+  /** Working days added to Receipt Date to compute Policy Date (0..90) */
+  policyWorkingDays: number;
+  /** Working days before Policy Date to compute Alert Date (Policy - alertLeadWorkingDays, 0..30) */
+  alertLeadWorkingDays: number;
+}
+
 export interface TicketSlaAutoFlags {
   receipt?: boolean;
   alert?: boolean;
@@ -18,6 +31,8 @@ export interface AutoSlaConfig {
   daysByType: Record<TicketType, number>;
   /** Priority order for resolving Ticket.dueOn / initial firstDueOn */
   duePriorityChain: DuePriorityKey[];
+  /** Optional Priority -> OpenProject Type overrides for Policy & Alert Date */
+  priorityTypeRules?: AutoSlaPriorityTypeRule[];
 }
 
 export const DEFAULT_AUTO_SLA_DAYS_BY_TYPE: Record<TicketType, number> = {
@@ -35,7 +50,33 @@ export const DEFAULT_AUTO_SLA_CONFIG: AutoSlaConfig = {
   alertLeadWorkingDays: 1,
   daysByType: { ...DEFAULT_AUTO_SLA_DAYS_BY_TYPE },
   duePriorityChain: ['dueDate', 'cfDueDate', 'policyDate', 'planDate'],
+  priorityTypeRules: [],
 };
+
+/** Finds the most specific Priority + OpenProject Type Auto-SLA rule (exact match before wildcard '*'). */
+export function matchPriorityTypeSlaRule(
+  cfg: AutoSlaConfig,
+  priority?: string | null,
+  opType?: string | null,
+): AutoSlaPriorityTypeRule | null {
+  const p = (priority ?? '').trim().toLowerCase();
+  const rules = cfg.priorityTypeRules;
+  if (!p || !rules?.length) return null;
+  const t = (opType ?? '').trim().toLowerCase();
+  if (t) {
+    const exact = rules.find(
+      (r) =>
+        r.priority.trim().toLowerCase() === p &&
+        r.opType.trim() !== '*' &&
+        r.opType.trim().toLowerCase() === t,
+    );
+    if (exact) return exact;
+  }
+  const wildcard = rules.find(
+    (r) => r.priority.trim().toLowerCase() === p && r.opType.trim() === '*',
+  );
+  return wildcard ?? null;
+}
 
 export type PolicySlaState =
   | 'none'
@@ -104,6 +145,8 @@ export interface ResolveSlaDatesInput {
   startDate?: string | null;
   createdDate?: string | null;
   ticketType: TicketType;
+  priority?: string | null;
+  opType?: string | null;
   workflowStatus?: WorkflowStatus;
   closed: boolean;
   closedOn?: string | null;
@@ -136,6 +179,8 @@ export function resolveTicketSlaAndDueDates(input: ResolveSlaDatesInput): Resolv
   const flags: TicketSlaAutoFlags = {};
 
   if (cfg.enabled) {
+    const matchedRule = matchPriorityTypeSlaRule(cfg, input.priority, input.opType);
+
     if (!receiptDate) {
       const fallbackStart = normalizeIsoDateOnly(input.startDate) ?? normalizeIsoDateOnly(input.createdDate);
       if (fallbackStart) {
@@ -145,13 +190,18 @@ export function resolveTicketSlaAndDueDates(input: ResolveSlaDatesInput): Resolv
     }
 
     if (!policyDate && receiptDate) {
-      const addDays = cfg.daysByType?.[input.ticketType] ?? DEFAULT_AUTO_SLA_DAYS_BY_TYPE[input.ticketType] ?? 5;
+      const addDays = matchedRule
+        ? matchedRule.policyWorkingDays
+        : (cfg.daysByType?.[input.ticketType] ?? DEFAULT_AUTO_SLA_DAYS_BY_TYPE[input.ticketType] ?? 5);
       policyDate = shiftWorkingDays(receiptDate, Math.max(0, addDays));
       flags.policy = true;
     }
 
     if (!alertDate && policyDate) {
-      const lead = Math.max(0, cfg.alertLeadWorkingDays ?? 1);
+      const lead = Math.max(
+        0,
+        matchedRule ? matchedRule.alertLeadWorkingDays : (cfg.alertLeadWorkingDays ?? 1),
+      );
       alertDate = shiftWorkingDays(policyDate, -lead);
       flags.alert = true;
     }

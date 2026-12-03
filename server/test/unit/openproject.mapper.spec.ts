@@ -16,6 +16,10 @@ import {
 } from '../../src/integrations/openproject/openproject.mapper';
 import { alertsForTicket } from '../../../shared/domain/alerts';
 import { Ticket } from '../../../shared/domain/models';
+import {
+  matchPriorityTypeSlaRule,
+  resolveTicketSlaAndDueDates,
+} from '../../../shared/domain/policy-sla';
 
 describe('isoDurationToHours', () => {
   it('parses hours and fractional hours', () => {
@@ -620,5 +624,117 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     const rejectedTicket = mapWorkPackage(rejectedWp, baseCtx());
     assert.equal(rejectedTicket.closed, true);
     assert.equal(rejectedTicket.varianceCode, 'REQ');
+  });
+
+  it('resolves Priority + OpenProject Type Auto-SLA rules (exact -> wildcard -> TicketType fallback) without overwriting native dates or firstDueOn', () => {
+    const cfg = {
+      ...DEFAULT_OPENPROJECT_MAPPING.autoSla,
+      enabled: true,
+      alertLeadWorkingDays: 1,
+      priorityTypeRules: [
+        { priority: 'Immediate', opType: 'DEV-Bugs Fix', policyWorkingDays: 1, alertLeadWorkingDays: 0 },
+        { priority: 'Immediate', opType: '*', policyWorkingDays: 2, alertLeadWorkingDays: 1 },
+        { priority: 'High', opType: '*', policyWorkingDays: 3, alertLeadWorkingDays: 1 },
+      ],
+    };
+
+    assert.equal(matchPriorityTypeSlaRule(cfg, 'immediate', 'dev-bugs fix')?.policyWorkingDays, 1);
+    assert.equal(matchPriorityTypeSlaRule(cfg, 'Immediate', 'CS-Service Request')?.policyWorkingDays, 2);
+    assert.equal(matchPriorityTypeSlaRule(cfg, 'Normal', 'DEV-Bugs Fix'), null);
+
+    // Exact (Immediate + DEV-Bugs Fix): Mon 2026-12-07 + 1 working day = 2026-12-08 Policy, Alert -0 = 2026-12-08
+    const exact = resolveTicketSlaAndDueDates({
+      receiptDate: '2026-12-07',
+      ticketType: 'Bug-Fix',
+      priority: 'Immediate',
+      opType: 'DEV-Bugs Fix',
+      closed: false,
+      autoSla: cfg,
+    });
+    assert.equal(exact.policyDate, '2026-12-08');
+    assert.equal(exact.alertDate, '2026-12-08');
+
+    // Wildcard (Immediate + CS-Service Request): +2 = 2026-12-09 Policy, Alert -1 = 2026-12-08
+    const wild = resolveTicketSlaAndDueDates({
+      receiptDate: '2026-12-07',
+      ticketType: 'Ops',
+      priority: 'Immediate',
+      opType: 'CS-Service Request',
+      closed: false,
+      autoSla: cfg,
+    });
+    assert.equal(wild.policyDate, '2026-12-09');
+    assert.equal(wild.alertDate, '2026-12-08');
+
+    // TicketType fallback when Priority has no rule (Normal + Feature -> 5 working days = 2026-12-14)
+    const fallback = resolveTicketSlaAndDueDates({
+      receiptDate: '2026-12-07',
+      ticketType: 'Feature',
+      priority: 'Normal',
+      opType: 'DEV-Request',
+      closed: false,
+      autoSla: cfg,
+    });
+    assert.equal(fallback.policyDate, '2026-12-14');
+    assert.equal(fallback.alertDate, '2026-12-11');
+
+    // Native policyDate preserved while empty alertDate uses matched rule lead days (High -> -1)
+    const keepNative = resolveTicketSlaAndDueDates({
+      receiptDate: '2026-12-07',
+      policyDate: '2026-12-18',
+      ticketType: 'Bug-Fix',
+      priority: 'High',
+      opType: 'DEV-Bugs Fix',
+      closed: false,
+      autoSla: cfg,
+    });
+    assert.equal(keepNative.policyDate, '2026-12-18');
+    assert.equal(keepNative.alertDate, '2026-12-17');
+    assert.deepEqual(keepNative.slaAutoFilled, { alert: true });
+
+    const wp: OpWorkPackage = {
+      id: 74200,
+      subject: 'Urgent bug fix',
+      customField43: '2026-12-07',
+      _links: {
+        status: { href: '/api/v3/statuses/1', title: 'In progress' },
+        type: { href: '/api/v3/types/1', title: 'DEV-Bugs Fix' },
+        priority: { href: '/api/v3/priorities/10', title: 'Immediate' },
+        project: { href: '/api/v3/projects/demo', title: 'Demo' },
+        assignee: { href: '/api/v3/users/10', title: 'Itsara' },
+      },
+    };
+    const customCtx: MapContext = {
+      ...baseCtx(),
+      mapping: { ...DEFAULT_OPENPROJECT_MAPPING, autoSla: cfg },
+      existing: {
+        ...mapWorkPackage(wp, baseCtx()),
+        dueOn: '2026-12-01',
+        firstDueOn: '2026-11-30',
+      },
+    };
+    const mapped = mapWorkPackage(wp, customCtx);
+    assert.equal(mapped.priority, 'Immediate');
+    assert.equal(mapped.opType, 'DEV-Bugs Fix');
+    assert.equal(mapped.policyDate, '2026-12-08');
+    assert.equal(mapped.alertDate, '2026-12-08');
+    assert.equal(mapped.firstDueOn, '2026-11-30');
+
+    // validateMapping sanitizes, clamps, and deduplicates priorityTypeRules
+    const validated = validateMapping({
+      ...DEFAULT_OPENPROJECT_MAPPING,
+      autoSla: {
+        ...cfg,
+        priorityTypeRules: [
+          { priority: ' Immediate ', opType: 'DEV-Bugs Fix', policyWorkingDays: 2, alertLeadWorkingDays: 1 },
+          { priority: 'Immediate', opType: 'dev-bugs fix', policyWorkingDays: 120, alertLeadWorkingDays: -3 },
+          { priority: '  ', opType: '*', policyWorkingDays: 5, alertLeadWorkingDays: 1 },
+        ],
+      },
+    });
+    assert.equal(validated.errors.length, 0);
+    assert.deepEqual(validated.mapping?.autoSla.priorityTypeRules, [
+      { priority: 'Immediate', opType: 'dev-bugs fix', policyWorkingDays: 90, alertLeadWorkingDays: 0 },
+    ]);
   });
 });

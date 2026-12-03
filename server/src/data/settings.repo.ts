@@ -43,6 +43,7 @@ export function defaultSettings(): AppSettings {
         ...DEFAULT_OPENPROJECT_MAPPING.autoSla,
         daysByType: { ...DEFAULT_OPENPROJECT_MAPPING.autoSla.daysByType },
         duePriorityChain: [...DEFAULT_OPENPROJECT_MAPPING.autoSla.duePriorityChain],
+        priorityTypeRules: [...(DEFAULT_OPENPROJECT_MAPPING.autoSla.priorityTypeRules ?? [])],
       },
     },
     openprojectProjectCatalog: [],
