@@ -431,6 +431,12 @@ export class WorkspaceFilter {
       if (!this.scorecard.people().length) {
         return;
       }
+      // รอให้การนำทางแรกเสร็จก่อน — ถ้าตั้ง teamId ระหว่างโหลดหน้าแรก patchUrl จะนำทางจาก URL ว่าง
+      // ทับ/ยกเลิกการเปิดหน้าเดิม (เช่น reload /me แล้วเด้งออก) และยังอ่าน ?teamId= จาก URL ไม่ได้
+      this.navPath();
+      if (!this.router.navigated) {
+        return;
+      }
       const selfId = this.selfPersonId();
       const selfTeam = this.selfTeamId();
       untracked(() => {
