@@ -9,7 +9,7 @@ import {
   VarianceCode,
   WorkloadCategory,
 } from './models';
-import { RubricDefinition, SizingRubricParams, getRubricOrDefault } from './rubrics';
+import { RubricDefinition, SizingRubricParams, TicketScoringParams, getRubricOrDefault } from './rubrics';
 
 export interface ScoreTicketOptions {
   rubrics?: Record<string, RubricDefinition>;
@@ -93,6 +93,69 @@ export interface TicketScore {
   spikeScore: number | null;
   points: number;
   category: WorkloadCategory;
+  /** คะแนนเต็มของแต่ละแกนตามเกณฑ์ RUB-TICK-STD ที่ใช้คิด (ค่าเริ่ม 40/20/20/20) */
+  max: TicketScoreWeights;
+}
+
+export interface TicketScoreWeights {
+  week: number;
+  accuracy: number;
+  review: number;
+  reopen: number;
+  /** คะแนนที่หักเมื่อ reopen 1 ครั้ง */
+  reopenPenalty: number;
+}
+
+export const DEFAULT_TICKET_SCORE_WEIGHTS: TicketScoreWeights = {
+  week: 40,
+  accuracy: 20,
+  review: 20,
+  reopen: 20,
+  reopenPenalty: 10,
+};
+
+/** ตรวจน้ำหนัก 4 แกน: ไม่ติดลบ และรวมได้ 100 พอดี — คืนข้อความผิดพลาด หรือ null เมื่อถูกต้อง */
+export function validateTicketScoringParams(params: Partial<TicketScoringParams> | null | undefined): string | null {
+  const keys = ['ontime_weight', 'accuracy_weight', 'review_weight', 'reopen_weight'] as const;
+  let sum = 0;
+  for (const key of keys) {
+    const value = Number(params?.[key]);
+    if (!Number.isFinite(value) || value < 0) {
+      return `${key} ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป`;
+    }
+    sum += value;
+  }
+  if (Math.abs(sum - 100) > 1e-6) {
+    return `น้ำหนัก 4 แกนต้องรวมได้ 100 (ตอนนี้ ${Math.round(sum * 100) / 100})`;
+  }
+  const penalty = Number(params?.reopen_penalty);
+  if (!Number.isFinite(penalty) || penalty < 0 || penalty > Number(params?.reopen_weight)) {
+    return 'reopen_penalty ต้องอยู่ระหว่าง 0 ถึงน้ำหนัก reopen';
+  }
+  return null;
+}
+
+/**
+ * น้ำหนักคะแนนใบงานจากเกณฑ์ RUB-TICK-STD — ใช้ค่าเริ่ม 40/20/20/20 เมื่อไม่มีเกณฑ์ ปิดใช้งาน
+ * หรือค่าไม่ถูกต้อง (รวมไม่เท่า 100) เพื่อให้คะแนนเต็มยังเป็น 100 เสมอ
+ */
+export function ticketScoreWeights(rubrics?: Record<string, RubricDefinition>): TicketScoreWeights {
+  const rubric = rubrics?.['RUB-TICK-STD'] as RubricDefinition<TicketScoringParams> | undefined;
+  if (!rubric || rubric.is_active === false || validateTicketScoringParams(rubric.params) !== null) {
+    return DEFAULT_TICKET_SCORE_WEIGHTS;
+  }
+  const p = rubric.params;
+  return {
+    week: Number(p.ontime_weight),
+    accuracy: Number(p.accuracy_weight),
+    review: Number(p.review_weight),
+    reopen: Number(p.reopen_weight),
+    reopenPenalty: Number(p.reopen_penalty),
+  };
+}
+
+function half(points: number): number {
+  return Math.round(points * 5) / 10;
 }
 
 export interface PersonScore {
@@ -147,6 +210,17 @@ function roundRatio(actualMd: number, estimateMd: number): number {
  *   (larger tasks require stricter delivery discipline).
  */
 export function accuracyBand(ratio: number, size?: Size, rubrics?: Record<string, RubricDefinition>): { points: number; inBand: boolean } {
+  const band = accuracyBandTier(ratio, size, rubrics);
+  const full = ticketScoreWeights(rubrics).accuracy;
+  const points = band.tier === 'full' ? full : band.tier === 'partial' ? half(full) : 0;
+  return { points, inBand: band.tier === 'full' };
+}
+
+function accuracyBandTier(
+  ratio: number,
+  size?: Size,
+  rubrics?: Record<string, RubricDefinition>,
+): { tier: 'full' | 'partial' | 'none' } {
   if (rubrics) {
     const rubricId =
       size === 'XS'
@@ -177,14 +251,14 @@ export function accuracyBand(ratio: number, size?: Size, rubrics?: Record<string
               : [0.5, 2.0];
         const matchesDefault = minRatio === defaultFull[0] && maxRatio === defaultFull[1];
         if (ratio >= minRatio && ratio <= maxRatio) {
-          return { points: 20, inBand: true };
+          return { tier: 'full' };
         }
         const partialMin = matchesDefault ? defaultPartial[0] : Math.max(0, minRatio - 0.3);
         const partialMax = matchesDefault ? defaultPartial[1] : maxRatio + 0.5;
         if ((ratio >= partialMin && ratio < minRatio) || (ratio > maxRatio && ratio <= partialMax)) {
-          return { points: 10, inBand: false };
+          return { tier: 'partial' };
         }
-        return { points: 0, inBand: false };
+        return { tier: 'none' };
       }
     } catch {
       // Fall through to hardcoded bands when rubric id missing.
@@ -193,60 +267,60 @@ export function accuracyBand(ratio: number, size?: Size, rubrics?: Record<string
 
   if (size === 'XS' || size === 'S') {
     if (ratio >= 0.5 && ratio <= 2.0) {
-      return { points: 20, inBand: true };
+      return { tier: 'full' };
     }
     if ((ratio >= 0.3 && ratio < 0.5) || (ratio > 2.0 && ratio <= 2.5)) {
-      return { points: 10, inBand: false };
+      return { tier: 'partial' };
     }
-    return { points: 0, inBand: false };
+    return { tier: 'none' };
   }
 
   if (size === 'L' || size === 'XL') {
     if (ratio >= 0.85 && ratio <= 1.3) {
-      return { points: 20, inBand: true };
+      return { tier: 'full' };
     }
     if ((ratio >= 0.7 && ratio < 0.85) || (ratio > 1.3 && ratio <= 1.6)) {
-      return { points: 10, inBand: false };
+      return { tier: 'partial' };
     }
-    return { points: 0, inBand: false };
+    return { tier: 'none' };
   }
 
   // Default / M size
   if (ratio >= 0.8 && ratio <= 1.5) {
-    return { points: 20, inBand: true };
+    return { tier: 'full' };
   }
   if ((ratio >= 0.5 && ratio < 0.8) || (ratio > 1.5 && ratio <= 2.0)) {
-    return { points: 10, inBand: false };
+    return { tier: 'partial' };
   }
-  return { points: 0, inBand: false };
+  return { tier: 'none' };
 }
 
-function weekPoints(weekOffset: number): number {
+function weekPoints(weekOffset: number, w: TicketScoreWeights): number {
   if (weekOffset <= 0) {
-    return 40;
+    return w.week;
   }
   if (weekOffset === 1) {
-    return 20;
+    return half(w.week);
   }
   return 0;
 }
 
-function reviewPoints(reviewRounds: number, blocker: boolean): number {
+function reviewPoints(reviewRounds: number, blocker: boolean, w: TicketScoreWeights): number {
   if (reviewRounds <= 2 && !blocker) {
-    return 20;
+    return w.review;
   }
   if (reviewRounds === 3) {
-    return 10;
+    return half(w.review);
   }
   return 0;
 }
 
-function reopenPoints(reopenCount: number): number {
+function reopenPoints(reopenCount: number, w: TicketScoreWeights): number {
   if (reopenCount <= 0) {
-    return 20;
+    return w.reopen;
   }
   if (reopenCount === 1) {
-    return 10;
+    return Math.max(0, w.reopen - w.reopenPenalty);
   }
   return 0;
 }
@@ -256,6 +330,7 @@ export function scoreTicket(ticket: Ticket, options?: ScoreTicketOptions): Ticke
   const category = workloadCategory(ticket.type);
   const exempt = isExemptVariance(ticket.varianceCode) || (ticket.pausedDays != null && ticket.pausedDays > 0 && ticket.isPaused === false);
   const spikeScore = spikeQualityScore(ticket);
+  const max = ticketScoreWeights(options?.rubrics);
 
   if (!ticket.closed) {
     return {
@@ -270,10 +345,11 @@ export function scoreTicket(ticket: Ticket, options?: ScoreTicketOptions): Ticke
       spikeScore,
       points,
       category,
+      max,
     };
   }
 
-  let week = weekPoints(ticket.weekOffset);
+  let week = weekPoints(ticket.weekOffset, max);
   let ratio: number | null = null;
   let accuracy = 0;
   let accuracyInBand = false;
@@ -297,15 +373,15 @@ export function scoreTicket(ticket: Ticket, options?: ScoreTicketOptions): Ticke
   }
 
   if (exempt) {
-    week = 40;
-    accuracy = 20;
+    week = max.week;
+    accuracy = max.accuracy;
   }
 
-  const review = reviewPoints(ticket.reviewRounds, ticket.blocker);
-  const reopen = reopenPoints(ticket.reopenCount);
+  const review = reviewPoints(ticket.reviewRounds, ticket.blocker, max);
+  const reopen = reopenPoints(ticket.reopenCount, max);
 
   return {
-    total: week + accuracy + review + reopen,
+    total: Math.round((week + accuracy + review + reopen) * 10) / 10,
     week,
     accuracy,
     review,
@@ -316,6 +392,7 @@ export function scoreTicket(ticket: Ticket, options?: ScoreTicketOptions): Ticke
     spikeScore,
     points,
     category,
+    max,
   };
 }
 
@@ -442,11 +519,14 @@ export function scorePerson(
   let reviewPointsTotal = 0;
   for (const ticket of closed) {
     const score = scoreTicket(ticket, options);
-    reviewWeighted += (score.review + score.reopen) * score.points;
+    const reviewMax = score.max.review + score.max.reopen;
+    // เทียบเป็นสัดส่วนของคะแนนเต็มรีวิว+reopen (ค่าเริ่ม 40) เพื่อไม่ให้ดัชนีขยับตามน้ำหนักที่ปรับ
+    const reviewShare = reviewMax > 0 ? (score.review + score.reopen) / reviewMax : 1;
+    reviewWeighted += reviewShare * score.points;
     reviewPointsTotal += score.points;
   }
   const reviewReopenQuality =
-    reviewPointsTotal === 0 ? 0 : (reviewWeighted / reviewPointsTotal / 40) * 100;
+    reviewPointsTotal === 0 ? 0 : (reviewWeighted / reviewPointsTotal) * 100;
 
   const implementIndex =
     weights.implement.ticket * weightedScore +

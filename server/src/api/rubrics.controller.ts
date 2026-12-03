@@ -2,10 +2,23 @@ import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Post, 
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { listRubrics, updateRubric } from '../data/rubrics.repo';
 import { Db } from '../db/db.service';
-import { RubricDefinition } from '../../../shared/domain/rubrics';
+import { RubricDefinition, TicketScoringParams } from '../../../shared/domain/rubrics';
+import { validateTicketScoringParams } from '../../../shared/domain/scoring';
 import { RubricApprovalService, RubricChangeStatus } from '../scoring/rubric-approval.service';
 
 type RubricBody = Partial<RubricDefinition> & { reason?: string; effectiveFrom?: string | null };
+
+/** น้ำหนักคะแนนใบงาน (TICKET_SCORE) ต้องรวมได้ 100 — กันคะแนนเต็มเพี้ยนจาก 100 */
+function assertValidParams(rubricId: string, patch: Partial<RubricDefinition>): void {
+  const isTicketScore = patch.category === 'TICKET_SCORE' || rubricId === 'RUB-TICK-STD';
+  if (!isTicketScore || patch.params === undefined) {
+    return;
+  }
+  const error = validateTicketScoringParams(patch.params as Partial<TicketScoringParams>);
+  if (error) {
+    throw new BadRequestException(error);
+  }
+}
 
 @Controller('api/rubrics')
 export class RubricsController {
@@ -29,6 +42,7 @@ export class RubricsController {
       return { ok: false, error: 'Rubric ID is required' };
     }
     const { reason, effectiveFrom, ...patch } = body;
+    assertValidParams(rubricId, patch);
     if (this.approval.approvalRequired) {
       const request = await this.approval.propose({
         kind: 'create',
@@ -53,6 +67,7 @@ export class RubricsController {
   async saveRubric(@Param('id') rubricId: string, @Body() body: RubricBody, @Req() req: AuthedRequest) {
     const userId = req.authUser?.person.id ?? null;
     const { reason, effectiveFrom, ...patch } = body;
+    assertValidParams(rubricId, patch);
     if (this.approval.approvalRequired) {
       const request = await this.approval.propose({
         kind: 'update',
