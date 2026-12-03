@@ -420,6 +420,12 @@
             }
           </div>
 
+          @if (activeDb() === 'demo') {
+            <span class="navbar-status-pill is-demo-db" title="กำลังใช้งานฐานข้อมูลชุดทดสอบ manday_demo (แยกจากฐานข้อมูลจริง 100%)">
+              <span class="status-label">ชุดทดสอบ Demo DB</span>
+            </span>
+          }
+
           @if (teamStaging() === 'rd') {
             <span class="navbar-status-pill is-staging-rd">
               <span class="status-label">Staging R&D</span>

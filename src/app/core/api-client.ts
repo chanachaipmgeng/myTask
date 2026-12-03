@@ -310,6 +310,11 @@ export interface BootstrapResponse {
     access: AccessRole | null;
     effectiveAllowedTeams?: string[] | null;
     devLoginEnabled?: boolean;
+    db?: {
+      active: 'primary' | 'demo';
+      switchable: boolean;
+      profiles: { id: 'primary' | 'demo'; label: string; description: string }[];
+    };
     /** Sign-in options the server offers (only sent before login). */
     ssoProviders?: { gitlab: boolean; oidc: { label: string } | null };
   };
@@ -805,8 +810,24 @@ export class ApiClient {
     });
   }
 
-  authMe(): Promise<{ authenticated: boolean; person: Person | null; access: AccessRole | null }> {
+  authMe(): Promise<{
+    authenticated: boolean;
+    person: Person | null;
+    access: AccessRole | null;
+    db?: {
+      active: 'primary' | 'demo';
+      switchable: boolean;
+      profiles: { id: 'primary' | 'demo'; label: string; description: string }[];
+    };
+  }> {
     return api('/api/auth/me');
+  }
+
+  selectDatabase(profile: 'primary' | 'demo'): Promise<{ ok: boolean; active: 'primary' | 'demo' }> {
+    return api('/api/auth/select-db', {
+      method: 'POST',
+      body: JSON.stringify({ profile }),
+    });
   }
 
   createUserFeedback(body: {

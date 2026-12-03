@@ -48,7 +48,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: WORK, hideBar: false };
   }
   if (path === '/cockpit') {
-    return { org: COCKPIT, hideBar: false };
+    return { org: COCKPIT, hideBar: true };
   }
   if (path === '/team' || path.startsWith('/team/')) {
     return { org: TEAM, hideBar: false };

@@ -2472,3 +2472,14 @@ body:not(.e-dark-mode) .shell-alert-panel__count {
     }
   }
 }
+
+/* Demo Sandbox Database indicator pill in AppBar */
+.navbar-status-pill.is-demo-db {
+  background: color-mix(in srgb, #8b5cf6 18%, transparent);
+  border-color: color-mix(in srgb, #8b5cf6 42%, transparent);
+  color: #6d28d9;
+}
+
+body.e-dark-mode .navbar-status-pill.is-demo-db {
+  color: #c4b5fd;
+}

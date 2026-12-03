@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <title>คู่มือหน้าจอ Man-day Scorecard — มุมชนะชัย (Admin) v2026.11</title>
+  <title>คู่มือการใช้งานระบบ myTask ครบทุกบทบาท</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     @page {
@@ -268,9 +268,10 @@
 <tr><td><strong>พื้นที่ของฉัน (<code>/me</code>) · AI Coach · AI Copilot</strong></td><td>เห็นเฉพาะงานและคะแนนของตนเอง</td><td>เห็นของตนเอง (และสลับไปดูภาพรวมทีมได้)</td><td>เห็นของตนเอง (และสลับดูทั้งองค์กรได้)</td></tr>
 <tr><td><strong>บอร์ด Kanban (<code>/work/board</code>)</strong></td><td>ลากได้ถึง <code>Ready for QA</code> / <code>In QA</code> (<strong>ห้ามปิด <code>Done</code> เอง</strong>), มีเพดาน <code>สูงสุด: 3</code></td><td>ลากได้ทุกสถานะรวม <code>Done</code> และแก้แผน/Story Points/วันส่งได้ครบ</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
 <tr><td><strong>ตารางงาน / ไทม์ไลน์ Gantt (<code>/work/list</code>, <code>/work/timeline</code>)</strong></td><td>ดูงานและกรองช่วงเวลาของตนเอง</td><td>ดูทั้งทีม/องค์กร และลากปรับแผนวันบน Gantt ได้</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
-<tr><td><strong>คิวจ่ายงาน · งานค้าง SLA (<code>/work/queue</code>, <code>/work/handoff</code>)</strong></td><td>*ซ่อนเมนู (เข้าไม่ได้)*</td><td>จัดลำดับ จ่ายงานตามโควตา รับงานด่วน MD-DIRECT และ Ping Teams</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
-<tr><td><strong>ภาพรวมองค์กร &amp; แดชบอร์ดทีม (<code>/cockpit</code>, <code>/team</code>)</strong></td><td>เห็นขอบเขตงานของตนเอง / ทีมตนเอง (อ่านอย่างเดียว)</td><td>เห็นทั้งทีม/แผนกตาม <code>allowedTeams</code> และกดจับ KPI Snapshot ได้</td><td>เห็นทุกทีมและเปิดปิดโหมด Staging ได้</td></tr>
-<tr><td>**คุณภาพ &amp; คะแนน (<code>/quality/*</code>)**</td><td>ดู <code>ตารางคะแนน</code>, <code>วิเคราะห์รายคน</code>, <code>เช็กเวลา 3 ทาง</code>, <code>ขอทบทวนคะแนน</code>, <code>งาน AI &amp; Spike</code> (เฉพาะของตน)</td><td>เพิ่มสิทธิ์ <code>ตรวจคุณภาพ QA (DoD Gate)</code>, <code>วิเคราะห์ทีม</code>, <code>โหมดจำลอง</code> และ <strong>อนุมัติคำขอทบทวนคะแนน</strong></td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
+<tr><td><strong>ภาพรวม &amp; วิเคราะห์ (<code>/cockpit</code>, <code>/quality/report</code>, <code>/quality/time-audit</code>)</strong></td><td>ดู <code>ภาพรวมงาน</code> และ <code>ตรวจสอบเวลาทำงาน</code> ในขอบเขตตนเอง (อ่านอย่างเดียว · <code>/cockpit</code> ซ่อนแถบตัวกรองบนเพื่อแสดงเต็มจอ)</td><td>ดู <code>ภาพรวมงาน</code>, <code>ตรวจสอบเวลาทำงาน</code> และ <code>วิเคราะห์ทีม</code> (เฉพาะ <strong>Lead / Admin</strong>)</td><td>เห็นทุกทีมและเปิดปิดโหมด Staging ได้</td></tr>
+<tr><td>**จัดการงาน (<code>/work/*</code> — Member แสดงเป็น「งานของฉัน」)**</td><td>ใช้งาน <code>สรุปงาน</code>, <code>บอร์ด Kanban</code> (ลากได้ถึง QA), <code>รายการใบงาน</code>, <code>ไทม์ไลน์ Gantt</code>, <code>งานรอจัด (Backlog)</code></td><td>เพิ่มสิทธิ์ <code>คิวจ่ายงาน &amp; AI Match</code>, <code>งานค้าง &amp; SLA</code> (เฉพาะ <strong>Lead / Admin</strong>) และลากปิด <code>Done</code> / ปรับแผนบน Gantt ได้</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
+<tr><td><strong>ทีม &amp; โค้ด (<code>/team</code>, <code>/mygit</code>, <code>/team/schedule</code>, <code>/work/team-time</code>)</strong></td><td>ดู <code>Git &amp; MR</code> และ <code>ตารางลงเวลาทีม</code> ในขอบเขตของตน</td><td>เพิ่มสิทธิ์ <code>แดชบอร์ดทีม (</code>/team<code>)</code> (เฉพาะ <strong>Lead / Admin</strong>) และ <code>ปฏิทินทีม &amp; วันลา</code> + กดจับ KPI Snapshot ได้</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
+<tr><td>**คุณภาพ &amp; คะแนน (<code>/quality/*</code>)**</td><td>ดู <code>ตารางคะแนน</code>, <code>วิเคราะห์รายคน</code>, <code>ขอทบทวนคะแนน</code>, <code>งาน AI &amp; Spike</code> (เฉพาะของตน)</td><td>เพิ่มสิทธิ์ <code>ตรวจคุณภาพ QA (DoD Gate)</code>, <code>โหมดจำลอง</code> และ <strong>อนุมัติคำขอทบทวนคะแนน</strong></td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
 <tr><td><strong>ทำเนียบพนักงาน &amp; โปรเจกต์ (<code>/workspace/people</code>, <code>/admin/projects</code>)</strong></td><td>ดูโปรไฟล์ตนเองได้อย่างเดียว</td><td>เข้าดู Directory คนในทีม / การ์ดทีม และ Workspace รายบุคคลได้</td><td>เพิ่มสิทธิ์เปิด-ปิดโปรเจกต์ และผูกทีมเข้าโปรเจกต์</td></tr>
 <tr><td>**ตั้งค่าระบบ &amp; ซิงก์ (<code>/admin*</code>, <code>/integrations</code>)**</td><td>*ซ่อนเมนูทั้งหมด*</td><td>ใช้ได้เฉพาะ <code>/teams</code> (แจ้งเตือน Teams &amp; AI Briefing)</td><td>ตั้งค่า RBAC, Rubric, Snapshot 4 ด่าน, Integrations, Feedback</td></tr>
 </tbody></table>
@@ -279,7 +280,7 @@
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>ศูนย์เข้าสู่ระบบองค์กร แสดงภาพรวมการเชื่อม 6 ระบบ (<code>myProject · GitLab MR · MS Teams · AI &amp; OLS · วันลา &amp; โควตา · QA &amp; Snapshot</code>) รอบแกนกลาง <code>myTask Hub</code></dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็นจริงบนจอ</dt><dd>โลโก้ทางการ <strong>myTask (MyHR Plus)</strong> · สถานะ <code>API Online</code> · ฟอร์มล็อกอินองค์กร · ปุ่ม <strong>GitLab SSO</strong> · และปุ่มทดสอบด่วน 3 บัญชีจริงจากฐานข้อมูล (<code>ชนะชัย · Admin</code>, <code>Anan (ต๊ะ) · Admin</code>, <code>Nakarin (แฟรงค์) · Member</code>)</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็นจริงบนจอ</dt><dd>โลโก้ทางการ <strong>myTask (MyHR Plus)</strong> · สถานะ <code>API Online</code> · <strong>ตัวสลับชุดฐานข้อมูล (<code>ฐานข้อมูลจริง manday</code> ↔ <code>ชุดทดสอบเสมือนจริง manday_demo</code> เมื่อเปิดโหมดทดสอบ)</strong> · ฟอร์มล็อกอินองค์กร · ปุ่ม <strong>GitLab SSO</strong> · และปุ่มทดสอบด่วน 3 บัญชีจากฐานข้อมูลที่เลือก</dd></div>
 <div class="detail-row"><dt>ผลเมื่อกดเข้าสู่ระบบ</dt><dd>ทุกสิทธิ์เข้าสู่หน้า <strong><code>/me</code> (งานของฉัน)</strong> เป็นหน้าแรกทันที เพื่อให้ดูงานค้างและโควตาของตัวเองก่อนสลับไปมุมอื่น</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/01-login.png" alt="หน้าเข้าสู่ระบบ myTask" /><figcaption>หน้าเข้าสู่ระบบ myTask</figcaption></figure>
@@ -341,6 +342,7 @@
 
 <ul>
 <li>คลิกที่รหัสใบงาน (<code>OP-xxxxx</code>) จากหน้า <code>/me</code>, <code>/work/summary</code>, <code>/work/list</code> หรือ <code>/quality/tickets</code> เพื่อเปิด Drawer ด้านขวาพร้อมแท็บครบ <strong>ภาพรวม · ความเคลื่อนไหว · ไฟล์ · ความสัมพันธ์ · คนเกี่ยวข้อง · เวลา · โค้ด &amp; MR</strong> และสถานะ Policy/Auto-SLA โดยไม่ต้องเปิดแท็บเบราว์เซอร์ใหม่</li>
+<li><strong>ความปลอดภัยของคำอธิบาย &amp; คอมเมนต์ (<code>rich-text.ts</code>)</strong>: ระบบแปลง HTML/Markdown จาก myProject เป็นข้อความอ่านง่ายอัตโนมัติ และ <strong>ซ่อนรหัสผ่าน/ความลับ</strong> หลังป้าย <code>pass</code> / <code>password</code> / <code>pwd</code> / <code>รหัสผ่าน</code> / <code>secret</code> / <code>token</code> / <code>api_key</code> เป็น <strong><code>•••••• (ซ่อนโดยระบบ)</code></strong> ตั้งแต่ฝั่ง API ก่อนส่งมาแสดงบนหน้าจอ</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/12b-ticket-drawer.png" alt="รายละเอียดใบงาน 360° Drawer" /><figcaption>รายละเอียดใบงาน 360° Drawer</figcaption></figure>
 </article>
@@ -363,7 +365,7 @@
 <ol>
 <li><strong>วิเคราะห์รายคน (<code>/quality/ols</code>)</strong>: แสดงสูตรถ่วงน้ำหนักสายงาน (<code>R&amp;D 40/25/20/15</code>), ค่าจริงรายองค์ประกอบ (<code>DoD 65.5</code>, <code>รีวิว &amp; reopen 100.0</code>) และเปรียบเทียบพัฒนาการของตัวเองข้ามไตรมาส (<code>ไตรมาส 4/2569 ดัชนี 40.6 เทียบไตรมาส 2/2569 ดัชนี 47.0</code> — วัดเทียบตัวเอง ไม่เทียบเพื่อน)</li>
 <li><strong>ขอทบทวนคะแนน (<code>/quality/disputes</code>)</strong>: ใช้ยื่นคำร้องติดป้ายยกเว้น (<code>REQ</code> / <code>BLK</code> / <code>ENV</code>) พร้อมดูสถานะ <code>รออนุมัติ / อนุมัติแล้ว / ปฏิเสธ</code> ในหน้าเดียว</li>
-<li><strong>Git &amp; MR ของฉัน (<code>/mygit</code>)</strong>: รวม Branch ที่ยังไม่มีใบงานรองรับ (Unmatched Branches — เช่น <code>fix/chanachai/token-rotation-and-auth-gu</code> บน <code>myhr-core-api</code>) เพื่อสร้างใบงาน myProject ผูกกลับอัตโนมัติ</li>
+<li><strong>Git &amp; MR ของฉัน (<code>/mygit</code>)</strong>: รวม Branch ที่ยังไม่มีใบงานรองรับ (Unmatched Branches — เช่น <code>fix/chanachai/token-rotation-and-auth-gu</code> บน <code>myhr-core-api</code>) เพื่อสร้างใบงาน myProject ผูกกลับอัตโนมัติ (ปุ่ม <code>ซิงก์ Branch จาก mygitplus</code> จะแสดงเฉพาะบทบาทที่มีสิทธิ์ซิงก์ API และซ่อนในมุม <code>Member</code>)</li>
 <li><strong>ความเป็นส่วนตัว PDPA (<code>/me/privacy</code>)</strong>: พนักงานทุกคนเปิดดู Audit Log ย้อนหลังได้ 500 รายการว่าหัวหน้างานหรือแอดมินคนใดเปิดดูคะแนนของตนบ้าง และกดปุ่ม <strong><code>ดาวน์โหลดข้อมูลของฉัน (JSON)</code></strong> ได้ทันที</li>
 </ol>
 <figure class="shot"><img src="manual-screenshots/16b-quality-ols.png" alt="วิเคราะห์รายคน 6 มิติ" /><figcaption>วิเคราะห์รายคน 6 มิติ</figcaption></figure>
