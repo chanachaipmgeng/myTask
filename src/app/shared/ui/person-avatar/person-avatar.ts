@@ -56,12 +56,12 @@ export function recordFailedAvatar(keys: string[]): void {
 }
 
 const AVATAR_GRADIENTS = [
-  'linear-gradient(135deg, #2746b3 0%, #4f6ef7 100%)',
-  'linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%)',
-  'linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%)',
-  'linear-gradient(135deg, #d97706 0%, #fbbf24 100%)',
-  'linear-gradient(135deg, #e11d48 0%, #fb7185 100%)',
-  'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
+  'linear-gradient(135deg, #2746b3 0%, #4361ee 100%)',
+  'linear-gradient(135deg, #0f766e 0%, #14b8a6 100%)',
+  'linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%)',
+  'linear-gradient(135deg, #b45309 0%, #d97706 100%)',
+  'linear-gradient(135deg, #be123c 0%, #e11d48 100%)',
+  'linear-gradient(135deg, #0369a1 0%, #0284c7 100%)',
 ] as const;
 
 function hashIndex(seed: string): number {
@@ -95,6 +95,7 @@ export class PersonAvatarComponent {
 
   /** 0 = direct /api/v3/users/:id/avatar, 1 = authenticated backend proxy, 2 = initials fallback */
   protected readonly imgStage = signal<0 | 1 | 2>(0);
+  protected readonly imgLoaded = signal(false);
 
   protected readonly resolvedPerson = computed<Person | null>(() => {
     const byId = this.scorecard.peopleById();
@@ -270,10 +271,21 @@ export class PersonAvatarComponent {
       this.resolvedPerson()?.id;
       this.directUrl();
       this.imgStage.set(0);
+      this.imgLoaded.set(false);
     });
   }
 
+  protected onImgLoad(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img && img.naturalWidth > 0) {
+      this.imgLoaded.set(true);
+      return;
+    }
+    this.onImgError();
+  }
+
   protected onImgError(): void {
+    this.imgLoaded.set(false);
     const keys: string[] = [];
     const pId = this.personId()?.trim();
     if (pId) keys.push(pId);

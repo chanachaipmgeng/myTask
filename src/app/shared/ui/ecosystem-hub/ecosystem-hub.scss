@@ -88,6 +88,13 @@
     color: #14213d;
     box-shadow: 0 8px 22px -10px rgba(39, 70, 179, 0.14);
 
+    &[data-tone='primary'] { --node-fg: #1d4ed8; }
+    &[data-tone='coral'] { --node-fg: #be123c; }
+    &[data-tone='violet'] { --node-fg: #15803d; }
+    &[data-tone='cyan'] { --node-fg: #0369a1; }
+    &[data-tone='emerald'] { --node-fg: #7e22ce; }
+    &[data-tone='amber'] { --node-fg: #c2410c; }
+
     &.is-clickable:hover,
     &.is-clickable.is-selected {
       background: #ffffff;

@@ -92,6 +92,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'wk-backlog', text: 'งานรอจัด (Backlog)', route: '/work/backlog', iconCss: 'e-icons e-folder' },
       { id: 'wk-queue', text: 'คิวจ่ายงาน & AI Match', route: '/work/queue', iconCss: 'e-icons e-list-unordered', roles: ['admin', 'lead'] },
       { id: 'wk-handoff', text: 'งานค้าง & SLA', route: '/work/handoff', iconCss: 'e-icons e-clock', roles: ['admin', 'lead'] },
+      { id: 'wk-team-time', text: 'ลงเวลาทีม', route: '/work/team-time', iconCss: 'e-icons e-day' },
     ],
   },
   {
@@ -103,7 +104,6 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'gt-team', text: 'แดชบอร์ดทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
       { id: 'gt-mygit', text: 'Git & MR / Branch', route: '/mygit', iconCss: 'e-icons e-refresh' },
       { id: 'gt-team-sched', text: 'ปฏิทินทีม & วันลา', route: '/team/schedule', iconCss: 'e-icons e-timeline-today', roles: ['admin', 'executive', 'manager', 'lead'] },
-      { id: 'gt-team-time', text: 'ตารางลงเวลาทีม', route: '/work/team-time', iconCss: 'e-icons e-day' },
     ],
   },
   {
@@ -444,13 +444,17 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path.startsWith('/mygit/') ||
     path === '/team/schedule' ||
     path === '/team/time' ||
-    path === '/work/team-time' ||
     (path === '/schedule' && scope === 'team')
   ) {
     return 'hub-git';
   }
   // Hub 3: งานทีม / งานของฉัน
-  if (path === '/work' || path.startsWith('/work/') || path === '/queue' || path.startsWith('/queue/')) {
+  if (
+    path === '/work' ||
+    path.startsWith('/work/') ||
+    path === '/queue' ||
+    path.startsWith('/queue/')
+  ) {
     return 'hub-work';
   }
   // Hub 5: คุณภาพ & คะแนน

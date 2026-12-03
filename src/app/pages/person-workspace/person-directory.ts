@@ -177,7 +177,7 @@ export class PersonDirectoryPage {
     return this.scorecard
       .people()
       .filter((p) => p.active !== false && resolvePersonTeamId(p) === teamId)
-      .slice(0, 6);
+      .slice(0, 4);
   }
 
   protected setDirectoryView(view: DirectoryView): void {

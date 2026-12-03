@@ -236,21 +236,22 @@ export class OrgController {
 
   @Get('structure')
   async getStructure() {
-    const [departments, teams, people] = await Promise.all([
+    const [departments, teams, people, settings] = await Promise.all([
       listDepartments(this.db),
       listTeams(this.db),
       listPeople(this.db, false),
+      getSettings(this.db),
     ]);
 
     const company = {
       name: 'myHR Information Technology Co., Ltd.',
-      workHoursPerDay: 6,
+      workHoursPerDay: settings.hoursPerMd,
       workDaysPerWeek: 5,
       standardQuota: {
-        Senior: 5,
-        Mid: 5,
-        Junior: 5,
-        FirstMonth: 3,
+        Senior: Number(settings.weeklyQuotas?.Senior ?? 3.5),
+        Mid: Number(settings.weeklyQuotas?.Mid ?? 4),
+        Junior: Number(settings.weeklyQuotas?.Junior ?? 3),
+        FirstMonth: Number(settings.weeklyQuotas?.FirstMonth ?? 2),
       },
       headquarters: 'Bangkok, Thailand',
     };

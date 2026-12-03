@@ -219,8 +219,9 @@ export class IntegrationsController {
 
   @Post('integrations/openproject/sync')
   @Roles('admin', 'lead', 'member')
-  async syncNow(@Req() req: AuthedRequest) {
-    const result = await this.syncService.sync('manual', req.authUser?.person.id ?? null);
+  async syncNow(@Req() req: AuthedRequest, @Body() body?: { full?: boolean }) {
+    const full = Boolean(body?.full) && req.authUser?.person.access === 'admin';
+    const result = await this.syncService.sync('manual', req.authUser?.person.id ?? null, { full });
     return { ok: result.status === 'success', ...result };
   }
 
@@ -1337,10 +1338,21 @@ export class IntegrationsController {
           row: { personId: person.id, nickname: person.nickname, total, days },
         };
       } catch (err) {
-        const is404 = err instanceof Error && /\bGitLab 404\b/.test(err.message);
-        return { ok: false as const, notFound: is404, row: null };
+        const msg = err instanceof Error ? err.message : '';
+        const is404 = /\bGitLab 404\b/.test(msg);
+        const isAuthError = /\bGitLab (401|403)\b/.test(msg);
+        return { ok: false as const, notFound: is404, authError: isAuthError, row: null };
       }
     });
+
+    const hasAuthError = series.some((item) => !item.ok && 'authError' in item && item.authError);
+    if (hasAuthError) {
+      return {
+        ...base,
+        configured: false,
+        message: 'Token GitLab (mygitplus) หมดอายุหรือยังไม่พร้อมใช้งาน — กรุณาอัปเดต Token ใน Integrations',
+      };
+    }
 
     const rows = series.flatMap((item) => {
       if (!item.ok || !item.row) {

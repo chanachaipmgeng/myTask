@@ -235,6 +235,8 @@ assert.equal(scoreTicket(seeded('RD-DIR-BLK')).week, 40);
 assert.equal(scoreTicket(seeded('RD-DIR-BLK')).accuracy, 20);
 
 assert.equal(scoreTicket(ticket({ id: 'zero', assigneeId: 'a', estimateMd: 0, actualMd: 1 })).accuracy, 0);
+assert.equal(scoreTicket(ticket({ id: 'zero-both', assigneeId: 'a', estimateMd: 0, actualMd: 0 })).accuracy, 20);
+assert.equal(scoreTicket(ticket({ id: 'zero-actual', assigneeId: 'a', estimateMd: 1, actualMd: 0 })).accuracy, 20);
 assert.equal(
   scoreTicket(ticket({ id: 'zero-req', assigneeId: 'a', estimateMd: 0, actualMd: 1, varianceCode: 'REQ', weekOffset: 2 }))
     .accuracy,

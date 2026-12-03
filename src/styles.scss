@@ -1161,29 +1161,15 @@ app-section-card:hover .e-card.section-card,
    ========================================================================== */
 .hub-underline-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   border-bottom: 1px solid var(--line, rgba(148, 163, 184, 0.18));
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
   margin-bottom: 4px;
-  padding-inline: 2px 24px;
-  -webkit-overflow-scrolling: touch;
-  scroll-padding-inline: 8px 24px;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  &::after {
-    content: '';
-    flex: 0 0 12px;
-  }
+  padding-inline: 2px 8px;
 }
 
 .hub-underline-tab {

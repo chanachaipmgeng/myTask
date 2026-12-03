@@ -362,7 +362,13 @@ export function scoreTicket(ticket: Ticket, options?: ScoreTicketOptions): Ticke
     options?.hoursPerMd ?? FOCUS_HOURS_PER_MD,
   );
 
-  if (ticket.estimateMd <= 0) {
+  if (effectiveActualMd <= 0) {
+    // Transition rule: exempt Accuracy when actual effort is not logged yet (0 MD)
+    // unless someone logged actual time without any estimate (handled below).
+    accuracy = max.accuracy;
+    accuracyInBand = true;
+    ratio = null;
+  } else if (ticket.estimateMd <= 0) {
     accuracy = 0;
     ratio = null;
   } else {

@@ -127,7 +127,26 @@
   box-shadow: 0 12px 32px -14px rgba(39, 70, 179, 0.14);
 }
 
-:host-context(.e-light-mode) .login-flow-node,
+:host-context(.e-light-mode) .login-flow-node {
+  background: #f8faff;
+  border-color: rgba(39, 70, 179, 0.14);
+  color: #14213d;
+  --fn-fg: #1d4ed8;
+
+  &[data-tone='coral'] {
+    --fn-fg: #c2410c;
+  }
+  &[data-tone='violet'] {
+    --fn-fg: #7e22ce;
+  }
+  &[data-tone='cyan'] {
+    --fn-fg: #0369a1;
+  }
+  &[data-tone='emerald'] {
+    --fn-fg: #047857;
+  }
+}
+
 :host-context(.e-light-mode) .mini-kpi,
 :host-context(.e-light-mode) .mini-bento-card {
   background: #f8faff;
@@ -484,7 +503,9 @@
 
   @media (max-width: 1040px) {
     grid-template-columns: 1fr;
-    gap: 24px;
+    align-items: start;
+    gap: 18px;
+    padding-top: 14px;
 
     /* One column: sign-in comes first, the product showcase follows below it. */
     > .login-panel {
@@ -1438,12 +1459,14 @@
 
 .login-sync {
   margin: 0.15rem 0 0;
-  padding: 0;
+  padding: 4px 8px;
   border: 0;
   background: none;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
   color: var(--login-muted);
   text-align: center;
   cursor: pointer;

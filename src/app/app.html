@@ -543,7 +543,7 @@
                   <app-sf-dropdown
                     [items]="workspaceFilter.teamOptions()"
                     [value]="workspaceFilter.teamId()"
-                    [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีม...', placeholder: 'ทุกทีม', width: '160px', cssClass: 'e-outline' }"
+                    [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีม...', placeholder: 'ทุกทีม', width: '215px', popupWidth: '310px', cssClass: 'e-outline' }"
                     (valueChange)="onWorkspaceTeam($event)"
                   />
                 </label>
@@ -576,7 +576,7 @@
                         <app-sf-dropdown
                           [items]="workspaceFilter.teamOptions()"
                           [value]="workspaceFilter.teamId()"
-                          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีมจาก myProject...', placeholder: 'ทุกทีม', width: '100%', cssClass: 'e-outline' }"
+                          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีมจาก myProject...', placeholder: 'ทุกทีม', width: '100%', popupWidth: '300px', cssClass: 'e-outline' }"
                           (valueChange)="onWorkspaceTeam($event)"
                         />
                       </label>

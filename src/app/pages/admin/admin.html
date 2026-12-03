@@ -161,11 +161,11 @@
     [badge]="filteredRoster().length + ' / ' + roster().length + ' คน'"
     badgeTone="danger"
   >
-    <div actions class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
       <app-sf-dropdown
         [items]="rosterTeamFilterOptions()"
         [value]="rosterTeamFilter()"
-        [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาแผนก/ทีม...', placeholder: 'ทุกแผนก/ทีม', width: '175px', cssClass: 'e-outline' }"
+        [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาแผนก/ทีม...', placeholder: 'ทุกแผนก/ทีม', width: '175px', popupWidth: '280px', cssClass: 'e-outline' }"
         (valueChange)="onRosterTeamFilter($event)"
       />
       <app-sf-dropdown
@@ -205,8 +205,8 @@
       <div class="flex items-center gap-2.5">
         <app-person-avatar [personId]="data.id" [name]="data.nickname" size="xs" />
         <div class="flex flex-col min-w-0">
-          <span class="font-bold text-sm leading-tight truncate">{{ data.nickname }}</span>
-          <span class="text-xs text-muted leading-tight truncate">{{ data.fullName || data.nickname }}</span>
+          <span class="font-bold text-sm leading-tight truncate">{{ data.fullName || data.nickname }}</span>
+          <span class="text-xs text-muted leading-tight truncate">{{ data.email || data.department || ('@' + (data.gitlabUsername || data.id)) }}</span>
         </div>
       </div>
     </ng-template>

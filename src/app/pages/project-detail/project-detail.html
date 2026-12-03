@@ -45,7 +45,7 @@
       <app-kpi-stat
         title="ความคืบหน้าภาพรวม"
         [value]="p.stats.progressPercent + '%'"
-        [hint]="'ปิดแล้ว ' + p.stats.closedTicketsCount + ' จาก ' + p.stats.totalTickets + ' ใบ'"
+        [hint]="'ปิดแล้ว ' + p.stats.closedTicketsCount + ' จาก ' + p.stats.totalTickets + ' ใบ (ทั้งโปรเจกต์)'"
         iconCss="e-icons e-check"
         accent="success"
       />
@@ -382,7 +382,7 @@
     @if (activeTab() === 'tickets') {
       <app-section-card
         title="รายการใบงานในโปรเจกต์"
-        [subtitle]="'แสดงทั้งหมด ' + projectTickets().length + ' ใบงาน'"
+        [subtitle]="'แสดง ' + projectTickets().length + ' จาก ' + p.stats.totalTickets + ' ใบงาน (ตามตัวกรองปัจจุบัน)'"
       >
         <app-sf-grid
           [data]="projectTickets()"

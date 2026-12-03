@@ -13,7 +13,7 @@
     </div>
   </app-page-head>
 
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+  <div class="me-kpi-strip">
     <app-kpi-stat
       title="งานทั้งหมดของฉัน"
       [value]="totalTaskCount()"
@@ -284,7 +284,7 @@
               </div>
             </div>
             <div class="me-insight-row" data-tone="cyan">
-              <span class="me-insight-row__icon e-icons e-target" aria-hidden="true"></span>
+              <span class="me-insight-row__icon e-icons e-arrow-up" aria-hidden="true"></span>
               <div class="me-insight-row__text">
                 <strong>โฟกัสสปรินต์ถัดไป</strong>
                 <span>{{ coach.coachingFocus }}</span>
@@ -433,7 +433,7 @@
     <div class="tab-stage-in">
       <app-section-card
         title="แนวโน้มดัชนีพัฒนาของฉันรายเดือน"
-        subtitle="เส้นทึบ = ดัชนีของฉัน · เส้นประเพชร = เป้ามาตรฐาน 75"
+        subtitle="เส้นทึบ = ดัชนีของฉัน · เส้นประเขียว = เป้ามาตรฐาน 75"
         badge="เป้า 75"
         badgeTone="violet"
       >

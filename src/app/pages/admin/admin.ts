@@ -682,7 +682,12 @@ export class AdminPage {
     try {
       const res = await this.api.getAuditLogs({ page: 1, pageSize: 100, sort: 'id', dir: 'desc' });
       if (res.logs.length > 0) {
-        this.auditLogs.set(res.logs);
+        this.auditLogs.set(
+          res.logs.map((row) => ({
+            ...row,
+            detail: formatAuditDetail(row.detail),
+          })),
+        );
       }
     } catch {
       // Keep local audit logs
@@ -955,3 +960,34 @@ export class AdminPage {
 type WeightKey =
   | { track: 'implement'; part: 'ticket' | 'plan' | 'accuracy' | 'quality' }
   | { track: 'research'; part: 'dod' | 'spike' | 'outcome' | 'review' };
+
+function formatAuditDetail(raw: string | null | undefined): string {
+  const text = (raw ?? '').trim();
+  if (!text) return '—';
+  if (!text.startsWith('{') && !text.startsWith('[')) {
+    return text.length > 140 ? `${text.slice(0, 137)}…` : text;
+  }
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (Array.isArray(parsed)) {
+      return `รายการ ${parsed.length} รายการ`;
+    }
+    if (parsed && typeof parsed === 'object') {
+      const entries = Object.entries(parsed as Record<string, unknown>)
+        .slice(0, 4)
+        .map(([k, v]) => {
+          const val = Array.isArray(v)
+            ? `[${v.length}]`
+            : v && typeof v === 'object'
+              ? '{…}'
+              : String(v ?? '—');
+          return `${k}: ${val}`;
+        });
+      const summary = entries.join(' · ');
+      return summary.length > 140 ? `${summary.slice(0, 137)}…` : summary;
+    }
+  } catch {
+    // fallback to truncated text
+  }
+  return text.length > 140 ? `${text.slice(0, 137)}…` : text;
+}

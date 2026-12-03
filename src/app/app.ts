@@ -117,7 +117,7 @@ export class App implements AfterViewInit {
     this.navResizeObserver?.disconnect();
     this.navResizeObserver = undefined;
     if (ref && typeof ResizeObserver !== 'undefined') {
-      this.navResizeObserver = new ResizeObserver(() => this.syncActivePill());
+      this.navResizeObserver = new ResizeObserver(() => this.scheduleSyncActivePill());
       this.navResizeObserver.observe(ref.nativeElement);
       this.scheduleSyncActivePill();
     }
@@ -1035,7 +1035,7 @@ export class App implements AfterViewInit {
 
     if (typeof window !== 'undefined') {
       if (typeof ResizeObserver !== 'undefined' && this.saasNav?.nativeElement) {
-        const navObserver = new ResizeObserver(() => this.syncActivePill());
+        const navObserver = new ResizeObserver(() => this.scheduleSyncActivePill());
         navObserver.observe(this.saasNav.nativeElement);
       }
       this.zone.runOutsideAngular(() => {

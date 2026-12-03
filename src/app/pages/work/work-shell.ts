@@ -29,6 +29,7 @@ const TEAM_TABS = [
   { text: 'รายการ', path: 'list', icon: 'e-icons e-table' },
   { text: 'คิวจ่ายงาน', path: 'queue', icon: 'e-icons e-people' },
   { text: 'งานค้าง & SLA', path: 'handoff', icon: 'e-icons e-clock' },
+  { text: 'ลงเวลาทีม', path: 'team-time', icon: 'e-icons e-day' },
 ] as const;
 
 const MINE_TABS = [
@@ -37,6 +38,7 @@ const MINE_TABS = [
   { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-list-unordered' },
   { text: 'บอร์ด', path: 'board', icon: 'e-icons e-columns' },
   { text: 'รายการ', path: 'list', icon: 'e-icons e-table' },
+  { text: 'ลงเวลาทีม', path: 'team-time', icon: 'e-icons e-day' },
 ] as const;
 
 @Component({

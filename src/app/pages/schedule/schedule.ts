@@ -520,7 +520,9 @@ export class SchedulePage {
       return;
     }
     this.hostObserver?.disconnect();
-    this.hostObserver = new ResizeObserver(() => this.syncScheduleHeight());
+    this.hostObserver = new ResizeObserver(() => {
+      requestAnimationFrame(() => this.syncScheduleHeight());
+    });
     this.hostObserver.observe(host);
     this.syncScheduleHeight();
   }

@@ -94,6 +94,11 @@ export interface OpenProjectMapping {
     exceptionTag: string;
     rdWorkTrack: string;
     spikeOutcome: string;
+    /** Man-hours fallback custom fields (used when standard estimatedTime/spentTime are 0) */
+    estimatedHours: string;
+    actualHours: string;
+    /** Test Failed count custom field (used alongside activity reopen detection) */
+    testFailedCount: string;
     /** Case / Policy SLA date fields from myProject */
     receiptDate: string;
     replyDate: string;
@@ -217,12 +222,12 @@ export const DEFAULT_OPENPROJECT_MAPPING: OpenProjectMapping = {
     reviewRounds: '',
     blocker: '',
     dodPassed: '',
-    unitTest: '',
-    checkPass: '',
+    unitTest: 'customField195',
+    checkPass: 'customField201',
     inTimeBox: '',
     childTicketsSized: '',
     mrLink: '',
-    bugCause: '',
+    bugCause: 'customField220',
     pocResult: '',
     firstDueOn: '',
     weekOffset: '',
@@ -230,6 +235,9 @@ export const DEFAULT_OPENPROJECT_MAPPING: OpenProjectMapping = {
     exceptionTag: '',
     rdWorkTrack: '',
     spikeOutcome: '',
+    estimatedHours: 'customField190',
+    actualHours: 'customField189',
+    testFailedCount: 'customField127',
     receiptDate: 'customField43',
     replyDate: 'customField44',
     planDate: 'customField45',
@@ -416,8 +424,14 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const workflowStatus = lookup(mapping.statusMap, statusName);
   const closed = workflowStatus === 'Done' || wp._embedded?.status?.isClosed === true;
 
-  const estimateHours = isoDurationToHours(wp.estimatedTime ?? wp.derivedEstimatedTime);
-  const spentHours = ctx.spentHours.get(wp.id) ?? isoDurationToHours(wp.spentTime);
+  const cf = mapping.customFields;
+  const nativeEstimateHours = isoDurationToHours(wp.estimatedTime ?? wp.derivedEstimatedTime);
+  const cfEstimateHours = asNonNegFloat(customValue(wp, cf.estimatedHours));
+  const estimateHours = nativeEstimateHours > 0 ? nativeEstimateHours : (cfEstimateHours ?? 0);
+
+  const nativeSpentHours = ctx.spentHours.get(wp.id) ?? isoDurationToHours(wp.spentTime);
+  const cfActualHours = asNonNegFloat(customValue(wp, cf.actualHours));
+  const spentHours = nativeSpentHours > 0 ? nativeSpentHours : (cfActualHours ?? 0);
   const estimateMd = round2(estimateHours / ctx.hoursPerMd);
   const actualMd = round2(spentHours / ctx.hoursPerMd);
 
@@ -427,7 +441,6 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const opParentId = idFromHref(singleLink(links['parent'])?.href);
   const parentId = opParentId !== null ? ticketIdFor(opParentId) : null;
 
-  const cf = mapping.customFields;
   const size = asSize(customValue(wp, cf.size)) ?? sizeFromEstimate(estimateMd);
   const assigneeTrack =
     assigneeId && !assigneeId.startsWith('op:')
@@ -502,11 +515,28 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     ctx.existing?.firstDueOn ||
     firstDueOverride ||
     dueOn;
-  const reopenCount =
+  const activityReopens =
     ctx.activities && mapping.countReopens ? countReopens(ctx.activities, mapping) : (ctx.existing?.reopenCount ?? 0);
+  const cfTestFailed = asNonNegInt(customValue(wp, cf.testFailedCount));
+  const reopenCount = Math.max(activityReopens, cfTestFailed ?? 0);
+  const activityReadyForQa = firstReadyForQaFromActivities(ctx.activities, mapping);
+  const effectiveReadyForQa = ctx.existing?.readyForQaAt ?? activityReadyForQa ?? undefined;
+
+  const isRejectedStatus = /rejected|not applicable|cancelled|ปฏิเสธ/i.test(statusName);
+  const hasReviewEvidence = Boolean(
+    rawReplyDate ||
+      spentHours > 0 ||
+      opCheckPass !== null ||
+      opUnitTestRaw ||
+      (ctx.activities && ctx.activities.length > 0) ||
+      ctx.existing?.devDeliveredOn,
+  );
+  const effectiveVariance: VarianceCode =
+    variance ?? (isRejectedStatus && hasReviewEvidence ? 'REQ' : 'NONE');
+
   // Fair cutoff: prefer Ready-for-QA / explicit Reply Date over final closedOn so QA queue does not penalize Dev.
   const deliveryAnchor =
-    ctx.existing?.readyForQaAt ??
+    effectiveReadyForQa ??
     ctx.existing?.devDeliveredOn ??
     rawReplyDate ??
     (closed ? closedOn : null);
@@ -524,7 +554,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     reviewRounds: reviewRounds ?? 0,
     blocker: blocker ?? false,
     reopenCount,
-    varianceCode: variance ?? 'NONE',
+    varianceCode: effectiveVariance,
     closed,
     dodPassed: dodPassed ?? closed,
     inTimeBox: inTimeBox ?? false,
@@ -550,7 +580,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     dueOn,
     firstDueOn,
     actualStartOn,
-    devDeliveredOn: ctx.existing?.devDeliveredOn ?? rawReplyDate ?? undefined,
+    readyForQaAt: effectiveReadyForQa,
+    devDeliveredOn: ctx.existing?.devDeliveredOn ?? rawReplyDate ?? activityReadyForQa ?? undefined,
     receiptDate: resolvedSla.receiptDate,
     replyDate: resolvedSla.replyDate,
     alertDate: resolvedSla.alertDate,
@@ -596,12 +627,17 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   }
   merged.firstDueOn = firstDueOn;
   merged.opUpdatedAt = base.opUpdatedAt ?? null;
-  if (!merged.devDeliveredOn && rawReplyDate) {
-    merged.devDeliveredOn = rawReplyDate;
+  if (!merged.readyForQaAt && activityReadyForQa) {
+    merged.readyForQaAt = activityReadyForQa;
+  }
+  if (!merged.devDeliveredOn && (rawReplyDate || activityReadyForQa)) {
+    merged.devDeliveredOn = rawReplyDate ?? activityReadyForQa ?? undefined;
   }
   merged.reopenCount = reopenCount;
   if (variance) {
     merged.varianceCode = variance;
+  } else if (isRejectedStatus && hasReviewEvidence && merged.varianceCode === 'NONE') {
+    merged.varianceCode = 'REQ';
   }
   if (unplanned !== null) {
     merged.unplanned = unplanned;
@@ -614,6 +650,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   }
   if (dodPassed !== null) {
     merged.dodPassed = dodPassed;
+  } else if (closed && !merged.dodPassed && opCheckPass !== false && unitTestFromCf !== false) {
+    merged.dodPassed = true;
   }
   if (inTimeBox !== null) {
     merged.inTimeBox = inTimeBox;
@@ -670,7 +708,13 @@ export function statusChanges(activities: readonly OpActivity[]): { at: string; 
   const changes: { at: string; from: string; to: string }[] = [];
   for (const activity of activities) {
     for (const detail of activity.details ?? []) {
-      const raw = (detail.raw ?? '').replace(/[*_`]/g, '');
+      // Preserve literal leading `*` on myProject statuses (*Developed, *Tested and Implement, etc.)
+      // while stripping paired Markdown wrappers (**...**, __...__, `...`).
+      const raw = (detail.raw ?? '')
+        .replace(/\\\*/g, '*')
+        .replace(/\*\*([\s\S]+?)\*\*/g, '$1')
+        .replace(/__([\s\S]+?)__/g, '$1')
+        .replace(/`([^`]+)`/g, '$1');
       const match = /Status changed from (.+?) to (.+?)\s*$/i.exec(raw);
       if (match) {
         changes.push({ at: activity.createdAt ?? '', from: match[1]!.trim(), to: match[2]!.trim() });
@@ -686,9 +730,26 @@ export function statusChanges(activities: readonly OpActivity[]): { at: string; 
 }
 
 export function countReopens(activities: readonly OpActivity[], mapping: OpenProjectMapping): number {
-  return statusChanges(activities).filter(
-    (change) => isDone(change.from, mapping) && !isDone(change.to, mapping),
-  ).length;
+  return statusChanges(activities).filter((change) => {
+    const reopenedFromDone = isDone(change.from, mapping) && !isDone(change.to, mapping);
+    const failedIntoReopen =
+      lookup(mapping.statusMap, change.to) === 'Reopened' &&
+      lookup(mapping.statusMap, change.from) !== 'Reopened';
+    return reopenedFromDone || failedIntoReopen;
+  }).length;
+}
+
+export function firstReadyForQaFromActivities(
+  activities: readonly OpActivity[] | undefined,
+  mapping: OpenProjectMapping,
+): string | null {
+  if (!activities) {
+    return null;
+  }
+  const hit = statusChanges(activities).find(
+    (change) => lookup(mapping.statusMap, change.to) === 'Ready for QA' && change.at,
+  );
+  return hit ? dateOnly(hit.at) : null;
 }
 
 function closedOnFromActivities(activities: readonly OpActivity[] | undefined, mapping: OpenProjectMapping): string | null {
@@ -785,7 +846,12 @@ export function customValue(wp: OpWorkPackage, field: string): string | null {
   if (direct && typeof direct === 'object' && 'raw' in direct && typeof (direct as { raw: unknown }).raw === 'string') {
     return (direct as { raw: string }).raw;
   }
-  const title = linkTitle(wp._links?.[field]);
+  const link = wp._links?.[field];
+  if (Array.isArray(link)) {
+    const titles = link.map((item) => item?.title?.trim() ?? '').filter(Boolean);
+    return titles.length > 0 ? titles.join(', ') : null;
+  }
+  const title = linkTitle(link);
   return title || null;
 }
 
@@ -875,6 +941,17 @@ export function interpretUnitTestLabel(value: string | null | undefined): boolea
     return true;
   }
   return null;
+}
+
+function asNonNegFloat(value: string | null): number | null {
+  if (value == null || value === '') {
+    return null;
+  }
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) {
+    return null;
+  }
+  return n;
 }
 
 function asNonNegInt(value: string | null): number | null {
@@ -1073,9 +1150,38 @@ export function autoMatchCustomFieldsFromSchema(
   if (mr) out.mrLink = mr;
 
   const bugCause = findField([
+    (n, t) =>
+      t.includes('customoption') &&
+      (n.includes('rootcause') || n.includes('bug cause') || n === 'bug type') &&
+      !n.includes('detail'),
     (n) => n.includes('rootcause') || n.includes('bug cause') || n === 'bug type',
   ]);
   if (bugCause) out.bugCause = bugCause;
+
+  const estimatedHours = findField([
+    (n) =>
+      n === 'estimated man-hours' ||
+      n.includes('estimated man-hour') ||
+      n.includes('est man-hour') ||
+      n === 'estimated hours',
+  ]);
+  if (estimatedHours) out.estimatedHours = estimatedHours;
+
+  const actualHours = findField([
+    (n) =>
+      n === 'actual man-hours' ||
+      n.includes('actual man-hour') ||
+      n.includes('spent man-hour') ||
+      n === 'actual hours',
+  ]);
+  if (actualHours) out.actualHours = actualHours;
+
+  const testFailedCount = findField([
+    (n, t) =>
+      (t === 'integer' || t === 'float' || !t) &&
+      (n === 'test failed' || (n.includes('test failed') && !n.includes('+1') && !n.includes('type') && !n.includes('detail'))),
+  ]);
+  if (testFailedCount) out.testFailedCount = testFailedCount;
 
   const size = findField([
     (n) => n === 'size' || n === 't-shirt' || n.includes('ticket size') || n.includes('ขนาด') || n === 'story size',

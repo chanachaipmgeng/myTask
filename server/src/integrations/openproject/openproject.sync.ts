@@ -150,7 +150,11 @@ export class OpenProjectSyncService implements OnModuleInit {
     }
   }
 
-  async sync(trigger: 'manual' | 'schedule', startedBy: string | null): Promise<SyncResult> {
+  async sync(
+    trigger: 'manual' | 'schedule',
+    startedBy: string | null,
+    options?: { full?: boolean },
+  ): Promise<SyncResult> {
     if (this.running) {
       throw new Error('OpenProject sync already running');
     }
@@ -173,7 +177,7 @@ export class OpenProjectSyncService implements OnModuleInit {
         throw new Error('OpenProject URL/token is not configured');
       }
 
-      const last = await lastSuccessfulSync(this.db, 'openproject');
+      const last = options?.full ? null : await lastSuccessfulSync(this.db, 'openproject');
       const since = last?.finished_at ? new Date(last.finished_at) : null;
       const runId = await startSyncRun(this.db, {
         connection: 'openproject',
@@ -329,7 +333,7 @@ export class OpenProjectSyncService implements OnModuleInit {
               const wpUpdated = (wp.updatedAt ?? '').trim();
               const localUpdated = (existing?.opUpdatedAt ?? '').trim();
               const needsActivities =
-                !existing || !wpUpdated || !localUpdated || wpUpdated > localUpdated;
+                options?.full || !existing || !wpUpdated || !localUpdated || wpUpdated > localUpdated;
               if (needsActivities) {
                 activities = await client.getActivities(wp.id);
               }
