@@ -418,6 +418,80 @@
                 }
               </div>
             </div>
+
+            <!-- ตัวอย่างใบงานของขนาดนี้ (อ้างอิง ไม่มีผลกับคะแนน) -->
+            <div class="flex flex-col gap-2 pt-2 border-t border-[color:var(--line)]">
+              <span class="font-bold text-xs text-[color:var(--text)]">
+                ตัวอย่างใบงานของขนาดนี้ ({{ drawerExamples().length }})
+              </span>
+              <span class="text-[11px] text-muted">
+                ใส่ใบงานจริงที่ทีมเห็นตรงกันว่าเป็นขนาดนี้ ให้ Senior ใช้เทียบตอนประเมิน — ไม่เปลี่ยนคะแนน ไม่ขึ้นเวอร์ชันเกณฑ์
+              </span>
+              @if (drawerExamples().length) {
+                <ul class="flex flex-col gap-1.5">
+                  @for (ex of drawerExamples(); track $index) {
+                    <li class="flex items-start gap-2 p-2 rounded-lg border border-[color:var(--line)]">
+                      <div class="flex-1 min-w-0 flex flex-col">
+                        <span class="text-xs font-medium text-[color:var(--text)]">{{ ex.title }}</span>
+                        @if (ex.note || ex.track) {
+                          <span class="text-[11px] text-muted">
+                            @if (ex.track) {<span class="font-mono">[{{ ex.track }}]</span> }{{ ex.note }}
+                          </span>
+                        }
+                      </div>
+                      <button
+                        ejs-button
+                        cssClass="e-flat e-small e-danger"
+                        iconCss="e-icons e-trash"
+                        type="button"
+                        [attr.aria-label]="'ลบตัวอย่าง ' + ex.title"
+                        (click)="removeExample($index)"
+                      ></button>
+                    </li>
+                  }
+                </ul>
+              }
+              <div class="grid grid-cols-1 sm:grid-cols-[2fr_2fr_auto] gap-2 items-end">
+                <div class="flex flex-col gap-1">
+                  <label class="font-medium text-muted" for="rubric-example-title">ชื่อใบงานตัวอย่าง</label>
+                  <input
+                    id="rubric-example-title"
+                    type="text"
+                    class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent text-xs"
+                    placeholder="เช่น แก้ข้อความปุ่มหน้า Login"
+                    [value]="newExampleTitle()"
+                    (input)="newExampleTitle.set($any($event.target).value)"
+                    (keydown.enter)="addExample()"
+                  />
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-medium text-muted" for="rubric-example-note">เหตุผล / หมายเหตุ</label>
+                  <input
+                    id="rubric-example-note"
+                    type="text"
+                    class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent text-xs"
+                    placeholder="เช่น แก้ไฟล์เดียว ไม่แตะ API"
+                    [value]="newExampleNote()"
+                    (input)="newExampleNote.set($any($event.target).value)"
+                    (keydown.enter)="addExample()"
+                  />
+                </div>
+                <button ejs-button cssClass="e-success e-small" iconCss="e-icons e-plus" type="button" (click)="addExample()">
+                  เพิ่มตัวอย่าง
+                </button>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-medium text-muted" for="rubric-keywords">คำสำคัญในชื่อใบงาน (คั่นด้วยจุลภาค)</label>
+                <input
+                  id="rubric-keywords"
+                  type="text"
+                  class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent text-xs"
+                  placeholder="เช่น typo, ข้อความ, css, สี"
+                  [value]="drawerKeywords()"
+                  (input)="drawerKeywords.set($any($event.target).value)"
+                />
+              </div>
+            </div>
           }
 
           <!-- TICKET_SCORE Category -->
@@ -460,9 +534,23 @@
                 />
               </div>
             </div>
+            <div class="flex flex-col gap-1 max-w-[12rem]">
+              <label class="font-medium text-muted">หักเมื่อ Reopen 1 ครั้ง</label>
+              <input
+                type="number"
+                min="0"
+                class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
+                [value]="drawerReopenPenalty()"
+                (input)="drawerReopenPenalty.set($any($event.target).valueAsNumber)"
+              />
+            </div>
             <div class="text-[11px] text-muted pt-1">
-              รวม: <strong>{{ drawerOnTimeWeight() + drawerAccuracyWeight() + drawerReviewWeight() + drawerReopenWeight() }}%</strong>
-              (มาตรฐานต้องรวมได้ 100%)
+              รวม:
+              <strong [class.text-green-500]="drawerWeightSum() === 100" [class.text-amber-500]="drawerWeightSum() !== 100">
+                {{ drawerWeightSum() }}
+              </strong>
+              (ต้องรวมได้ 100 จึงจะบันทึกได้) · น้ำหนักนี้ใช้คิดคะแนนใบงานจริงทั้งหน้าเว็บและเซิร์ฟเวอร์ ·
+              ส่งช้า 1 สัปดาห์ / ความแม่นชายขอบ / รีวิว 3 รอบ ได้ครึ่งหนึ่งของน้ำหนักแกนนั้น
             </div>
           }
 
@@ -505,6 +593,10 @@
                   (input)="drawerTargetScore.set($any($event.target).valueAsNumber)"
                 />
               </div>
+            </div>
+            <div class="text-[11px] text-muted pt-1">
+              หมายเหตุ: ดัชนีรายคนคิดจากน้ำหนักที่หน้า <strong>สิทธิ์ RBAC &amp; ตั้งค่า → โควตา &amp; น้ำหนัก</strong>
+              ค่าในเกณฑ์นี้เก็บไว้เป็นเอกสารอ้างอิง
             </div>
           }
         </div>

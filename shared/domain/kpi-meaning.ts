@@ -13,50 +13,55 @@ export function scorePartNotes(score: TicketScore): string {
   if (score.total === null) {
     return 'ยังไม่ปิด จึงยังไม่มีคะแนน';
   }
-  return [weekCriterion(score.week), accuracyCriterion(score), reviewCriterion(score.review), reopenCriterion(score.reopen)].join(
+  return [
+    weekCriterion(score.week, score.max.week),
+    accuracyCriterion(score),
+    reviewCriterion(score.review, score.max.review),
+    reopenCriterion(score.reopen, score.max.reopen),
+  ].join(
     ' · ',
   );
 }
 
-export function weekCriterion(points: number): string {
-  if (points === 40) {
-    return '40 มาจากส่งตรงสัปดาห์';
+export function weekCriterion(points: number, max = 40): string {
+  if (points === max) {
+    return `${max} มาจากส่งตรงสัปดาห์`;
   }
-  if (points === 20) {
-    return '20 มาจากเลื่อน 1 สัปดาห์';
+  if (points > 0) {
+    return `${points} มาจากเลื่อน 1 สัปดาห์`;
   }
   return '0 มาจากเลื่อนเกิน 1 สัปดาห์';
 }
 
 export function accuracyCriterion(score: TicketScore): string {
   if (score.exempt) {
-    return '20 มาจากยกเว้น REQ/BLK/ENV ไม่ได้หักความแม่น';
+    return `${score.max.accuracy} มาจากยกเว้น REQ/BLK/ENV ไม่ได้หักความแม่น`;
   }
-  if (score.accuracy === 20) {
-    return '20 มาจากอัตราส่วน 0.8–1.5';
+  if (score.accuracyInBand) {
+    return `${score.accuracy} มาจากอัตราส่วนอยู่ในกรอบของขนาดงาน`;
   }
-  if (score.accuracy === 10) {
-    return '10 มาจากอัตราส่วนชายขอบ';
+  if (score.accuracy > 0) {
+    return `${score.accuracy} มาจากอัตราส่วนชายขอบ`;
   }
   return '0 มาจากอัตราส่วนนอกช่วง';
 }
 
-export function reviewCriterion(points: number): string {
-  if (points === 20) {
-    return '20 มาจากรีวิวไม่เกิน 2 รอบและไม่มี blocker';
+export function reviewCriterion(points: number, max = 20): string {
+  if (points === max) {
+    return `${max} มาจากรีวิวไม่เกิน 2 รอบและไม่มี blocker`;
   }
-  if (points === 10) {
-    return '10 มาจากรีวิว 3 รอบ';
+  if (points > 0) {
+    return `${points} มาจากรีวิว 3 รอบ`;
   }
   return '0 มาจากรีวิวที่พัง security หรือ boundary';
 }
 
-export function reopenCriterion(points: number): string {
-  if (points === 20) {
-    return '20 มาจากไม่ reopen';
+export function reopenCriterion(points: number, max = 20): string {
+  if (points === max) {
+    return `${max} มาจากไม่ reopen`;
   }
-  if (points === 10) {
-    return '10 มาจาก reopen ครั้งเดียว';
+  if (points > 0) {
+    return `${points} มาจาก reopen ครั้งเดียว`;
   }
   return '0 มาจาก reopen ซ้ำ';
 }
@@ -84,7 +89,10 @@ export function kpiExplanations(tickets: readonly Ticket[], people: readonly Per
     {
       id: 'ontime',
       label: 'ส่งตามสัปดาห์',
-      value: `${formatPercent(share((ticket) => scoreTicket(ticket).week === 40))}%`,
+      value: `${formatPercent(share((ticket) => {
+        const score = scoreTicket(ticket);
+        return score.week === score.max.week;
+      }))}%`,
       meaning: 'ความน่าเชื่อถือของแผน ไม่ใช่ความเร็ว',
       criterion: '40 มาจากส่งตรงสัปดาห์',
     },
@@ -98,14 +106,20 @@ export function kpiExplanations(tickets: readonly Ticket[], people: readonly Per
     {
       id: 'review',
       label: 'คุณภาพรีวิว',
-      value: `${formatPercent(share((ticket) => scoreTicket(ticket).review === 20))}%`,
+      value: `${formatPercent(share((ticket) => {
+        const score = scoreTicket(ticket);
+        return score.review === score.max.review;
+      }))}%`,
       meaning: 'ส่งให้คนอื่นตรวจแล้วยังไม่พังเรื่อง security หรือ boundary',
       criterion: '20 มาจากรีวิวไม่เกิน 2 รอบและไม่มี blocker',
     },
     {
       id: 'reopen',
       label: 'ไม่ reopen',
-      value: `${formatPercent(share((ticket) => scoreTicket(ticket).reopen === 20))}%`,
+      value: `${formatPercent(share((ticket) => {
+        const score = scoreTicket(ticket);
+        return score.reopen === score.max.reopen;
+      }))}%`,
       meaning: 'ของที่ส่งแล้วอยู่ได้หลัง DEV/UAT',
       criterion: '20 มาจากไม่ reopen',
     },

@@ -6,7 +6,7 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { ApiClient, RubricChangeDto } from '../../../core/api-client';
 import { currentSession } from '../../../core/session';
-import { DEFAULT_RUBRICS, RubricCategory, RubricDefinition } from '../../../core/rubrics';
+import { DEFAULT_RUBRICS, RubricCategory, RubricDefinition, RubricExample } from '../../../core/rubrics';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { ThemeService } from '../../../core/theme.service';
@@ -22,7 +22,8 @@ import {
 } from '../../../shared/sf/sf-grid/sf-grid';
 import { SfDialogComponent } from '../../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../../shared/sf/sf-dropdown/sf-dropdown';
-import { DEFAULT_TRACK_WEIGHTS, scorePerson } from '../../../core/scoring';
+import { scorePerson, validateTicketScoringParams } from '../../../core/scoring';
+import { trackWeights } from '../../../core/admin-settings';
 
 interface RubricGridRow {
   rubric_id: string;
@@ -31,7 +32,6 @@ interface RubricGridRow {
   title: string;
   description: string;
   paramsSummary: string;
-  paramsJson: string;
   is_active: boolean;
   version: string;
 }
@@ -306,6 +306,14 @@ export class AdminRubricsPage implements OnInit {
   protected readonly drawerTrack = signal<string>('ALL');
   protected readonly drawerDescription = signal<string>('');
   protected readonly drawerIsActive = signal<boolean>(true);
+  /** params เดิมของเกณฑ์ที่กำลังแก้ — คงคีย์ที่ฟอร์มไม่ได้แสดงไว้ ไม่ให้หายตอนบันทึก */
+  private drawerBaseParams: Record<string, unknown> = {};
+
+  // Drawer Sizing Examples (เอกสารอ้างอิง ไม่มีผลกับคะแนน)
+  protected readonly drawerExamples = signal<RubricExample[]>([]);
+  protected readonly drawerKeywords = signal<string>('');
+  protected readonly newExampleTitle = signal<string>('');
+  protected readonly newExampleNote = signal<string>('');
 
   // Drawer Sizing Params
   protected readonly drawerStoryPoint = signal<number>(1);
@@ -322,6 +330,13 @@ export class AdminRubricsPage implements OnInit {
   protected readonly drawerReviewWeight = signal<number>(20);
   protected readonly drawerReopenWeight = signal<number>(20);
   protected readonly drawerReopenPenalty = signal<number>(10);
+  protected readonly drawerWeightSum = computed(
+    () =>
+      (this.drawerOnTimeWeight() || 0) +
+      (this.drawerAccuracyWeight() || 0) +
+      (this.drawerReviewWeight() || 0) +
+      (this.drawerReopenWeight() || 0),
+  );
 
   // Drawer Person Index Params
   protected readonly drawerDodWeight = signal<number>(40);
@@ -332,7 +347,7 @@ export class AdminRubricsPage implements OnInit {
   // Dry-Run Simulator State
   protected readonly simDialogOpen = signal(false);
   protected readonly simSaving = signal(false);
-  protected readonly selectedRubricId = signal<string>('RUB-TICKET-STANDARD');
+  protected readonly selectedRubricId = signal<string>('RUB-TICK-STD');
   protected readonly simTitle = signal<string>('');
   protected readonly simDescription = signal<string>('');
   protected readonly simIsActive = signal<boolean>(true);
@@ -386,7 +401,6 @@ export class AdminRubricsPage implements OnInit {
     { field: 'applicable_track', headerText: 'สายงาน', width: 95, textAlign: 'Center', cellType: 'code' },
     { field: 'title', headerText: 'ชื่อเกณฑ์', width: 180 },
     { field: 'paramsSummary', headerText: 'สรุปพารามิเตอร์คำนวณ', width: 220, allowEditing: false },
-    { field: 'paramsJson', headerText: 'พารามิเตอร์ JSON (Inline)', width: 180, cellType: 'code' },
     { field: 'is_active', headerText: 'เปิดใช้งาน', width: 90, displayAsCheckBox: true, type: 'boolean', textAlign: 'Center' },
     { field: 'version', headerText: 'เวอร์ชัน', width: 85, allowEditing: false, textAlign: 'Center', cellType: 'code' },
   ];
@@ -457,6 +471,10 @@ export class AdminRubricsPage implements OnInit {
     this.drawerTrack.set(track);
     this.drawerCategory.set(category);
     this.drawerIsActive.set(true);
+    this.drawerBaseParams = {};
+    this.drawerExamples.set([]);
+    this.drawerKeywords.set('');
+    this.resetNewExample();
 
     if (category === 'SIZING') {
       const sKey = sizeKey ?? 'M';
@@ -493,6 +511,10 @@ export class AdminRubricsPage implements OnInit {
     this.drawerIsActive.set(r.is_active);
 
     const p = (r.params ?? {}) as any;
+    this.drawerBaseParams = { ...(p as Record<string, unknown>) };
+    this.drawerExamples.set(Array.isArray(p.examples) ? (p.examples as RubricExample[]).map((e) => ({ ...e })) : []);
+    this.drawerKeywords.set(Array.isArray(p.keywords) ? (p.keywords as string[]).join(', ') : '');
+    this.resetNewExample();
     if (r.category === 'SIZING') {
       this.drawerStoryPoint.set(Number(p.story_point ?? 1));
       this.drawerBaseMd.set(Number(p.base_md ?? 0.25));
@@ -521,6 +543,45 @@ export class AdminRubricsPage implements OnInit {
     this.drawerOpen.set(false);
   }
 
+  // --- ตัวอย่างใบงานของขนาด (SIZING) ---
+
+  protected addExample(): void {
+    const title = this.newExampleTitle().trim();
+    if (!title) {
+      this.notice.error('กรุณาระบุชื่อใบงานตัวอย่าง');
+      return;
+    }
+    const note = this.newExampleNote().trim();
+    const track = this.drawerTrack();
+    const example: RubricExample = { title };
+    if (note) example.note = note;
+    if (track && track !== 'ALL') example.track = track;
+    this.drawerExamples.update((list) => [...list, example]);
+    this.resetNewExample();
+  }
+
+  protected removeExample(index: number): void {
+    this.drawerExamples.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  private resetNewExample(): void {
+    this.newExampleTitle.set('');
+    this.newExampleNote.set('');
+  }
+
+  private parsedKeywords(): string[] {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const part of this.drawerKeywords().split(/[,\n]/)) {
+      const word = part.trim();
+      const key = word.toLowerCase();
+      if (!word || seen.has(key)) continue;
+      seen.add(key);
+      out.push(word);
+    }
+    return out;
+  }
+
   protected async saveRubricFromDrawer(): Promise<void> {
     const id = this.drawerRubricId().trim();
     if (!id) {
@@ -539,6 +600,9 @@ export class AdminRubricsPage implements OnInit {
 
       if (cat === 'SIZING') {
         builtParams = {
+          ...this.drawerBaseParams,
+          examples: this.drawerExamples(),
+          keywords: this.parsedKeywords(),
           story_point: Number(this.drawerStoryPoint()),
           base_md: Number(this.drawerBaseMd()),
           focus_hours: Number(this.drawerFocusHours()),
@@ -549,22 +613,32 @@ export class AdminRubricsPage implements OnInit {
         };
       } else if (cat === 'TICKET_SCORE') {
         builtParams = {
+          ...this.drawerBaseParams,
           ontime_weight: Number(this.drawerOnTimeWeight()),
           accuracy_weight: Number(this.drawerAccuracyWeight()),
           review_weight: Number(this.drawerReviewWeight()),
           reopen_weight: Number(this.drawerReopenWeight()),
           reopen_penalty: Number(this.drawerReopenPenalty()),
         };
+        const weightError = validateTicketScoringParams(builtParams);
+        if (weightError) {
+          this.notice.error(weightError, 'น้ำหนักคะแนนไม่ถูกต้อง');
+          return;
+        }
       } else if (cat === 'PERSON_INDEX') {
+        // คง quality_weight / spike_band เดิม (seed ใช้หน่วย % เช่น 15/40) — ไม่เขียนค่าตายตัวทับ
         builtParams = {
+          quality_weight: 0.15,
+          spike_band_min: 15,
+          spike_band_max: 40,
+          ...this.drawerBaseParams,
           dod_weight: Number(this.drawerDodWeight()) / 100,
           spike_weight: Number(this.drawerSpikeWeight()) / 100,
           quota_weight: Number(this.drawerQuotaWeight()) / 100,
-          quality_weight: 0.15,
           target_score: Number(this.drawerTargetScore()),
-          spike_band_min: 0.15,
-          spike_band_max: 0.35,
         };
+      } else {
+        builtParams = { ...this.drawerBaseParams };
       }
 
       const payload: Partial<RubricDefinition> = {
@@ -645,8 +719,10 @@ export class AdminRubricsPage implements OnInit {
   private buildSimulatedParams(): Record<string, unknown> {
     const r = this.currentSimRubric();
     if (!r) return {};
+    const base = { ...((r.params as Record<string, unknown>) ?? {}) };
     if (r.category === 'TICKET_SCORE') {
       return {
+        ...base,
         ontime_weight: Number(this.simOnTimeWeight()),
         accuracy_weight: Number(this.simAccuracyWeight()),
         review_weight: Number(this.simReviewWeight()),
@@ -656,6 +732,7 @@ export class AdminRubricsPage implements OnInit {
     }
     if (r.category === 'SIZING') {
       return {
+        ...base,
         story_point: Number(this.simStoryPoint()),
         base_md: Number(this.simBaseMd()),
         focus_hours: Number(this.simFocusHours()),
@@ -667,13 +744,14 @@ export class AdminRubricsPage implements OnInit {
     }
     if (r.category === 'PERSON_INDEX') {
       return {
+        quality_weight: 0.15,
+        spike_band_min: 15,
+        spike_band_max: 40,
+        ...base,
         dod_weight: Number(this.simDodWeight()) / 100,
         spike_weight: Number(this.simSpikeWeight()) / 100,
         quota_weight: Number(this.simQuotaWeight()) / 100,
-        quality_weight: 0.15,
         target_score: Number(this.simTargetScore()),
-        spike_band_min: 0.15,
-        spike_band_max: 0.35,
       };
     }
     return (r.params as Record<string, unknown>) ?? {};
@@ -711,9 +789,11 @@ export class AdminRubricsPage implements OnInit {
       else g.d++;
     };
 
+    // ใช้น้ำหนักดัชนีที่บันทึกไว้จริง (โควตา & น้ำหนัก) ไม่ใช่ค่าเริ่มต้น
+    const weights = trackWeights();
     for (const p of people) {
-      const before = scorePerson(p, tickets, DEFAULT_TRACK_WEIGHTS, { rubrics: activeMap }).developmentIndex;
-      const after = scorePerson(p, tickets, DEFAULT_TRACK_WEIGHTS, { rubrics: simRubricsMap }).developmentIndex;
+      const before = scorePerson(p, tickets, weights, { rubrics: activeMap }).developmentIndex;
+      const after = scorePerson(p, tickets, weights, { rubrics: simRubricsMap }).developmentIndex;
       sumBefore += before;
       sumAfter += after;
       countGrade(before, gb);
@@ -740,6 +820,13 @@ export class AdminRubricsPage implements OnInit {
     this.simSaving.set(true);
     try {
       const newParams = this.buildSimulatedParams();
+      if (r.category === 'TICKET_SCORE') {
+        const weightError = validateTicketScoringParams(newParams);
+        if (weightError) {
+          this.notice.error(weightError, 'น้ำหนักคะแนนไม่ถูกต้อง');
+          return;
+        }
+      }
       const patch: Partial<RubricDefinition> = {
         title: this.simTitle(),
         description: this.simDescription(),
@@ -766,7 +853,6 @@ export class AdminRubricsPage implements OnInit {
       title: r.title,
       description: r.description,
       paramsSummary: this.formatParamsSummary(r.category, r.params),
-      paramsJson: JSON.stringify(r.params, null, 2),
       is_active: r.is_active,
       version: r.version || 'v2026.4',
     }));
@@ -778,7 +864,8 @@ export class AdminRubricsPage implements OnInit {
       const sp = params.story_point ?? '-';
       const md = params.base_md ?? '-';
       const tol = params.tolerance_mode === 'ABSOLUTE' ? `±${params.tol_md ?? 0.5} MD` : `[${params.min_ratio ?? 0.8}, ${params.max_ratio ?? 1.5}]`;
-      return `SP: ${sp} | Base: ${md} MD | Tol: ${tol}`;
+      const exampleCount = Array.isArray(params.examples) ? params.examples.length : 0;
+      return `SP: ${sp} | Base: ${md} MD | Tol: ${tol}${exampleCount ? ` | ตัวอย่าง ${exampleCount} ใบ` : ''}`;
     }
     if (category === 'TICKET_SCORE') {
       return `OnTime: ${params.ontime_weight}% | Acc: ${params.accuracy_weight}% | Review: ${params.review_weight}% | Reopen: ${params.reopen_weight}%`;
@@ -786,34 +873,19 @@ export class AdminRubricsPage implements OnInit {
     if (category === 'PERSON_INDEX') {
       return `DoD: ${params.dod_weight * 100}% | Spike: ${params.spike_weight * 100}% | Quota: ${params.quota_weight * 100}% | Target: ${params.target_score}`;
     }
-    return JSON.stringify(params);
+    return '-';
   }
 
   protected async onActionComplete(args: any): Promise<void> {
     if (args.requestType === 'save') {
+      // แก้ในตารางได้เฉพาะชื่อ/สายงาน/เปิดใช้งาน — พารามิเตอร์แก้ผ่านฟอร์ม「ตั้งเกณฑ์」เท่านั้น
       const row = args.data as RubricGridRow;
-      let parsedParams: unknown;
-      try {
-        parsedParams = JSON.parse(row.paramsJson);
-      } catch (parseErr: any) {
-        const msg = `รูปแบบ JSON ของ ${row.rubric_id} ไม่ถูกต้อง (${parseErr?.message || 'Syntax Error'}) — ยกเลิกการบันทึกเพื่อป้องกันพารามิเตอร์สูญหาย`;
-        this.notice.error(msg, 'JSON ไม่ถูกต้อง');
-        await this.loadRubrics();
-        return;
-      }
-      if (!parsedParams || typeof parsedParams !== 'object' || Array.isArray(parsedParams)) {
-        const msg = `พารามิเตอร์ JSON ของ ${row.rubric_id} ต้องเป็น JSON Object ({ ... }) เท่านั้น`;
-        this.notice.error(msg, 'JSON ไม่ถูกต้อง');
-        await this.loadRubrics();
-        return;
-      }
       try {
         const patch: Partial<RubricDefinition> = {
           title: row.title,
           description: row.description,
           is_active: row.is_active,
           applicable_track: row.applicable_track,
-          params: parsedParams as Record<string, unknown>,
         };
         const res = await this.api.updateRubric(row.rubric_id, { ...patch, reason: 'แก้ไขในตารางเกณฑ์' });
         if (this.reportSave(res, row.rubric_id, row.title)) {

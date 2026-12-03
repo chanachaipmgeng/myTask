@@ -50,6 +50,32 @@ function samePersonIds(left: readonly string[], right: readonly string[]): boole
   return left.length === right.length && left.every((id, index) => id === right[index]);
 }
 
+/** ค่าทีมที่ผู้ใช้เลือกไว้ล่าสุด (ต่อคน) — `__all__` = เลือก「ทุกทีม」เอง */
+const TEAM_PREF_KEY_PREFIX = 'md-workspace-team:';
+const TEAM_PREF_ALL = '__all__';
+
+function readTeamPref(personId: string): string | null {
+  if (!personId) return null;
+  try {
+    return window.localStorage.getItem(TEAM_PREF_KEY_PREFIX + personId);
+  } catch {
+    return null;
+  }
+}
+
+function writeTeamPref(personId: string, value: string | null): void {
+  if (!personId) return;
+  try {
+    if (value === null) {
+      window.localStorage.removeItem(TEAM_PREF_KEY_PREFIX + personId);
+    } else {
+      window.localStorage.setItem(TEAM_PREF_KEY_PREFIX + personId, value);
+    }
+  } catch {
+    /* storage ถูกปิด — ใช้ค่าเริ่มต้นทีมตัวเองต่อไป */
+  }
+}
+
 function parseYear(raw: string | null | undefined): number | null {
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 2000 || n > 2100) {
@@ -63,6 +89,8 @@ export class WorkspaceFilter {
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
   private writingUrl = false;
+  /** ตั้งทีมเริ่มต้น (ทีมตัวเอง / ค่าที่จำไว้) แล้วหรือยัง — ทำครั้งเดียวต่อการเปิดแอป */
+  private defaultTeamApplied = false;
 
   readonly teamId = signal('');
   readonly opProject = signal('');
@@ -96,6 +124,14 @@ export class WorkspaceFilter {
     if (!id) return '';
     const me = this.scorecard.people().find((p) => p.id === id);
     return me ? resolvePersonTeamId(me) : '';
+  });
+
+  /** ชื่อทีมสังกัดของผู้ใช้ปัจจุบัน (แสดงใต้ชื่อบน Sidebar) */
+  readonly selfTeamLabel = computed(() => {
+    const id = this.selfTeamId();
+    if (!id) return '';
+    const row = listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams()).find((r) => r.id === id);
+    return row?.label ?? '';
   });
 
   private readonly urlQuery = toSignal(
@@ -171,9 +207,13 @@ export class WorkspaceFilter {
     const rows = listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams());
     const allowed = this.scorecard.effectiveAllowedTeams();
     const filteredRows = allowed === null ? rows : rows.filter((r) => allowed.includes(r.id));
+    const selfTeam = this.selfTeamId();
     return [
       { text: allowed === null ? 'ทุกทีมในองค์กร' : 'ทุกทีมในสิทธิ์', value: '' },
-      ...filteredRows.map((row) => ({ text: row.label, value: row.id })),
+      ...filteredRows.map((row) => ({
+        text: row.id === selfTeam ? `ทีมของฉัน · ${row.label}` : row.label,
+        value: row.id,
+      })),
     ];
   });
 
@@ -382,7 +422,43 @@ export class WorkspaceFilter {
       untracked(() => this.applyFromParams(q));
     });
 
-    // ค่าเริ่มต้นไม่กรองทีม (ทุกทีมในองค์กร / ทุกทีมในสิทธิ์) — ตั้ง teamId เฉพาะเมื่อ URL หรือผู้ใช้เลือก
+    // ค่าเริ่มต้น = ทีมของฉัน (lead/admin) — URL ?teamId= มาก่อน, ถัดมาคือค่าที่ผู้ใช้เลือกไว้ล่าสุด
+    // (รวม「ทุกทีม」) ส่วน member ถูกล็อกเป็นงานของตัวเองใน scope() อยู่แล้ว
+    effect(() => {
+      if (this.defaultTeamApplied) {
+        return;
+      }
+      if (!this.scorecard.people().length) {
+        return;
+      }
+      // รอให้การนำทางแรกเสร็จก่อน — ถ้าตั้ง teamId ระหว่างโหลดหน้าแรก patchUrl จะนำทางจาก URL ว่าง
+      // ทับ/ยกเลิกการเปิดหน้าเดิม (เช่น reload /me แล้วเด้งออก) และยังอ่าน ?teamId= จาก URL ไม่ได้
+      this.navPath();
+      if (!this.router.navigated) {
+        return;
+      }
+      const selfId = this.selfPersonId();
+      const selfTeam = this.selfTeamId();
+      untracked(() => {
+        this.defaultTeamApplied = true;
+        if (effectiveRole() === 'member' || this.teamId()) {
+          return;
+        }
+        if (normalizeParam(this.readQueryFromLocation()['teamId'] as string | undefined)) {
+          return;
+        }
+        const allowed = this.scorecard.effectiveAllowedTeams();
+        const isAllowed = (id: string) => !!id && (allowed === null || allowed.includes(id));
+        const pref = readTeamPref(selfId);
+        if (pref === TEAM_PREF_ALL) {
+          return;
+        }
+        const next = pref && isAllowed(pref) ? pref : isAllowed(selfTeam) ? selfTeam : '';
+        if (next) {
+          this.teamId.set(next);
+        }
+      });
+    });
 
     effect(() => {
       const teamId = this.teamId();
@@ -500,7 +576,12 @@ export class WorkspaceFilter {
   }
 
   setTeam(teamId: string): void {
-    this.teamId.set(normalizeParam(teamId));
+    const next = normalizeParam(teamId);
+    this.defaultTeamApplied = true;
+    this.teamId.set(next);
+    if (effectiveRole() !== 'member') {
+      writeTeamPref(this.selfPersonId(), next || TEAM_PREF_ALL);
+    }
   }
 
   setProject(opProject: string): void {
@@ -591,8 +672,15 @@ export class WorkspaceFilter {
   }
 
   clear(): void {
-    // ทุกทีมในองค์กร / ทุกทีมในสิทธิ์ — ไม่คืนทีมตัวเอง
-    this.teamId.set('');
+    // ล้างตัวกรอง = กลับไปค่าเริ่มต้น「ทีมของฉัน」และลืมค่าที่เลือกไว้
+    const isMember = effectiveRole() === 'member';
+    if (!isMember) {
+      writeTeamPref(this.selfPersonId(), null);
+    }
+    const selfTeam = this.selfTeamId();
+    const allowed = this.scorecard.effectiveAllowedTeams();
+    const selfAllowed = !!selfTeam && (allowed === null || allowed.includes(selfTeam));
+    this.teamId.set(!isMember && selfAllowed ? selfTeam : '');
     this.opProject.set('');
     this.opType.set('');
     this.track.set('All');
@@ -637,7 +725,8 @@ export class WorkspaceFilter {
       nextTo ||
       nextYear != null
     );
-    if (!urlHasFilter && this.hasActiveFilter()) {
+    // ลิงก์เมนูไม่พก query — คงตัวกรองที่เก็บไว้ทั้งแอป (ไม่ตัดตามหน้า) แล้วเขียนกลับลง URL
+    if (!urlHasFilter && this.hasStoredFilter()) {
       void this.patchUrl(this.filterQueryParams());
       return;
     }
@@ -651,6 +740,20 @@ export class WorkspaceFilter {
     if (this.fromDate() !== nextFrom) this.fromDate.set(nextFrom);
     if (this.toDate() !== nextTo) this.toDate.set(nextTo);
     if (this.yearCe() !== nextYear) this.yearCe.set(nextYear);
+  }
+
+  private hasStoredFilter(): boolean {
+    return (
+      !!this.teamId() ||
+      !!this.opProject() ||
+      !!this.opType() ||
+      this.track() !== 'All' ||
+      this.statusScope() !== 'unclosed' ||
+      !!this.cycleId() ||
+      !!this.fromDate() ||
+      !!this.toDate() ||
+      this.yearCe() != null
+    );
   }
 
   private readQueryFromLocation(): Params {
