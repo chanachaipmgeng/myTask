@@ -9,7 +9,7 @@ import { ScoreTicketOptions, TicketScore, scoreTicket } from './scoring';
  * `npm run verify` locks the reference numbers; this constant labels which formula
  * produced each stored score so old results stay explainable after a change.
  */
-export const FORMULA_VERSION = 'f2026.12.1';
+export const FORMULA_VERSION = 'f2026.12.2';
 
 export interface TicketScoreLedgerRow {
   ticketId: string;
@@ -46,9 +46,25 @@ export function scoreOptionsFromRubrics(rubrics: readonly RubricDefinition[]): S
  */
 export function rubricFingerprint(rubrics: readonly RubricDefinition[]): string {
   const active = Object.values(rubricMap(rubrics))
-    .map((r) => ({ id: r.rubric_id, v: r.version, p: r.params }))
+    .map((r) => ({ id: r.rubric_id, v: r.version, p: scoringParams(r.params) }))
     .sort((a, b) => a.id.localeCompare(b.id));
   return `r-${fnv1a(stableStringify(active))}`;
+}
+
+/** ตัวอย่าง/คำสำคัญเป็นเอกสารอ้างอิง ไม่มีผลกับคะแนน — ไม่นับในลายนิ้วมือเกณฑ์ */
+const NON_SCORING_PARAM_KEYS = new Set(['examples', 'keywords']);
+
+function scoringParams(params: unknown): unknown {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) {
+    return params;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
+    if (!NON_SCORING_PARAM_KEYS.has(key)) {
+      out[key] = value;
+    }
+  }
+  return out;
 }
 
 export function ticketInputHash(ticket: Ticket): string {
