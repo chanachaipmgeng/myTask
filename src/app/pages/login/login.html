@@ -283,6 +283,37 @@
           <p class="login-card__sub">ใช้บัญชีองค์กร MyHR หรือเข้าสู่ระบบด้วย GitLab SSO</p>
         </header>
 
+        @if (dbSwitchable() && dbProfiles().length > 1) {
+          <section class="login-db-switch" aria-label="เลือกชุดฐานข้อมูล">
+            <div class="login-db-switch__head">
+              <span class="login-db-switch__label">ชุดฐานข้อมูล (Database)</span>
+              @if (activeDb() === 'demo') {
+                <span class="login-db-switch__tag">ชุดทดสอบเสมือนจริง</span>
+              }
+            </div>
+            <div class="login-db-switch__grid" role="radiogroup" aria-label="เลือกก้อนฐานข้อมูล">
+              @for (opt of dbProfiles(); track opt.id) {
+                <button
+                  type="button"
+                  class="login-db-opt"
+                  [class.is-active]="activeDb() === opt.id"
+                  [class.is-demo]="opt.id === 'demo'"
+                  [disabled]="switchingDb() || busy()"
+                  [attr.aria-checked]="activeDb() === opt.id"
+                  role="radio"
+                  (click)="switchDatabase(opt.id)"
+                >
+                  <span class="login-db-opt__dot" aria-hidden="true"></span>
+                  <span class="login-db-opt__copy">
+                    <strong>{{ opt.label }}</strong>
+                    <small>{{ opt.description }}</small>
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+
         <form class="login-form" appStagger [staggerStep]="50" (submit)="submitLogin($event)">
           <div class="login-field">
             <label class="login-label" for="login-username">ชื่อผู้ใช้หรืออีเมลองค์กร</label>

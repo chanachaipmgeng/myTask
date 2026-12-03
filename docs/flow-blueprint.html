@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <title>คู่มือหน้าจอ Man-day Scorecard — มุมชนะชัย (Admin) v2026.11</title>
+  <title>คู่มือโฟลว์ เงื่อนไข สูตรคำนวณ และการวิเคราะห์ระบบ myTask</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     @page {
@@ -153,8 +153,8 @@
 <body>
   <section class="cover">
     <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
-    <h1>คู่มือสถาปัตยกรรมโฟลว์ การเชื่อมต่อระบบ<br/>สูตรคำนวณ และการวิเคราะห์ — myTask</h1>
-    <p class="meta">พร้อมแผนภาพ 8 Diagram · Integration 6 ระบบ · ภาพหน้าจอจริงบทที่ 7 ตั้งแต่สร้างเกณฑ์ Size จนจบงานจริง & 6 เคสสถานการณ์</p>
+    <h1>คู่มือโฟลว์ เงื่อนไข สูตรคำนวณ และการวิเคราะห์ระบบ myTask</h1>
+    <p class="meta">8 แผนภาพ Diagram · เชื่อม 6 ระบบ · สูตร 100 คะแนน · ตั้งแต่สร้างเกณฑ์ Size จนจบ Sprint</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md</p>
   </section>
@@ -211,7 +211,7 @@
 <li><strong>เชื่อมต่อ <code>GitLab (mygitplus)</code> บน <code>/integrations</code> และ <code>/org/projects/:id</code></strong>:</li>
 </ol>
 <p>   - ใส่ <code>GitLab URL</code> และ <code>Personal Access Token (read_api)</code> → กด <strong><code>ดึงรายชื่อ Repo GitLab</code></strong> → เข้าไปที่โปรเจกต์ใน <code>/admin/projects</code> หรือ <code>/org/projects/:id</code> แท็บ <strong>Git &amp; กิ่งโค้ด</strong> เพื่อผูก <code>gitRepoIds</code> ของแต่ละโปรเจกต์ให้ตรงกับ Repository จริง</p>
-<p>   - ตรวจว่าพนักงานมี <code>gitlabUsername</code> หรืออีเมลองค์กรตรงกับบัญชี GitLab เพื่อให้ <code>Git Activity Heatmap</code> และ <code>Peer Review Credit</code> จับคู่คนได้ถูกต้อง</p>
+<p>   - ตรวจว่าพนักงานมี <code>gitlabUsername</code> หรืออีเมลองค์กรตรงกับบัญชี GitLab เพื่อให้ <code>Git Activity Heatmap</code> และ <code>Peer Review Credit</code> จับคู่คนได้ถูกต้อง (ระบบ <code>GitLabClient.resolveUserId()</code> จะแปลงชื่อผู้ใช้ที่มีจุด เช่น <code>chanachai.o</code> เป็นตัวเลข <code>user_id</code> พร้อมแคชอัตโนมัติก่อนเรียก <code>/api/v4/users/:id/events</code> เพื่อป้องกัน HTTP 404)</p>
 <ol>
 <li><strong>ตั้งค่า <code>Auto-SLA</code> และลำดับวันส่งบน <code>/integrations</code> (แท็บ <code>Custom Fields &amp; SLA</code>)</strong>:</li>
 </ol>
@@ -259,6 +259,7 @@
 <tr><th>แหล่งข้อมูล / รหัสฟิลด์</th><th>ฟิลด์ใน <code>myTask</code></th><th>ความหมายและหน้าที่</th><th>กฎการซิงก์และผลต่อระบบ</th></tr>
 <tr><td><code>OP WorkPackage.id</code></td><td><code>id</code> / <code>opId</code></td><td>รหัสใบงาน (<code>OP-xxxxx</code>)</td><td>กุญแจหลักผูกข้าม myProject, GitLab MR และ Scorecard</td></tr>
 <tr><td><code>OP.subject</code>, <code>type</code></td><td><code>title</code>, <code>type</code>, <code>workCategory</code></td><td>ชื่อใบงานและชนิดงาน (<code>Feature</code>, <code>CR</code>, <code>Bug-Fix</code>, <code>Bug-Investigate</code>, <code>Spike</code>, <code>Ops</code>, <code>TechDebt</code>)</td><td>กำหนดสาย SLA, เกณฑ์ Spike และกลุ่ม <code>WorkloadCategory</code></td></tr>
+<tr><td><code>OP.description</code>, <code>comments</code></td><td><code>description</code>, <code>activities</code> (Drawer 360°)</td><td>คำอธิบายและคอมเมนต์ในใบงาน</td><td>ผ่าน <code>rich-text.ts</code> (<code>opFormattableToText</code>) แปลง HTML/Markdown เป็นข้อความสะอาด และ <strong>ซ่อนรหัสผ่าน/Token (<code>password/secret/token/รหัสผ่าน</code>) เป็น <code>•••••• (ซ่อนโดยระบบ)</code></strong> ตั้งแต่ฝั่ง API</td></tr>
 <tr><td><code>OP.status</code></td><td><code>workflowStatus</code>, <code>closed</code></td><td>สถานะบนบอร์ด 7 ขั้น (<code>Backlog</code> ถึง <code>Done</code> / <code>Reopened</code>)</td><td>แมปผ่าน <code>/integrations</code> · เปลี่ยนเข้า <code>Ready for QA</code> บันทึก <code>readyForQaAt</code></td></tr>
 <tr><td><code>OP.estimatedHours</code></td><td><code>estimateMd</code></td><td>ประมาณการเวลางาน (<code>ชม. ÷ hoursPerMd</code>)</td><td>ใช้คิด WIP, โควตา, ขนาดงาน และเป็นตัวหาร Accuracy (<code>Actual ÷ Estimate</code>)</td></tr>
 <tr><td><code>OP Time Entries</code></td><td><code>actualMd</code></td><td>เวลาที่ลงทำงานจริงสะสม (<code>ชม. ÷ hoursPerMd</code>)</td><td>ถ้ายังเป็น <code>0</code> ระบบจะไม่แต่งคะแนนความแม่นยำ และแจ้ง <code>รอ Actual MD</code></td></tr>

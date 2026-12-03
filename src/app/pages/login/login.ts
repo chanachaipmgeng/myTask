@@ -18,7 +18,15 @@ import { currentViewer, effectiveRole, setViewer, setWorkspaceMode } from '../..
 import { ApiClient } from '../../core/api-client';
 import { AccessRole, Person } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
-import { currentSession, setSessionUser } from '../../core/session';
+import {
+  activeDbProfile,
+  currentSession,
+  DbProfile,
+  dbProfileOptions,
+  dbSwitchable,
+  setDbState,
+  setSessionUser,
+} from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { BentoSpotlightDirective, RevealDirective, StaggerDirective } from '../../shared/motion';
@@ -110,6 +118,10 @@ export class LoginPage implements AfterViewInit {
   @ViewChild('shellEl') private shellEl?: ElementRef<HTMLElement>;
 
   protected readonly session = currentSession;
+  protected readonly activeDb = activeDbProfile;
+  protected readonly dbSwitchable = dbSwitchable;
+  protected readonly dbProfiles = dbProfileOptions;
+  protected readonly switchingDb = signal(false);
   protected readonly viewer = currentViewer;
   protected readonly role = effectiveRole;
   protected readonly usingApi = this.scorecard.usingApi;
@@ -416,6 +428,37 @@ export class LoginPage implements AfterViewInit {
         ? returnUrl
         : '/me';
     void this.router.navigateByUrl(safeTarget, { replaceUrl: true });
+  }
+
+  protected async switchDatabase(profile: DbProfile): Promise<void> {
+    if (profile === this.activeDb() || this.switchingDb()) return;
+    this.switchingDb.set(true);
+    try {
+      const res = await this.api.selectDatabase(profile);
+      setSessionUser(null, null);
+      setDbState({
+        active: res.active,
+        switchable: true,
+        profiles: this.dbProfiles(),
+      });
+      this.devAccounts.set([]);
+      await this.scorecard.reloadFromApi();
+      const dev = await this.api.devRoster().catch(() => null);
+      if (dev?.enabled) {
+        this.devAccounts.set(dev.people);
+      }
+      this.username.set('');
+      this.password.set('');
+      this.notice.success(
+        res.active === 'demo'
+          ? 'สลับไปยังชุดทดสอบเสมือนจริง (manday_demo) เรียบร้อยแล้ว — เลือกบัญชีด้านล่างเพื่อเข้าใช้งาน'
+          : 'สลับกลับไปยังฐานข้อมูลจริง (manday) เรียบร้อยแล้ว',
+      );
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'สลับฐานข้อมูลไม่สำเร็จ');
+    } finally {
+      this.switchingDb.set(false);
+    }
   }
 
   protected startGitLabSso(): void {
