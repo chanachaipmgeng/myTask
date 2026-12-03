@@ -49,18 +49,18 @@
   gap: var(--bento-gap);
   width: 100%;
   box-sizing: border-box;
+  min-height: calc(100vh - 134px);
+  height: auto;
+  overflow: visible;
+  padding-bottom: 40px;
 
-  @media (min-width: 1200px) and (min-height: 740px) {
-    height: calc(100vh - 134px);
-    max-height: calc(100vh - 134px);
+  &.is-tv-mode,
+  &.is-fullscreen {
+    height: 100vh;
+    max-height: 100vh;
     overflow-x: hidden;
     overflow-y: auto;
-  }
-
-  @media (max-height: 739px) {
-    min-height: 100%;
-    overflow-y: auto;
-    padding-bottom: 24px;
+    padding-bottom: 16px;
   }
 }
 
@@ -94,10 +94,6 @@
   flex: 1;
   min-height: 520px;
 
-  @media (min-width: 1200px) and (min-height: 850px) {
-    overflow: hidden;
-  }
-
   @media (max-width: 1024px) {
     grid-template-columns: minmax(0, 1fr);
     overflow: visible;
@@ -110,10 +106,6 @@
   gap: var(--bento-gap);
   min-width: 0;
   min-height: 0;
-
-  @media (min-width: 1200px) and (min-height: 850px) {
-    overflow: hidden;
-  }
 }
 
 .ov-side {
@@ -122,13 +114,60 @@
   gap: var(--bento-gap);
   min-width: 0;
   min-height: 0;
+}
 
-  @media (min-width: 1200px) and (min-height: 850px) {
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 2px;
-  }
+.cockpit-donut-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.cockpit-donut-wrap__chart {
+  min-width: 0;
+}
+
+.cockpit-donut-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cockpit-donut-legend__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.cockpit-donut-legend__left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cockpit-donut-legend__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.cockpit-donut-legend__val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.cockpit-donut-legend__pct {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .ov-span-full,

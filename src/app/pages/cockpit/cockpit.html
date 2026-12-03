@@ -157,16 +157,46 @@
           badge="MD Mandate"
           badgeTone="warning"
         >
-          <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
-          <button
-            ejs-button
-            cssClass="e-flat e-small"
-            iconCss="e-icons e-expand"
-            type="button"
-            aria-label="ขยายเต็มจอ"
-            (click)="openMaximize('workload')"
-          ></button>
-          </app-sf-tooltip>
+          <div actions class="flex flex-wrap items-center gap-2">
+            <div class="tier2-view-toggle flex items-center">
+              <app-sf-tooltip content="กราฟรวม" position="TopCenter">
+              <button
+                ejs-button
+                cssClass="e-small"
+                [class.e-primary]="viewMode() === 'combo'"
+                [class.e-outline]="viewMode() !== 'combo'"
+                type="button"
+                aria-label="กราฟรวม"
+                (click)="viewMode.set('combo')"
+              >
+                <span class="e-icons e-chart"></span>
+              </button>
+              </app-sf-tooltip>
+              <app-sf-tooltip content="กราฟแยก" position="TopCenter">
+              <button
+                ejs-button
+                cssClass="e-small"
+                [class.e-primary]="viewMode() === 'split'"
+                [class.e-outline]="viewMode() !== 'split'"
+                type="button"
+                aria-label="กราฟแยก"
+                (click)="viewMode.set('split')"
+              >
+                <span class="e-icons e-grid-view"></span>
+              </button>
+              </app-sf-tooltip>
+            </div>
+            <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
+            <button
+              ejs-button
+              cssClass="e-flat e-small"
+              iconCss="e-icons e-expand"
+              type="button"
+              aria-label="ขยายเต็มจอ"
+              (click)="openMaximize('workload')"
+            ></button>
+            </app-sf-tooltip>
+          </div>
           <div class="ov-chart-fill">
             <app-sf-chart
               [series]="workloadSeries()"
@@ -225,13 +255,31 @@
           (click)="openMaximize('quality')"
         ></button>
         </app-sf-tooltip>
-        <div class="ov-chart-fill ov-chart-fill--center">
-          <app-sf-donut-chart
-            [data]="qualityPieData()"
-            xName="label"
-            yName="count"
-            [options]="qualityDonutOptions"
-          />
+        <div class="cockpit-donut-wrap">
+          <div class="cockpit-donut-wrap__chart">
+            <app-sf-donut-chart
+              [data]="qualityPieData()"
+              xName="label"
+              yName="count"
+              [options]="qualityDonutOptions()"
+            />
+          </div>
+          @if (qualityPieData().length > 0) {
+            <ul class="cockpit-donut-legend">
+              @for (item of qualityPieData(); track item.label) {
+                <li class="cockpit-donut-legend__row">
+                  <span class="cockpit-donut-legend__left">
+                    <span class="cockpit-donut-legend__dot" [style.background]="item.color"></span>
+                    <span>{{ item.label }}</span>
+                  </span>
+                  <span class="cockpit-donut-legend__val tabular-nums">
+                    <strong>{{ item.count }}</strong>
+                    <span class="cockpit-donut-legend__pct">({{ item.pct }}%)</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
         </div>
       </app-section-card>
 
@@ -295,17 +343,17 @@
 
     <div class="grid grid-cols-2 gap-2">
       <app-kpi-stat
-        title="งานในมือ (WIP)"
-        [value]="dataLoading() ? '…' : heroKpis().activeWipMd + ' MD'"
-        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : heroKpis().activeCount + ' ใบงานกำลังทำ'"
+        title="งานค้าง"
+        [value]="dataLoading() ? '…' : heroKpis().activeCount + ' ใบ'"
+        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : heroKpis().activeWipMd + ' MD'"
         iconCss="e-icons e-folder-open"
         accent="default"
         layout="icon-end"
       />
       <app-kpi-stat
         title="ปิดสำเร็จ"
-        [value]="dataLoading() ? '…' : heroKpis().closedTotalMd + ' MD'"
-        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : closedMdHint()"
+        [value]="dataLoading() ? '…' : heroKpis().closedCount + ' ใบ'"
+        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : heroKpis().closedTotalMd + ' MD'"
         iconCss="e-icons e-check"
         accent="success"
         layout="icon-end"

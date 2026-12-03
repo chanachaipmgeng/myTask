@@ -19,6 +19,7 @@ export interface PageFilterProfile {
 const NONE: PageFilterProfile = { org: [], hideBar: true };
 const WORK: readonly OrgFilterKey[] = ['team', 'project', 'type'];
 const COCKPIT: readonly OrgFilterKey[] = ['team', 'track', 'cycle'];
+const ANALYTICS: readonly OrgFilterKey[] = ['team', 'track', 'cycle', 'year', 'dates'];
 const TEAM: readonly OrgFilterKey[] = ['team', 'track'];
 const SCORE: readonly OrgFilterKey[] = ['team', 'track', 'cycle', 'year', 'dates', 'status'];
 const PAGE_OWNED: readonly OrgFilterKey[] = ['team', 'track'];
@@ -48,7 +49,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: WORK, hideBar: false };
   }
   if (path === '/cockpit') {
-    return { org: COCKPIT, hideBar: true };
+    return { org: COCKPIT, hideBar: false };
   }
   if (path === '/team' || path.startsWith('/team/')) {
     return { org: TEAM, hideBar: false };
@@ -57,13 +58,20 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: TEAM, hideBar: true };
   }
   if (
+    path.startsWith('/quality/report') ||
+    path.startsWith('/quality/time-audit') ||
+    path.startsWith('/analytics')
+  ) {
+    return { org: ANALYTICS, hideBar: false };
+  }
+  if (
     path.startsWith('/quality/tickets') ||
     path.startsWith('/quality/audit') ||
     path.startsWith('/quality/disputes')
   ) {
     return { org: PAGE_OWNED, hideBar: false };
   }
-  if (path.startsWith('/quality') || path.startsWith('/analytics') || path.startsWith('/tickets')) {
+  if (path.startsWith('/quality') || path.startsWith('/tickets')) {
     return { org: SCORE, hideBar: false };
   }
   if (path.startsWith('/mygit')) {

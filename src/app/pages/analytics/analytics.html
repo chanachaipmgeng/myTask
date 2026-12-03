@@ -1,7 +1,7 @@
 <section class="page flex flex-col gap-4">
   <app-page-head
-    title="ศูนย์วิเคราะห์ข้อมูลเชิงลึก"
-    description="ศูนย์กลางตรวจสอบคุณภาพข้อมูลที่ซิงก์มาจาก OpenProject + GitLab ตรวจจับค่าผิดปกติทางสถิติ (Z-Score Outlier), พยากรณ์ใบงานเสี่ยงหลุดแผน, วิเคราะห์งานค้าง & จุดติดขัดโมดูล และสรุปแนวโน้มพัฒนาการรายบุคคล (OLS Regression) เพื่อการโค้ชและติดตามงานครบวงจร"
+    title="วิเคราะห์ทีม"
+    description="ตรวจสอบคุณภาพข้อมูลที่ซิงก์มาจาก OpenProject + GitLab ตรวจจับค่าผิดปกติทางสถิติ (Z-Score Outlier), พยากรณ์ใบงานเสี่ยงหลุดแผน, วิเคราะห์งานค้าง & จุดติดขัดโมดูล และสรุปแนวโน้มพัฒนาการรายบุคคล (OLS Regression)"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <span class="e-badge e-badge-violet e-badge-pill">
@@ -25,7 +25,7 @@
   <!-- Bento KPI Metrics Row -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     <app-kpi-stat
-      title="ความสมบูรณ์ข้อมูลซิงก์"
+      title="ความสมบูรณ์ข้อมูล"
       [value]="report().syncHygiene.readinessScore + '%'"
       hint="Sync Readiness Score"
       [badge]="report().syncHygiene.readinessScore >= 80 ? 'พร้อมใช้งาน' : 'ต้องตรวจสอบ'"
@@ -113,6 +113,11 @@
             <a ejs-button cssClass="e-primary e-small" routerLink="/work/board">ไปที่กระดานงาน</a>
           </div>
         </div>
+        <app-filter-chips
+          [options]="riskFilterOptions()"
+          [value]="riskFilter()"
+          (valueChange)="setRiskFilter($event)"
+        />
         <ng-template #riskAssigneeTpl let-data>
           <app-person-avatar
             [personId]="data.assigneeId"
@@ -122,7 +127,7 @@
           />
         </ng-template>
         <app-sf-grid
-          [data]="report().deliveryRisks"
+          [data]="filteredDeliveryRisks()"
           [columns]="riskColumns"
           [cellTemplates]="{ assignee: riskAssigneeTpl }"
           [options]="riskGridOptions"
@@ -162,11 +167,18 @@
             badge="จากใบปิดทั้งหมด"
             badgeTone="info"
           >
-            @for (item of report().bottlenecks.varianceBreakdown; track item.code) {
-              <div class="flex items-center justify-between gap-2 text-sm">
-                <span>รหัส <strong>{{ item.code }}</strong></span>
-                <span class="e-badge e-badge-secondary e-badge-pill">{{ item.count }} ใบ ({{ item.pct }}%)</span>
-              </div>
+            @if (report().bottlenecks.varianceBreakdown.length === 0) {
+              <app-sf-message
+                content="ยังไม่มีรหัสความคลาดเคลื่อน Variance ที่ถูกบันทึกในใบงานที่ปิดแล้วของตัวกรองนี้"
+                severity="Info"
+              />
+            } @else {
+              @for (item of report().bottlenecks.varianceBreakdown; track item.code) {
+                <div class="flex items-center justify-between gap-2 text-sm">
+                  <span>รหัส <strong>{{ item.code }}</strong></span>
+                  <span class="e-badge e-badge-secondary e-badge-pill">{{ item.count }} ใบ ({{ item.pct }}%)</span>
+                </div>
+              }
             }
           </app-section-card>
 
@@ -176,11 +188,18 @@
             badge="Root Cause"
             badgeTone="warning"
           >
-            @for (item of report().bottlenecks.bugCauseBreakdown; track item.cause) {
-              <div class="flex items-center justify-between gap-2 text-sm">
-                <span>สาเหตุ <strong>{{ item.cause }}</strong></span>
-                <span class="e-badge e-badge-secondary e-badge-pill">{{ item.count }} ใบ ({{ item.pct }}%)</span>
-              </div>
+            @if (report().bottlenecks.bugCauseBreakdown.length === 0) {
+              <app-sf-message
+                content="ยังไม่มีข้อมูลสาเหตุ Bug (Bug Cause) จากใบงาน Bug ที่ปิดแล้วในตัวกรองนี้"
+                severity="Info"
+              />
+            } @else {
+              @for (item of report().bottlenecks.bugCauseBreakdown; track item.cause) {
+                <div class="flex items-center justify-between gap-2 text-sm">
+                  <span>สาเหตุ <strong>{{ item.cause }}</strong></span>
+                  <span class="e-badge e-badge-secondary e-badge-pill">{{ item.count }} ใบ ({{ item.pct }}%)</span>
+                </div>
+              }
             }
           </app-section-card>
         </div>

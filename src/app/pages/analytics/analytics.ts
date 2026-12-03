@@ -7,8 +7,15 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
+import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
-import { PageHeadComponent, PersonAvatarComponent, SectionCardComponent } from '../../shared/ui';
+import {
+  FilterChipOption,
+  FilterChipsComponent,
+  PageHeadComponent,
+  PersonAvatarComponent,
+  SectionCardComponent,
+} from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
   SfGridColumn,
@@ -24,6 +31,7 @@ import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    FilterChipsComponent,
     PageHeadComponent,
     PersonAvatarComponent,
     SectionCardComponent,
@@ -47,6 +55,7 @@ export class AnalyticsPage {
   protected readonly categoryAxis = {
     valueType: 'Category' as const,
     majorGridLines: { width: 0 },
+    labelIntersectAction: 'Rotate45' as const,
     labelStyle: this.axisFont,
   };
   protected readonly countAxis = {
@@ -59,23 +68,23 @@ export class AnalyticsPage {
   };
 
   protected readonly analyticsTabs = computed<SfTabItem[]>(() => [
-    { id: 'hygiene', header: `1. ตรวจสอบข้อมูลซิงก์ & Outliers (${this.report().syncHygiene.issueCount})` },
-    { id: 'risks', header: `2. เรดาร์ติดตามความเสี่ยงใบงานเปิด (${this.report().deliveryRisks.length})` },
-    { id: 'coaching', header: '3. วิเคราะห์พัฒนาการ & โค้ชรายคน (1-on-1 Coaching)' },
-    { id: 'bottlenecks', header: '4. วิเคราะห์งานค้าง & จุดติดขัดโมดูล (Bottlenecks)' },
+    { id: 'hygiene', header: `1. ข้อมูลซิงก์ & Outliers (${this.report().syncHygiene.issueCount})` },
+    { id: 'risks', header: `2. งานเสี่ยงหลุดแผน (${this.highRiskCount()})` },
+    { id: 'coaching', header: `3. พัฒนาการรายคน (${this.report().coachingInsights.length})` },
+    { id: 'bottlenecks', header: '4. จุดติดขัดโมดูล' },
   ]);
 
   protected readonly hygieneColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัสใบงาน', width: 120, cellType: 'ticket-link' },
+    { field: 'ticketId', headerText: 'รหัส', width: 112, cellType: 'ticket-link' },
     { field: 'title', headerText: 'ชื่องาน / โมดูล', width: 200 },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 110, cellType: 'badge' },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 180, cellType: 'person' },
-    { field: 'severity', headerText: 'ระดับความสำคัญ', width: 130, cellType: 'badge' },
-    { field: 'issueType', headerText: 'ชนิดประเด็น', width: 160, cellType: 'badge' },
-    { field: 'detail', headerText: 'รายละเอียดสิ่งที่ตรวจพบ', width: 360 },
+    { field: 'trackLabel', headerText: 'สายงาน', width: 108, cellType: 'badge' },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 165, cellType: 'person' },
+    { field: 'severity', headerText: 'ระดับ', width: 115, cellType: 'badge' },
+    { field: 'issueType', headerText: 'ชนิดประเด็น', width: 155, cellType: 'badge' },
+    { field: 'detail', headerText: 'รายละเอียดที่ตรวจพบ', width: 280 },
   ];
   protected readonly hygieneGridOptions: SfGridOptions = listGridOptions({
-    id: 'hygiene-issues-grid',
+    id: 'hygiene-issues-grid-v3',
     height: '360',
     filtering: 'Excel',
     columnChooser: true,
@@ -85,36 +94,37 @@ export class AnalyticsPage {
   });
 
   protected readonly riskColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัสใบงาน', width: 120, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'เรื่อง', width: 200 },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 150, cellType: 'person' },
-    { field: 'status', headerText: 'สถานะ', width: 135, cellType: 'badge' },
-    { field: 'estimateMd', headerText: 'Est MD', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N2' },
-    { field: 'actualMd', headerText: 'Actual MD', width: 105, textAlign: 'Right', cellType: 'metric', format: 'N2' },
-    { field: 'riskScore', headerText: 'Risk Score', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'riskLevel', headerText: 'ระดับความเสี่ยง', width: 135, cellType: 'badge' },
+    { field: 'ticketId', headerText: 'รหัส', width: 102, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'เรื่อง', width: 185 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 145, cellType: 'person' },
+    { field: 'status', headerText: 'สถานะ', width: 120, cellType: 'badge' },
+    { field: 'estimateMd', headerText: 'Est', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
+    { field: 'actualMd', headerText: 'Act', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
+    { field: 'riskScore', headerText: 'Risk', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'riskLevel', headerText: 'ความเสี่ยง', width: 112, cellType: 'badge' },
+    { field: 'reasonsText', headerText: 'สาเหตุความเสี่ยง', width: 230 },
   ];
   protected readonly riskGridOptions: SfGridOptions = listGridOptions({
-    id: 'delivery-risk-grid',
+    id: 'delivery-risk-grid-v3',
     height: '360',
     excelExport: true,
     exportFileName: 'delivery-risks',
   });
 
   protected readonly coachingColumns: SfGridColumn[] = [
-    { field: 'nickname', headerText: 'พนักงาน', width: 175 },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 105 },
-    { field: 'developmentIndex', headerText: 'ดัชนีพัฒนา', width: 105, textAlign: 'Right', format: 'N1' },
-    { field: 'trendSlope', headerText: 'Slope แนวโน้ม', width: 120, textAlign: 'Right', format: 'N2' },
-    { field: 'trendLabel', headerText: 'สถานะแนวโน้ม', width: 190 },
-    { field: 'onTimePct', headerText: 'ตรงสัปดาห์ %', width: 120, textAlign: 'Right', format: 'N1' },
-    { field: 'estimationAccuracyPct', headerText: 'แม่นขนาด %', width: 115, textAlign: 'Right', format: 'N1' },
-    { field: 'firstPassPct', headerText: 'ผ่านรอบแรก %', width: 125, textAlign: 'Right', format: 'N1' },
-    { field: 'strengthNote', headerText: 'จุดแข็งที่พบ', width: 240 },
-    { field: 'coachingFocus', headerText: 'คำแนะนำสำหรับการโค้ช (1-on-1)', width: 340 },
+    { field: 'nickname', headerText: 'พนักงาน', width: 160 },
+    { field: 'trackLabel', headerText: 'สายงาน', width: 95 },
+    { field: 'developmentIndex', headerText: 'ดัชนี', width: 80, textAlign: 'Right', format: 'N1' },
+    { field: 'trendSlope', headerText: 'Slope', width: 82, textAlign: 'Right', format: 'N2' },
+    { field: 'trendLabel', headerText: 'แนวโน้ม', width: 155 },
+    { field: 'onTimePct', headerText: 'ตรงเวลา %', width: 98, textAlign: 'Right', format: 'N1' },
+    { field: 'estimationAccuracyPct', headerText: 'แม่น %', width: 88, textAlign: 'Right', format: 'N1' },
+    { field: 'firstPassPct', headerText: 'ผ่านแรก %', width: 98, textAlign: 'Right', format: 'N1' },
+    { field: 'strengthNote', headerText: 'จุดแข็งที่พบ', width: 200 },
+    { field: 'coachingFocus', headerText: 'คำแนะนำโค้ช (1-on-1)', width: 260 },
   ];
   protected readonly coachingGridOptions: SfGridOptions = listGridOptions({
-    id: 'coaching-insights-grid',
+    id: 'coaching-insights-grid-v3',
     height: '400',
     columnChooser: true,
     excelExport: true,
@@ -123,14 +133,18 @@ export class AnalyticsPage {
   });
 
   protected readonly bottleneckSeries = computed<SfChartSeriesConfig[]>(() => {
-    const mods = this.report().bottlenecks.modules;
+    const mods = this.report().bottlenecks.modules.slice(0, 10).map((m) => ({
+      ...m,
+      shortModule: m.module.length > 18 ? `${m.module.slice(0, 16)}…` : m.module,
+    }));
     return [
-      { type: 'Column', dataSource: mods, xName: 'module', yName: 'avgReviewRounds', name: 'รอบรีวิวเฉลี่ย', fill: '#7c3aed', columnWidth: 0.45, cornerRadius: { topLeft: 4, topRight: 4 } },
-      { type: 'Column', dataSource: mods, xName: 'module', yName: 'reopenTotal', name: 'จำนวน Reopen รวม', fill: '#e11d48', columnWidth: 0.45, cornerRadius: { topLeft: 4, topRight: 4 } },
+      { type: 'Column', dataSource: mods, xName: 'shortModule', yName: 'avgReviewRounds', name: 'รอบรีวิวเฉลี่ย', fill: '#7c3aed', columnWidth: 0.45, cornerRadius: { topLeft: 4, topRight: 4 } },
+      { type: 'Column', dataSource: mods, xName: 'shortModule', yName: 'reopenTotal', name: 'จำนวน Reopen รวม', fill: '#e11d48', columnWidth: 0.45, cornerRadius: { topLeft: 4, topRight: 4 } },
     ];
   });
   protected readonly bottleneckChartOptions: SfChartOptions = {
-    height: '280px',
+    height: '320px',
+    margin: { top: 18, right: 16, bottom: 16, left: 8 },
     exportable: true,
     fullscreenable: true,
     exportFileName: 'bottleneck-modules',
@@ -140,15 +154,15 @@ export class AnalyticsPage {
   };
 
   protected readonly bottleneckColumns: SfGridColumn[] = [
-    { field: 'module', headerText: 'โมดูล / ระบบงาน', width: 180 },
-    { field: 'ticketCount', headerText: 'จำนวนใบงาน', width: 120, textAlign: 'Right' },
-    { field: 'avgReviewRounds', headerText: 'รอบรีวิวเฉลี่ย', width: 130, textAlign: 'Right', format: 'N2' },
-    { field: 'reopenTotal', headerText: 'Reopen รวม', width: 120, textAlign: 'Right' },
-    { field: 'avgRatio', headerText: 'Actual/Est เฉลี่ย', width: 140, textAlign: 'Right', format: 'N2' },
-    { field: 'slipRatePct', headerText: 'อัตราหลุดสัปดาห์ %', width: 150, textAlign: 'Right', format: 'N1' },
+    { field: 'module', headerText: 'โมดูล / ระบบงาน', width: 210 },
+    { field: 'ticketCount', headerText: 'จำนวนใบงาน', width: 115, textAlign: 'Right' },
+    { field: 'avgReviewRounds', headerText: 'รอบรีวิวเฉลี่ย', width: 120, textAlign: 'Right', format: 'N2' },
+    { field: 'reopenTotal', headerText: 'Reopen รวม', width: 115, textAlign: 'Right' },
+    { field: 'avgRatio', headerText: 'Actual/Est เฉลี่ย', width: 135, textAlign: 'Right', format: 'N2' },
+    { field: 'slipRatePct', headerText: 'หลุดสัปดาห์ %', width: 130, textAlign: 'Right', format: 'N1' },
   ];
   protected readonly bottleneckGridOptions: SfGridOptions = listGridOptions({
-    id: 'bottleneck-module-grid',
+    id: 'bottleneck-module-grid-v2',
     height: '260',
     excelExport: true,
     exportFileName: 'bottleneck-modules',
@@ -159,9 +173,15 @@ export class AnalyticsPage {
   protected readonly remoteReport = signal<AnalyticsReport | null>(null);
 
   private readonly scopedRoster = computed(() => this.workspace.applyToPeople(this.scorecard.roster()));
-  private readonly scopedTickets = computed(() =>
-    this.workspace.applyToTickets(this.scorecard.tickets()),
-  );
+  private readonly scopedTickets = computed(() => {
+    const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
+    return filterTicketsByWorkspace(
+      this.scorecard.tickets(),
+      this.scorecard.people(),
+      scope,
+      this.workspace.activeCycle(),
+    );
+  });
 
   protected readonly report = computed<AnalyticsReport>(() => {
     const remote = this.remoteReport();
@@ -183,6 +203,33 @@ export class AnalyticsPage {
   protected readonly highRiskCount = computed(
     () => this.report().deliveryRisks.filter((r) => r.riskLevel === 'สูงมาก').length,
   );
+
+  protected readonly riskFilter = signal<'HIGH' | 'MED_PLUS' | 'ALL'>('HIGH');
+  protected readonly riskFilterOptions = computed<FilterChipOption[]>(() => {
+    const all = this.report().deliveryRisks;
+    return [
+      { id: 'HIGH', label: 'ความเสี่ยงสูงมาก', count: all.filter((r) => r.riskLevel === 'สูงมาก').length },
+      { id: 'MED_PLUS', label: 'ปานกลางขึ้นไป', count: all.filter((r) => r.riskLevel !== 'ต่ำ').length },
+      { id: 'ALL', label: 'ทั้งหมด', count: all.length },
+    ];
+  });
+
+  protected setRiskFilter(id: string): void {
+    if (id === 'HIGH' || id === 'MED_PLUS' || id === 'ALL') {
+      this.riskFilter.set(id);
+    }
+  }
+
+  protected readonly filteredDeliveryRisks = computed(() => {
+    const mode = this.riskFilter();
+    return this.report()
+      .deliveryRisks.filter((r) => {
+        if (mode === 'HIGH') return r.riskLevel === 'สูงมาก';
+        if (mode === 'MED_PLUS') return r.riskLevel !== 'ต่ำ';
+        return true;
+      })
+      .map((r) => ({ ...r, reasonsText: r.reasons.join(' · ') }));
+  });
 
   constructor() {
     void this.scorecard.whenReady().then(() => this.fetchReport());

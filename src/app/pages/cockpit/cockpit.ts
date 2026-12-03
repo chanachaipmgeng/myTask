@@ -294,7 +294,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     const target = INDEX_TARGET;
     const onScore = kpis.mainScore >= target;
     const missingEstHint =
-      kpis.openMissingEstimateCount > 0 ? ` · ยังไม่ระบุ Est ${kpis.openMissingEstimateCount} ใบ` : '';
+      kpis.openMissingEstimateCount > 0 ? ` · ขาด Est ${kpis.openMissingEstimateCount} ใบ` : '';
     return [
       {
         label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม',
@@ -308,7 +308,7 @@ export class CockpitPage implements OnInit, OnDestroy {
         label: 'ภาระงานในมือ',
         value: kpis.activeWipMd,
         unit: 'MD',
-        hint: `${kpis.activeCount} ใบเปิด${missingEstHint} · ${this.closedMdHint()}`,
+        hint: `${kpis.activeCount} ใบเปิด${missingEstHint || ` · ปิดแล้ว ${kpis.closedCount} ใบ`}`,
       },
       {
         label: 'ส่งมอบตรงเวลา',
@@ -573,6 +573,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly categoryAxis = {
     valueType: 'Category' as const,
     majorGridLines: { width: 0 },
+    labelIntersectAction: 'Rotate45' as const,
     labelStyle: { color: 'var(--muted)', fontStyle: 'bold' },
   };
   protected readonly mdAxis = {
@@ -669,7 +670,8 @@ export class CockpitPage implements OnInit, OnDestroy {
     ];
   });
   protected readonly comboChartOptions: SfChartOptions = {
-    height: '100%',
+    height: '290px',
+    margin: { top: 24, right: 20, bottom: 8, left: 8 },
     axes: [this.rateAxis],
     legend: { visible: true, position: 'Bottom', textStyle: { color: 'var(--muted)' } },
     tooltip: { enable: true },
@@ -688,7 +690,8 @@ export class CockpitPage implements OnInit, OnDestroy {
     ];
   });
   protected readonly workloadChartOptions: SfChartOptions = {
-    height: '100%',
+    height: '270px',
+    margin: { top: 24, right: 20, bottom: 8, left: 8 },
     legend: { visible: true, position: 'Bottom', textStyle: { color: 'var(--muted)' } },
     tooltip: { enable: true },
     enableAnimation: true,
@@ -706,7 +709,8 @@ export class CockpitPage implements OnInit, OnDestroy {
     ];
   });
   protected readonly trendChartOptions: SfChartOptions = {
-    height: '100%',
+    height: '270px',
+    margin: { top: 24, right: 20, bottom: 8, left: 8 },
     legend: { visible: true, position: 'Bottom', textStyle: { color: 'var(--muted)' } },
     tooltip: { enable: true },
     enableAnimation: true,
@@ -717,14 +721,17 @@ export class CockpitPage implements OnInit, OnDestroy {
   };
   protected readonly trendMaxOptions: SfChartOptions = { ...this.trendChartOptions, height: '380px', legend: { visible: true, position: 'Top' } };
 
-  protected readonly qualityDonutOptions: SfDonutChartOptions = {
-    height: '100%',
+  protected readonly qualityDonutOptions = computed<SfDonutChartOptions>(() => ({
+    height: '160px',
     innerRadius: '68%',
-    radius: '88%',
+    radius: '90%',
+    centerLabel: `${this.heroKpis().firstTimeRightRate}%`,
+    centerSubLabel: 'FTR',
     palettes: ['#10b981', '#f59e0b', '#f43f5e'],
     legend: { visible: false },
-    tooltip: { enable: true },
-  };
+    enableSmartLabels: false,
+    tooltip: { enable: true, format: '${point.x}: <b>${point.y} ใบ</b>' },
+  }));
   protected readonly qualityMaxDonutOptions: SfDonutChartOptions = {
     height: '340px',
     innerRadius: '64%',
@@ -745,7 +752,8 @@ export class CockpitPage implements OnInit, OnDestroy {
     ];
   });
   protected readonly stageChartOptions: SfChartOptions = {
-    height: '100%',
+    height: '250px',
+    margin: { top: 18, right: 16, bottom: 8, left: 8 },
     legend: { visible: true, position: 'Bottom', textStyle: { color: 'var(--muted)' } },
     tooltip: { enable: true },
     enableAnimation: true,

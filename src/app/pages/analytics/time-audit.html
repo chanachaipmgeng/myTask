@@ -1,7 +1,7 @@
 <section class="page">
   <app-page-head
-    [breadcrumb]="isMine() ? 'ผลงาน & วิเคราะห์ตัวเอง > เช็กเวลา 3 ทางของฉัน' : 'ตรวจรับ & วิเคราะห์ทีม > ตรวจสอบเวลา 3 ทาง (3-Way Time Inspector)'"
-    [title]="isMine() ? 'เช็กเวลา 3 ทางของฉัน' : 'เช็กเวลา 3 ทาง'"
+    [breadcrumb]="isMine() ? 'ภาพรวม & วิเคราะห์ > ตรวจสอบเวลาทำงานของฉัน' : 'ภาพรวม & วิเคราะห์ > ตรวจสอบเวลาทำงาน'"
+    [title]="isMine() ? 'ตรวจสอบเวลาทำงานของฉัน' : 'ตรวจสอบเวลาทำงาน'"
     description="เปรียบเทียบเวลาจาก 3 แหล่ง: (1) Estimate MD (2) เวลาที่กรอกใน OpenProject (3) ระยะเวลา Commit จริงบน GitLab"
   >
     <div actions class="flex flex-wrap gap-2">
@@ -68,7 +68,13 @@
       </span>
     </ng-template>
     <ng-template #gitTpl let-data>
-      <span>{{ data.gitlabSpanMd > 0 ? data.gitlabSpanMd + ' MD (ช่วง commit)' : 'ไม่มี Commit!' }}</span>
+      @if (data.gitlabSpanMd > 0) {
+        <span>{{ data.gitlabSpanMd }} MD (ช่วง commit)</span>
+      } @else if (data.anomalyType === 'GHOST_PROGRESS') {
+        <span class="text-amber-500 font-semibold">ยังไม่มี MR/Commit</span>
+      } @else {
+        <span class="text-xs text-[color:var(--text-muted)]">ยังไม่ผูก MR</span>
+      }
     </ng-template>
     <ng-template #ratioTpl let-data>
       <span [class.text-rose-600]="data.ratio > 1.5" [class.font-bold]="data.ratio > 1.5">

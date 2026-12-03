@@ -40,7 +40,7 @@ export class OverviewGlanceComponent {
   readonly scopeLabel = input('ทุกทีม');
   readonly canOpenHandoff = input(false);
 
-  protected readonly pulseRange = signal<OverviewPulseRange>('7d');
+  protected readonly pulseRange = signal<OverviewPulseRange>('6m');
   protected readonly pulseRanges: FilterChipOption[] = [
     { id: '7d', label: '7 วัน' },
     { id: '8w', label: '8 สัปดาห์' },
