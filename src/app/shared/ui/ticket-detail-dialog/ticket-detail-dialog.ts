@@ -7,12 +7,19 @@ import {
   signal,
 } from '@angular/core';
 import { SlicePipe } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { projectDetailCommands } from '../../../core/project-link';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SidebarModule } from '@syncfusion/ej2-angular-navigations';
 import { openprojectProjectCatalog } from '../../../core/admin-settings';
-import { ApiClient, ScoreHistoryDto, TicketDetailResponse } from '../../../core/api-client';
+import {
+  ApiClient,
+  ScoreHistoryDto,
+  TicketAttachmentDto,
+  TicketDetailResponse,
+  TicketInlineImageDto,
+} from '../../../core/api-client';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
@@ -67,16 +74,78 @@ export class TicketDetailDialogComponent {
   private readonly detail = inject(TicketDetailService);
   private readonly workspace = inject(WorkspaceFilter);
   private readonly viewport = inject(ViewportService);
+  private readonly sanitizer = inject(DomSanitizer);
 
-  protected readonly detailTabs: SfTabItem[] = [
-    { id: 'overview', header: 'ภาพรวม' },
-    { id: 'activity', header: 'ความเคลื่อนไหว' },
-    { id: 'files', header: 'ไฟล์' },
-    { id: 'relations', header: 'ความสัมพันธ์' },
-    { id: 'people', header: 'คนเกี่ยวข้อง' },
-    { id: 'time', header: 'เวลา' },
-    { id: 'mr', header: 'โค้ด & MR' },
-  ];
+  protected readonly detailTabs = computed<SfTabItem[]>(() => {
+    const fileCount = this.data()?.attachments?.length ?? 0;
+    return [
+      { id: 'overview', header: 'ภาพรวม' },
+      { id: 'activity', header: 'ความเคลื่อนไหว' },
+      { id: 'files', header: fileCount > 0 ? `ไฟล์ (${fileCount})` : 'ไฟล์' },
+      { id: 'relations', header: 'ความสัมพันธ์' },
+      { id: 'people', header: 'คนเกี่ยวข้อง' },
+      { id: 'time', header: 'เวลา' },
+      { id: 'mr', header: 'โค้ด & MR' },
+    ];
+  });
+
+  protected readonly previewItem = signal<TicketAttachmentDto | null>(null);
+  protected readonly previewTextContent = signal<string>('');
+  protected readonly previewTextLoading = signal<boolean>(false);
+  protected readonly previewZoom = signal<number>(1);
+
+  protected readonly imageAttachments = computed<TicketAttachmentDto[]>(() =>
+    (this.data()?.attachments ?? []).filter((a) => a.previewKind === 'image'),
+  );
+
+  protected readonly otherAttachments = computed<TicketAttachmentDto[]>(() =>
+    (this.data()?.attachments ?? []).filter((a) => a.previewKind !== 'image'),
+  );
+
+  protected readonly previewableFiles = computed<TicketAttachmentDto[]>(() => {
+    const d = this.data();
+    if (!d) return [];
+    const seen = new Set<number>();
+    const list: TicketAttachmentDto[] = [];
+    for (const a of d.attachments ?? []) {
+      if (a.previewKind && a.previewKind !== 'none') {
+        seen.add(a.id);
+        list.push(a);
+      }
+    }
+    const addInline = (img: TicketInlineImageDto) => {
+      if (seen.has(img.id)) return;
+      seen.add(img.id);
+      list.push({
+        id: img.id,
+        fileName: img.fileName,
+        fileSize: 0,
+        contentType: 'image/png',
+        downloadUrl: img.downloadProxyUrl,
+        previewUrl: img.previewUrl,
+        downloadProxyUrl: img.downloadProxyUrl,
+        previewKind: 'image',
+      });
+    };
+    for (const img of d.descriptionImages ?? []) addInline(img);
+    for (const act of d.activities ?? []) {
+      for (const img of act.inlineImages ?? []) addInline(img);
+    }
+    return list;
+  });
+
+  protected readonly safePreviewResourceUrl = computed<SafeResourceUrl | null>(() => {
+    const pv = this.previewItem();
+    const url = pv?.previewUrl ?? '';
+    if (!url || !url.startsWith('/api/work-items/')) return null;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  });
+
+  protected readonly previewIndex = computed<number>(() => {
+    const pv = this.previewItem();
+    if (!pv) return -1;
+    return this.previewableFiles().findIndex((x) => x.id === pv.id);
+  });
 
   protected readonly projectKey = computed(() => {
     const detail = this.data();
@@ -166,6 +235,24 @@ export class TicketDetailDialogComponent {
           const prevOverflow = document.body.style.overflow;
           document.body.style.overflow = 'hidden';
           const onKey = (ev: KeyboardEvent) => {
+            if (this.previewItem()) {
+              if (ev.key === 'Escape') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                this.closePreview();
+                return;
+              }
+              if (ev.key === 'ArrowLeft') {
+                ev.preventDefault();
+                this.stepPreview(-1);
+                return;
+              }
+              if (ev.key === 'ArrowRight') {
+                ev.preventDefault();
+                this.stepPreview(1);
+                return;
+              }
+            }
             if (ev.key !== 'Escape') return;
             const openPopup = document.querySelector(
               '.e-ddl.e-popup-open, .e-datepicker.e-popup-open, .e-daterangepicker.e-popup-open',
@@ -185,12 +272,14 @@ export class TicketDetailDialogComponent {
           });
         }
       } else {
+        this.closePreview();
         this.data.set(null);
       }
     });
   }
 
   protected onClose(): void {
+    this.closePreview();
     this.detail.close();
     this.data.set(null);
     this.ticketGitEvents.set([]);
@@ -198,7 +287,95 @@ export class TicketDetailDialogComponent {
 
   protected onDrawerClose(): void {
     if (this.detail.ticketId()) {
+      this.closePreview();
       this.detail.close();
+    }
+  }
+
+  protected fileKindLabel(att: TicketAttachmentDto): string {
+    switch (att.previewKind) {
+      case 'pdf':
+        return 'PDF';
+      case 'text':
+        return 'TEXT';
+      case 'video':
+        return 'VIDEO';
+      case 'audio':
+        return 'AUDIO';
+      case 'image':
+        return 'IMAGE';
+      default:
+        return 'FILE';
+    }
+  }
+
+  protected openInlineImage(img: TicketInlineImageDto): void {
+    const existing = this.previewableFiles().find((x) => x.id === img.id);
+    if (existing) {
+      this.openPreview(existing);
+      return;
+    }
+    this.openPreview({
+      id: img.id,
+      fileName: img.fileName,
+      fileSize: 0,
+      contentType: 'image/png',
+      downloadUrl: img.downloadProxyUrl,
+      previewUrl: img.previewUrl,
+      downloadProxyUrl: img.downloadProxyUrl,
+      previewKind: 'image',
+    });
+  }
+
+  protected openPreview(item: TicketAttachmentDto): void {
+    this.previewZoom.set(1);
+    this.previewTextContent.set('');
+    this.previewItem.set(item);
+    if (item.previewKind === 'text' && item.previewUrl) {
+      void this.loadTextPreview(item.previewUrl);
+    }
+  }
+
+  protected closePreview(): void {
+    this.previewItem.set(null);
+    this.previewZoom.set(1);
+    this.previewTextContent.set('');
+    this.previewTextLoading.set(false);
+  }
+
+  protected toggleZoom(): void {
+    this.previewZoom.update((z) => (z > 1 ? 1 : 1.35));
+  }
+
+  protected stepPreview(delta: -1 | 1): void {
+    const files = this.previewableFiles();
+    if (files.length <= 1) return;
+    const idx = this.previewIndex();
+    const baseIdx = idx >= 0 ? idx : 0;
+    const nextIdx = (baseIdx + delta + files.length) % files.length;
+    const next = files[nextIdx];
+    if (next) {
+      this.openPreview(next);
+    }
+  }
+
+  private async loadTextPreview(url: string): Promise<void> {
+    this.previewTextLoading.set(true);
+    try {
+      const res = await fetch(url, { credentials: 'include' });
+      if (!res.ok) {
+        this.previewTextContent.set(`ไม่สามารถโหลดพรีวิวไฟล์ข้อความได้ (HTTP ${res.status})`);
+        return;
+      }
+      const text = await res.text();
+      const MAX_CHARS = 250_000;
+      this.previewTextContent.set(
+        text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS)}\n\n… (ตัดข้อความที่ 250,000 ตัวอักษร)` : text,
+      );
+    } catch {
+      this.previewTextContent.set('โหลดไฟล์ข้อความไม่สำเร็จ กรุณากดดาวน์โหลดแทน');
+    } finally {
+      this.previewTextLoading.set(false);
     }
   }
 
@@ -246,6 +423,7 @@ export class TicketDetailDialogComponent {
   }
 
   protected openRelated(ticketId: string): void {
+    this.closePreview();
     this.detail.open(ticketId);
   }
 
@@ -456,7 +634,7 @@ export class TicketDetailDialogComponent {
 
   protected onDetailTabSelected(event: { selectedIndex?: number }): void {
     const idx = event.selectedIndex ?? -1;
-    const tab = this.detailTabs[idx];
+    const tab = this.detailTabs()[idx];
     if (tab?.id === 'mr') {
       void this.ensureMrTabLoaded();
     }

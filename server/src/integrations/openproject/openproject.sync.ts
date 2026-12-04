@@ -201,12 +201,13 @@ export class OpenProjectSyncService implements OnModuleInit {
         const settings = await getSettings(this.db);
         const mapping = settings.openprojectMapping;
         const client = new OpenProjectClient(creds.url, creds.token);
-        // Refresh OpenProject Type / Status / Enumeration catalogs during sync (best-effort)
+        // Refresh OpenProject Type / Status / Enumeration / Role catalogs during sync (best-effort)
         try {
-          const [opTypes, opStatuses, opEnums] = await Promise.all([
+          const [opTypes, opStatuses, opEnums, opRoles] = await Promise.all([
             client.listTypes(),
             client.listStatuses(),
             client.listEnumerations(),
+            client.listRoles().catch(() => []),
           ]);
           settings.openprojectTypeCatalog = opTypes
             .filter((t) => t.name?.trim())
@@ -248,7 +249,7 @@ export class OpenProjectSyncService implements OnModuleInit {
             types: opTypes,
             statuses: opStatuses,
             enumerations: opEnums,
-            roles: [],
+            roles: opRoles,
             mapping,
           });
         } catch (catErr) {

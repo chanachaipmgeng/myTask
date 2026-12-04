@@ -8,6 +8,7 @@ import {
   Get,
   Header,
   Inject,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -31,7 +32,7 @@ import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { joinQueryList, ListQuery, parseListQuery, resolveListedAssignees, toListPageResult } from '../common/list-query';
 import { sanitizeEvidenceUrl } from '../common/security';
-import { opFormattableToText } from '../integrations/openproject/rich-text';
+import { extractInlineAttachmentIds, opFormattableToText } from '../integrations/openproject/rich-text';
 import { TtlCache } from '../common/ttl-cache';
 import { APP_CONFIG, AppConfig } from '../config';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
@@ -293,6 +294,12 @@ export class WorkItemsController {
     const opId = typeof ticket.opId === 'number' ? ticket.opId : null;
 
     let description = '';
+    let descriptionImages: {
+      id: number;
+      fileName: string;
+      previewUrl: string;
+      downloadProxyUrl: string;
+    }[] = [];
     let authorName: string | null = null;
     let createdAt: string | null = null;
     let updatedAt: string | null = null;
@@ -311,6 +318,9 @@ export class WorkItemsController {
       fileSize: number;
       contentType: string;
       downloadUrl: string;
+      previewUrl: string;
+      downloadProxyUrl: string;
+      previewKind: 'image' | 'pdf' | 'text' | 'video' | 'audio' | 'none';
     }[] = [];
     let watchers: { id: number; name: string }[] = [];
     let timeEntries: {
@@ -320,7 +330,12 @@ export class WorkItemsController {
       userTitle: string;
       comment: string;
     }[] = [];
-    let activities: { createdAt: string; text: string; userTitle?: string }[] = [];
+    let activities: {
+      createdAt: string;
+      text: string;
+      userTitle?: string;
+      inlineImages?: { id: number; fileName: string; previewUrl: string; downloadProxyUrl: string }[];
+    }[] = [];
     let source: 'live' | 'offline' = 'offline';
     const errors: string[] = [];
 
@@ -334,6 +349,7 @@ export class WorkItemsController {
           if (raw.startsWith('/') && opBase) return `${opBase}${raw}`;
           return raw;
         };
+        const ticketEncoded = encodeURIComponent(ticket.id);
         const [wp, rels, atts, entries, acts, watcherRows] = await Promise.all([
           client.getWorkPackage(opId),
           client.getWorkPackageRelations(opId),
@@ -342,7 +358,8 @@ export class WorkItemsController {
           client.getActivities(opId),
           client.listWorkPackageWatchers(opId).catch(() => []),
         ]);
-        description = opFormattableToText((wp as { description?: { raw?: string; html?: string } }).description);
+        const wpDesc = (wp as { description?: { raw?: string; html?: string } }).description;
+        description = opFormattableToText(wpDesc);
         createdAt = wp.createdAt ?? null;
         updatedAt = wp.updatedAt ?? null;
         const authorLink = wp._links?.['author'];
@@ -367,15 +384,36 @@ export class WorkItemsController {
           fromId: idFromHrefSafe(r._links?.from?.href),
           toId: idFromHrefSafe(r._links?.to?.href),
         }));
-        attachments = atts.map((a) => ({
-          id: a.id,
-          fileName: a.fileName ?? `file-${a.id}`,
-          fileSize: a.fileSize ?? 0,
-          contentType: a.contentType ?? '',
-          downloadUrl: absUrl(
-            a._links?.downloadLocation?.href || a._links?.staticDownloadLocation?.href || '',
-          ),
-        }));
+        attachments = atts.map((a) => {
+          const fileName = a.fileName ?? `file-${a.id}`;
+          const contentType = a.contentType ?? '';
+          const previewUrl = `/api/work-items/${ticketEncoded}/attachments/${a.id}/content`;
+          return {
+            id: a.id,
+            fileName,
+            fileSize: a.fileSize ?? 0,
+            contentType,
+            downloadUrl: absUrl(
+              a._links?.downloadLocation?.href || a._links?.staticDownloadLocation?.href || '',
+            ),
+            previewUrl,
+            downloadProxyUrl: `${previewUrl}?download=1`,
+            previewKind: previewKindFor(contentType, fileName),
+          };
+        });
+        const attById = new Map(attachments.map((a) => [a.id, a] as const));
+        const toInlineRefs = (ids: number[]) =>
+          ids.map((attId) => {
+            const hit = attById.get(attId);
+            const previewUrl = `/api/work-items/${ticketEncoded}/attachments/${attId}/content`;
+            return {
+              id: attId,
+              fileName: hit?.fileName ?? `image-${attId}.png`,
+              previewUrl: hit?.previewUrl ?? previewUrl,
+              downloadProxyUrl: hit?.downloadProxyUrl ?? `${previewUrl}?download=1`,
+            };
+          });
+        descriptionImages = toInlineRefs(extractInlineAttachmentIds(wpDesc));
         watchers = watcherRows.map((w) => ({ id: w.id, name: w.name }));
         timeEntries = entries.map((e) => ({
           id: e.id,
@@ -387,10 +425,12 @@ export class WorkItemsController {
         activities = acts.map((a) => {
           const commentText = opFormattableToText(a.comment);
           const detailText = (a.details ?? []).map((d) => d.raw ?? '').filter(Boolean).join(' · ');
+          const inlineImages = toInlineRefs(extractInlineAttachmentIds(a.comment));
           return {
             createdAt: a.createdAt ?? '',
             text: commentText || detailText || 'อัปเดต',
             userTitle: a._links?.user?.title ?? '',
+            ...(inlineImages.length > 0 ? { inlineImages } : {}),
           };
         });
       } catch (err) {
@@ -428,6 +468,7 @@ export class WorkItemsController {
         total: scores.total,
       },
       description,
+      descriptionImages,
       authorName,
       createdAt,
       updatedAt,
@@ -441,6 +482,83 @@ export class WorkItemsController {
       opUrl: opUrl || null,
       errors,
     };
+  }
+
+  @Get(':id/attachments/:attachmentId/content')
+  @Roles('admin', 'lead', 'member')
+  async attachmentContent(
+    @Param('id') id: string,
+    @Param('attachmentId') attachmentId: string,
+    @Query('download') download: string | undefined,
+    @Req() req: AuthedRequest,
+    @Res() res: Response,
+  ) {
+    const attId = Number(attachmentId);
+    if (!Number.isInteger(attId) || attId <= 0) {
+      throw new BadRequestException('รหัสไฟล์แนบไม่ถูกต้อง');
+    }
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    ctx.assertCanAccessTicket(ticket);
+
+    const opId = typeof ticket.opId === 'number' ? ticket.opId : null;
+    const client = await this.openProject.getClient();
+    if (!client || opId == null) {
+      throw new NotFoundException('ใบงานนี้ยังไม่เชื่อมต่อ OpenProject');
+    }
+
+    let att;
+    try {
+      att = await client.getAttachment(attId);
+    } catch {
+      throw new NotFoundException('ไม่พบไฟล์แนบใน OpenProject');
+    }
+
+    const containerId = idFromHrefSafe(att._links?.container?.href);
+    let belongsToTicket = containerId === opId;
+    if (!belongsToTicket && containerId == null) {
+      const wpAtts = await client.getWorkPackageAttachments(opId).catch(() => []);
+      belongsToTicket = wpAtts.some((item) => item.id === attId);
+    }
+    if (!belongsToTicket) {
+      throw new ForbiddenException('ไฟล์แนบนี้ไม่ได้อยู่ในใบงานที่ระบุ');
+    }
+
+    const fetched = await client.fetchAttachmentContent(
+      attId,
+      att._links?.downloadLocation?.href || att._links?.staticDownloadLocation?.href,
+    );
+    if (!fetched.ok || !fetched.bytes) {
+      if (fetched.tooLarge || fetched.status === 413) {
+        res.status(413).json({ ok: false, message: 'ไฟล์มีขนาดใหญ่เกิน 25 MB สำหรับพรีวิว' });
+        return;
+      }
+      res.status(fetched.status || 502).json({ ok: false, message: 'ไม่สามารถดึงไฟล์แนบจาก myProject ได้' });
+      return;
+    }
+
+    const fileName = (att.fileName ?? `attachment-${attId}`).replace(/[\r\n"]/g, '_');
+    const rawMime = (att.contentType || fetched.contentType || 'application/octet-stream')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    const forceDownload = download === '1' || !isSafeInlineMime(rawMime);
+    const outMime = forceDownload && isDangerousActiveMime(rawMime)
+      ? 'application/octet-stream'
+      : rawMime || 'application/octet-stream';
+    const asciiName = fileName.replace(/[^\x20-\x7e]/g, '_') || `attachment-${attId}`;
+
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('Content-Type', outMime);
+    res.setHeader(
+      'Content-Disposition',
+      `${forceDownload ? 'attachment' : 'inline'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    );
+    res.send(fetched.bytes);
   }
 
   @Post(':id/time-entries')
@@ -1207,6 +1325,68 @@ export class WorkItemsController {
 
     return { ok: true, ticket: saved };
   }
+}
+
+const SAFE_INLINE_IMAGE_MIMES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/gif',
+  'image/webp',
+  'image/bmp',
+  'image/avif',
+]);
+
+const SAFE_INLINE_TEXT_MIMES = new Set([
+  'text/plain',
+  'text/csv',
+  'application/json',
+  'text/markdown',
+  'text/x-log',
+]);
+
+function isSafeInlineMime(mime: string): boolean {
+  const m = (mime || '').split(';')[0].trim().toLowerCase();
+  if (SAFE_INLINE_IMAGE_MIMES.has(m)) return true;
+  if (SAFE_INLINE_TEXT_MIMES.has(m)) return true;
+  if (m === 'application/pdf') return true;
+  if (m === 'video/mp4' || m === 'video/webm' || m === 'audio/mpeg' || m === 'audio/ogg' || m === 'audio/wav') {
+    return true;
+  }
+  return false;
+}
+
+function isDangerousActiveMime(mime: string): boolean {
+  const m = (mime || '').split(';')[0].trim().toLowerCase();
+  return (
+    m === 'text/html' ||
+    m === 'application/xhtml+xml' ||
+    m === 'image/svg+xml' ||
+    m === 'text/xml' ||
+    m === 'application/xml' ||
+    m.includes('javascript')
+  );
+}
+
+function previewKindFor(
+  contentType: string,
+  fileName: string,
+): 'image' | 'pdf' | 'text' | 'video' | 'audio' | 'none' {
+  const mime = (contentType || '').split(';')[0].trim().toLowerCase();
+  const ext = (fileName || '').split('.').pop()?.toLowerCase() ?? '';
+  if (SAFE_INLINE_IMAGE_MIMES.has(mime)) return 'image';
+  if (mime === 'application/pdf') return 'pdf';
+  if (SAFE_INLINE_TEXT_MIMES.has(mime)) return 'text';
+  if (mime === 'video/mp4' || mime === 'video/webm') return 'video';
+  if (mime === 'audio/mpeg' || mime === 'audio/ogg' || mime === 'audio/wav') return 'audio';
+  if (!mime || mime === 'application/octet-stream') {
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif'].includes(ext)) return 'image';
+    if (ext === 'pdf') return 'pdf';
+    if (['txt', 'csv', 'json', 'log', 'md'].includes(ext)) return 'text';
+    if (['mp4', 'webm'].includes(ext)) return 'video';
+    if (['mp3', 'ogg', 'wav'].includes(ext)) return 'audio';
+  }
+  return 'none';
 }
 
 function idFromHrefSafe(href: string | null | undefined): number | null {

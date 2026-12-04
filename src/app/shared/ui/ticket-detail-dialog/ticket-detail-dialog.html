@@ -141,6 +141,22 @@
               <p class="muted">ไม่มีคำอธิบาย</p>
             }
 
+            @if (data()!.descriptionImages?.length) {
+              <div class="inline-img-strip">
+                @for (img of data()!.descriptionImages!; track img.id) {
+                  <button
+                    type="button"
+                    class="inline-img-chip"
+                    (click)="openInlineImage(img)"
+                    [title]="'ดูภาพเต็ม: ' + img.fileName"
+                  >
+                    <img [src]="img.previewUrl" [alt]="img.fileName" loading="lazy" />
+                    <span>{{ img.fileName }}</span>
+                  </button>
+                }
+              </div>
+            }
+
             <div class="field-grid">
               <div class="field-cell">
                 <span class="field-cell__label">สายงาน</span>
@@ -330,6 +346,21 @@
                     }
                   </div>
                   <p class="activity-item__text m-0">{{ act.text }}</p>
+                  @if (act.inlineImages?.length) {
+                    <div class="inline-img-strip">
+                      @for (img of act.inlineImages!; track img.id) {
+                        <button
+                          type="button"
+                          class="inline-img-chip"
+                          (click)="openInlineImage(img)"
+                          [title]="'ดูภาพเต็ม: ' + img.fileName"
+                        >
+                          <img [src]="img.previewUrl" [alt]="img.fileName" loading="lazy" />
+                          <span>{{ img.fileName }}</span>
+                        </button>
+                      }
+                    </div>
+                  }
                 </li>
               } @empty {
                 <li class="muted">ยังไม่มีประวัติจาก myProject</li>
@@ -361,22 +392,95 @@
 
         <ng-template #filesTabTpl>
           <div class="tab-pane">
-            <ul class="file-list">
-              @for (att of data()!.attachments ?? []; track att.id) {
-                <li class="file-item">
-                  <div class="file-item__main">
-                    @if (att.downloadUrl) {
-                      <a ejs-button cssClass="e-link e-small" [href]="att.downloadUrl" target="_blank" rel="noopener">{{ att.fileName }}</a>
-                    } @else {
-                      <span>{{ att.fileName }}</span>
-                    }
-                    <span class="file-item__meta">{{ formatFileSize(att.fileSize) }}{{ att.contentType ? ' · ' + att.contentType : '' }}</span>
+            @if (imageAttachments().length) {
+              <div class="file-section-head">
+                <strong>แกลเลอรีรูปภาพ ({{ imageAttachments().length }})</strong>
+              </div>
+              <div class="file-gallery">
+                @for (att of imageAttachments(); track att.id) {
+                  <div class="file-thumb-card">
+                    <button
+                      type="button"
+                      class="file-thumb-btn"
+                      (click)="openPreview(att)"
+                      [title]="'พรีวิวเต็มจอ: ' + att.fileName"
+                    >
+                      <img
+                        class="file-thumb"
+                        [src]="att.previewUrl || att.downloadUrl"
+                        [alt]="att.fileName"
+                        loading="lazy"
+                      />
+                    </button>
+                    <div class="file-thumb-foot">
+                      <span class="file-thumb-name" [title]="att.fileName">{{ att.fileName }}</span>
+                      <div class="file-thumb-meta-row">
+                        <span class="file-item__meta">{{ formatFileSize(att.fileSize) }}</span>
+                        <a
+                          class="file-dl-mini"
+                          [href]="att.downloadProxyUrl || att.downloadUrl"
+                          [download]="att.fileName"
+                          target="_blank"
+                          rel="noopener"
+                          title="ดาวน์โหลด"
+                        >
+                          ดาวน์โหลด
+                        </a>
+                      </div>
+                    </div>
                   </div>
-                </li>
-              } @empty {
-                <li class="muted">ยังไม่มีไฟล์แนบ</li>
+                }
+              </div>
+            }
+
+            @if (otherAttachments().length) {
+              @if (imageAttachments().length) {
+                <div class="file-section-head mt-3">
+                  <strong>เอกสาร &amp; ไฟล์อื่น ({{ otherAttachments().length }})</strong>
+                </div>
               }
-            </ul>
+              <ul class="file-list">
+                @for (att of otherAttachments(); track att.id) {
+                  <li class="file-item">
+                    <div class="file-item__main">
+                      <div class="file-item__title-row">
+                        <span class="file-kind-pill">{{ fileKindLabel(att) }}</span>
+                        <span class="file-item__name">{{ att.fileName }}</span>
+                      </div>
+                      <span class="file-item__meta">{{ formatFileSize(att.fileSize) }}{{ att.contentType ? ' · ' + att.contentType : '' }}</span>
+                    </div>
+                    <div class="file-item__actions">
+                      @if (att.previewKind && att.previewKind !== 'none') {
+                        <button
+                          ejs-button
+                          cssClass="e-primary e-outline e-small"
+                          type="button"
+                          (click)="openPreview(att)"
+                        >
+                          พรีวิว
+                        </button>
+                      }
+                      @if (att.downloadProxyUrl || att.downloadUrl) {
+                        <a
+                          ejs-button
+                          cssClass="e-outline e-small"
+                          [href]="att.downloadProxyUrl || att.downloadUrl"
+                          [download]="att.fileName"
+                          target="_blank"
+                          rel="noopener"
+                        >
+                          ดาวน์โหลด
+                        </a>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (!(data()!.attachments ?? []).length) {
+              <p class="muted">ยังไม่มีไฟล์แนบ</p>
+            }
           </div>
         </ng-template>
 
@@ -652,7 +756,7 @@
         </ng-template>
 
         <app-sf-tabs
-          [tabs]="detailTabs"
+          [tabs]="detailTabs()"
           [tabTemplates]="{
             overview: overviewTabTpl,
             activity: activityTabTpl,
@@ -668,3 +772,105 @@
     }
   </div>
 </ejs-sidebar>
+
+@if (previewItem(); as pv) {
+  <div class="att-lightbox-backdrop" (click)="closePreview()" role="dialog" aria-modal="true" [attr.aria-label]="pv.fileName">
+    <div class="att-lightbox__head" (click)="$event.stopPropagation()">
+      <div class="att-lightbox__titles">
+        <strong>{{ pv.fileName }}</strong>
+        <span>
+          {{ formatFileSize(pv.fileSize) }}{{ pv.contentType ? ' · ' + pv.contentType : '' }}
+          @if (previewableFiles().length > 1 && previewIndex() >= 0) {
+            · {{ previewIndex() + 1 }} / {{ previewableFiles().length }}
+          }
+        </span>
+      </div>
+      <div class="att-lightbox__actions">
+        @if (pv.previewKind === 'image') {
+          <button ejs-button cssClass="e-outline e-small" type="button" (click)="toggleZoom()">
+            {{ previewZoom() > 1 ? 'พอดีจอ (100%)' : 'ซูมขยาย (135%)' }}
+          </button>
+        }
+        @if (pv.downloadProxyUrl || pv.downloadUrl) {
+          <a
+            ejs-button
+            cssClass="e-outline e-small"
+            [href]="pv.downloadProxyUrl || pv.downloadUrl"
+            [download]="pv.fileName"
+            target="_blank"
+            rel="noopener"
+          >
+            ดาวน์โหลด
+          </a>
+        }
+        @if (pv.previewUrl) {
+          <a
+            ejs-button
+            cssClass="e-outline e-small"
+            [href]="pv.previewUrl"
+            target="_blank"
+            rel="noopener"
+          >
+            เปิดแท็บใหม่
+          </a>
+        }
+        <button
+          ejs-button
+          cssClass="e-flat e-small"
+          type="button"
+          iconCss="e-icons e-close"
+          aria-label="ปิดพรีวิว"
+          (click)="closePreview()"
+        ></button>
+      </div>
+    </div>
+
+    <div class="att-lightbox__body" (click)="$event.stopPropagation()">
+      @if (previewableFiles().length > 1) {
+        <button
+          type="button"
+          class="att-lightbox__nav att-lightbox__nav--prev"
+          aria-label="ไฟล์ก่อนหน้า"
+          (click)="stepPreview(-1)"
+        >
+          ‹
+        </button>
+      }
+
+      @if (pv.previewKind === 'image') {
+        <img
+          class="att-lightbox__img"
+          [class.is-zoomed]="previewZoom() > 1"
+          [src]="pv.previewUrl || pv.downloadUrl"
+          [alt]="pv.fileName"
+          (click)="toggleZoom()"
+        />
+      } @else if (pv.previewKind === 'pdf' && safePreviewResourceUrl()) {
+        <iframe
+          class="att-lightbox__pdf"
+          [src]="safePreviewResourceUrl()"
+          [title]="pv.fileName"
+        ></iframe>
+      } @else if (pv.previewKind === 'text') {
+        <pre class="att-lightbox__text">{{ previewTextLoading() ? 'กำลังโหลดไฟล์ข้อความ…' : previewTextContent() }}</pre>
+      } @else if (pv.previewKind === 'video') {
+        <video class="att-lightbox__media" [src]="pv.previewUrl || pv.downloadUrl" controls></video>
+      } @else if (pv.previewKind === 'audio') {
+        <audio class="att-lightbox__media" [src]="pv.previewUrl || pv.downloadUrl" controls></audio>
+      } @else {
+        <p class="muted">ไฟล์ชนิดนี้ไม่รองรับการพรีวิวในหน้าเว็บ กรุณากด «ดาวน์โหลด»</p>
+      }
+
+      @if (previewableFiles().length > 1) {
+        <button
+          type="button"
+          class="att-lightbox__nav att-lightbox__nav--next"
+          aria-label="ไฟล์ถัดไป"
+          (click)="stepPreview(1)"
+        >
+          ›
+        </button>
+      }
+    </div>
+  </div>
+}
