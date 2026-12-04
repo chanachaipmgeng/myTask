@@ -209,13 +209,13 @@
   @if (drawerOpen()) {
     <!-- Backdrop -->
     <div
-      class="fixed top-[56px] inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs z-[1000] transition-opacity"
+      class="fixed top-[56px] inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs z-[1290] transition-opacity"
       (click)="closeDrawer()"
     ></div>
 
     <!-- Side-Over Drawer Panel -->
     <aside
-      class="fixed top-[56px] bottom-0 right-0 w-full sm:w-[580px] h-[calc(100vh-56px)] z-[1010] bg-[color:var(--surface)] border-l border-[color:var(--line)] shadow-2xl flex flex-col justify-between overflow-hidden animate-in slide-in-from-right duration-200"
+      class="fixed top-[56px] bottom-0 right-0 w-full sm:w-[580px] h-[calc(100vh-56px)] z-[1300] bg-[color:var(--surface)] border-l border-[color:var(--line)] shadow-2xl flex flex-col justify-between overflow-hidden animate-in slide-in-from-right duration-200"
     >
       <!-- Drawer Header -->
       <header class="p-4 border-b border-[color:var(--line)] flex items-start justify-between bg-slate-500/5">
@@ -650,7 +650,7 @@
         <div class="flex flex-col gap-3 p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)]">
           <div class="flex items-center justify-between">
             <span class="font-bold text-xs text-[color:var(--text)]">ปรับแต่งพารามิเตอร์จำลอง (Parameter Tweaks)</span>
-            <span class="text-[10px] text-muted">กดปุ่ม «คำนวณจำลองผล» เพื่อดู Impact</span>
+            <span class="text-[10px] text-muted">กดปุ่ม «คำนวณใหม่» เพื่อดู Impact</span>
           </div>
 
           <!-- TICKET_SCORE Category -->

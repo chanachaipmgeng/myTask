@@ -527,7 +527,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
     return isMember ? 'งาน AI & Spike ของฉัน' : 'งาน AI & Spike';
   }
   if (url.startsWith('/quality/report')) return 'วิเคราะห์ทีม';
-  if (url.startsWith('/quality/mockup') || url.startsWith('/mockup')) return 'โหมดจำลอง';
+  if (url.startsWith('/quality/mockup') || url.startsWith('/mockup')) return 'ตารางคะแนนใบงาน';
   if (url.startsWith('/mygit') || url.startsWith('/insights/mygit')) {
     return isMember ? 'Git & MR ของฉัน' : 'Git & MR';
   }

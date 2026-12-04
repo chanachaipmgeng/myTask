@@ -32,22 +32,22 @@
           <app-sf-dropdown
             [items]="personPickerOptions()"
             [value]="personId()"
-            [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาพนักงาน', placeholder: 'เลือกพนักงาน', width: '210px' }"
+            [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาพนักงาน', placeholder: 'เลือกพนักงาน', width: '185px' }"
             (valueChange)="goToPerson($event)"
           />
         }
         @if (isMine()) {
-          <a ejs-button cssClass="e-primary" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
+          <a ejs-button cssClass="e-primary e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
             ตารางคะแนนใบงานของฉัน
           </a>
-          <a ejs-button cssClass="e-outline" iconCss="e-icons e-clock" routerLink="/quality/time-audit">
+          <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-clock" routerLink="/quality/time-audit">
             เช็กเวลา 3 ทาง
           </a>
         }
         @if (canManagePerson()) {
           <button
             ejs-button
-            cssClass="e-primary"
+            cssClass="e-primary e-small"
             iconCss="e-icons e-settings"
             type="button"
             (click)="openManageDialog()"
@@ -58,7 +58,7 @@
         @if (prevPerson(); as prev) {
           <button
             ejs-button
-            cssClass="e-outline"
+            cssClass="e-outline e-small"
             iconCss="e-icons e-chevron-left"
             type="button"
             title="ดูคนก่อนหน้า: {{ prev.nickname }}"
@@ -70,7 +70,7 @@
         @if (nextPerson(); as next) {
           <button
             ejs-button
-            cssClass="e-outline"
+            cssClass="e-outline e-small"
             iconCss="e-icons e-chevron-right"
             iconPosition="Right"
             type="button"
@@ -80,7 +80,7 @@
             {{ next.nickname }}
           </button>
         }
-        <button ejs-button cssClass="e-outline" iconCss="e-icons e-arrow-left" type="button" (click)="back()">
+        <button ejs-button cssClass="e-outline e-small" iconCss="e-icons e-arrow-left" type="button" (click)="back()">
           {{ isMine() ? 'กลับหน้างานของฉัน' : 'กลับรายชื่อพนักงาน' }}
         </button>
       </div>
