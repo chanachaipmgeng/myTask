@@ -955,6 +955,11 @@ export class ScorecardService {
     return score;
   }
 
+  serverPersonScoreFor(personId: string): PersonScore | undefined {
+    if (this.mockModeState()) return undefined;
+    return this.serverPersonScoresState()?.get(personId);
+  }
+
   /**
    * Loads official totals from the server Score Ledger. Failure is quiet: rows then fall back
    * to the browser's own calculation, which uses the same formula and rubric map.

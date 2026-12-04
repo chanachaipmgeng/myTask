@@ -2,7 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, E
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { AppBarModule, SidebarModule } from '@syncfusion/ej2-angular-navigations';
+import { AppBarModule, SidebarComponent, SidebarModule } from '@syncfusion/ej2-angular-navigations';
 import { ToastComponent, ToastModule } from '@syncfusion/ej2-angular-notifications';
 import { filter, map, startWith } from 'rxjs';
 import {
@@ -109,6 +109,7 @@ export class App implements AfterViewInit {
   protected readonly filterFields = { text: 'text', value: 'value' };
 
   @ViewChild('toast') private toast?: ToastComponent;
+  @ViewChild('navSidebar') private navSidebar?: SidebarComponent;
   @ViewChild(FeedbackComposeComponent) private feedbackCompose?: FeedbackComposeComponent;
   @ViewChild('globalSearchInput') private globalSearchInput?: ElementRef<HTMLInputElement>;
   private saasNav?: ElementRef<HTMLElement>;
@@ -713,6 +714,7 @@ export class App implements AfterViewInit {
     const dash = personDashboard(person, this.scorecard.tickets(), {
       weights: trackWeights(),
       quota,
+      serverScore: this.scorecard.serverPersonScoreFor(person.id),
     });
     const openMd = dash.openWork.reduce((sum, item) => sum + item.estimateMd, 0);
     const freeMd = Math.max(0, quota - openMd - 1).toFixed(1);
@@ -834,6 +836,9 @@ export class App implements AfterViewInit {
     const applyNarrowState = (isMobile: boolean) => {
       this.narrow.set(isMobile);
       this.navOpen.set(!isMobile);
+      if (isMobile) {
+        queueMicrotask(() => this.navSidebar?.hide());
+      }
     };
     media.addEventListener('change', (event) => {
       this.zone.run(() => {

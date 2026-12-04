@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { KpiPeriodType } from '../../../../shared/domain/kpi-snapshot';
 import { teamLabelForId } from '../../../../shared/domain/op-team-staging';
 import {
@@ -49,6 +51,8 @@ const COMPARE_LABEL: Record<FrozenCompareKey, string> = {
   selector: 'app-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
+    ButtonModule,
     FilterChipsComponent,
     KpiStatCardComponent,
     LoadingSkeletonComponent,

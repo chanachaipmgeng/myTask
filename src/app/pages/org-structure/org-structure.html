@@ -95,6 +95,7 @@
       </div>
     </div>
 
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     @for (dept of departments(); track dept.id) {
       @let deptTeams = getTeamsForDept(dept.id);
       <app-section-card
@@ -121,7 +122,7 @@
             ยังไม่มีทีมสังกัดในแผนกนี้
           </div>
         } @else {
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div [class]="deptTeams.length > 1 ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'">
             @for (t of deptTeams; track t.id) {
               @let lead = getLeadPerson(t.leadId);
               @let memberCount = getTeamMemberCount(t.id);
@@ -140,7 +141,7 @@
                     ejs-button
                     cssClass="e-small e-outline"
                     routerLink="/team"
-                    [queryParams]="{ team: t.id }"
+                    [queryParams]="{ teamId: t.id }"
                   >
                     ดูงานทีม
                   </a>
@@ -161,6 +162,7 @@
         }
       </app-section-card>
     }
+    </div>
   </div>
 
   <!-- Add Department Dialog -->

@@ -1,9 +1,9 @@
 <section class="page">
   <app-page-head
-    breadcrumb="ภาพรวมและวิเคราะห์ > ตรวจสอบคุณภาพ QA &amp; Defect Audit (/quality/audit)"
+    breadcrumb="คุณภาพ &amp; คะแนน &gt; ตรวจคุณภาพ QA"
     title="ตรวจคุณภาพ QA"
     description="ดู % ส่งผ่านรอบแรก, อัตราตีกลับ, บั๊กหลุดไป Production และหลักฐานส่งมอบก่อนเข้า QA"
-    periodBadge="งวดปัจจุบัน: 2026-11"
+    [periodBadge]="currentPeriodBadge"
   ></app-page-head>
 
   <app-ticket-browse-bar
@@ -62,9 +62,9 @@
     <app-kpi-stat
       title="หลักฐานส่งมอบ %"
       [value]="kpis().dodEvidencePct + '%'"
-      [hint]="'ขาดหลักฐาน ' + kpis().dodMissingCount + ' ใบ'"
-      [badge]="kpis().totalClosed === 0 ? 'ยังไม่มีงานปิด' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
-      [badgeTone]="kpis().totalClosed === 0 ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
+      [hint]="'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบ'"
+      [badge]="dodChecklist().length === 0 ? 'ไม่มีงานรอตรวจ' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
+      [badgeTone]="dodChecklist().length === 0 ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
       iconCss="e-icons e-check"
       [progress]="kpis().dodEvidencePct"
       [accent]="kpis().dodMissingCount === 0 ? 'violet' : 'coral'"
@@ -160,7 +160,7 @@
         <app-section-card
           variant="nested"
           title="แผนภูมิพาเรโตวิเคราะห์สาเหตุการตีกลับ"
-          subtitle="เรียงลำดับความถี่สาเหตุจากมากไปน้อย (แกนซ้าย: แท่ง) ควบคู่กับเปอร์เซ็นต์สะสม (แกนขวา: เส้น) พร้อมเส้นเตือนเกณฑ์วิกฤต 80%"
+          [subtitle]="'รวมใบงานที่เคยถูกตีกลับทั้งที่เปิดอยู่และปิดแล้ว (' + allReopenEscapes().length + ' ใบ) · แท่งซ้าย: จำนวนครั้ง · เส้นขวา: เปอร์เซ็นต์สะสม · เส้นประ: เกณฑ์ 80%'"
           [badge]="'รวม ' + paretoReport().total + ' ครั้ง'"
           badgeTone="warning"
         >

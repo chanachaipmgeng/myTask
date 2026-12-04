@@ -1,7 +1,25 @@
 <section class="page">
-  <app-page-head [title]="title()" [description]="description()">
-    <div actions class="head-actions">
-      <button ejs-button cssClass="e-outline" type="button" [disabled]="loading()" (click)="reload()">
+  <app-page-head
+    [title]="title()"
+    [description]="description()"
+    [metrics]="[
+      { label: 'สมาชิก', value: summaryStats().memberCount, hint: 'ในขอบเขตทีมปัจจุบัน' },
+      { label: 'ชั่วโมงรวมสัปดาห์นี้', value: summaryStats().totalHours + 'h', hint: weekMonday() + ' → ' + weekFriday() },
+      { label: 'ลงเวลาแล้ว', value: summaryStats().loggedPeopleCount, hint: 'จาก ' + summaryStats().memberCount + ' คน' },
+      { label: 'วันที่มีกิจกรรม Git', value: summaryStats().gitActiveDays, hint: 'จุดเขียวบนตาราง' }
+    ]"
+  >
+    <div actions class="head-actions flex flex-wrap items-center gap-1.5">
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
+        « สัปดาห์ก่อน
+      </button>
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || isCurrentWeek()" (click)="goToCurrentWeek()">
+        สัปดาห์นี้
+      </button>
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(1)">
+        สัปดาห์ถัดไป »
+      </button>
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="reload()">
         {{ loading() ? 'กำลังโหลด…' : 'รีเฟรช' }}
       </button>
     </div>
@@ -64,6 +82,17 @@
               </tr>
             }
           </tbody>
+          @if (matrix.rows.length > 0) {
+            <tfoot>
+              <tr>
+                <td class="person-cell">รวมทีม ({{ matrix.rows.length }} คน)</td>
+                @for (tot of dayTotals(); track $index) {
+                  <td>{{ tot > 0 ? (tot + 'h') : '—' }}</td>
+                }
+                <td class="total-cell">{{ summaryStats().totalHours }}h</td>
+              </tr>
+            </tfoot>
+          }
         </table>
       </div>
       <p class="legend muted">

@@ -1,20 +1,12 @@
 <section id="schedule-page" class="page schedule-page">
   <app-page-head
-    [title]="isMine() ? 'ปฏิทินงานและวันลาของฉัน' : 'ปฏิทินทีม'"
+    [title]="isMine() ? 'ปฏิทินงานและวันลาของฉัน' : 'ปฏิทินทีม & วันลา'"
     [description]="isMine()
       ? 'ดูช่วงเวลางานของตัวเองตั้งแต่วันเริ่มจริงถึงวันครบกำหนด แถบสีส้มคือใบที่หลุดจากสัปดาห์ที่ commit (อ่านอย่างเดียว)'
       : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่หลุดจากสัปดาห์ที่ commit ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       @if (!isMine()) {
-        <app-form-field label="ทีม" variant="filter">
-          <app-sf-dropdown
-            [items]="teamOptions()"
-            [value]="selectedTeam()"
-            [options]="{ placeholder: 'เลือกทีม', width: '160px' }"
-            (valueChange)="setTeam($event)"
-          />
-        </app-form-field>
         <app-form-field label="คน" variant="filter">
           <app-sf-dropdown
             [items]="personOptions()"
@@ -39,7 +31,7 @@
       main
       class="schedule-layout__timeline"
       [title]="isMine() ? 'ไทม์ไลน์ของฉัน' : 'ไทม์ไลน์ทีม'"
-      subtitle="คลิกแถบงานเพื่อโฟกัสวันทางขวา · กดพับแผงขวา (Ctrl+.) เพื่อดูเต็มหน้าจอ"
+      subtitle="คลิกแถบงานเพื่อโฟกัสวันและดูรายการใบงาน · กดพับแผงรายละเอียด (Ctrl+.) เพื่อดูเต็มหน้าจอ"
     >
       <div actions class="flex flex-wrap items-center gap-2">
         <app-live-pulse tone="primary" [label]="selectedDayLabel()" />
@@ -245,7 +237,7 @@
   #loadChartDialog
   header="กราฟโหลดงานตามคน"
   [visible]="false"
-  [options]="{ width: '760px', isModal: true, showCloseIcon: true, animationEffect: 'Fade', cssClass: 'schedule-load-chart-dialog' }"
+  [options]="{ width: '760px', isModal: true, showCloseIcon: true, closeOnEscape: true, animationEffect: 'Fade', cssClass: 'schedule-load-chart-dialog' }"
   (opened)="onLoadChartDialogOpen()"
   (closed)="loadChartOpen.set(false)"
 >
@@ -271,4 +263,7 @@
       }
     </div>
   }
+  <div sf-dialog-footer>
+    <button ejs-button cssClass="e-outline" type="button" (click)="closeLoadChart()">ปิด</button>
+  </div>
 </app-sf-dialog>

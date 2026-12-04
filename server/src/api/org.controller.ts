@@ -597,12 +597,14 @@ export class OrgController {
       })
       .map((p) => {
         const agg = resolveAgg(p);
-        const progressPercent =
+        const rawProgress =
           agg.totalEst > 0
             ? Math.round((agg.closedEst / agg.totalEst) * 100)
             : agg.total > 0
               ? Math.round((agg.closed / agg.total) * 100)
               : 0;
+        const progressPercent =
+          agg.closed < agg.total && rawProgress >= 100 ? 99 : rawProgress;
         const sampleAssigneeIds =
           assigneeMap.get(String(p.id)) ??
           assigneeMap.get(p.identifier) ??
@@ -803,12 +805,15 @@ export class OrgController {
 
     agingTickets.sort((a, b) => b.ageDays - a.ageDays);
 
-    const progressPercent =
+    const closedItemsCount = items.filter((i) => i.closed).length;
+    const rawProgress =
       totalEstimateMd > 0
         ? Math.round((closedEstimateMd / totalEstimateMd) * 100)
         : items.length > 0
-          ? Math.round((items.filter((i) => i.closed).length / items.length) * 100)
+          ? Math.round((closedItemsCount / items.length) * 100)
           : 0;
+    const progressPercent =
+      closedItemsCount < items.length && rawProgress >= 100 ? 99 : rawProgress;
 
     const stageLabels: Record<string, string> = {
       Backlog: 'รอดำเนินการ',

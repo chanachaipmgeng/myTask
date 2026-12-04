@@ -34,6 +34,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   const path = pathOf(url);
   if (
     path === '/login' ||
+    path === '/org/structure' ||
     path.startsWith('/admin') ||
     path.startsWith('/integrations') ||
     path === '/teams' ||

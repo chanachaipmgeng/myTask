@@ -871,7 +871,8 @@ export class AdminRubricsPage implements OnInit {
       return `OnTime: ${params.ontime_weight}% | Acc: ${params.accuracy_weight}% | Review: ${params.review_weight}% | Reopen: ${params.reopen_weight}%`;
     }
     if (category === 'PERSON_INDEX') {
-      return `DoD: ${params.dod_weight * 100}% | Spike: ${params.spike_weight * 100}% | Quota: ${params.quota_weight * 100}% | Target: ${params.target_score}`;
+      const qualityPct = Math.round((params.quality_weight ?? 0.15) * 100);
+      return `DoD: ${Math.round(params.dod_weight * 100)}% | Spike: ${Math.round(params.spike_weight * 100)}% | Quota: ${Math.round(params.quota_weight * 100)}% | Review: ${qualityPct}% | Target: ${params.target_score}`;
     }
     return '-';
   }

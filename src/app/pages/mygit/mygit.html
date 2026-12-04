@@ -1,6 +1,6 @@
 <section class="page flex flex-col gap-4">
   <app-page-head
-    [title]="isMine() ? 'Git & MR ของฉัน' : 'Git & MR'"
+    [title]="isMine() ? 'Git & MR ของฉัน' : 'Git & MR / Branch'"
     [description]="
       isMine()
         ? 'คิวรีวิว MR · สถิติความถี่การ Commit 12 สัปดาห์ · และใบงานที่รับผิดชอบพร้อมสถานะลิงก์ MR'
@@ -44,7 +44,9 @@
     (valueChange)="onInboxTab($event)"
   />
 
-  <app-git-activity-heatmap [scope]="isMine() ? 'self' : 'team'" [compactWhenEmpty]="true" />
+  @if (inboxTab() === 'all' || inboxTab() === 'activity') {
+    <app-git-activity-heatmap [scope]="isMine() ? 'self' : 'team'" [compactWhenEmpty]="true" />
+  }
 
   <!-- Unmatched Branches Guardrail Section -->
   @if (inboxTab() === 'all' || inboxTab() === 'unmatched') {
@@ -173,12 +175,14 @@
   @if (!isMine() && (inboxTab() === 'all' || inboxTab() === 'sync')) {
     <app-section-card
       title="สั่งซิงก์ข้อมูล Merge Request"
-      subtitle="เลือกดึงจากไฟล์ตัวอย่างในเครื่องเพื่อทดสอบ หรือดึงจาก GitLab API v4 จริง"
+      [subtitle]="isUsingApi() ? 'ดึงข้อมูล Merge Request, รอบรีวิว และสถานะล่าสุดจาก GitLab API v4 (mygitplus)' : 'เลือกดึงจากไฟล์ตัวอย่างในเครื่องเพื่อทดสอบ'"
     >
       <div actions class="flex flex-wrap gap-2">
-        <button ejs-button [isPrimary]="true" type="button" id="mygit-sync" (click)="sync()">ซิงก์จากไฟล์ตัวอย่าง</button>
+        @if (!isUsingApi()) {
+          <button ejs-button cssClass="e-outline" type="button" id="mygit-sync" (click)="sync()">ซิงก์จากไฟล์ตัวอย่าง</button>
+        }
         @if (canSyncApi()) {
-          <button ejs-button cssClass="e-info" type="button" id="mygit-sync-api" [disabled]="syncing()" (click)="syncFromGitLabApi()">
+          <button ejs-button [isPrimary]="true" type="button" id="mygit-sync-api" [disabled]="syncing()" (click)="syncFromGitLabApi()">
             ซิงก์ MR จาก GitLab API
           </button>
         }
@@ -192,7 +196,10 @@
       }
 
       @if (!synced()) {
-        <app-sf-message content="ยังไม่ได้ซิงก์ กดปุ่มด้านบนเพื่ออ่านไฟล์ตัวอย่างในเครื่อง หรือดึงจาก GitLab API" severity="Info" />
+        <app-sf-message
+          [content]="isUsingApi() ? 'ยังไม่ได้สั่งซิงก์ในรอบนี้ — กดปุ่มซิงก์ MR จาก GitLab API เพื่อตรวจจับคู่กับใบงานล่าสุด' : 'ยังไม่ได้ซิงก์ กดปุ่มด้านบนเพื่ออ่านไฟล์ตัวอย่างในเครื่อง'"
+          severity="Info"
+        />
       }
     </app-section-card>
 

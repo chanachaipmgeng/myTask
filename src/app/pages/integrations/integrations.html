@@ -1,6 +1,6 @@
 <section class="page flex flex-col gap-4">
   <app-page-head
-    title="Integrations"
+    title="เชื่อมต่อระบบ &amp; Auto-SLA"
     description="เชื่อมระบบภายนอก: OpenProject (myProject), GitLab (mygit MR) และ Microsoft Teams Webhook"
   >
     <div actions class="flex flex-wrap gap-2">
@@ -30,7 +30,7 @@
   }
 
   @if (loading()) {
-    <app-section-card title="กำลังโหลดการตั้งค่า Integrations" subtitle="ดึงค่า OpenProject / GitLab / Teams จาก API">
+    <app-section-card title="กำลังโหลดการตั้งค่าเชื่อมต่อระบบ" subtitle="ดึงค่า OpenProject / GitLab / Teams จาก API">
       <div class="flex flex-col gap-4">
         <app-loading-skeleton variant="cards" [rows]="3"></app-loading-skeleton>
         <app-loading-skeleton variant="form"></app-loading-skeleton>
@@ -49,7 +49,7 @@
 
   <app-workspace-asidebar
     mode="left-nav"
-    asideTitle="Integrations"
+    asideTitle="เชื่อมต่อระบบ"
     asideSubtitle="OpenProject · GitLab · Teams"
     asideWidth="228px"
     chromeOffset="194px"

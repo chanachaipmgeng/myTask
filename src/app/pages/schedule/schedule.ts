@@ -51,7 +51,7 @@ import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfScheduleComponent, SfScheduleOptions, SfScheduleResource } from '../../shared/sf/sf-schedule/sf-schedule';
-import { listOrgTeamOptions, type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
+import { type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 
 interface LoadChartRow {
   name: string;
@@ -257,15 +257,14 @@ export class SchedulePage {
   protected readonly chartPrimaryY = {
     title: 'จำนวนใบ',
     minimum: 0,
-    interval: 1,
     majorTickLines: { width: 0 },
     lineStyle: { width: 0 },
   };
   protected readonly loadChartSeries = computed<SfChartSeriesConfig[]>(() => {
     const rows = this.loadChartRows();
     return [
-      { type: 'StackingColumn', dataSource: rows, xName: 'name', yName: 'onTrack', name: 'ตรงสัปดาห์', fill: '#54b054', columnWidth: 0.55 },
-      { type: 'StackingColumn', dataSource: rows, xName: 'name', yName: 'slipped', name: 'หลุดสัปดาห์', fill: '#d83b01', columnWidth: 0.55, cornerRadius: { topLeft: 4, topRight: 4 } },
+      { type: 'StackingColumn', dataSource: rows, xName: 'name', yName: 'onTrack', name: 'ตรงสัปดาห์', fill: '#10b981', columnWidth: 0.55 },
+      { type: 'StackingColumn', dataSource: rows, xName: 'name', yName: 'slipped', name: 'หลุดสัปดาห์', fill: '#f59e0b', columnWidth: 0.55, cornerRadius: { topLeft: 4, topRight: 4 } },
     ];
   });
   protected readonly loadChartOptions: SfChartOptions = {
@@ -298,14 +297,6 @@ export class SchedulePage {
   protected readonly resourcePage = signal<number>(1);
   protected readonly resourcePageSize = signal<number>(15);
 
-  protected readonly teamOptions = computed(() => {
-    const list = listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams());
-    return [
-      { text: 'ทุกทีม', value: 'All' },
-      ...list.map((t) => ({ text: t.label, value: t.id })),
-    ];
-  });
-
   protected readonly filteredPeopleCount = computed(() => {
     const track = this.track();
     const team = this.selectedTeam();
@@ -323,15 +314,6 @@ export class SchedulePage {
   protected setResourcePage(page: number): void {
     if (page >= 1 && page <= this.totalResourcePages()) {
       this.resourcePage.set(page);
-    }
-  }
-
-  protected setTeam(teamId: string): void {
-    const next = teamId || 'All';
-    this.selectedTeam.set(next);
-    this.resourcePage.set(1);
-    if (!this.isMine()) {
-      this.workspace.setTeam(next === 'All' ? '' : next);
     }
   }
 
@@ -540,6 +522,11 @@ export class SchedulePage {
     this.loadChartDialog()?.open();
   }
 
+  protected closeLoadChart(): void {
+    this.loadChartDialog()?.close();
+    this.loadChartOpen.set(false);
+  }
+
   protected onLoadChartDialogOpen(): void {
     queueMicrotask(() => this.loadChart()?.instance()?.refresh());
   }
@@ -709,15 +696,28 @@ function buildTeamSchedule(
     visiblePeople = byTrackAndTeam.slice(start, start + pageSize);
   }
   const ids = new Set(visiblePeople.map((person) => person.id));
+  const targetPeopleIds = personId !== 'All' ? ids : new Set(byTrackAndTeam.map((person) => person.id));
   const scoped = tickets.filter(
     (ticket) => track === 'All' || normalizeTrack(ticket.track) === normalizeTrack(track),
   );
   const events: ScheduleEvent[] = [];
   let hidden = 0;
   for (const ticket of scoped) {
+    if (ticket.assigneeId.trim() === '') {
+      if (personId === 'All') {
+        hidden += 1;
+      }
+      continue;
+    }
+    if (!targetPeopleIds.has(ticket.assigneeId)) {
+      continue;
+    }
     const span = ticketSpan(ticket);
-    if (ticket.assigneeId.trim() === '' || !ids.has(ticket.assigneeId) || !span) {
+    if (!span) {
       hidden += 1;
+      continue;
+    }
+    if (!ids.has(ticket.assigneeId)) {
       continue;
     }
     const slipped = ticket.weekOffset > 0;
@@ -756,7 +756,7 @@ function buildTeamSchedule(
   return {
     people: visiblePeople.map((person) => ({
       Id: person.id,
-      Text: `${person.nickname} · ${trackDisplayLabel(person.track)}`,
+      Text: `${person.nickname} · ${shortTrackCode(person.track)}`,
       Color: colorFor(person.id),
     })),
     events,
@@ -764,6 +764,25 @@ function buildTeamSchedule(
     slipped: events.filter((event) => event.Slipped).length,
     hidden,
   };
+}
+
+function shortTrackCode(track: string): string {
+  switch (normalizeTrack(track)) {
+    case 'RND':
+      return 'R&D';
+    case 'IMP':
+      return 'IMP';
+    case 'QA':
+      return 'QA';
+    case 'UXBA':
+      return 'UX/BA';
+    case 'SUP':
+      return 'SUP';
+    case 'INFRA':
+      return 'INFRA';
+    default:
+      return track;
+  }
 }
 
 function ticketSpan(ticket: Ticket): { start: Date; endExclusive: Date } | null {

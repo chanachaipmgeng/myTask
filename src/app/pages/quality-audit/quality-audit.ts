@@ -17,6 +17,7 @@ import {
 } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
+import { todayInBangkok } from '../../core/workflow';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
 import { PageHeadComponent, SectionCardComponent, StatusBadgeComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
@@ -76,6 +77,7 @@ export class QualityAuditPage {
   }
 
   protected readonly role = effectiveRole;
+  protected readonly currentPeriodBadge = 'งวดปัจจุบัน: ' + todayInBangkok().slice(0, 7);
   /** สาเหตุที่เลือกจาก Pareto — กรองตาราง reopen */
   protected readonly selectedCause = signal('');
   protected readonly selfId = computed(
@@ -184,34 +186,35 @@ export class QualityAuditPage {
   ]);
 
   protected readonly dodColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัสใบงาน', width: 115, textAlign: 'Left', cellType: 'ticket-link' },
-    { field: 'devName', headerText: 'ผู้พัฒนา (Dev)', width: 140, cellType: 'person' },
-    { field: 'qaName', headerText: 'ผู้ตรวจ QA', width: 140, cellType: 'person' },
-    { field: 'mrLink', headerText: 'ลิงก์ MR', width: 115, cellType: 'link', linkLabel: 'เปิด MR' },
-    { field: 'unitTestLabel', headerText: 'Unit Test', width: 110, cellType: 'badge' },
-    { field: 'ciStatusLabel', headerText: 'CI Pipeline', width: 120, cellType: 'badge' },
-    { field: 'stagingVerified', headerText: 'ผล Staging', width: 110, cellType: 'boolean', trueLabel: 'ผ่าน', falseLabel: 'รอตรวจ' },
-    { field: 'dodStatus', headerText: 'สถานะหลักฐานส่งมอบ', width: 145, cellType: 'badge' },
-    { field: 'qaReadinessStars', headerText: 'ความพร้อมส่งมอบ', width: 210 },
-    { field: 'action', headerText: 'การจัดการ', width: 110, textAlign: 'Center' },
+    { field: 'ticketId', headerText: 'รหัสใบงาน', width: 102, textAlign: 'Left', cellType: 'ticket-link' },
+    { field: 'devName', headerText: 'ผู้พัฒนา (Dev)', width: 120, cellType: 'person' },
+    { field: 'qaName', headerText: 'ผู้ตรวจ QA', width: 130, cellType: 'person', visible: false },
+    { field: 'mrLink', headerText: 'ลิงก์ MR', width: 100, cellType: 'link', linkLabel: 'เปิด MR' },
+    { field: 'unitTestLabel', headerText: 'Unit Test', width: 95, cellType: 'badge' },
+    { field: 'ciStatusLabel', headerText: 'CI Pipeline', width: 115, cellType: 'badge', visible: false },
+    { field: 'stagingVerified', headerText: 'ผล Staging', width: 105, cellType: 'boolean', trueLabel: 'ผ่าน', falseLabel: 'รอตรวจ' },
+    { field: 'dodStatus', headerText: 'สถานะหลักฐานส่งมอบ', width: 128, cellType: 'badge' },
+    { field: 'qaReadinessStars', headerText: 'ความพร้อมส่งมอบ', width: 185 },
+    { field: 'action', headerText: 'การจัดการ', width: 105, textAlign: 'Center' },
   ];
   protected readonly dodGridOptions: SfGridOptions = listGridOptions({
-    id: 'quality-dod-grid-v2',
+    id: 'quality-dod-grid-v3',
+    columnChooser: true,
     excelExport: true,
     exportFileName: 'dod-checklist',
   });
 
   protected readonly reopenColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัสใบงาน', width: 115, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'ชื่องาน', width: 190 },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 140, cellType: 'person' },
-    { field: 'reopenCount', headerText: 'Reopen', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'bugCause', headerText: 'สาเหตุของบั๊ก', width: 155, cellType: 'badge' },
-    { field: 'isBugEscape', headerText: 'หลุด Prod', width: 115, textAlign: 'Center', cellType: 'boolean', trueLabel: 'หลุด Prod', falseLabel: 'ไม่หลุด' },
-    { field: 'notes', headerText: 'บันทึกเพิ่มเติม', width: 170 },
+    { field: 'ticketId', headerText: 'รหัสใบงาน', width: 105, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'ชื่องาน', width: 180 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 130, cellType: 'person' },
+    { field: 'reopenCount', headerText: 'Reopen', width: 90, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'bugCause', headerText: 'สาเหตุของบั๊ก', width: 145, cellType: 'badge' },
+    { field: 'isBugEscape', headerText: 'หลุด Prod', width: 110, textAlign: 'Center', cellType: 'boolean', trueLabel: 'หลุด Prod', falseLabel: 'ไม่หลุด' },
+    { field: 'notes', headerText: 'บันทึกเพิ่มเติม', width: 155 },
   ];
   protected readonly reopenGridOptions: SfGridOptions = listGridOptions({
-    id: 'quality-reopen-grid',
+    id: 'quality-reopen-grid-v2',
     filtering: 'Excel',
     excelExport: true,
     exportFileName: 'reopen-escapes',
@@ -247,7 +250,7 @@ export class QualityAuditPage {
         color: 'rgba(249, 115, 22, 0.7)',
         dashArray: '4,4',
         text: 'เกณฑ์ 80% (Vital Few)',
-        horizontalAlignment: 'Start' as const,
+        horizontalAlignment: 'End' as const,
         textStyle: { color: '#f97316', size: '10px', fontWeight: 'bold' },
       },
     ],

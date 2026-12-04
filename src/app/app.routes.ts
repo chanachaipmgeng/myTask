@@ -137,8 +137,8 @@ export const routes: Routes = [
       },
       {
         path: 'mockup',
-        canActivate: [requireRoles('admin', 'lead')],
-        loadComponent: () => import('./pages/mockup/mockup').then((m) => m.MockupPage),
+        pathMatch: 'full',
+        redirectTo: 'tickets',
       },
     ],
   },
@@ -157,7 +157,7 @@ export const routes: Routes = [
   { path: 'insights/report', redirectTo: 'quality/report', pathMatch: 'full' },
   { path: 'insights/mygit', redirectTo: 'mygit', pathMatch: 'full' },
   { path: 'insights/ai', redirectTo: 'quality/ai', pathMatch: 'full' },
-  { path: 'insights/mockup', redirectTo: 'quality/mockup', pathMatch: 'full' },
+  { path: 'insights/mockup', redirectTo: 'quality/tickets', pathMatch: 'full' },
   { path: 'analytics/time-audit', redirectTo: 'quality/time-audit', pathMatch: 'full' },
   { path: 'tickets/disputes', redirectTo: 'quality/disputes', pathMatch: 'full' },
   { path: 'analytics', redirectTo: 'quality/report', pathMatch: 'full' },
@@ -338,7 +338,7 @@ export const routes: Routes = [
   },
   {
     path: 'mockup',
-    redirectTo: 'quality/mockup',
+    redirectTo: 'quality/tickets',
     pathMatch: 'full',
   },
   {

@@ -8,7 +8,7 @@
     <div class="p-6 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-center">
       <span class="e-icons e-circle-remove text-3xl text-red-500 mb-2"></span>
       <h3 class="font-bold text-red-800 dark:text-red-300">{{ errorMsg() }}</h3>
-      <a routerLink="/admin/projects" ejs-button cssClass="e-outline e-small mt-4">
+      <a routerLink="/admin/projects" queryParamsHandling="merge" ejs-button cssClass="e-outline e-small mt-4">
         « กลับไปหน้ารวมโปรเจกต์
       </a>
     </div>
@@ -25,7 +25,7 @@
           [tone]="p.active ? 'success' : 'secondary'"
         />
 
-        <a routerLink="/admin/projects" ejs-button cssClass="e-outline e-small">
+        <a routerLink="/admin/projects" queryParamsHandling="merge" ejs-button cssClass="e-outline e-small">
           <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
         </a>
 

@@ -356,7 +356,7 @@ export class PersonDashboard {
     const data = this.competencyRadarData();
     return [
       { type: 'Radar', drawType: 'Line', dataSource: data, xName: 'dimension', yName: 'personScore', name: 'ผลงานตนเอง', width: 2.5, fill: '#0d9488', marker: { visible: true, width: 6, height: 6, fill: '#0d9488' } },
-      { type: 'Radar', drawType: 'Line', dataSource: data, xName: 'dimension', yName: 'teamAvg', name: 'ค่าเฉลี่ยทีม', width: 2, dashArray: '4,4', fill: '#7c3aed', marker: { visible: true, width: 5, height: 5, fill: '#7c3aed' } },
+      { type: 'Radar', drawType: 'Line', dataSource: data, xName: 'dimension', yName: 'teamAvg', name: 'เกณฑ์มาตรฐาน', width: 2, dashArray: '4,4', fill: '#7c3aed', marker: { visible: true, width: 5, height: 5, fill: '#7c3aed' } },
     ];
   });
 
@@ -429,8 +429,21 @@ export class PersonDashboard {
     return personDashboard(person, this.scorecard.tickets(), {
       weights: trackWeights(),
       quota: person ? weeklyQuotas()[person.level] : undefined,
+      serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
     });
   });
+
+  protected readonly personPickerOptions = computed(() =>
+    this.workspace
+      .applyToPeople(this.scorecard.people())
+      .slice()
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
+      .map((p) => ({ value: p.id, text: `${p.nickname} · ${p.role || p.track}` })),
+  );
+
+  protected readonly hasQualityActivity = computed(() =>
+    this.view().qualityBars.some((b) => b.reviewRounds > 0 || b.reopenCount > 0),
+  );
 
   protected readonly mdComposition = computed(() =>
     mdCompositionTrend(this.scorecard.tickets(), this.personId()),

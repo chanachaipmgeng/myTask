@@ -71,10 +71,11 @@ export class MyGitPage {
       this.queryScope() === 'mine' ||
       effectiveRole() === 'member',
   );
-  protected readonly inboxTab = signal<'all' | 'mrs' | 'unmatched' | 'tickets' | 'sync'>('all');
+  protected readonly inboxTab = signal<'all' | 'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync'>('all');
   protected readonly inboxChipOptions = computed((): FilterChipOption[] => {
     const options: FilterChipOption[] = [
       { id: 'all', label: 'ทั้งหมด' },
+      { id: 'activity', label: 'กิจกรรม Git' },
       {
         id: 'unmatched',
         label: 'Branch ยังไม่ผูกใบงาน',
@@ -90,14 +91,17 @@ export class MyGitPage {
     return options;
   });
   protected onInboxTab(id: string): void {
-    if (id === 'all' || id === 'mrs' || id === 'unmatched' || id === 'tickets' || id === 'sync') {
+    if (id === 'all' || id === 'activity' || id === 'mrs' || id === 'unmatched' || id === 'tickets' || id === 'sync') {
       this.inboxTab.set(id);
     }
   }
   protected readonly activePersonId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
   );
-  protected readonly assignedToMe = signal(true);
+  protected readonly assignedToMe = signal(false);
+  protected readonly isUsingApi = computed(
+    () => this.scorecard.usingApi() && !this.scorecard.mockMode(),
+  );
   protected readonly openMrs = signal<OpenMrItem[]>([]);
   protected readonly openMrSource = signal<'live' | 'offline'>('offline');
   protected readonly loadingOpenMrs = signal(false);
@@ -144,15 +148,15 @@ export class MyGitPage {
 
   protected readonly canSyncApi = canAssignWork;
   protected readonly openMrColumns: SfGridColumn[] = [
-    { field: 'title', headerText: 'Merge Request', width: 260, cellType: 'title-sub', subtitleField: 'authorName' },
-    { field: 'ticketId', headerText: 'ใบงาน', width: 120, cellType: 'ticket-link' },
-    { field: 'ageHours', headerText: 'ค้าง (ชม.)', width: 105, textAlign: 'Right', cellType: 'metric', format: 'N1' },
-    { field: 'ciStatus', headerText: 'CI', width: 115, cellType: 'badge' },
-    { field: 'reviewers', headerText: 'Reviewers', width: 160 },
-    { field: 'webUrl', headerText: 'ลิงก์', width: 120, cellType: 'link', linkLabel: 'เปิด MR' },
+    { field: 'title', headerText: 'Merge Request', width: 210, cellType: 'title-sub', subtitleField: 'authorName' },
+    { field: 'ticketId', headerText: 'ใบงาน', width: 95, cellType: 'ticket-link' },
+    { field: 'ageHours', headerText: 'ค้าง (ชม.)', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N1' },
+    { field: 'ciStatus', headerText: 'CI', width: 95, cellType: 'badge' },
+    { field: 'reviewers', headerText: 'Reviewers', width: 145 },
+    { field: 'webUrl', headerText: 'ลิงก์', width: 95, cellType: 'link', linkLabel: 'เปิด MR' },
   ];
   protected readonly openMrGridOptions: SfGridOptions = listGridOptions({
-    id: 'mygit-open-mrs-grid',
+    id: 'mygit-open-mrs-grid-v2',
     height: '240',
     excelExport: true,
     csvExport: true,
@@ -205,13 +209,23 @@ export class MyGitPage {
   protected readonly error = signal('');
   protected readonly synced = signal(false);
 
+  private lastMineScope: boolean | null = null;
+
   constructor() {
     void this.scorecard.whenReady().then(() => {
       void this.loadGitLabStatus();
       void this.loadOpenMrs();
     });
     effect(() => {
-      if (this.isMine() && this.inboxTab() === 'sync') {
+      const mine = this.isMine();
+      if (this.lastMineScope !== mine) {
+        this.lastMineScope = mine;
+        this.assignedToMe.set(mine);
+        if (this.scorecard.apiReady()) {
+          void this.loadOpenMrs();
+        }
+      }
+      if (mine && this.inboxTab() === 'sync') {
         this.inboxTab.set('all');
       }
       this.workspace.personId();

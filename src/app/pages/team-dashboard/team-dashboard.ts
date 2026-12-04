@@ -37,7 +37,6 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
-import { GitActivityHeatmapComponent } from '../../shared/ui/git-activity-heatmap/git-activity-heatmap';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { listTeamWorkspaceCards, type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
@@ -66,7 +65,6 @@ const LIVE_MODE = 'live';
     SfGridComponent,
     SfMessageComponent,
     SfTextBoxComponent,
-    GitActivityHeatmapComponent,
   ],
   templateUrl: './team-dashboard.html',
   styleUrl: './team-dashboard.scss',
@@ -174,6 +172,7 @@ export class TeamDashboard {
   protected readonly memberPage = signal<number>(1);
   protected readonly memberPageSize = 12;
   protected readonly previewMemberId = signal<string>('');
+  protected readonly showAllQuota = signal(false);
 
   protected readonly teamTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'members', label: 'ทีม & สมาชิก', count: this.teamMembers().length },
@@ -209,32 +208,8 @@ export class TeamDashboard {
   protected selectPreviewMember(personId: string): void {
     this.previewMemberId.set(personId);
   }
-
-  protected readonly managedTeamChipOptions = computed<FilterChipOption[]>(() => [
-    { id: 'all', label: 'ทุกทีม', count: this.managedTeamCards().length },
-    ...this.managedTeamCards().map((c) => ({
-      id: c.id,
-      label: c.name,
-      count: c.memberCount,
-    })),
-  ]);
-
-  protected onManagedTeamChip(id: string): void {
-    if (!id || id === 'all') {
-      this.clearManagedTeam();
-    } else {
-      this.selectManagedTeam(id);
-    }
-  }
-
-  protected selectManagedTeam(teamId: string): void {
-    this.memberPage.set(1);
-    this.workspace.setTeam(teamId);
-  }
-
-  protected clearManagedTeam(): void {
-    this.memberPage.set(1);
-    this.workspace.setTeam('');
+  protected toggleShowAllQuota(): void {
+    this.showAllQuota.update((v) => !v);
   }
 
   protected openMember(personId: string): void {
@@ -268,6 +243,12 @@ export class TeamDashboard {
     valueType: 'Category' as const,
     majorGridLines: { width: 0 },
     labelStyle: this.axisFont,
+  };
+  protected readonly quotaCategoryAxis = {
+    valueType: 'Category' as const,
+    majorGridLines: { width: 0 },
+    labelStyle: this.axisFont,
+    labelIntersectAction: 'Rotate45' as const,
   };
   protected readonly percentAxis = {
     minimum: 0,
@@ -359,7 +340,7 @@ export class TeamDashboard {
   };
 
   protected readonly quotaSeries = computed<SfChartSeriesConfig[]>(() => {
-    const pts = this.quotaPoints();
+    const pts = this.visibleQuotaPoints();
     const freeFill = this.theme.isDark() ? '#1e3a5f' : '#99f6e4';
     return [
       { type: 'StackingColumn', dataSource: pts, xName: 'nickname', yName: 'used', name: 'ใช้แล้ว', fill: '#0d9488', columnWidth: 0.48 },
@@ -394,7 +375,10 @@ export class TeamDashboard {
     tooltip: { enable: true, shared: true, enableMarker: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b>' },
   };
 
-  protected readonly alerts = this.scorecard.alerts;
+  protected readonly alerts = computed(() => {
+    const scopedIds = new Set(this.scopedTickets().map((t) => t.id));
+    return this.scorecard.alerts().filter((a) => scopedIds.has(a.ticketId));
+  });
   protected readonly explanations = computed(() => kpiExplanations(this.scopedTickets(), this.scopedPeople()));
   protected readonly filterHint = computed(() =>
     this.workspace.hasActiveFilter() ? `กำลังกรอง: ${this.workspace.filterSummary()}` : '',
@@ -414,8 +398,14 @@ export class TeamDashboard {
     monthlyTrend(this.scopedPeople(), this.scopedTickets(), this.track()),
   );
   protected readonly quotaPoints = computed(() =>
-    quotaBars(this.scopedPeople(), this.scopedTickets(), this.track()),
+    quotaBars(this.scopedPeople(), this.scopedTickets(), this.track())
+      .slice()
+      .sort((a, b) => b.used - a.used || b.free - a.free || a.nickname.localeCompare(b.nickname, 'th')),
   );
+  protected readonly visibleQuotaPoints = computed(() => {
+    const pts = this.quotaPoints();
+    return this.showAllQuota() || pts.length <= 16 ? pts : pts.slice(0, 16);
+  });
   protected readonly mdCompositionPoints = computed(() =>
     mdCompositionTrend(this.scopedTickets()),
   );

@@ -67,7 +67,7 @@
     <app-section-card
       title="AI Executive Briefing ส่งเข้า Teams"
       subtitle="ให้ AI สรุปความคืบหน้า คอขวด SLA และคิวว่างของทีม (ไม่เปิดเผยลำดับคะแนนรายบุคคล) เพื่อตรวจหรือส่งเข้า Teams"
-      [badge]="briefingResult() ? (briefingResult()!.provider === 'gemini' ? 'Gemini 2.5' : 'Smart Engine') : 'Phase 1 AI'"
+      [badge]="briefingResult() ? (briefingResult()!.provider === 'gemini' ? 'Gemini 2.5' : 'Smart Engine') : 'AI Briefing'"
       badgeTone="violet"
     >
       <div actions class="flex flex-wrap items-center gap-2">
@@ -143,7 +143,9 @@
         }
       } @else {
         <app-sf-message
-          content="กด 'สร้างสรุปด้วย AI' เพื่อดูตัวอย่าง Executive Briefing จากข้อมูลล่าสุด หรือกด 'ส่ง Briefing เข้า Teams' เพื่อส่งเข้าช่องทันที"
+          [content]="canSendLive()
+            ? 'กด \'สร้างสรุปด้วย AI\' เพื่อดูตัวอย่าง Executive Briefing จากข้อมูลล่าสุด หรือกด \'ส่ง Briefing เข้า Teams\' เพื่อส่งเข้าช่องทันที'
+            : 'กด \'สร้างสรุปด้วย AI\' เพื่อดูตัวอย่าง Executive Briefing จากข้อมูลล่าสุด (เปิด Webhook ด้านบนหากต้องการส่งเข้าช่อง Teams ทันที)'"
           severity="Info"
         />
       }

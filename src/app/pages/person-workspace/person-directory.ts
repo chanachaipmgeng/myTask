@@ -89,19 +89,20 @@ export class PersonDirectoryPage {
   );
 
   protected readonly directoryColumns: SfGridColumn[] = [
-    { field: 'nickname', headerText: 'พนักงาน', width: 200, cellType: 'person', personIdField: 'id' },
-    { field: 'jobTitle', headerText: 'ตำแหน่ง', width: 200 },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 120, cellType: 'badge' },
+    { field: 'nickname', headerText: 'พนักงาน', width: 185, cellType: 'person', personIdField: 'id' },
+    { field: 'jobTitle', headerText: 'ตำแหน่ง', width: 180 },
+    { field: 'trackLabel', headerText: 'สายงาน', width: 155, cellType: 'badge' },
     { field: 'level', headerText: 'ระดับ', width: 90, cellType: 'badge' },
     { field: 'index', headerText: 'ดัชนีพัฒนาการ', width: 140, format: 'N1', cellType: 'progress' },
     { field: 'openCount', headerText: 'งานเปิด', width: 95, textAlign: 'Right', cellType: 'metric' },
     { field: 'closedCount', headerText: 'ปิดแล้ว', width: 95, textAlign: 'Right', cellType: 'metric' },
-    { field: 'actions', headerText: 'จัดการ', width: 150, allowSorting: false },
+    { field: 'actions', headerText: 'จัดการ', width: 140, allowSorting: false },
   ];
 
   protected readonly directoryGridOptions: SfGridOptions = listGridOptions({
-    id: 'people-directory-grid-v1',
+    id: 'people-directory-grid-v2',
     height: '480',
+    search: false,
     pageSize: 15,
     pageSizes: [15, 30, 50, 100],
     excelExport: true,
@@ -184,7 +185,10 @@ export class PersonDirectoryPage {
     this.directoryView.set(view);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { view: view === 'teams' ? 'teams' : null },
+      queryParams: {
+        view: view === 'teams' ? 'teams' : null,
+        ...(view === 'teams' ? { mode: null } : {}),
+      },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -208,10 +212,6 @@ export class PersonDirectoryPage {
   protected openTeamCard(teamId: string): void {
     this.workspace.setTeam(teamId);
     this.setDirectoryView('people');
-  }
-
-  protected clearTeamFilter(): void {
-    this.workspace.setTeam('');
   }
 
   /** กรองตาม Global scope (team/track) — ไม่ซ้อน personId จาก route */

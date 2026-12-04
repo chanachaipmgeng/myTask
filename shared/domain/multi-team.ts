@@ -382,27 +382,12 @@ export function computeQualityAuditSummary(
   const cleanFirstTime = closed.filter((t) => t.reopenCount === 0);
   const reopenedTickets = closed.filter((t) => t.reopenCount > 0);
   const bugEscapes = closed.filter((t) => t.isBugEscape || t.workCategory === 'BugProduction');
-  const dodComplete = closed.filter(
-    (t) => t.dodPassed || (t.dodChecklist?.unitTest && t.dodChecklist.mrLinked && t.dodChecklist.stagingVerified),
-  );
-
-  const kpis: QualityKpis = {
-    firstTimeRightPct: totalClosed > 0 ? roundMd((cleanFirstTime.length / denom) * 100) : 0,
-    reopenRatePct: totalClosed > 0 ? roundMd((reopenedTickets.length / denom) * 100) : 0,
-    reopenCount: reopenedTickets.length,
-    totalClosed,
-    bugEscapePct: totalClosed > 0 ? roundMd((bugEscapes.length / denom) * 100) : 0,
-    bugEscapeCount: bugEscapes.length,
-    dodEvidencePct: totalClosed > 0 ? roundMd((dodComplete.length / denom) * 100) : 0,
-    dodMissingCount: totalClosed - dodComplete.length,
-  };
 
   const dodChecklist: DodAuditRow[] = tickets
     .filter((t) => {
       const status = workflowStatusOf(t);
       return status === 'Ready for QA' || status === 'In QA' || status === 'Code Review' || (status === 'In Progress' && !t.closed);
     })
-    .slice(0, 10)
     .map((t) => {
       const dev = personMap.get(t.assigneeId)?.nickname ?? 'ทีม Dev';
       const qa = t.qaAssigneeId ? (personMap.get(t.qaAssigneeId)?.nickname ?? 'ทีม QA') : 'ยังไม่ระบุ QA';
@@ -427,6 +412,20 @@ export function computeQualityAuditSummary(
         qaReadinessStars: opinionStarsOrNull(t.qaReadinessStars),
       };
     });
+
+  const dodTotal = dodChecklist.length;
+  const dodCompleteCount = dodChecklist.filter((r) => r.isComplete).length;
+
+  const kpis: QualityKpis = {
+    firstTimeRightPct: totalClosed > 0 ? roundMd((cleanFirstTime.length / denom) * 100) : 0,
+    reopenRatePct: totalClosed > 0 ? roundMd((reopenedTickets.length / denom) * 100) : 0,
+    reopenCount: reopenedTickets.length,
+    totalClosed,
+    bugEscapePct: totalClosed > 0 ? roundMd((bugEscapes.length / denom) * 100) : 0,
+    bugEscapeCount: bugEscapes.length,
+    dodEvidencePct: dodTotal > 0 ? roundMd((dodCompleteCount / dodTotal) * 100) : 100,
+    dodMissingCount: dodTotal - dodCompleteCount,
+  };
 
   const reopenEscapes: ReopenEscapeRow[] = tickets
     .filter((t) => t.reopenCount > 0 || t.isBugEscape)

@@ -157,16 +157,16 @@ export class DisputesPage implements OnInit {
     separatorSize: 5,
   }));
   protected readonly disputeColumns: SfGridColumn[] = [
-    { field: 'disputeCode', headerText: 'รหัสคำขอ', width: 110, cellType: 'code' },
-    { field: 'ticketId', headerText: 'ใบงาน', width: 95, cellType: 'ticket-link' },
-    { field: 'requesterId', headerText: 'ผู้ยื่น', width: 115, cellType: 'person' },
-    { field: 'requestedFlag', headerText: 'ประเภท', width: 100, cellType: 'badge' },
-    { field: 'scoreDiff', headerText: 'คะแนนเดิม > ใหม่', width: 120, textAlign: 'Right' },
-    { field: 'opinionStars', headerText: 'ความรู้สึกต่อคะแนน', width: 210 },
-    { field: 'status', headerText: 'สถานะ', width: 110, cellType: 'badge' },
+    { field: 'disputeCode', headerText: 'รหัสคำขอ', width: 95, cellType: 'code' },
+    { field: 'ticketId', headerText: 'ใบงาน', width: 88, cellType: 'ticket-link' },
+    { field: 'requesterId', headerText: 'ผู้ยื่น', width: 95, cellType: 'person' },
+    { field: 'requestedFlag', headerText: 'ประเภท', width: 88, cellType: 'badge' },
+    { field: 'scoreDiff', headerText: 'คะแนนเดิม > ใหม่', width: 100, textAlign: 'Right' },
+    { field: 'opinionStars', headerText: 'ความรู้สึกต่อคะแนน', width: 160, visible: false },
+    { field: 'status', headerText: 'สถานะ', width: 92, cellType: 'badge' },
   ];
   protected readonly disputeGridOptions: SfGridOptions = listGridOptions({
-    id: 'disputes-list-grid-v3',
+    id: 'disputes-list-grid-v4',
     height: '330',
     filtering: 'Excel',
     columnChooser: true,
