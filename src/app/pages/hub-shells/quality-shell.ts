@@ -10,7 +10,6 @@ const ALL_QUALITY_TABS = [
   { text: 'ขอทบทวนคะแนน', path: 'disputes', icon: 'e-icons e-edit', managerOnly: false },
   { text: 'งาน AI & Spike', path: 'ai', icon: 'e-icons e-chart', managerOnly: false },
   { text: 'ตรวจคุณภาพ QA', path: 'audit', icon: 'e-icons e-check-box', managerOnly: true },
-  { text: 'โหมดจำลอง', path: 'mockup', icon: 'e-icons e-play', managerOnly: true },
 ] as const;
 
 @Component({

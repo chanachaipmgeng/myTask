@@ -212,15 +212,15 @@ export class AdminPage {
   }
 
   protected readonly auditColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'ID', width: 75, textAlign: 'Right', cellType: 'code' },
-    { field: 'actorName', headerText: 'ผู้ดำเนินการ', width: 145, cellType: 'person' },
-    { field: 'action', headerText: 'การกระทำ', width: 185, cellType: 'code' },
-    { field: 'target', headerText: 'เป้าหมาย', width: 140 },
-    { field: 'detail', headerText: 'รายละเอียด', width: 260 },
-    { field: 'createdAt', headerText: 'เวลา', width: 170, cellType: 'datetime' },
+    { field: 'id', headerText: 'ID', width: 65, textAlign: 'Right', cellType: 'code' },
+    { field: 'actorName', headerText: 'ผู้ดำเนินการ', width: 120, cellType: 'person' },
+    { field: 'action', headerText: 'การกระทำ', width: 155, cellType: 'code' },
+    { field: 'target', headerText: 'เป้าหมาย', width: 115 },
+    { field: 'detail', headerText: 'รายละเอียด', width: 205 },
+    { field: 'createdAt', headerText: 'เวลา', width: 140, cellType: 'datetime' },
   ];
   protected readonly auditGridOptions: SfGridOptions = listGridOptions({
-    id: 'admin-audit-grid',
+    id: 'admin-audit-grid-v2',
     height: '260',
     excelExport: true,
     exportFileName: 'admin-audit-log',
@@ -309,13 +309,13 @@ export class AdminPage {
   protected readonly rosterCardPageSize = 12;
 
   protected readonly rosterGridColumns: SfGridColumn[] = [
-    { field: 'nickname', headerText: 'พนักงาน', width: 200 },
-    { field: 'role', headerText: 'ตำแหน่ง / อีเมล', width: 170 },
-    { field: 'track', headerText: 'สายงาน', width: 100, textAlign: 'Center' },
-    { field: 'access', headerText: 'บทบาท (Role)', width: 160 },
-    { field: 'manager', headerText: 'หัวหน้าสายงาน (Manager)', width: 190 },
-    { field: 'level', headerText: 'ระดับ', width: 120 },
-    { field: 'allowedTeams', headerText: 'ทีมที่มองเห็นได้ (Allowed Teams)', width: 210 },
+    { field: 'nickname', headerText: 'พนักงาน', width: 165 },
+    { field: 'role', headerText: 'ตำแหน่ง / อีเมล', width: 165, visible: false },
+    { field: 'track', headerText: 'สายงาน', width: 80, textAlign: 'Center' },
+    { field: 'access', headerText: 'บทบาท (Role)', width: 135 },
+    { field: 'manager', headerText: 'หัวหน้าสายงาน', width: 140 },
+    { field: 'level', headerText: 'ระดับ', width: 95 },
+    { field: 'allowedTeams', headerText: 'ทีมที่มองเห็นได้', width: 175 },
   ];
 
   protected readonly managerOptions = computed(() => [
@@ -392,7 +392,9 @@ export class AdminPage {
   }
 
   protected readonly rosterGridOptions: SfGridOptions = listGridOptions({
-    id: 'admin-roster-grid-v1',
+    id: 'admin-roster-grid-v2',
+    search: false,
+    columnChooser: true,
     excelExport: true,
     csvExport: true,
     exportFileName: 'team-roster-roles',

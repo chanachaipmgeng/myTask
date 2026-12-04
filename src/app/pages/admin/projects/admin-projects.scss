@@ -32,10 +32,14 @@
   min-width: 160px;
 }
 
-.admin-projects-toolbar__team,
-.admin-projects-toolbar__sort {
+.admin-projects-toolbar__team {
   flex: 0 1 180px;
   min-width: 148px;
+}
+
+.admin-projects-toolbar__sort {
+  flex: 0 1 220px;
+  min-width: 190px;
 }
 
 .admin-projects-pager {

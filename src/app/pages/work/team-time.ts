@@ -38,6 +38,12 @@ export class TeamTimePage {
     this.routeScope() === 'mine' || effectiveRole() === 'member' ? 'mine' : 'team',
   );
 
+  protected readonly weekMonday = signal<string>(mondayOfWeek(todayInBangkok()));
+  protected readonly weekFriday = computed(() => shiftIsoDay(this.weekMonday(), 4));
+  protected readonly isCurrentWeek = computed(
+    () => this.weekMonday() === mondayOfWeek(todayInBangkok()),
+  );
+
   protected readonly loading = signal(false);
   private readonly rawData = signal<TeamTimeResponse | null>(null);
   protected readonly data = computed<TeamTimeResponse | null>(() => {
@@ -61,13 +67,35 @@ export class TeamTimePage {
   } | null>(null);
 
   protected readonly title = computed(() =>
-    this.scope() === 'mine' ? 'ลงเวลางานของฉัน' : 'เวลาทีมรายวัน',
+    this.scope() === 'mine' ? 'ลงเวลางานของฉัน' : 'ลงเวลาทีม',
   );
   protected readonly description = computed(() =>
     this.scope() === 'mine'
       ? 'ดูชั่วโมงที่ลงใน myProject รายวัน และเปิดใบงานเพื่อ Log Time'
       : 'ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม เทียบเกณฑ์ 6 ชม./วัน',
   );
+
+  protected readonly summaryStats = computed(() => {
+    const matrix = this.data();
+    const rows = matrix?.rows ?? [];
+    const memberCount = rows.length;
+    const totalHours = Math.round(rows.reduce((s, r) => s + r.totalHours, 0) * 100) / 100;
+    const loggedPeopleCount = rows.filter((r) => r.totalHours > 0).length;
+    const gitActiveDays = rows.reduce(
+      (sum, row) => sum + row.days.filter((d) => d.hasGitlabActivity).length,
+      0,
+    );
+    return { memberCount, totalHours, loggedPeopleCount, gitActiveDays };
+  });
+
+  protected readonly dayTotals = computed<number[]>(() => {
+    const matrix = this.data();
+    if (!matrix) return [];
+    return matrix.days.map((_, idx) => {
+      const sum = matrix.rows.reduce((acc, row) => acc + (row.days[idx]?.hours ?? 0), 0);
+      return Math.round(sum * 100) / 100;
+    });
+  });
 
   /** สัปดาห์นี้ยังไม่มีชั่วโมงลงเลย (ว่างจริง ไม่ใช่โหลดค้าง) */
   protected readonly isEmptyWeek = computed(() => {
@@ -85,11 +113,28 @@ export class TeamTimePage {
     });
   }
 
+  protected shiftWeek(deltaWeeks: number): void {
+    this.weekMonday.update((m) => shiftIsoDay(m, deltaWeeks * 7));
+    this.selectedCell.set(null);
+    void this.reload();
+  }
+
+  protected goToCurrentWeek(): void {
+    const current = mondayOfWeek(todayInBangkok());
+    if (this.weekMonday() === current) {
+      void this.reload();
+      return;
+    }
+    this.weekMonday.set(current);
+    this.selectedCell.set(null);
+    void this.reload();
+  }
+
   protected async reload(): Promise<void> {
     this.loading.set(true);
     try {
       if (this.scorecard.usingApi()) {
-        const res = await this.api.getTeamTime();
+        const res = await this.api.getTeamTime(this.weekMonday(), this.weekFriday());
         this.rawData.set(res ?? this.offlineMatrix());
       } else {
         this.rawData.set(this.offlineMatrix());
@@ -136,7 +181,7 @@ export class TeamTimePage {
   }
 
   private offlineMatrix(): TeamTimeResponse {
-    const monday = mondayOfWeek(todayInBangkok());
+    const monday = this.weekMonday();
     const days: string[] = [];
     for (let i = 0; i < 5; i += 1) {
       days.push(shiftIsoDay(monday, i));

@@ -207,19 +207,19 @@ export class TicketsPage {
   );
 
   protected readonly ticketColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'รหัส', width: 120 },
-    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 140 },
-    { field: 'manage', headerText: 'จัดการใบงาน', width: 215, allowFiltering: false, allowSorting: false },
-    { field: 'trackLabel', headerText: 'สาย', width: 110 },
-    { field: 'displayType', headerText: 'ชนิด', width: 155 },
-    { field: 'module', headerText: 'โมดูล', width: 120 },
-    { field: 'size', headerText: 'ขนาด', width: 80 },
-    { field: 'points', headerText: 'Points', width: 90, textAlign: 'Right' },
-    { field: 'assignee', headerText: 'ผู้รับ', width: 185 },
-    { field: 'estimateMd', headerText: 'Est', width: 95, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'Actual', width: 95, textAlign: 'Right', format: 'N2' },
-    { field: 'ratioLabel', headerText: 'อัตราส่วน', width: 110 },
-    { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 120 },
+    { field: 'id', headerText: 'รหัส', width: 105 },
+    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 115 },
+    { field: 'manage', headerText: 'จัดการใบงาน', width: 175, allowFiltering: false, allowSorting: false },
+    { field: 'trackLabel', headerText: 'สาย', width: 110, visible: false },
+    { field: 'displayType', headerText: 'ชนิด', width: 110 },
+    { field: 'module', headerText: 'โมดูล', width: 120, visible: false },
+    { field: 'size', headerText: 'ขนาด', width: 68 },
+    { field: 'points', headerText: 'Points', width: 90, textAlign: 'Right', visible: false },
+    { field: 'assignee', headerText: 'ผู้รับ', width: 130 },
+    { field: 'estimateMd', headerText: 'Est', width: 75, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'Actual', width: 75, textAlign: 'Right', format: 'N2' },
+    { field: 'ratioLabel', headerText: 'อัตราส่วน', width: 110, visible: false },
+    { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 120, visible: false },
     { field: 'weekPoints', headerText: 'คะแนนสัปดาห์', width: 130, textAlign: 'Right', visible: false },
     { field: 'accuracyPoints', headerText: 'คะแนนแม่น', width: 120, textAlign: 'Right', visible: false },
     { field: 'reviewRounds', headerText: 'รอบรีวิว', width: 110, textAlign: 'Right', visible: false },
@@ -232,15 +232,15 @@ export class TicketsPage {
     { field: 'dodLabel', headerText: 'DoD', width: 90, visible: false },
     { field: 'spikeLabel', headerText: 'Spike', width: 90, visible: false },
     { field: 'unplannedLabel', headerText: 'นอกแผน', width: 100, visible: false },
-    { field: 'score', headerText: 'คะแนน', width: 100, textAlign: 'Right' },
-    { field: 'policyDateLabel', headerText: 'Policy Date', width: 135 },
+    { field: 'score', headerText: 'คะแนน', width: 82, textAlign: 'Right' },
+    { field: 'policyDateLabel', headerText: 'Policy Date', width: 135, visible: false },
     { field: 'policySlaLabel', headerText: 'Policy SLA', width: 120, visible: false },
     { field: 'receiptDateLabel', headerText: 'Receipt Date', width: 115, visible: false },
     { field: 'alertDateLabel', headerText: 'Alert Date', width: 115, visible: false },
     { field: 'replyDateLabel', headerText: 'Reply Date', width: 115, visible: false },
     { field: 'scoreMeaning', headerText: 'ที่มาของคะแนน', width: 380, visible: false },
     { field: 'alertLabel', headerText: 'แจ้งเตือน', width: 180, visible: false },
-    { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 120 },
+    { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 98 },
     { field: 'note', headerText: 'หมายเหตุ', width: 260, visible: false },
   ];
 
@@ -266,11 +266,11 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v8-remote'
-          : 'my-tickets-score-grid-v8'
+          ? 'my-tickets-score-grid-v9-remote'
+          : 'my-tickets-score-grid-v9'
         : this.useRemote()
-          ? 'tickets-score-grid-v8-remote'
-          : 'tickets-score-grid-v8',
+          ? 'tickets-score-grid-v9-remote'
+          : 'tickets-score-grid-v9',
       enablePersistence: true,
       pageSize: 10,
       search: false,

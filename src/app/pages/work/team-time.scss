@@ -67,9 +67,17 @@
 }
 
 .cell--ok {
-  background: color-mix(in srgb, #0ea5e9 20%, transparent);
-  color: #0284c7;
-  border: 1px solid rgba(14, 165, 233, 0.3);
+  background: color-mix(in srgb, #10b981 20%, transparent);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+.matrix tfoot td {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border-top: 2px solid color-mix(in srgb, #94a3b8 40%, transparent);
+  border-bottom: 0;
+  padding-top: 0.55rem;
 }
 
 .cell--over {

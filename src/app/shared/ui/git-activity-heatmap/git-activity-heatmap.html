@@ -14,7 +14,7 @@
   @if (loading()) {
     <p class="m-0 text-xs text-[color:var(--text-muted)]">กำลังโหลดกิจกรรม Git จาก mygitplus…</p>
   } @else if (chart(); as heat) {
-    <div class="chart-frame m-0">
+    <div class="chart-frame m-0" [class.max-h-[560px]]="scope() === 'team'" [class.overflow-y-auto]="scope() === 'team'">
       <app-sf-heatmap
         paletteMode="activity"
         [showLabels]="scope() === 'team'"

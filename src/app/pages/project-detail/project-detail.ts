@@ -416,7 +416,7 @@ export class ProjectDetailPage {
 
   // Tickets DataGrid Options & Columns
   readonly ticketGridOptions: SfGridOptions = listGridOptions({
-    id: 'project-detail-tickets-grid-v2',
+    id: 'project-detail-tickets-grid-v3',
     paging: true,
     pageSize: 15,
     pageSizes: [10, 15, 25, 50],
@@ -430,14 +430,14 @@ export class ProjectDetailPage {
   });
 
   readonly ticketGridColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'รหัสตั๋ว', width: 120, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'หัวข้อใบงาน', width: 280 },
-    { field: 'track', headerText: 'สายงาน', width: 110, cellType: 'badge' },
-    { field: 'status', headerText: 'สถานะ', width: 120, cellType: 'badge' },
-    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 150, cellType: 'person', personIdField: 'assigneeId' },
-    { field: 'estimateMd', headerText: 'Est. MD', width: 95, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'Act. MD', width: 95, textAlign: 'Right', format: 'N2' },
-    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 110 },
+    { field: 'id', headerText: 'รหัสตั๋ว', width: 105, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'หัวข้อใบงาน', width: 225 },
+    { field: 'track', headerText: 'สายงาน', width: 95, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge' },
+    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 135, cellType: 'person', personIdField: 'assigneeId' },
+    { field: 'estimateMd', headerText: 'Est. MD', width: 85, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'Act. MD', width: 85, textAlign: 'Right', format: 'N2' },
+    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 100 },
   ];
 
   // Unmatched branches in this project

@@ -21,9 +21,6 @@
       <button ejs-button cssClass="e-outline e-small" type="button" (click)="drillToWork()">ดูงาน</button>
       <button ejs-button cssClass="e-outline e-small" type="button" (click)="drillToTickets()">ดูใบงาน</button>
       <button ejs-button cssClass="e-outline e-small" type="button" (click)="drillToPeople()">ดูคน</button>
-      @if (workspace.teamId()) {
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearManagedTeam()">ล้างทีม</button>
-      }
     </div>
   </app-page-head>
 
@@ -47,17 +44,6 @@
         [lockViewport]="true"
       >
         <div main class="flex flex-col gap-3 min-w-0">
-          <!-- Compact Horizontal Team Selector via app-filter-chips (theme-safe dark & light) -->
-          @if (managedTeamCards().length > 0) {
-            <app-filter-chips
-              [options]="managedTeamChipOptions()"
-              [value]="workspace.teamId() || 'all'"
-              (valueChange)="onManagedTeamChip($event)"
-            ></app-filter-chips>
-          }
-
-          <app-git-activity-heatmap scope="team" />
-
           <app-section-card
             title="รายชื่อสมาชิกในทีม"
             subtitle="คลิกเพื่อพรีวิวด้านขวา หรือกดปุ่มเปิดโปรไฟล์เต็ม · แบ่งหน้าละ 12 คน"
@@ -158,8 +144,22 @@
           <app-sf-chart [series]="monthlySeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="percentAxis" [options]="monthlyChartOptions" />
         </app-section-card>
 
-        <app-section-card title="โควตาที่ใช้กับที่ว่าง" subtitle="ใช้แล้วคือ MD ใบที่ยังไม่ปิด · ว่างคือโควตาที่เหลือ (กัน 1 MD)">
-          <app-sf-chart [series]="quotaSeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="quotaAxis" [options]="quotaChartOptions" />
+        <app-section-card
+          title="โควตาที่ใช้กับที่ว่าง"
+          [subtitle]="
+            quotaPoints().length > 16 && !showAllQuota()
+              ? 'Top 16 ภาระงานสูงสุด จาก ' + quotaPoints().length + ' คน · ใช้แล้วคือ MD ใบเปิด · ว่างคือโควตาคงเหลือ'
+              : 'ใช้แล้วคือ MD ใบที่ยังไม่ปิด · ว่างคือโควตาที่เหลือ (กัน 1 MD)'
+          "
+        >
+          @if (quotaPoints().length > 16) {
+            <div actions>
+              <button ejs-button cssClass="e-outline e-small" type="button" (click)="toggleShowAllQuota()">
+                {{ showAllQuota() ? 'แสดง Top 16' : 'แสดงทั้งหมด (' + quotaPoints().length + ')' }}
+              </button>
+            </div>
+          }
+          <app-sf-chart [series]="quotaSeries()" [primaryXAxis]="quotaCategoryAxis" [primaryYAxis]="quotaAxis" [options]="quotaChartOptions" />
         </app-section-card>
 
         <div class="card-grid-2__full">

@@ -2504,7 +2504,8 @@ body.e-dark-mode .navbar-status-pill.is-demo-db {
 /* Deterministic mobile drawer hiding so Syncfusion Sidebar never obscures /me on 390px screens */
 @media (max-width: 800px) {
   .app-frame.is-narrow:not(.nav-open) #app-nav,
-  .app-frame.is-narrow:not(.nav-open) #app-nav.e-sidebar {
+  .app-frame.is-narrow:not(.nav-open) #app-nav.e-sidebar,
+  .app-frame.is-narrow:not(.nav-open) #app-nav.e-sidebar.e-open {
     transform: translateX(-105%) !important;
     visibility: hidden !important;
     pointer-events: none !important;

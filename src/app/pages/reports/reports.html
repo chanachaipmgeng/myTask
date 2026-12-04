@@ -40,6 +40,8 @@
             [nowrap]="true"
             (valueChange)="setCompare($event)"
           ></app-filter-chips>
+        } @else if (periods().length === 0) {
+          <p class="fine">ยังไม่มีรอบที่แช่แข็งสำหรับเปรียบเทียบ</p>
         } @else {
           <p class="fine">มีรอบชนิดนี้เพียงรอบเดียว จึงยังเทียบส่วนต่างไม่ได้</p>
         }
@@ -57,9 +59,14 @@
   } @else if (periods().length === 0) {
     <app-section-card
       title="ยังไม่มีรอบที่แช่แข็ง"
-      subtitle="จับ snapshot ที่แดชบอร์ดทีมก่อน แล้วกลับมาเปิดรายงานนี้"
+      subtitle="ตรวจสอบความพร้อมและจับ snapshot ที่หน้า «ตรวจก่อนล็อกคะแนน» แล้วกลับมาเปิดรายงานนี้"
     >
-      <p class="fine">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้แช่แข็ง</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้แช่แข็ง</p>
+        <a ejs-button cssClass="e-primary e-small" routerLink="/admin/snapshot-check">
+          ไปหน้าตรวจก่อนล็อกคะแนน
+        </a>
+      </div>
     </app-section-card>
   } @else {
     <app-section-card

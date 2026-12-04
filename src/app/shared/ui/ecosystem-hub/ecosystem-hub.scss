@@ -693,6 +693,20 @@
   }
 }
 
+@media (max-width: 560px) {
+  .eco-hub__col,
+  .eco-hub__stage--iconic .eco-hub__col--left,
+  .eco-hub__stage--iconic .eco-hub__col--right {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+
+  .eco-node {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .eco-center-halo,
   .eco-center-ring,

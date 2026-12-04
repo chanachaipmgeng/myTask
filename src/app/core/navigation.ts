@@ -116,7 +116,6 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
       { id: 'ql-ai', text: 'งาน AI & Spike', route: '/quality/ai', iconCss: 'e-icons e-chart' },
       { id: 'ql-audit', text: 'ตรวจคุณภาพ QA', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
-      { id: 'ql-mockup', text: 'โหมดจำลอง', route: '/quality/mockup', iconCss: 'e-icons e-play', roles: ['admin', 'manager', 'lead'] },
     ],
   },
 ];
@@ -358,7 +357,6 @@ export const allNavGroups: NavGroup[] = [
       { id: 'work-handoff', text: 'งานค้าง & SLA', iconCss: 'e-icons e-clock', route: '/work/handoff' },
       { id: 'quality-audit', text: 'ตรวจคุณภาพ QA', iconCss: 'e-icons e-check-box', route: '/quality/audit' },
       { id: 'insights-report', text: 'วิเคราะห์ทีม', iconCss: 'e-icons e-chart', route: '/quality/report' },
-      { id: 'insights-mockup', text: 'โหมดจำลอง', iconCss: 'e-icons e-play', route: '/quality/mockup' },
       { id: 'hub-reports', text: 'รายงาน', iconCss: 'e-icons e-chart', route: '/reports', exact: true },
     ],
   },
@@ -373,7 +371,6 @@ export const allNavGroups: NavGroup[] = [
       { id: 'work-handoff', text: 'งานค้าง & SLA', iconCss: 'e-icons e-clock', route: '/work/handoff' },
       { id: 'quality-audit', text: 'ตรวจคุณภาพ QA', iconCss: 'e-icons e-check-box', route: '/quality/audit' },
       { id: 'insights-report', text: 'วิเคราะห์ทีม', iconCss: 'e-icons e-chart', route: '/quality/report' },
-      { id: 'insights-mockup', text: 'โหมดจำลอง', iconCss: 'e-icons e-play', route: '/quality/mockup' },
       { id: 'hub-reports', text: 'รายงาน', iconCss: 'e-icons e-chart', route: '/reports', exact: true },
     ],
   },

@@ -3,6 +3,7 @@ import { Person, Ticket, WorkCategory } from './models';
 import { CATEGORY_LABELS, workflowStatusOf } from './workflow';
 import {
   INDEX_TARGET,
+  PersonScore,
   TrackWeights,
   WEEKLY_QUOTA,
   formatMd,
@@ -91,12 +92,12 @@ const RESEARCH_FORMULA =
 export function personDashboard(
   person: Person | undefined,
   tickets: readonly Ticket[],
-  options?: { weights?: TrackWeights; quota?: number },
+  options?: { weights?: TrackWeights; quota?: number; serverScore?: PersonScore },
 ): PersonDashboardView {
   if (!person) {
     return emptyView();
   }
-  const score = scorePerson(person, tickets, options?.weights);
+  const score = options?.serverScore ?? scorePerson(person, tickets, options?.weights);
   const research = person.track === 'RD';
   const indexLabel = formatPercent(score.developmentIndex);
   const own = tickets.filter((ticket) => ticket.assigneeId === person.id);

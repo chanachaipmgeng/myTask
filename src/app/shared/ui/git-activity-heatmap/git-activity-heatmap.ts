@@ -71,7 +71,7 @@ export class GitActivityHeatmapComponent {
     const rows = chart?.yLabels.length ?? 1;
     const height =
       this.scope() === 'team'
-        ? `${Math.min(560, Math.max(220, rows * 36 + 120))}px`
+        ? `${Math.max(240, rows * 28 + 110)}px`
         : '320px';
     return {
       height,

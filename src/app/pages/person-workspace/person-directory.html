@@ -30,11 +30,6 @@
         [value]="viewMode()"
         (valueChange)="setViewMode($event)"
       ></app-filter-chips>
-      @if (workspace.teamId()) {
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearTeamFilter()">
-          ล้างทีมที่เลือก
-        </button>
-      }
     } @else {
       <app-sf-textbox
         placeholder="ค้นหาชื่อทีมหรือสายงาน..."
@@ -44,11 +39,6 @@
         (valueInput)="setTeamQuery($event)"
         (valueChange)="setTeamQuery($event)"
       />
-      @if (workspace.teamId()) {
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearTeamFilter()">
-          ล้างทีมที่เลือก
-        </button>
-      }
     }
   </div>
 </app-page-head>
