@@ -774,6 +774,9 @@
 
 <app-feedback-compose />
 
+@if (alertsOpen()) {
+  <div class="shell-alert-backdrop" (click)="closeAlerts()" aria-hidden="true"></div>
+}
 <ejs-sidebar
   id="shell-alert-drawer"
   class="shell-alert-drawer"
@@ -781,7 +784,7 @@
   type="Over"
   [width]="alertDrawerWidth()"
   [isOpen]="alertsOpen()"
-  [showBackdrop]="true"
+  [showBackdrop]="false"
   [closeOnDocumentClick]="true"
   [enableGestures]="false"
   [animate]="true"

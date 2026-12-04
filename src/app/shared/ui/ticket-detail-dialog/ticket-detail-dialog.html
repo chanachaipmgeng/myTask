@@ -64,7 +64,7 @@
             @if (t.opType || t.type) {
               <span class="ticket-drawer__type">{{ t.opType || t.type }}</span>
             }
-            <span class="ticket-drawer__id">#{{ t.opId ?? t.id }}</span>
+            <span class="ticket-drawer__id">{{ t.id || ('#' + t.opId) }}</span>
           </div>
           <h2 class="ticket-drawer__subject m-0">{{ t.title || t.id }}</h2>
           <div class="ticket-drawer__status-row">

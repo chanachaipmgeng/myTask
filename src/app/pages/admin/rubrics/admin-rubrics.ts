@@ -158,6 +158,9 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     SfDropdownComponent,
   ],
   templateUrl: './admin-rubrics.html',
+  host: {
+    '(window:keydown.escape)': 'onEscapeKey($event)',
+  },
 })
 export class AdminRubricsPage implements OnInit {
   private readonly api = inject(ApiClient);
@@ -166,6 +169,22 @@ export class AdminRubricsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
+
+  protected onEscapeKey(ev: Event): void {
+    const openPopup = document.querySelector(
+      '.e-ddl.e-popup-open, .e-datepicker.e-popup-open, .e-daterangepicker.e-popup-open',
+    );
+    if (openPopup) return;
+    if (this.drawerOpen()) {
+      ev.preventDefault();
+      this.closeDrawer();
+      return;
+    }
+    if (this.simDialogOpen()) {
+      ev.preventDefault();
+      this.closeSimulator();
+    }
+  }
 
   protected readonly rubrics = signal<RubricGridRow[]>([]);
   protected readonly rawRubrics = signal<RubricDefinition[]>([]);
@@ -466,8 +485,16 @@ export class AdminRubricsPage implements OnInit {
   // --- Drawer Actions (Create & Edit) ---
 
   protected openCreateDrawer(category: RubricCategory = 'SIZING', defaultTrack?: string, sizeKey?: string): void {
-    this.drawerMode.set('create');
     const track = defaultTrack ?? (this.selectedTrack() === 'ALL' ? 'ALL' : this.selectedTrack());
+    if (category === 'SIZING' && sizeKey) {
+      const targetId = track === 'ALL' ? `RUB-SIZE-${sizeKey}` : `RUB-SIZE-${track}-${sizeKey}`;
+      if (this.rawRubrics().some((r) => r.rubric_id === targetId)) {
+        this.openEditDrawer(targetId);
+        return;
+      }
+    }
+
+    this.drawerMode.set('create');
     this.drawerTrack.set(track);
     this.drawerCategory.set(category);
     this.drawerIsActive.set(true);

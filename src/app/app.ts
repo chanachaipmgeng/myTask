@@ -900,8 +900,25 @@ export class App implements AfterViewInit {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         this.focusGlobalSearch();
-      } else if (event.key === 'Escape' && (this.searchOpen() || this.mobileSearchOpen())) {
-        this.closeSearchPanel();
+      } else if (event.key === 'Escape') {
+        if (this.searchOpen() || this.mobileSearchOpen()) {
+          this.closeSearchPanel();
+          return;
+        }
+        const openPopup = document.querySelector(
+          '.e-ddl.e-popup-open, .e-datepicker.e-popup-open, .e-daterangepicker.e-popup-open',
+        );
+        if (openPopup) return;
+        if (this.alertsOpen()) {
+          event.preventDefault();
+          this.closeAlerts();
+          return;
+        }
+        if (this.aiAssistant.open()) {
+          event.preventDefault();
+          this.aiAssistant.close();
+          return;
+        }
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
         const tag = (event.target as HTMLElement | null)?.tagName?.toLowerCase();
         if (tag === 'input' || tag === 'textarea' || (event.target as HTMLElement | null)?.isContentEditable) {

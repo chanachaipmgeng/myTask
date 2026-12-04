@@ -159,7 +159,7 @@
     <p class="meta">แหล่ง: docs/คู่มือการใช้งานหน้าจอ.md</p>
   </section>
   <h1>คู่มือการใช้งานระบบ myTask (Man-day Scorecard Enterprise v2.3.0) — ฉบับครบทุกบทบาท</h1>
-<p>เอกสารฉบับนี้จัดทำจากหน้าจอจริงบน <strong>Docker Full-Stack</strong> (<code>http://127.0.0.1:8080</code>, แคปข้อมูลจริง ณ วันที่ <strong>2 ธ.ค. 2026</strong>) เพื่อช่วยให้ทั้ง <strong>ผู้ใช้งานทั่วไป (Member)</strong>, <strong>หัวหน้างาน (Lead / Manager)</strong> และ <strong>ผู้ดูแลระบบ (Admin)</strong> เห็นภาพตรงกันตั้งแต่ประโยชน์ที่ได้รับ วิธีคำนวณคะแนน-โควตา การคอนฟิกระบบ ไปจนถึงวิธีติดตามงานจริงในแต่ละวัน</p>
+<p>เอกสารฉบับนี้จัดทำจากหน้าจอจริงบน <strong>Docker Full-Stack</strong> (<code>http://127.0.0.1:8080</code>, อัปเดตล่าสุด ณ วันที่ <strong>4 ธ.ค. 2026</strong>) เพื่อช่วยให้ทั้ง <strong>ผู้ใช้งานทั่วไป (Member)</strong>, <strong>หัวหน้างาน (Lead / Manager)</strong> และ <strong>ผู้ดูแลระบบ (Admin)</strong> เห็นภาพตรงกันตั้งแต่ประโยชน์ที่ได้รับ วิธีคำนวณคะแนน-โควตา การคอนฟิกระบบ ไปจนถึงวิธีติดตามงานจริงในแต่ละวัน</p>
 <blockquote><strong>เอกสารอ้างอิงร่วม:</strong> <a href="./คู่มือ.md">คู่มือติดตั้ง &amp; Docker (คู่มือ.md)</a> · <a href="./ระบบ.md">สถาปัตยกรรมระบบ (ระบบ.md)</a> · <a href="./flow-การทำงาน.md">Flow การทำงาน</a> · <a href="./checklist-ทดสอบมือ.md">Checklist ทดสอบมือ</a>   <strong>ชุดภาพประกอบล่าสุด:</strong> <code>docs/manual-screenshots/</code> (50 ภาพ · แคปด้วยบัญชี <strong>ชนะชัย · Admin</strong> และ <strong>Nakarin (แฟรงค์) · Member</strong> ครอบคลุมทั้ง Light Mode และ Obsidian Dark Mode)   <strong>ไฟล์พร้อมแจกจ่าย/พิมพ์ PDF:</strong> <a href="./user-manual.html">user-manual.html</a> · <a href="./คู่มือการใช้งานระบบ.pdf">คู่มือการใช้งานระบบ.pdf</a> (<code>node scripts/build-manual-pdf.mjs</code>)</blockquote>
 <hr />
 <h2 class="section">บทนำ: นำ <code>myTask</code> มาใช้แล้วดีและเหมาะสมกับทีมด้านใดบ้าง?</h2>
@@ -181,7 +181,7 @@
 <tr><td><strong>บทที่ 2</strong></td><td><strong>ทุกคนในทีม</strong></td><td>โครงสร้างเมนู 7 Hubs · ตารางสิทธิ์ RBAC · การเข้าสู่ระบบ · Omnisearch (<code>Ctrl+K</code>) · Light Mode / Obsidian Dark Mode</td></tr>
 <tr><td><strong>บทที่ 3</strong></td><td><strong>ผู้ใช้งานทั่วไป (Member)</strong></td><td>พื้นที่ของฉัน <code>/me</code> · AI Coach &amp; AI Copilot · บอร์ดงานของฉัน <code>/work/board</code> · Drawer 360° · ปฏิทิน &amp; วันลา · ตารางคะแนน · วิเคราะห์ 6 มิติ · ขอทบทวนคะแนน · Git &amp; MR · PDPA</td></tr>
 <tr><td><strong>บทที่ 4</strong></td><td><strong>หัวหน้างาน (Lead / Manager)</strong></td><td>ภาพรวมงาน <code>/cockpit</code> · แดชบอร์ดทีม <code>/team</code> · ทำเนียบคน &amp; ทีม <code>/workspace/people</code> · ฮับงานทีม <code>/work/*</code> (สรุป/รอจัด/บอร์ด/Gantt/รายการ/คิวจ่ายงาน/ค้าง &amp; SLA/ลงเวลา) · ศูนย์โปรเจกต์ · QA &amp; เวลา 3 ทาง · AI &amp; Spike · Teams Briefing · รายงาน Snapshot</td></tr>
-<tr><td><strong>บทที่ 5</strong></td><td><strong>ผู้ดูแลระบบ (Admin)</strong></td><td>สิทธิ์ RBAC &amp; Staging <code>/admin</code> · เกณฑ์ Rubric <code>/admin/rubrics</code> · แคตตาล็อกโปรเจกต์ <code>/admin/projects</code> · เชื่อมต่อ &amp; Auto-SLA <code>/integrations</code> · ตรวจ 4 ด่านก่อนล็อก <code>/admin/snapshot-check</code> · โหมดจำลอง · ความเห็นผู้ใช้</td></tr>
+<tr><td><strong>บทที่ 5</strong></td><td><strong>ผู้ดูแลระบบ (Admin)</strong></td><td>สิทธิ์ RBAC &amp; Staging <code>/admin</code> · โครงสร้างองค์กร <code>/org/structure</code> · ทะเบียนระบบ <code>/admin/master-data</code> · เกณฑ์ Rubric <code>/admin/rubrics</code> · แคตตาล็อกโปรเจกต์ <code>/admin/projects</code> · เชื่อมต่อ &amp; Auto-SLA <code>/integrations</code> · ตรวจ 4 ด่านก่อนล็อก <code>/admin/snapshot-check</code> · ความเห็นผู้ใช้</td></tr>
 <tr><td><strong>บทที่ 6</strong></td><td><strong>ทั้งทีม</strong></td><td>Playbook จังหวะการใช้งานจริง: รายวัน · รายสัปดาห์ · ปิดงวดรายเดือน</td></tr>
 </tbody></table>
 <hr />
@@ -271,12 +271,12 @@
 <tr><td><strong>ภาพรวม &amp; วิเคราะห์ (<code>/cockpit</code>, <code>/quality/report</code>, <code>/quality/time-audit</code>)</strong></td><td>ดู <code>ภาพรวมงาน</code> และ <code>ตรวจสอบเวลาทำงาน</code> ในขอบเขตตนเอง (อ่านอย่างเดียว · <code>/cockpit</code> ซ่อนแถบตัวกรองบนเพื่อแสดงเต็มจอ)</td><td>ดู <code>ภาพรวมงาน</code>, <code>ตรวจสอบเวลาทำงาน</code> และ <code>วิเคราะห์ทีม</code> (เฉพาะ <strong>Lead / Admin</strong>)</td><td>เห็นทุกทีมและเปิดปิดโหมด Staging ได้</td></tr>
 <tr><td>**จัดการงาน (<code>/work/*</code> — Member แสดงเป็น「งานของฉัน」)**</td><td>ใช้งาน <code>สรุปงาน</code>, <code>บอร์ด Kanban</code> (ลากได้ถึง QA), <code>รายการใบงาน</code>, <code>ไทม์ไลน์ Gantt</code>, <code>งานรอจัด (Backlog)</code></td><td>เพิ่มสิทธิ์ <code>คิวจ่ายงาน &amp; AI Match</code>, <code>งานค้าง &amp; SLA</code> (เฉพาะ <strong>Lead / Admin</strong>) และลากปิด <code>Done</code> / ปรับแผนบน Gantt ได้</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
 <tr><td><strong>ทีม &amp; โค้ด (<code>/team</code>, <code>/mygit</code>, <code>/team/schedule</code>, <code>/work/team-time</code>)</strong></td><td>ดู <code>Git &amp; MR</code> และ <code>ตารางลงเวลาทีม</code> ในขอบเขตของตน</td><td>เพิ่มสิทธิ์ <code>แดชบอร์ดทีม (</code>/team<code>)</code> (เฉพาะ <strong>Lead / Admin</strong>) และ <code>ปฏิทินทีม &amp; วันลา</code> + กดจับ KPI Snapshot ได้</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
-<tr><td>**คุณภาพ &amp; คะแนน (<code>/quality/*</code>)**</td><td>ดู <code>ตารางคะแนน</code>, <code>วิเคราะห์รายคน</code>, <code>ขอทบทวนคะแนน</code>, <code>งาน AI &amp; Spike</code> (เฉพาะของตน)</td><td>เพิ่มสิทธิ์ <code>ตรวจคุณภาพ QA (DoD Gate)</code>, <code>โหมดจำลอง</code> และ <strong>อนุมัติคำขอทบทวนคะแนน</strong></td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
-<tr><td><strong>ทำเนียบพนักงาน &amp; โปรเจกต์ (<code>/workspace/people</code>, <code>/admin/projects</code>)</strong></td><td>ดูโปรไฟล์ตนเองได้อย่างเดียว</td><td>เข้าดู Directory คนในทีม / การ์ดทีม และ Workspace รายบุคคลได้</td><td>เพิ่มสิทธิ์เปิด-ปิดโปรเจกต์ และผูกทีมเข้าโปรเจกต์</td></tr>
-<tr><td>**ตั้งค่าระบบ &amp; ซิงก์ (<code>/admin*</code>, <code>/integrations</code>)**</td><td>*ซ่อนเมนูทั้งหมด*</td><td>ใช้ได้เฉพาะ <code>/teams</code> (แจ้งเตือน Teams &amp; AI Briefing)</td><td>ตั้งค่า RBAC, Rubric, Snapshot 4 ด่าน, Integrations, Feedback</td></tr>
+<tr><td>**คุณภาพ &amp; คะแนน (<code>/quality/*</code>)**</td><td>ดู <code>ตารางคะแนน</code>, <code>วิเคราะห์รายคน</code>, <code>ขอทบทวนคะแนน</code>, <code>งาน AI &amp; Spike</code> (เฉพาะของตน)</td><td>เพิ่มสิทธิ์ <code>ตรวจคุณภาพ QA (DoD Gate)</code> และ <strong>อนุมัติคำขอทบทวนคะแนน</strong> (<code>/quality/mockup</code> redirect → <code>/quality/tickets</code>)</td><td>ทำได้ทุกอย่างเหมือน Lead</td></tr>
+<tr><td><strong>ทำเนียบพนักงาน &amp; โปรเจกต์ (<code>/workspace/people</code>, <code>/admin/projects</code>)</strong></td><td>ดูโปรไฟล์ตนเองได้อย่างเดียว</td><td>เข้าดู Directory คนในทีม / การ์ดทีม และ Workspace รายบุคคลได้</td><td>เพิ่มสิทธิ์จัดการโครงสร้าง <code>/org/structure</code>, เปิด-ปิดโปรเจกต์ และผูกทีมเข้าโปรเจกต์</td></tr>
+<tr><td>**ตั้งค่าระบบ &amp; ซิงก์ (<code>/admin*</code>, <code>/integrations</code>)**</td><td>*ซ่อนเมนูทั้งหมด*</td><td>ใช้ได้เฉพาะ <code>/teams</code> (แจ้งเตือน Teams &amp; AI Briefing)</td><td>ตั้งค่า RBAC, ทะเบียนระบบ (<code>/admin/master-data</code>), Rubric, Snapshot 4 ด่าน, Integrations, Feedback</td></tr>
 </tbody></table>
 </article>
-<article class="screen"><h3>2.2 การเข้าสู่ระบบ (<code>/login</code>), Omnisearch (<code>Ctrl+K</code>) และ Dual Theme (Light / Obsidian Dark)</h3>
+<article class="screen"><h3>2.2 การเข้าสู่ระบบ (<code>/login</code>), Omnisearch (<code>Ctrl+K</code>), Dual Theme และคีย์ลัด Drawers</h3>
 
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>ศูนย์เข้าสู่ระบบองค์กร แสดงภาพรวมการเชื่อม 6 ระบบ (<code>myProject · GitLab MR · MS Teams · AI &amp; OLS · วันลา &amp; โควตา · QA &amp; Snapshot</code>) รอบแกนกลาง <code>myTask Hub</code></dd></div>
@@ -286,6 +286,7 @@
 <figure class="shot"><img src="manual-screenshots/01-login.png" alt="หน้าเข้าสู่ระบบ myTask" /><figcaption>หน้าเข้าสู่ระบบ myTask</figcaption></figure>
 <ul>
 <li><strong>Omnisearch (<code>Ctrl+K</code> / คลิกช่องค้นหาบน AppBar)</strong>: ค้นหาได้ทั้งรหัสใบงาน (<code>OP-...</code>), ชื่อใบงาน, พนักงาน, โปรเจกต์ และเมนูหน้าจอ พร้อมแสดงรายการแบบลอย (<code>z-index: 1050</code>) ไม่โดนแถบตัวกรองทับ</li>
+<li><strong>Sidebar พับ <code>64px</code> (Rail Mode) &amp; คีย์ลัด (<code>Ctrl+B</code> / <code>Escape</code>)</strong>: กด <code>Ctrl+B</code> เพื่อพับ/ขยาย Sidebar (ในโหมด <code>64px</code> โลโก้และปุ่มขยายเรียงแนวตั้งกึ่งกลางและมีเมนู Hover Flyout ทางขวา); กด <strong><code>Escape</code></strong> เพื่อปิด Omnisearch, Notifications Drawer, AI Copilot Drawer, Ticket 360° Drawer (แสดงรหัสเต็ม <code>OP-</code> และเส้นเวลา Policy &amp; SLA ชัดทั้ง Dark/Light Mode) และ Modal/Drawer ทุกหน้า</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/00-omnisearch-floating.png" alt="การค้นหาด่วน Omnisearch บน AppBar" /><figcaption>การค้นหาด่วน Omnisearch บน AppBar</figcaption></figure>
 <ul>
@@ -497,12 +498,12 @@
 <p>   - <strong>ด่าน 4 (สรุปโควตา/คะแนน)</strong>: <code>PASS</code> — คำนวณปรับลดวันลาพนักงานครบทั้ง <code>196 คน</code></p>
 <p>   - พร้อมตารางเปรียบเทียบ <strong>ดัชนีงวดก่อน vs ดัชนีงวดนี้ (สด)</strong> และส่วนต่าง (<code>Diff</code>) รายบุคคลก่อนกดแช่แข็ง</p>
 <ol>
-<li><strong>โหมดจำลองโฟลว์ (<code>/quality/mockup</code>) &amp; ความเห็นผู้ใช้ (<code>/admin/feedback</code>)</strong>:</li>
+<li><strong>โครงสร้างองค์กร (<code>/org/structure</code>), ทะเบียนระบบ (<code>/admin/master-data</code>) และความเห็นผู้ใช้ (<code>/admin/feedback</code>)</strong>:</li>
 </ol>
-<p>   - <code>/quality/mockup</code>: ทดสอบ 9 ขั้นตอนตั้งแต่รับใบงาน → ประเมินขนาด → สปรินต์ → แจกงาน → คำนวณคะแนน <strong>ในหน่วยความจำเท่านั้น</strong> (ไม่แตะฐานข้อมูลจริง)</p>
+<p>   - <code>/org/structure</code>: จัดการแผนก (Departments), ทีมปฏิบัติการ (Teams), และความจุทีม ผ่าน Modal (<code>เพิ่มแผนก</code> / <code>เพิ่มทีม</code>) โดยซ่อนแถบ Global Filter ด้านบน</p>
+<p>   - <code>/admin/master-data</code>: จัดการข้อมูลอ้างอิงกลางของระบบ (สายงาน 6 สาย, สถานะ, ประเภทใบงาน)</p>
 <p>   - <code>/admin/feedback</code>: อ่านข้อความปัญหา/ข้อเสนอแนะจากปุ่ม <strong><code>ส่งความเห็น</code></strong> ท้าย Sidebar ของผู้ใช้ทุกคน</p>
 <figure class="shot"><img src="manual-screenshots/24-admin-snapshot-check.png" alt="ตรวจความพร้อม 4 ด่านก่อนล็อกคะแนน" /><figcaption>ตรวจความพร้อม 4 ด่านก่อนล็อกคะแนน</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/29-quality-mockup.png" alt="โหมดจำลองโฟลว์ 9 ขั้นตอน" /><figcaption>โหมดจำลองโฟลว์ 9 ขั้นตอน</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/31-admin-feedback.png" alt="ความเห็นผู้ใช้ในระบบ" /><figcaption>ความเห็นผู้ใช้ในระบบ</figcaption></figure>
 <article class="screen"><h3>สรุปการคอนฟิกระดับโครงสร้างพื้นฐาน (<code>.env</code> &amp; Docker Compose Stack)</h3>
 

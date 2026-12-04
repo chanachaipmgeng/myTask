@@ -2350,11 +2350,35 @@ body.e-light-mode {
 }
 
 /* Shell alert notifications — Right Over drawer (ต่ำกว่า ticket-detail 1400) */
+.shell-alert-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1290;
+  background: rgba(2, 6, 23, 0.56);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+body.e-light-mode .shell-alert-backdrop,
+body:not(.e-dark-mode) .shell-alert-backdrop {
+  background: rgba(15, 23, 42, 0.36);
+}
+
 #shell-alert-drawer.e-sidebar {
-  z-index: 1300;
+  z-index: 1300 !important;
   background: var(--surface, #0c0f1c);
   border-left: 1px solid color-mix(in srgb, #94a3b8 35%, transparent);
   box-shadow: var(--shadow-floating, 0 12px 40px rgba(15, 23, 42, 0.18));
+}
+
+/* Collapsed 64px Sidebar Rail Header: stack logo & expand button vertically so they never clip */
+.saas-sidebar.is-collapsed .sidebar-brand-row {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 0 8px;
+  width: 100%;
 }
 
 .shell-alert-panel {

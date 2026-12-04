@@ -168,9 +168,13 @@ export class TicketDetailDialogComponent {
           const onKey = (ev: KeyboardEvent) => {
             if (ev.key !== 'Escape') return;
             const openPopup = document.querySelector(
-              '.e-ddl.e-popup-open, .e-datepicker.e-popup-open, .e-daterangepicker.e-popup-open, .e-dialog.e-popup-open',
+              '.e-ddl.e-popup-open, .e-datepicker.e-popup-open, .e-daterangepicker.e-popup-open',
             );
             if (openPopup) return;
+            const visibleDialog = Array.from(document.querySelectorAll('.e-dialog.e-popup-open')).some(
+              (el) => (el as HTMLElement).offsetParent !== null,
+            );
+            if (visibleDialog) return;
             ev.preventDefault();
             this.onClose();
           };

@@ -2,11 +2,12 @@
 
 Angular + Syncfusion scoreboard for closed tickets in man-days, with separate Implement / R&D indexes.
 
-**Phase 0–1 is live:** NestJS API, PostgreSQL, GitLab/dev login, and OpenProject (myProject) sync. Domain scoring lives in `shared/` so web and server reuse the same rules.
+**Enterprise v2.3.0:** NestJS API, PostgreSQL 16, OpenProject (myProject) + GitLab (`mygitplus`) sync, MS Teams Webhook/Briefing, AI Copilot, and 7-Hub Enterprise UI. Domain scoring lives in `shared/` so web and server reuse the same rules.
 
 เอกสาร:
 
-- คู่มือใช้งาน: [docs/คู่มือ.md](docs/คู่มือ.md)
+- คู่มือใช้งาน & Docker: [docs/คู่มือ.md](docs/คู่มือ.md)
+- คู่มือหน้าจอตามบทบาท (HTML / PDF): [docs/คู่มือการใช้งานหน้าจอ.md](docs/คู่มือการใช้งานหน้าจอ.md) · [docs/user-manual.html](docs/user-manual.html)
 - เอกสารระบบ: [docs/ระบบ.md](docs/ระบบ.md)
 - แผนงานต่อ: [docs/แผนงาน.md](docs/แผนงาน.md)
 - สำหรับ agent: [AGENTS.md](AGENTS.md)
@@ -18,16 +19,17 @@ Put the Syncfusion license in `.env` (see `.env.example`), then build and run th
 ```powershell
 Copy-Item .env.example .env
 # set SYNCFUSION_LICENSE=... in .env
-docker compose up --build
+npm run docker:up
+npm run docker:ps
 ```
 
 Open **http://localhost:8080**
 
 - Web (nginx) serves the Angular app and proxies `/api` to Nest
 - API listens on port 3000 inside the network (also published for debugging)
-- Postgres is on host port **5433**
+- Postgres is on host port **5433** · Adminer GUI on **8088**
 
-On **หลังบ้าน** click **Dev login · ปวีณา**, then open **Integrations** to set OpenProject URL/token and **Sync now**.
+On **`/login`** choose a test persona (when `AUTH_DEV_LOGIN=true`) or sign in via GitLab OAuth / Entra ID, then open **Integrations (`/integrations`)** to set OpenProject URL/token and **Sync now**.
 
 `OPENPROJECT_WRITEBACK` defaults to `false` so assignee is never patched back during early testing.
 
@@ -63,7 +65,7 @@ npm --prefix server run build
 |---|---|
 | `shared/domain/` | Pure scoring, capacity, workflow |
 | `server/` | NestJS + PostgreSQL + OpenProject sync |
-| `src/app/` | Angular UI (Syncfusion Fluent 2 Dark) |
+| `src/app/` | Angular 22 UI (Syncfusion Tailwind 3 Dual Theme · Obsidian Dark default) |
 | `docker/` | Dockerfiles and nginx for the full stack |
 | `docs/คู่มือ.md` | Setup, login, sync, troubleshooting |
 
