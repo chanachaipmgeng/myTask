@@ -578,3 +578,49 @@ export function hasModulePermission(
   const row = modules.find((m) => m.moduleKey === moduleKey);
   return Boolean(row?.[action]);
 }
+
+const OP_GROUP_TEAM_PREFIXES: readonly [prefix: string, teamId: string][] = [
+  ['RD-', 'rd-research-and-development'],
+  ['OP-', 'op-operations'],
+  ['EOS-', 'op-operations'],
+  ['AS-', 'op-operations'],
+  ['BD-', 'bd-business-development'],
+  ['AC-', 'ac-finance-and-accounting'],
+  ['HR-', 'hr-human-resource'],
+  ['EX-', 'ex-executive'],
+  ['IT-', 'it-information-technology'],
+  ['SA-', 'it-information-technology'],
+  ['OS-', 'os-outsourcing-services'],
+];
+
+/** Infers canonical scorecard teamId from OpenProject group name prefix when team exists in knownTeamIds. */
+export function inferTeamIdFromOpGroupName(
+  groupName: string,
+  knownTeamIds: readonly string[],
+): string | null {
+  const upper = (groupName ?? '').trim().toUpperCase();
+  if (!upper) return null;
+  let candidate: string | null = null;
+  for (const [prefix, teamId] of OP_GROUP_TEAM_PREFIXES) {
+    if (upper.startsWith(prefix)) {
+      candidate = teamId;
+      break;
+    }
+  }
+  if (!candidate) return null;
+  const hit = knownTeamIds.find((id) => id.trim().toLowerCase() === candidate!.toLowerCase());
+  return hit ?? null;
+}
+
+/** Infers default Track from OpenProject WorkPackage Type name prefix/keywords. */
+export function inferDefaultTrackFromOpTypeName(typeName: string): Track | null {
+  const upper = (typeName ?? '').trim().toUpperCase();
+  if (!upper) return null;
+  if (upper.startsWith('RD-')) return 'RND';
+  if (upper.startsWith('QA-')) return 'QA';
+  if (upper.startsWith('UX-') || upper.startsWith('BA-')) return 'UXBA';
+  if (upper.startsWith('SE-')) return 'INFRA';
+  if (upper.startsWith('CS-') || upper.includes('CUSTOMER')) return 'SUP';
+  if (upper.startsWith('DEV-') || upper.startsWith('PM-')) return 'IMP';
+  return null;
+}

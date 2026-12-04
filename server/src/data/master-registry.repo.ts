@@ -15,8 +15,10 @@ import {
   MasterType,
   extractRoleCode,
   inferBaseAccessFromOpRole,
+  inferDefaultTrackFromOpTypeName,
   inferPriorityRank,
   inferStatusSemantics,
+  inferTeamIdFromOpGroupName,
   resolveEffectiveMasterRolePermissions,
   slugifyMasterId,
 } from '../../../shared/domain/master-registry';
@@ -721,11 +723,15 @@ export async function syncMasterRegistryFromOpenProject(
   const priorities = input.enumerations.filter((e) => e._type === 'Priority');
 
   await db.tx(async (tx) => {
+    const teamRows = await tx.query<{ id: string }>(`SELECT id FROM teams`);
+    const knownTeamIds = teamRows.map((r) => r.id);
+
     // 1. Groups & members (Smart Merge: preserve admin team_id/description/active)
     for (let i = 0; i < input.groups.length; i++) {
       const g = input.groups[i]!;
       const name = (g.name ?? `Group #${g.id}`).trim();
       const id = slugifyMasterId('grp', name, g.id);
+      const inferredTeamId = inferTeamIdFromOpGroupName(name, knownTeamIds);
       const existingByName = await tx.query<{ id: string }>(
         `SELECT id FROM master_groups WHERE op_group_id = $1 OR lower(name) = lower($2) LIMIT 1`,
         [g.id, name],
@@ -734,15 +740,18 @@ export async function syncMasterRegistryFromOpenProject(
       if (existingByName[0]) {
         await tx.query(
           `UPDATE master_groups
-           SET op_group_id = $2, name = $3, updated_at = now()
+           SET op_group_id = $2,
+               name = $3,
+               team_id = COALESCE(team_id, $4),
+               updated_at = now()
            WHERE id = $1`,
-          [targetId, g.id, name],
+          [targetId, g.id, name, inferredTeamId],
         );
       } else {
         await tx.query(
-          `INSERT INTO master_groups (id, op_group_id, name, active, sort_order, source, updated_at)
-           VALUES ($1, $2, $3, true, $4, 'openproject', now())`,
-          [targetId, g.id, name, (i + 1) * 10],
+          `INSERT INTO master_groups (id, op_group_id, name, team_id, active, sort_order, source, updated_at)
+           VALUES ($1, $2, $3, $4, true, $5, 'openproject', now())`,
+          [targetId, g.id, name, inferredTeamId, (i + 1) * 10],
         );
       }
 
@@ -767,6 +776,7 @@ export async function syncMasterRegistryFromOpenProject(
       const name = (t.name ?? `Type #${t.id}`).trim();
       const id = slugifyMasterId('type', name, t.id);
       const scoringCategory = inferTicketTypeFromOpName(name, input.mapping);
+      const inferredTrack = inferDefaultTrackFromOpTypeName(name);
       const existing = await tx.query<{ id: string }>(
         `SELECT id FROM master_types WHERE op_type_id = $1 OR lower(name) = lower($2) LIMIT 1`,
         [t.id, name],
@@ -774,16 +784,21 @@ export async function syncMasterRegistryFromOpenProject(
       if (existing[0]) {
         await tx.query(
           `UPDATE master_types
-           SET op_type_id = $2, name = $3, color = COALESCE($4, color), is_milestone = $5, updated_at = now()
+           SET op_type_id = $2,
+               name = $3,
+               color = COALESCE($4, color),
+               is_milestone = $5,
+               default_track = COALESCE(default_track, $6),
+               updated_at = now()
            WHERE id = $1`,
-          [existing[0].id, t.id, name, t.color ?? null, Boolean(t.isMilestone)],
+          [existing[0].id, t.id, name, t.color ?? null, Boolean(t.isMilestone), inferredTrack],
         );
       } else {
         await tx.query(
           `INSERT INTO master_types (
-             id, op_type_id, name, color, is_milestone, scoring_category, active, sort_order, source, updated_at
-           ) VALUES ($1, $2, $3, $4, $5, $6, true, $7, 'openproject', now())`,
-          [id, t.id, name, t.color ?? null, Boolean(t.isMilestone), scoringCategory, (i + 1) * 10],
+             id, op_type_id, name, color, is_milestone, scoring_category, default_track, active, sort_order, source, updated_at
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8, 'openproject', now())`,
+          [id, t.id, name, t.color ?? null, Boolean(t.isMilestone), scoringCategory, inferredTrack, (i + 1) * 10],
         );
       }
     }

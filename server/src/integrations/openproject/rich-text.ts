@@ -90,3 +90,27 @@ export function opFormattableToText(value: OpFormattable): string {
   if (value.html && value.html.trim()) return maskSecrets(htmlToPlainText(value.html));
   return maskSecrets(rawToPlainText(value.raw ?? ''));
 }
+
+/** Extracts unique positive OpenProject attachment IDs referenced inline in description/comment HTML or markdown. */
+export function extractInlineAttachmentIds(value: OpFormattable): number[] {
+  if (value == null) return [];
+  const sources: string[] =
+    typeof value === 'string'
+      ? [value]
+      : [value.html ?? '', value.raw ?? ''].filter((s) => typeof s === 'string' && s.length > 0);
+  const seen = new Set<number>();
+  const out: number[] = [];
+  const pattern = /(?:\/api\/v3)?\/attachments\/(\d+)\/content/gi;
+  for (const src of sources) {
+    pattern.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = pattern.exec(src)) !== null) {
+      const id = Number(m[1]);
+      if (Number.isInteger(id) && id > 0 && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}

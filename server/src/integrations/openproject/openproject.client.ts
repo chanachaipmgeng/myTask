@@ -77,6 +77,7 @@ export interface OpAttachment {
   contentType?: string;
   createdAt?: string;
   _links?: {
+    container?: { href?: string | null };
     downloadLocation?: { href?: string | null };
     staticDownloadLocation?: { href?: string | null };
   };
@@ -781,6 +782,98 @@ export class OpenProjectClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+  }
+
+  /** Unified PATCH for Work Package (used when OPENPROJECT_WRITEBACK=true). Caller must pass lockVersion. */
+  async patchWorkPackage(
+    opId: number,
+    patch: {
+      subject?: string;
+      descriptionRaw?: string;
+      statusId?: number;
+      typeId?: number;
+      priorityId?: number;
+      assigneeOpUserId?: number | null;
+      startDate?: string | null;
+      dueDate?: string | null;
+    },
+    lockVersion: number,
+  ): Promise<OpWorkPackage> {
+    const payload: Record<string, unknown> = { lockVersion };
+    const links: Record<string, unknown> = {};
+    if (patch.subject !== undefined) payload['subject'] = patch.subject;
+    if (patch.descriptionRaw !== undefined) payload['description'] = { raw: patch.descriptionRaw };
+    if (patch.startDate !== undefined) payload['startDate'] = patch.startDate;
+    if (patch.dueDate !== undefined) payload['dueDate'] = patch.dueDate;
+    if (patch.statusId !== undefined) links['status'] = { href: `/api/v3/statuses/${patch.statusId}` };
+    if (patch.typeId !== undefined) links['type'] = { href: `/api/v3/types/${patch.typeId}` };
+    if (patch.priorityId !== undefined) links['priority'] = { href: `/api/v3/priorities/${patch.priorityId}` };
+    if (patch.assigneeOpUserId !== undefined) {
+      links['assignee'] =
+        patch.assigneeOpUserId === null ? { href: null } : { href: `/api/v3/users/${patch.assigneeOpUserId}` };
+    }
+    if (Object.keys(links).length > 0) {
+      payload['_links'] = links;
+    }
+    return this.request<OpWorkPackage>(`/api/v3/work_packages/${opId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getAttachment(attachmentId: number): Promise<OpAttachment> {
+    return this.get<OpAttachment>(`/api/v3/attachments/${attachmentId}`);
+  }
+
+  /** Fetches raw attachment bytes (capped at 25 MB) via OpenProject Basic Auth; never sends credentials off-origin. */
+  async fetchAttachmentContent(
+    attachmentId: number,
+    downloadHref?: string | null,
+  ): Promise<{ ok: boolean; status: number; contentType: string; bytes: Buffer | null; tooLarge?: boolean }> {
+    const MAX_BYTES = 25 * 1024 * 1024;
+    const base = this.baseUrl.replace(/\/+$/, '');
+    const defaultUrl = `${base}/api/v3/attachments/${attachmentId}/content`;
+    let url = defaultUrl;
+    const rawHref = (downloadHref ?? '').trim();
+    if (rawHref.startsWith('/')) {
+      url = `${base}${rawHref}`;
+    } else if (/^https?:\/\//i.test(rawHref)) {
+      try {
+        if (new URL(rawHref).origin === new URL(base).origin) {
+          url = rawHref;
+        }
+      } catch {
+        url = defaultUrl;
+      }
+    }
+
+    const auth = Buffer.from(`apikey:${this.token}`).toString('base64');
+    const response = await this.fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Accept: '*/*',
+        Authorization: `Basic ${auth}`,
+      },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) {
+      return { ok: false, status: response.status, contentType: '', bytes: null };
+    }
+    const lenHeader = Number(response.headers.get('content-length') ?? 0);
+    if (Number.isFinite(lenHeader) && lenHeader > MAX_BYTES) {
+      return { ok: false, status: 413, contentType: '', bytes: null, tooLarge: true };
+    }
+    const ab = await response.arrayBuffer();
+    if (ab.byteLength > MAX_BYTES) {
+      return { ok: false, status: 413, contentType: '', bytes: null, tooLarge: true };
+    }
+    return {
+      ok: true,
+      status: response.status,
+      contentType: (response.headers.get('content-type') || 'application/octet-stream').trim(),
+      bytes: Buffer.from(ab),
+    };
   }
 
   async postActivityComment(wpId: number, commentMarkdown: string): Promise<void> {

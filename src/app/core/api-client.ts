@@ -1763,6 +1763,24 @@ export class ApiClient {
   }
 }
 
+export interface TicketAttachmentDto {
+  id: number;
+  fileName: string;
+  fileSize: number;
+  contentType: string;
+  downloadUrl: string;
+  previewUrl?: string;
+  downloadProxyUrl?: string;
+  previewKind?: 'image' | 'pdf' | 'text' | 'video' | 'audio' | 'none';
+}
+
+export interface TicketInlineImageDto {
+  id: number;
+  fileName: string;
+  previewUrl: string;
+  downloadProxyUrl: string;
+}
+
 export interface TicketDetailResponse {
   ok: boolean;
   message?: string;
@@ -1777,6 +1795,7 @@ export interface TicketDetailResponse {
     total: number | null;
   };
   description?: string;
+  descriptionImages?: TicketInlineImageDto[];
   authorName?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -1789,13 +1808,7 @@ export interface TicketDetailResponse {
     fromId: number | null;
     toId: number | null;
   }[];
-  attachments?: {
-    id: number;
-    fileName: string;
-    fileSize: number;
-    contentType: string;
-    downloadUrl: string;
-  }[];
+  attachments?: TicketAttachmentDto[];
   watchers?: { id: number; name: string }[];
   timeEntries?: {
     id: number;
@@ -1804,7 +1817,12 @@ export interface TicketDetailResponse {
     userTitle: string;
     comment: string;
   }[];
-  activities?: { createdAt: string; text: string; userTitle?: string }[];
+  activities?: {
+    createdAt: string;
+    text: string;
+    userTitle?: string;
+    inlineImages?: TicketInlineImageDto[];
+  }[];
   mrs?: {
     iid: number;
     projectId: string;
