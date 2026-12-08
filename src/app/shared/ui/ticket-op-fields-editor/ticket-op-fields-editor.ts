@@ -147,6 +147,11 @@ export class TicketOpFieldsEditorComponent {
     return v === null || v === undefined ? '' : String(v);
   }
 
+  /** Description that embeds myProject attachments (images): warn before the user edits those lines away. */
+  protected hasInlineImages(f: OpEditableFieldView): boolean {
+    return /\/api\/v3\/attachments\/\d+/.test(this.textValue(f));
+  }
+
   protected numberValue(f: OpEditableFieldView): number | null {
     const v = this.valueOf(f);
     return typeof v === 'number' ? v : null;
