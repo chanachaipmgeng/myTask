@@ -27,6 +27,7 @@ import {
 import { computeEffectiveAllowedTeams, TeamVisibilityRule } from '../../../shared/domain/team-visibility';
 import { filterPeopleByWorkspace } from '../../../shared/domain/workspace-scope';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
+import { derivedAccessFor, setAccessSource } from '../data/access-from-myproject.repo';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { compareByField, paginateItems, parseListQuery } from '../common/list-query';
 import { APP_CONFIG, AppConfig } from '../config';
@@ -171,6 +172,16 @@ export class OrgController {
     };
   }
 
+  /** What this person's myProject roles give, for the person editor. */
+  @Roles('admin', 'executive', 'manager')
+  @Get('people/:id/access-from-roles')
+  async personAccessFromRoles(@Param('id') id: string) {
+    const person = await getPerson(this.db, id);
+    if (!person) return { ok: false, message: 'ไม่พบพนักงาน' };
+    const derived = await derivedAccessFor(this.db, id);
+    return { ok: true, accessSource: person.accessSource ?? 'myproject', current: person.access ?? 'member', derived };
+  }
+
   @Roles('admin', 'executive', 'manager')
   @Put('people/:id')
   async updatePerson(
@@ -186,6 +197,8 @@ export class OrgController {
       openprojectUserId?: number | null;
       managerId?: string | null;
       allowedTeams?: string[];
+      /** 'myproject' = stop the manual override and follow myProject roles again. */
+      accessSource?: 'manual' | 'myproject';
     },
     @Req() req: AuthedRequest,
   ) {
@@ -202,14 +215,26 @@ export class OrgController {
         return { ok: false, message: 'ผู้จัดการไม่สามารถแต่งตั้งสิทธิ์ระดับ Admin หรือ Executive ได้' };
       }
     }
-    const nextAccess: AccessRole =
-      body.access === 'admin' ||
-      body.access === 'executive' ||
-      body.access === 'manager' ||
-      body.access === 'lead' ||
-      body.access === 'member'
+    const followMyProject = body.accessSource === 'myproject';
+    const derived = followMyProject ? await derivedAccessFor(this.db, id) : null;
+    const nextAccess: AccessRole = derived
+      ? derived.access
+      : body.access === 'admin' ||
+          body.access === 'executive' ||
+          body.access === 'manager' ||
+          body.access === 'lead' ||
+          body.access === 'member'
         ? body.access
         : (existing.access ?? 'member');
+    if (callerRole === 'manager' && derived && (nextAccess === 'admin' || nextAccess === 'executive')) {
+      return { ok: false, message: 'ผู้จัดการไม่สามารถแต่งตั้งสิทธิ์ระดับ Admin หรือ Executive ได้' };
+    }
+    // An admin choosing an access by hand pins it; syncing myProject roles no longer changes it.
+    const nextSource: 'manual' | 'myproject' | null = followMyProject
+      ? 'myproject'
+      : body.access !== undefined && nextAccess !== (existing.access ?? 'member')
+        ? 'manual'
+        : null;
     const nextLevel: Level =
       body.level === 'Senior' || body.level === 'Mid' || body.level === 'Junior' || body.level === 'FirstMonth'
         ? body.level
@@ -244,6 +269,9 @@ export class OrgController {
       if (Array.isArray(body.allowedTeams)) {
         await setUserAllowedTeams(tx, id, body.allowedTeams);
       }
+      if (nextSource) {
+        await setAccessSource(tx, id, nextSource);
+      }
       if (nextAccess !== (existing.access ?? 'member')) {
         await deleteSessionsByPerson(tx, id);
       }
@@ -251,6 +279,8 @@ export class OrgController {
     });
     await this.db.audit(req.authUser?.person.id ?? null, 'person.update_access', id, {
       access: nextAccess,
+      ...(nextSource ? { accessSource: nextSource } : {}),
+      ...(derived ? { fromRole: derived.fromRole } : {}),
       level: nextLevel,
       track: nextTrack,
       managerId: saved.managerId,
@@ -258,7 +288,7 @@ export class OrgController {
       allowedTeams: body.allowedTeams,
     });
     this.scope.invalidateCache();
-    return { ok: true, person: saved };
+    return { ok: true, person: nextSource ? { ...saved, accessSource: nextSource } : saved };
   }
 
   @Get('structure')
