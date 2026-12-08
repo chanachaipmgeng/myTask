@@ -1,7 +1,4 @@
 import { BadRequestException, Body, Controller, Get, Inject, NotFoundException, Param, Post, Put, Req } from '@nestjs/common';
-import { CENTRAL_DESTINATION, groupByDestination, routeAlert } from '../../../shared/domain/alert-routing';
-import { collectAlerts, projectedActual } from '../../../shared/domain/alerts';
-import { formatMd } from '../../../shared/domain/scoring';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { validateExternalUrl } from '../common/security';
@@ -9,13 +6,13 @@ import { APP_CONFIG, AppConfig } from '../config';
 import {
   listProjectAlertRoutes,
   listTeamAlertTargets,
-  loadAlertRouting,
   setProjectAlertRoute,
   setTeamAlertTarget,
 } from '../data/alert-routes.repo';
 import { getConnection, getSettings, upsertConnection } from '../data/settings.repo';
-import { finishSyncRun, listSyncRuns, listWorkItems, startSyncRun } from '../data/work-items.repo';
+import { listSyncRuns, listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
+import { TeamsAlertsService } from '../integrations/teams/teams-alerts.service';
 import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
 
 @Controller('api')
@@ -25,6 +22,7 @@ export class TeamsIntegrationController {
     private readonly scope: VisibilityScopeService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly outbox: TeamsOutboxService,
+    private readonly alerts: TeamsAlertsService,
   ) {}
 
   @Get('integrations/teams')
@@ -92,79 +90,26 @@ export class TeamsIntegrationController {
       channel?: string;
       deadline?: boolean;
       overrun?: boolean;
+      /** Legacy: sets both policy switches. */
       policySla?: boolean;
+      policyAlert?: boolean;
+      policyBreach?: boolean;
       dryRun?: boolean;
     },
     @Req() req: AuthedRequest,
   ) {
     const ctx = await this.scope.resolve(req.authUser);
-    const [settings, connection, rawTickets] = await Promise.all([
-      getSettings(this.db),
-      getConnection(this.db, 'teams'),
-      listWorkItems(this.db),
-    ]);
+    const [settings, rawTickets] = await Promise.all([getSettings(this.db), listWorkItems(this.db)]);
     const tickets = ctx.isAdmin ? rawTickets : rawTickets.filter((t) => ctx.canAccessTicket(t));
-    const centralChannel = (
-      body.channel ||
-      connection?.base_url ||
-      this.config.teams.defaultChannel ||
-      'dev-alerts'
-    ).trim();
-    const includeDeadline = body.deadline ?? true;
-    const includePolicySla = body.policySla ?? includeDeadline;
-    const includeOverrun = body.overrun ?? true;
-    const overrunPct = Math.max(0, Math.round((settings.alertRules.overrunLimit - 1) * 100));
-    const alerts = collectAlerts(tickets, settings.alertRules.overrunLimit).filter((alert) => {
-      if (alert.kind === 'policy-alert' || alert.kind === 'policy-breach') {
-        return includePolicySla;
-      }
-      if (alert.kind === 'deadline') {
-        return includeDeadline;
-      }
-      return includeOverrun;
-    });
-
-    // P22-3: each alert goes to its team's own webhook, or the central one.
-    const { routing, teams: teamTargets } = await loadAlertRouting(this.db, settings.openprojectProjectCatalog ?? []);
-    const teamById = new Map(teamTargets.map((t) => [t.id, t]));
-    const channelOf = (destination: string): string => {
-      if (destination === CENTRAL_DESTINATION) return centralChannel;
-      const team = teamById.get(destination);
-      return team?.channel?.trim() || team?.name || destination;
+    const rules = settings.alertRules;
+    const kinds = {
+      deadline: body.deadline ?? rules.deadline,
+      overrun: body.overrun ?? rules.overrun,
+      policyAlert: body.policyAlert ?? body.policySla ?? rules.policyAlert,
+      policyBreach: body.policyBreach ?? body.policySla ?? rules.policyBreach,
     };
-
-    const byId = new Map(tickets.map((t) => [t.id, t]));
-    const messages = alerts.map((alert) => {
-      const ticket = byId.get(alert.ticketId);
-      const route = routeAlert(ticket ?? { id: alert.ticketId }, routing);
-      const channel = channelOf(route.destination);
-      let text: string;
-      if (alert.kind === 'policy-breach') {
-        text = `ช่อง ${channel}: เกินกำหนด Policy Date ใบ ${alert.ticketId} (Policy ${ticket?.policyDate ?? '—'}) และยังไม่มี Reply / ยังไม่ปิดงาน`;
-      } else if (alert.kind === 'policy-alert') {
-        text = `ช่อง ${channel}: ถึงวันเตือน Alert SLA ใบ ${alert.ticketId} (Alert ${ticket?.alertDate ?? '—'} · Policy ${ticket?.policyDate ?? '—'})`;
-      } else if (alert.kind === 'deadline') {
-        text = `ช่อง ${channel}: สัปดาห์ที่ commit ใกล้หมด ใบ ${alert.ticketId} เหลือ ${formatMd(ticket?.workingDaysLeft ?? 0)} วันทำการและยังไม่ปิด`;
-      } else {
-        text = `ช่อง ${channel}: actual มีแนวโน้มเกิน estimate มากกว่า ${overrunPct}% ใบ ${alert.ticketId} คาดว่า ${formatMd(ticket ? (projectedActual(ticket) ?? 0) : 0)} MD จาก estimate ${formatMd(ticket?.estimateMd ?? 0)} MD`;
-      }
-      return {
-        kind: alert.kind,
-        ticketId: alert.ticketId,
-        text,
-        destination: route.destination,
-        teamId: route.teamId,
-        via: route.via,
-        channel,
-      };
-    });
-    const groups = groupByDestination(messages);
-    const destinations = [...groups.entries()].map(([destination, items]) => ({
-      destination,
-      teamId: destination === CENTRAL_DESTINATION ? null : destination,
-      channel: channelOf(destination),
-      count: items.length,
-    }));
+    const collected = await this.alerts.collect(tickets, settings, kinds, await this.alerts.centralChannel(body.channel));
+    const messages = collected.messages.map(({ detail: _d, rank: _r, ...m }) => m);
 
     if (body.dryRun) {
       return {
@@ -172,91 +117,36 @@ export class TeamsIntegrationController {
         sent: false,
         count: messages.length,
         messages,
-        destinations,
+        destinations: collected.destinations,
+        previews: this.alerts.previews(collected),
       };
     }
 
-    const hasCentral = Boolean(await this.outbox.webhookUrl(null));
-    if (!hasCentral && routing.teamsWithWebhook.size === 0) {
+    const teamsWithWebhook = collected.destinations.some((d) => d.teamId !== null);
+    if (!(await this.outbox.webhookUrl(null)) && !teamsWithWebhook) {
       return {
         ok: false,
         sent: false,
         message: 'ยังไม่ได้ตั้งค่า TEAMS_WEBHOOK_URL ใน .env หรือหน้า Integrations',
         messages,
-        destinations,
+        destinations: collected.destinations,
       };
     }
-
-    const actor = req.authUser?.person.id ?? null;
-    const runId = await startSyncRun(this.db, {
-      connection: 'teams',
-      trigger: 'manual',
-      startedBy: actor,
-      since: null,
-    });
-
     if (messages.length === 0) {
-      await finishSyncRun(this.db, runId, {
-        status: 'success',
-        added: 0,
-        updated: 0,
-        unchanged: 0,
-        errors: [],
-      });
-      return { ok: true, sent: true, count: 0, messages: [], destinations: [] };
+      const { runId } = await this.alerts.deliver(collected, { actor: req.authUser?.person.id ?? null, trigger: 'manual' });
+      return { ok: true, sent: true, count: 0, runId, messages: [], destinations: [] };
     }
 
-    // One summary per destination. Outbox (P2 #17): a transient failure is queued and retried.
-    const results: {
-      destination: string;
-      teamId: string | null;
-      channel: string;
-      count: number;
-      sent: boolean;
-      queued: boolean;
-      error?: string;
-    }[] = [];
-    for (const dest of destinations) {
-      const items = groups.get(dest.destination) ?? [];
-      const summaryText = [
-        `**Man-day Scorecard Alerts · ช่อง ${dest.channel}** (${items.length} รายการ)`,
-        ...items.map((item) => `- **${item.ticketId}**: ${item.text}`),
-      ].join('\n');
-      const outcome = await this.outbox.sendTeams(summaryText, 'teams.alerts', actor, { teamId: dest.teamId });
-      if (outcome.sent) {
-        results.push({ ...dest, sent: true, queued: false });
-      } else {
-        const error = outcome.queued
-          ? `ส่งไม่สำเร็จตอนนี้ (${outcome.error}) ระบบจะลองส่งใหม่อัตโนมัติ`
-          : outcome.error;
-        results.push({ ...dest, sent: false, queued: outcome.queued, error: `ช่อง ${dest.channel}: ${error}` });
-      }
-    }
-
-    const sentCount = results.filter((r) => r.sent).reduce((sum, r) => sum + r.count, 0);
-    const errors = results.filter((r) => !r.sent).map((r) => r.error ?? '');
-    const allSent = errors.length === 0;
-    await finishSyncRun(this.db, runId, {
-      status: allSent ? 'success' : 'failed',
-      added: sentCount,
-      updated: 0,
-      unchanged: messages.length - sentCount,
-      errors,
-    });
-    await this.db.audit(actor, 'teams.send', centralChannel, {
-      runId,
-      count: messages.length,
-      sent: sentCount,
-      destinations: results.map((r) => ({ destination: r.destination, count: r.count, sent: r.sent })),
-    });
+    const delivered = await this.alerts.deliver(collected, { actor: req.authUser?.person.id ?? null, trigger: 'manual' });
+    const allSent = delivered.errors.length === 0;
     return {
       ok: allSent,
-      sent: sentCount > 0,
-      queued: results.some((r) => r.queued),
+      sent: delivered.sentCount > 0,
+      queued: delivered.results.some((r) => r.queued),
       count: messages.length,
-      ...(allSent ? {} : { message: errors.join(' · ') }),
+      ...(allSent ? {} : { message: delivered.errors.join(' · ') }),
       messages,
-      destinations: results,
+      destinations: delivered.results,
     };
   }
 
