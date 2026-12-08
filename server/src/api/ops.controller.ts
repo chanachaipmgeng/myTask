@@ -22,6 +22,27 @@ export class OpsController {
   }
 
   @Roles('admin')
+  @Get('outbox/summary')
+  async outboxSummary() {
+    const [outbox, webhooks] = await Promise.all([
+      this.outbox.summary(),
+      this.db.query<{ status: string; n: string }>(
+        `SELECT status, count(*) AS n FROM webhook_deliveries
+          WHERE received_at > now() - interval '7 days' GROUP BY status`,
+      ),
+    ]);
+    const byStatus = Object.fromEntries(webhooks.map((r) => [r.status, Number(r.n)]));
+    return { ok: true, outbox, webhooks7d: { processed: byStatus['processed'] ?? 0, ignored: byStatus['ignored'] ?? 0, failed: byStatus['failed'] ?? 0, received: byStatus['received'] ?? 0 } };
+  }
+
+  /** Re-queues every message that gave up, e.g. after a Teams outage. Declared before :id routes. */
+  @Roles('admin')
+  @Post('outbox/retry-dead')
+  async retryDead(@Req() req: AuthedRequest) {
+    return { ok: true, requeued: await this.outbox.retryDead(req.authUser?.person.id ?? null) };
+  }
+
+  @Roles('admin')
   @Post('outbox/:id/retry')
   async retry(@Param('id', ParseIntPipe) id: number, @Req() req: AuthedRequest) {
     if (!(await this.outbox.retry(id, req.authUser?.person.id ?? null))) {

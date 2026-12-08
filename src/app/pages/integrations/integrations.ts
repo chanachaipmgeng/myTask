@@ -57,6 +57,7 @@ import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { TeamsRoutingComponent } from './teams-routing/teams-routing';
+import { OpsDeliveryComponent } from './ops-delivery/ops-delivery';
 
 type CustomFieldKey =
   | 'receiptDate'
@@ -176,6 +177,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     SfTextBoxComponent,
     ConfirmDialogComponent,
     TeamsRoutingComponent,
+    OpsDeliveryComponent,
   ],
   templateUrl: './integrations.html',
 })
@@ -184,7 +186,7 @@ export class IntegrationsPage {
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
 
-  protected readonly intSection = signal<'op-conn' | 'op-audit' | 'op-sla' | 'op-logs' | 'gitlab' | 'teams' | 'sync-blocklist'>('op-conn');
+  protected readonly intSection = signal<'op-conn' | 'op-audit' | 'op-sla' | 'op-logs' | 'gitlab' | 'teams' | 'ops-delivery' | 'sync-blocklist'>('op-conn');
   protected readonly hubNodes = computed<EcosystemHubNode[]>(() => {
     const syncing = this.saving();
     const runs = this.data()?.lastRuns?.length ?? 0;
@@ -264,10 +266,11 @@ export class IntegrationsPage {
     { id: 'op-logs', label: 'ประวัติซิงก์ OP', description: 'บันทึกการดึงข้อมูลล่าสุด', icon: 'e-icons e-table', badge: this.data()?.lastRuns?.length || null },
     { id: 'gitlab', label: 'GitLab / mygit MR', description: 'API v4 · Repo · ประวัติซิงก์', icon: 'e-icons e-timeline-work-week', badge: this.gitlabEnabled() ? 'ON' : 'OFF', badgeTone: this.gitlabEnabled() ? 'success' : 'secondary' },
     { id: 'teams', label: 'Microsoft Teams', description: 'Incoming Webhook & Alerts', icon: 'e-icons e-comment-show', badge: this.teamsEnabled() ? 'ON' : 'OFF', badgeTone: this.teamsEnabled() ? 'success' : 'secondary' },
+    { id: 'ops-delivery', label: 'คิวส่งข้อความ & Webhook', description: 'Teams ที่รอส่งซ้ำ · ส่งไม่สำเร็จ · GitLab webhook', icon: 'e-icons e-send' },
     { id: 'sync-blocklist', label: 'ถังขยะ & บล็อกลิสต์', description: 'Archived · Blocklist · Purge', icon: 'e-icons e-trash', badge: this.archivedTickets().length || null, badgeTone: 'warning' },
   ]);
   protected setIntSection(id: string): void {
-    if (id === 'op-conn' || id === 'op-audit' || id === 'op-sla' || id === 'op-logs' || id === 'gitlab' || id === 'teams' || id === 'sync-blocklist') {
+    if (id === 'op-conn' || id === 'op-audit' || id === 'op-sla' || id === 'op-logs' || id === 'gitlab' || id === 'teams' || id === 'ops-delivery' || id === 'sync-blocklist') {
       this.intSection.set(id);
     }
   }
