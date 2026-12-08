@@ -45,6 +45,7 @@ import { BadgeTone, toneForPriority, workflowStatusToneMap } from '../badge';
 import { FormFieldComponent } from '../form-field/form-field';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
 import { StatusBadgeComponent } from '../status-badge/status-badge';
+import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket-op-fields-editor';
 
 @Component({
   selector: 'app-ticket-detail-dialog',
@@ -63,6 +64,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge';
     SfTextBoxComponent,
     SfTimelineComponent,
     SfTooltipComponent,
+    TicketOpFieldsEditorComponent,
   ],
   templateUrl: './ticket-detail-dialog.html',
   styleUrl: './ticket-detail-dialog.scss',
@@ -396,6 +398,14 @@ export class TicketDetailDialogComponent {
     } finally {
       this.previewTextLoading.set(false);
     }
+  }
+
+  /** Ticket id whose myProject custom-field editor is open (null = closed). */
+  protected readonly editingOpFieldsFor = signal<string | null>(null);
+
+  protected async onOpFieldsSaved(): Promise<void> {
+    this.editingOpFieldsFor.set(null);
+    await this.refresh();
   }
 
   protected async refresh(): Promise<void> {

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { AnalyticsReport } from './analytics';
 import { AccessRole, Department, Level, Person, Team, Ticket, Track } from './models';
+import type { OpEditableFieldsResponse, OpFieldEdits, OpFieldsSaveResponse } from '../../../shared/domain/op-fields';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { TeamVisibilityRule, VisibilityConfig } from '../../../shared/domain/team-visibility';
 import {
@@ -1524,6 +1525,17 @@ export class ApiClient {
 
   getWorkItemDetail(ticketId: string): Promise<TicketDetailResponse> {
     return api(`/api/work-items/${encodeURIComponent(ticketId)}/detail`);
+  }
+
+  getOpFields(ticketId: string): Promise<OpEditableFieldsResponse> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/op-fields`);
+  }
+
+  saveOpFields(ticketId: string, edits: OpFieldEdits, dryRun = false): Promise<OpFieldsSaveResponse> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/op-fields`, {
+      method: 'PATCH',
+      body: JSON.stringify({ edits, dryRun }),
+    });
   }
 
   createTimeEntry(
