@@ -875,8 +875,8 @@ const idsFor = (role: 'admin' | 'lead' | 'member' | 'executive' | 'manager') =>
 assert.equal(idsFor('lead').includes('hub-reports'), true);
 assert.equal(idsFor('admin').includes('hub-reports'), true);
 assert.equal(idsFor('member').includes('hub-reports'), false);
-assert.equal(idsFor('executive').includes('hub-reports'), false);
-assert.equal(idsFor('manager').includes('hub-reports'), false);
+assert.equal(idsFor('executive').includes('hub-reports'), true);
+assert.equal(idsFor('manager').includes('hub-reports'), true);
 assert.equal(leavesFor('member').some((leaf) => leaf.route === '/reports'), false);
 assert.equal(leavesFor('lead').some((leaf) => leaf.id === 'hub-reports' && leaf.route === '/reports'), true);
 assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/reports'), true);
