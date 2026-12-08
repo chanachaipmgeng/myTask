@@ -440,6 +440,32 @@ export interface GitLabIntegration {
   lastRuns: SyncRunDto[];
 }
 
+/** P22-3: where Teams alerts go. The webhook URL itself is never sent to the browser. */
+export interface TeamsAlertRoutes {
+  centralChannel: string;
+  hasCentralWebhook: boolean;
+  teams: { id: string; name: string; channel: string | null; hasWebhook: boolean }[];
+  routes: {
+    projectId: number;
+    teamId: string;
+    updatedBy: string | null;
+    updatedAt: string;
+    projectName: string;
+    projectIdentifier: string;
+  }[];
+  projects: { id: number; identifier: string; name: string; active: boolean; assignedTeamIds: string[] }[];
+}
+
+export interface TeamsAlertDestination {
+  destination: string;
+  teamId: string | null;
+  channel: string;
+  count: number;
+  sent?: boolean;
+  queued?: boolean;
+  error?: string;
+}
+
 export interface TeamsIntegration {
   configured: boolean;
   enabled: boolean;
@@ -812,15 +838,41 @@ export class ApiClient {
   }): Promise<{
     ok: boolean;
     sent: boolean;
+    queued?: boolean;
     count?: number;
     message?: string;
     messages?: {
       kind: 'deadline' | 'overrun' | 'policy-alert' | 'policy-breach';
       ticketId: string;
       text: string;
+      destination?: string;
+      teamId?: string | null;
+      channel?: string;
     }[];
+    destinations?: TeamsAlertDestination[];
   }> {
     return api('/api/integrations/teams/send', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  getTeamsAlertRoutes(): Promise<TeamsAlertRoutes> {
+    return api('/api/integrations/teams/routes');
+  }
+
+  saveTeamAlertTarget(
+    teamId: string,
+    body: { webhookUrl?: string; channel?: string; clearWebhook?: boolean },
+  ): Promise<TeamsAlertRoutes> {
+    return api(`/api/integrations/teams/routes/team/${encodeURIComponent(teamId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  }
+
+  saveProjectAlertRoute(projectId: number, teamId: string | null): Promise<TeamsAlertRoutes> {
+    return api(`/api/integrations/teams/routes/project/${projectId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ teamId }),
+    });
   }
 
   listKpiSnapshotPeriods(): Promise<{ periods: KpiSnapshotPeriodDto[] }> {

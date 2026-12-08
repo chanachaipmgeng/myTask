@@ -54,7 +54,7 @@ import type {
   OpCreateTicketResponse,
 } from '../../../shared/domain/op-create';
 import { timingSafeEqualStr } from '../common/crypto';
-import { validateExternalUrl } from '../common/security';
+import { stripTrailingSlashes, validateExternalUrl } from '../common/security';
 import { APP_CONFIG, AppConfig } from '../config';
 import { getPerson, listPeople, listUnmappedOpUsers, setPersonOpenProjectUser } from '../data/people.repo';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
@@ -457,7 +457,7 @@ export class IntegrationsController {
   ) {
     const existing = await getConnection(this.db, 'gitlab');
     const prev = parseGitLabBaseUrl(existing?.base_url ?? '');
-    const rawBaseUrl = (body.baseUrl ?? prev.baseUrl ?? this.config.gitlab.url ?? '').trim().replace(/\/+$/, '');
+    const rawBaseUrl = stripTrailingSlashes((body.baseUrl ?? prev.baseUrl ?? this.config.gitlab.url ?? '').trim());
     const baseUrl = rawBaseUrl
       ? validateExternalUrl(rawBaseUrl, {
           production: this.config.production,
