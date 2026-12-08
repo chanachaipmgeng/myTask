@@ -25,7 +25,7 @@ import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { compareScoreTotals, rubricMap } from '../../../shared/domain/score-ledger';
 import { mergeTicketDelta } from '../../../shared/domain/ticket-delta';
 import { todayInBangkok } from '../../../shared/domain/workflow';
-import { collectAlerts } from './alerts';
+import { alertKindEnabled, collectAlerts } from './alerts';
 import { ApiClient } from './api-client';
 import { planNewWork } from './capacity';
 import { MyGitCommit, MyGitMatch, MyGitSyncResult, MyGitUnmatched } from './mygit-sync';
@@ -337,9 +337,7 @@ export class ScorecardService {
 
   readonly alerts = computed(() => {
     const rules = alertRules();
-    return collectAlerts(this.ticketsState(), rules.overrunLimit).filter((alert) =>
-      alert.kind === 'overrun' ? rules.overrun : rules.deadline,
-    );
+    return collectAlerts(this.ticketsState(), rules.overrunLimit).filter((alert) => alertKindEnabled(alert.kind, rules));
   });
 
   readonly workPlan = computed(() =>
@@ -1013,7 +1011,7 @@ export class ScorecardService {
 
   private toTicketRows(
     tickets: readonly Ticket[],
-    rules: { deadline: boolean; overrun: boolean; overrunLimit: number },
+    rules: { deadline: boolean; overrun: boolean; overrunLimit: number; policyAlert?: boolean; policyBreach?: boolean },
   ): TicketRow[] {
     const people = personById(this.peopleState());
     const today = todayInBangkok();
@@ -1025,9 +1023,7 @@ export class ScorecardService {
       const mismatch = hasLedger && compareScoreTotals([{ ticketId: ticket.id, total: ledgerTotal }], new Map([[ticket.id, score.total]])).length > 0;
       const person = ticket.assigneeId ? people.get(ticket.assigneeId) : undefined;
       const scored = score.total !== null;
-      const alerts = collectAlerts([ticket], rules.overrunLimit, today).filter((alert) =>
-        alert.kind === 'overrun' ? rules.overrun : rules.deadline,
-      );
+      const alerts = collectAlerts([ticket], rules.overrunLimit, today).filter((alert) => alertKindEnabled(alert.kind, rules));
       const sla = evaluatePolicySla(ticket, today);
       return {
         id: ticket.id,
