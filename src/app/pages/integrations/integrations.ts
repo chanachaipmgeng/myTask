@@ -91,6 +91,16 @@ type CustomFieldKey =
   | 'estimatedHours'
   | 'actualHours'
   | 'testFailedCount'
+  | 'testFailedExtra'
+  | 'testFailType'
+  | 'testFailDetail'
+  | 'bugCauseDetail'
+  | 'problemCause'
+  | 'problemCauseAlt'
+  | 'solution'
+  | 'solutionAlt'
+  | 'immediateId'
+  | 'effectFromImmediate'
   | 'programmer';
 
 function emptyCustomFields(): Record<CustomFieldKey, string> {
@@ -128,6 +138,16 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     estimatedHours: '',
     actualHours: '',
     testFailedCount: '',
+    testFailedExtra: '',
+    testFailType: '',
+    testFailDetail: '',
+    bugCauseDetail: '',
+    problemCause: '',
+    problemCauseAlt: '',
+    solution: '',
+    solutionAlt: '',
+    immediateId: '',
+    effectFromImmediate: '',
     programmer: '',
   };
 }
@@ -351,7 +371,14 @@ export class IntegrationsPage {
     { key: 'inTimeBox', label: 'Spike in time-box', hint: 'boolean' },
     { key: 'childTicketsSized', label: 'Children sized', hint: 'boolean' },
     { key: 'mrLink', label: 'MR link', hint: 'URL' },
-    { key: 'bugCause', label: 'Bug cause', hint: 'Logic UI API …' },
+    { key: 'bugCause', label: 'Bug cause (หมวดสาเหตุ For Tester)', hint: 'เช่น customField220 · Logic UI API …' },
+    { key: 'bugCauseDetail', label: 'Bug cause detail (For Tester)', hint: 'เช่น customField219' },
+    { key: 'problemCause', label: 'สาเหตุของปัญหา', hint: 'เช่น customField215' },
+    { key: 'problemCauseAlt', label: 'สาเหตุ (ชุดสำรอง)', hint: 'เช่น customField222 · ใช้เมื่อช่องหลักว่าง' },
+    { key: 'solution', label: 'แนวทางการแก้ไข', hint: 'เช่น customField217' },
+    { key: 'solutionAlt', label: 'การแก้ไข (ชุดสำรอง)', hint: 'เช่น customField223 · ใช้เมื่อช่องหลักว่าง' },
+    { key: 'immediateId', label: 'Immediate ID', hint: 'เช่น customField48' },
+    { key: 'effectFromImmediate', label: 'Effect from immediate', hint: 'boolean · เช่น customField47' },
     { key: 'pocResult', label: 'PoC result', hint: 'Adopted / Dropped …' },
     { key: 'weekOffset', label: 'Week offset', hint: '0 1 2+ ถ้าคำนวณไม่ได้' },
     { key: 'baselineDue', label: 'Baseline Due', hint: 'วันที่ baseline จาก CF' },
@@ -361,6 +388,9 @@ export class IntegrationsPage {
     { key: 'estimatedHours', label: 'Estimated Man-hours (ชม. ประมาณการ)', hint: 'เช่น customField190 · ใช้เมื่อ estimatedTime ว่าง' },
     { key: 'actualHours', label: 'Actual Man-hours (ชม. ทำจริง)', hint: 'เช่น customField189 · ใช้เมื่อ spentTime ว่าง' },
     { key: 'testFailedCount', label: 'Test Failed (จำนวนครั้งทดสอบไม่ผ่าน)', hint: 'เช่น customField127 · นับร่วมกับ reopen' },
+    { key: 'testFailedExtra', label: 'Test Failed+1 (เคสเพิ่มเติม)', hint: 'เช่น customField128' },
+    { key: 'testFailType', label: 'Test Failed Type', hint: 'multi-select · เช่น customField198' },
+    { key: 'testFailDetail', label: 'Test Failed Detail', hint: 'เช่น customField199' },
   ];
 
   protected readonly defaultTrackOptions: { text: string; value: string }[] = [

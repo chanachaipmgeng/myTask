@@ -101,6 +101,23 @@ export interface OpenProjectMapping {
     actualHours: string;
     /** Test Failed count custom field (used alongside activity reopen detection) */
     testFailedCount: string;
+    /** Test Failed+1 additional cases (Integer CF) */
+    testFailedExtra: string;
+    /** Test Failed Type (multi-select CF) */
+    testFailType: string;
+    /** Test Failed Detail (text CF) */
+    testFailDetail: string;
+    /** Tester root-cause detail text (paired with bugCause option CF) */
+    bugCauseDetail: string;
+    /** สาเหตุของปัญหา — primary + fallback CF (some types use a second pair) */
+    problemCause: string;
+    problemCauseAlt: string;
+    /** แนวทางการแก้ไข — primary + fallback CF */
+    solution: string;
+    solutionAlt: string;
+    /** Immediate ID reference text + Effect-from-immediate flag */
+    immediateId: string;
+    effectFromImmediate: string;
     /** Primary developer (Programmer User custom field, e.g. customField42) */
     programmer: string;
     /** Case / Policy SLA date fields from myProject */
@@ -242,6 +259,16 @@ export const DEFAULT_OPENPROJECT_MAPPING: OpenProjectMapping = {
     estimatedHours: 'customField190',
     actualHours: 'customField189',
     testFailedCount: 'customField127',
+    testFailedExtra: 'customField128',
+    testFailType: 'customField198',
+    testFailDetail: 'customField199',
+    bugCauseDetail: 'customField219',
+    problemCause: 'customField215',
+    problemCauseAlt: 'customField222',
+    solution: 'customField217',
+    solutionAlt: 'customField223',
+    immediateId: 'customField48',
+    effectFromImmediate: 'customField47',
     programmer: 'customField42',
     receiptDate: 'customField43',
     replyDate: 'customField44',
@@ -371,6 +398,15 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'exceptionTag',
   'rdWorkTrack',
   'spikeOutcome',
+  'bugCauseDetail',
+  'problemCause',
+  'solution',
+  'testFailedCount',
+  'testFailedExtraCount',
+  'testFailTypes',
+  'testFailDetail',
+  'immediateId',
+  'effectFromImmediate',
 ] as const;
 
 /** ISO 8601 duration (PT8H, P1DT2H30M, PT0.5H) -> hours. OpenProject uses P1D = 24h. */
@@ -511,6 +547,14 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const childTicketsSized = asBool(customValue(wp, cf.childTicketsSized));
   const mrLink = customValue(wp, cf.mrLink)?.trim() || null;
   const bugCause = asBugCauseOrRaw(customValue(wp, cf.bugCause));
+  const bugCauseDetail = textValue(wp, cf.bugCauseDetail);
+  const problemCause = textValue(wp, cf.problemCause) ?? textValue(wp, cf.problemCauseAlt);
+  const solution = textValue(wp, cf.solution) ?? textValue(wp, cf.solutionAlt);
+  const testFailedExtraCount = asNonNegInt(customValue(wp, cf.testFailedExtra));
+  const testFailTypes = customValues(wp, cf.testFailType);
+  const testFailDetail = textValue(wp, cf.testFailDetail);
+  const immediateId = textValue(wp, cf.immediateId, 200);
+  const effectFromImmediate = asBool(customValue(wp, cf.effectFromImmediate));
   const pocResult = asPocResultOrRaw(customValue(wp, cf.pocResult));
   const weekOffsetCf = asNonNegInt(customValue(wp, cf.weekOffset));
   const baselineDue = dateOnly(customValue(wp, cf.baselineDue) ?? undefined);
@@ -643,6 +687,15 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     workCategory: workCategory ?? undefined,
     mrLink: mrLink ?? undefined,
     bugCause: bugCause ?? undefined,
+    bugCauseDetail,
+    problemCause,
+    solution,
+    testFailedCount: cfTestFailed,
+    testFailedExtraCount,
+    testFailTypes,
+    testFailDetail,
+    immediateId,
+    effectFromImmediate,
     pocResult: pocResult ?? undefined,
     baselineDue: baselineDue ?? undefined,
     exceptionTag: exceptionTag ?? undefined,
@@ -930,6 +983,25 @@ export function customValue(wp: OpWorkPackage, field: string): string | null {
   }
   const title = linkTitle(link);
   return title || null;
+}
+
+/** Trimmed free-text custom field (long text uses `raw`), capped to keep the ticket JSON small. */
+function textValue(wp: OpWorkPackage, field: string, max = 4000): string | null {
+  const v = customValue(wp, field)?.trim();
+  return v ? v.slice(0, max) : null;
+}
+
+/** Multi-select custom field (`[]CustomOption`) -> option titles. Single values become a one-item list. */
+export function customValues(wp: OpWorkPackage, field: string): string[] {
+  if (!field) {
+    return [];
+  }
+  const link = wp._links?.[field];
+  if (Array.isArray(link)) {
+    return link.map((item) => item?.title?.trim() ?? '').filter(Boolean);
+  }
+  const single = customValue(wp, field)?.trim();
+  return single ? [single] : [];
 }
 
 function asSize(value: string | null): Size | null {
@@ -1282,6 +1354,33 @@ export function autoMatchCustomFieldsFromSchema(
       (n === 'test failed' || (n.includes('test failed') && !n.includes('+1') && !n.includes('type') && !n.includes('detail'))),
   ]);
   if (testFailedCount) out.testFailedCount = testFailedCount;
+
+  const testFailedExtra = findField([(n) => n.includes('test failed') && n.includes('+1')]);
+  if (testFailedExtra) out.testFailedExtra = testFailedExtra;
+
+  const testFailType = findField([(n) => n.includes('test failed') && n.includes('type')]);
+  if (testFailType) out.testFailType = testFailType;
+
+  const testFailDetail = findField([(n) => n.includes('test failed') && n.includes('detail')]);
+  if (testFailDetail) out.testFailDetail = testFailDetail;
+
+  const bugCauseDetail = findField([(n) => n.includes('rootcause') && n.includes('detail')]);
+  if (bugCauseDetail) out.bugCauseDetail = bugCauseDetail;
+
+  const problemCause = findField([(n) => n === 'สาเหตุของปัญหา', (n) => n === 'สาเหตุ']);
+  if (problemCause) out.problemCause = problemCause;
+
+  const solution = findField([
+    (n) => n === 'แนวทางการแก้ไข',
+    (n) => n.includes('แนวทางการแก้ไข') || n.includes('การแก้ไข'),
+  ]);
+  if (solution) out.solution = solution;
+
+  const immediateId = findField([(n) => n === 'immediate id']);
+  if (immediateId) out.immediateId = immediateId;
+
+  const effectFromImmediate = findField([(n) => n === 'effect from immediate']);
+  if (effectFromImmediate) out.effectFromImmediate = effectFromImmediate;
 
   const size = findField([
     (n) => n === 'size' || n === 't-shirt' || n.includes('ticket size') || n.includes('ขนาด') || n === 'story size',
