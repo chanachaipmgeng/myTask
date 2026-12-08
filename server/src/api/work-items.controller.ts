@@ -28,7 +28,13 @@ import {
   detectActiveWipTickets,
 } from '../../../shared/domain/work-views';
 import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../../shared/domain/workflow';
-import type { OpEditableFieldsResponse, OpFieldEdits, OpFieldsSaveResponse } from '../../../shared/domain/op-fields';
+import type {
+  OpEditableFieldsResponse,
+  OpFieldEdits,
+  OpFieldsSaveResponse,
+  OpTypeExtraValues,
+  OpTypeRequirementsResponse,
+} from '../../../shared/domain/op-fields';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { ScopeContext, VisibilityScopeService } from '../auth/visibility-scope.service';
 import { joinQueryList, ListQuery, parseListQuery, resolveListedAssignees, toListPageResult } from '../common/list-query';
@@ -677,11 +683,38 @@ export class WorkItemsController {
     }
   }
 
+  /** Required fields of another type that this ticket leaves empty (shown when a lead picks a new type). */
+  @Get(':id/op-fields/type-requirements')
+  @Roles('admin', 'manager', 'lead')
+  async getOpTypeRequirements(
+    @Param('id') id: string,
+    @Query('typeId') typeIdRaw: string | undefined,
+    @Req() req: AuthedRequest,
+  ): Promise<OpTypeRequirementsResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    ctx.assertCanAccessTicket(ticket);
+    if (!this.canEditRestrictedOpFields(ctx)) {
+      throw new ForbiddenException('เปลี่ยนประเภทใบงานได้เฉพาะ Lead / Admin');
+    }
+    const typeId = Number(typeIdRaw);
+    if (!Number.isInteger(typeId) || typeId <= 0) {
+      throw new BadRequestException('typeId ต้องเป็นตัวเลข');
+    }
+    if (typeof ticket.opId !== 'number') {
+      return { ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject', fields: [] };
+    }
+    return this.openProject.getTypeChangeRequirements(ticket.opId, typeId);
+  }
+
   @Patch(':id/op-fields')
   @Roles('admin', 'manager', 'lead', 'member')
   async saveOpFields(
     @Param('id') id: string,
-    @Body() body: { edits?: OpFieldEdits; dryRun?: boolean },
+    @Body() body: { edits?: OpFieldEdits; dryRun?: boolean; extraFields?: OpTypeExtraValues },
     @Req() req: AuthedRequest,
   ): Promise<OpFieldsSaveResponse> {
     const ctx = await this.scope.resolve(req.authUser);
@@ -700,13 +733,21 @@ export class WorkItemsController {
     if (!edits || typeof edits !== 'object' || Array.isArray(edits)) {
       throw new BadRequestException('edits ต้องเป็น object');
     }
+    const extraFields = body.extraFields;
+    if (extraFields !== undefined && (!extraFields || typeof extraFields !== 'object' || Array.isArray(extraFields))) {
+      throw new BadRequestException('extraFields ต้องเป็น object');
+    }
     const dryRun = body.dryRun === true;
     const result = await this.openProject.writebackCustomFields(ticket.opId, edits, {
       dryRun,
       allowRestricted: this.canEditRestrictedOpFields(ctx),
+      extraFields,
     });
     if (result.ok && !dryRun) {
-      await this.db.audit(ctx.selfId, 'work_item.op_fields', id, { fields: result.changed ?? [] });
+      await this.db.audit(ctx.selfId, 'work_item.op_fields', id, {
+        fields: result.changed ?? [],
+        ...(result.extraChanged?.length ? { requiredFields: result.extraChanged } : {}),
+      });
     }
     return result;
   }

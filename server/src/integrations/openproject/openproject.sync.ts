@@ -47,7 +47,13 @@ import {
   getMasterRegistrySnapshot,
   syncMasterRegistryFromOpenProject,
 } from '../../data/master-registry.repo';
-import type { OpEditableFieldView, OpFieldEdits, OpFieldsSaveResponse } from '../../../../shared/domain/op-fields';
+import type {
+  OpEditableFieldView,
+  OpFieldEdits,
+  OpFieldsSaveResponse,
+  OpTypeExtraValues,
+  OpTypeRequirementsResponse,
+} from '../../../../shared/domain/op-fields';
 import { OpenProjectClient } from './openproject.client';
 import { buildCustomFieldPatch, describeEditableFields, formValidationMessages } from './op-field-edit';
 import { allowedStatusIdsFromSchema } from './op-status';
@@ -58,7 +64,14 @@ import type {
   OpCreateTicketResponse,
 } from '../../../../shared/domain/op-create';
 import { autoCreateSlaDates } from '../../../../shared/domain/op-create';
-import { buildCreateBody, createFormValidationMessages, describeCreateForm, type OpCreateFormInfo } from './op-create';
+import {
+  buildCreateBody,
+  createFormValidationMessages,
+  describeCreateForm,
+  describeMissingRequiredFields,
+  extraFieldsPatch,
+  type OpCreateFormInfo,
+} from './op-create';
 import {
   idFromHref,
   isoDurationToHours,
@@ -981,7 +994,7 @@ export class OpenProjectSyncService implements OnModuleInit {
   async writebackCustomFields(
     opId: number,
     edits: OpFieldEdits,
-    options: { dryRun?: boolean; allowRestricted?: boolean } = {},
+    options: { dryRun?: boolean; allowRestricted?: boolean; extraFields?: OpTypeExtraValues } = {},
   ): Promise<OpFieldsSaveResponse> {
     if (!options.dryRun && !this.config.openproject.writeback) {
       return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
@@ -1005,17 +1018,43 @@ export class OpenProjectSyncService implements OnModuleInit {
       if (changedKeys.length === 0) {
         return { ok: false, message: 'ไม่มีฟิลด์ที่เปลี่ยน' };
       }
-      const check = await client.getWorkPackageForm(opId, { lockVersion, ...body });
+      let check = await client.getWorkPackageForm(opId, { lockVersion, ...body });
+      const typeChanged = changedKeys.includes('opType');
+      const extras = options.extraFields && typeof options.extraFields === 'object' ? options.extraFields : {};
+      const extraKeys = Object.keys(extras);
+      if (extraKeys.length > 0) {
+        if (!typeChanged) {
+          return { ok: false, message: 'ฟิลด์บังคับเพิ่มเติมส่งได้เฉพาะตอนเปลี่ยนประเภทใบงาน' };
+        }
+        // Only the required fields the new type reports empty may be filled here.
+        const missing = describeMissingRequiredFields(check.schema, check.payload ?? {}, check.validationErrors);
+        const extra = extraFieldsPatch(missing, extras);
+        if (extra.errors.length > 0) {
+          return { ok: false, message: 'ข้อมูลไม่ถูกต้อง', errors: extra.errors, requiredFields: missing };
+        }
+        Object.assign(body, extra.body);
+        body['_links'] = { ...((body['_links'] as Record<string, unknown>) ?? {}), ...extra.links };
+        check = await client.getWorkPackageForm(opId, { lockVersion, ...body });
+      }
       const validation = formValidationMessages(check.validationErrors);
       if (validation.length > 0) {
-        return { ok: false, message: 'myProject ไม่รับค่าที่ส่งไป', errors: validation };
+        const requiredFields = typeChanged
+          ? describeMissingRequiredFields(check.schema, check.payload ?? {}, check.validationErrors)
+          : [];
+        return {
+          ok: false,
+          message: requiredFields.length > 0 ? 'ประเภทใหม่มีฟิลด์บังคับที่ยังว่าง' : 'myProject ไม่รับค่าที่ส่งไป',
+          errors: validation,
+          ...(requiredFields.length > 0 ? { requiredFields } : {}),
+        };
       }
+      const extraChanged = extraKeys.length > 0 ? extraKeys : undefined;
       if (options.dryRun) {
-        return { ok: true, dryRun: true, changed: changedKeys };
+        return { ok: true, dryRun: true, changed: changedKeys, extraChanged };
       }
       const patched = await client.patchWorkPackageRaw(opId, { lockVersion, ...body });
       await this.remapWorkPackage(client, patched?.id ? patched : await client.getWorkPackage(opId));
-      return { ok: true, changed: changedKeys };
+      return { ok: true, changed: changedKeys, extraChanged };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.log.warn(`writeback custom fields OP-${opId} failed: ${message}`);
@@ -1023,6 +1062,27 @@ export class OpenProjectSyncService implements OnModuleInit {
         return { ok: false, conflict: true, message: 'ใบงานถูกแก้ใน myProject ระหว่างนี้ กรุณาโหลดใหม่แล้วลองอีกครั้ง' };
       }
       return { ok: false, message };
+    }
+  }
+
+  /** Required custom fields that would be empty if the ticket switched to `typeId` (nothing is saved). */
+  async getTypeChangeRequirements(opId: number, typeId: number): Promise<OpTypeRequirementsResponse> {
+    const client = await this.getClient();
+    if (!client) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject', fields: [] };
+    }
+    try {
+      const wp = await client.getWorkPackage(opId);
+      const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
+      const form = await client.getWorkPackageForm(opId, {
+        lockVersion,
+        _links: { type: { href: `/api/v3/types/${typeId}` } },
+      });
+      return { ok: true, fields: describeMissingRequiredFields(form.schema, form.payload ?? {}, form.validationErrors) };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`type requirements OP-${opId} → type ${typeId} failed: ${message}`);
+      return { ok: false, message, fields: [] };
     }
   }
 

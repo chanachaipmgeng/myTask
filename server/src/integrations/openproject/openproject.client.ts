@@ -833,9 +833,17 @@ export class OpenProjectClient {
   async getWorkPackageForm(
     opId: number,
     body: Record<string, unknown>,
-  ): Promise<{ schema: Record<string, unknown>; validationErrors: Record<string, unknown> }> {
+  ): Promise<{
+    schema: Record<string, unknown>;
+    validationErrors: Record<string, unknown>;
+    payload?: Record<string, unknown>;
+  }> {
     const form = await this.request<{
-      _embedded?: { schema?: Record<string, unknown>; validationErrors?: Record<string, unknown> };
+      _embedded?: {
+        schema?: Record<string, unknown>;
+        validationErrors?: Record<string, unknown>;
+        payload?: Record<string, unknown>;
+      };
     }>(`/api/v3/work_packages/${opId}/form`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -844,6 +852,7 @@ export class OpenProjectClient {
     return {
       schema: form?._embedded?.schema ?? {},
       validationErrors: form?._embedded?.validationErrors ?? {},
+      payload: form?._embedded?.payload ?? {},
     };
   }
 

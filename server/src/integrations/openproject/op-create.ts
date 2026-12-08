@@ -247,13 +247,32 @@ export function buildCreateBody(
     errors.push('วันครบกำหนดต้องไม่ก่อนวันเริ่ม');
   }
 
-  const extras = req.extraFields ?? {};
-  const known = new Map(ctx.info.extraFields.map((f) => [f.cfKey, f] as const));
-  for (const key of Object.keys(extras)) {
+  const extra = extraFieldsPatch(ctx.info.extraFields, req.extraFields ?? {});
+  errors.push(...extra.errors);
+  Object.assign(body, extra.body);
+  Object.assign(links, extra.links);
+
+  body['_links'] = links;
+  return { body, errors };
+}
+
+/**
+ * Values for required custom fields (by cfKey) as PATCH/POST body parts. Keys outside `fields` are refused;
+ * a field without a value falls back to its form default (and fails when required and empty).
+ */
+export function extraFieldsPatch(
+  fields: readonly OpCreateExtraField[],
+  values: Record<string, unknown>,
+): { body: Record<string, unknown>; links: Record<string, unknown>; errors: string[] } {
+  const body: Record<string, unknown> = {};
+  const links: Record<string, unknown> = {};
+  const errors: string[] = [];
+  const known = new Map(fields.map((f) => [f.cfKey, f] as const));
+  for (const key of Object.keys(values)) {
     if (!known.has(key)) errors.push(`${key}: ไม่ใช่ฟิลด์บังคับของประเภทนี้`);
   }
-  for (const field of ctx.info.extraFields) {
-    const raw = hasKey(extras, field.cfKey) ? extras[field.cfKey] : field.defaultValue;
+  for (const field of fields) {
+    const raw = hasKey(values, field.cfKey) ? values[field.cfKey] : field.defaultValue;
     const parsed = coerceExtra(field, raw);
     if ('error' in parsed) {
       errors.push(`${field.name}: ${parsed.error}`);
@@ -268,9 +287,39 @@ export function buildCreateBody(
       body[field.cfKey] = parsed.value;
     }
   }
+  return { body, links, errors };
+}
 
-  body['_links'] = links;
-  return { body, errors };
+/**
+ * Required custom fields that a work-package form (e.g. after a type change) reports as invalid:
+ * the fields the user must fill before myProject accepts the change.
+ */
+export function describeMissingRequiredFields(
+  schema: OpFormSchema,
+  payload: FormPayload,
+  validationErrors: unknown,
+): OpCreateExtraField[] {
+  const invalid = validationErrors && typeof validationErrors === 'object' ? Object.keys(validationErrors) : [];
+  const out: OpCreateExtraField[] = [];
+  for (const key of invalid) {
+    if (!/^customField\d+$/.test(key)) continue;
+    const p = prop(schema, key);
+    if (!p || !p.required || p.writable === false) continue;
+    const kind = opCreateFieldKind(p.type);
+    if (!kind) continue;
+    const field: OpCreateExtraField = {
+      cfKey: key,
+      name: p.name ?? key,
+      kind,
+      required: true,
+      defaultValue: payloadDefault(payload, key, kind),
+    };
+    if (kind === 'option' || kind === 'options') {
+      field.options = allowed(p).map((o) => ({ id: o.id, label: o.name }));
+    }
+    out.push(field);
+  }
+  return out.sort((a, b) => Number(a.cfKey.slice(11)) - Number(b.cfKey.slice(11)));
 }
 
 function hasKey(obj: Record<string, unknown>, key: string): boolean {
