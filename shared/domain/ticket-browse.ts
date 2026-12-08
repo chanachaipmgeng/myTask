@@ -240,6 +240,33 @@ export function countTicketBrowseStatuses(tickets: readonly Ticket[]): Record<Ti
 }
 
 /** พารามิเตอร์ list API ที่ใกล้เคียงที่สุด — ชิปขั้นละเอียดยังกรองซ้ำฝั่งหน้า */
+/**
+ * API people/team filter for the work hub list (/work/list). Matches workHubPeopleTickets: in the work hub
+ * "ของทีม" follows the global team filter (empty = every team in the viewer's scope) instead of the viewer's
+ * own team, so it never clashes with the global team.
+ */
+export function workHubRemoteScope(
+  query: TicketBrowseQuery,
+  globalTeamId: string,
+  selectedAssigneeIds: readonly string[] = [],
+): { teamId?: string; assigneeId?: string; assigneeIds?: string[]; emptySelection: boolean } {
+  const teamId = globalTeamId.trim() || undefined;
+  const selected = selectedAssigneeIds.map((id) => id.trim()).filter((id) => id.length > 0);
+  if (selected.length > 0) {
+    return { teamId, assigneeIds: [...new Set(selected)], emptySelection: false };
+  }
+  if (query.peopleScope === 'team') {
+    return { teamId, emptySelection: false };
+  }
+  const remote = browseRemoteQuery(query);
+  return {
+    teamId,
+    ...(remote.assigneeIds?.length ? { assigneeIds: remote.assigneeIds } : {}),
+    ...(remote.assigneeId ? { assigneeId: remote.assigneeId } : {}),
+    emptySelection: remote.emptySelection,
+  };
+}
+
 export function browseRemoteQuery(query: TicketBrowseQuery): {
   assigneeId?: string;
   assigneeIds?: string[];

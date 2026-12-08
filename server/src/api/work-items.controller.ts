@@ -212,6 +212,9 @@ export class WorkItemsController {
       statusScope: listQuery.statusScope,
       assigneeId: resolvedAssignees.assigneeId,
       assigneeIds: resolvedAssignees.assigneeIds,
+      // Same team-staging rule as the bootstrap ticket slice, so paged lists match the hub counts.
+      rdStagingPeopleIds:
+        this.config.openproject.teamStaging === 'rd' ? ctx.allPeople.map((p) => p.id) : null,
       project: listQuery.project,
       opType: listQuery.opType,
       track: listQuery.track,
