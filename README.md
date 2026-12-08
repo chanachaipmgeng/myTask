@@ -2,7 +2,7 @@
 
 Angular + Syncfusion scoreboard for closed tickets in man-days, with separate Implement / R&D indexes.
 
-**Enterprise v2.3.0:** NestJS API, PostgreSQL 16, OpenProject (myProject) + GitLab (`mygitplus`) sync, MS Teams Webhook/Briefing, AI Copilot, and 7-Hub Enterprise UI. Domain scoring lives in `shared/` so web and server reuse the same rules.
+**Enterprise v2.4.0:** NestJS API, PostgreSQL 16, OpenProject (myProject) + GitLab (`mygitplus`) sync, MS Teams Webhook/Briefing, AI Copilot, and 7-Hub Enterprise UI. Domain scoring lives in `shared/` so web and server reuse the same rules.
 
 เอกสาร:
 

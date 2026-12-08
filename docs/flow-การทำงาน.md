@@ -1,4 +1,4 @@
-# Flow การทำงาน — Man-day Scorecard (v2.3.0)
+# Flow การทำงาน — Man-day Scorecard (v2.4.0)
 
 เอกสารนี้รวบรวมไดอะแกรมโฟลว์หลักของระบบ สำหรับอธิบายพรีเซนต์ / onboarding / ตรวจก่อนแก้โค้ด  
 สีแบรนด์อ้างอิง MyHR Royal Blue (`#2746b3` → `#3b60dc`) · ไอคอน/ป้ายตามโดเมนใน `shared/domain/`
@@ -206,7 +206,46 @@ sequenceDiagram
 
 **Fair Cutoff fallback:** `readyForQaAt` ถ้าไม่มีใช้ `replyDate` (`customField44`) เป็น `devDeliveredOn`
 
-**Auto-SLA:** เติมวันทำการใน Scorecard อย่างเดียว — **ไม่** writeback ทับใบเดิมบน myProject
+**Auto-SLA:** เติมวันทำการใน Scorecard อย่างเดียว — **ไม่** writeback ทับใบเดิมบน myProject (ยกเว้นตอนสร้างใบใหม่)
+
+**Incremental sync (v2.4.0):** `since` = เวลาเริ่มของรอบที่สำเร็จล่าสุด − 10 นาที · เพดาน `updatedAt` = now + 1 วัน · watchdog ตามรอบ cron ที่พลาด
+
+### 5.1 เขียนกลับ myProject (writeback · v2.4.0)
+
+ต้องเปิด `OPENPROJECT_WRITEBACK=true` (ค่าเริ่ม `false`) · ทุกการเขียนตรวจกับฟอร์มของ myProject ก่อน มี dialog ยืนยัน และบันทึก audit
+
+```mermaid
+sequenceDiagram
+  actor User as ผู้ใช้
+  participant UI as Angular
+  participant API as Nest API
+  participant OP as myProject
+  participant DB as Postgres
+
+  User->>UI: แก้ฟิลด์ใน drawer / สร้างใบงาน / ลากการ์ด
+  UI->>API: ตรวจกับ myProject (dryRun)
+  API->>OP: POST /work_packages/:id/form
+  OP-->>API: schema + validationErrors
+  API-->>UI: ผลตรวจ (ฟิลด์ขาด / ค่าไม่ผ่าน)
+  User->>UI: กดบันทึก + ยืนยันใน dialog
+  UI->>API: PATCH (ไม่ใช่ dryRun)
+  API->>OP: PATCH พร้อม lockVersion
+  OP-->>API: work package ใหม่ (409 = มีคนแก้ก่อน)
+  API->>DB: map กลับลง work_items + audit
+  API-->>UI: ใบงานล่าสุด
+```
+
+| เรื่อง | ทำที่ไหน | ใคร |
+|---|---|---|
+| สร้างใบงาน | `/work` **+ สร้างใบงาน** (ฟิลด์บังคับตามประเภท · Auto วันที่ SLA) | ทุกสิทธิ์ยกเว้น executive · member ผู้รับ = ตัวเอง |
+| หัวข้อ · Priority · รายละเอียด (Markdown) · ฟิลด์สาเหตุ/ผลทดสอบ/วันที่ | drawer → **แก้ไข** | ผู้ที่เห็นใบ (member เฉพาะใบตัวเอง) |
+| Estimate · ประเภท (ถามฟิลด์บังคับของประเภทใหม่) | drawer → **แก้ไข** → ข้อมูลหลัก | lead / admin |
+| ย้ายสถานะ | `/work/board` ลากการ์ด → dialog「ย้ายใบงาน myProject?」→ ยืนยัน | admin/lead ทุกขั้น · member ถึง Ready for QA / In QA |
+| ผู้รับ (ใบที่ยังไม่มีผู้รับ) · วันเริ่ม/ครบกำหนด | `/work/queue` · `/work/timeline` | admin / lead |
+
+สถานะที่เขียนไปเมื่อย้ายการ์ด: งานรอจัด → Open · กำลังทำ → Work in Progress · ตรวจโค้ด → (ไม่มีสถานะคู่ ปฏิเสธ) · พร้อมตรวจ QA → \*Developed · กำลังตรวจ QA → \*Testing in Progress · เปิดซ้ำ → \*Test Failed and Re-Work · ปิดแล้ว → \*Tested and Implement
+
+เจ้าของงานหลัก (คะแนน Dev) = **Programmer** (`customField42`) ถ้าว่างใช้ Assignee · Assignee ปัจจุบันเก็บแยกเป็นผู้ถือใบตอนนี้
 
 ---
 
@@ -335,4 +374,4 @@ flowchart LR
 
 ---
 
-*อัปเดตคู่กับคู่มือหน้าจอ · 1 ธ.ค. 2026 · v2.3.0*
+*อัปเดตคู่กับคู่มือหน้าจอ · 8 ธ.ค. 2026 · v2.4.0*
