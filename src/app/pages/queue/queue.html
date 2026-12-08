@@ -66,7 +66,7 @@
                         <button ejs-button cssClass="e-link e-small font-bold p-0" type="button" (click)="openTicket(item.ticket.id)">
                           {{ item.ticket.id }}
                         </button>
-                        <app-status-badge [label]="item.ticket.size + ' · ' + item.ticket.estimateMd + ' MD'" tone="info" />
+                        <app-status-badge [label]="sizeLabel(item.ticket) + ' · ' + item.ticket.estimateMd + ' MD'" tone="info" />
                         <app-status-badge
                           [label]="item.ticket.track === 'RD' || item.ticket.track === 'RND' ? 'R&D' : item.ticket.track"
                           [tone]="item.ticket.track === 'RD' || item.ticket.track === 'RND' ? 'teal' : 'primary'"

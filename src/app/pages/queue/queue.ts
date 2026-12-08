@@ -13,6 +13,7 @@ import { browseAssigneeIds, browseTeamClashes, listBrowsePersonOptions, viewerTe
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workflowStatusOf } from '../../core/workflow';
+import { sizeDisplayLabel } from '../../../../shared/domain/size-suggest';
 import {
   ConfirmDialogComponent,
   FilterChipOption,
@@ -61,6 +62,7 @@ export class QueuePage {
   @ViewChild('writebackConfirm') private writebackConfirm?: ConfirmDialogComponent;
 
   protected readonly canAssign = canAssignWork;
+  protected readonly sizeLabel = sizeDisplayLabel;
   protected readonly capacityColumns: SfGridColumn[] = [
     { field: 'personLabel', headerText: 'พนักงาน', width: 220, cellType: 'person', personIdField: 'id' },
     { field: 'trackLabel', headerText: 'สาย', width: 120, cellType: 'badge' },

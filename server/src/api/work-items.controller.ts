@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { extractTicketIdFromText, GitLabMergeRequestRaw } from '../../../shared/domain/gitlab-mr';
-import { Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
+import { Size, Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
 import { applyMasterStatusToTicketPatch, opStatusCandidatesForStage } from '../../../shared/domain/master-registry';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { scoreTicket } from '../../../shared/domain/scoring';
@@ -1032,6 +1032,44 @@ export class WorkItemsController {
     return { ok: true, added, skipped };
   }
 
+  /**
+   * Lead/Admin กำหนดขนาดใบงาน (เช่น กดยืนยันขนาดที่ระบบเสนอ) — ติด sizeSource = 'lead'
+   * ซิงก์ myProject จะไม่ทับ เว้นแต่ใบงานบน myProject มีฟิลด์ขนาด
+   */
+  @Patch(':id/size')
+  @Roles('admin', 'lead')
+  async setSize(
+    @Param('id') id: string,
+    @Body() body: { size?: string },
+    @Req() req: AuthedRequest,
+  ) {
+    const size = String(body.size ?? '').trim().toUpperCase();
+    if (!(['XS', 'S', 'M', 'L', 'XL'] as const).includes(size as Size)) {
+      throw new BadRequestException('size must be one of XS, S, M, L, XL');
+    }
+    const ctx = await this.scope.resolve(req.authUser);
+    const existing = await getWorkItem(this.db, id);
+    if (!existing) {
+      return { ok: false, message: 'ไม่พบใบงาน' };
+    }
+    ctx.assertCanAccessTicket(existing);
+    if (existing.sizeSource === 'cf') {
+      return { ok: false, message: 'ขนาดของใบงานนี้มาจากฟิลด์บน myProject — แก้ที่ myProject แทน' };
+    }
+    const saved = await upsertWorkItem(this.db, {
+      ...existing,
+      size: size as Size,
+      sizeSource: 'lead',
+    });
+    await this.db.audit(ctx.selfId, 'work_item.size_confirm', id, {
+      from: existing.size,
+      fromSource: existing.sizeSource ?? null,
+      to: size,
+      suggested: existing.suggestedSize ?? null,
+    });
+    return { ok: true, ticket: saved };
+  }
+
   @Patch(':id/qa-readiness')
   @Roles('admin', 'lead')
   async setQaReadiness(
@@ -1239,6 +1277,11 @@ export class WorkItemsController {
         qaReadinessStars:
           opinionStarsOrNull(body.ticket.qaReadinessStars) ?? existing.qaReadinessStars ?? null,
       };
+      nextTicket.sizeSource ??= existing.sizeSource;
+      // แก้ขนาดใบงานที่ซิงก์มา = Lead กำหนดเอง ซิงก์ครั้งหน้าจะไม่ทับ (ยกเว้นมีฟิลด์ขนาดบน myProject)
+      if (existing.sizeSource && existing.sizeSource !== 'cf' && nextTicket.size !== existing.size) {
+        nextTicket.sizeSource = 'lead';
+      }
     }
 
     const saved = await this.db.tx(async (tx) => {

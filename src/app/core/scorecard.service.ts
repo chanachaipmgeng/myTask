@@ -35,6 +35,7 @@ import {
   EmployeeLeave,
   Level,
   Person,
+  Size,
   Team,
   Ticket,
   TicketAllocation,
@@ -1236,6 +1237,32 @@ export class ScorecardService {
     }
 
     return true;
+  }
+
+  /** Lead/Admin ยืนยันขนาดใบงาน — ซิงก์ myProject ครั้งหน้าจะไม่ทับ (ยกเว้นมีฟิลด์ขนาดบน myProject) */
+  async setTicketSize(ticketId: string, size: Size): Promise<Ticket | null> {
+    const previous = this.ticketsState().find((ticket) => ticket.id === ticketId);
+    if (!previous) {
+      this.notice?.error('ไม่พบใบงาน');
+      return null;
+    }
+    const optimistic: Ticket = { ...previous, size, sizeSource: 'lead' };
+    if (this.mockModeState() || !this.usingApi() || !this.api) {
+      this.replaceLocal(optimistic);
+      return optimistic;
+    }
+    try {
+      const res = await this.api.setWorkItemSize(ticketId, size);
+      if (!res?.ok || !res.ticket) {
+        this.notice?.error(res?.message || 'บันทึกขนาดใบงานไม่สำเร็จ');
+        return null;
+      }
+      this.replaceLocal(res.ticket);
+      return res.ticket;
+    } catch (err) {
+      this.notice?.error(err instanceof Error ? err.message : 'บันทึกขนาดใบงานไม่สำเร็จ');
+      return null;
+    }
   }
 
   /** บันทึกดาวความพร้อมส่งมอบของ QA บนใบงาน ไม่แตะดัชนีที่คำนวณ */

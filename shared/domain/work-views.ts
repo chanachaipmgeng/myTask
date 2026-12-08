@@ -11,6 +11,7 @@ import {
 import { slugifyTeamName, teamLabelForId } from './op-team-staging';
 import { evaluatePolicySla, PolicySlaEvaluation } from './policy-sla';
 import { todayInBangkok, workflowStatusOf } from './workflow';
+import { sizeDisplayLabel } from './size-suggest';
 
 export type WorkTrackFilter = Track | TrackCode | 'All';
 
@@ -705,7 +706,7 @@ export function workBacklogRows(
       title: ticket.title?.trim() || ticket.module || ticket.id,
       trackLabel: trackDisplayLabel(ticket.track),
       type: ticket.opType?.trim() || ticket.type,
-      size: ticket.size,
+      size: sizeDisplayLabel(ticket),
       estimateMd: ticket.estimateMd,
       assignee: ticket.assigneeId ? (names.get(ticket.assigneeId) ?? ticket.assigneeId) : 'ยังไม่มีผู้รับ',
       status: workflowStatusOf(ticket),
@@ -732,7 +733,7 @@ export function workListRows(
       assignee: person?.nickname ?? (ticket.assigneeId || 'Unassigned'),
       status: workflowStatusOf(ticket),
       priorityLabel: ticket.priority?.trim() || '—',
-      size: ticket.size,
+      size: sizeDisplayLabel(ticket),
       dueOnLabel: ticket.dueOn ?? ticket.firstDueOn ?? '—',
       receiptDateLabel: ticket.receiptDate ?? '—',
       alertDateLabel: ticket.alertDate ?? '—',

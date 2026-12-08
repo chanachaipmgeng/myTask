@@ -963,3 +963,15 @@ a.ticket-drawer__project--link {
     transform: none;
   }
 }
+
+.size-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.size-cell__none {
+  color: var(--muted, #64748b);
+  font-style: italic;
+}
