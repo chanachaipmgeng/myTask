@@ -21,6 +21,7 @@ const OUT_PDF = argVal('--pdf=');
 const COVER_TITLE = argVal('--title=');
 const COVER_SUB = argVal('--subtitle=');
 const SOURCE_LABEL = argVal('--input=') || 'docs/คู่มือการใช้งานหน้าจอ.md';
+const APP_VERSION = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')).version;
 
 function escapeHtml(s) {
   return String(s)
@@ -401,9 +402,9 @@ function buildHtmlDocument(bodyHtml) {
 </head>
 <body>
   <section class="cover">
-    <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
+    <div class="badge">Man-day Scorecard · v${APP_VERSION} (Enterprise)</div>
     <h1>${COVER_TITLE || 'คู่มือการใช้งานระบบ myTask<br/>ครบทุกบทบาท (ผู้ใช้งานทั่วไป · หัวหน้างาน · ผู้ดูแลระบบ)'}</h1>
-    <p class="meta">${COVER_SUB || 'ฉบับล่าสุด 2 ธ.ค. 2026 — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง'}</p>
+    <p class="meta">${COVER_SUB || 'ฉบับล่าสุด 8 ธ.ค. 2026 (v2.4.0) — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง'}</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: ${escapeHtml(SOURCE_LABEL)}</p>
   </section>

@@ -152,13 +152,13 @@
 </head>
 <body>
   <section class="cover">
-    <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
+    <div class="badge">Man-day Scorecard · v2.4.0 (Enterprise)</div>
     <h1>คู่มือหน้าจอระบบ myTask — ฉบับละเอียด 66 หน้าจอ</h1>
-    <p class="meta">ครบทุกปุ่ม ทุกสิทธิ์ 5 ระดับ · Desktop / Tablet / Mobile / Dark / Member</p>
+    <p class="meta">ครบทุกปุ่ม ทุกสิทธิ์ 5 ระดับ · Desktop / Tablet / Mobile / Dark / Member · ฉบับ 8 ธ.ค. 2026 (v2.4.0)</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือหน้าจอ-ฉบับละเอียด.md</p>
   </section>
-  <h1>คู่มือหน้าจอฉบับละเอียด (ครบ 66 หน้าจอ) — myTask / Man-day Scorecard (v2.3.0)</h1>
+  <h1>คู่มือหน้าจอฉบับละเอียด (ครบ 66 หน้าจอ) — myTask / Man-day Scorecard (v2.4.0)</h1>
 <p>คู่มือนี้อธิบาย<strong>ทุกหน้าจอ</strong>ของระบบทีละหน้า ได้แก่ หน้านี้ใช้ทำอะไร เห็นอะไรบนจอ ปุ่มไหนทำอะไร ใครเข้าได้ และข้อควรรู้เรื่องข้อมูล</p>
 <dl class="detail-grid">
 <div class="detail-row"><dt>แคปจอเมื่อ</dt><dd>2 ธ.ค. 2026 จาก Docker stack ในเครื่อง (ข้อมูลจริงที่ซิงก์จาก myProject / mygitplus)</dd></div>
@@ -171,6 +171,24 @@
 <p><strong>แคปใหม่ทั้งชุด:</strong> เปิด stack แล้วรันคำสั่งนี้ (ใช้ Edge ที่ติดตั้งในเครื่อง ไม่ต้องดาวน์โหลดเบราว์เซอร์)</p>
 <pre><code>$env:CAPTURE_BASE='http://127.0.0.1:8080'; node scripts/ux-audit.mjs --out=tmp/ux --persona=admin --viewports=desktop,mobile --themes=light,dark</code></pre>
 <p>ผลลัพธ์จะอยู่ที่ <code>tmp/ux/&lt;persona&gt;/&lt;viewport&gt;-&lt;theme&gt;/&lt;id&gt;.png</code> พร้อม <code>report.json</code> (ตรวจ overflow แนวนอน · ปุ่มเล็กเกินบนมือถือ · รูปเสีย · error ใน console) จากนั้นคัดรูปไปไว้ที่ <code>docs/manual-screenshots/</code> (<code>dark/</code>, <code>mobile/</code>, <code>member/</code> ตามชนิด) และแปลงเป็น WebP เพื่อลดขนาด</p>
+<article class="screen"><h3>มีอะไรใหม่ใน v2.4.0</h3>
+
+<p>ธีมหลักของรุ่นนี้คือ <strong>ใช้ Scorecard แทนหน้าจอ myProject ได้</strong>: สร้าง แก้ และเดินใบงานจาก Scorecard แล้วเขียนกลับ myProject (writeback)</p>
+<blockquote><strong>เงื่อนไขของ writeback:</strong> ต้องเปิดด้วยค่า env <code>OPENPROJECT_WRITEBACK=true</code> ซึ่ง<strong>ค่าเริ่มต้นคือปิด (<code>false</code>)</strong> และยังไม่มีสวิตช์ใน UI · ตอนปิด ปุ่มบันทึกจริงจะกดไม่ได้ แต่ปุ่ม「ตรวจกับ myProject」(ตรวจกับฟอร์มของ myProject โดยไม่บันทึก) ยังใช้ได้ · การเขียนทำในนามเจ้าของ token ที่ตั้งไว้ · ทุกการบันทึกจริงมี dialog ยืนยันก่อนและบันทึก audit log · ถ้ามีคนแก้ใบเดียวกันบน myProject พร้อมกัน ระบบจะแจ้งว่าใบถูกแก้ไปแล้ว ให้โหลดใหม่</blockquote>
+<table class="md-table"><tbody>
+<tr><th>เรื่อง</th><th>หน้าจอที่อัปเดต</th></tr>
+<tr><td>ปุ่ม <strong>+ สร้างใบงาน</strong> สร้างใบใหม่บน myProject จาก Scorecard (ฟิลด์บังคับตามประเภท · Auto วันที่ SLA · ตรวจก่อนสร้าง)</td><td><a href="#dialog-สร้างใบงานใหม่-work">Dialog สร้างใบงานใหม่</a></td></tr>
+<tr><td>แก้ข้อมูลใบงานจาก drawer: การ์ด「สาเหตุ · การแก้ไข · ผลทดสอบ」→ <strong>แก้ไข</strong> รวมกลุ่ม「ข้อมูลหลัก」(หัวข้อ · Priority · Estimate · ประเภท · รายละเอียด Markdown) · ดูตัวอย่างไฟล์แนบได้ใน drawer · ผู้รับผิดชอบหลักใช้ฟิลด์ Programmer</td><td><a href="#c6-drawer-รายละเอียดใบงาน-เปิดจาก-worklist-และทุกหน้า">C6 Drawer รายละเอียดใบงาน</a></td></tr>
+<tr><td>ลากการ์ดใบ myProject บนบอร์ดต้องยืนยันใน dialog「ย้ายใบงาน myProject?」แล้วสถานะบน myProject เปลี่ยนตาม</td><td><a href="#c3-บอร์ด-kanban-workboard">C3 บอร์ด Kanban</a></td></tr>
+<tr><td><code>/work/list</code> ตัวเลขในตารางตรงกับชิปสถานะทุกตัวกรองทีม</td><td><a href="#c5-รายการใบงาน-worklist">C5 รายการใบงาน</a></td></tr>
+<tr><td><code>/cockpit</code> แสดงแถบตัวกรองและเลือกทีมจาก dropdown ได้</td><td><a href="#a4-ภาพรวมงาน-cockpit">A4 ภาพรวมงาน</a></td></tr>
+<tr><td>การ์ดคู่มือเทียบขนาดงานอ่านตัวอย่างใบงานจากข้อมูลเกณฑ์ แก้ได้จาก「ตั้งเกณฑ์」</td><td><a href="#e14-ทะเบียนเกณฑ์มาตรฐาน-rubric-adminrubrics">E14 ทะเบียนเกณฑ์ Rubric</a></td></tr>
+<tr><td>สร้างใบงานจากกิ่งที่ยังไม่มีใบ ต้องเปิด writeback เหมือนกัน</td><td><a href="#e11-ศูนย์โปรเจกต์-git--กิ่งโค้ด-orgprojectsidtabgit">E11 Git &amp; กิ่งโค้ด</a></td></tr>
+<tr><td>ซิงก์ทนขึ้น: incremental ย้อนเวลาเริ่มของรอบที่สำเร็จล่าสุด −10 นาที เพดานเวลา now+1 วัน และมี watchdog ตามรอบที่พลาด</td><td>(เบื้องหลัง ไม่มีหน้าจอใหม่)</td></tr>
+<tr><td>dialog ยืนยันและ toast แสดงเหนือ drawer ใบงานแล้ว · drawer ไม่ปิดเองเมื่อเลือกใน dropdown หรือปฏิทินที่เปิดจาก drawer</td><td>C6</td></tr>
+</tbody></table>
+<p>สิ่งที่ยังค้าง: ขั้น「ตรวจโค้ด」ยังไม่มีสถานะคู่บน myProject · การเปลี่ยนผู้รับของใบที่มีผู้รับแล้วยังต้องทำบน myProject · ยังใช้ token บัญชีส่วนตัว ควรเปลี่ยนเป็น service account</p>
+</article>
 <hr />
 <h2 class="section">ก่อนเริ่ม: โครงหน้าจอที่ใช้ร่วมกันทุกหน้า</h2>
 <article class="screen"><h3>เมนูด้านซ้าย (Sidebar)</h3>
@@ -197,7 +215,7 @@
 </article>
 <article class="screen"><h3>Drawer รายละเอียดใบงาน 360°</h3>
 
-<p>คลิกรหัสใบงาน (<code>OP-…</code>) จากเกือบทุกหน้าจะเปิด <strong>drawer ด้านขวา</strong> ชุดเดียวกันทั้งระบบ (รายละเอียดอยู่ที่หัวข้อ C6) drawer จะปิดเองเมื่อย้ายไปหน้าอื่น</p>
+<p>คลิกรหัสใบงาน (<code>OP-…</code>) จากเกือบทุกหน้าจะเปิด <strong>drawer ด้านขวา</strong> ชุดเดียวกันทั้งระบบ (รายละเอียดอยู่ที่หัวข้อ C6) drawer จะปิดเองเมื่อย้ายไปหน้าอื่น ตั้งแต่ v2.4.0 แก้ฟิลด์ใบงานบน myProject จาก drawer ได้ (ปุ่ม <strong>แก้ไข</strong> บนการ์ด「สาเหตุ · การแก้ไข · ผลทดสอบ」)</p>
 </article>
 <article class="screen"><h3>โหมดสว่าง / มืด และการแสดงผลบนอุปกรณ์ต่างๆ</h3>
 
@@ -219,11 +237,12 @@
 
 <table class="md-table"><tbody>
 <tr><th>สิทธิ์</th><th>เห็นอะไร</th></tr>
-<tr><td><code>member</code></td><td>งานและคะแนนของตัวเอง · บอร์ด/รายการงาน (ย้ายการ์ดได้ถึง Ready for QA / In QA ปิด Done เองไม่ได้) · ขอทบทวนคะแนน · Git ของตัวเอง</td></tr>
-<tr><td><code>lead</code></td><td>ทุกอย่างของ member + ทีมของตน · จ่ายงานในคิว · แก้วันบน Gantt · ย้ายการ์ดถึง Done · ตรวจคุณภาพ · วิเคราะห์ทีม</td></tr>
-<tr><td><code>manager</code> / <code>executive</code></td><td>มุมองค์กร: โครงสร้าง · ทำเนียบพนักงาน · ตารางพนักงาน · แจ้งเตือน Teams · แคตตาล็อกโปรเจกต์ (ดูอย่างเดียว)</td></tr>
+<tr><td><code>member</code></td><td>งานและคะแนนของตัวเอง · บอร์ด/รายการงาน (ย้ายการ์ดได้ถึง Ready for QA / In QA ปิด Done เองไม่ได้) · <strong>+ สร้างใบงาน</strong> (ผู้รับผิดชอบเป็นตัวเองเสมอ) · แก้ฟิลด์สาเหตุ/ผลทดสอบ/วันที่ และหัวข้อ/Priority/รายละเอียดของใบตัวเอง (Estimate และประเภทอ่านอย่างเดียว) · ขอทบทวนคะแนน · Git ของตัวเอง</td></tr>
+<tr><td><code>lead</code></td><td>ทุกอย่างของ member + ทีมของตน · จ่ายงานในคิว · แก้วันบน Gantt · ย้ายการ์ดถึง Done · แก้ Estimate และประเภทใบงาน · ตรวจคุณภาพ · วิเคราะห์ทีม</td></tr>
+<tr><td><code>manager</code> / <code>executive</code></td><td>มุมองค์กร: โครงสร้าง · ทำเนียบพนักงาน · ตารางพนักงาน · แจ้งเตือน Teams · แคตตาล็อกโปรเจกต์ (ดูอย่างเดียว) · <code>executive</code> ไม่มีปุ่ม <strong>+ สร้างใบงาน</strong></td></tr>
 <tr><td><code>admin</code></td><td>ทุกหน้า รวมตั้งค่าระบบ · สิทธิ์ · เกณฑ์คะแนน · ปิดงวดคะแนน · เชื่อมต่อระบบ</td></tr>
 </tbody></table>
+<p>การกระทำที่เขียนกลับ myProject (สร้างใบงาน · บันทึกฟิลด์ใบงาน · ย้ายสถานะใบ myProject บนบอร์ด · จ่ายผู้รับ · แก้วันบน Gantt · สร้างใบจาก branch) ทำได้ตามสิทธิ์ข้างบน <strong>และ</strong>ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code> ก่อน (ค่าเริ่มต้นปิด)</p>
 <p>หลังเข้าสู่ระบบ ทุกสิทธิ์ไปที่ <code>/me</code> ก่อน ถ้าเปิดหน้าที่สิทธิ์ไม่ถึง ระบบจะแจ้งเตือนแล้วพาไปหน้าที่เข้าได้ (member → <code>/me</code> · lead/admin → <code>/team</code> · manager/executive → <code>/workspace/people</code>)</p>
 </article>
 <hr />
@@ -298,7 +317,7 @@
 <div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>ทีวี</strong> (โหมดจอแสดงผล กด Esc เพื่อออก) · <strong>เต็มจอ</strong> · <strong>งาน</strong> (<code>/work</code>) · <strong>ใบงาน</strong> (<code>/quality/tickets</code>) · <strong>คน</strong> (<code>/people</code>) · <strong>ทีม</strong> (<code>/team</code>) · ปุ่ม &quot;&gt;&quot; ท้ายแต่ละแถวใน「สถานะงานตอนนี้」 · ปุ่ม <strong>บอร์ด</strong> บนการ์ดสถานะใบงาน · ปุ่มขยายเต็มจอบนการ์ดกราฟแต่ละใบ · ปุ่มสลับ <strong>กราฟรวม / กราฟแยก</strong></dd></div>
 <div class="detail-row"><dt>ผลเมื่อกด</dt><dd>แถว <strong>ใบงาน</strong> พาไปที่ <code>/work/list</code> · <strong>โปรเจกต์</strong> พาไปที่ <code>/work/summary</code> · <strong>ตรวจรีวิว</strong> พาไปที่ <code>/work/board</code> · <strong>งานค้าง &amp; SLA</strong> พาไปที่ <code>/work/handoff</code> (ถ้าเป็นสมาชิกจะไปที่ <code>/work/list</code>) ทุกลิงก์พาตัวกรองทีมติดไปด้วย · ปุ่มขยายเปิดกล่องโต้ตอบ (Dialog) ที่มีตารางรายเดือนและกราฟส่วนประกอบคะแนนเฉลี่ย · เรดาร์ความเสี่ยงคลิกได้เพื่อเปิดรายการใบงานที่ติด</dd></div>
 <div class="detail-row"><dt>สิทธิ์</dt><dd><code>admin</code> · <code>lead</code> · <code>member</code> ถ้าเป็นสมาชิก หัวเรื่องจะเปลี่ยนเป็น <strong>ภาพรวมของฉัน</strong> ตัวกรองจะล็อกที่ <strong>มุมมองของฉัน</strong> ปุ่ม <strong>คน / ทีม</strong> เปลี่ยนเป็น <strong>งานฉัน</strong> และจะไม่เห็นแท็บ「ศูนย์วิเคราะห์ &amp; Hygiene」</dd></div>
-<div class="detail-row"><dt>ข้อควรรู้</dt><dd>ตอนกำลังโหลด ตัวเลขจะเป็น &quot;…&quot; ไม่ได้แสดงเป็น 0 · <strong>ภาระงานในมือ 0 MD</strong> และ <strong>จังหวะทีม 0 MD (0% ใช้แล้ว)</strong> ไม่ได้แปลว่าไม่มีงาน แต่เป็นเพราะใบงานยังไม่มี Estimate หรือ Actual MD · ค่า &quot;ส่งมอบตรงเวลา&quot; ในหน้านี้คิดจากชุดข้อมูลที่โหลดตามตัวกรองปัจจุบัน จึงไม่เท่ากับ &quot;ส่งตรงเวลา&quot; ในแดชบอร์ดทีม (A5) ซึ่งคิดทั้งปี</dd></div>
+<div class="detail-row"><dt>ข้อควรรู้</dt><dd><strong>ใหม่ใน v2.4.0:</strong> แถบตัวกรองบนสุดแสดงบน <code>/cockpit</code> แล้ว เลือกทีมจาก dropdown <strong>ทีม</strong> แล้ว URL จะมี <code>teamId</code> ป้าย「กำลังกรอง」และตัวเลข KPI เปลี่ยนตามทีมที่เลือก · ตัวเลข KPI นับขึ้นแบบ animation ถ้าแท็บเบราว์เซอร์อยู่เบื้องหลังอาจค้างค่าระหว่างนับ ไม่ใช่ข้อมูลผิด · ตอนกำลังโหลด ตัวเลขจะเป็น &quot;…&quot; ไม่ได้แสดงเป็น 0 · <strong>ภาระงานในมือ 0 MD</strong> และ <strong>จังหวะทีม 0 MD (0% ใช้แล้ว)</strong> ไม่ได้แปลว่าไม่มีงาน แต่เป็นเพราะใบงานยังไม่มี Estimate หรือ Actual MD · ค่า &quot;ส่งมอบตรงเวลา&quot; ในหน้านี้คิดจากชุดข้อมูลที่โหลดตามตัวกรองปัจจุบัน จึงไม่เท่ากับ &quot;ส่งตรงเวลา&quot; ในแดชบอร์ดทีม (A5) ซึ่งคิดทั้งปี</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/cockpit.webp" alt="ภาพรวมงาน (แอดมิน · ทุกทีม)" /><figcaption>ภาพรวมงาน (แอดมิน · ทุกทีม)</figcaption></figure>
 <p>มุมมองสมาชิก: หัวเรื่องเป็น &quot;ภาพรวมของฉัน&quot; ตัวเลขเป็นของตัวเองทั้งหมด และตัวกรองล็อกที่「มุมมองของฉัน」</p>
@@ -534,7 +553,21 @@
 <tr><td>ชิปขอบเขตคน</td><td><strong>เฉพาะฉัน · ของทีม · เลือกคน</strong> (ถ้าเลือก「เลือกคน」จะมีช่องเลือกหลายคนให้ค้นชื่อได้ ถ้าเว้นว่างไว้หมายถึงทุกคนในทีมปัจจุบัน) member จะไม่เห็นชิปชุดนี้</td></tr>
 <tr><td>ชิปสถานะ</td><td><strong>เปิด · งานรอจัด · กำลังทำ · ตรวจ · เสร็จ · ทั้งหมด</strong> พร้อมตัวเลขนับ (ใช้ในหน้า สรุป ไทม์ไลน์ บอร์ด รายการ และงานค้าง &amp; SLA)</td></tr>
 <tr><td>คลิกรหัสใบงาน</td><td>เปิด <strong>Drawer รายละเอียดใบงาน</strong> ทางขวา (ดู C6) ถ้าเปลี่ยนหน้า Drawer จะปิดเอง</td></tr>
+<tr><td>ปุ่ม <strong>+ สร้างใบงาน</strong> (ใหม่ v2.4.0)</td><td>เปิด Dialog สร้างใบงานใหม่บน myProject (ดูหัวข้อถัดไป) ทุกสิทธิ์เห็นยกเว้น executive</td></tr>
 </tbody></table>
+<hr />
+<article class="screen"><h3>Dialog สร้างใบงานใหม่ (<code>/work</code>)</h3>
+
+<figure class="shot"><img src="manual-screenshots/v24-create-ticket.png" alt="Dialog สร้างใบงานใหม่บน myProject" /><figcaption>Dialog สร้างใบงานใหม่บน myProject</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>สร้างใบงานใหม่บน myProject จาก Scorecard ได้เลย โดยไม่ต้องเปิดหน้าจอ myProject (ใหม่ใน v2.4.0)</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>ช่องเลือก <strong>โปรเจกต์</strong> → <strong>ประเภท (type)</strong> → เมื่อเลือกประเภทแล้ว ระบบดึง<strong>ฟิลด์บังคับของประเภทนั้นจากฟอร์มของ myProject เอง</strong> มาแสดงให้กรอก (เช่น DEV-Bugs Fix ต้องมี Service Channel · Chargeable · Check At) · ช่องวันที่ Receipt / Policy / Alert / Due · ผู้รับผิดชอบ</dd></div>
+<div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>Auto วันที่ SLA</strong> · <strong>ตรวจกับ myProject</strong> · <strong>สร้างใบงานบน myProject</strong></dd></div>
+<div class="detail-row"><dt>ผลเมื่อกด</dt><dd><strong>Auto วันที่ SLA</strong> เติมวันที่ Receipt / Policy / Alert / Due ให้ตามกติกา Auto-SLA (บวกวันทำการ ข้ามเสาร์-อาทิตย์) · <strong>ตรวจกับ myProject</strong> ส่งค่าไปตรวจกับฟอร์มของ myProject โดย<strong>ยังไม่บันทึก</strong> แล้วแจ้งผล (ควรกดก่อนสร้างเสมอ) · <strong>สร้างใบงานบน myProject</strong> เปิด dialog ยืนยัน กดยืนยันแล้วระบบสร้างใบจริงบน myProject และเปิด drawer ของใบใหม่ (<code>OP-&lt;id&gt;</code>) ทันที</dd></div>
+<div class="detail-row"><dt>สิทธิ์</dt><dd>ทุกสิทธิ์ยกเว้น <code>executive</code> · <strong>member</strong>: ผู้รับผิดชอบเป็นตัวเองเสมอ (เปลี่ยนเป็นคนอื่นไม่ได้)</dd></div>
+<div class="detail-row"><dt>ข้อควรรู้</dt><dd>ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code> (ค่าเริ่มต้นปิด) ถ้าปิดอยู่ ปุ่มสร้างจริงจะกดไม่ได้ แต่ยังกด「ตรวจกับ myProject」ได้ · ⚠ การสร้างคือการสร้างใบงานจริงบน myProject ยกเลิกจากหน้านี้ไม่ได้ ห้ามกดยืนยันระหว่างสาธิต · การสร้างทำในนามเจ้าของ token ที่ตั้งไว้ และบันทึก audit log · สร้างใบจาก Git branch ใช้ Dialog แยก (ดู D9 และ E11)</dd></div>
+</dl>
+</article>
 <hr />
 <article class="screen"><h3>C1. สรุปงาน (<code>/work/summary</code>)</h3>
 
@@ -572,10 +605,24 @@
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>ย้ายสถานะใบงานตาม workflow ด้วยการลากวาง และแก้ฟิลด์วางแผนของใบ</dd></div>
 <div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>ป้ายสรุป <strong>Velocity x pts · ส่งตรงเวลา x% · First-time right x%</strong> และบรรทัดอธิบายสิทธิ์ของบทบาทปัจจุบัน (แสดงบนจอกว้างเท่านั้น)&lt;br&gt;คอลัมน์ตามลำดับ: <strong>งานรอจัด · กำลังทำ · ตรวจโค้ด · พร้อมตรวจ QA · กำลังตรวจ QA · เปิดซ้ำ · ปิดแล้ว</strong> โดย「กำลังทำ」และ「ตรวจโค้ด」มีเพดาน WIP <strong>สูงสุด: 3</strong>&lt;br&gt;การ์ดแต่ละใบแสดง: แถบสีด้านบน (แดง = หลุดกำหนดหรือ Reopen ≥ 2 · เหลืองอำพัน = MD-DIRECT/พัก · ฟ้า = อยู่ช่วงตรวจ · เขียว = ปกติ) · รหัส · ป้าย <strong>MD-DIRECT / PAUSED</strong> · ขนาด · สาย · ชื่อใบ · ผู้รับ · pts · 「ส่ง: วันที่」 · ป้าย <strong>MR</strong> / <strong>Reopen n</strong></dd></div>
 <div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>ลากการ์ด</strong> ไปคอลัมน์อื่น · <strong>Swimlane</strong> (ไม่จัดกลุ่ม / แยกตามผู้รับผิดชอบ / แยกตามสายงาน / แยกตามโปรเจกต์) · <strong>คลิกการ์ด</strong> เพื่อเปิด Dialog「แก้ไขรายละเอียดใบงานบนกระดาน」</dd></div>
-<div class="detail-row"><dt>ผลเมื่อกด</dt><dd><strong>ลากสำเร็จ</strong> → แจ้ง「ย้าย OP-xxx ไป …」 ถ้าลากย้อนกลับจากช่วงตรวจ ระบบนับเป็นการตีกลับและเพิ่ม Reopen Count ถ้าย้ายไม่ได้ จะมี Dialog「ยังเปลี่ยนสถานะหรือบันทึกไม่ได้」บอกเหตุผล เช่น ต้องมีลิงก์ MR ก่อนเข้า Code Review หรือต้องเลือกสาเหตุ Bug ก่อนปิด&lt;br&gt;<strong>Dialog แก้ไข</strong> มี 3 แท็บ: <strong>ข้อมูลงานและส่งมอบ</strong> (สายงาน, หมวด, Story points, วันส่งครั้งแรก ซึ่งล็อกหลังบันทึก, ลิงก์ MR, ผล PoC, สาเหตุ Bug) · <strong>เส้นเหตุการณ์</strong> (milestone ของใบ โดยจุด Ready for QA คือ Fair Cutoff ของ Dev และมีปุ่ม <strong>ปลดพักงาน (Resume)</strong> ถ้าใบถูกพักอยู่) · <strong>งานด่วน MD</strong> (ติ๊ก MD Mandate และเลือกใบ In Progress ของผู้รับที่จะเลื่อนวันส่ง) ปุ่ม <strong>ดูรายละเอียด 360°</strong> เปิด Drawer · <strong>บันทึกฟิลด์</strong>&lt;br&gt;ถ้าลากใบ MD-DIRECT เข้า「กำลังทำ」ขณะที่ผู้รับยังมีงานค้างในมือ ระบบจะเปิด Dialog「ตรวจพบงานที่ค้างอยู่ในมือ (Active WIP)」ให้เลือกระหว่าง <strong>พักงานเดิมและเลื่อนวันส่ง</strong> (นับเฉพาะวันทำการ) หรือ <strong>ทำคู่ขนาน (ไม่พักงานเดิม)</strong></dd></div>
+<div class="detail-row"><dt>ผลเมื่อกด</dt><dd><strong>ลากใบ myProject (ใหม่ v2.4.0)</strong> → ขึ้น dialog <strong>「ย้ายใบงาน myProject?」</strong> แสดงรหัส ชื่อใบงาน และขั้นต้นทาง → ปลายทาง พร้อมข้อความว่าสถานะใบจริงบน myProject จะเปลี่ยนด้วย: กด <strong>ยกเลิก</strong> การ์ดกลับที่เดิม ไม่มีอะไรเปลี่ยน · กด <strong>ย้ายและอัปเดต myProject</strong> ระบบตรวจใบล่าสุดอีกรอบ (กันลากผิดใบ) แล้วเลือกสถานะแรกของขั้นปลายทางที่ workflow ของประเภทนั้นอนุญาต เปลี่ยนบน myProject ก่อน แล้วจึงย้ายการ์ด ถ้า myProject ไม่อนุญาต การ์ดจะกลับที่เดิมพร้อมเหตุผล · ถ้า writeback ปิดอยู่ จะขึ้นข้อความ「Writeback ปิดอยู่」แล้วคืนการ์ด&lt;br&gt;<strong>ลากสำเร็จ</strong> → แจ้ง「ย้าย OP-xxx ไป …」 ถ้าลากย้อนกลับจากช่วงตรวจ ระบบนับเป็นการตีกลับและเพิ่ม Reopen Count ถ้าย้ายไม่ได้ จะมี Dialog「ยังเปลี่ยนสถานะหรือบันทึกไม่ได้」บอกเหตุผล เช่น ขั้นตั้งแต่「กำลังทำ」ขึ้นไปต้องมีผู้รับ / Story Points / วันส่ง · ขั้นตั้งแต่「ตรวจโค้ด」ขึ้นไปต้องมีลิงก์ MR · ต้องเลือกสาเหตุ Bug ก่อนปิด&lt;br&gt;<strong>Dialog แก้ไข</strong> มี 3 แท็บ: <strong>ข้อมูลงานและส่งมอบ</strong> (สายงาน, หมวด, Story points, วันส่งครั้งแรก ซึ่งล็อกหลังบันทึก, ลิงก์ MR, ผล PoC, สาเหตุ Bug) · <strong>เส้นเหตุการณ์</strong> (milestone ของใบ โดยจุด Ready for QA คือ Fair Cutoff ของ Dev และมีปุ่ม <strong>ปลดพักงาน (Resume)</strong> ถ้าใบถูกพักอยู่) · <strong>งานด่วน MD</strong> (ติ๊ก MD Mandate และเลือกใบ In Progress ของผู้รับที่จะเลื่อนวันส่ง) ปุ่ม <strong>ดูรายละเอียด 360°</strong> เปิด Drawer · <strong>บันทึกฟิลด์</strong>&lt;br&gt;ถ้าลากใบ MD-DIRECT เข้า「กำลังทำ」ขณะที่ผู้รับยังมีงานค้างในมือ ระบบจะเปิด Dialog「ตรวจพบงานที่ค้างอยู่ในมือ (Active WIP)」ให้เลือกระหว่าง <strong>พักงานเดิมและเลื่อนวันส่ง</strong> (นับเฉพาะวันทำการ) หรือ <strong>ทำคู่ขนาน (ไม่พักงานเดิม)</strong></dd></div>
 <div class="detail-row"><dt>สิทธิ์</dt><dd><strong>admin / manager / lead</strong>: ลากได้ทุกสถานะ รวมถึงปิดเข้า「ปิดแล้ว」(Done) และแก้ฟิลด์วางแผนได้ทั้งหมด&lt;br&gt;<strong>member</strong>: ลากได้ถึง「พร้อมตรวจ QA / กำลังตรวจ QA」 <strong>ปิดงานเข้า Done เองไม่ได้</strong> และย้ายใบที่ Done แล้วไม่ได้ ใน Dialog บันทึกได้เฉพาะลิงก์ MR / ผล PoC / สาเหตุ Bug ส่วนสายงาน หมวด Story points และวันส่งครั้งแรกจะเป็นสีเทา&lt;br&gt;<strong>executive</strong> ดูได้อย่างเดียว</dd></div>
-<div class="detail-row"><dt>ข้อควรรู้</dt><dd>การย้ายสถานะจะบันทึกลงฐานข้อมูล Scorecard ถ้าบันทึกไม่สำเร็จ ระบบคืนค่าเดิมให้และแจ้ง「บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว」&lt;br&gt;แต่ละคอลัมน์แสดง<strong>สูงสุด 50 ใบ</strong> (เช่น งานรอจัดขึ้น「50 ใบงาน」ทั้งที่ชิปนับได้ 106) ถ้าต้องการดูทั้งหมดให้ใช้หน้า「รายการ」&lt;br&gt;ถ้าคอลัมน์ Done ว่าง จะมีข้อความ「คอลัมน์ Done ว่างในตัวกรองสัปดาห์นี้ · มีใบปิดนอกช่วง N ใบ」&lt;br&gt;การ์ดที่ไม่มี Story points จะแสดงเป็น「— pts」 ทำให้ Velocity เป็น 0</dd></div>
+<div class="detail-row"><dt>ข้อควรรู้</dt><dd>การย้ายสถานะจะบันทึกลงฐานข้อมูล Scorecard ถ้าบันทึกไม่สำเร็จ ระบบคืนค่าเดิมให้และแจ้ง「บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว」&lt;br&gt;ใบ myProject ย้ายได้เมื่อเปิด <code>OPENPROJECT_WRITEBACK=true</code> (ค่าเริ่มต้นปิด) — ระบบเปลี่ยนสถานะบน myProject ก่อนตามตารางสถานะด้านล่าง · ถ้าปิดอยู่จะขึ้น「Writeback ปิดอยู่」แล้วคืนการ์ด (ใบที่ไม่ได้มาจาก myProject ย้ายได้ตามปกติ) · ⚠ บนข้อมูลจริงที่เปิด writeback การลากการ์ดคือการเปลี่ยนสถานะใบจริง ตรวจรหัสใน dialog ยืนยันทุกครั้ง&lt;br&gt;แต่ละคอลัมน์แสดง<strong>สูงสุด 50 ใบ</strong> (เช่น งานรอจัดขึ้น「50 ใบงาน」ทั้งที่ชิปนับได้ 106) ถ้าต้องการดูทั้งหมดให้ใช้หน้า「รายการ」&lt;br&gt;ถ้าคอลัมน์ Done ว่าง จะมีข้อความ「คอลัมน์ Done ว่างในตัวกรองสัปดาห์นี้ · มีใบปิดนอกช่วง N ใบ」&lt;br&gt;การ์ดที่ไม่มี Story points จะแสดงเป็น「— pts」 ทำให้ Velocity เป็น 0</dd></div>
 </dl>
+<p><strong>ยืนยันการย้ายใบ myProject (ใหม่ v2.4.0)</strong>: dialog「ย้ายใบงาน myProject?」พร้อมปุ่ม「ยกเลิก」และ「ย้ายและอัปเดต myProject」</p>
+<figure class="shot"><img src="manual-screenshots/v24-board-move-confirm.png" alt="dialog ยืนยันย้ายใบงาน myProject บนบอร์ด" /><figcaption>dialog ยืนยันย้ายใบงาน myProject บนบอร์ด</figcaption></figure>
+<p><strong>ตารางสถานะ: คอลัมน์บนบอร์ด → สถานะบน myProject</strong></p>
+<table class="md-table"><tbody>
+<tr><th>คอลัมน์บนบอร์ด</th><th>สถานะบน myProject</th><th>หมายเหตุ</th></tr>
+<tr><td>งานรอจัด</td><td>Open</td><td></td></tr>
+<tr><td>กำลังทำ</td><td>Work in Progress</td><td></td></tr>
+<tr><td>ตรวจโค้ด</td><td>(ไม่มีสถานะคู่)</td><td>ระบบปฏิเสธการย้ายใบ myProject เข้าขั้นนี้พร้อมแจ้งเหตุผล</td></tr>
+<tr><td>พร้อมตรวจ QA</td><td>*Developed</td><td>บันทึก Fair Cutoff ของ Dev ครั้งแรก</td></tr>
+<tr><td>กำลังตรวจ QA</td><td>*Testing in Progress</td><td></td></tr>
+<tr><td>เปิดซ้ำ</td><td>*Test Failed and Re-Work</td><td></td></tr>
+<tr><td>ปิดแล้ว</td><td>*Tested and Implement</td><td>ปิดใบ → นับคะแนน</td></tr>
+</tbody></table>
+<p>ผู้รับผิดชอบ (<code>/work/queue</code>, admin/lead เฉพาะใบที่ยังไม่มีผู้รับ) และวันเริ่ม/ครบกำหนด (<code>/work/timeline</code>, admin/lead ไม่ทับ <code>firstDueOn</code>) เขียนกลับ myProject ได้เหมือนเดิม</p>
 <p>โหมดมืด: การ์ดเป็นพื้นเข้มและแถบสีด้านบนยังเห็นชัด !<a href="./manual-screenshots/dark/work-board.webp">บอร์ดโหมดมืด</a></p>
 <p><strong>มุมมอง member</strong>: บรรทัดสิทธิ์จะขึ้นว่า「สิทธิ์ member: ลากสถานะทำงานได้ถึง Ready for QA / In QA …」 และ Swimlane「แยกตามผู้รับผิดชอบ」ใช้ไม่ได้ในมุมมองของฉัน</p>
 <figure class="shot"><img src="manual-screenshots/member/work-board.webp" alt="บอร์ดของ member" /><figcaption>บอร์ดของ member</figcaption></figure>
@@ -603,7 +650,7 @@
 <div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>Excel Export / CSV Export</strong> · <strong>Columns</strong> · ตัวกรอง Excel ที่หัวคอลัมน์ · แบ่งหน้า · คลิกข้อความในคอลัมน์ Work หรือปุ่ม「ดูสรุป」· คลิกชื่อโปรเจกต์ · ปุ่ม <strong>จัดกลุ่มโปรเจกต์: เปิด/ปิด</strong> (แสดงเฉพาะโหมดข้อมูลในเครื่อง)</dd></div>
 <div class="detail-row"><dt>ผลเมื่อกด</dt><dd>Work/ดูสรุป → Drawer (ดู C6) · ชื่อโปรเจกต์ → หน้าโปรเจกต์ · ไฟล์ส่งออกชื่อ <code>team-work-list</code> / <code>my-work-list</code></dd></div>
 <div class="detail-row"><dt>สิทธิ์</dt><dd>ทุกคนที่เข้า <code>/work</code> ได้ (member เห็นเฉพาะใบของตัวเอง)</dd></div>
-<div class="detail-row"><dt>ข้อควรรู้</dt><dd>ชิปสัปดาห์และถังวัน<strong>มีผลเฉพาะหน้านี้</strong> แท็บอื่นในฮับไม่ได้ใช้ค่าเหล่านี้&lt;br&gt;ถ้าเชื่อม API อยู่ ตารางจะดึงข้อมูลทีละหน้าจากเซิร์ฟเวอร์ (remote) และจะปิดการจัดกลุ่มโปรเจกต์&lt;br&gt;ตารางจำคอลัมน์ ลำดับ และตัวกรองไว้ (persistence) ตรึง 2 คอลัมน์แรกบนเดสก์ท็อป&lt;br&gt;ผู้รับที่ขึ้นว่า「Dev」คือบัญชีกลางจาก myProject ไม่ใช่พนักงานรายบุคคล</dd></div>
+<div class="detail-row"><dt>ข้อควรรู้</dt><dd><strong>ใหม่ใน v2.4.0:</strong> จำนวนใบในตารางตรงกับตัวเลขบนชิปสถานะทุกตัวกรองทีมแล้ว ทั้งเมื่อเลือก「ของทีม」+「ทุกทีม」หรือเลือกทีมอื่นจากตัวกรองบน (เดิมตารางค้างทีมตัวเองหรือขึ้น 0)&lt;br&gt;ชิปสัปดาห์และถังวัน<strong>มีผลเฉพาะหน้านี้</strong> แท็บอื่นในฮับไม่ได้ใช้ค่าเหล่านี้&lt;br&gt;ถ้าเชื่อม API อยู่ ตารางจะดึงข้อมูลทีละหน้าจากเซิร์ฟเวอร์ (remote) และจะปิดการจัดกลุ่มโปรเจกต์&lt;br&gt;ตารางจำคอลัมน์ ลำดับ และตัวกรองไว้ (persistence) ตรึง 2 คอลัมน์แรกบนเดสก์ท็อป&lt;br&gt;ผู้รับที่ขึ้นว่า「Dev」คือบัญชีกลางจาก myProject ไม่ใช่พนักงานรายบุคคล</dd></div>
 </dl>
 <p>มือถือ: ชิปถังวันตัดขึ้นบรรทัดใหม่ แถบ Export/Columns ต้องเลื่อนในกรอบ และตารางเลื่อนแนวนอน (ไม่มีคอลัมน์ตรึง)</p>
 <p><strong>มุมมอง member</strong>: แสดงเฉพาะใบของตัวเอง (ตัวอย่างนี้มี 7 ใบ) ปุ่มด้านบนเป็น「ผลงานของฉัน」</p>
@@ -615,12 +662,26 @@
 <figure class="shot"><img src="manual-screenshots/work-list-drawer.webp" alt="Drawer รายละเอียดใบงาน" /><figcaption>Drawer รายละเอียดใบงาน</figcaption></figure>
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>ดูใบงานครบทุกมุม (360°) ในแผงเดียว โดยไม่ต้องออกจากหน้าที่ทำงานอยู่</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd><strong>หัว Drawer</strong>: ชนิดใบ (เช่น DEV-Customization) และเลข #OP · หัวข้อ · ป้ายสถานะ workflow · สถานะดิบจาก myProject (ถ้าต่างกัน) · ป้าย「สดจาก myProject」· ผู้สร้าง / วันที่สร้าง / อัปเดต · แถบ <strong>โปรเจกต์: …</strong> (คลิกแล้วไปหน้าโปรเจกต์)&lt;br&gt;<strong>7 แท็บ</strong>:&lt;br&gt;• <strong>ภาพรวม</strong>: คำอธิบายใบ · สายงาน · ขนาด · Priority · Estimate · Actual · First Due · กล่อง「หลักฐาน DoD จาก myProject (อ่านอย่างเดียว)」(Unit Test, Check pass, MR ผูกแล้ว, Staging) · แถวคะแนน (ตรงเวลา · แม่นยำ · รีวิว · Reopen · รวม) · ประวัติคะแนนพร้อมเวอร์ชันสูตร · <strong>เส้นเวลา Policy &amp; SLA</strong> (Receipt / Alert / Policy / Reply โดยวันที่ที่ระบบเติมให้มีป้าย <strong>Auto</strong>) · เส้นเหตุการณ์ส่งมอบ&lt;br&gt;• <strong>ความเคลื่อนไหว</strong>: บันทึกจาก myProject และกล่อง「ตอบกลับ」พร้อมปุ่ม <strong>ส่งคอมเมนต์</strong>&lt;br&gt;• <strong>ไฟล์</strong>: ไฟล์แนบ (คลิกเพื่อดาวน์โหลด)&lt;br&gt;• <strong>ความสัมพันธ์</strong>: ใบที่เกี่ยวข้อง (คลิกแล้วเปิดใบนั้นใน Drawer)&lt;br&gt;• <strong>คนเกี่ยวข้อง</strong>: ผู้รับผิดชอบ · ผู้รีวิว · QA · ผู้สร้าง · ผู้ติดตาม (Watchers) · reviewer/approver จาก GitLab MR&lt;br&gt;• <strong>เวลา</strong>: ตาราง วันที่ / ชั่วโมง / ผู้ลง / หมายเหตุ และฟอร์ม <strong>+ ลงเวลา (Log Time)</strong>&lt;br&gt;• <strong>โค้ด &amp; MR</strong>: การ์ด「สร้าง branch บน mygit」(เลือก repo, ชื่อ branch ที่ระบบตั้งให้ตามรหัส OP, ref ต้นทาง) · รายการ MR ที่จับคู่ใบนี้ · กิจกรรม Git ของใบในช่วง 90 วัน</dd></div>
-<div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>myProject</strong> (เปิดใบต้นทาง) · ปุ่มโหลดใหม่ · ปุ่มปิด (×) · <strong>ส่งคอมเมนต์</strong> · <strong>บันทึกลง myProject</strong> · <strong>สร้าง branch</strong> · <strong>เปิดใน mygitplus</strong></dd></div>
-<div class="detail-row"><dt>ผลเมื่อกด</dt><dd>ส่งคอมเมนต์และลงเวลาจะเขียนกลับ myProject ได้ก็ต่อเมื่อเปิด <code>OPENPROJECT_WRITEBACK=true</code> ถ้ายังปิดอยู่ (ค่าเริ่มต้น) ปุ่มจะเป็นสีเทาและมีข้อความ「Writeback ยังปิด — พิมพ์ได้ แต่ยังไม่ส่งจริง」&lt;br&gt;「สร้าง branch」จะแสดงเฉพาะใบที่มีเลข OP และเมื่อสร้างสำเร็จจะมีลิงก์「เปิด branch ใน mygitplus」</dd></div>
-<div class="detail-row"><dt>สิทธิ์</dt><dd>ทุกบทบาทเปิดดูใบที่ตัวเองมีสิทธิ์เห็นได้</dd></div>
-<div class="detail-row"><dt>ข้อควรรู้</dt><dd>ระบบซ่อนรหัสผ่านในคำอธิบายให้ (••••••) แต่ข้อมูลอื่นที่ผู้เขียนใบพิมพ์ไว้ เช่น ชื่อผู้ใช้หรือที่อยู่เซิร์ฟเวอร์ ยังแสดงอยู่ ควรระวังเวลาแชร์หน้าจอ&lt;br&gt;ถ้าใบไม่มี Actual MD ช่อง Actual และคะแนนความแม่นยำจะเป็น 0</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd><strong>หัว Drawer</strong>: ชนิดใบ (เช่น DEV-Customization) และเลข #OP · หัวข้อ · ป้ายสถานะ workflow · สถานะดิบจาก myProject (ถ้าต่างกัน) · ป้าย「สดจาก myProject」· ผู้สร้าง / วันที่สร้าง / อัปเดต · แถบ <strong>โปรเจกต์: …</strong> (คลิกแล้วไปหน้าโปรเจกต์)&lt;br&gt;<strong>7 แท็บ</strong>:&lt;br&gt;• <strong>ภาพรวม</strong>: คำอธิบายใบ · สายงาน · ขนาด · Priority · Estimate · Actual · First Due · กล่อง「หลักฐาน DoD จาก myProject (อ่านอย่างเดียว)」(Unit Test, Check pass, MR ผูกแล้ว, Staging) · แถวคะแนน (ตรงเวลา · แม่นยำ · รีวิว · Reopen · รวม) · ประวัติคะแนนพร้อมเวอร์ชันสูตร · <strong>เส้นเวลา Policy &amp; SLA</strong> (Receipt / Alert / Policy / Reply โดยวันที่ที่ระบบเติมให้มีป้าย <strong>Auto</strong>) · เส้นเหตุการณ์ส่งมอบ · การ์ด <strong>「สาเหตุ · การแก้ไข · ผลทดสอบ」</strong> (ใหม่ v2.4.0) แสดงฟิลด์ที่ซิงก์จาก myProject พร้อมปุ่ม <strong>แก้ไข</strong> (อ่านอย่างเดียวถ้าไม่มีสิทธิ์แก้)&lt;br&gt;• <strong>ความเคลื่อนไหว</strong>: บันทึกจาก myProject และกล่อง「ตอบกลับ」พร้อมปุ่ม <strong>ส่งคอมเมนต์</strong>&lt;br&gt;• <strong>ไฟล์</strong>: ไฟล์แนบ ดูตัวอย่างรูป/ไฟล์แนบได้ใน drawer เลยโดยไม่ต้องเปิด myProject (คลิกเพื่อดาวน์โหลด)&lt;br&gt;• <strong>ความสัมพันธ์</strong>: ใบที่เกี่ยวข้อง (คลิกแล้วเปิดใบนั้นใน Drawer)&lt;br&gt;• <strong>คนเกี่ยวข้อง</strong>: ผู้รับผิดชอบหลัก (ใช้ฟิลด์ <strong>Programmer</strong> <code>customField42</code> ของ myProject ถ้าไม่มีจึงใช้ Assignee — ใช้คิดคะแนน Dev) · <strong>ผู้ถือใบตอนนี้</strong> (Assignee ปัจจุบันบน myProject เช่น QA/BA/Lead ที่ถือใบช่วงตรวจ) · ผู้รีวิว · QA · ผู้สร้าง · ผู้ติดตาม (Watchers) · reviewer/approver จาก GitLab MR&lt;br&gt;• <strong>เวลา</strong>: ตาราง วันที่ / ชั่วโมง / ผู้ลง / หมายเหตุ และฟอร์ม <strong>+ ลงเวลา (Log Time)</strong>&lt;br&gt;• <strong>โค้ด &amp; MR</strong>: การ์ด「สร้าง branch บน mygit」(เลือก repo, ชื่อ branch ที่ระบบตั้งให้ตามรหัส OP, ref ต้นทาง) · รายการ MR ที่จับคู่ใบนี้ · กิจกรรม Git ของใบในช่วง 90 วัน</dd></div>
+<div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>myProject</strong> (เปิดใบต้นทาง) · ปุ่มโหลดใหม่ · ปุ่มปิด (×) · <strong>แก้ไข</strong> บนการ์ด「สาเหตุ · การแก้ไข · ผลทดสอบ」→ <strong>ตรวจกับ myProject</strong> · <strong>บันทึกลง myProject</strong> · <strong>ส่งคอมเมนต์</strong> (แท็บความเคลื่อนไหว → ตอบกลับ) · <strong>+ ลงเวลา</strong> (แท็บเวลา) · <strong>สร้าง branch</strong> · <strong>เปิดใน mygitplus</strong></dd></div>
+<div class="detail-row"><dt>ผลเมื่อกด</dt><dd><strong>แก้ไข</strong> เปิดตัวแก้ฟิลด์ myProject (รายละเอียดในตารางด้านล่าง) ลำดับใช้งาน: แก้ค่า → <strong>ตรวจกับ myProject</strong> (ตรวจกับฟอร์มของ myProject โดยไม่บันทึก ผลขึ้นเป็น toast ที่เห็นได้เหนือ drawer) → <strong>บันทึกลง myProject</strong> + กดยืนยันใน dialog → ระบบอ่านใบจาก myProject กลับมาอัปเดตใน drawer ทันที · ถ้ามีคนแก้ใบเดียวกันบน myProject ไปก่อน ระบบแจ้งว่าใบถูกแก้ไปแล้ว ให้โหลดใหม่&lt;br&gt;ส่งคอมเมนต์และลงเวลาจะเขียนกลับ myProject ได้ก็ต่อเมื่อเปิด <code>OPENPROJECT_WRITEBACK=true</code> ถ้ายังปิดอยู่ (ค่าเริ่มต้น) ปุ่มจะเป็นสีเทาและมีข้อความ「Writeback ยังปิด — พิมพ์ได้ แต่ยังไม่ส่งจริง」 · ลงเวลาแล้ว Actual MD จะขึ้นหลังซิงก์รอบถัดไป&lt;br&gt;「สร้าง branch」จะแสดงเฉพาะใบที่มีเลข OP และเมื่อสร้างสำเร็จจะมีลิงก์「เปิด branch ใน mygitplus」</dd></div>
+<div class="detail-row"><dt>สิทธิ์</dt><dd>ทุกบทบาทเปิดดูใบที่ตัวเองมีสิทธิ์เห็นได้ · แก้ฟิลด์สาเหตุ/ผลทดสอบ/วันที่ และหัวข้อ/Priority/รายละเอียด: ผู้ที่เห็นใบแก้ได้ (<strong>member เฉพาะใบของตัวเอง</strong>) · <strong>Estimate และประเภท: lead/admin เท่านั้น</strong> เพราะมีผลกับขนาดงานและหมวดคะแนน (member เห็นแบบอ่านอย่างเดียว)</dd></div>
+<div class="detail-row"><dt>ข้อควรรู้</dt><dd>ปุ่ม <strong>บันทึกลง myProject</strong> กดได้เมื่อเปิด <code>OPENPROJECT_WRITEBACK=true</code> เท่านั้น (ค่าเริ่มต้นปิด) ตอนปิดยังกด「ตรวจกับ myProject」ได้ · ทุกการบันทึกทำในนามเจ้าของ token ที่ตั้งไว้และบันทึก audit log · dialog ยืนยันและ toast แสดงเหนือ drawer แล้ว และ drawer ไม่ปิดเองเมื่อคลิกเลือกใน dropdown หรือปฏิทินที่เปิดจาก drawer · การเปลี่ยนผู้รับของใบที่มีผู้รับแล้วยังต้องทำบน myProject&lt;br&gt;ระบบซ่อนรหัสผ่านในคำอธิบายให้ (••••••) แต่ข้อมูลอื่นที่ผู้เขียนใบพิมพ์ไว้ เช่น ชื่อผู้ใช้หรือที่อยู่เซิร์ฟเวอร์ ยังแสดงอยู่ ควรระวังเวลาแชร์หน้าจอ&lt;br&gt;ถ้าใบไม่มี Actual MD ช่อง Actual และคะแนนความแม่นยำจะเป็น 0</dd></div>
 </dl>
+<p><strong>ตัวแก้ฟิลด์ myProject (ใหม่ v2.4.0)</strong>: เปิดจากปุ่ม <strong>แก้ไข</strong> บนการ์ด「สาเหตุ · การแก้ไข · ผลทดสอบ」</p>
+<figure class="shot"><img src="manual-screenshots/v24-op-fields-editor.png" alt="ตัวแก้ฟิลด์ myProject ใน drawer ใบงาน" /><figcaption>ตัวแก้ฟิลด์ myProject ใน drawer ใบงาน</figcaption></figure>
+<table class="md-table"><tbody>
+<tr><th>กลุ่ม</th><th>ฟิลด์</th><th>ใครแก้ได้</th></tr>
+<tr><td><strong>ข้อมูลหลัก</strong></td><td>หัวข้อ (ไม่เกิน 255 ตัวอักษร) · Priority · <strong>รายละเอียด (description)</strong> เป็น Markdown ในกล่องข้อความหลายบรรทัด สูงสุด 50,000 ตัวอักษร (ถ้ามีรูปฝังในรายละเอียด จะมีคำเตือนให้ระวังไม่ลบลิงก์รูป)</td><td>ผู้ที่แก้ฟิลด์ได้ (member เฉพาะใบตัวเอง)</td></tr>
+<tr><td><strong>ข้อมูลหลัก</strong></td><td>Estimate (ชั่วโมง) · ประเภท (type)</td><td>lead / admin เท่านั้น (member อ่านอย่างเดียว)</td></tr>
+<tr><td><strong>สาเหตุ · การแก้ไข</strong></td><td>สาเหตุของปัญหา (<code>customField215</code>, สำรอง 222) · แนวทางแก้ (<code>217</code>, สำรอง 223) · Root cause (Tester) (<code>220</code> + รายละเอียด <code>219</code>) · Immediate ID / Effect (<code>48</code> / <code>47</code>)</td><td>ผู้ที่เห็นใบ (member เฉพาะใบตัวเอง)</td></tr>
+<tr><td><strong>ผลทดสอบ</strong></td><td>Test Failed / +1 / Type / Detail (<code>127</code> / <code>128</code> / <code>198</code> / <code>199</code>) · Unit Test</td><td>ผู้ที่เห็นใบ (member เฉพาะใบตัวเอง)</td></tr>
+<tr><td><strong>วันที่ &amp; เวลา</strong></td><td>Receipt / Reply / Alert / Policy · Actual Man-hours</td><td>ผู้ที่เห็นใบ (member เฉพาะใบตัวเอง)</td></tr>
+</tbody></table>
+<ul>
+<li><strong>เปลี่ยนประเภท</strong>: ระบบถามฟิลด์บังคับของประเภทใหม่ทันที โดยแสดงช่อง「ประเภทใหม่ต้องกรอกเพิ่ม」ใต้ dropdown ประเภท ต้องกรอกให้ครบก่อนบันทึก แล้วระบบส่งไปพร้อมกัน (เช่น เปลี่ยนกลับเป็น DEV-Bugs Fix ต้องเลือก Check At)</li>
+<li>ลำดับ: แก้ค่า → <strong>ตรวจกับ myProject</strong> → <strong>บันทึกลง myProject</strong> → ยืนยัน → drawer อัปเดตจากใบล่าสุดบน myProject</li>
+</ul>
 <p>มือถือ: Drawer เปิดเต็มจอ และแถบแท็บต้องเลื่อนด้วยลูกศร ‹ ›</p>
 <figure class="shot"><img src="manual-screenshots/mobile/work-list-drawer.webp" alt="Drawer บนมือถือ" /><figcaption>Drawer บนมือถือ</figcaption></figure>
 </article>
@@ -1020,7 +1081,7 @@
 <div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>บันทึกการผูก Repo</strong> (เฉพาะ admin / lead) · <strong>สร้างใบงาน</strong> (สีเขียว) ข้างกิ่งที่ยังไม่มีใบ · <strong>เปิด</strong> / <strong>เปิดใน Git</strong></dd></div>
 <div class="detail-row"><dt>ผลเมื่อกด</dt><dd>บันทึก <code>gitRepoIds</code> ลงโปรเจกต์แล้วโหลดสรุป Git ใหม่ · <strong>สร้างใบงาน</strong> เปิด Dialog สร้างใบงานแบบ 1 คลิก ซึ่งสร้างใบใน myProject แล้วผูกกลับกับกิ่ง ขึ้น Toast「สร้างใบงาน #… และผูกกับ Branch สำเร็จ」</dd></div>
 <div class="detail-row"><dt>สิทธิ์</dt><dd>ดู: <code>admin</code>, <code>lead</code>, <code>member</code> · บันทึกการผูก Repo: <code>admin</code>, <code>lead</code></dd></div>
-<div class="detail-row"><dt>ข้อควรรู้</dt><dd>⚠ <strong>สร้างใบงาน</strong> จะสร้างใบงานจริงบน myProject จึงห้ามกดระหว่างสาธิต · ถ้ายังไม่ผูก repo การ์ดต่างๆ จะขึ้นข้อความว่าง เช่น「ผูก repo ก่อนจึงจะดึง Release/Tag ได้」</dd></div>
+<div class="detail-row"><dt>ข้อควรรู้</dt><dd>⚠ <strong>สร้างใบงาน</strong> จะสร้างใบงานจริงบน myProject จึงห้ามกดระหว่างสาธิต · ตั้งแต่ v2.4.0 การสร้างใบจากกิ่ง<strong>ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code></strong> เหมือนการสร้างใบจาก <code>/work</code> (ค่าเริ่มต้นปิด) ถ้าปิดอยู่ระบบจะปฏิเสธและไม่สร้างใบบน myProject · ถ้ายังไม่ผูก repo การ์ดต่างๆ จะขึ้นข้อความว่าง เช่น「ผูก repo ก่อนจึงจะดึง Release/Tag ได้」</dd></div>
 </dl>
 </article>
 <hr />
@@ -1054,12 +1115,13 @@
 <figure class="shot"><img src="manual-screenshots/admin-rubrics.webp" alt="ทะเบียนเกณฑ์มาตรฐาน Rubric" /><figcaption>ทะเบียนเกณฑ์มาตรฐาน Rubric</figcaption></figure>
 <dl class="detail-grid">
 <div class="detail-row"><dt>จุดประสงค์</dt><dd>ปรับเกณฑ์ขนาดงาน (Sizing) น้ำหนักคะแนนใบงาน (Ticket Score) และสูตรดัชนีบุคคล (Person Index) โดยไม่ต้องแก้โค้ด</dd></div>
-<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>หัวหน้ามีป้ายเวอร์ชัน (เช่น <code>v2026.4</code>) · KPI 4 ใบ: <strong>เกณฑ์ทั้งหมด</strong> (7 เกณฑ์) · <strong>กรอบขนาดงาน</strong> (5 ระดับ XS, S, M, L, XL / 0.25–3.0 MD) · <strong>คะแนนใบงานเต็ม</strong> (100 คะแนน: On-time, Accuracy, Review, Reopen) · <strong>เป้าดัชนีผลงาน</strong> (≥ 75.0) · ชิปตัวกรองสายงาน: ทุกสายงาน · Implement (IMP) · R&amp;D (RND) · QA / Tester · UX / BA · Support (SUP) · Infra / DevOps (ทุกชิปขึ้นเลข 7 เพราะเกณฑ์ <code>ALL</code> นับเข้าทุกสาย) · <strong>คู่มือเทียบขนาดงาน 6 สายงาน</strong> การ์ด 5 ขนาด (Quick Fix / Standard Small / Feature Module / Complex Module / Major Spike) พร้อม MD ชั่วโมง กรอบ tolerance ป้าย Size·SP และตัวอย่างงาน · <strong>ตารางพารามิเตอร์เกณฑ์มาตรฐาน</strong> คอลัมน์ รหัส Rubric · หมวดหมู่ · สายงาน · ชื่อเกณฑ์ · สรุปพารามิเตอร์คำนวณ · พารามิเตอร์ JSON (Inline) · เปิดใช้งาน · เวอร์ชัน · ถ้าระบบบังคับอนุมัติหรือมีคำขอค้าง จะมีการ์ด <strong>คำขอแก้เกณฑ์ที่รออนุมัติ</strong> อยู่บนสุด</dd></div>
+<div class="detail-row"><dt>สิ่งที่เห็น</dt><dd>หัวหน้ามีป้ายเวอร์ชัน (เช่น <code>v2026.4</code>) · KPI 4 ใบ: <strong>เกณฑ์ทั้งหมด</strong> (7 เกณฑ์) · <strong>กรอบขนาดงาน</strong> (5 ระดับ XS, S, M, L, XL / 0.25–3.0 MD) · <strong>คะแนนใบงานเต็ม</strong> (100 คะแนน: On-time, Accuracy, Review, Reopen) · <strong>เป้าดัชนีผลงาน</strong> (≥ 75.0) · ชิปตัวกรองสายงาน: ทุกสายงาน · Implement (IMP) · R&amp;D (RND) · QA / Tester · UX / BA · Support (SUP) · Infra / DevOps (ทุกชิปขึ้นเลข 7 เพราะเกณฑ์ <code>ALL</code> นับเข้าทุกสาย) · <strong>คู่มือเทียบขนาดงาน 6 สายงาน</strong> การ์ด 5 ขนาด (Quick Fix / Standard Small / Feature Module / Complex Module / Major Spike) พร้อม MD ชั่วโมง กรอบ tolerance ป้าย Size·SP และตัวอย่างใบงาน (ตั้งแต่ v2.4.0 อ่านจาก <code>params.examples</code> ของเกณฑ์ RUB-SIZE-* แทนการฝังในโค้ด แสดงไม่เกิน 3 ตัวอย่างตามสายงานที่เลือก ถ้ายังไม่มีจะขึ้น「ยังไม่มีตัวอย่างใบงาน — กด「ตั้งเกณฑ์」เพื่อเพิ่ม」) · <strong>ตารางพารามิเตอร์เกณฑ์มาตรฐาน</strong> คอลัมน์ รหัส Rubric · หมวดหมู่ · สายงาน · ชื่อเกณฑ์ · สรุปพารามิเตอร์คำนวณ · พารามิเตอร์ JSON (Inline) · เปิดใช้งาน · เวอร์ชัน · ถ้าระบบบังคับอนุมัติหรือมีคำขอค้าง จะมีการ์ด <strong>คำขอแก้เกณฑ์ที่รออนุมัติ</strong> อยู่บนสุด</dd></div>
 <div class="detail-row"><dt>ปุ่ม/การกระทำสำคัญ</dt><dd><strong>เพิ่มเกณฑ์ Rubric</strong> / <strong>เพิ่มเกณฑ์</strong> · <strong>จำลองผลคะแนน (Dry-Run Simulator)</strong> · <strong>สิทธิ์ &amp; โควตา</strong> (ไป <code>/admin</code>) · <strong>รีเฟรชข้อมูล</strong> · <strong>ตั้งเกณฑ์</strong> บนการ์ดขนาดงาน · ดับเบิลคลิกแถวเพื่อแก้ · ในการ์ดคำขอมีปุ่ม <strong>อนุมัติ / ปฏิเสธ / ยกเลิกคำขอ</strong></dd></div>
-<div class="detail-row"><dt>ผลเมื่อกด</dt><dd><strong>เพิ่ม/แก้เกณฑ์</strong> เปิด Drawer ด้านขวา (รหัส Rubric ID · หมวดหมู่ · สายงาน · ชื่อภาษาไทย · คำอธิบาย · พารามิเตอร์ตามหมวด) แล้วกด <strong>บันทึกเกณฑ์นี้</strong> · <strong>Dry-Run Simulator</strong> เปิด Dialog ให้เลือกเกณฑ์และปรับพารามิเตอร์ แล้วกด <strong>คำนวณใหม่</strong> เพื่อดูผลกระทบ: คะแนนเฉลี่ยองค์กร (เดิม → จำลอง) · ผลต่อพนักงาน (▲ เพิ่ม / ▼ ลด / ● เท่าเดิม) · การกระจายเกรด A/B/C/D ส่วนปุ่ม <strong>บันทึกเกณฑ์นี้ลงระบบ</strong> จะบันทึกจริง · เมื่อเปิดการบังคับอนุมัติ ผู้เสนอจะอนุมัติคำขอของตัวเองไม่ได้</dd></div>
+<div class="detail-row"><dt>ผลเมื่อกด</dt><dd><strong>เพิ่ม/แก้เกณฑ์</strong> เปิด Drawer ด้านขวา (รหัส Rubric ID · หมวดหมู่ · สายงาน · ชื่อภาษาไทย · คำอธิบาย · พารามิเตอร์ตามหมวด) แล้วกด <strong>บันทึกเกณฑ์นี้</strong> · <strong>ตั้งเกณฑ์</strong> บนการ์ดขนาดงานเปิดฟอร์มเกณฑ์ของขนาดนั้น ซึ่งมีส่วน「ตัวอย่างใบงานของขนาดนี้ (n)」ให้เพิ่ม/ลบตัวอย่างได้ · <strong>Dry-Run Simulator</strong> เปิด Dialog ให้เลือกเกณฑ์และปรับพารามิเตอร์ แล้วกด <strong>คำนวณใหม่</strong> เพื่อดูผลกระทบ: คะแนนเฉลี่ยองค์กร (เดิม → จำลอง) · ผลต่อพนักงาน (▲ เพิ่ม / ▼ ลด / ● เท่าเดิม) · การกระจายเกรด A/B/C/D ส่วนปุ่ม <strong>บันทึกเกณฑ์นี้ลงระบบ</strong> จะบันทึกจริง · เมื่อเปิดการบังคับอนุมัติ ผู้เสนอจะอนุมัติคำขอของตัวเองไม่ได้</dd></div>
 <div class="detail-row"><dt>สิทธิ์</dt><dd><code>admin</code></dd></div>
-<div class="detail-row"><dt>ข้อควรรู้</dt><dd>การจำลองใน Dialog (กด <strong>คำนวณใหม่</strong>) ปลอดภัยและใช้สาธิตได้ · ⚠ <strong>บันทึกเกณฑ์นี้ / บันทึกเกณฑ์นี้ลงระบบ / อนุมัติ</strong> เปลี่ยนสูตรคะแนนของทั้งองค์กร ห้ามกดระหว่างสาธิต (คะแนนที่แช่แข็งไปแล้วจะไม่เปลี่ยน)</dd></div>
+<div class="detail-row"><dt>ข้อควรรู้</dt><dd>การจำลองใน Dialog (กด <strong>คำนวณใหม่</strong>) ปลอดภัยและใช้สาธิตได้ · ⚠ <strong>บันทึกเกณฑ์นี้ / บันทึกเกณฑ์นี้ลงระบบ / อนุมัติ</strong> เปลี่ยนสูตรคะแนนของทั้งองค์กร ห้ามกดระหว่างสาธิต (คะแนนที่แช่แข็งไปแล้วจะไม่เปลี่ยน)&lt;br&gt;<strong>ตัวอย่างใบงานของแต่ละขนาด</strong>: ไม่มีผลกับคะแนนและไม่ทำให้เวอร์ชันเกณฑ์ขึ้น · ค่าเริ่มต้นขนาดละ 7 ตัวอย่าง (กลาง 1 + IMP/RND/QA/UXBA/SUP/INFRA อย่างละ 1) ใส่ให้ด้วย migration 029 เฉพาะเกณฑ์ที่ยังไม่มีตัวอย่าง · ลำดับที่เลือกมาแสดง: เกณฑ์เฉพาะสาย (เช่น <code>RUB-SIZE-QA-M</code>) ก่อนเกณฑ์กลาง (<code>RUB-SIZE-M</code>) และในเกณฑ์เดียวกันใช้ตัวอย่างของสายนั้นก่อนตัวอย่างกลาง</dd></div>
 </dl>
+<figure class="shot"><img src="manual-screenshots/v24-rubric-examples.png" alt="การ์ดคู่มือเทียบขนาดงานพร้อมตัวอย่างใบงานจากข้อมูลเกณฑ์" /><figcaption>การ์ดคู่มือเทียบขนาดงานพร้อมตัวอย่างใบงานจากข้อมูลเกณฑ์</figcaption></figure>
 <p>โหมดมืด: แสดงผลครบ ไม่พบจุดผิดเพี้ยน · มือถือ: ปุ่ม 4 ปุ่มบนหัวหน้าเรียงลงเป็น 3 แถว และ KPI ใหญ่ใบละครึ่งจอ</p>
 </article>
 <hr />
@@ -1127,6 +1189,7 @@ flowchart LR
 <ul>
 <li>เปิด writeback (<code>OPENPROJECT_WRITEBACK</code>)</li>
 <li>สร้างใบงานจาก branch</li>
+<li>「+ สร้างใบงาน」→ ยืนยันสร้าง · 「บันทึกลง myProject」ใน drawer · 「ย้ายและอัปเดต myProject」บนบอร์ด (เมื่อเปิด writeback)</li>
 <li>แช่แข็งงวดคะแนน</li>
 <li>ลบข้อมูลตามระยะเก็บ</li>
 <li>คำนวณคะแนนใหม่ทั้งระบบ</li>
