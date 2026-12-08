@@ -1135,6 +1135,12 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
   z-index: 1350 !important;
 }
 
+/* Confirm dialogs come from a click the user just made (e.g. the op-fields editor
+   inside the ticket drawer at 1400), so they must sit above it — below the lightbox (1500). */
+.e-dlg-container.app-modal-confirm {
+  z-index: 1450 !important;
+}
+
 .e-dialog.app-modal,
 .e-dialog.app-modal-confirm,
 .e-dialog.ticket-detail-dialog {
