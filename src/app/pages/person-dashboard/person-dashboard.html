@@ -524,8 +524,22 @@
                 [value]="manageAccess()"
                 [items]="roleDropdownOptions()"
                 [options]="{ placeholder: 'เลือกสิทธิ์', popupWidth: '240px' }"
-                (valueChange)="manageAccess.set($any($event))"
+                (valueChange)="onManageAccessChange($any($event))"
               />
+              @if (manageAccessInfo(); as info) {
+                <p class="m-0 text-xs text-muted">
+                  @if (manageFollowMyProject() || (info.source === 'myproject' && manageAccess() === info.derivedAccess)) {
+                    ตาม myProject: {{ info.fromRole ?? 'ไม่มี role ในโปรเจกต์ใด' }} → {{ accessLabel[info.derivedAccess] }}
+                  } @else {
+                    {{ info.source === 'manual' ? 'ตั้งเองโดยแอดมิน' : 'จะกลายเป็นตั้งเองเมื่อบันทึก' }} ·
+                    ตาม myProject จะได้ {{ accessLabel[info.derivedAccess] }}
+                    ({{ info.fromRole ?? 'ไม่มี role' }})
+                    <button ejs-button cssClass="e-flat e-info e-small" type="button" (click)="useMyProjectAccess()">
+                      ใช้ตาม myProject
+                    </button>
+                  }
+                </p>
+              }
             </div>
 
             <!-- Level -->

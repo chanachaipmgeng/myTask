@@ -80,6 +80,8 @@ export interface Person {
   /** Main team. Empty when the person is not placed in a team yet. */
   teamId?: string | null;
   access?: AccessRole;
+  /** 'manual' = set by an admin; 'myproject' = follows myProject roles. */
+  accessSource?: 'manual' | 'myproject';
   email?: string | null;
   gitlabUsername?: string | null;
   openprojectUserId?: number | null;

@@ -26,6 +26,11 @@ import {
 } from '../../../shared/domain/models';
 import { RBAC_MODULES } from '../../../shared/domain/rbac';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
+import { VisibilityScopeService } from '../auth/visibility-scope.service';
+import {
+  applyAccessFromMyProject,
+  previewAccessFromMyProject,
+} from '../data/access-from-myproject.repo';
 import { mapPool } from '../common/ttl-cache';
 import {
   deleteMasterGroup,
@@ -62,6 +67,7 @@ export class MasterDataController {
   constructor(
     private readonly db: Db,
     private readonly syncService: OpenProjectSyncService,
+    private readonly scope: VisibilityScopeService,
   ) {}
 
   @Get()
@@ -627,7 +633,8 @@ export class MasterDataController {
       baseAccess: saved.baseAccess,
       active: saved.active,
     });
-    return { ok: true, role: saved };
+    const accessChanged = await this.followMyProjectAccess(req, 'role.save');
+    return { ok: true, role: saved, accessChanged };
   }
 
   @Delete('roles/:id')
@@ -636,7 +643,8 @@ export class MasterDataController {
     const deleted = await deleteMasterRole(this.db, id);
     if (!deleted) throw new NotFoundException(`ไม่พบ Role ${id}`);
     await this.db.audit(req.authUser?.person.id ?? null, 'master_data.role.delete', id, {});
-    return { ok: true };
+    const accessChanged = await this.followMyProjectAccess(req, 'role.delete');
+    return { ok: true, accessChanged };
   }
 
   @Get('roles/:id/permissions')
@@ -733,11 +741,66 @@ export class MasterDataController {
       },
     );
 
+    const accessChanged = await this.followMyProjectAccess(req, 'memberships.sync');
     return {
       ok: true,
       projectsSynced: targetProjects.length - errors.length,
       totalMemberships,
       errors,
+      accessChanged,
     };
+  }
+
+  // --- App access from myProject roles ---
+
+  /** Who would change if app access followed myProject roles (people set by hand are left out). */
+  @Get('access-from-roles')
+  @Roles('admin')
+  async accessFromRoles() {
+    const [settings, plan] = await Promise.all([getSettings(this.db), previewAccessFromMyProject(this.db)]);
+    return { enabled: settings.accessFromMyProject, ...plan };
+  }
+
+  @Put('access-from-roles/settings')
+  @Roles('admin')
+  async setAccessFromRoles(@Body() body: { enabled?: boolean }, @Req() req: AuthedRequest) {
+    const enabled = body?.enabled === true;
+    await updateSettingsTransactional(
+      this.db,
+      (curr) => ({ ...curr, accessFromMyProject: enabled }),
+      req.authUser?.person.id ?? null,
+    );
+    await this.db.audit(req.authUser?.person.id ?? null, 'access.follow_myproject', 'settings', { enabled });
+    return { ok: true, enabled };
+  }
+
+  /** Applies the preview now; optional personIds limits it to those people. */
+  @Post('access-from-roles/apply')
+  @Roles('admin')
+  async applyAccessFromRoles(@Body() body: { personIds?: string[] }, @Req() req: AuthedRequest) {
+    const personIds = Array.isArray(body?.personIds) ? body.personIds.map(String) : undefined;
+    const changes = await this.applyAndAudit(req, 'manual', personIds);
+    return { ok: true, changed: changes.length, changes };
+  }
+
+  /** After a sync or a role mapping change: apply only when the admin turned following on. */
+  private async followMyProjectAccess(req: AuthedRequest, trigger: string): Promise<number> {
+    const settings = await getSettings(this.db);
+    if (!settings.accessFromMyProject) return 0;
+    const changes = await this.applyAndAudit(req, trigger);
+    return changes.length;
+  }
+
+  private async applyAndAudit(req: AuthedRequest, trigger: string, personIds?: string[]) {
+    const changes = await applyAccessFromMyProject(this.db, { personIds });
+    if (changes.length > 0) {
+      await this.db.audit(req.authUser?.person.id ?? null, 'access.sync_from_myproject', 'people', {
+        trigger,
+        count: changes.length,
+        changes: changes.slice(0, 200).map((c) => ({ id: c.personId, from: c.current, to: c.next, role: c.fromRole })),
+      });
+      this.scope.invalidateCache();
+    }
+    return changes;
   }
 }
