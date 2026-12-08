@@ -16,6 +16,7 @@ import {
   ticketBrowseBucket,
   ticketMatchesBrowseStatus,
   viewerTeamId,
+  workHubRemoteScope,
 } from '../shared/domain/ticket-browse';
 
 const labels = TICKET_BROWSE_STATUS_OPTIONS.map((option) => option.label);
@@ -163,6 +164,26 @@ const remoteMulti = browseRemoteQuery({
 assert.deepEqual(remoteMulti.assigneeIds, ['itsara', 'watchara']);
 assert.equal(remoteMulti.assigneeId, undefined);
 assert.equal(remoteMulti.emptySelection, false);
+
+// /work/list: "ของทีม" follows the global team filter, like the local workHubPeopleTickets.
+const teamScope = { peopleScope: 'team' as const, personIds: [], status: 'open' as const, selfId: 'itsara', teamId: itsaraTeam };
+assert.deepEqual(workHubRemoteScope(teamScope, ''), { teamId: undefined, emptySelection: false }, 'all teams: no team filter');
+assert.deepEqual(workHubRemoteScope(teamScope, 'another-team'), { teamId: 'another-team', emptySelection: false }, 'other team: no clash');
+assert.deepEqual(workHubRemoteScope(teamScope, itsaraTeam), { teamId: itsaraTeam, emptySelection: false });
+assert.deepEqual(
+  workHubRemoteScope(teamScope, '', [' watchara ', 'watchara']),
+  { teamId: undefined, assigneeIds: ['watchara'], emptySelection: false },
+  'global people selection wins',
+);
+assert.deepEqual(
+  workHubRemoteScope({ ...teamScope, peopleScope: 'mine' }, 'another-team'),
+  { teamId: 'another-team', assigneeId: 'itsara', emptySelection: false },
+);
+assert.equal(workHubRemoteScope({ ...teamScope, peopleScope: 'mine', selfId: '' }, '').emptySelection, true);
+assert.deepEqual(
+  workHubRemoteScope({ ...teamScope, peopleScope: 'people', personIds: ['itsara', 'watchara'] }, ''),
+  { teamId: undefined, assigneeIds: ['itsara', 'watchara'], emptySelection: false },
+);
 
 const unassigned = ticket({ id: 'U', assigneeId: '', workflowStatus: 'Backlog' });
 const mineBacklog = ticket({ id: 'MB', assigneeId: 'itsara', workflowStatus: 'Backlog' });
