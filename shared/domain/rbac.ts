@@ -113,6 +113,25 @@ export const RBAC_MODULES: readonly RbacModuleDef[] = [
 
 export const ALL_ROLES: readonly AccessRole[] = ['admin', 'executive', 'manager', 'lead', 'member'];
 
+/**
+ * Whether `role` may use something whose role list was written for admin / lead / member.
+ * - The role is listed: yes.
+ * - manager: anything a lead may do (manager sits above lead).
+ * - executive: may read (open pages, GET) anything a lead or member may read, but not write.
+ * Lists that name manager or executive themselves keep working as written.
+ */
+export function roleSatisfies(
+  allowed: readonly AccessRole[] | null | undefined,
+  role: AccessRole,
+  intent: 'read' | 'write' = 'read',
+): boolean {
+  if (!allowed || allowed.length === 0) return true;
+  if (allowed.includes(role)) return true;
+  if (role === 'manager') return allowed.includes('lead');
+  if (role === 'executive') return intent === 'read' && (allowed.includes('lead') || allowed.includes('member'));
+  return false;
+}
+
 export const ROLE_LABELS: Record<AccessRole, { label: string; badgeTone: string; description: string }> = {
   admin: {
     label: 'Admin (ผู้ดูแลระบบสูงสุด)',

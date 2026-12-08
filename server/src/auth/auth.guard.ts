@@ -9,6 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { AccessRole } from '../../../shared/domain/models';
+import { roleSatisfies } from '../../../shared/domain/rbac';
 import { AuthService } from './auth.service';
 import { AuthUser, SESSION_COOKIE } from './auth.types';
 
@@ -50,7 +51,9 @@ export class AuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (roles && roles.length > 0 && !roles.includes(user.access)) {
+    const method = String(req.method ?? 'GET').toUpperCase();
+    const intent = method === 'GET' || method === 'HEAD' || method === 'OPTIONS' ? 'read' : 'write';
+    if (roles && roles.length > 0 && !roleSatisfies(roles, user.access, intent)) {
       throw new ForbiddenException('insufficient role');
     }
     return true;

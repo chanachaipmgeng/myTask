@@ -779,6 +779,8 @@ export class App implements AfterViewInit {
       return 'พรีวิว Member';
     }
     if (role === 'admin') return 'Admin';
+    if (role === 'executive') return 'ผู้บริหาร';
+    if (role === 'manager') return 'ผู้จัดการ';
     if (role === 'lead') return 'Lead';
     return 'Member';
   });
