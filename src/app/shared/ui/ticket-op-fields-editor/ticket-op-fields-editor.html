@@ -98,7 +98,15 @@
                       (valueChange)="setLink(f.key, $event)"
                     ></app-sf-dropdown>
                     @if (f.key === 'opType' && isChanged(f)) {
-                      <small class="opf__note">เปลี่ยนประเภทแล้วฟิลด์บังคับอาจเปลี่ยนตาม · กดตรวจกับ myProject ก่อนบันทึก</small>
+                      <small class="opf__note">
+                        @if (typeReqLoading()) {
+                          กำลังตรวจฟิลด์บังคับของประเภทใหม่…
+                        } @else if (typeReq().length > 0) {
+                          ประเภทใหม่ต้องกรอกเพิ่ม {{ typeReq().length }} ฟิลด์ด้านล่าง
+                        } @else {
+                          ประเภทใหม่ไม่มีฟิลด์บังคับที่ว่าง · กดตรวจกับ myProject ก่อนบันทึก
+                        }
+                      </small>
                     }
                   }
                   @case ('hours') {
@@ -136,6 +144,57 @@
               </label>
             }
           </div>
+          @if (g.id === 'core' && typeReq().length > 0) {
+            <div class="opf__req" role="group" aria-label="ฟิลด์บังคับของประเภทใหม่">
+              <h6>ฟิลด์บังคับของประเภทใหม่</h6>
+              <div class="opf__grid">
+                @for (x of typeReq(); track x.cfKey) {
+                  <label class="opf__field is-changed" [class.opf__field--wide]="x.kind === 'text'">
+                    <span class="opf__label" [title]="x.name + ' · ' + x.cfKey">{{ x.name }} <em class="opf__req-mark">*</em></span>
+                    @switch (x.kind) {
+                      @case ('text') {
+                        <app-sf-textbox [value]="extraText(x)" (valueChange)="setExtra(x.cfKey, $event)"></app-sf-textbox>
+                      }
+                      @case ('int') {
+                        <app-sf-number [value]="extraNumber(x)" [min]="0" [step]="1" format="n0" (valueChange)="setExtraNumber(x.cfKey, $event)"></app-sf-number>
+                      }
+                      @case ('float') {
+                        <app-sf-number [value]="extraNumber(x)" [min]="0" [step]="0.5" format="n2" (valueChange)="setExtraNumber(x.cfKey, $event)"></app-sf-number>
+                      }
+                      @case ('bool') {
+                        <app-sf-checkbox
+                          [label]="extraDraft()[x.cfKey] ? 'ใช่' : 'ไม่ใช่'"
+                          [checked]="extraDraft()[x.cfKey] === true"
+                          (checkedChange)="setExtra(x.cfKey, $event)"
+                        ></app-sf-checkbox>
+                      }
+                      @case ('date') {
+                        <app-sf-datepicker [value]="extraText(x)" (valueChange)="setExtra(x.cfKey, $event || null)"></app-sf-datepicker>
+                      }
+                      @case ('option') {
+                        <app-sf-dropdown
+                          [items]="extraItems(x)"
+                          [value]="extraIds(x)[0] ?? null"
+                          [allowFiltering]="(x.options?.length ?? 0) > 8"
+                          placeholder="เลือก"
+                          (valueChange)="setExtraIds(x.cfKey, $event)"
+                        ></app-sf-dropdown>
+                      }
+                      @case ('options') {
+                        <app-sf-multiselect
+                          [items]="extraItems(x)"
+                          [value]="extraIds(x)"
+                          [options]="{ mode: 'Box', allowFiltering: true }"
+                          placeholder="เลือกได้หลายค่า"
+                          (valueChange)="setExtraIds(x.cfKey, $event)"
+                        ></app-sf-multiselect>
+                      }
+                    }
+                  </label>
+                }
+              </div>
+            </div>
+          }
         </section>
       } @empty {
         @if (r.ok) {
@@ -180,8 +239,8 @@
           ejs-button
           type="button"
           cssClass="e-primary e-small"
-          [disabled]="changedCount() === 0 || busy() !== null || !res()?.writeback"
-          [title]="res()?.writeback ? '' : 'Writeback ปิดอยู่'"
+          [disabled]="changedCount() === 0 || busy() !== null || !res()?.writeback || typeReqLoading() || typeReqMissing().length > 0"
+          [title]="!res()?.writeback ? 'Writeback ปิดอยู่' : typeReqMissing().length > 0 ? 'กรอกฟิลด์บังคับของประเภทใหม่ให้ครบก่อน' : ''"
           (click)="askSave()"
         >
           {{ busy() === 'save' ? 'กำลังบันทึก…' : 'บันทึกลง myProject' }}

@@ -1,7 +1,13 @@
 import { Injectable } from '@angular/core';
 import { AnalyticsReport } from './analytics';
 import { AccessRole, Department, Level, Person, Team, Ticket, Track } from './models';
-import type { OpEditableFieldsResponse, OpFieldEdits, OpFieldsSaveResponse } from '../../../shared/domain/op-fields';
+import type {
+  OpEditableFieldsResponse,
+  OpFieldEdits,
+  OpFieldsSaveResponse,
+  OpTypeExtraValues,
+  OpTypeRequirementsResponse,
+} from '../../../shared/domain/op-fields';
 import type {
   OpCreateFormResponse,
   OpCreateTicketRequest,
@@ -1538,11 +1544,22 @@ export class ApiClient {
     return api(`/api/work-items/${encodeURIComponent(ticketId)}/op-fields`);
   }
 
-  saveOpFields(ticketId: string, edits: OpFieldEdits, dryRun = false): Promise<OpFieldsSaveResponse> {
+  saveOpFields(
+    ticketId: string,
+    edits: OpFieldEdits,
+    dryRun = false,
+    extraFields?: OpTypeExtraValues,
+  ): Promise<OpFieldsSaveResponse> {
     return api(`/api/work-items/${encodeURIComponent(ticketId)}/op-fields`, {
       method: 'PATCH',
-      body: JSON.stringify({ edits, dryRun }),
+      body: JSON.stringify(extraFields ? { edits, dryRun, extraFields } : { edits, dryRun }),
     });
+  }
+
+  getOpTypeRequirements(ticketId: string, typeId: number): Promise<OpTypeRequirementsResponse> {
+    return api(
+      `/api/work-items/${encodeURIComponent(ticketId)}/op-fields/type-requirements?typeId=${encodeURIComponent(String(typeId))}`,
+    );
   }
 
   getOpCreateForm(projectId: string | number, typeId: number | null): Promise<OpCreateFormResponse> {
