@@ -45,12 +45,20 @@ import {
 import type { OpEditableFieldView, OpFieldEdits, OpFieldsSaveResponse } from '../../../../shared/domain/op-fields';
 import { OpenProjectClient } from './openproject.client';
 import { buildCustomFieldPatch, describeEditableFields, formValidationMessages } from './op-field-edit';
+import type {
+  OpCreateSlaContext,
+  OpCreateTicketRequest,
+  OpCreateTicketResponse,
+} from '../../../../shared/domain/op-create';
+import { autoCreateSlaDates } from '../../../../shared/domain/op-create';
+import { buildCreateBody, createFormValidationMessages, describeCreateForm, type OpCreateFormInfo } from './op-create';
 import {
   idFromHref,
   isoDurationToHours,
   mapWorkPackage,
   OpLink,
   OpWorkPackage,
+  ticketIdFor,
 } from './openproject.mapper';
 
 export interface SyncResult {
@@ -962,6 +970,119 @@ export class OpenProjectSyncService implements OnModuleInit {
       if (/OpenProject 409\b/.test(message)) {
         return { ok: false, conflict: true, message: 'ใบงานถูกแก้ใน myProject ระหว่างนี้ กรุณาโหลดใหม่แล้วลองอีกครั้ง' };
       }
+      return { ok: false, message };
+    }
+  }
+
+  /** Create-form description for a project + type: types, priorities, required custom fields, SLA context. */
+  async getCreateFormInfo(
+    projectId: string | number,
+    typeId: number | null,
+  ): Promise<{ info: OpCreateFormInfo; slaContext: OpCreateSlaContext }> {
+    const client = await this.getClient();
+    if (!client) {
+      throw new Error('ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject');
+    }
+    const body = typeId ? { _links: { type: { href: `/api/v3/types/${typeId}` } } } : {};
+    const { schema, payload } = await client.getCreateForm(projectId, body);
+    const settings = await getSettings(this.db);
+    const info = describeCreateForm(schema, payload, settings.openprojectMapping.customFields);
+    const typeLink = (payload as { _links?: { type?: { href?: string } } })._links?.type?.href ?? '';
+    const effectiveTypeId = typeId ?? (Number(/\/(\d+)$/.exec(typeLink)?.[1]) || null);
+    const slaContext = await this.createSlaContext(effectiveTypeId, info);
+    return { info, slaContext };
+  }
+
+  private async createSlaContext(typeId: number | null, info: OpCreateFormInfo): Promise<OpCreateSlaContext> {
+    const settings = await getSettings(this.db);
+    const master = await getMasterRegistrySnapshot(this.db, { activeOnly: false });
+    const masterType = typeId != null ? master.types.find((t) => t.opTypeId === typeId) : undefined;
+    return {
+      ticketType: masterType?.scoringCategory ?? 'Feature',
+      opType: masterType?.name ?? info.types.find((t) => t.id === typeId)?.name ?? null,
+      autoSla: settings.openprojectMapping.autoSla ?? null,
+    };
+  }
+
+  /**
+   * Creates a work package from the Scorecard create dialog: fills empty SLA dates (Auto-SLA), validates with
+   * the project's create form, then (unless dryRun) POSTs it and maps it into work_items.
+   */
+  async createTicketFromForm(
+    req: OpCreateTicketRequest,
+    people: { assigneeOpId: number | null; programmerOpId: number | null },
+    options: { dryRun?: boolean } = {},
+  ): Promise<OpCreateTicketResponse> {
+    if (!options.dryRun && !this.config.openproject.writeback) {
+      return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
+    }
+    const client = await this.getClient();
+    if (!client) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject' };
+    }
+    try {
+      const typeId = Number(req.typeId);
+      const typeBody = { _links: { type: { href: `/api/v3/types/${typeId}` } } };
+      const first = await client.getCreateForm(req.projectId, typeBody);
+      const settings = await getSettings(this.db);
+      const customFields = settings.openprojectMapping.customFields;
+      const info = describeCreateForm(first.schema, first.payload, customFields);
+      const slaContext = await this.createSlaContext(typeId, info);
+
+      const today = todayInBangkok();
+      const priorityId = req.priorityId ?? info.defaultPriorityId;
+      const priorityName = info.priorities.find((p) => p.id === priorityId)?.name ?? null;
+      const sla = autoCreateSlaDates(slaContext, {
+        priority: priorityName,
+        receiptDate: req.receiptDate || null,
+        startDate: req.startDate || null,
+        today,
+      });
+      const autoFilled: string[] = [];
+      const filled: OpCreateTicketRequest = { ...req, priorityId };
+      if (!filled.startDate && info.supports.startDate) {
+        filled.startDate = today;
+        autoFilled.push('startDate');
+      }
+      const fill = (key: 'receiptDate' | 'alertDate' | 'policyDate' | 'dueDate', value: string | null) => {
+        if (!filled[key] && value) {
+          filled[key] = value;
+          autoFilled.push(key);
+        }
+      };
+      if (info.supports.receiptDate) fill('receiptDate', sla.receiptDate);
+      if (info.supports.policyDate) fill('policyDate', sla.policyDate);
+      if (info.supports.alertDate) fill('alertDate', sla.alertDate);
+      if (info.supports.dueDate) fill('dueDate', sla.dueDate);
+
+      const { body, errors } = buildCreateBody(filled, {
+        info,
+        customFields,
+        assigneeOpId: people.assigneeOpId,
+        programmerOpId: people.programmerOpId,
+        hoursPerMd: settings.hoursPerMd || 6,
+      });
+      if (errors.length > 0) {
+        return { ok: false, message: 'ข้อมูลไม่ครบหรือไม่ถูกต้อง', errors, autoFilled };
+      }
+      const check = await client.getCreateForm(req.projectId, body);
+      const validation = createFormValidationMessages(check.validationErrors, check.schema);
+      if (validation.length > 0) {
+        return { ok: false, message: 'myProject ไม่รับค่าที่ส่งไป', errors: validation, autoFilled };
+      }
+      if (options.dryRun) {
+        return { ok: true, dryRun: true, autoFilled };
+      }
+      const wp = await client.createWorkPackageRaw(req.projectId, body);
+      try {
+        await this.remapWorkPackage(client, wp);
+      } catch (error) {
+        this.log.warn(`map new OP-${wp.id} failed (next sync will pick it up): ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return { ok: true, ticketId: ticketIdFor(wp.id), opId: wp.id, subject: wp.subject, autoFilled };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`create work package in ${String(req.projectId)} failed: ${message}`);
       return { ok: false, message };
     }
   }

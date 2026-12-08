@@ -46,7 +46,12 @@ import {
 import { scoreTicket } from '../../../shared/domain/scoring';
 import { resolvePersonTeamId } from '../../../shared/domain/work-views';
 import { AuthedRequest, Public, Roles } from '../auth/auth.guard';
-import { VisibilityScopeService } from '../auth/visibility-scope.service';
+import { ScopeContext, VisibilityScopeService } from '../auth/visibility-scope.service';
+import type {
+  OpCreateFormResponse,
+  OpCreateTicketRequest,
+  OpCreateTicketResponse,
+} from '../../../shared/domain/op-create';
 import { timingSafeEqualStr } from '../common/crypto';
 import { validateExternalUrl } from '../common/security';
 import { APP_CONFIG, AppConfig } from '../config';
@@ -1309,6 +1314,124 @@ export class IntegrationsController {
         message: err instanceof Error ? err.message : String(err),
       };
     }
+  }
+
+  /** Non-admins may only create in catalog projects assigned to one of their teams (or unassigned ones). */
+  private async assertProjectInScope(ctx: ScopeContext, projectId: string | number): Promise<void> {
+    if (ctx.isAdmin || ctx.allowedTeams === null) {
+      return;
+    }
+    const settings = await getSettings(this.db);
+    const target = (settings.openprojectProjectCatalog ?? []).find(
+      (p) => String(p.id) === String(projectId) || p.identifier === String(projectId),
+    );
+    const teams = target?.assignedTeamIds ?? [];
+    if (teams.length > 0 && !teams.some((t) => ctx.allowedTeams!.includes(t))) {
+      throw new ForbiddenException('ไม่มีสิทธิ์สร้างใบงานในโปรเจกต์นอกขอบเขตทีม');
+    }
+  }
+
+  @Post('integrations/openproject/create-form')
+  @Roles('admin', 'manager', 'lead', 'member')
+  async getOpCreateForm(
+    @Body() body: { projectId?: string | number; typeId?: number | null },
+    @Req() req: AuthedRequest,
+  ): Promise<OpCreateFormResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const writeback = this.config.openproject.writeback;
+    const assigneeLocked = ctx.access === 'member';
+    const empty = {
+      writeback,
+      assigneeLocked,
+      types: [],
+      priorities: [],
+      defaultPriorityId: null,
+      supports: {
+        programmer: false,
+        receiptDate: false,
+        alertDate: false,
+        policyDate: false,
+        estimatedTime: false,
+        startDate: false,
+        dueDate: false,
+      },
+      extraFields: [],
+      slaContext: null,
+    };
+    const projectId = String(body?.projectId ?? '').trim();
+    if (!projectId || !/^[\w-]{1,100}$/.test(projectId)) {
+      throw new BadRequestException('projectId ไม่ถูกต้อง');
+    }
+    await this.assertProjectInScope(ctx, projectId);
+    const typeId = body.typeId != null && Number.isInteger(Number(body.typeId)) ? Number(body.typeId) : null;
+    try {
+      const { info, slaContext } = await this.syncService.getCreateFormInfo(projectId, typeId);
+      return { ok: true, writeback, assigneeLocked, ...info, slaContext };
+    } catch (error) {
+      return {
+        ok: false,
+        message: `โหลดฟอร์มจาก myProject ไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`,
+        ...empty,
+      };
+    }
+  }
+
+  @Post('integrations/openproject/create-ticket')
+  @Roles('admin', 'manager', 'lead', 'member')
+  async createOpTicket(
+    @Body() body: OpCreateTicketRequest,
+    @Req() req: AuthedRequest,
+  ): Promise<OpCreateTicketResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    if (!body || typeof body !== 'object') {
+      throw new BadRequestException('body required');
+    }
+    const projectId = String(body.projectId ?? '').trim();
+    if (!projectId || !/^[\w-]{1,100}$/.test(projectId)) {
+      throw new BadRequestException('projectId ไม่ถูกต้อง');
+    }
+    if (!Number.isInteger(Number(body.typeId))) {
+      throw new BadRequestException('typeId ไม่ถูกต้อง');
+    }
+    if (body.extraFields != null && (typeof body.extraFields !== 'object' || Array.isArray(body.extraFields))) {
+      throw new BadRequestException('extraFields ต้องเป็น object');
+    }
+    await this.assertProjectInScope(ctx, projectId);
+
+    const assigneeId = ctx.access === 'member' ? ctx.selfId : (body.assigneePersonId || '').trim() || null;
+    if (ctx.access === 'member' && body.assigneePersonId && body.assigneePersonId !== ctx.selfId) {
+      throw new ForbiddenException('สมาชิกสร้างใบงานได้เฉพาะที่ตนเองรับผิดชอบ');
+    }
+    const programmerId = (body.programmerPersonId || '').trim() || null;
+    const resolveOpUser = async (personId: string | null, label: string): Promise<number | null> => {
+      if (!personId) return null;
+      if (personId !== ctx.selfId) ctx.assertCanAccessPerson(personId);
+      const person = await getPerson(this.db, personId);
+      if (!person) throw new BadRequestException(`ไม่พบ${label}`);
+      if (!person.openprojectUserId) {
+        throw new BadRequestException(`${label} (${person.nickname || person.fullName}) ยังไม่ได้ผูกบัญชี myProject`);
+      }
+      return person.openprojectUserId;
+    };
+    const assigneeOpId = await resolveOpUser(assigneeId, 'ผู้รับผิดชอบ');
+    const programmerOpId = await resolveOpUser(programmerId, 'Programmer');
+
+    const dryRun = body.dryRun === true;
+    const result = await this.syncService.createTicketFromForm(
+      { ...body, projectId },
+      { assigneeOpId, programmerOpId },
+      { dryRun },
+    );
+    if (result.ok && !dryRun && result.ticketId) {
+      await this.db.audit(ctx.selfId, 'openproject.create_ticket', result.ticketId, {
+        opId: result.opId,
+        projectId,
+        typeId: Number(body.typeId),
+        subject: String(body.subject ?? '').slice(0, 255),
+        autoFilled: result.autoFilled ?? [],
+      });
+    }
+    return result;
   }
 
   @Get('integrations/gitlab/person/:personId')

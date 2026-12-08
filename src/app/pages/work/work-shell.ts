@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
@@ -12,6 +12,7 @@ import {
   listWorkProjectOptions,
   filterWorkTickets,
 } from '../../core/work-views';
+import { TicketOpCreateDialogComponent } from '../../shared/ui/ticket-op-create-dialog/ticket-op-create-dialog';
 import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
 import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
@@ -46,6 +47,7 @@ const MINE_TABS = [
     RouterLink,
     ButtonModule,
     SfTextBoxComponent,
+    TicketOpCreateDialogComponent,
   ],
   providers: [WorkHubFilter, TicketBrowseState],
   templateUrl: './work-shell.html',
@@ -58,6 +60,13 @@ export class WorkShell {
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly filter = inject(WorkHubFilter);
   private readonly browse = inject(TicketBrowseState);
+  private readonly createDialog = viewChild<TicketOpCreateDialogComponent>('opCreate');
+  /** Executives are read-only; everyone else may open the myProject create form. */
+  protected readonly canCreateTicket = computed(() => effectiveRole() !== 'executive');
+
+  protected openCreateTicket(): void {
+    this.createDialog()?.open();
+  }
 
   constructor() {
     const initialMine = this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member';
