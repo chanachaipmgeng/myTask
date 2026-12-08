@@ -336,6 +336,19 @@
 ></app-confirm-dialog>
 
 <app-confirm-dialog
+  #moveConfirmDialog
+  dialogId="boardMoveConfirmDialog"
+  header="ย้ายใบงาน myProject?"
+  [message]="pendingMoveMessage()"
+  confirmLabel="ย้ายและอัปเดต myProject"
+  cancelLabel="ยกเลิก"
+  confirmCssClass="e-primary"
+  width="480px"
+  (confirmed)="confirmPendingMove()"
+  (cancelled)="cancelPendingMove()"
+></app-confirm-dialog>
+
+<app-confirm-dialog
   #mdShiftDialog
   dialogId="boardMdShiftDialog"
   header="งานสั่งตรงจาก MD: ตรวจพบงานที่ค้างอยู่ในมือ (Active WIP)"
