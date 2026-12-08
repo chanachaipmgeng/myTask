@@ -124,6 +124,11 @@ const SYNC_BOOT_CHECK_MS = 60_000;
 export class OpenProjectSyncService implements OnModuleInit {
   private readonly log = new Logger(OpenProjectSyncService.name);
   private running = false;
+
+  /** True while a sync run holds the lock in this process. */
+  isRunning(): boolean {
+    return this.running;
+  }
   private syncIntervalMs = cronIntervalMs('*/15 * * * *');
 
   constructor(
@@ -274,7 +279,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       try {
         const settings = await getSettings(this.db);
         const mapping = settings.openprojectMapping;
-        const client = new OpenProjectClient(creds.url, creds.token);
+        const client = this.newClient(creds);
         // Refresh OpenProject Type / Status / Enumeration / Role catalogs during sync (best-effort)
         try {
           const [opTypes, opStatuses, opEnums, opRoles] = await Promise.all([
@@ -577,7 +582,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       return 'OpenProject URL/token is not configured';
     }
     try {
-      const client = new OpenProjectClient(creds.url, creds.token);
+      const client = this.newClient(creds);
       const wp = await client.getWorkPackage(opId);
       const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
       await client.patchAssignee(opId, opUserId, lockVersion);
@@ -605,7 +610,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       return 'OpenProject URL/token is not configured';
     }
     try {
-      const client = new OpenProjectClient(creds.url, creds.token);
+      const client = this.newClient(creds);
       const wp = await client.getWorkPackage(opId);
       const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
       await client.patchDates(opId, dates, lockVersion);
@@ -623,7 +628,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       return 'OpenProject URL/token is not configured';
     }
     try {
-      const client = new OpenProjectClient(creds.url, creds.token);
+      const client = this.newClient(creds);
       await client.postActivityComment(opId, commentMarkdown);
       return null;
     } catch (error) {
@@ -648,7 +653,7 @@ export class OpenProjectSyncService implements OnModuleInit {
     if (!creds) {
       throw new Error('OpenProject URL/token is not configured');
     }
-    const client = new OpenProjectClient(creds.url, creds.token);
+    const client = this.newClient(creds);
     const settings = await getSettings(this.db);
     const weeklyQuotas = settings.weeklyQuotas;
     const rosterGroupIds = [...(settings.openprojectRosterGroupIds ?? [])];
@@ -932,10 +937,20 @@ export class OpenProjectSyncService implements OnModuleInit {
     return ids;
   }
 
-  /** Returns a live OpenProject client when URL+token are configured; otherwise null. */
+  /** Client with the configured timeouts (OPENPROJECT_TIMEOUT_MS / _PAGE_TIMEOUT_MS / _PAGE_RETRIES). */
+  private newClient(creds: { url: string; token: string }): OpenProjectClient {
+    const op = this.config.openproject;
+    return new OpenProjectClient(creds.url, creds.token, fetch, {
+      timeoutMs: op.timeoutMs,
+      pageTimeoutMs: op.pageTimeoutMs,
+      pageRetries: op.pageRetries,
+    });
+  }
+
+    /** Returns a live OpenProject client when URL+token are configured; otherwise null. */
   async getClient(): Promise<OpenProjectClient | null> {
     const creds = await this.resolveCredentials();
-    return creds ? new OpenProjectClient(creds.url, creds.token) : null;
+    return creds ? this.newClient(creds) : null;
   }
 
   /** สร้างแถว departments/teams จากแผนกจริงที่เจอใน myProject ตอน sync-users */

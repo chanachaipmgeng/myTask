@@ -34,6 +34,16 @@ export function loadEnv(): void {
   }
 }
 
+function positiveInt(value: string | undefined, fallback: number): number {
+  const n = Number.parseInt(String(value ?? '').trim(), 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function nonNegativeInt(value: string | undefined, fallback: number): number {
+  const n = Number.parseInt(String(value ?? '').trim(), 10);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 function bool(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value.trim() === '') {
     return fallback;
@@ -134,6 +144,12 @@ export interface AppConfig {
      * Env: OPENPROJECT_TEAM_STAGING=rd|all
      */
     teamStaging: 'rd' | 'all';
+    /** Per-request timeout (ms). Env: OPENPROJECT_TIMEOUT_MS (default 15000) */
+    timeoutMs: number;
+    /** Timeout for one sync page (ms). Env: OPENPROJECT_PAGE_TIMEOUT_MS (default 45000) */
+    pageTimeoutMs: number;
+    /** Extra retries for a sync page on timeout/5xx. Env: OPENPROJECT_PAGE_RETRIES (default 6) */
+    pageRetries: number;
   };
   teams: {
     webhookUrl: string;
@@ -280,6 +296,9 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
       writeback: bool(env['OPENPROJECT_WRITEBACK'], false),
       cron: env['OPENPROJECT_SYNC_CRON'] ?? '*/15 * * * *',
       teamStaging: (env['OPENPROJECT_TEAM_STAGING'] ?? 'all').trim().toLowerCase() === 'rd' ? 'rd' : 'all',
+      timeoutMs: positiveInt(env['OPENPROJECT_TIMEOUT_MS'], 15_000),
+      pageTimeoutMs: positiveInt(env['OPENPROJECT_PAGE_TIMEOUT_MS'], 45_000),
+      pageRetries: nonNegativeInt(env['OPENPROJECT_PAGE_RETRIES'], 6),
     },
     teams: {
       webhookUrl: (env['TEAMS_WEBHOOK_URL'] ?? '').trim(),
