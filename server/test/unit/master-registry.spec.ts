@@ -176,7 +176,7 @@ describe('Master Registry domain helpers & controller', () => {
       },
     } as unknown as Db;
 
-    const controller = new MasterDataController(mockDb, {} as OpenProjectSyncService);
+    const controller = new MasterDataController(mockDb, {} as OpenProjectSyncService, { invalidateCache() {} } as never);
     const adminReq = { authUser: { person: { id: 'chanachai' }, access: 'admin' } } as any;
 
     const snap = await controller.getAll(adminReq, '1');

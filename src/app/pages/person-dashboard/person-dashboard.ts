@@ -1,3 +1,4 @@
+import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -96,6 +97,15 @@ export class PersonDashboard {
   protected readonly manageDialogOpen = signal(false);
   protected readonly manageSaving = signal(false);
   protected readonly manageAccess = signal<AccessRole>('member');
+  /** Where this person's access comes from, and what their myProject roles would give. */
+  protected readonly manageAccessInfo = signal<{
+    source: 'manual' | 'myproject';
+    derivedAccess: AccessRole;
+    fromRole: string | null;
+  } | null>(null);
+  /** Save as 'follow myProject' (drops the manual override). */
+  protected readonly manageFollowMyProject = signal(false);
+  protected readonly accessLabel = ACCESS_LABEL_TH;
   protected readonly manageLevel = signal<Level>('Mid');
   protected readonly manageTrack = signal<Track>('Implement');
   protected readonly manageTeamId = signal<string>('');
@@ -667,7 +677,37 @@ export class PersonDashboard {
     this.manageActive.set(p.active ?? true);
     this.manageAllowedTeams.set([...(p.allowedTeams ?? [])]);
     this.manageTab.set('profile');
+    this.manageFollowMyProject.set(false);
+    this.manageAccessInfo.set(null);
     this.manageDialogOpen.set(true);
+    void this.loadManageAccessInfo(p.id);
+  }
+
+  private async loadManageAccessInfo(personId: string): Promise<void> {
+    try {
+      const res = await this.api.getPersonAccessFromRoles(personId);
+      if (!res.ok || !res.derived || this.personId() !== personId) return;
+      this.manageAccessInfo.set({
+        source: res.accessSource ?? 'myproject',
+        derivedAccess: res.derived.access,
+        fromRole: res.derived.fromRole,
+      });
+    } catch {
+      // The editor works without it; only the hint is missing.
+    }
+  }
+
+  protected onManageAccessChange(value: AccessRole): void {
+    this.manageAccess.set(value);
+    const info = this.manageAccessInfo();
+    if (!info || value !== info.derivedAccess) this.manageFollowMyProject.set(false);
+  }
+
+  protected useMyProjectAccess(): void {
+    const info = this.manageAccessInfo();
+    if (!info) return;
+    this.manageAccess.set(info.derivedAccess);
+    this.manageFollowMyProject.set(true);
   }
 
   protected closeManageDialog(): void {
@@ -699,6 +739,7 @@ export class PersonDashboard {
         openprojectUserId: isNaN(opIdNum as number) ? null : opIdNum,
         active: this.manageActive(),
         allowedTeams: this.manageAllowedTeams(),
+        ...(this.manageFollowMyProject() ? { accessSource: 'myproject' as const } : {}),
       });
       if (res.ok) {
         this.notice.success(`บันทึกข้อมูลและสิทธิ์ของ ${this.view().name} เรียบร้อยแล้ว`);
@@ -706,7 +747,8 @@ export class PersonDashboard {
         if (p) {
           this.scorecard.updatePersonLocal({
             ...p,
-            access: this.manageAccess(),
+            access: res.person?.access ?? this.manageAccess(),
+            ...(res.person?.accessSource ? { accessSource: res.person.accessSource } : {}),
             level: this.manageLevel(),
             track: this.manageTrack(),
             teamId: this.manageTeamId() || null,

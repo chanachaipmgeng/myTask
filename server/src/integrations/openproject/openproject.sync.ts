@@ -29,6 +29,7 @@ import {
   upsertPerson,
   upsertTeam,
 } from '../../data/people.repo';
+import { applyAccessFromMyProject, setOpAdminFlags } from '../../data/access-from-myproject.repo';
 import {
   connectionToken,
   getConnection,
@@ -668,6 +669,7 @@ export class OpenProjectSyncService implements OnModuleInit {
     deactivated: number;
     rosterGroupIds: number[];
     errors: string[];
+    accessChanged: number;
   }> {
     const creds = await this.resolveCredentials();
     if (!creds) {
@@ -688,6 +690,8 @@ export class OpenProjectSyncService implements OnModuleInit {
     let activated = 0;
     let deactivated = 0;
     const seenOpIds = new Set<number>();
+    /** myProject admin flag per person, kept so access can follow myProject roles. */
+    const opAdminFlags = new Map<string, boolean>();
 
     const people = await listPeople(this.db, false);
     const personByOp = new Map<number, Person>();
@@ -754,6 +758,7 @@ export class OpenProjectSyncService implements OnModuleInit {
         if (existing) {
           let changed = false;
           const patch: Person & { access?: AccessRole; active?: boolean } = { ...existing };
+          opAdminFlags.set(patch.id, Boolean(user.admin));
           if (patch.openprojectUserId !== opUserId) {
             patch.openprojectUserId = opUserId;
             changed = true;
@@ -860,6 +865,7 @@ export class OpenProjectSyncService implements OnModuleInit {
 
           await this.ensureOrgRows(teamMap.teamId, deptTitle);
           await upsertPerson(this.db, newPerson);
+          opAdminFlags.set(newPerson.id, Boolean(user.admin));
           personByOp.set(opUserId, newPerson);
           if (email) personByEmail.set(email.toLowerCase(), newPerson);
           personById.set(candidateId, newPerson);
@@ -914,7 +920,26 @@ export class OpenProjectSyncService implements OnModuleInit {
       this.log.error(`syncUsers failed: ${msg}`);
     }
 
+    let accessChanged = 0;
+    try {
+      await setOpAdminFlags(this.db, opAdminFlags);
+      if (settings.accessFromMyProject) {
+        const changes = await applyAccessFromMyProject(this.db);
+        accessChanged = changes.length;
+        if (changes.length > 0) {
+          await this.db.audit(startedBy, 'access.sync_from_myproject', 'people', {
+            trigger: 'users.sync',
+            count: changes.length,
+            changes: changes.slice(0, 200).map((c) => ({ id: c.personId, from: c.current, to: c.next, role: c.fromRole })),
+          });
+        }
+      }
+    } catch (error) {
+      errors.push(`access: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
     await this.db.audit(startedBy, 'openproject.sync_users', 'openproject', {
+      accessChanged,
       total,
       created,
       updated,
@@ -936,6 +961,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       deactivated,
       rosterGroupIds,
       errors,
+      accessChanged,
     };
   }
 

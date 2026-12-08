@@ -107,6 +107,8 @@ export interface AppSettings {
   openprojectRosterGroupIds?: number[];
   /** รอบประเมินปี/ช่วงวัน + ขอบเขตทีม */
   scorecardCycles: ScorecardCycleSettings;
+  /** Keep app access in step with myProject roles after each sync (people set by hand are kept). */
+  accessFromMyProject: boolean;
 }
 
 export interface PersonRow {
@@ -119,6 +121,7 @@ export interface PersonRow {
   planned_md: string | number;
   team_id: string | null;
   access: AccessRole;
+  access_source?: 'manual' | 'myproject' | null;
   email: string | null;
   gitlab_username: string | null;
   openproject_user_id: number | null;
@@ -197,6 +200,7 @@ export function personFromRow(row: PersonRow): Person {
     plannedMd: Number(row.planned_md),
     teamId: row.team_id,
     access: row.access,
+    accessSource: row.access_source === 'manual' ? 'manual' : 'myproject',
     email: row.email,
     gitlabUsername: row.gitlab_username,
     openprojectUserId: row.openproject_user_id,

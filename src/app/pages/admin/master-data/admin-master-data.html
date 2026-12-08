@@ -214,6 +214,9 @@
         [cellTemplates]="{ name: swatchNameTpl, actions: priorityActionsTpl }"
       />
     } @else {
+      @if (canEdit()) {
+        <app-access-from-roles-panel [refreshKey]="accessRefreshKey()" />
+      }
       <app-sf-grid
         [data]="filteredRoles()"
         [columns]="roleColumns"

@@ -25,6 +25,7 @@ import {
   openprojectProjectCatalog,
 } from '../../../core/admin-settings';
 import { ApiClient } from '../../../core/api-client';
+import { AccessFromRolesPanelComponent } from './access-from-roles-panel';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { SfCheckboxComponent } from '../../../shared/sf/sf-checkbox/sf-checkbox';
@@ -76,6 +77,7 @@ const ACCESS_ROLES: readonly AccessRole[] = ['admin', 'executive', 'manager', 'l
     SfNumberComponent,
     SfCheckboxComponent,
     SfMessageComponent,
+    AccessFromRolesPanelComponent,
   ],
   templateUrl: './admin-master-data.html',
   styleUrl: './admin-master-data.scss',
@@ -88,6 +90,8 @@ export class AdminMasterDataPage {
   @ViewChild('deleteConfirm') private deleteConfirm?: ConfirmDialogComponent;
 
   protected readonly canEdit = canEditAdmin;
+  /** Reloads the access-from-roles preview after roles or memberships change. */
+  protected readonly accessRefreshKey = signal(0);
   protected readonly activeTab = signal<MasterTab>('groups');
   protected readonly searchQuery = signal('');
   protected readonly loading = signal(true);
@@ -394,6 +398,7 @@ export class AdminMasterDataPage {
   }
 
   protected async reload(): Promise<void> {
+    this.accessRefreshKey.update((n) => n + 1);
     this.loading.set(true);
     this.error.set('');
     try {
@@ -712,9 +717,11 @@ export class AdminMasterDataPage {
         return;
       }
       const errCount = res.errors?.length ?? 0;
+      const accessChanged = res.accessChanged ?? 0;
       this.notice.success(
-        `ซิงก์สมาชิกโปรเจกต์แล้ว ${res.projectsSynced ?? 0} โปรเจกต์ (${res.totalMemberships ?? 0} รายการ)${errCount > 0 ? ` · ข้าม ${errCount}` : ''}`,
+        `ซิงก์สมาชิกโปรเจกต์แล้ว ${res.projectsSynced ?? 0} โปรเจกต์ (${res.totalMemberships ?? 0} รายการ)${errCount > 0 ? ` · ข้าม ${errCount}` : ''}${accessChanged > 0 ? ` · ปรับสิทธิ์ตาม myProject ${accessChanged} คน` : ''}`,
       );
+      this.accessRefreshKey.update((n) => n + 1);
     } catch (err) {
       this.notice.error(err instanceof Error ? err.message : 'ซิงก์สมาชิกโปรเจกต์ไม่สำเร็จ');
     } finally {
