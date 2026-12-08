@@ -41,6 +41,8 @@ import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
+import { BellPanelComponent } from './shared/ui/bell-panel/bell-panel';
+import { BellService } from './core/bell';
 import { AiAssistantService } from './core/ai-assistant.service';
 import { canOpenPersonWorkspace } from './core/person-nav';
 import { TicketDetailService } from './core/ticket-detail.service';
@@ -88,6 +90,7 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
     SfTextBoxComponent,
     SfTooltipComponent,
     FeedbackComposeComponent,
+    BellPanelComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -104,6 +107,7 @@ export class App implements AfterViewInit {
   protected readonly theme = inject(ThemeService);
   protected readonly workspaceFilter = inject(WorkspaceFilter);
   private readonly viewport = inject(ViewportService);
+  protected readonly bell = inject(BellService);
   protected readonly teamStaging = teamStagingMode;
   protected readonly activeDb = activeDbProfile;
   protected readonly filterFields = { text: 'text', value: 'value' };
@@ -441,9 +445,6 @@ export class App implements AfterViewInit {
   protected readonly navOpen = signal(true);
   protected readonly collapsed = signal(false);
   protected readonly alertsOpen = signal(false);
-  protected readonly alertRenderLimit = signal(50);
-  protected readonly alertSearch = signal('');
-  protected readonly alerts = this.scorecard.alerts;
   protected readonly alertDrawerWidth = computed(() =>
     this.viewport.isMobile()
       ? typeof window !== 'undefined'
@@ -452,28 +453,13 @@ export class App implements AfterViewInit {
       : '560px',
   );
   protected readonly alertsBadge = computed(() => {
-    const n = this.alerts().length;
+    const n = this.bell.unreadTotal();
     return n > 99 ? '99+' : String(n);
   });
   protected readonly alertsTitle = computed(() => {
-    const n = this.alerts().length;
-    return n > 0 ? `แจ้งเตือน ${n} รายการ` : 'แจ้งเตือน — ไม่มีรายการ';
+    const n = this.bell.unreadTotal();
+    return n > 0 ? `แจ้งเตือนที่ยังไม่อ่าน ${n} รายการ` : 'แจ้งเตือน — อ่านครบแล้ว';
   });
-  protected readonly filteredAlerts = computed(() => {
-    const query = this.alertSearch().trim().toLowerCase();
-    if (!query) {
-      return this.alerts();
-    }
-    return this.alerts().filter(
-      (a) =>
-        a.ticketId.toLowerCase().includes(query) ||
-        a.message.toLowerCase().includes(query) ||
-        a.shortLabel.toLowerCase().includes(query),
-    );
-  });
-  protected readonly visibleAlerts = computed(() =>
-    this.filteredAlerts().slice(0, this.alertRenderLimit()),
-  );
   protected readonly mockMode = this.scorecard.mockMode;
   protected readonly usingApi = this.scorecard.usingApi;
   protected readonly bootstrapState = this.scorecard.bootstrapState;
@@ -938,15 +924,6 @@ export class App implements AfterViewInit {
     }
   }
 
-  protected onAlertSearch(value: string): void {
-    this.alertRenderLimit.set(50);
-    this.alertSearch.set(value ?? '');
-  }
-
-  protected showMoreAlerts(): void {
-    this.alertRenderLimit.update((n) => n + 50);
-  }
-
   protected onNavClose(): void {
     if (this.narrow()) {
       this.navOpen.set(false);
@@ -954,9 +931,13 @@ export class App implements AfterViewInit {
   }
 
   protected openAlerts(): void {
-    this.alertRenderLimit.set(50);
-    this.alertSearch.set('');
     this.alertsOpen.set(true);
+    void this.bell.refresh(true);
+  }
+
+  protected openBellLink(link: string): void {
+    this.closeAlerts();
+    void this.router.navigateByUrl(link);
   }
 
   protected closeAlerts(): void {

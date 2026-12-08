@@ -16,6 +16,10 @@ export interface AlertRules {
   /** Bangkok hour 0-23. */
   digestHour?: number;
   digestWeekdaysOnly?: boolean;
+  /** P22-3 part 3: post these events to Teams too (the bell always gets them). */
+  notifyDisputes?: boolean;
+  notifyRubricChanges?: boolean;
+  notifyQaBounce?: boolean;
 }
 
 export type ConnectionId = 'myProject' | 'mygit' | 'teams';
@@ -215,6 +219,9 @@ export function setAlertRules(next: AlertRules): boolean {
     digestEnabled: next.digestEnabled === true,
     digestHour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 9,
     digestWeekdaysOnly: next.digestWeekdaysOnly !== false,
+    notifyDisputes: next.notifyDisputes !== false,
+    notifyRubricChanges: next.notifyRubricChanges !== false,
+    notifyQaBounce: next.notifyQaBounce !== false,
   });
   return true;
 }

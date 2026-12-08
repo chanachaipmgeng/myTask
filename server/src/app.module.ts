@@ -17,6 +17,8 @@ import { RubricsController } from './api/rubrics.controller';
 import { ScorecardCyclesController } from './api/scorecard-cycles.controller';
 import { SettingsController } from './api/settings.controller';
 import { TeamsIntegrationController } from './api/teams-integration.controller';
+import { NotificationsController } from './api/notifications.controller';
+import { NotificationsService } from './notifications/notifications.service';
 import { TimeEntriesController } from './api/time-entries.controller';
 import { V2EnterpriseController } from './api/v2-enterprise.controller';
 import { WorkItemsController } from './api/work-items.controller';
@@ -44,6 +46,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
     IntegrationsController,
     MasterDataController,
     TeamsIntegrationController,
+    NotificationsController,
     TimeEntriesController,
     OrgController,
     KpiSnapshotsController,
@@ -62,6 +65,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
     ScoreLedgerService,
     TeamsOutboxService,
     TeamsAlertsService,
+    NotificationsService,
     RubricApprovalService,
     RetentionService,
     { provide: APP_GUARD, useClass: AuthGuard },

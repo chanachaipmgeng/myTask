@@ -30,6 +30,9 @@ const DEFAULT_ALERTS: AlertRulesSetting = {
   digestEnabled: false,
   digestHour: DEFAULT_DIGEST_HOUR,
   digestWeekdaysOnly: true,
+  notifyDisputes: true,
+  notifyRubricChanges: true,
+  notifyQaBounce: true,
 };
 
 /** Fills fields added later; policy switches follow `deadline` in settings saved before they existed. */
@@ -45,6 +48,9 @@ export function mergeAlertRules(raw: Partial<AlertRulesSetting> | null | undefin
     digestEnabled: r.digestEnabled === true,
     digestHour: normalizeDigestHour(r.digestHour),
     digestWeekdaysOnly: r.digestWeekdaysOnly !== false,
+    notifyDisputes: r.notifyDisputes !== false,
+    notifyRubricChanges: r.notifyRubricChanges !== false,
+    notifyQaBounce: r.notifyQaBounce !== false,
   };
 }
 
