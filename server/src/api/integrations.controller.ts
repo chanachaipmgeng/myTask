@@ -1210,6 +1210,15 @@ export class IntegrationsController {
       }
     }
 
+    // Creates a real work package on myProject, so it obeys the same switch as create-ticket.
+    if (!this.config.openproject.writeback) {
+      return {
+        ok: false,
+        writebackDisabled: true,
+        message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false) — สร้างใบงานบน myProject ไม่ได้',
+      };
+    }
+
     const opClient = await this.syncService.getClient();
     if (!opClient) {
       return { ok: false, message: 'ไม่ได้ตั้งค่าการเชื่อมต่อ myProject (OpenProject)' };
