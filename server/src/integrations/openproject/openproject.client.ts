@@ -1,5 +1,6 @@
 import { DiscoveredOpCustomField, idFromHref, OpActivity, OpWorkPackage } from './openproject.mapper';
 import { outgoingTraceHeaders } from '../../common/request-context';
+import { updatedWindowEnd } from './sync-window';
 import {
   backoffWithJitterMs,
   CircuitBreaker,
@@ -177,8 +178,11 @@ export class OpenProjectClient {
   }): Promise<OpCollection<OpWorkPackage>> {
     const filters: unknown[] = [];
     if (params.updatedSince) {
-      const now = new Date().toISOString();
-      filters.push({ updatedAt: { operator: '<>d', values: [params.updatedSince, now] } });
+      // Upper bound a day ahead: OpenProject stamps updatedAt with its own clock, so when ours
+      // runs slow, bounding by our "now" would drop the freshest updates.
+      filters.push({
+        updatedAt: { operator: '<>d', values: [params.updatedSince, updatedWindowEnd(new Date())] },
+      });
     }
     // Only pass project list if reasonable in size (<= 30) to avoid HTTP 414 Request-URI Too Large
     if (params.projects && params.projects.length > 0 && params.projects.length <= 30) {
