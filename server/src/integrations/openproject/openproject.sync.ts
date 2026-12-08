@@ -37,6 +37,7 @@ import {
   finishSyncRun,
   getWorkItemByOpId,
   lastSuccessfulSync,
+  listSyncRuns,
   markStaleSyncRunsFailed,
   startSyncRun,
   upsertWorkItem,
@@ -50,6 +51,7 @@ import type { OpEditableFieldView, OpFieldEdits, OpFieldsSaveResponse } from '..
 import { OpenProjectClient } from './openproject.client';
 import { buildCustomFieldPatch, describeEditableFields, formValidationMessages } from './op-field-edit';
 import { allowedStatusIdsFromSchema } from './op-status';
+import { cronIntervalMs, incrementalSince, isSyncStale } from './sync-window';
 import type {
   OpCreateSlaContext,
   OpCreateTicketRequest,
@@ -100,10 +102,15 @@ function plannedMdForLevel(
   return WEEKLY_QUOTA[level] ?? WEEKLY_QUOTA.Mid;
 }
 
+/** Watchdog cadence for missed sync ticks, and the delay before the first check after boot. */
+const SYNC_WATCHDOG_CRON = '*/5 * * * *';
+const SYNC_BOOT_CHECK_MS = 60_000;
+
 @Injectable()
 export class OpenProjectSyncService implements OnModuleInit {
   private readonly log = new Logger(OpenProjectSyncService.name);
   private running = false;
+  private syncIntervalMs = cronIntervalMs('*/15 * * * *');
 
   constructor(
     private readonly db: Db,
@@ -140,13 +147,50 @@ export class OpenProjectSyncService implements OnModuleInit {
       this.log.warn(
         `Invalid OPENPROJECT_SYNC_CRON "${expr}": ${error instanceof Error ? error.message : error}`,
       );
+      return;
     }
+
+    // Watchdog: a tick can be lost (restart right on the boundary, a paused host); start a
+    // catch-up run when no sync started within one interval plus grace.
+    this.syncIntervalMs = cronIntervalMs(expr);
+    const watchdog = new CronJob(SYNC_WATCHDOG_CRON, () => {
+      void this.catchUpIfStale('watchdog');
+    });
+    this.schedulerRegistry.addCronJob('openproject-sync-watchdog', watchdog);
+    watchdog.start();
+    const bootCheck = setTimeout(() => void this.catchUpIfStale('boot'), SYNC_BOOT_CHECK_MS);
+    bootCheck.unref?.();
+  }
+
+  /**
+   * Run a scheduled sync now when no run (of any outcome) started within the interval:
+   * the tick itself went missing. Failed runs are left to the next tick, not retried here.
+   */
+  async catchUpIfStale(reason: 'watchdog' | 'boot'): Promise<boolean> {
+    if (this.running || !this.config.openproject.cron.trim()) {
+      return false;
+    }
+    try {
+      const [last] = await listSyncRuns(this.db, 'openproject', 1);
+      if (!isSyncStale(last?.started_at ?? null, new Date(), this.syncIntervalMs)) {
+        return false;
+      }
+      this.log.warn(
+        `OpenProject sync tick missed (last run started ${String(last?.started_at ?? 'never')}); catch-up run (${reason})`,
+      );
+    } catch (error) {
+      this.log.warn(`sync watchdog check failed: ${error instanceof Error ? error.message : error}`);
+      return false;
+    }
+    await this.scheduledSync();
+    return true;
   }
 
   async scheduledSync(): Promise<void> {
     if (!this.config.openproject.cron.trim()) {
       return;
     }
+    this.log.log('OpenProject scheduled sync tick');
     try {
       const result = await this.sync('schedule', null);
       // runId 0 = sync switched off by an admin: not an incident.
@@ -198,7 +242,8 @@ export class OpenProjectSyncService implements OnModuleInit {
       }
 
       const last = options?.full ? null : await lastSuccessfulSync(this.db, 'openproject');
-      const since = last?.finished_at ? new Date(last.finished_at) : null;
+      // From when the last run *started*, minus an overlap for clock skew with OpenProject.
+      const since = incrementalSince(last);
       const runId = await startSyncRun(this.db, {
         connection: 'openproject',
         trigger,
