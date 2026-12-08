@@ -6,7 +6,13 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { ApiClient, RubricChangeDto } from '../../../core/api-client';
 import { currentSession } from '../../../core/session';
-import { DEFAULT_RUBRICS, RubricCategory, RubricDefinition, RubricExample } from '../../../core/rubrics';
+import {
+  DEFAULT_RUBRICS,
+  RubricCategory,
+  RubricDefinition,
+  RubricExample,
+  sizingExamplesFor,
+} from '../../../core/rubrics';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { ThemeService } from '../../../core/theme.service';
@@ -45,7 +51,6 @@ export interface TrackSizingGuideline {
   tolerance: string;
   badgeTone: 'teal' | 'info' | 'primary' | 'warning' | 'coral';
   trackTitle: string;
-  examples: Record<string, string>;
 }
 
 export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
@@ -57,15 +62,6 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     tolerance: '±0.5 MD หรือ [0.5 - 2.0] เท่า',
     badgeTone: 'teal',
     trackTitle: 'Quick Fix / เล็กมาก',
-    examples: {
-      ALL: 'แก้งานจุดเล็กๆ ปรับ Config หรือแก้คำผิด ใช้เวลาไม่เกิน 1.5 ชม.',
-      IMP: 'แก้ไข Custom Report เล็กน้อย, ปรับแก้ Script Query ในรายงานลูกค้า',
-      RND: 'แก้ไข SQL Index/Query, ปรับแก้ Config ระบบ หรือ Refactor โค้ดจุดเล็ก',
-      QA: 'Re-test ตรวจสอบการแก้ไขบั๊ก 1-2 จุด และบันทึกผลปิดเคส',
-      UXBA: 'ปรับแก้ Copywriting หรือ Asset Icon ใน Design System',
-      SUP: 'ตอบเคส Support ทั่วไป, ตรวจสอบสิทธิ์ผู้ใช้ และ Reset ข้อมูลเบื้องต้น',
-      INFRA: 'อัปเดต Environment Variable, ปรับเพิ่มโควตา Memory หรือ CPU บนคอนเทนเนอร์',
-    },
   },
   {
     size: 'S',
@@ -75,15 +71,6 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     tolerance: '±0.5 MD หรือ [0.5 - 2.0] เท่า',
     badgeTone: 'info',
     trackTitle: 'Standard Small / ขนาดเล็ก',
-    examples: {
-      ALL: 'สร้าง Component ย่อย 1 ตัว หรือทำฟังก์ชันย่อย ใช้เวลาประมาณครึ่งวัน',
-      IMP: 'พัฒนาฟอร์มกรอกข้อมูลย่อย 1 หน้า หรือปรับแต่งตารางตามข้อตกลงเฉพาะของลูกค้า',
-      RND: 'สร้าง Micro-component หรือพัฒนา RESTful API Endpoint ใหม่ 1 เส้น',
-      QA: 'ออกแบบ Test Case และจัดทำคู่มือทดสอบมาตรฐาน 3-5 รายการ',
-      UXBA: 'วาด Wireframe สำหรับหน้าจอ Form 1-2 หน้า พร้อม Interaction States',
-      SUP: 'วิเคราะห์และแก้ไขปัญหาข้อมูลผิดพลาด (Data Inconsistency) เฉพาะจุด',
-      INFRA: 'เขียน Dockerfile สำหรับ Service ใหม่ หรือปรับแก้ Nginx Reverse Proxy Config',
-    },
   },
   {
     size: 'M',
@@ -93,15 +80,6 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     tolerance: '[0.8 - 1.5] เท่า',
     badgeTone: 'primary',
     trackTitle: 'Feature Module / ขนาดกลาง',
-    examples: {
-      ALL: 'พัฒนา 1 หน้าจอใหม่พร้อมฟังก์ชันหลัก หรือทำ API + Database 1 ชุดเต็มวัน',
-      IMP: 'พัฒนาโมดูลปรับแต่งเฉพาะทาง (Custom Feature) พร้อมเชื่อมโยงกับฐานข้อมูล',
-      RND: 'พัฒนา Feature Screen ใหม่พร้อม Reactive State และ Business Logic ครบวงจร',
-      QA: 'ดำเนินการ Regression Test รอบใหญ่สำหรับ 1 โมดูลหลัก และรายงานผลบั๊ก',
-      UXBA: 'จัดทำ User Journey, PRD, และ High-Fidelity Prototype สำหรับ 1 Feature',
-      SUP: 'ดำเนินการ Root Cause Analysis (RCA) ของปัญหาพร้อมจัดทำ Data Patch',
-      INFRA: 'จัดทำและทดสอบ Automated CI/CD Pipeline สำหรับไมโครเซอร์วิสใหม่',
-    },
   },
   {
     size: 'L',
@@ -111,15 +89,6 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     tolerance: '[0.85 - 1.3] เท่า',
     badgeTone: 'warning',
     trackTitle: 'Complex Module / ขนาดใหญ่',
-    examples: {
-      ALL: 'โมดูลขนาดใหญ่ เชื่อมต่อหลายระบบ หรือทำรายงานวิเคราะห์ซับซ้อน (2 วันทำการ)',
-      IMP: 'ติดตั้งและเชื่อมต่อระบบ ERP ภายนอก หรือปรับปรุงโครงสร้างข้อมูลสำหรับลูกค้ารายใหญ่',
-      RND: 'ออกแบบสถาปัตยกรรมเชื่อมโยงข้ามโมดูล (Cross-Domain Integration) และ State กลาง',
-      QA: 'พัฒนา Automation Test Suite ครอบคลุมการทำงาน End-to-End ทั้งระบบ',
-      UXBA: 'ทำ Product Discovery รอบใหญ่ + วิจัยผู้ใช้ข้ามแผนก และ User Journey Map',
-      SUP: 'แก้ไขปัญหา Incident ระดับรุนแรงที่กระทบหลายระบบ พร้อมคู่มือป้องกันปัญหาซ้ำ',
-      INFRA: 'ติดตั้งและตั้งค่า Kubernetes Cluster หรือทำ Database High Availability (HA)',
-    },
   },
   {
     size: 'XL',
@@ -129,15 +98,6 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     tolerance: '[0.85 - 1.3] เท่า',
     badgeTone: 'coral',
     trackTitle: 'Major Spike / ขนาดใหญ่มาก',
-    examples: {
-      ALL: 'งานวิจัยค้นคว้า Spike หรือ Major Refactor ขนานใหญ่ที่ต้องควบคุมด้วย Timebox (3+ วัน)',
-      IMP: 'โครงการขึ้นระบบสาขาใหญ่ (Major Go-Live) หรือ Customization ระดับ Core Workflow',
-      RND: 'ทำงานวิจัย Architecture Spike, ค้นคว้า POC ระบบใหม่ที่ควบคุมด้วย Timebox เข้มงวด',
-      QA: 'ดำเนินการ Security Penetration Testing หรือ Performance Stress Testing ขนานใหญ่',
-      UXBA: 'ออกแบบสถาปัตยกรรม UX/UI โครงสร้างหลักของแอปพลิเคชันใหม่ทั้งระบบ (Design Revamp)',
-      SUP: 'ปรับปรุงกระบวนการสนับสนุนและการเฝ้าระวังระบบแบบยกเครื่อง หลังเกิด Major Outage',
-      INFRA: 'วางแผนและซ้อมแผนกู้คืนระบบจากภัยพิบัติ (Disaster Recovery Drill) และ Zero-Downtime Migration',
-    },
   },
 ];
 
@@ -277,6 +237,15 @@ export class AdminRubricsPage implements OnInit {
 
   // Sizing Guidelines Reference
   protected readonly sizingGuidelines = TRACK_SIZING_GUIDELINES;
+
+  /** ตัวอย่างใบงานของแต่ละขนาด อ่านจาก params.examples ของเกณฑ์ที่บันทึกไว้ (แก้ได้จากฟอร์ม) */
+  protected readonly guidelineExamples = computed<Record<string, RubricExample[]>>(() => {
+    const rubrics = this.rawRubrics();
+    const track = this.selectedTrack();
+    return Object.fromEntries(
+      TRACK_SIZING_GUIDELINES.map((g) => [g.size, sizingExamplesFor(rubrics, g.size, track)]),
+    );
+  });
 
   // Track Filter Chips
   protected readonly trackOptions = computed<FilterChipOption[]>(() => {
@@ -510,7 +479,7 @@ export class AdminRubricsPage implements OnInit {
       const g = TRACK_SIZING_GUIDELINES.find((x) => x.size === sKey) ?? TRACK_SIZING_GUIDELINES[2];
       this.drawerRubricId.set(track === 'ALL' ? `RUB-SIZE-${sKey}` : `RUB-SIZE-${track}-${sKey}`);
       this.drawerTitle.set(`${g.trackTitle} (${track === 'ALL' ? 'ทุกสายงาน' : track})`);
-      this.drawerDescription.set(g.examples[track] ?? g.examples['ALL'] ?? '');
+      this.drawerDescription.set(sizingExamplesFor(this.rawRubrics(), g.size, track)[0]?.title ?? '');
       this.drawerStoryPoint.set(g.sp);
       this.drawerBaseMd.set(g.baseMd);
       this.drawerFocusHours.set(g.focusHours);

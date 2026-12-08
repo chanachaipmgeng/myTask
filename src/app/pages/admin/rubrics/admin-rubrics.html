@@ -165,9 +165,17 @@
           [badge]="'Size ' + g.size + ' · ' + g.sp + ' SP'"
           [badgeTone]="g.badgeTone"
         >
-          <p class="m-0 text-xs text-muted leading-relaxed">
-            {{ g.examples[selectedTrack()] || g.examples['ALL'] }}
-          </p>
+          @if (guidelineExamples()[g.size]; as examples) {
+            @if (examples.length) {
+              <ul class="m-0 pl-4 flex flex-col gap-1 text-xs text-muted leading-relaxed list-disc">
+                @for (ex of examples.slice(0, 3); track $index) {
+                  <li>{{ ex.title }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="m-0 text-xs text-muted leading-relaxed">ยังไม่มีตัวอย่างใบงาน — กด「ตั้งเกณฑ์」เพื่อเพิ่ม</p>
+            }
+          }
           <button
             actions
             ejs-button
