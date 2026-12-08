@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
+import { decryptSecret } from '../../common/crypto';
 import { connectionToken, getConnection } from '../../data/settings.repo';
 import { Db } from '../../db/db.service';
 
@@ -40,13 +41,35 @@ export class TeamsOutboxService {
     @Optional() @Inject('OUTBOX_FETCH') private readonly fetchImpl: typeof fetch = fetch,
   ) {}
 
-  private async webhookUrl(): Promise<string> {
+  private async centralWebhookUrl(): Promise<string> {
     const connection = await getConnection(this.db, 'teams');
     return this.config.teams.webhookUrl || connectionToken(connection, this.config.tokenEncKey, this.config.tokenEncKeyPrev) || '';
   }
 
-  private async attempt(text: string): Promise<Attempt> {
-    const url = await this.webhookUrl();
+  /** The team's own webhook (P22-3), or '' when it has none or it cannot be decrypted. */
+  private async teamWebhookUrl(teamId: string): Promise<string> {
+    const rows = await this.db.query<{ teams_webhook_enc: string | null }>(
+      'SELECT teams_webhook_enc FROM teams WHERE id = $1',
+      [teamId],
+    );
+    const sealed = rows[0]?.teams_webhook_enc;
+    if (!sealed) return '';
+    try {
+      return decryptSecret(sealed, this.config.tokenEncKey, this.config.tokenEncKeyPrev);
+    } catch {
+      this.log.warn(`Teams webhook of team ${teamId} cannot be decrypted; using the central webhook`);
+      return '';
+    }
+  }
+
+  /** Team webhook first, then the central one. */
+  async webhookUrl(teamId?: string | null): Promise<string> {
+    const team = teamId?.trim();
+    return (team ? await this.teamWebhookUrl(team) : '') || (await this.centralWebhookUrl());
+  }
+
+  private async attempt(text: string, teamId?: string | null): Promise<Attempt> {
+    const url = await this.webhookUrl(teamId);
     if (!url) return { ok: false, retryable: false, error: 'ยังไม่ได้ตั้งค่า Teams webhook' };
     try {
       const res = await (this.fetchImpl ?? fetch)(url, {
@@ -63,15 +86,25 @@ export class TeamsOutboxService {
     }
   }
 
-  /** Sends now, or queues for retry when the failure is transient. */
-  async sendTeams(text: string, source: string, actorId: string | null = null): Promise<SendOutcome> {
-    const result = await this.attempt(text);
+  /**
+   * Sends now, or queues for retry when the failure is transient. With opts.teamId the team's own
+   * webhook is used when it has one; the queued message keeps the team id (never the URL), so a
+   * retry follows a webhook the admin changed in the meantime.
+   */
+  async sendTeams(
+    text: string,
+    source: string,
+    actorId: string | null = null,
+    opts: { teamId?: string | null } = {},
+  ): Promise<SendOutcome> {
+    const teamId = opts.teamId?.trim() || null;
+    const result = await this.attempt(text, teamId);
     if (result.ok) return { sent: true, queued: false };
     if (!result.retryable) return { sent: false, queued: false, error: result.error };
     const rows = await this.db.query<{ id: string }>(
       `INSERT INTO outbound_messages (channel, source, payload, attempts, next_attempt_at, last_error, created_by)
        VALUES ('teams', $1, $2::jsonb, 1, now() + make_interval(mins => $3::int), $4, $5) RETURNING id`,
-      [source, JSON.stringify({ text }), nextAttemptDelayMin(1), result.error.slice(0, 500), actorId],
+      [source, JSON.stringify(teamId ? { text, teamId } : { text }), nextAttemptDelayMin(1), result.error.slice(0, 500), actorId],
     );
     const messageId = Number(rows[0]!.id);
     await this.db.audit(actorId, 'outbox.queued', source, { messageId, error: result.error.slice(0, 200) });
@@ -84,7 +117,7 @@ export class TeamsOutboxService {
     const stats = { sent: 0, retried: 0, dead: 0 };
     if (!jobsEnabled(this.config)) return stats;
     const due = await this.db.tx(async (tx) => {
-      const rows = await tx.query<{ id: string; payload: { text: string }; attempts: number; source: string }>(
+      const rows = await tx.query<{ id: string; payload: { text: string; teamId?: string }; attempts: number; source: string }>(
         `SELECT id, payload, attempts, source FROM outbound_messages
           WHERE status = 'pending' AND next_attempt_at <= now()
           ORDER BY next_attempt_at LIMIT 20 FOR UPDATE SKIP LOCKED`,
@@ -100,7 +133,7 @@ export class TeamsOutboxService {
     });
     for (const row of due) {
       const attempts = row.attempts + 1;
-      const result = await this.attempt(row.payload.text);
+      const result = await this.attempt(row.payload.text, row.payload.teamId);
       if (result.ok) {
         await this.db.query(
           `UPDATE outbound_messages SET status = 'sent', attempts = $2, sent_at = now(), last_error = NULL WHERE id = $1`,
@@ -134,7 +167,7 @@ export class TeamsOutboxService {
     const where = status === 'open' ? `status IN ('pending', 'dead')` : `status = $1`;
     const rows = await this.db.query<{
       id: string; source: string; status: string; attempts: number; next_attempt_at: Date; last_error: string | null;
-      created_at: Date; sent_at: Date | null; payload: { text: string };
+      created_at: Date; sent_at: Date | null; payload: { text: string; teamId?: string };
     }>(
       `SELECT id, source, status, attempts, next_attempt_at, last_error, created_at, sent_at, payload
          FROM outbound_messages WHERE ${where} ORDER BY id DESC LIMIT 200`,
@@ -150,6 +183,7 @@ export class TeamsOutboxService {
       createdAt: new Date(r.created_at).toISOString(),
       sentAt: r.sent_at ? new Date(r.sent_at).toISOString() : null,
       preview: (r.payload?.text ?? '').slice(0, 200),
+      teamId: r.payload?.teamId ?? null,
     }));
   }
 
