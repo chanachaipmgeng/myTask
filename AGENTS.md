@@ -73,7 +73,7 @@ npm --prefix server run build
   - งานที่ถูกพัก (`isPaused: true` หรือ `pausedDays > 0`) การันตีคะแนน On-time 40 และหัก `pausedDays` ออกจาก `actualMd` ก่อนคิด Accuracy
 - **Board, Gantt, Queue & Snapshot**:
   - Assign คิว (`/work/queue`) & แก้วันบน Gantt (`/work/timeline`): เฉพาะ `admin` | `lead` (`canAssignWork`) · Gantt รองรับ `ProjectView`|`ResourceView` (sanitize `ResourceInfo`, ไม่เปิด work-unit recalc) และ `applyGanttDateEdit` ห้ามทับ `firstDueOn`
-  - Kanban (`/work/board`): `admin`/`lead` ย้ายได้ทุกสถานะรวม `Done` (`canEditBoardPlanning`) · `member` ย้ายได้ถึง `Ready for QA` / `In QA` ห้ามปิด `Done` เอง (`canMoveWorkflowByRole`)
+  - Kanban (`/work/board`): `admin`/`lead` ย้ายได้ทุกสถานะรวม `Done` (`canEditBoardPlanning`) · `member` ย้ายได้ถึง `Ready for QA` / `In QA` ห้ามปิด `Done` เอง (`canMoveWorkflowByRole`) · OP tickets: move PATCHes OP status first (`writebackWorkflowStatus`, Code Review has no OP status)
   - Writeback: `OPENPROJECT_WRITEBACK` (ค่าเริ่ม `false`) PATCH assignee/dates พร้อม Dialog ยืนยันเมื่อมี `opId` · Custom fields แก้ผ่าน `app-ticket-op-fields-editor` (`GET|PATCH /api/work-items/:id/op-fields`, ตรวจด้วย `POST /form` ก่อน PATCH ทุกครั้ง, `dryRun` ไม่บันทึก, รายการฟิลด์ใน `shared/domain/op-fields.ts`) · สร้างใบงานใหม่ผ่าน `app-ticket-op-create-dialog` (ปุ่ม「+ สร้างใบงาน」ใน `/work`, `POST /api/integrations/openproject/create-form|create-ticket`, ฟิลด์บังคับตาม type จากฟอร์ม myProject, เติมวันที่ Auto-SLA, ต้องเปิด writeback) · KPI Snapshot จับรายเดือน/ไตรมาส (`canCaptureKpi`) · Python Analytics Hub (`/insights`, `/api/analytics/report|run`)
 - **OpenProject & GitLab Sync Invariants**:
   - **`firstDueOn` Protection**: ห้ามเขียนทับ `tickets.first_due_on` ที่มีค่าอยู่แล้วตอนซิงก์ OpenProject เด็ดขาด ยกเว้นมีรายการอนุมัติ `APPROVED` ใน `ticket_due_shifts`
@@ -81,6 +81,7 @@ npm --prefix server run build
   - **Alert Kind Exhaustiveness**: เมื่อเพิ่มชนิด `TicketAlert['kind']` ใน `shared/domain/alerts.ts` ต้องอัปเดตให้ครบ 4 จุดเสมอ: `ScorecardService` (`alert.kind === 'overrun' ? rules.overrun : rules.deadline`), `api-client.ts` (`sendTeams`), `teams-notify.ts` (`TeamsEventKind` + `messageFor`) & `pages/teams/teams.ts`, และ `integrations.controller.ts` (`sendTeams`)
   - **OpenProject Pagination & Custom Fields**: พารามิเตอร์ `offset` ของ API v3 คือ **1-based page number** ต้องเพิ่มทีละ `offset += 1` (ห้าม `offset += pageSize`) · `_links.customField1` = แผนก, `customField2` = ฝ่ายย่อย (`unit`), `customField3` = ตำแหน่ง (`job_title`)
   - **Team Staging & Visibility**: ช่วงทดสอบเฉพาะทีมใช้ `people.active = false` (ไม่ลบแถว) กรองผ่าน `listPeople(db, true)` · สิทธิ์ข้ามแผนกบังคับใช้ 2 ชั้นทั้ง Backend (`team_visibility_rules`, `user_allowed_teams`) และ Frontend (`WorkspaceScope.allowedTeams`) · Smart Merge Sync ของ `/admin/projects` ต้องรักษาค่า `active` และ `assignedTeamIds` เดิมเสมอ
+  - **Incremental sync**: `since` = last success `started_at` − 10 min, `updatedAt` upper bound now+1d, watchdog catches missed cron ticks
   - **GitLab Sync**: ดึง MR, `reviewers`, `approved_by` (`/approvals`) และตรวจจับ Unmatched Branches เพื่อสร้างใบงาน myProject ผูกกลับอัตโนมัติ
 
 ## อย่าทำ
