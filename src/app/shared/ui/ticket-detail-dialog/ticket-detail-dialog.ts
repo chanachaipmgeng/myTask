@@ -12,7 +12,7 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { projectDetailCommands } from '../../../core/project-link';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SidebarModule, type EventArgs as SidebarEventArgs } from '@syncfusion/ej2-angular-navigations';
-import { openprojectProjectCatalog } from '../../../core/admin-settings';
+import { canAssignWork, openprojectProjectCatalog } from '../../../core/admin-settings';
 import {
   ApiClient,
   ScoreHistoryDto,
@@ -32,6 +32,8 @@ import {
   gitActivityKindLabel,
 } from '../../../../../shared/domain/gitlab-activity';
 import { scoreTicket } from '../../../../../shared/domain/scoring';
+import type { Size, Ticket } from '../../../../../shared/domain/models';
+import { shouldOfferSuggestedSize } from '../../../../../shared/domain/size-suggest';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../../../shared/domain/policy-sla';
 import { todayInBangkok, workflowStatusOf } from '../../../../../shared/domain/workflow';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
@@ -213,6 +215,48 @@ export class TicketDetailDialogComponent {
     const ticket = this.data()?.ticket;
     return !!ticket?.opId;
   });
+
+  /** P22-1: ขนาดที่ระบบเสนอ (เฉพาะเมื่อขนาดยังไม่ได้มาจาก myProject/Lead และต่างจากตอนนี้) */
+  protected readonly sizeOffer = computed<Size | null>(() => {
+    const t = this.data()?.ticket;
+    return t && shouldOfferSuggestedSize(t) ? (t.suggestedSize ?? null) : null;
+  });
+  protected readonly canConfirmSize = canAssignWork;
+  protected readonly confirmingSize = signal(false);
+
+  protected sizeSourceHint(t: Ticket): string {
+    switch (t.sizeSource) {
+      case 'cf':
+        return 'จากฟิลด์ขนาดบน myProject';
+      case 'lead':
+        return 'Lead ยืนยันแล้ว';
+      case 'estimate':
+        return 'คิดจากชั่วโมงประมาณ';
+      default:
+        return '';
+    }
+  }
+
+  protected sizeOfferReason(t: Ticket): string {
+    const why = t.suggestedSizeVia === 'example' ? 'ตรงกับตัวอย่างใบงาน' : 'ตรงกับคำสำคัญ';
+    return t.suggestedSizeMatch ? `${why}「${t.suggestedSizeMatch}」ในเกณฑ์ขนาด` : `${why}ในเกณฑ์ขนาด`;
+  }
+
+  protected async confirmSuggestedSize(): Promise<void> {
+    const res = this.data();
+    const size = this.sizeOffer();
+    if (!res?.ticket || !size || this.confirmingSize()) return;
+    this.confirmingSize.set(true);
+    try {
+      const saved = await this.scorecard.setTicketSize(res.ticket.id, size);
+      if (saved) {
+        this.data.set({ ...res, ticket: saved });
+        this.notice.success(`${saved.id} ใช้ขนาด ${saved.size} แล้ว`, 'ยืนยันขนาดแล้ว');
+      }
+    } finally {
+      this.confirmingSize.set(false);
+    }
+  }
 
   protected readonly isOpen = computed(() => !!this.detail.ticketId());
   protected readonly policySla = computed<PolicySlaEvaluation | null>(() => {

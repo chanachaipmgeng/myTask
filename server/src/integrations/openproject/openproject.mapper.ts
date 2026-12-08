@@ -1,5 +1,12 @@
 import { MasterMapperRules } from '../../../../shared/domain/master-registry';
 import { SIZE_STANDARD_MD } from '../../../../shared/domain/scoring';
+import type { RubricDefinition } from '../../../../shared/domain/rubrics';
+import {
+  SizeSource,
+  sizeFromEstimateMd,
+  sizingBaseMd,
+  suggestSizeFromRubrics,
+} from '../../../../shared/domain/size-suggest';
 import {
   AutoSlaConfig,
   AutoSlaPriorityTypeRule,
@@ -334,6 +341,8 @@ export interface MapContext {
   approvedDueShift?: string | null;
   /** Optional Master Registry semantic rules (overlay status/type/fairCutoff/reopen/defaultTrack) */
   masterRules?: MasterMapperRules;
+  /** เกณฑ์ SIZING (listRubrics) — ใช้ base_md เทียบชั่วโมงประมาณ และเสนอขนาดจากคำสำคัญ/ตัวอย่าง */
+  sizingRubrics?: readonly Pick<RubricDefinition, 'rubric_id' | 'params' | 'is_active' | 'category'>[];
 }
 
 export function mergeMappingWithMasterRules(
@@ -360,6 +369,10 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'type',
   'module',
   'size',
+  'sizeSource',
+  'suggestedSize',
+  'suggestedSizeVia',
+  'suggestedSizeMatch',
   'estimateMd',
   'actualMd',
   'weekOffset',
@@ -440,14 +453,9 @@ export function projectIdentifierFromHref(href: string | null | undefined): stri
   return match ? decodeURIComponent(match[1]!) : '';
 }
 
-export function sizeFromEstimate(md: number): Size {
-  const order: Size[] = ['XS', 'S', 'M', 'L'];
-  for (const size of order) {
-    if (md <= SIZE_STANDARD_MD[size] + 1e-9) {
-      return size;
-    }
-  }
-  return 'XL';
+/** ขนาดจากชั่วโมงประมาณ (MD) — เพดานแต่ละขนาดคือ base_md ของเกณฑ์ SIZING (ไม่ส่ง = ค่ามาตรฐาน) */
+export function sizeFromEstimate(md: number, rubrics?: MapContext['sizingRubrics']): Size {
+  return sizeFromEstimateMd(md, sizingBaseMd(rubrics, SIZE_STANDARD_MD));
 }
 
 export function ticketIdFor(opId: number): string {
@@ -514,7 +522,12 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const opParentId = idFromHref(singleLink(links['parent'])?.href);
   const parentId = opParentId !== null ? ticketIdFor(opParentId) : null;
 
-  const size = asSize(customValue(wp, cf.size)) ?? sizeFromEstimate(estimateMd);
+  // ขนาด: ฟิลด์ myProject → ขนาดที่ Lead ยืนยันไว้ → ชั่วโมงประมาณ → ยังไม่ระบุ (คง XS ไว้ให้สูตรคะแนนเดิม)
+  const cfSize = asSize(customValue(wp, cf.size));
+  const leadSize = ctx.existing?.sizeSource === 'lead' ? ctx.existing.size : null;
+  const sizeSource: SizeSource = cfSize ? 'cf' : leadSize ? 'lead' : estimateMd > 0 ? 'estimate' : 'none';
+  const size: Size =
+    cfSize ?? leadSize ?? (estimateMd > 0 ? sizeFromEstimate(estimateMd, ctx.sizingRubrics) : 'XS');
   const assigneeTrack =
     assigneeId && !assigneeId.startsWith('op:')
       ? coerceTrack(ctx.personTrackById?.get(assigneeId) ?? null)
@@ -633,12 +646,18 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     (closed ? closedOn : null);
   const computedWeekOffset = deliveryAnchor ? weekOffset(firstDueOn, deliveryAnchor) : 0;
 
+  // ระบบเสนอขนาดจากชื่อใบงาน — เก็บแยก ไม่ทับ size (ขนาดมีผลกับคะแนน ต้องให้ Lead ยืนยัน)
+  const suggestion = ctx.sizingRubrics ? suggestSizeFromRubrics(wp.subject, track, ctx.sizingRubrics) : null;
+
   const base: Ticket = {
     id: ticketIdFor(wp.id),
     track,
     type,
     module: category || projectTitle || project || 'OpenProject',
     size,
+    sizeSource,
+    suggestedSize: suggestion?.size ?? null,
+    ...(suggestion ? { suggestedSizeVia: suggestion.via, suggestedSizeMatch: suggestion.matched } : {}),
     estimateMd,
     actualMd,
     weekOffset: weekOffsetCf ?? computedWeekOffset,

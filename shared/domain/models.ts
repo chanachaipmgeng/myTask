@@ -179,6 +179,13 @@ export interface Ticket {
   /** Parent work package ID in OpenProject when source is openproject. */
   opParentId?: number | null;
   title?: string;
+  /** ที่มาของ size: cf = ฟิลด์ myProject · lead = Lead ยืนยัน · estimate = จากชั่วโมงประมาณ · none = ยังไม่ระบุขนาด (ดู size-suggest.ts) */
+  sizeSource?: 'cf' | 'lead' | 'estimate' | 'none';
+  /** ขนาดที่ระบบเสนอจากคำสำคัญ/ตัวอย่างในเกณฑ์ SIZING — ไม่ใช้คิดคะแนนจนกว่า Lead ยืนยัน */
+  suggestedSize?: Size | null;
+  suggestedSizeVia?: 'keyword' | 'example';
+  /** คำสำคัญหรือตัวอย่างที่ตรงกับชื่อใบงาน */
+  suggestedSizeMatch?: string;
   dueOn?: string | null;
   /** Multi-role effort split flag */
   isSplitEffort?: boolean;

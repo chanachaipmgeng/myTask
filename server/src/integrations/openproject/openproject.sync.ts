@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/domain/op-team-staging';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
 import { sendOpsAlert } from '../../common/ops-alert';
+import { listRubrics } from '../../data/rubrics.repo';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
 import { Db } from '../../db/db.service';
 import {
@@ -330,6 +331,7 @@ export class OpenProjectSyncService implements OnModuleInit {
         }
         const masterSnapshot = await getMasterRegistrySnapshot(this.db, { activeOnly: false });
         const masterRules = buildMasterMapperRules(masterSnapshot);
+        const sizingRubrics = (await listRubrics(this.db)).filter((r) => r.category === 'SIZING');
         // Incremental sync (since != null) MUST NOT overwrite cumulative actualMd with delta time entries.
         // OpenProject v3 work packages already carry cumulative wp.spentTime; only aggregate all entries on full sync.
         const spentHours = since ? new Map<number, number>() : await this.loadSpentHours(client, null);
@@ -456,6 +458,7 @@ export class OpenProjectSyncService implements OnModuleInit {
               today: todayInBangkok(),
               approvedDueShift,
               masterRules,
+              sizingRubrics,
             });
             if (existing && stableTicketJson(existing) === stableTicketJson(mapped)) {
               unchanged += 1;
