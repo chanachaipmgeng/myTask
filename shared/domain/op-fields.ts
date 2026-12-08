@@ -5,15 +5,21 @@ import {
 } from './policy-sla';
 
 /**
- * myProject (OpenProject) custom fields that Scorecard users may edit and write back.
+ * myProject (OpenProject) fields that Scorecard users may edit and write back: built-in work-package
+ * properties (subject, priority, estimate, type) and mapped custom fields.
  * Shared by the API (PATCH builder) and the Ticket 360° drawer editor.
  */
 
-export type OpEditableFieldKind = 'text' | 'int' | 'float' | 'bool' | 'date' | 'options';
+/** 'link' = one value from a myProject list (priority, type); 'hours' = Duration sent as PT{n}H. */
+export type OpEditableFieldKind = 'text' | 'int' | 'float' | 'bool' | 'date' | 'options' | 'link' | 'hours';
 
-export type OpEditableFieldGroup = 'cause' | 'test' | 'sla' | 'effort';
+export type OpEditableFieldGroup = 'core' | 'cause' | 'test' | 'sla' | 'effort';
 
 export type OpEditableFieldKey =
+  | 'subject'
+  | 'priority'
+  | 'estimatedHours'
+  | 'opType'
   | 'problemCause'
   | 'solution'
   | 'bugCause'
@@ -36,11 +42,19 @@ export interface OpEditableFieldDef {
   label: string;
   kind: OpEditableFieldKind;
   group: OpEditableFieldGroup;
-  /** Keys of OpenProjectMapping.customFields, tried in order (primary, then fallback). */
+  /** Keys of OpenProjectMapping.customFields, tried in order (primary, then fallback). Empty for core fields. */
   mappingKeys: readonly string[];
+  /** Built-in work-package property instead of a custom field (schema / PATCH key). */
+  coreProp?: 'subject' | 'priority' | 'estimatedTime' | 'type';
+  /** Changes scoring inputs (size, type category): only admin / manager / lead may edit it. */
+  restricted?: boolean;
 }
 
 export const OP_EDITABLE_FIELDS: readonly OpEditableFieldDef[] = [
+  { key: 'subject', label: 'หัวข้อใบงาน', kind: 'text', group: 'core', mappingKeys: [], coreProp: 'subject' },
+  { key: 'priority', label: 'Priority', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'priority' },
+  { key: 'estimatedHours', label: 'Estimate (ชม.)', kind: 'hours', group: 'core', mappingKeys: [], coreProp: 'estimatedTime', restricted: true },
+  { key: 'opType', label: 'ประเภทใบงาน', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'type', restricted: true },
   { key: 'problemCause', label: 'สาเหตุของปัญหา', kind: 'text', group: 'cause', mappingKeys: ['problemCause', 'problemCauseAlt'] },
   { key: 'solution', label: 'แนวทางแก้ไข', kind: 'text', group: 'cause', mappingKeys: ['solution', 'solutionAlt'] },
   { key: 'bugCause', label: 'Root cause (Tester)', kind: 'options', group: 'cause', mappingKeys: ['bugCause'] },
@@ -60,6 +74,7 @@ export const OP_EDITABLE_FIELDS: readonly OpEditableFieldDef[] = [
 ];
 
 export const OP_EDITABLE_GROUP_LABELS: Record<OpEditableFieldGroup, string> = {
+  core: 'ข้อมูลหลัก',
   cause: 'สาเหตุ & การแก้ไข',
   test: 'ผลทดสอบ',
   sla: 'วันที่ Policy & SLA',
@@ -73,18 +88,23 @@ export interface OpEditableFieldView {
   label: string;
   kind: OpEditableFieldKind;
   group: OpEditableFieldGroup;
-  /** customFieldN actually used on this work package type */
+  /** customFieldN actually used on this work package type, or the core property (subject, priority, …) */
   cfKey: string;
   /** Name of the custom field in myProject */
   cfName: string;
   writable: boolean;
+  /** myProject requires a value (subject, priority, type) */
+  required?: boolean;
+  /** Only admin / manager / lead may change it (see OpEditableFieldDef.restricted) */
+  restricted?: boolean;
   /** For options: whether the CF accepts several options ([]CustomOption) */
   multiple?: boolean;
-  options?: { id: number; label: string }[];
+  /** For options / link: the choices myProject allows. href is the API link sent back for 'link'. */
+  options?: { id: number; label: string; href?: string }[];
   value: OpEditableFieldValue;
 }
 
-/** Edits keyed by field. Options take custom option ids; empty string / null clears the field. */
+/** Edits keyed by field. Options and links take ids; hours take a number; empty string / null clears the field. */
 export type OpFieldEdits = Partial<Record<OpEditableFieldKey, OpEditableFieldValue>>;
 
 export interface OpEditableFieldsResponse {

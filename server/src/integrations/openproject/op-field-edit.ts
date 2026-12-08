@@ -1,18 +1,30 @@
-import type { OpEditableFieldKey, OpEditableFieldKind, OpEditableFieldView, OpFieldEdits } from '../../../../shared/domain/op-fields';
+import type {
+  OpEditableFieldDef,
+  OpEditableFieldKey,
+  OpEditableFieldKind,
+  OpEditableFieldView,
+  OpFieldEdits,
+} from '../../../../shared/domain/op-fields';
 import { OP_EDITABLE_FIELDS } from '../../../../shared/domain/op-fields';
-import { customValue, type OpenProjectMapping, type OpWorkPackage, type OpLink } from './openproject.mapper';
+import { customValue, isoDurationToHours, type OpenProjectMapping, type OpWorkPackage, type OpLink } from './openproject.mapper';
 
 /** One property of an OpenProject work-package form schema (`POST /work_packages/:id/form` → `_embedded.schema`). */
 export interface OpSchemaProperty {
   type?: string;
   name?: string;
   writable?: boolean;
-  _embedded?: { allowedValues?: { id?: number; value?: string; name?: string }[] };
+  required?: boolean;
+  maxLength?: number;
+  _embedded?: {
+    allowedValues?: { id?: number; value?: string; name?: string; _links?: { self?: { href?: string } } }[];
+  };
 }
 
 export type OpFormSchema = Record<string, OpSchemaProperty | unknown>;
 
 const MAX_TEXT = 4000;
+const MAX_SUBJECT = 255;
+const MAX_ESTIMATE_HOURS = 10_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function schemaProp(schema: OpFormSchema, key: string): OpSchemaProperty | null {
@@ -38,6 +50,32 @@ export function resolveFieldCfKey(
 function optionIdFromHref(href: string | null | undefined): number | null {
   const m = /\/custom_options\/(\d+)$/.exec(href ?? '');
   return m ? Number(m[1]) : null;
+}
+
+function trailingId(href: string | null | undefined): number | null {
+  const m = /\/(\d+)$/.exec(href ?? '');
+  return m ? Number(m[1]) : null;
+}
+
+/** Current value of a built-in property (subject, priority, estimatedTime, type). */
+function coreValue(wp: OpWorkPackage, def: OpEditableFieldDef): OpEditableFieldView['value'] {
+  switch (def.kind) {
+    case 'text':
+      return typeof wp.subject === 'string' ? wp.subject : null;
+    case 'hours':
+      return wp.estimatedTime ? isoDurationToHours(wp.estimatedTime) : null;
+    case 'link': {
+      const link = wp._links?.[def.coreProp!] as OpLink | undefined;
+      return trailingId(link?.href);
+    }
+    default:
+      return null;
+  }
+}
+
+/** Hours → ISO 8601 duration as OpenProject expects it (PT6H, PT1.5H). */
+export function hoursToIsoDuration(hours: number): string {
+  return `PT${Math.round(hours * 100) / 100}H`;
 }
 
 function currentValue(wp: OpWorkPackage, cfKey: string, kind: OpEditableFieldKind): OpEditableFieldView['value'] {
@@ -73,6 +111,38 @@ export function describeEditableFields(
 ): OpEditableFieldView[] {
   const out: OpEditableFieldView[] = [];
   for (const def of OP_EDITABLE_FIELDS) {
+    if (def.coreProp) {
+      const prop = schemaProp(schema, def.coreProp);
+      if (!prop) {
+        continue;
+      }
+      const view: OpEditableFieldView = {
+        key: def.key,
+        label: def.label,
+        kind: def.kind,
+        group: def.group,
+        cfKey: def.coreProp,
+        cfName: prop.name ?? def.coreProp,
+        writable: prop.writable !== false,
+        required: prop.required === true,
+        value: coreValue(wp, def),
+      };
+      if (def.restricted) {
+        view.restricted = true;
+      }
+      if (def.kind === 'link') {
+        const collection = def.coreProp === 'type' ? 'types' : 'priorities';
+        view.options = (prop._embedded?.allowedValues ?? [])
+          .filter((o) => typeof o.id === 'number')
+          .map((o) => ({
+            id: o.id as number,
+            label: String(o.name ?? o.value ?? o.id),
+            href: o._links?.self?.href ?? `/api/v3/${collection}/${o.id}`,
+          }));
+      }
+      out.push(view);
+      continue;
+    }
     const cfKey = resolveFieldCfKey(def.mappingKeys, customFields, schema);
     if (!cfKey) {
       continue;
@@ -101,11 +171,13 @@ export function describeEditableFields(
 
 /**
  * Converts semantic edits into an OpenProject PATCH body (without lockVersion).
- * Only fields present in `available` (from describeEditableFields) may be edited.
+ * Only fields present in `available` (from describeEditableFields) may be edited, and restricted
+ * fields (estimate, type) only when `allowRestricted` is set (admin / manager / lead).
  */
 export function buildCustomFieldPatch(
   edits: OpFieldEdits,
   available: readonly OpEditableFieldView[],
+  options: { allowRestricted?: boolean } = {},
 ): { body: Record<string, unknown>; errors: string[]; changedKeys: OpEditableFieldKey[] } {
   const body: Record<string, unknown> = {};
   const links: Record<string, unknown> = {};
@@ -123,12 +195,21 @@ export function buildCustomFieldPatch(
       errors.push(`${field.label}: myProject ไม่อนุญาตให้แก้`);
       continue;
     }
+    if (field.restricted && !options.allowRestricted) {
+      errors.push(`${field.label}: แก้ได้เฉพาะ Lead / Admin เพราะมีผลกับคะแนน`);
+      continue;
+    }
     const parsed = coerceEdit(field, rawValue);
     if ('error' in parsed) {
       errors.push(`${field.label}: ${parsed.error}`);
       continue;
     }
-    if (field.kind === 'options') {
+    if (field.kind === 'link') {
+      const opt = (field.options ?? []).find((o) => o.id === parsed.value);
+      links[field.cfKey] = { href: opt?.href ?? null };
+    } else if (field.kind === 'hours') {
+      body[field.cfKey] = parsed.value === null ? null : hoursToIsoDuration(parsed.value as number);
+    } else if (field.kind === 'options') {
       const ids = parsed.value as number[];
       if (field.multiple) {
         links[field.cfKey] = ids.map((id) => ({ href: `/api/v3/custom_options/${id}` }));
@@ -153,11 +234,28 @@ function coerceEdit(field: OpEditableFieldView, value: unknown): { value: unknow
   const empty = value === null || value === undefined || value === '';
   switch (field.kind) {
     case 'text': {
-      if (empty) return { value: null };
+      if (empty) return field.required ? { error: 'ต้องระบุ' } : { value: null };
       if (typeof value !== 'string') return { error: 'ต้องเป็นข้อความ' };
       const v = value.trim();
-      if (v.length > MAX_TEXT) return { error: `ยาวเกิน ${MAX_TEXT} ตัวอักษร` };
+      const max = field.cfKey === 'subject' ? MAX_SUBJECT : MAX_TEXT;
+      if (v.length > max) return { error: `ยาวเกิน ${max} ตัวอักษร` };
+      if (!v && field.required) return { error: 'ต้องระบุ' };
       return { value: v || null };
+    }
+    case 'link': {
+      if (empty) return field.required ? { error: 'ต้องเลือก' } : { value: null };
+      const id = typeof value === 'number' ? value : Number(value);
+      if (!Number.isInteger(id) || !(field.options ?? []).some((o) => o.id === id)) {
+        return { error: 'ไม่อยู่ในรายการของ myProject' };
+      }
+      return { value: id };
+    }
+    case 'hours': {
+      if (empty) return { value: null };
+      const n = typeof value === 'number' ? value : Number(value);
+      if (!Number.isFinite(n) || n < 0) return { error: 'ต้องเป็นตัวเลขไม่ติดลบ' };
+      if (n > MAX_ESTIMATE_HOURS) return { error: 'ค่ามากเกินไป' };
+      return { value: n };
     }
     case 'int':
     case 'float': {

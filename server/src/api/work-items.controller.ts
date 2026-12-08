@@ -621,6 +621,11 @@ export class WorkItemsController {
     return [ticket.assigneeId, ticket.programmerId, ticket.currentAssigneeId, ticket.qaAssigneeId].includes(ctx.selfId);
   }
 
+  /** Estimate and type change size / scoring category, so only admin, manager and lead may edit them. */
+  private canEditRestrictedOpFields(ctx: { access: string }): boolean {
+    return ctx.access === 'admin' || ctx.access === 'manager' || ctx.access === 'lead';
+  }
+
   @Get(':id/op-fields')
   @Roles('admin', 'executive', 'manager', 'lead', 'member')
   async getOpFields(@Param('id') id: string, @Req() req: AuthedRequest): Promise<OpEditableFieldsResponse> {
@@ -632,6 +637,7 @@ export class WorkItemsController {
     ctx.assertCanAccessTicket(ticket);
     const writeback = this.config.openproject.writeback;
     const canEdit = this.canEditOpFields(ctx, ticket);
+    const allowRestricted = this.canEditRestrictedOpFields(ctx);
     if (typeof ticket.opId !== 'number') {
       return { ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject', writeback, canEdit: false, fields: [], slaContext: null };
     }
@@ -644,7 +650,8 @@ export class WorkItemsController {
         ok: true,
         writeback,
         canEdit,
-        fields,
+        // Estimate and type feed the score: members see them read-only.
+        fields: allowRestricted ? fields : fields.map((f) => (f.restricted ? { ...f, writable: false } : f)),
         slaContext: {
           ticketType: ticket.type,
           priority: ticket.priority ?? null,
@@ -694,7 +701,10 @@ export class WorkItemsController {
       throw new BadRequestException('edits ต้องเป็น object');
     }
     const dryRun = body.dryRun === true;
-    const result = await this.openProject.writebackCustomFields(ticket.opId, edits, { dryRun });
+    const result = await this.openProject.writebackCustomFields(ticket.opId, edits, {
+      dryRun,
+      allowRestricted: this.canEditRestrictedOpFields(ctx),
+    });
     if (result.ok && !dryRun) {
       await this.db.audit(ctx.selfId, 'work_item.op_fields', id, { fields: result.changed ?? [] });
     }

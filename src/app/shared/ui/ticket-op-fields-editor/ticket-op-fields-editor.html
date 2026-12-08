@@ -39,14 +39,14 @@
                 <span class="opf__label" [title]="f.cfName + ' · ' + f.cfKey">
                   {{ f.label }}
                   @if (!f.writable) {
-                    <small>(myProject ล็อกไว้)</small>
+                    <small>{{ f.restricted ? '(แก้ได้เฉพาะ Lead / Admin — มีผลกับคะแนน)' : '(myProject ล็อกไว้)' }}</small>
                   }
                 </span>
                 @switch (f.kind) {
                   @case ('text') {
                     <app-sf-textbox
                       [value]="textValue(f)"
-                      [multiline]="f.key !== 'immediateId'"
+                      [multiline]="f.key !== 'immediateId' && f.key !== 'subject'"
                       [rows]="3"
                       [disabled]="readOnly() || !f.writable"
                       (valueChange)="set(f.key, $event)"
@@ -86,6 +86,30 @@
                       [disabled]="readOnly() || !f.writable"
                       (valueChange)="set(f.key, $event || null)"
                     ></app-sf-datepicker>
+                  }
+                  @case ('link') {
+                    <app-sf-dropdown
+                      [items]="optionItems(f)"
+                      [value]="linkValue(f)"
+                      [showClearButton]="!f.required"
+                      [allowFiltering]="(f.options?.length ?? 0) > 8"
+                      placeholder="เลือก"
+                      [disabled]="readOnly() || !f.writable"
+                      (valueChange)="setLink(f.key, $event)"
+                    ></app-sf-dropdown>
+                    @if (f.key === 'opType' && isChanged(f)) {
+                      <small class="opf__note">เปลี่ยนประเภทแล้วฟิลด์บังคับอาจเปลี่ยนตาม · กดตรวจกับ myProject ก่อนบันทึก</small>
+                    }
+                  }
+                  @case ('hours') {
+                    <app-sf-number
+                      [value]="numberValue(f)"
+                      [min]="0"
+                      [step]="0.5"
+                      format="n1"
+                      [disabled]="readOnly() || !f.writable"
+                      (valueChange)="setNumber(f.key, $event)"
+                    ></app-sf-number>
                   }
                   @case ('options') {
                     @if (f.multiple) {
