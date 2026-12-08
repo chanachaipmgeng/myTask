@@ -20,6 +20,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
   browseRemoteQuery,
+  workHubRemoteScope,
   countTicketBrowseStatuses,
   viewerTeamId,
 } from '../../core/ticket-browse';
@@ -342,18 +343,7 @@ export class WorkList {
     const project = this.hub.opProject() || this.workspace.opProject();
     const opType = this.hub.opType() || this.workspace.opType();
     const remote = browseRemoteQuery(this.browseQuery());
-    const global = globalTeam.trim();
-    const selected = this.hub.assigneeIds();
-    const teamId = selected.length
-      ? global || undefined
-      : remote.teamId && global && remote.teamId !== global
-        ? undefined
-        : remote.teamId || global || undefined;
-    const assignees = selected.length
-      ? { assigneeIds: selected }
-      : remote.assigneeIds?.length
-        ? { assigneeIds: remote.assigneeIds }
-        : { assigneeId: remote.assigneeId };
+    const scope = workHubRemoteScope(this.browseQuery(), globalTeam, this.hub.assigneeIds());
     return {
       page: Math.max(1, this.remotePage()),
       pageSize: Math.max(1, this.remotePageSize()),
@@ -361,8 +351,9 @@ export class WorkList {
       dir: this.remoteDir(),
       q: this.hub.query().trim() || undefined,
       track: track && track !== 'All' ? String(track) : undefined,
-      teamId,
-      ...assignees,
+      teamId: scope.teamId,
+      assigneeId: scope.assigneeId,
+      assigneeIds: scope.assigneeIds,
       project: project || undefined,
       opType: opType || undefined,
       statusScope: remote.statusScope,
@@ -373,10 +364,9 @@ export class WorkList {
     if (!this.api || !this.useRemote()) return;
     const query = this.browseQuery();
     const remote = browseRemoteQuery(query);
-    const globalTeam = (this.hub.teamId() || this.workspace.teamId()).trim();
-    const teamClash = Boolean(remote.teamId && globalTeam && remote.teamId !== globalTeam);
-    const selected = this.hub.assigneeIds();
-    if (selected.length === 0 && (remote.emptySelection || teamClash)) {
+    const globalTeam = this.hub.teamId() || this.workspace.teamId();
+    // "ของทีม" follows the global team here (like workHubPeopleTickets), so there is no team clash.
+    if (workHubRemoteScope(query, globalTeam, this.hub.assigneeIds()).emptySelection) {
       this.remoteRows.set([]);
       this.remoteTotal.set(0);
       return;
