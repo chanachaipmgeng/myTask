@@ -28,6 +28,7 @@ import {
   KpiStatCardComponent,
   LoadingSkeletonComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   SectionCardComponent,
 } from '../../shared/ui';
 
@@ -57,6 +58,7 @@ const COMPARE_LABEL: Record<FrozenCompareKey, string> = {
     KpiStatCardComponent,
     LoadingSkeletonComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     SectionCardComponent,
   ],
   templateUrl: './reports.html',

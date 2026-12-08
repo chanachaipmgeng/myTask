@@ -27,7 +27,13 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { workGanttTasks } from '../../core/work-views';
 import { buildProjectSlate } from '../../../../shared/domain/project-work';
 import { todayInBangkok } from '../../core/workflow';
-import { FilterChipOption, FilterChipsComponent, SectionCardComponent, TicketBrowseBarComponent } from '../../shared/ui';
+import {
+  FilterChipOption,
+  FilterChipsComponent,
+  PageWorkspaceComponent,
+  SectionCardComponent,
+  TicketBrowseBarComponent,
+} from '../../shared/ui';
 import { SfGanttComponent, SfGanttOptions } from '../../shared/sf/sf-gantt/sf-gantt';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { workHubBaseOptions, workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
@@ -38,7 +44,15 @@ type GanttViewMode = 'project' | 'resource' | 'slate';
 @Component({
   selector: 'app-work-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SectionCardComponent, FilterChipsComponent, TicketBrowseBarComponent, SfGanttComponent, SfMessageComponent],
+  imports: [
+    RouterLink,
+    PageWorkspaceComponent,
+    SectionCardComponent,
+    FilterChipsComponent,
+    TicketBrowseBarComponent,
+    SfGanttComponent,
+    SfMessageComponent,
+  ],
   templateUrl: './work-timeline.html',
   styleUrl: './work-timeline.scss',
 })

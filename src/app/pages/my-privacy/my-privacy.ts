@@ -6,7 +6,7 @@ import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { todayInBangkok } from '../../core/workflow';
 import { SfGridColumn, SfGridComponent, SfGridOptions, listGridOptions } from '../../shared/sf/sf-grid/sf-grid';
-import { PageHeadComponent, SectionCardComponent, StatusBadgeComponent } from '../../shared/ui';
+import { KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, StatusBadgeComponent } from '../../shared/ui';
 import { saveJson } from '../../shared/util/download';
 
 interface AccessRow {
@@ -28,7 +28,7 @@ const SOURCE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-my-privacy',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, PageHeadComponent, SectionCardComponent, SfGridComponent, StatusBadgeComponent],
+  imports: [ButtonModule, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, SfGridComponent, StatusBadgeComponent],
   templateUrl: './my-privacy.html',
 })
 export class MyPrivacyPage {

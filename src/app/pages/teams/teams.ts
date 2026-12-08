@@ -8,7 +8,9 @@ import { ScorecardService } from '../../core/scorecard.service';
 import {
   FilterChipOption,
   FilterChipsComponent,
+  KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   SectionCardComponent,
 } from '../../shared/ui';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
@@ -27,7 +29,9 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
   imports: [
     ButtonModule,
     FilterChipsComponent,
+    KpiStatCardComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     SectionCardComponent,
     SfCheckboxComponent,
     SfTextBoxComponent,

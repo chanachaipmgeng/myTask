@@ -1,12 +1,21 @@
-<section class="page flex flex-col gap-4">
-  @if (!view().found) {
+@if (!view().found) {
+  <section class="page">
     <app-section-card title="ไม่พบพนักงานนี้">
       <button ejs-button cssClass="e-outline" type="button" (click)="back()">
         {{ isMine() ? 'กลับหน้าผลงานของฉัน' : 'กลับรายชื่อพนักงาน' }}
       </button>
     </app-section-card>
-  } @else {
+  </section>
+} @else {
+  <app-page-workspace
+    asideMode="right"
+    asideWidth="348px"
+    persistKey="person-dashboard"
+    asideTitle="สูตรคะแนน & AI Coach"
+    [asideSubtitle]="view().name + ' · ' + view().level"
+  >
     <app-page-head
+      head
       [title]="(isMine() ? 'วิเคราะห์รายคนของฉัน · ' : '') + view().name + ' · ' + view().role"
       [avatarName]="view().name"
       [description]="
@@ -20,12 +29,6 @@
         ' · ปิดแล้ว ' +
         view().closedCount
       "
-      [metrics]="[
-        { label: 'ดัชนีพัฒนา', value: view().indexLabel, hint: 'เป้า ' + view().target, tone: view().index >= view().target ? 'good' : 'bad' },
-        { label: 'งานเปิด', value: view().openCount, unit: 'ใบ', hint: 'ยังไม่ปิด' },
-        { label: 'ปิดแล้ว', value: view().closedCount, unit: 'ใบ', hint: 'ส่งมอบแล้ว' },
-        { label: 'โควต้า', value: view().quota, unit: 'MD', hint: 'ต่อสัปดาห์' }
-      ]"
     >
       <div actions class="flex flex-wrap items-center gap-2">
         @if (!isMine() && personPickerOptions().length > 1) {
@@ -86,344 +89,412 @@
       </div>
     </app-page-head>
 
-    <app-section-card title="สูตรและเกณฑ์การคำนวณดัชนีคะแนน" subtitle="คำนวณแบบถ่วงน้ำหนักตามบทบาทและระดับตำแหน่ง (วัดผลเทียบตนเอง ไม่เปรียบเทียบกับเพื่อนร่วมงาน)">
-      <div class="flex flex-col gap-3">
-        <app-sf-message [attr.data-formula]="view().formulaId" [content]="view().formula" severity="Info" />
-        <div class="flex flex-wrap items-center justify-between text-xs text-muted pt-1 border-t border-[var(--color-border-subtle)]">
-          <span>{{ view().calculation }}</span>
-          <span class="font-medium text-primary">{{ view().quarterText }}</span>
-        </div>
-      </div>
-    </app-section-card>
+    <div kpi class="pw-kpi-grid-4">
+      <app-kpi-stat
+        title="ดัชนีพัฒนาการ"
+        [value]="view().closedCount > 0 ? view().indexLabel : '—'"
+        [progress]="view().closedCount > 0 ? view().index : null"
+        [hint]="'เป้า ' + view().target"
+        [trendValue]="view().closedCount === 0 ? 'ยังไม่ปิดใบ' : (view().index >= view().target ? 'ผ่านเป้า' : 'ต่ำกว่าเป้า')"
+        [trendDirection]="view().closedCount === 0 ? 'flat' : (view().index >= view().target ? 'up' : 'down')"
+        [accent]="view().closedCount === 0 ? 'default' : (view().index >= view().target ? 'success' : 'warning')"
+        iconCss="e-icons e-star-filled"
+        layout="icon-start"
+      />
+      <app-kpi-stat
+        title="งานที่เปิดอยู่"
+        [value]="view().openCount + ' ใบ'"
+        hint="กำลังดำเนินการในขอบเขต"
+        accent="info"
+        iconCss="e-icons e-folder-open"
+        layout="icon-start"
+      />
+      <app-kpi-stat
+        title="ปิดสำเร็จ"
+        [value]="view().closedCount + ' ใบ'"
+        hint="ใบงานที่ส่งมอบแล้ว"
+        accent="success"
+        iconCss="e-icons e-check"
+        layout="icon-start"
+      />
+      <app-kpi-stat
+        title="โควต้าต่อสัปดาห์"
+        [value]="view().quota + ' MD'"
+        [hint]="view().trackLabel + ' · ' + view().level"
+        accent="violet"
+        iconCss="e-icons e-timeline-today"
+        layout="icon-start"
+      />
+    </div>
 
-    <app-section-card
-      title="ความหมายขององค์ประกอบ KPI"
-      subtitle="รายละเอียดคะแนนแต่ละมิติและเกณฑ์มาตรฐานที่ใช้คำนวณ"
-    >
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-        @for (item of view().kpis; track item.id) {
-          <app-section-card variant="nested" [showHead]="false">
-            <div class="flex flex-col gap-1">
-              <span class="kpi-inline">{{ item.value }} {{ item.label }}</span>
-              <span>{{ item.meaning }}</span>
-              <span class="kpi-note">{{ item.criterion }}</span>
+    <div tabs class="flex flex-wrap items-center justify-between gap-2">
+      <app-filter-chips
+        [options]="sectionTabOptions()"
+        [value]="sectionTab()"
+        (valueChange)="setSectionTab($event)"
+      />
+      <span class="text-xs text-muted">{{ view().quarterText }}</span>
+    </div>
+
+    <div main class="flex flex-col gap-3 min-w-0">
+      @if (sectionTab() === 'charts') {
+        <div class="tab-stage-in flex flex-col gap-3">
+          <div class="card-grid-2">
+            <app-section-card
+              title="แนวโน้มดัชนีรายเดือน OLS"
+              subtitle="เส้นทึบ = ดัชนีของตัวเอง · เส้นประเหลือง = เป้า 75 · เส้นประม่วง = OLS Slope"
+            >
+              @if (olsSummary(); as ols) {
+                <span
+                  actions
+                  class="e-badge {{ ols.badgeClass }} e-badge-pill"
+                  title="ความชันแนวโน้ม OLS"
+                >
+                  Slope: {{ ols.text }}
+                </span>
+              }
+              <div class="chart-frame m-0">
+                <app-sf-chart
+                  [series]="selfTrendSeries()"
+                  [primaryXAxis]="categoryAxis"
+                  [primaryYAxis]="indexAxis"
+                  [options]="commonChartOptions"
+                />
+              </div>
+            </app-section-card>
+
+            <app-section-card title="แผน vs จริง (ใบที่ปิด)" subtitle="Grouped Column เทียบ Estimate MD กับ Actual MD ของแต่ละใบงาน">
+              @if (view().effortBars.length === 0) {
+                <app-sf-message content="ยังไม่มีใบที่ปิดของคนนี้" severity="Info" />
+              } @else {
+                <div class="chart-frame m-0">
+                  <app-sf-chart
+                    [series]="effortSeries()"
+                    [primaryXAxis]="categoryAxis"
+                    [primaryYAxis]="mdAxis"
+                    [options]="commonChartOptions"
+                  />
+                </div>
+              }
+            </app-section-card>
+          </div>
+
+          <div class="card-grid-2">
+            <app-section-card
+              title="ส่วนประกอบคะแนนใบ"
+              [subtitle]="'ค่าเฉลี่ยจาก ' + personWaterfall().closedCount + ' ใบที่ปิด · ส่งตรงสัปดาห์ + ความแม่น + รีวิว + ไม่ถูกเปิดซ้ำ (เต็ม 100)'"
+            >
+              @if (personWaterfall().closedCount === 0) {
+                <app-sf-message content="ยังไม่มีใบที่ปิดสำหรับแยกส่วนคะแนน" severity="Info" />
+              } @else {
+                <div class="chart-frame m-0">
+                  <app-sf-chart
+                    [series]="waterfallSeries()"
+                    [primaryXAxis]="categoryAxis"
+                    [primaryYAxis]="waterfallYAxis"
+                    [options]="waterfallOptions"
+                  />
+                </div>
+              }
+            </app-section-card>
+
+            <app-section-card
+              title="ความแม่นของประมาณการ"
+              subtitle="แต่ละจุดคือใบที่ปิด · สีตามกรอบขนาดใบ · เส้นประคืออัตราส่วน 1.0"
+            >
+              @if (personScatter().length === 0) {
+                <app-sf-message content="ยังไม่มีใบที่ปิดพร้อม Estimate สำหรับวาดจุด" severity="Info" />
+              } @else {
+                <div class="chart-frame m-0">
+                  <app-sf-chart
+                    [series]="scatterSeries()"
+                    [primaryXAxis]="scatterXAxis"
+                    [primaryYAxis]="scatterYAxis()"
+                    [options]="scatterOptions"
+                  />
+                </div>
+              }
+            </app-section-card>
+          </div>
+
+          <div class="card-grid-3">
+            <app-section-card title="ส่งตรง / เลื่อนสัปดาห์">
+              @if (view().slipShare.length === 0) {
+                <app-sf-message content="ยังไม่มีข้อมูล weekOffset" severity="Info" />
+              } @else {
+                <div class="chart-frame m-0">
+                  <app-sf-donut-chart
+                    [data]="view().slipShare"
+                    xName="x"
+                    yName="y"
+                    [options]="slipDonutOptions()"
+                  />
+                </div>
+              }
+            </app-section-card>
+
+            <app-section-card title="สัดส่วนประเภทงาน">
+              @if (view().categoryShare.length === 0) {
+                <app-sf-message content="ยังไม่มีใบปิดสำหรับสัดส่วนประเภท" severity="Info" />
+              } @else {
+                <div class="chart-frame m-0">
+                  <app-sf-donut-chart
+                    [data]="view().categoryShare"
+                    xName="x"
+                    yName="y"
+                    [options]="categoryDonutOptions()"
+                  />
+                </div>
+              }
+            </app-section-card>
+
+            <app-section-card title="คุณภาพส่งมอบ (รีวิว / reopen)">
+              @if (view().qualityBars.length === 0) {
+                <app-sf-message content="ยังไม่มีใบปิดสำหรับคุณภาพส่งมอบ" severity="Info" />
+              } @else if (!hasQualityActivity()) {
+                <app-sf-message content="เยี่ยม! ไม่พบการตีกลับ (Reopen) หรือรอบรีวิวซ้ำใน 12 ใบปิดล่าสุด" severity="Success" />
+              } @else {
+                <div class="chart-frame m-0">
+                  <app-sf-chart
+                    [series]="qualitySeries()"
+                    [primaryXAxis]="categoryAxis"
+                    [primaryYAxis]="countAxis"
+                    [options]="qualityChartOptions"
+                  />
+                </div>
+              }
+            </app-section-card>
+          </div>
+
+          <div class="card-grid-2">
+            <app-section-card
+              title="สัดส่วนภาระงานตามแผน นอกแผน และงานด่วน MD"
+              subtitle="กราฟพื้นที่ซ้อน (Stacked Area) แสดงแนวโน้ม Man-day รวมของพนักงาน"
+            >
+              @if (mdComposition().length === 0) {
+                <app-sf-message content="ยังไม่มีประวัติใบงานปิดสำหรับแสดงสัดส่วนภาระงาน" severity="Info" />
+              } @else {
+                <div class="chart-frame m-0">
+                  <app-sf-chart
+                    [series]="mdCompSeries()"
+                    [primaryXAxis]="categoryAxis"
+                    [primaryYAxis]="mdAxis"
+                    [options]="commonChartOptions"
+                  />
+                </div>
+              }
+            </app-section-card>
+
+            <app-section-card
+              title="เรดาร์สมรรถนะ 6 มิติ"
+              subtitle="เปรียบเทียบผลงาน 6 ด้านของพนักงานกับเกณฑ์มาตรฐาน"
+            >
+              <div class="chart-frame m-0">
+                <app-sf-chart
+                  [series]="radarSeries()"
+                  [primaryXAxis]="radarXAxis"
+                  [primaryYAxis]="radarYAxis"
+                  [options]="radarChartOptions"
+                />
+              </div>
+            </app-section-card>
+          </div>
+        </div>
+      } @else if (sectionTab() === 'work') {
+        <div class="tab-stage-in flex flex-col gap-3">
+          <app-section-card
+            title="งานที่กำลังทำ"
+            [badge]="view().openWork.length + ' ใบ'"
+            badgeTone="info"
+          >
+            @if (view().openWork.length === 0) {
+              <app-sf-message content="ไม่มีใบเปิดของคนนี้" severity="Info" />
+            } @else {
+              <app-sf-grid
+                [data]="view().openWork"
+                [columns]="openWorkColumns"
+                [aggregates]="openWorkAggregates"
+                [options]="workGridOptions"
+              />
+            }
+          </app-section-card>
+
+          <app-section-card
+            title="งานที่ปิดแล้ว"
+            [badge]="view().closedWork.length + ' ใบ'"
+            badgeTone="success"
+          >
+            @if (view().closedWork.length === 0) {
+              <app-sf-message content="ยังไม่มีใบปิดของคนนี้" severity="Info" />
+            } @else {
+              <app-sf-grid
+                [data]="view().closedWork"
+                [columns]="closedWorkColumns"
+                [aggregates]="closedWorkAggregates"
+                [options]="workGridOptions"
+              />
+            }
+          </app-section-card>
+        </div>
+      } @else {
+        <div class="tab-stage-in flex flex-col gap-3">
+          <app-section-card title="สูตรและเกณฑ์การคำนวณดัชนีคะแนน" subtitle="คำนวณแบบถ่วงน้ำหนักตามบทบาทและระดับตำแหน่ง (วัดผลเทียบตนเอง ไม่เปรียบเทียบกับเพื่อนร่วมงาน)">
+            <div class="flex flex-col gap-3">
+              <app-sf-message [attr.data-formula]="view().formulaId" [content]="view().formula" severity="Info" />
+              <div class="flex flex-wrap items-center justify-between text-xs text-muted pt-1 border-t border-[var(--color-border-subtle)]">
+                <span>{{ view().calculation }}</span>
+                <span class="font-medium text-primary">{{ view().quarterText }}</span>
+              </div>
             </div>
           </app-section-card>
-        }
-      </div>
-    </app-section-card>
 
-    <div class="card-grid-2">
-      <app-section-card
-        title="แนวโน้มดัชนีรายเดือน OLS"
-        subtitle="เส้นทึบ = ดัชนีของตัวเอง · เส้นประเหลือง = เป้า 75 · เส้นประม่วง = OLS Slope"
-      >
-        @if (olsSummary(); as ols) {
-          <span
-            actions
-            class="e-badge {{ ols.badgeClass }} e-badge-pill"
-            title="ความชันแนวโน้ม OLS"
+          <app-section-card
+            title="ความหมายขององค์ประกอบ KPI"
+            subtitle="รายละเอียดคะแนนแต่ละมิติและเกณฑ์มาตรฐานที่ใช้คำนวณ"
           >
-            Slope: {{ ols.text }}
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+              @for (item of view().kpis; track item.id) {
+                <app-section-card variant="nested" [showHead]="false">
+                  <div class="flex flex-col gap-1">
+                    <span class="kpi-inline">{{ item.value }} {{ item.label }}</span>
+                    <span>{{ item.meaning }}</span>
+                    <span class="kpi-note">{{ item.criterion }}</span>
+                  </div>
+                </app-section-card>
+              }
+            </div>
+          </app-section-card>
+        </div>
+      }
+    </div>
+
+    <div aside class="flex flex-col gap-3">
+      <app-section-card
+        variant="nested"
+        title="สูตรคำนวณดัชนี"
+        [subtitle]="view().quarterText"
+      >
+        <div class="flex flex-col gap-2 text-xs">
+          <app-sf-message [attr.data-formula]="view().formulaId" [content]="view().formula" severity="Info" />
+          <p class="m-0 text-muted leading-relaxed">{{ view().calculation }}</p>
+        </div>
+      </app-section-card>
+
+      <app-section-card
+        variant="nested"
+        class="cosmic-border-beam"
+        glowTone="ai"
+        title="🤖 AI Coach 1-on-1"
+        subtitle="ที่ปรึกษาพูดคุย 1-on-1 สิ้นเดือน"
+      >
+        @if (aiProvider(); as provider) {
+          <span actions class="e-badge e-badge-info e-badge-pill text-[10px]">
+            {{ provider === 'gemini-2.5-flash' ? '✨ Gemini 2.5' : '⚡ Rule Engine' }}
           </span>
         }
-        <div class="chart-frame m-0">
-          <app-sf-chart
-            [series]="selfTrendSeries()"
-            [primaryXAxis]="categoryAxis"
-            [primaryYAxis]="indexAxis"
-            [options]="commonChartOptions"
-          />
+
+        <div class="flex flex-wrap gap-1.5 mb-2">
+          <button
+            ejs-button
+            cssClass="e-small e-outline"
+            type="button"
+            [disabled]="aiLoading()"
+            (click)="askAi('สรุปประเด็นสำคัญสำหรับคุย 1-on-1 สิ้นเดือนนี้')"
+          >
+            💬 สรุป 1-on-1
+          </button>
+          <button
+            ejs-button
+            cssClass="e-small e-outline"
+            type="button"
+            [disabled]="aiLoading()"
+            (click)="askAi('วิเคราะห์สาเหตุที่ทำให้โดน Reopen และจุดบกพร่องที่ต้องปรับปรุง')"
+          >
+            ⚠️ สาเหตุ Reopen
+          </button>
+          <button
+            ejs-button
+            cssClass="e-small e-outline"
+            type="button"
+            [disabled]="aiLoading()"
+            (click)="askAi('แนะนำแนวทางการพัฒนาคะแนนและการตรวจโค้ด (Peer Review)')"
+          >
+            🎯 พัฒนาคะแนน
+          </button>
+          <button
+            ejs-button
+            cssClass="e-small e-outline"
+            type="button"
+            [disabled]="aiLoading()"
+            (click)="askAi('ไฮไลต์ผลงานเด่นและจุดแข็งที่ควรชื่นชม')"
+          >
+            🌟 จุดแข็งเด่น
+          </button>
         </div>
-      </app-section-card>
 
-      <app-section-card title="แผน vs จริง (ใบที่ปิด)" subtitle="Grouped Column เทียบ Estimate MD กับ Actual MD ของแต่ละใบงาน">
-        @if (view().effortBars.length === 0) {
-          <app-sf-message content="ยังไม่มีใบที่ปิดของคนนี้" severity="Info" />
-        } @else {
-          <div class="chart-frame m-0">
-            <app-sf-chart
-              [series]="effortSeries()"
-              [primaryXAxis]="categoryAxis"
-              [primaryYAxis]="mdAxis"
-              [options]="commonChartOptions"
-            />
-          </div>
-        }
-      </app-section-card>
-    </div>
-
-    <div class="card-grid-2">
-      <app-section-card
-        title="ส่วนประกอบคะแนนใบ"
-        [subtitle]="'ค่าเฉลี่ยจาก ' + personWaterfall().closedCount + ' ใบที่ปิด · ส่งตรงสัปดาห์ + ความแม่น + รีวิว + ไม่ถูกเปิดซ้ำ (เต็ม 100)'"
-      >
-        @if (personWaterfall().closedCount === 0) {
-          <app-sf-message content="ยังไม่มีใบที่ปิดสำหรับแยกส่วนคะแนน" severity="Info" />
-        } @else {
-          <div class="chart-frame m-0">
-            <app-sf-chart
-              [series]="waterfallSeries()"
-              [primaryXAxis]="categoryAxis"
-              [primaryYAxis]="waterfallYAxis"
-              [options]="waterfallOptions"
-            />
-          </div>
-        }
-      </app-section-card>
-
-      <app-section-card
-        title="ความแม่นของประมาณการ"
-        subtitle="แต่ละจุดคือใบที่ปิด · สีตามกรอบขนาดใบ · เส้นประคืออัตราส่วน 1.0"
-      >
-        @if (personScatter().length === 0) {
-          <app-sf-message content="ยังไม่มีใบที่ปิดพร้อม Estimate สำหรับวาดจุด" severity="Info" />
-        } @else {
-          <div class="chart-frame m-0">
-            <app-sf-chart
-              [series]="scatterSeries()"
-              [primaryXAxis]="scatterXAxis"
-              [primaryYAxis]="scatterYAxis()"
-              [options]="scatterOptions"
-            />
-          </div>
-        }
-      </app-section-card>
-    </div>
-
-    <div class="card-grid-3">
-      <app-section-card title="ส่งตรง / เลื่อนสัปดาห์">
-        @if (view().slipShare.length === 0) {
-          <app-sf-message content="ยังไม่มีข้อมูล weekOffset" severity="Info" />
-        } @else {
-          <div class="chart-frame m-0">
-            <app-sf-donut-chart
-              [data]="view().slipShare"
-              xName="x"
-              yName="y"
-              [options]="slipDonutOptions()"
-            />
-          </div>
-        }
-      </app-section-card>
-
-      <app-section-card title="สัดส่วนประเภทงาน">
-        @if (view().categoryShare.length === 0) {
-          <app-sf-message content="ยังไม่มีใบปิดสำหรับสัดส่วนประเภท" severity="Info" />
-        } @else {
-          <div class="chart-frame m-0">
-            <app-sf-donut-chart
-              [data]="view().categoryShare"
-              xName="x"
-              yName="y"
-              [options]="categoryDonutOptions()"
-            />
-          </div>
-        }
-      </app-section-card>
-
-      <app-section-card title="คุณภาพส่งมอบ (รีวิว / reopen)">
-        @if (view().qualityBars.length === 0) {
-          <app-sf-message content="ยังไม่มีใบปิดสำหรับคุณภาพส่งมอบ" severity="Info" />
-        } @else if (!hasQualityActivity()) {
-          <app-sf-message content="เยี่ยม! ไม่พบการตีกลับ (Reopen) หรือรอบรีวิวซ้ำใน 12 ใบปิดล่าสุด" severity="Success" />
-        } @else {
-          <div class="chart-frame m-0">
-            <app-sf-chart
-              [series]="qualitySeries()"
-              [primaryXAxis]="categoryAxis"
-              [primaryYAxis]="countAxis"
-              [options]="qualityChartOptions"
-            />
-          </div>
-        }
-      </app-section-card>
-    </div>
-
-    <div class="card-grid-2">
-      <app-section-card
-        title="สัดส่วนภาระงานตามแผน นอกแผน และงานด่วน MD"
-        subtitle="กราฟพื้นที่ซ้อน (Stacked Area) แสดงแนวโน้ม Man-day รวมของพนักงาน"
-      >
-        @if (mdComposition().length === 0) {
-          <app-sf-message content="ยังไม่มีประวัติใบงานปิดสำหรับแสดงสัดส่วนภาระงาน" severity="Info" />
-        } @else {
-          <div class="chart-frame m-0">
-            <app-sf-chart
-              [series]="mdCompSeries()"
-              [primaryXAxis]="categoryAxis"
-              [primaryYAxis]="mdAxis"
-              [options]="commonChartOptions"
-            />
-          </div>
-        }
-      </app-section-card>
-
-      <app-section-card
-        title="เรดาร์สมรรถนะ 6 มิติ"
-        subtitle="เปรียบเทียบผลงาน 6 ด้านของพนักงานกับเกณฑ์มาตรฐาน"
-      >
-        <div class="chart-frame m-0">
-          <app-sf-chart
-            [series]="radarSeries()"
-            [primaryXAxis]="radarXAxis"
-            [primaryYAxis]="radarYAxis"
-            [options]="radarChartOptions"
+        <div class="flex flex-col gap-2 speech-prompt-row speech-prompt-row--stack">
+          <app-sf-textbox
+            class="w-full speech-prompt-row__input"
+            placeholder="พิมพ์หรือพูดคำถาม AI Coach..."
+            [value]="aiInputText()"
+            [disabled]="aiLoading()"
+            (valueChange)="aiInputText.set($event)"
           />
+          <div class="flex items-center gap-1.5">
+            <button
+              ejs-speechtotext
+              lang="th-TH"
+              cssClass="e-outline e-small"
+              [buttonSettings]="speechButtonSettings"
+              [tooltipSettings]="speechTooltipSettings"
+              [allowInterimResults]="true"
+              [disabled]="aiLoading()"
+              [showTooltip]="true"
+              (onStart)="onAiSpeechStart()"
+              (transcriptChanged)="onAiSpeechTranscript($event)"
+              (onError)="onAiSpeechError($event)"
+            ></button>
+            <button
+              ejs-button
+              cssClass="e-primary e-small flex-1"
+              type="button"
+              [disabled]="aiLoading() || !aiInputText().trim()"
+              (click)="askAi()"
+            >
+              @if (aiLoading()) {
+                <span class="e-icons e-spinner e-spin mr-1"></span> กำลังวิเคราะห์...
+              } @else {
+                <span class="e-icons e-comment-show mr-1"></span> ถาม AI
+              }
+            </button>
+            @if (aiResponse()) {
+              <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearAi()">ล้าง</button>
+            }
+          </div>
         </div>
+        <p class="fine m-0 mt-1.5">ปุ่ม «พูด» ใช้ไมโครโฟนเบราว์เซอร์ (ภาษาไทย)</p>
+
+        @if (aiError(); as err) {
+          <div class="mt-2">
+            <app-sf-message [content]="err" severity="Error" />
+          </div>
+        }
+
+        @if (aiResponse(); as resp) {
+          <app-section-card
+            variant="nested"
+            class="mt-2"
+            [title]="'บทวิเคราะห์: ' + aiPrompt()"
+            [subtitle]="aiProvider() ?? ''"
+          >
+            <div class="text-xs whitespace-pre-wrap leading-relaxed">{{ resp }}</div>
+          </app-section-card>
+        }
       </app-section-card>
     </div>
+  </app-page-workspace>
 
-    <app-section-card
-      title="งานที่กำลังทำ"
-      [badge]="view().openWork.length + ' ใบ'"
-      badgeTone="info"
-    >
-      @if (view().openWork.length === 0) {
-        <app-sf-message content="ไม่มีใบเปิดของคนนี้" severity="Info" />
-      } @else {
-        <app-sf-grid
-          [data]="view().openWork"
-          [columns]="openWorkColumns"
-          [aggregates]="openWorkAggregates"
-          [options]="workGridOptions"
-        />
-      }
-    </app-section-card>
-
-    <app-section-card
-      title="งานที่ปิดแล้ว"
-      [badge]="view().closedWork.length + ' ใบ'"
-      badgeTone="success"
-    >
-      @if (view().closedWork.length === 0) {
-        <app-sf-message content="ยังไม่มีใบปิดของคนนี้" severity="Info" />
-      } @else {
-        <app-sf-grid
-          [data]="view().closedWork"
-          [columns]="closedWorkColumns"
-          [aggregates]="closedWorkAggregates"
-          [options]="workGridOptions"
-        />
-      }
-    </app-section-card>
-
-    <!-- AI Coach 1-on-1 Dialogue Panel -->
-    <app-section-card
-      class="border-t-2 border-indigo-500/30"
-      title="🤖 AI Coach 1-on-1 Assistant · ที่ปรึกษาการโค้ชรายบุคคล"
-      subtitle="วิเคราะห์เจาะลึกผลงาน จุดแข็ง ข้อควรระวัง และแนวทางคำถามสำหรับพูดคุย 1-on-1 สิ้นเดือน"
-    >
-      @if (aiProvider(); as provider) {
-        <span actions class="e-badge e-badge-info e-badge-pill text-xs">
-          {{ provider === 'gemini-2.5-flash' ? '✨ Gemini 2.5 Flash' : '⚡ Local Rule Engine' }}
-        </span>
-      }
-
-      <!-- Quick Prompt Suggestion Chips -->
-      <div class="flex flex-wrap items-center gap-2 my-2">
-        <span class="text-xs text-slate-500 font-medium">คำถามด่วนแนะนำ:</span>
-        <button
-          ejs-button
-          cssClass="e-small e-outline"
-          class="rounded-lg"
-          type="button"
-          [disabled]="aiLoading()"
-          (click)="askAi('สรุปประเด็นสำคัญสำหรับคุย 1-on-1 สิ้นเดือนนี้')"
-        >
-          💬 สรุปประเด็น 1-on-1 สิ้นเดือน
-        </button>
-        <button
-          ejs-button
-          cssClass="e-small e-outline"
-          class="rounded-lg"
-          type="button"
-          [disabled]="aiLoading()"
-          (click)="askAi('วิเคราะห์สาเหตุที่ทำให้โดน Reopen และจุดบกพร่องที่ต้องปรับปรุง')"
-        >
-          ⚠️ วิเคราะห์สาเหตุ Reopen
-        </button>
-        <button
-          ejs-button
-          cssClass="e-small e-outline"
-          class="rounded-lg"
-          type="button"
-          [disabled]="aiLoading()"
-          (click)="askAi('แนะนำแนวทางการพัฒนาคะแนนและการตรวจโค้ด (Peer Review)')"
-        >
-          🎯 แนะนำแนวทางพัฒนาคะแนน & Review
-        </button>
-        <button
-          ejs-button
-          cssClass="e-small e-outline"
-          class="rounded-lg"
-          type="button"
-          [disabled]="aiLoading()"
-          (click)="askAi('ไฮไลต์ผลงานเด่นและจุดแข็งที่ควรชื่นชม')"
-        >
-          🌟 ไฮไลต์จุดแข็ง & ผลงานเด่น
-        </button>
-      </div>
-
-      <!-- Custom Prompt Input (+ Speech-to-Text ภาษาไทย) -->
-      <div class="flex flex-wrap gap-2 items-center my-3 speech-prompt-row">
-        <app-sf-textbox
-          class="flex-1 speech-prompt-row__input"
-          placeholder="พิมพ์หรือพูดคำถาม/หัวข้อที่ต้องการปรึกษา AI Coach..."
-          [value]="aiInputText()"
-          [disabled]="aiLoading()"
-          (valueChange)="aiInputText.set($event)"
-        />
-        <button
-          ejs-speechtotext
-          lang="th-TH"
-          cssClass="e-outline"
-          [buttonSettings]="speechButtonSettings"
-          [tooltipSettings]="speechTooltipSettings"
-          [allowInterimResults]="true"
-          [disabled]="aiLoading()"
-          [showTooltip]="true"
-          (onStart)="onAiSpeechStart()"
-          (transcriptChanged)="onAiSpeechTranscript($event)"
-          (onError)="onAiSpeechError($event)"
-        ></button>
-        <button
-          ejs-button
-          cssClass="e-primary"
-          type="button"
-          [disabled]="aiLoading() || !aiInputText().trim()"
-          (click)="askAi()"
-        >
-          @if (aiLoading()) {
-            <span class="e-icons e-spinner e-spin mr-1"></span> กำลังวิเคราะห์...
-          } @else {
-            <span class="e-icons e-comment-show mr-1"></span> ถาม AI
-          }
-        </button>
-        @if (aiResponse()) {
-          <button ejs-button cssClass="e-outline" type="button" (click)="clearAi()">ล้างผลลัพธ์</button>
-        }
-      </div>
-      <p class="fine m-0 mb-2">ปุ่ม «พูด» ใช้ไมโครโฟนเบราว์เซอร์ (ภาษาไทย) · ยังไม่แก้คะแนนจากเสียง</p>
-
-      <!-- AI Error Message -->
-      @if (aiError(); as err) {
-        <app-sf-message [content]="err" severity="Error" />
-      }
-
-      @if (aiResponse(); as resp) {
-        <app-section-card
-          variant="nested"
-          class="mt-3"
-          [title]="'บทวิเคราะห์จาก AI Coach: ' + aiPrompt()"
-          [subtitle]="aiProvider() ?? ''"
-        >
-          <div class="text-sm whitespace-pre-wrap leading-relaxed">{{ resp }}</div>
-        </app-section-card>
-      }
-    </app-section-card>
-
-    <!-- Manage Employee Dialog -->
+  <!-- Manage Employee Dialog -->
     <app-sf-dialog
       [visible]="manageDialogOpen()"
       [title]="'จัดการข้อมูลและสิทธิ์พนักงาน: ' + view().name"
@@ -581,5 +652,4 @@
         </button>
       </div>
     </app-sf-dialog>
-  }
-</section>
+}

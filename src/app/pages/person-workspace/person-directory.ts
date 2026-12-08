@@ -19,7 +19,9 @@ import {
   CardSortMode,
   FilterChipOption,
   FilterChipsComponent,
+  KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   ProfileCardComponent,
   SectionCardComponent,
@@ -50,7 +52,9 @@ type DirectoryView = 'people' | 'teams';
     SfTextBoxComponent,
     SfGridComponent,
     FilterChipsComponent,
+    KpiStatCardComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     ProfileCardComponent,
     SectionCardComponent,
@@ -286,6 +290,24 @@ export class PersonDirectoryPage {
       closedCount: card.closedCount,
     })),
   );
+
+  protected readonly directoryStats = computed(() => {
+    const cards = this.personCards();
+    const rows = this.directoryTableRows();
+    const scored = rows.filter((r) => r.index > 0);
+    const avgIndex =
+      scored.length > 0
+        ? (scored.reduce((sum, r) => sum + r.index, 0) / scored.length).toFixed(1)
+        : '—';
+    const totalOpen = rows.reduce((sum, r) => sum + r.openCount, 0);
+    return {
+      peopleCount: cards.length,
+      teamCount: this.teamCards().length,
+      avgIndex,
+      scoredCount: scored.length,
+      totalOpen,
+    };
+  });
 
   protected readonly totalCardPages = computed(() => totalPages(this.personCards().length, this.cardPageSize));
 

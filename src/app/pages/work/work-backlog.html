@@ -1,40 +1,44 @@
-<app-section-card
-  [title]="backlogTitle()"
-  [subtitle]="backlogSubtitle()"
-  [badge]="rows().length + ' ใบ'"
-  badgeTone="info"
->
-  @if (isMine()) {
-    <a actions ejs-button cssClass="e-outline e-small" [routerLink]="boardLink()">เปิดบอร์ดของฉัน</a>
-  } @else {
-    <a actions ejs-button cssClass="e-outline e-small" routerLink="/work/queue">เปิดคิวงานใหม่</a>
-  }
-
-  <app-ticket-browse-bar
-    class="mb-3"
-    [showStatus]="false"
-    [peopleScope]="browse.peopleScope()"
-    [personIds]="browse.personIds()"
-    [status]="browse.status()"
-    [people]="personOptions()"
-    (peopleScopeChange)="onBrowsePeopleScope($event)"
-    (personIdsChange)="onBrowsePeople($event)"
-  />
-
-  @if (rows().length === 0) {
-    <p class="fine">{{ isMine() ? 'ยังไม่มีงานรอจัดที่มอบหมายให้คุณ' : 'ไม่มีงานรอจัดตามตัวกรองปัจจุบัน' }}</p>
-  } @else {
-    <ng-template #idTpl let-data>
-      <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.id)">
-        {{ data.id }}
-      </button>
-    </ng-template>
-    <app-sf-grid
-      [data]="rows()"
-      [columns]="columns()"
-      [cellTemplates]="{ id: idTpl }"
-      [aggregates]="aggregates"
-      [options]="gridOptions()"
+<app-page-workspace asideMode="none">
+  <div tabs>
+    <app-ticket-browse-bar
+      [showStatus]="false"
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [people]="personOptions()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
     />
-  }
-</app-section-card>
+  </div>
+
+  <app-section-card
+    main
+    [title]="backlogTitle()"
+    [subtitle]="backlogSubtitle()"
+    [badge]="rows().length + ' ใบ'"
+    badgeTone="info"
+  >
+    @if (isMine()) {
+      <a actions ejs-button cssClass="e-outline e-small" [routerLink]="boardLink()">เปิดบอร์ดของฉัน</a>
+    } @else {
+      <a actions ejs-button cssClass="e-outline e-small" routerLink="/work/queue">เปิดคิวงานใหม่</a>
+    }
+
+    @if (rows().length === 0) {
+      <p class="fine">{{ isMine() ? 'ยังไม่มีงานรอจัดที่มอบหมายให้คุณ' : 'ไม่มีงานรอจัดตามตัวกรองปัจจุบัน' }}</p>
+    } @else {
+      <ng-template #idTpl let-data>
+        <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.id)">
+          {{ data.id }}
+        </button>
+      </ng-template>
+      <app-sf-grid
+        [data]="rows()"
+        [columns]="columns()"
+        [cellTemplates]="{ id: idTpl }"
+        [aggregates]="aggregates"
+        [options]="gridOptions()"
+      />
+    }
+  </app-section-card>
+</app-page-workspace>

@@ -1,15 +1,18 @@
-﻿<section class="page flex flex-col gap-4">
+﻿<app-page-workspace
+  asideMode="right"
+  [defaultCollapsed]="true"
+  [(asideCollapsed)]="toolsAsideCollapsed"
+  persistKey="quality-tickets"
+  asideTitle="สูตรคะแนน & นำเข้า"
+  asideSubtitle="เกณฑ์ Rubric · CSV/JSON · เพิ่มใบงาน"
+  asideWidth="360px"
+>
   <app-page-head
+    head
     [title]="(isMine() ? 'ตารางคะแนนและจัดการใบงานของฉัน' : 'ตารางคะแนนใบงานทีม') + (isMine() && activePerson() ? ' · ' + activePerson()!.nickname : '')"
     [description]="isMine()
       ? 'ตรวจสอบที่มาของคะแนนรายใบงานของตัวเอง (ตรงเวลา 40 · ความแม่น 20 · รีวิว 20 · คุณภาพ 20) พร้อมอัปเดตสถานะ เวลาใช้จริง แนบ MR หรือขอทบทวนคะแนนได้ทันที'
-      : 'คะแนนเต็ม 100 ตอนปิดใบ: สัปดาห์ 40/20/0, ความแม่น 20/10/0, รีวิว 20/10/0, reopen 20/10/0. REQ, BLK, ENV ให้คะแนนสัปดาห์และความแม่นเต็ม.'"
-    [metrics]="isMine() ? [
-      { label: 'ใบงานทั้งหมด', value: myTicketStats().total, unit: 'ใบ', hint: 'เปิด ' + myTicketStats().openCount + ' · ปิด ' + myTicketStats().closedCount },
-      { label: 'คะแนนเฉลี่ยใบที่ปิด', value: myTicketStats().avgScore, hint: 'เป้า ≥ 75', tone: myTicketStats().avgScore >= 75 ? 'good' : 'bad' },
-      { label: 'เวลาใช้จริงสะสม', value: myTicketStats().totalActualMd, unit: 'MD', hint: '1 MD = 6 ชม.' },
-      { label: 'กำลังดำเนินการ', value: myTicketStats().openCount, unit: 'ใบ', hint: 'อัปเดตได้จากตาราง', tone: myTicketStats().openCount <= 2 ? 'good' : 'bad' }
-    ] : []"
+      : 'คะแนนเต็ม 100 ตอนปิดใบ: สัปดาห์ 40/20/0, ความแม่น 20/10/0, รีวิว 20/10/0, reopen 20/10/0 · REQ/BLK/ENV คุ้มครองตรงเวลาและแม่นยำเต็ม'"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       @if (ledgerParity(); as parity) {
@@ -27,33 +30,80 @@
           </span>
         }
       }
+      <button ejs-button cssClass="e-outline e-small" iconCss="e-icons e-settings" type="button" (click)="toggleToolsAside()">
+        {{ toolsAsideCollapsed() ? 'เปิดสูตร & นำเข้า' : 'ซ่อนสูตร & นำเข้า' }}
+      </button>
       @if (useRemote()) {
-        <button ejs-button cssClass="e-outline e-btn-teal" iconCss="e-icons e-export" type="button" (click)="exportFromServer()">
-          ส่งออกทั้งหมด (CSV)
+        <button ejs-button cssClass="e-outline e-btn-teal e-small" iconCss="e-icons e-export" type="button" (click)="exportFromServer()">
+          ส่งออก CSV
         </button>
       }
       @if (isMine()) {
-        <a ejs-button cssClass="e-primary" iconCss="e-icons e-chart" routerLink="/quality/ols">
+        <a ejs-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/quality/ols">
           วิเคราะห์รายคน
         </a>
-        <a ejs-button cssClass="e-outline" iconCss="e-icons e-columns" routerLink="/work/board">
-          เปิดบอร์ดงานของฉัน
+        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">
+          บอร์ดงาน
         </a>
-        <a ejs-button cssClass="e-outline" iconCss="e-icons e-edit" routerLink="/quality/disputes">
-          ขอทบทวนคะแนนของฉัน
+        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-edit" routerLink="/quality/disputes">
+          ขอทบทวน
         </a>
       } @else {
-        <a ejs-button cssClass="e-outline" routerLink="/work">เปิดหน้าจัดการงาน</a>
+        <button ejs-button cssClass="e-success e-small" iconCss="e-icons e-plus" type="button" (click)="openAddTicketDialog()">
+          เพิ่มใบงาน
+        </button>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work">เปิดหน้าจัดการงาน</a>
       }
     </div>
   </app-page-head>
 
-  @if (error()) {
-    <app-sf-message [content]="error()" severity="Error" />
-  }
-  @if (message()) {
-    <app-sf-message [content]="message()" severity="Success" />
-  }
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      [title]="isMine() ? 'ใบงานทั้งหมดของฉัน' : 'ใบงานในรายการ'"
+      [value]="myTicketStats().total"
+      [hint]="'เปิด ' + myTicketStats().openCount + ' · ปิด ' + myTicketStats().closedCount"
+      iconCss="e-icons e-table"
+      accent="default"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="คะแนนเฉลี่ยใบที่ปิด"
+      [value]="myTicketStats().closedCount > 0 ? myTicketStats().avgScore : '—'"
+      [trendValue]="myTicketStats().closedCount > 0 ? (myTicketStats().avgScore >= 75 ? 'ผ่านเป้า' : 'ต่ำกว่า 75') : 'ยังไม่ปิดใบ'"
+      [trendDirection]="myTicketStats().closedCount > 0 ? (myTicketStats().avgScore >= 75 ? 'up' : 'down') : 'flat'"
+      [hint]="useRemote() ? 'เฉพาะหน้านี้ · เป้า ≥ 75' : 'เป้า ≥ 75'"
+      iconCss="e-icons e-star-filled"
+      [accent]="myTicketStats().closedCount > 0 ? (myTicketStats().avgScore >= 75 ? 'success' : 'warning') : 'default'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="เวลาใช้จริงสะสม"
+      [value]="myTicketStats().totalActualMd"
+      trendValue="MD"
+      trendDirection="flat"
+      [hint]="useRemote() ? '1 MD = 6 ชม. · รวมหน้านี้' : '1 MD = 6 ชม.'"
+      iconCss="e-icons e-timeline-today"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="กำลังดำเนินการ"
+      [value]="myTicketStats().openCount"
+      [hint]="isMine() ? 'อัปเดตได้จากตาราง' : 'ใบงานเปิดในขอบเขต'"
+      iconCss="e-icons e-clock"
+      [accent]="isMine() && myTicketStats().openCount > 2 ? 'danger' : 'violet'"
+      layout="icon-start"
+    />
+  </div>
+
+  <div notices class="flex flex-col gap-2">
+    @if (error()) {
+      <app-sf-message [content]="error()" severity="Error" />
+    }
+    @if (message()) {
+      <app-sf-message [content]="message()" severity="Success" />
+    }
+  </div>
 
   <ng-template #importAccTpl>
     <div class="flex flex-col gap-3 p-2">
@@ -77,106 +127,6 @@
     </div>
   </ng-template>
 
-  <ng-template #addAccTpl>
-    <form class="ticket-form p-2" (submit)="$event.preventDefault(); add()">
-      <div class="form-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
-        <label class="field">
-          <span>สาย</span>
-          <app-sf-dropdown [items]="trackOptions" [value]="track()" (valueChange)="setChoice('track', $event)" />
-        </label>
-        <label class="field">
-          <span>ชนิด</span>
-          <app-sf-dropdown [items]="typeOptions" [value]="type()" (valueChange)="setChoice('type', $event)" />
-        </label>
-        <label class="field">
-          <span>ประเภทใบงาน (OP Type)</span>
-          <app-sf-dropdown [items]="masterOpTypeOptions()" [value]="opTypeChoice()" [allowFiltering]="true" (valueChange)="setOpTypeChoice($event)" />
-        </label>
-        <label class="field">
-          <span>ความสำคัญ (Priority)</span>
-          <app-sf-dropdown [items]="priorityOptions()" [value]="priorityChoice()" (valueChange)="priorityChoice.set($event)" />
-        </label>
-        <label class="field">
-          <span>โมดูล</span>
-          <app-sf-textbox [value]="moduleName()" (valueChange)="onModule($event)" placeholder="เช่น Billing" />
-        </label>
-        <label class="field">
-          <span>ขนาด</span>
-          <app-sf-dropdown [items]="sizeOptions" [value]="size()" (valueChange)="setChoice('size', $event)" />
-        </label>
-        <label class="field">
-          <span>ประมาณ MD</span>
-          <app-sf-number preset="md" [value]="estimateMd()" (valueChange)="setNumber('estimateMd', $event)" />
-        </label>
-        <label class="field">
-          <span>ใช้จริง MD</span>
-          <app-sf-number preset="md" [value]="actualMd()" (valueChange)="setNumber('actualMd', $event)" />
-        </label>
-        <label class="field">
-          <span>สัปดาห์ที่ commit</span>
-          <app-sf-dropdown [items]="weekOptions" [value]="weekOffset()" (valueChange)="setChoice('weekOffset', $event)" />
-        </label>
-        <label class="field">
-          <span>รอบรีวิว</span>
-          <app-sf-number preset="int" [value]="reviewRounds()" (valueChange)="setNumber('reviewRounds', $event)" />
-        </label>
-        <label class="field">
-          <span>Blocker</span>
-          <app-sf-dropdown [items]="yesNoOptions" [value]="blocker()" (valueChange)="setChoice('blocker', $event)" />
-        </label>
-        <label class="field">
-          <span>จำนวน reopen</span>
-          <app-sf-number preset="int" [value]="reopenCount()" (valueChange)="setNumber('reopenCount', $event)" />
-        </label>
-        <label class="field">
-          <span>Variance</span>
-          <app-sf-dropdown [items]="varianceOptions" [value]="variance()" (valueChange)="setChoice('variance', $event)" />
-        </label>
-        <label class="field">
-          <span>ปิดใบแล้ว</span>
-          <app-sf-dropdown [items]="yesNoOptions" [value]="closed()" (valueChange)="setChoice('closed', $event)" />
-        </label>
-        <label class="field">
-          <span>ผ่านเกณฑ์ส่งมอบ</span>
-          <app-sf-dropdown [items]="yesNoOptions" [value]="dodPassed()" (valueChange)="setChoice('dodPassed', $event)" />
-        </label>
-        <label class="field">
-          <span>นอกแผน</span>
-          <app-sf-dropdown [items]="yesNoOptions" [value]="unplanned()" (valueChange)="setChoice('unplanned', $event)" />
-        </label>
-        <label class="field">
-          <span>Spike ใน time-box</span>
-          <app-sf-dropdown [items]="yesNoOptions" [value]="inTimeBox()" [disabled]="type() !== 'Spike'" (valueChange)="setChoice('inTimeBox', $event)" />
-        </label>
-        <label class="field">
-          <span>ใบลูกตีขนาดแล้ว</span>
-          <app-sf-dropdown [items]="yesNoOptions" [value]="childTicketsSized()" [disabled]="type() !== 'Spike'" (valueChange)="setChoice('childTicketsSized', $event)" />
-        </label>
-        <label class="field">
-          <span>ผู้รับผิดชอบ</span>
-          <app-sf-dropdown [items]="assigneeOptions()" [value]="assigneeId()" [allowFiltering]="true" (valueChange)="setChoice('assigneeId', $event)" />
-        </label>
-        <label class="field">
-          <span>วันที่ปิด</span>
-          <app-sf-datepicker [value]="closedOn()" (valueChange)="setClosedOnIso($event)" [options]="{ format: 'dd/MM/yyyy' }" />
-        </label>
-      </div>
-      <div class="form-actions mt-3">
-        <button ejs-button [isPrimary]="true" type="submit">เพิ่มใบงาน</button>
-        @if (preview().total === null) {
-          <p class="m-0">ยังไม่ปิดใบ — ยังไม่คิดคะแนน</p>
-        } @else {
-          <p class="m-0">
-            คะแนน {{ preview().total }} = {{ previewNotes() }}
-            @if (type() === 'Spike') {
-              <span> · คะแนน Spike {{ preview().spikeScore }}</span>
-            }
-          </p>
-        }
-      </div>
-    </form>
-  </ng-template>
-
   <ng-template #rubricAccTpl>
     <div class="flex flex-col gap-3 p-2">
       <app-sf-chiplist [chips]="sizeChips" cssClass="legend-chips" />
@@ -189,6 +139,7 @@
   </ng-template>
 
   <app-section-card
+    main
     title="รายการใบงานและผลคะแนน"
     subtitle="กรองตามสายงาน ชนิดใบงาน หรือค้นหารหัส/โมดูล พร้อมส่งออกเป็น Excel หรือ CSV"
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
@@ -332,11 +283,142 @@
     />
   </app-section-card>
 
-  <app-sf-accordion
-    [items]="accordionItems()"
-    [itemTemplates]="{ import: importAccTpl, add: addAccTpl, rubric: rubricAccTpl }"
-    [options]="{ id: 'tickets-accordion', expandMode: 'Multiple' }"
-  />
+  <div aside class="flex flex-col gap-3">
+    @if (!isMine()) {
+      <app-section-card
+        variant="nested"
+        title="เพิ่มใบงาน &amp; จำลองคะแนน"
+        subtitle="เปิดฟอร์ม 4 คอลัมน์เต็มหน้าต่างเพื่อทดลองคำนวณคะแนน"
+      >
+        <button
+          ejs-button
+          cssClass="e-success w-full"
+          iconCss="e-icons e-plus"
+          type="button"
+          (click)="openAddTicketDialog()"
+        >
+          + เพิ่มใบงานใหม่ / จำลองคะแนน
+        </button>
+      </app-section-card>
+    }
+    <app-sf-accordion
+      [items]="accordionItems()"
+      [itemTemplates]="{ import: importAccTpl, rubric: rubricAccTpl }"
+      [options]="{ id: 'tickets-accordion', expandMode: 'Multiple' }"
+    />
+  </div>
+</app-page-workspace>
+
+  <app-sf-dialog
+    #addTicketDialog
+    header="เพิ่มใบงานใหม่ / จำลองคำนวณคะแนนใบงาน"
+    [visible]="false"
+    [options]="{ width: '780px', isModal: true, showCloseIcon: true, animationEffect: 'Fade' }"
+    (closed)="closeAddTicketDialog()"
+  >
+    <form class="ticket-form p-1" (submit)="$event.preventDefault(); add()">
+      <div class="form-grid grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <label class="field">
+          <span>สาย</span>
+          <app-sf-dropdown [items]="trackOptions" [value]="track()" (valueChange)="setChoice('track', $event)" />
+        </label>
+        <label class="field">
+          <span>ชนิด</span>
+          <app-sf-dropdown [items]="typeOptions" [value]="type()" (valueChange)="setChoice('type', $event)" />
+        </label>
+        <label class="field">
+          <span>ประเภทใบงาน (OP Type)</span>
+          <app-sf-dropdown [items]="masterOpTypeOptions()" [value]="opTypeChoice()" [allowFiltering]="true" (valueChange)="setOpTypeChoice($event)" />
+        </label>
+        <label class="field">
+          <span>ความสำคัญ (Priority)</span>
+          <app-sf-dropdown [items]="priorityOptions()" [value]="priorityChoice()" (valueChange)="priorityChoice.set($event)" />
+        </label>
+        <label class="field">
+          <span>โมดูล</span>
+          <app-sf-textbox [value]="moduleName()" (valueChange)="onModule($event)" placeholder="เช่น Billing" />
+        </label>
+        <label class="field">
+          <span>ขนาด</span>
+          <app-sf-dropdown [items]="sizeOptions" [value]="size()" (valueChange)="setChoice('size', $event)" />
+        </label>
+        <label class="field">
+          <span>ประมาณ MD</span>
+          <app-sf-number preset="md" [value]="estimateMd()" (valueChange)="setNumber('estimateMd', $event)" />
+        </label>
+        <label class="field">
+          <span>ใช้จริง MD</span>
+          <app-sf-number preset="md" [value]="actualMd()" (valueChange)="setNumber('actualMd', $event)" />
+        </label>
+        <label class="field">
+          <span>สัปดาห์ที่ commit</span>
+          <app-sf-dropdown [items]="weekOptions" [value]="weekOffset()" (valueChange)="setChoice('weekOffset', $event)" />
+        </label>
+        <label class="field">
+          <span>รอบรีวิว</span>
+          <app-sf-number preset="int" [value]="reviewRounds()" (valueChange)="setNumber('reviewRounds', $event)" />
+        </label>
+        <label class="field">
+          <span>Blocker</span>
+          <app-sf-dropdown [items]="yesNoOptions" [value]="blocker()" (valueChange)="setChoice('blocker', $event)" />
+        </label>
+        <label class="field">
+          <span>จำนวน reopen</span>
+          <app-sf-number preset="int" [value]="reopenCount()" (valueChange)="setNumber('reopenCount', $event)" />
+        </label>
+        <label class="field">
+          <span>Variance</span>
+          <app-sf-dropdown [items]="varianceOptions" [value]="variance()" (valueChange)="setChoice('variance', $event)" />
+        </label>
+        <label class="field">
+          <span>ปิดใบแล้ว</span>
+          <app-sf-dropdown [items]="yesNoOptions" [value]="closed()" (valueChange)="setChoice('closed', $event)" />
+        </label>
+        <label class="field">
+          <span>ผ่านเกณฑ์ส่งมอบ</span>
+          <app-sf-dropdown [items]="yesNoOptions" [value]="dodPassed()" (valueChange)="setChoice('dodPassed', $event)" />
+        </label>
+        <label class="field">
+          <span>นอกแผน</span>
+          <app-sf-dropdown [items]="yesNoOptions" [value]="unplanned()" (valueChange)="setChoice('unplanned', $event)" />
+        </label>
+        <label class="field">
+          <span>Spike ใน time-box</span>
+          <app-sf-dropdown [items]="yesNoOptions" [value]="inTimeBox()" [disabled]="type() !== 'Spike'" (valueChange)="setChoice('inTimeBox', $event)" />
+        </label>
+        <label class="field">
+          <span>ใบลูกตีขนาดแล้ว</span>
+          <app-sf-dropdown [items]="yesNoOptions" [value]="childTicketsSized()" [disabled]="type() !== 'Spike'" (valueChange)="setChoice('childTicketsSized', $event)" />
+        </label>
+        <label class="field">
+          <span>ผู้รับผิดชอบ</span>
+          <app-sf-dropdown [items]="assigneeOptions()" [value]="assigneeId()" [allowFiltering]="true" (valueChange)="setChoice('assigneeId', $event)" />
+        </label>
+        <label class="field">
+          <span>วันที่ปิด</span>
+          <app-sf-datepicker [value]="closedOn()" (valueChange)="setClosedOnIso($event)" [options]="{ format: 'dd/MM/yyyy' }" />
+        </label>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line)] pt-3">
+        <div class="text-sm">
+          @if (preview().total === null) {
+            <span class="text-muted">ยังไม่ปิดใบ — ยังไม่คิดคะแนน</span>
+          } @else {
+            <span>
+              <strong>คะแนนจำลอง {{ preview().total }}</strong> = {{ previewNotes() }}
+              @if (type() === 'Spike') {
+                <span> · คะแนน Spike {{ preview().spikeScore }}</span>
+              }
+            </span>
+          }
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button ejs-button cssClass="e-flat" type="button" (click)="closeAddTicketDialog()">ยกเลิก</button>
+          <button ejs-button [isPrimary]="true" iconCss="e-icons e-check" type="submit">เพิ่มใบงาน</button>
+        </div>
+      </div>
+    </form>
+  </app-sf-dialog>
 
   <app-sf-dialog
     #selfUpdateDialog
@@ -476,4 +558,3 @@
       </div>
     </div>
   </app-sf-dialog>
-</section>

@@ -361,3 +361,62 @@ export function sanitizeEvidenceUrl(raw: string | undefined): string | undefined
   }
   return trimmed;
 }
+
+const SAFE_INLINE_ATTACHMENT_MIMES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/gif',
+  'image/webp',
+  'image/bmp',
+  'image/avif',
+  'text/plain',
+  'text/csv',
+  'application/json',
+  'text/markdown',
+  'text/x-log',
+  'application/pdf',
+  'video/mp4',
+  'video/webm',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/wav',
+]);
+
+function isDangerousAttachmentMime(mime: string): boolean {
+  return (
+    mime === 'text/html' ||
+    mime === 'application/xhtml+xml' ||
+    mime === 'image/svg+xml' ||
+    mime === 'text/xml' ||
+    mime === 'application/xml' ||
+    mime.includes('javascript')
+  );
+}
+
+/**
+ * Determine Content-Disposition, MIME neutralization, and same-origin framing headers
+ * for proxied ticket attachments so inline PDF/image preview works inside Ticket 360°.
+ */
+export function resolveAttachmentDeliveryPolicy(
+  rawContentType: string | null | undefined,
+  downloadFlag?: string,
+): {
+  forceDownload: boolean;
+  contentType: string;
+  xFrameOptions: 'SAMEORIGIN' | 'DENY';
+  contentSecurityPolicy: string | null;
+} {
+  const mime = (rawContentType || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+  const forceDownload = downloadFlag === '1' || !SAFE_INLINE_ATTACHMENT_MIMES.has(mime);
+  const contentType =
+    forceDownload && isDangerousAttachmentMime(mime)
+      ? 'application/octet-stream'
+      : mime || 'application/octet-stream';
+  return {
+    forceDownload,
+    contentType,
+    xFrameOptions: forceDownload ? 'DENY' : 'SAMEORIGIN',
+    contentSecurityPolicy: forceDownload ? null : "frame-ancestors 'self'",
+  };
+}

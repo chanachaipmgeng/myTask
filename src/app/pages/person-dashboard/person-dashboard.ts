@@ -17,7 +17,9 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
   FilterChipOption,
   FilterChipsComponent,
+  KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   prismChartPalette,
@@ -64,7 +66,9 @@ interface OlsSummaryInfo {
   imports: [
     ButtonModule,
     FilterChipsComponent,
+    KpiStatCardComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     SpeechToTextModule,
     RouterLink,
     SectionCardComponent,
@@ -730,6 +734,23 @@ export class PersonDashboard {
       return;
     }
     void this.router.navigate(['/people', id]);
+  }
+
+  protected readonly sectionTab = signal<'charts' | 'work' | 'rubric'>('charts');
+  protected readonly sectionTabOptions = computed<FilterChipOption[]>(() => [
+    { id: 'charts', label: 'กราฟ & แนวโน้ม' },
+    {
+      id: 'work',
+      label: 'รายการใบงาน',
+      count: this.view().openCount + this.view().closedCount,
+    },
+    { id: 'rubric', label: 'องค์ประกอบ KPI & สูตร', count: this.view().kpis.length },
+  ]);
+
+  protected setSectionTab(id: string): void {
+    if (id === 'charts' || id === 'work' || id === 'rubric') {
+      this.sectionTab.set(id);
+    }
   }
 
   protected back(): void {

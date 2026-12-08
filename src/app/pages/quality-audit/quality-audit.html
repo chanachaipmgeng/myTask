@@ -1,78 +1,92 @@
-<section class="page">
+<app-page-workspace
+  asideMode="right"
+  [defaultCollapsed]="true"
+  asideWidth="320px"
+  persistKey="quality-audit"
+  asideTitle="เกณฑ์ QA &amp; Pareto Insight"
+  [asideSubtitle]="'รอตรวจ ' + dodChecklist().length + ' ใบ · ตีกลับ ' + allReopenEscapes().length + ' ใบ'"
+>
   <app-page-head
+    head
     breadcrumb="คุณภาพ &amp; คะแนน &gt; ตรวจคุณภาพ QA"
     title="ตรวจคุณภาพ QA"
     description="ดู % ส่งผ่านรอบแรก, อัตราตีกลับ, บั๊กหลุดไป Production และหลักฐานส่งมอบก่อนเข้า QA"
     [periodBadge]="currentPeriodBadge"
-  ></app-page-head>
-
-  <app-ticket-browse-bar
-    class="mb-3"
-    [showStatus]="false"
-    [peopleScope]="browse.peopleScope()"
-    [personIds]="browse.personIds()"
-    [status]="'all'"
-    [people]="personOptions()"
-    (peopleScopeChange)="onBrowsePeopleScope($event)"
-    (personIdsChange)="onBrowsePeople($event)"
-  />
-  <p class="fine mb-3">
-    ชิปคนกรองชุดใบที่ใช้คำนวณคุณภาพ ขั้นตรวจดูบน
-    <a routerLink="/work/board" class="font-semibold text-primary">บอร์ด</a>
-  </p>
+  >
+    <div actions class="flex flex-wrap gap-2">
+      <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ดงาน</a>
+      <a ejs-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</a>
+    </div>
+  </app-page-head>
 
   <!-- Bento KPI Metrics Row -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+  <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="First-Time Right %"
-      [value]="kpis().firstTimeRightPct + '%'"
+      [value]="kpis().totalClosed === 0 ? '—' : kpis().firstTimeRightPct + '%'"
       hint="เป้าหมายมาตรฐาน ≥ 85%"
       [badge]="kpis().totalClosed === 0 ? 'ยังไม่มีงานปิด' : (kpis().firstTimeRightPct >= 85 ? 'ผ่านเกณฑ์' : 'ต่ำกว่าเป้า')"
       [badgeTone]="kpis().totalClosed === 0 ? 'secondary' : (kpis().firstTimeRightPct >= 85 ? 'success' : 'danger')"
       iconCss="e-icons e-circle-check"
-      [progress]="kpis().firstTimeRightPct"
-      [accent]="kpis().firstTimeRightPct >= 85 ? 'success' : 'danger'"
+      [progress]="kpis().totalClosed === 0 ? null : kpis().firstTimeRightPct"
+      [accent]="kpis().totalClosed === 0 ? 'default' : (kpis().firstTimeRightPct >= 85 ? 'success' : 'danger')"
       layout="icon-start"
     ></app-kpi-stat>
 
     <app-kpi-stat
       title="Reopen Rate %"
-      [value]="kpis().reopenRatePct + '%'"
+      [value]="kpis().totalClosed === 0 ? '—' : kpis().reopenRatePct + '%'"
       [hint]="'ตีกลับ ' + kpis().reopenCount + ' จาก ' + kpis().totalClosed + ' ใบ'"
       [badge]="kpis().totalClosed === 0 ? 'ยังไม่มีงานปิด' : (kpis().reopenRatePct <= 15 ? 'ปกติ' : 'ตีกลับสูง')"
       [badgeTone]="kpis().totalClosed === 0 ? 'secondary' : (kpis().reopenRatePct <= 15 ? 'info' : 'warning')"
       iconCss="e-icons e-repeat"
-      [progress]="kpis().reopenRatePct"
-      [accent]="kpis().reopenRatePct <= 15 ? 'info' : 'warning'"
+      [progress]="kpis().totalClosed === 0 ? null : kpis().reopenRatePct"
+      [accent]="kpis().totalClosed === 0 ? 'default' : (kpis().reopenRatePct <= 15 ? 'info' : 'warning')"
       layout="icon-start"
     ></app-kpi-stat>
 
     <app-kpi-stat
       title="Bug Escape Rate %"
-      [value]="kpis().bugEscapePct + '%'"
+      [value]="kpis().totalClosed === 0 ? '—' : kpis().bugEscapePct + '%'"
       [hint]="'หลุด Prod ' + kpis().bugEscapeCount + ' ใบ (เกณฑ์ ≤ 5%)'"
       [badge]="kpis().totalClosed === 0 ? 'ยังไม่มีงานปิด' : (kpis().bugEscapePct <= 5 ? 'ดีเยี่ยม' : 'หลุดเป้า')"
       [badgeTone]="kpis().totalClosed === 0 ? 'secondary' : (kpis().bugEscapePct <= 5 ? 'success' : 'danger')"
       iconCss="e-icons e-warning"
-      [progress]="kpis().bugEscapePct"
-      [accent]="kpis().bugEscapePct <= 5 ? 'teal' : 'danger'"
+      [progress]="kpis().totalClosed === 0 ? null : kpis().bugEscapePct"
+      [accent]="kpis().totalClosed === 0 ? 'default' : (kpis().bugEscapePct <= 5 ? 'teal' : 'danger')"
       layout="icon-start"
     ></app-kpi-stat>
 
     <app-kpi-stat
       title="หลักฐานส่งมอบ %"
-      [value]="kpis().dodEvidencePct + '%'"
+      [value]="dodChecklist().length === 0 ? '—' : kpis().dodEvidencePct + '%'"
       [hint]="'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบ'"
       [badge]="dodChecklist().length === 0 ? 'ไม่มีงานรอตรวจ' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
       [badgeTone]="dodChecklist().length === 0 ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
       iconCss="e-icons e-check"
-      [progress]="kpis().dodEvidencePct"
-      [accent]="kpis().dodMissingCount === 0 ? 'violet' : 'coral'"
+      [progress]="dodChecklist().length === 0 ? null : kpis().dodEvidencePct"
+      [accent]="dodChecklist().length === 0 ? 'default' : (kpis().dodMissingCount === 0 ? 'violet' : 'coral')"
       layout="icon-start"
     ></app-kpi-stat>
   </div>
 
-  <app-section-card [showHead]="false">
+  <div tabs class="flex flex-col gap-1.5">
+    <app-ticket-browse-bar
+      [showStatus]="false"
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="'all'"
+      [people]="personOptions()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
+    />
+    <p class="fine m-0">
+      ชิปคนกรองชุดใบที่ใช้คำนวณคุณภาพ ขั้นตรวจดูบน
+      <a routerLink="/work/board" class="font-semibold text-primary">บอร์ด</a>
+    </p>
+  </div>
+
+  <app-section-card main [showHead]="false">
     <ng-template #dodTabTpl>
       <div class="pt-4 flex flex-col gap-4">
         <app-sf-message
@@ -213,4 +227,24 @@
       [tabTemplates]="{ dod: dodTabTpl, reopen: reopenTabTpl }"
     />
   </app-section-card>
-</section>
+
+  <div aside class="flex flex-col gap-3">
+    <app-section-card
+      variant="nested"
+      title="สรุป Pareto 80/20"
+      [badge]="paretoReport().total + ' ครั้ง'"
+      badgeTone="warning"
+    >
+      <app-sf-message severity="Info" [content]="paretoReport().insight" />
+    </app-section-card>
+
+    <app-section-card variant="nested" title="เกณฑ์ DoD ก่อนเข้า QA" subtitle="4 หลักฐานมาตรฐานก่อนส่งตรวจ">
+      <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
+        <li><strong class="text-[color:var(--ink)]">MR Link:</strong> แนบลิงก์ Merge Request ครบ</li>
+        <li><strong class="text-[color:var(--ink)]">Unit Test:</strong> ติ๊กยืนยันหรือผ่านอัตโนมัติ</li>
+        <li><strong class="text-[color:var(--ink)]">CI Pipeline:</strong> สถานะ build/test สีเขียว</li>
+        <li><strong class="text-[color:var(--ink)]">Staging Check:</strong> แนบผลทดสอบบน Staging แล้ว</li>
+      </ul>
+    </app-section-card>
+  </div>
+</app-page-workspace>

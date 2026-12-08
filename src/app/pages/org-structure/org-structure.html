@@ -1,5 +1,12 @@
-<section class="page flex flex-col gap-5">
+<app-page-workspace
+  asideMode="right"
+  asideWidth="324px"
+  persistKey="org-structure"
+  asideTitle="มาตรฐานบริษัท &amp; โควต้า"
+  [asideSubtitle]="company().name"
+>
   <app-page-head
+    head
     title="โครงสร้างองค์กร &amp; แผนก (Organization Structure)"
     description="บริหารจัดการโครงสร้างบริษัท แผนก ฝ่ายย่อย และทีม พร้อมกำหนดหัวหน้าสายงาน (Manager / Lead)"
   >
@@ -22,13 +29,14 @@
   </app-page-head>
 
   <!-- KPI Summary Banner -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="ชั่วโมงต่อ 1 MD"
       [value]="company().workHoursPerDay"
       [hint]="'มาตรฐานของ ' + company().name"
       iconCss="e-icons e-home"
       accent="default"
+      layout="icon-start"
     />
     <app-kpi-stat
       title="แผนกทั้งหมด"
@@ -36,6 +44,7 @@
       hint="โครงสร้างสายงานระดับฝ่าย"
       iconCss="e-icons e-grid-view"
       accent="teal"
+      layout="icon-start"
     />
     <app-kpi-stat
       title="ทีมปฏิบัติการ"
@@ -43,6 +52,7 @@
       hint="แบ่งตามฟังก์ชันและเป้าหมาย"
       iconCss="e-icons e-people"
       accent="violet"
+      layout="icon-start"
     />
     <app-kpi-stat
       title="บุคลากรในระบบ"
@@ -50,48 +60,16 @@
       hint="พนักงานที่เปิดใช้งานในระบบ"
       iconCss="e-icons e-user"
       accent="info"
-    />
-  </div>
-
-  <app-profile-card
-    variant="panel"
-    [title]="company().name"
-    [subtitle]="'สำนักงานใหญ่: ' + company().headquarters"
-    markIcon="e-icons e-home"
-    [badges]="[{ label: 'มาตรฐานบริษัท', tone: 'info' }]"
-    [stats]="companyHeadline()"
-  />
-
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <app-profile-card
-      variant="card"
-      title="เวลาและวันทำการ"
-      subtitle="เกณฑ์ชั่วโมงที่ใช้คิด Man-day"
-      markIcon="e-icons e-clock"
-      [stats]="companyWorkFacts()"
-    />
-    <app-profile-card
-      variant="card"
-      title="โควต้ามาตรฐาน"
-      subtitle="โควต้ารายสัปดาห์ตามระดับ"
-      markIcon="e-icons e-people"
-      [stats]="companyQuotaFacts()"
-    />
-    <app-profile-card
-      variant="card"
-      title="เกณฑ์คะแนน"
-      subtitle="Fair Cutoff และวันหยุด"
-      markIcon="e-icons e-circle-check"
-      [stats]="companyScoreFacts()"
+      layout="icon-start"
     />
   </div>
 
   <!-- Department & Team Tree -->
-  <div class="flex flex-col gap-4">
+  <div main class="flex flex-col gap-4 min-w-0">
     <div class="flex items-center justify-between">
       <div>
-        <h3 class="font-bold text-base text-[color:var(--text)]">ผังโครงสร้างสายงาน &amp; ทีม (Department &amp; Team Hierarchy)</h3>
-        <p class="text-xs text-muted">แสดงความเชื่อมโยงระดับแผนก ทีมปฏิบัติการ หัวหน้าทีม และจำนวนสมาชิก</p>
+        <h3 class="font-bold text-base text-[color:var(--text)] m-0">ผังโครงสร้างสายงาน &amp; ทีม (Department &amp; Team Hierarchy)</h3>
+        <p class="text-xs text-muted m-0">แสดงความเชื่อมโยงระดับแผนก ทีมปฏิบัติการ หัวหน้าทีม และจำนวนสมาชิก</p>
       </div>
     </div>
 
@@ -164,6 +142,39 @@
     }
     </div>
   </div>
+
+  <div aside class="flex flex-col gap-3">
+    <app-profile-card
+      variant="panel"
+      [title]="company().name"
+      [subtitle]="'สำนักงานใหญ่: ' + company().headquarters"
+      markIcon="e-icons e-home"
+      [badges]="[{ label: 'มาตรฐานบริษัท', tone: 'info' }]"
+      [stats]="companyHeadline()"
+    />
+    <app-profile-card
+      variant="card"
+      title="เวลาและวันทำการ"
+      subtitle="เกณฑ์ชั่วโมงที่ใช้คิด Man-day"
+      markIcon="e-icons e-clock"
+      [stats]="companyWorkFacts()"
+    />
+    <app-profile-card
+      variant="card"
+      title="โควต้ามาตรฐาน"
+      subtitle="โควต้ารายสัปดาห์ตามระดับ"
+      markIcon="e-icons e-people"
+      [stats]="companyQuotaFacts()"
+    />
+    <app-profile-card
+      variant="card"
+      title="เกณฑ์คะแนน"
+      subtitle="Fair Cutoff และวันหยุด"
+      markIcon="e-icons e-circle-check"
+      [stats]="companyScoreFacts()"
+    />
+  </div>
+</app-page-workspace>
 
   <!-- Add Department Dialog -->
   <app-sf-dialog
@@ -266,4 +277,3 @@
       </div>
     </div>
   </app-sf-dialog>
-</section>

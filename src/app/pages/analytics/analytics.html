@@ -1,5 +1,6 @@
-<section class="page flex flex-col gap-4">
+<app-page-workspace asideMode="none">
   <app-page-head
+    head
     title="วิเคราะห์ทีม"
     description="ตรวจสอบคุณภาพข้อมูลที่ซิงก์มาจาก OpenProject + GitLab ตรวจจับค่าผิดปกติทางสถิติ (Z-Score Outlier), พยากรณ์ใบงานเสี่ยงหลุดแผน, วิเคราะห์งานค้าง & จุดติดขัดโมดูล และสรุปแนวโน้มพัฒนาการรายบุคคล (OLS Regression)"
   >
@@ -10,7 +11,7 @@
       <button
         ejs-button
         id="run-python-analytics"
-        cssClass="e-btn-violet"
+        cssClass="e-btn-violet e-small"
         iconCss="e-icons e-play"
         type="button"
         [disabled]="running()"
@@ -18,12 +19,12 @@
       >
         รันวิเคราะห์ด้วย Python ตอนนี้
       </button>
-      <a ejs-button cssClass="e-outline e-btn-teal" routerLink="/integrations">ตั้งค่าการซิงก์</a>
+      <a ejs-button cssClass="e-outline e-btn-teal e-small" routerLink="/integrations">ตั้งค่าการซิงก์</a>
     </div>
   </app-page-head>
 
   <!-- Bento KPI Metrics Row -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="ความสมบูรณ์ข้อมูล"
       [value]="report().syncHygiene.readinessScore + '%'"
@@ -70,11 +71,13 @@
     ></app-kpi-stat>
   </div>
 
-  @if (message()) {
-    <app-sf-message [content]="message()" severity="Success" />
-  }
+  <div notices>
+    @if (message()) {
+      <app-sf-message [content]="message()" severity="Success" />
+    }
+  </div>
 
-  <app-section-card [showHead]="false">
+  <app-section-card main [showHead]="false">
     <ng-template #hygieneTabTpl>
       <div class="flex flex-col gap-3 pt-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -232,4 +235,4 @@
       }"
     />
   </app-section-card>
-</section>
+</app-page-workspace>

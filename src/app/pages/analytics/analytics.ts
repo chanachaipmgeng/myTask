@@ -13,6 +13,7 @@ import {
   FilterChipOption,
   FilterChipsComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
 } from '../../shared/ui';
@@ -33,6 +34,7 @@ import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
     ButtonModule,
     FilterChipsComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     SectionCardComponent,
     KpiStatCardComponent,

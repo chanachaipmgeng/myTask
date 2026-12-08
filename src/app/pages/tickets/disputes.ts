@@ -32,6 +32,7 @@ import {
   FilterChipsComponent,
   FormFieldComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   SectionCardComponent,
   StatusBadgeComponent,
 } from '../../shared/ui';
@@ -61,6 +62,8 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
     FormFieldComponent,
     StatusBadgeComponent,
     KpiStatCardComponent,
+    PageHeadComponent,
+    PageWorkspaceComponent,
     SfDialogComponent,
     SfDropdownComponent,
     SfGridComponent,
@@ -203,6 +206,16 @@ export class DisputesPage implements OnInit {
   protected readonly filteredDisputes = computed(() => {
     const status = this.statusFilter();
     return this.scopedDisputes().filter((d) => d.status === status);
+  });
+
+  protected readonly disputeStats = computed(() => {
+    const list = this.scopedDisputes();
+    return {
+      total: list.length,
+      pending: list.filter((d) => d.status === 'PENDING').length,
+      approved: list.filter((d) => d.status === 'APPROVED').length,
+      rejected: list.filter((d) => d.status === 'REJECTED').length,
+    };
   });
 
   protected readonly selectedDispute = signal<TicketDispute | null>(null);

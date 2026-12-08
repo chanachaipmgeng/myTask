@@ -1,5 +1,6 @@
-<section class="page master-page flex flex-col gap-4">
+<app-page-workspace asideMode="none" class="master-page">
   <app-page-head
+    head
     title="ทะเบียนระบบ (myProject Master Data)"
     description="ศูนย์กลางทะเบียนกรุ๊ป ประเภทใบงาน สถานะ ความสำคัญ และบทบาท — ซิงก์ตรงจาก myProject พร้อมแก้ไขแบบ Standalone ได้"
     badge="MASTER REGISTRY"
@@ -8,7 +9,7 @@
       <div actions class="flex flex-wrap items-center gap-2">
         <button
           ejs-button
-          cssClass="e-info"
+          cssClass="e-info e-small"
           type="button"
           iconCss="e-icons e-refresh"
           [disabled]="syncing() || syncingMemberships() || loading()"
@@ -18,7 +19,7 @@
         </button>
         <button
           ejs-button
-          cssClass="e-btn-teal"
+          cssClass="e-btn-teal e-small"
           type="button"
           iconCss="e-icons e-people"
           [disabled]="syncing() || syncingMemberships() || loading()"
@@ -28,7 +29,7 @@
         </button>
         <button
           ejs-button
-          cssClass="e-btn-violet e-outline"
+          cssClass="e-btn-violet e-outline e-small"
           type="button"
           iconCss="e-icons e-eye"
           (click)="openInspectModal()"
@@ -37,7 +38,7 @@
         </button>
         <button
           ejs-button
-          cssClass="e-success"
+          cssClass="e-success e-small"
           type="button"
           [disabled]="saving() || loading()"
           (click)="openCreateModal()"
@@ -48,17 +49,14 @@
     }
   </app-page-head>
 
-  @if (error()) {
-    <app-sf-message severity="Error" [content]="error()" />
-  }
-
-  <div class="master-kpi-grid">
+  <div kpi class="pw-kpi-grid-5">
     <app-kpi-stat
       title="กรุ๊ป (Groups)"
       [value]="activeCounts().groups"
       [hint]="'ทั้งหมด ' + groups().length + ' กรุ๊ป'"
       accent="default"
       iconCss="e-icons e-people"
+      layout="icon-start"
     />
     <app-kpi-stat
       title="ประเภทใบงาน (Types)"
@@ -66,6 +64,7 @@
       [hint]="'ทั้งหมด ' + types().length + ' ชนิด'"
       accent="teal"
       iconCss="e-icons e-folder"
+      layout="icon-start"
     />
     <app-kpi-stat
       title="สถานะ (Statuses)"
@@ -73,6 +72,7 @@
       [hint]="'ใช้งานอยู่ ' + activeCounts().statuses + ' / ทั้งหมด ' + statuses().length + ' สถานะ'"
       accent="info"
       iconCss="e-icons e-check-box"
+      layout="icon-start"
     />
     <app-kpi-stat
       title="ความสำคัญ (Priorities)"
@@ -80,6 +80,7 @@
       [hint]="'ทั้งหมด ' + priorities().length + ' ระดับ'"
       accent="warning"
       iconCss="e-icons e-arrow-up"
+      layout="icon-start"
     />
     <app-kpi-stat
       title="บทบาท (Roles)"
@@ -87,10 +88,17 @@
       [hint]="'ทั้งหมด ' + roles().length + ' บทบาท'"
       accent="violet"
       iconCss="e-icons e-lock"
+      layout="icon-start"
     />
   </div>
 
-  <app-section-card [title]="activeTabTitle()">
+  <div notices>
+    @if (error()) {
+      <app-sf-message severity="Error" [content]="error()" />
+    }
+  </div>
+
+  <app-section-card main [title]="activeTabTitle()">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <app-filter-chips
         [options]="tabOptions()"
@@ -214,7 +222,7 @@
       />
     }
   </app-section-card>
-</section>
+</app-page-workspace>
 
 <!-- Edit / Create Master Entry Modal -->
 <app-sf-dialog

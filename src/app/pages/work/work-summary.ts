@@ -20,8 +20,9 @@ import {
   BadgeTone,
   FilterChipOption,
   FilterChipsComponent,
-  HeroBandComponent,
-  HeroBandMetric,
+  KpiAccent,
+  KpiStatCardComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -46,7 +47,8 @@ import { WorkHubFilter } from './work-hub-filter';
   imports: [
     RouterLink,
     FilterChipsComponent,
-    HeroBandComponent,
+    KpiStatCardComponent,
+    PageWorkspaceComponent,
     SectionCardComponent,
     TicketBrowseBarComponent,
     PersonAvatarComponent,
@@ -118,7 +120,7 @@ export class WorkSummary {
 
   protected readonly view = computed(() =>
     workSummaryStats(
-      this.browsedTickets(),
+      this.peopleTickets(),
       this.scorecard.people(),
       workHubBaseOptions(this.hubOptions()),
     ),
@@ -292,13 +294,22 @@ export class WorkSummary {
     }
   }
 
-  protected readonly summaryMetrics = computed((): HeroBandMetric[] =>
-    this.view().cards.map((card) => ({
-      label: card.label,
-      value: card.value,
-      hint: card.hint,
-      tone: card.id === 'overdue' && card.value !== '0' ? 'bad' : 'neutral',
-    })),
+  protected readonly summaryKpis = computed(() =>
+    this.view().cards.map((card) => {
+      let iconCss = 'e-icons e-table';
+      let accent: KpiAccent = 'default';
+      if (card.id === 'overdue') {
+        iconCss = 'e-icons e-warning';
+        accent = card.value !== '0' ? 'danger' : 'success';
+      } else if (card.id === 'dueSoon') {
+        iconCss = 'e-icons e-clock';
+        accent = 'warning';
+      } else if (card.id === 'weekMd') {
+        iconCss = 'e-icons e-timeline-today';
+        accent = 'violet';
+      }
+      return { ...card, iconCss, accent };
+    }),
   );
 
   protected openTicket(id: string): void {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { previousMonthKey } from '../../../../shared/domain/kpi-snapshot';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
@@ -10,6 +10,7 @@ import { ThemeService } from '../../core/theme.service';
 import {
   KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -26,8 +27,10 @@ import {
   selector: 'app-snapshot-check',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     ButtonModule,
     PageHeadComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     SectionCardComponent,
     StatusBadgeComponent,

@@ -5,7 +5,7 @@ import { acceptedTrackedMd, aiTicketPoints, formatTrackedMd, researchSpikeShare 
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { PageHeadComponent, PersonAvatarComponent, SectionCardComponent } from '../../shared/ui';
+import { KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, PersonAvatarComponent, SectionCardComponent } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
   SfGridAggregate,
@@ -20,7 +20,9 @@ import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
   selector: 'app-ai-tracking',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    KpiStatCardComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     SectionCardComponent,
     SfChartComponent,

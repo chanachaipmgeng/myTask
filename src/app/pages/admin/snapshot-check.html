@@ -1,12 +1,19 @@
-<section class="page">
+<app-page-workspace
+  asideMode="right"
+  asideWidth="332px"
+  persistKey="admin-snapshot-check"
+  asideTitle="สุขลักษณะ Sync &amp; ล็อกคะแนน"
+  [asideSubtitle]="'งวด ' + periodKey() + ' · พร้อม ' + readinessScore() + '%'"
+>
   <app-page-head
+    head
     breadcrumb="แดชบอร์ดทีม > ตรวจสอบความพร้อมก่อนแช่แข็งคะแนน (/admin/snapshot-check)"
     title="ตรวจสอบความพร้อมก่อนปิดงวดคะแนน"
     description="รันเช็คลิสต์อัตโนมัติ 4 ด่านเพื่อยืนยันความถูกต้องของข้อมูลก่อนทำการบันทึกและแช่แข็งคะแนนประจำงวด"
     [periodBadge]="'งวด: ' + periodKey() + ' · พร้อม ' + readinessScore() + '%'"
   ></app-page-head>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-stretch">
+  <div kpi class="pw-kpi-grid-5 items-stretch">
     <app-kpi-stat
       class="h-full"
       title="ความพร้อมรวม"
@@ -16,6 +23,8 @@
       [badgeTone]="readinessScore() >= 75 ? 'success' : 'danger'"
       [accent]="readinessScore() >= 75 ? 'teal' : 'danger'"
       [progress]="readinessScore()"
+      iconCss="e-icons e-circle-check"
+      layout="icon-start"
     ></app-kpi-stat>
     @for (item of checks(); track item.stage) {
       <app-kpi-stat
@@ -26,23 +35,14 @@
         [badge]="item.status"
         [badgeTone]="item.status === 'PASS' ? 'success' : 'warning'"
         [accent]="item.status === 'PASS' ? 'success' : 'warning'"
+        [iconCss]="item.status === 'PASS' ? 'e-icons e-check' : 'e-icons e-warning'"
+        layout="icon-start"
       ></app-kpi-stat>
     }
   </div>
 
   <app-section-card
-    variant="nested"
-    title="สุขลักษณะ sync / mapping (ไม่บล็อกแช่แข็ง)"
-    subtitle="เตือนเมื่อ CF track/size หรือ due/estimate ดูไม่ครบ — ไปแก้ที่ /integrations หรือ myProject"
-  >
-    <ul class="list-disc pl-5 space-y-1 text-sm">
-      @for (hint of syncHygieneHints(); track hint) {
-        <li>{{ hint }}</li>
-      }
-    </ul>
-  </app-section-card>
-
-  <app-section-card
+    main
     title="เปรียบเทียบดัชนีรายบุคคลก่อนแช่แข็ง"
     subtitle="เปรียบเทียบดัชนีพัฒนาการงวดก่อนหน้าเทียบกับงวดปัจจุบันที่จะถูกแช่แข็ง"
   >
@@ -87,18 +87,22 @@
 
     <div class="mt-2 pt-4 border-t border-[color:var(--line)] flex flex-col gap-3">
       <p class="m-0 text-sm text-muted">{{ freezeImpactHint() }}</p>
-      <div class="flex flex-wrap justify-between items-center gap-4">
-        <app-sf-checkbox
-          label="ยืนยันว่าได้ตรวจสอบข้อมูลและความถูกต้องครบถ้วนแล้ว"
-          [checked]="isConfirmed()"
-          (checkedChange)="isConfirmed.set($event)"
-        />
+      <div class="flex flex-wrap justify-between items-center gap-4 min-w-0">
+        <div
+          class="min-w-0 max-w-full [&_.e-checkbox-wrapper]:!max-w-full [&_label]:!whitespace-normal [&_label]:!max-w-full [&_.e-label]:!whitespace-normal [&_.e-label]:!leading-snug"
+        >
+          <app-sf-checkbox
+            label="ยืนยันว่าได้ตรวจสอบข้อมูลและความถูกต้องครบถ้วนแล้ว"
+            [checked]="isConfirmed()"
+            (checkedChange)="isConfirmed.set($event)"
+          />
+        </div>
 
-        <div class="flex gap-3">
+        <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 w-full sm:w-auto min-w-0">
           <button ejs-button cssClass="e-flat" (click)="cancel()">ยกเลิก</button>
           <button
             ejs-button
-            cssClass="e-primary"
+            cssClass="e-primary max-w-full !whitespace-normal !h-auto py-2 leading-snug"
             iconCss="e-icons e-lock"
             [disabled]="!isConfirmed() || isFreezing()"
             (click)="freezeSnapshot()"
@@ -109,4 +113,23 @@
       </div>
     </div>
   </app-section-card>
-</section>
+
+  <div aside class="flex flex-col gap-3">
+    <app-section-card
+      variant="nested"
+      title="สุขลักษณะ sync / mapping (ไม่บล็อกแช่แข็ง)"
+      subtitle="เตือนเมื่อ CF track/size หรือ due/estimate ดูไม่ครบ — ไปแก้ที่ /integrations หรือ myProject"
+    >
+      <ul class="list-disc pl-4 space-y-1.5 text-xs text-muted m-0">
+        @for (hint of syncHygieneHints(); track hint) {
+          <li>{{ hint }}</li>
+        }
+      </ul>
+      <div class="mt-3 pt-2 border-t border-[color:var(--line)]">
+        <a ejs-button cssClass="e-outline e-small w-full" routerLink="/integrations">
+          ไปหน้าตั้งค่า /integrations
+        </a>
+      </div>
+    </app-section-card>
+  </div>
+</app-page-workspace>

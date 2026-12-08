@@ -1,5 +1,12 @@
-<section class="page flex flex-col gap-4">
+<app-page-workspace
+  asideMode="right"
+  asideWidth="332px"
+  persistKey="mygit"
+  asideTitle="ซิงก์ GitLab &amp; สรุปโค้ด"
+  [asideSubtitle]="isUsingApi() ? 'mygitplus API v4' : 'โหมดไฟล์ตัวอย่าง'"
+>
   <app-page-head
+    head
     [title]="isMine() ? 'Git & MR ของฉัน' : 'Git & MR / Branch'"
     [description]="
       isMine()
@@ -11,7 +18,7 @@
       @if (!isMine() && canSyncApi()) {
         <button
           ejs-button
-          cssClass="e-btn-teal"
+          cssClass="e-btn-teal e-small"
           type="button"
           [disabled]="syncingBranches()"
           (click)="syncBranchesFromGitLab()"
@@ -22,7 +29,7 @@
       }
 
       @if (isMine()) {
-        <a ejs-button cssClass="e-outline e-btn-violet" iconCss="e-icons e-table" routerLink="/quality/tickets">
+        <a ejs-button cssClass="e-outline e-btn-violet e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
           แนบลิงก์ MR ในตารางใบงานของฉัน
         </a>
       }
@@ -38,11 +45,58 @@
     </div>
   </app-page-head>
 
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="คิวรอรีวิว MR"
+      [value]="gitKpis().openMrs"
+      hint="MR เปิดค้างในขอบเขต"
+      iconCss="e-icons e-comment-show"
+      [accent]="gitKpis().openMrs > 0 ? 'warning' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="Branch ยังไม่ผูกใบงาน"
+      [value]="gitKpis().unmatchedBranches"
+      hint="สร้างใบงานได้ใน 1 คลิก"
+      iconCss="e-icons e-warning"
+      [accent]="gitKpis().unmatchedBranches > 0 ? 'coral' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="Branch ทั้งหมด"
+      [value]="gitKpis().totalBranches"
+      hint="ตรวจพบจาก GitLab / Sync"
+      iconCss="e-icons e-timeline-work-week"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ใบงานที่ผูก MR"
+      [value]="gitKpis().totalTickets > 0 ? gitKpis().mrPct + '%' : '—'"
+      [hint]="gitKpis().withMr + ' / ' + gitKpis().totalTickets + ' ใบ'"
+      iconCss="e-icons e-link"
+      accent="teal"
+      layout="icon-start"
+    />
+  </div>
+
   <app-filter-chips
+    tabs
     [options]="inboxChipOptions()"
     [value]="inboxTab()"
     (valueChange)="onInboxTab($event)"
   />
+
+  <div notices class="flex flex-col gap-2">
+    @if (message()) {
+      <app-sf-message [content]="message()" severity="Success" />
+    }
+    @if (error()) {
+      <app-sf-message [content]="error()" severity="Error" />
+    }
+  </div>
+
+  <div main class="flex flex-col gap-3 min-w-0">
 
   @if (inboxTab() === 'all' || inboxTab() === 'activity') {
     <app-git-activity-heatmap [scope]="isMine() ? 'self' : 'team'" [compactWhenEmpty]="true" />
@@ -172,38 +226,7 @@
     </app-section-card>
   }
 
-  @if (!isMine() && (inboxTab() === 'all' || inboxTab() === 'sync')) {
-    <app-section-card
-      title="สั่งซิงก์ข้อมูล Merge Request"
-      [subtitle]="isUsingApi() ? 'ดึงข้อมูล Merge Request, รอบรีวิว และสถานะล่าสุดจาก GitLab API v4 (mygitplus)' : 'เลือกดึงจากไฟล์ตัวอย่างในเครื่องเพื่อทดสอบ'"
-    >
-      <div actions class="flex flex-wrap gap-2">
-        @if (!isUsingApi()) {
-          <button ejs-button cssClass="e-outline" type="button" id="mygit-sync" (click)="sync()">ซิงก์จากไฟล์ตัวอย่าง</button>
-        }
-        @if (canSyncApi()) {
-          <button ejs-button [isPrimary]="true" type="button" id="mygit-sync-api" [disabled]="syncing()" (click)="syncFromGitLabApi()">
-            ซิงก์ MR จาก GitLab API
-          </button>
-        }
-      </div>
-
-      @if (message()) {
-        <app-sf-message [content]="message()" severity="Success" />
-      }
-      @if (error()) {
-        <app-sf-message [content]="error()" severity="Error" />
-      }
-
-      @if (!synced()) {
-        <app-sf-message
-          [content]="isUsingApi() ? 'ยังไม่ได้สั่งซิงก์ในรอบนี้ — กดปุ่มซิงก์ MR จาก GitLab API เพื่อตรวจจับคู่กับใบงานล่าสุด' : 'ยังไม่ได้ซิงก์ กดปุ่มด้านบนเพื่ออ่านไฟล์ตัวอย่างในเครื่อง'"
-          severity="Info"
-        />
-      }
-    </app-section-card>
-
-    @if (synced()) {
+    @if (!isMine() && (inboxTab() === 'all' || inboxTab() === 'sync') && synced()) {
       <app-section-card
         title="ใบงานที่จับคู่ MR ได้"
         subtitle="อัปเดตลิงก์ MR, รอบรีวิว และจำนวน Reopen ลงในใบงานอัตโนมัติ"
@@ -230,10 +253,61 @@
         />
       </app-section-card>
     }
-  }
+  </div>
 
-  <app-ticket-create-dialog
-    #createTicketDialog
-    (created)="onTicketCreated($event)"
-  />
-</section>
+  <div aside class="flex flex-col gap-3">
+    @if (!isMine()) {
+      <app-section-card
+        variant="nested"
+        title="สั่งซิงก์ Merge Request"
+        [subtitle]="isUsingApi() ? 'ดึง MR, รอบรีวิว และ CI จาก GitLab API v4' : 'โหมดทดสอบจากไฟล์ตัวอย่างในเครื่อง'"
+      >
+        <div class="flex flex-col gap-2">
+          @if (canSyncApi()) {
+            <button
+              ejs-button
+              [isPrimary]="true"
+              cssClass="w-full"
+              type="button"
+              id="mygit-sync-api"
+              [disabled]="syncing()"
+              (click)="syncFromGitLabApi()"
+            >
+              ซิงก์ MR จาก GitLab API
+            </button>
+          }
+          @if (!isUsingApi()) {
+            <button
+              ejs-button
+              cssClass="e-outline w-full"
+              type="button"
+              id="mygit-sync"
+              (click)="sync()"
+            >
+              ซิงก์จากไฟล์ตัวอย่าง
+            </button>
+          }
+          @if (!synced()) {
+            <app-sf-message
+              [content]="isUsingApi() ? 'กดเพื่ออัปเดต MR ล่าสุดและจับคู่กับใบงาน' : 'กดเพื่ออ่านไฟล์ตัวอย่างในเครื่อง'"
+              severity="Info"
+            />
+          }
+        </div>
+      </app-section-card>
+    }
+
+    <app-section-card variant="nested" title="แนวทางตั้งชื่อ Branch" subtitle="เพื่อให้จับคู่กับใบงานอัตโนมัติ">
+      <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
+        <li>ขึ้นต้นหรือระบุเลขตั๋ว เช่น <code class="font-mono">feat/OP-10040-...</code> หรือ <code class="font-mono">fix/10040</code></li>
+        <li>หากพบ Unmatched Branch กด <strong class="text-[color:var(--ink)]">สร้างใบงาน</strong> เพื่อเปิดตั๋ว myProject ได้ใน 1 คลิก</li>
+        <li>เปิดรายละเอียดใบงาน (360°) → แท็บ <strong class="text-[color:var(--ink)]">โค้ด &amp; MR</strong> เพื่อสร้าง Branch ตรงจากใบงานได้ทันที</li>
+      </ul>
+    </app-section-card>
+  </div>
+</app-page-workspace>
+
+<app-ticket-create-dialog
+  #createTicketDialog
+  (created)="onTicketCreated($event)"
+/>

@@ -1,21 +1,55 @@
-<app-section-card
-  [title]="viewMode() === 'slate' ? 'ไทม์ไลน์ตามโปรเจกต์' : 'ไทม์ไลน์แผนงาน Gantt'"
-  [badge]="(viewMode() === 'slate' ? slate().rows.length : tasks().length) + ' รายการ'"
-  badgeTone="info"
->
-  <app-ticket-browse-bar
-    class="mb-3"
-    [peopleScope]="browse.peopleScope()"
-    [personIds]="browse.personIds()"
-    [status]="browse.status()"
-    [people]="personOptions()"
-    [statusCounts]="statusCounts()"
-    (peopleScopeChange)="onBrowsePeopleScope($event)"
-    (personIdsChange)="onBrowsePeople($event)"
-    (statusChange)="onBrowseStatus($event)"
-  />
-  <div class="flex flex-col gap-3 mb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-    <p class="fine m-0 max-w-3xl">
+<app-page-workspace asideMode="none">
+  <div tabs class="flex flex-col gap-2.5">
+    <app-ticket-browse-bar
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [people]="personOptions()"
+      [statusCounts]="statusCounts()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
+      (statusChange)="onBrowseStatus($event)"
+    />
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <app-filter-chips
+        [options]="viewModeOptions"
+        [value]="viewMode()"
+        (valueChange)="setViewMode($event)"
+      ></app-filter-chips>
+      @if (viewMode() !== 'slate') {
+        <span class="fine text-xs">
+          @if (canEdit()) {
+            สิทธิ์ admin/lead แก้ไขวันเริ่ม/วันครบกำหนดของใบที่ยังไม่ปิดได้ (ไม่ทับ firstDueOn)
+          } @else {
+            สิทธิ์ member ดูได้อย่างเดียว (แก้ไขวันได้เฉพาะ admin/lead)
+          }
+        </span>
+      }
+    </div>
+  </div>
+
+  <div notices class="flex flex-col gap-2">
+    @if (statusMessage()) {
+      <app-sf-message [content]="statusMessage()" severity="Success" />
+    }
+    @if (errorMessage()) {
+      <app-sf-message [content]="errorMessage()" severity="Error" />
+    }
+    @if (viewMode() !== 'slate' && isVirtualized()) {
+      <app-sf-message
+        [content]="'แสดงเฉพาะ 150 รายการแรก (จากทั้งหมด ' + tasks().length + ' รายการ) เพื่อความลื่นไหลของ Gantt — กรุณาใช้ตัวกรองทีม โปรเจกต์ หรือผู้รับผิดชอบเพื่อโฟกัสเฉพาะงานที่ต้องการ'"
+        severity="Info"
+      />
+    }
+  </div>
+
+  <app-section-card
+    main
+    [title]="viewMode() === 'slate' ? 'ไทม์ไลน์ตามโปรเจกต์' : 'ไทม์ไลน์แผนงาน Gantt'"
+    [badge]="(viewMode() === 'slate' ? slate().rows.length : tasks().length) + ' รายการ'"
+    badgeTone="info"
+  >
+    <p class="fine m-0 mb-3 max-w-3xl">
       @if (viewMode() === 'slate') {
         แท่งเดียวต่อโปรเจกต์ จากวันเริ่มถึงวันส่ง · ส่วนทึบคือเปอร์เซ็นต์ใบที่ปิด ·
         นับใบที่ปิดด้วย จึงไม่ตามชิปสถานะใบงานหรือถังวัน
@@ -27,117 +61,88 @@
         แสดงโครงสร้างแม่-ลูก (Hierarchy {{ hierarchyCount() }} ใบลูก) · แท่งจริงจาก start/due/closed · baseline จาก
         <strong>firstDueOn</strong> + estimate
       }
-      @if (viewMode() !== 'slate') {
-        ·
-        @if (canEdit()) {
-          <span>สิทธิ์ admin/lead แก้ไขวันเริ่ม/วันครบกำหนดของใบที่ยังไม่ปิดได้ (ไม่ทับ firstDueOn)</span>
-        } @else {
-          <span>สิทธิ์ member ดูได้อย่างเดียว (แก้ไขวันได้เฉพาะ admin/lead)</span>
-        }
-      }
     </p>
-    <app-filter-chips
-      [options]="viewModeOptions"
-      [value]="viewMode()"
-      (valueChange)="setViewMode($event)"
-    ></app-filter-chips>
-  </div>
 
-  @if (statusMessage()) {
-    <app-sf-message [content]="statusMessage()" severity="Success" />
-  }
-  @if (errorMessage()) {
-    <app-sf-message [content]="errorMessage()" severity="Error" />
-  }
-
-  @if (viewMode() === 'slate') {
-    <div class="project-slate">
-      <div class="project-slate__legend">
-        <span><i class="is-done"></i>ปิดแล้ว</span>
-        <span><i class="is-rest"></i>ที่เหลือ</span>
-      </div>
-      @if (slate().rows.length === 0) {
-        <p class="fine">ไม่มีโปรเจกต์ตามตัวกรองปัจจุบัน</p>
-      } @else {
-        <div class="project-slate__scroll">
-          <div class="project-slate__inner">
-            <div class="project-slate__axis">
-              <span>โปรเจกต์</span>
-              <div class="project-slate__weeks">
-                @for (week of slate().weeks; track week.start) {
-                  <span>{{ week.label }}</span>
+    @if (viewMode() === 'slate') {
+      <div class="project-slate">
+        <div class="project-slate__legend">
+          <span><i class="is-done"></i>ปิดแล้ว</span>
+          <span><i class="is-rest"></i>ที่เหลือ</span>
+        </div>
+        @if (slate().rows.length === 0) {
+          <p class="fine">ไม่มีโปรเจกต์ตามตัวกรองปัจจุบัน</p>
+        } @else {
+          <div class="project-slate__scroll">
+            <div class="project-slate__inner">
+              <div class="project-slate__axis">
+                <span>โปรเจกต์</span>
+                <div class="project-slate__weeks">
+                  @for (week of slate().weeks; track week.start) {
+                    <span>{{ week.label }}</span>
+                  }
+                </div>
+              </div>
+              <div class="project-slate__body">
+                <span
+                  class="project-slate__today"
+                  [style.left]="'calc(var(--namew) + (100% - var(--namew)) * ' + slate().todayPct / 100 + ')'"
+                >
+                  <em>วันนี้</em>
+                </span>
+                @for (row of slate().rows; track row.projectKey) {
+                  <div class="project-slate__row">
+                    @if (projectLink(row.projectKey); as link) {
+                      <a class="project-slate__name" [routerLink]="link">
+                        <b>{{ projectTitle(row.projectKey) }}</b>
+                        <span class="project-slate__pct tabular-nums">{{ row.closedPct }}%</span>
+                      </a>
+                    } @else {
+                      <span class="project-slate__name">
+                        <b>{{ projectTitle(row.projectKey) }}</b>
+                        <span class="project-slate__pct tabular-nums">{{ row.closedPct }}%</span>
+                      </span>
+                    }
+                    <div class="project-slate__lane">
+                      @if (row.barLeft != null && row.barWidth != null) {
+                        <span
+                          class="project-slate__bar"
+                          [style.left.%]="row.barLeft"
+                          [style.width.%]="row.barWidth"
+                          [attr.title]="projectTitle(row.projectKey) + ' ' + row.closedPct + '%'"
+                        >
+                          <i class="project-slate__fill" [style.width.%]="row.closedPct"></i>
+                        </span>
+                      }
+                    </div>
+                  </div>
                 }
               </div>
             </div>
-            <div class="project-slate__body">
-              <span
-                class="project-slate__today"
-                [style.left]="'calc(var(--namew) + (100% - var(--namew)) * ' + slate().todayPct / 100 + ')'"
-              >
-                <em>วันนี้</em>
-              </span>
-              @for (row of slate().rows; track row.projectKey) {
-                <div class="project-slate__row">
-                  @if (projectLink(row.projectKey); as link) {
-                    <a class="project-slate__name" [routerLink]="link">
-                      <b>{{ projectTitle(row.projectKey) }}</b>
-                      <span class="project-slate__pct tabular-nums">{{ row.closedPct }}%</span>
-                    </a>
-                  } @else {
-                    <span class="project-slate__name">
-                      <b>{{ projectTitle(row.projectKey) }}</b>
-                      <span class="project-slate__pct tabular-nums">{{ row.closedPct }}%</span>
-                    </span>
-                  }
-                  <div class="project-slate__lane">
-                    @if (row.barLeft != null && row.barWidth != null) {
-                      <span
-                        class="project-slate__bar"
-                        [style.left.%]="row.barLeft"
-                        [style.width.%]="row.barWidth"
-                        [attr.title]="projectTitle(row.projectKey) + ' ' + row.closedPct + '%'"
-                      >
-                        <i class="project-slate__fill" [style.width.%]="row.closedPct"></i>
-                      </span>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
           </div>
-        </div>
-        <p class="project-slate__foot fine">
-          {{ slate().dueSoonCount }} โปรเจกต์ถึงกำหนดใน 2 สัปดาห์ข้างหน้า
-        </p>
-      }
-    </div>
-  } @else {
-    @if (isVirtualized()) {
-      <div class="mb-2">
-        <app-sf-message
-          [content]="'แสดงเฉพาะ 150 รายการแรก (จากทั้งหมด ' + tasks().length + ' รายการ) เพื่อความลื่นไหลของ Gantt — กรุณาใช้ตัวกรองทีม โปรเจกต์ หรือผู้รับผิดชอบเพื่อโฟกัสเฉพาะงานที่ต้องการ'"
-          severity="Info"
-        />
+          <p class="project-slate__foot fine">
+            {{ slate().dueSoonCount }} โปรเจกต์ถึงกำหนดใน 2 สัปดาห์ข้างหน้า
+          </p>
+        }
       </div>
-    }
-
-    @if (tasks().length === 0) {
-      <p class="fine">ไม่พบใบงานที่มีช่วงวันที่ตามตัวกรองปัจจุบัน</p>
     } @else {
-      @for (mode of [viewMode()]; track mode) {
-        <app-sf-gantt
-          #workGantt
-          [data]="ganttTasks()"
-          [resources]="resources()"
-          [taskFields]="taskFields"
-          [columns]="columns()"
-          [options]="ganttOptions()"
-          (created)="onGanttCreated()"
-          (actionComplete)="onActionComplete($event)"
-          (rowSelected)="onGanttRowSelected($event)"
-          (taskbarClick)="onGanttTaskbarClick($event)"
-        />
+      @if (tasks().length === 0) {
+        <p class="fine">ไม่พบใบงานที่มีช่วงวันที่ตามตัวกรองปัจจุบัน</p>
+      } @else {
+        @for (mode of [viewMode()]; track mode) {
+          <app-sf-gantt
+            #workGantt
+            [data]="ganttTasks()"
+            [resources]="resources()"
+            [taskFields]="taskFields"
+            [columns]="columns()"
+            [options]="ganttOptions()"
+            (created)="onGanttCreated()"
+            (actionComplete)="onActionComplete($event)"
+            (rowSelected)="onGanttRowSelected($event)"
+            (taskbarClick)="onGanttTaskbarClick($event)"
+          />
+        }
       }
     }
-  }
-</app-section-card>
+  </app-section-card>
+</app-page-workspace>

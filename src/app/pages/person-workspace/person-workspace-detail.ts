@@ -25,6 +25,7 @@ import { trackDisplayLabel } from '../../core/models';
 import {
   KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   StaggerDirective,
@@ -66,6 +67,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
     SfGridComponent,
     RouterLink,
     PageHeadComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     SectionCardComponent,
     KpiStatCardComponent,

@@ -31,7 +31,7 @@ import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../.
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { joinQueryList, ListQuery, parseListQuery, resolveListedAssignees, toListPageResult } from '../common/list-query';
-import { sanitizeEvidenceUrl } from '../common/security';
+import { resolveAttachmentDeliveryPolicy, sanitizeEvidenceUrl } from '../common/security';
 import { extractInlineAttachmentIds, opFormattableToText } from '../integrations/openproject/rich-text';
 import { TtlCache } from '../common/ttl-cache';
 import { APP_CONFIG, AppConfig } from '../config';
@@ -541,22 +541,19 @@ export class WorkItemsController {
     }
 
     const fileName = (att.fileName ?? `attachment-${attId}`).replace(/[\r\n"]/g, '_');
-    const rawMime = (att.contentType || fetched.contentType || 'application/octet-stream')
-      .split(';')[0]
-      .trim()
-      .toLowerCase();
-    const forceDownload = download === '1' || !isSafeInlineMime(rawMime);
-    const outMime = forceDownload && isDangerousActiveMime(rawMime)
-      ? 'application/octet-stream'
-      : rawMime || 'application/octet-stream';
+    const policy = resolveAttachmentDeliveryPolicy(att.contentType || fetched.contentType, download);
     const asciiName = fileName.replace(/[^\x20-\x7e]/g, '_') || `attachment-${attId}`;
 
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', policy.xFrameOptions);
+    if (policy.contentSecurityPolicy) {
+      res.setHeader('Content-Security-Policy', policy.contentSecurityPolicy);
+    }
     res.setHeader('Cache-Control', 'private, max-age=300');
-    res.setHeader('Content-Type', outMime);
+    res.setHeader('Content-Type', policy.contentType);
     res.setHeader(
       'Content-Disposition',
-      `${forceDownload ? 'attachment' : 'inline'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+      `${policy.forceDownload ? 'attachment' : 'inline'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
     );
     res.send(fetched.bytes);
   }
@@ -1344,29 +1341,6 @@ const SAFE_INLINE_TEXT_MIMES = new Set([
   'text/markdown',
   'text/x-log',
 ]);
-
-function isSafeInlineMime(mime: string): boolean {
-  const m = (mime || '').split(';')[0].trim().toLowerCase();
-  if (SAFE_INLINE_IMAGE_MIMES.has(m)) return true;
-  if (SAFE_INLINE_TEXT_MIMES.has(m)) return true;
-  if (m === 'application/pdf') return true;
-  if (m === 'video/mp4' || m === 'video/webm' || m === 'audio/mpeg' || m === 'audio/ogg' || m === 'audio/wav') {
-    return true;
-  }
-  return false;
-}
-
-function isDangerousActiveMime(mime: string): boolean {
-  const m = (mime || '').split(';')[0].trim().toLowerCase();
-  return (
-    m === 'text/html' ||
-    m === 'application/xhtml+xml' ||
-    m === 'image/svg+xml' ||
-    m === 'text/xml' ||
-    m === 'application/xml' ||
-    m.includes('javascript')
-  );
-}
 
 function previewKindFor(
   contentType: string,

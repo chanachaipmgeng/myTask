@@ -4,6 +4,7 @@ import {
   inferDefaultTrackFromOpTypeName,
   inferTeamIdFromOpGroupName,
 } from '../../../shared/domain/master-registry';
+import { resolveAttachmentDeliveryPolicy } from '../../src/common/security';
 import { extractInlineAttachmentIds } from '../../src/integrations/openproject/rich-text';
 
 describe('Master Registry team/track inference & inline attachment parser', () => {
@@ -65,5 +66,27 @@ describe('Master Registry team/track inference & inline attachment parser', () =
 
     assert.deepEqual(extractInlineAttachmentIds(null), []);
     assert.deepEqual(extractInlineAttachmentIds('no attachments here'), []);
+  });
+
+  it('sets SAMEORIGIN framing headers for inline PDF/image preview and denies active/forced downloads', () => {
+    const pdfInline = resolveAttachmentDeliveryPolicy('application/pdf; charset=utf-8');
+    assert.equal(pdfInline.forceDownload, false);
+    assert.equal(pdfInline.contentType, 'application/pdf');
+    assert.equal(pdfInline.xFrameOptions, 'SAMEORIGIN');
+    assert.equal(pdfInline.contentSecurityPolicy, "frame-ancestors 'self'");
+
+    const pngDownload = resolveAttachmentDeliveryPolicy('image/png', '1');
+    assert.equal(pngDownload.forceDownload, true);
+    assert.equal(pngDownload.xFrameOptions, 'DENY');
+    assert.equal(pngDownload.contentSecurityPolicy, null);
+
+    const htmlDangerous = resolveAttachmentDeliveryPolicy('text/html');
+    assert.equal(htmlDangerous.forceDownload, true);
+    assert.equal(htmlDangerous.contentType, 'application/octet-stream');
+    assert.equal(htmlDangerous.xFrameOptions, 'DENY');
+
+    const svgDangerous = resolveAttachmentDeliveryPolicy('image/svg+xml');
+    assert.equal(svgDangerous.forceDownload, true);
+    assert.equal(svgDangerous.contentType, 'application/octet-stream');
   });
 });

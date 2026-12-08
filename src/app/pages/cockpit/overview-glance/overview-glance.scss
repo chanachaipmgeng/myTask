@@ -256,16 +256,19 @@
 }
 
 .pulse-tools {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px 10px;
+  min-width: 0;
 }
 
 .pulse-scope {
   display: inline-flex;
   align-items: center;
-  max-width: 160px;
+  max-width: 100%;
   padding: 4px 10px;
   border-radius: var(--radius-pill, 999px);
   border: 1px solid var(--line, rgba(148, 163, 184, 0.28));

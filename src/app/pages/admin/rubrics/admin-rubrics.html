@@ -1,5 +1,6 @@
-<section class="page pb-20">
+<app-page-workspace asideMode="none">
   <app-page-head
+    head
     breadcrumb="Admin Hub > ทะเบียนเกณฑ์มาตรฐาน"
     title="ทะเบียนเกณฑ์มาตรฐาน Rubric"
     description="ปรับแต่งเกณฑ์ประเมินขนาดงาน (Sizing), น้ำหนักคะแนนใบงาน (Ticket Score), และสูตรดัชนีชี้วัด (Person Index) แบบไดนามิกโดยไม่ต้องแก้ไขโค้ด"
@@ -21,11 +22,47 @@
     </div>
   </app-page-head>
 
+  <!-- KPI Summary Cards -->
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="เกณฑ์ทั้งหมด"
+      [value]="filteredRubrics().length + ' เกณฑ์'"
+      [hint]="selectedTrack() === 'ALL' ? 'แสดงทุกสายงาน' : 'กรองเฉพาะสาย ' + selectedTrack()"
+      iconCss="e-icons e-settings"
+      accent="teal"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="กรอบขนาดงาน"
+      value="5 ระดับ"
+      hint="XS, S, M, L, XL (0.25 - 3.0 MD)"
+      iconCss="e-icons e-grid-view"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="คะแนนใบงานเต็ม"
+      value="100 คะแนน"
+      hint="On-time, Accuracy, Review, Reopen"
+      iconCss="e-icons e-star-filled"
+      accent="violet"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="เป้าดัชนีผลงาน"
+      value="≥ 75.0"
+      hint="มาตรฐานระดับองค์กร myHR"
+      iconCss="e-icons e-arrow-up"
+      accent="success"
+      layout="icon-start"
+    />
+  </div>
+
   <!-- Maker-checker: rubric change requests waiting for a second admin -->
-  @if (approvalRequired() || openChanges().length) {
-    <app-section-card
-      class="mb-5 block"
-      title="คำขอแก้เกณฑ์ที่รออนุมัติ"
+  <div notices>
+    @if (approvalRequired() || openChanges().length) {
+      <app-section-card
+        title="คำขอแก้เกณฑ์ที่รออนุมัติ"
       [subtitle]="approvalRequired()
         ? 'การแก้เกณฑ์ต้องให้ผู้ดูแลอีกคนอนุมัติ (ผู้เสนออนุมัติเองไม่ได้) คะแนนที่แช่แข็งแล้วจะไม่เปลี่ยน'
         : 'ระบบไม่ได้บังคับอนุมัติ (RUBRIC_REQUIRE_APPROVAL=false) แต่ยังมีคำขอค้างอยู่'"
@@ -86,64 +123,34 @@
         </ul>
       }
     </app-section-card>
-  }
-
-  <!-- KPI Summary Cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-    <app-kpi-stat
-      title="เกณฑ์ทั้งหมด"
-      [value]="filteredRubrics().length + ' เกณฑ์'"
-      [hint]="selectedTrack() === 'ALL' ? 'แสดงทุกสายงาน' : 'กรองเฉพาะสาย ' + selectedTrack()"
-      iconCss="e-icons e-settings"
-      accent="teal"
-    />
-    <app-kpi-stat
-      title="กรอบขนาดงาน"
-      value="5 ระดับ"
-      hint="XS, S, M, L, XL (0.25 - 3.0 MD)"
-      iconCss="e-icons e-grid-view"
-      accent="info"
-    />
-    <app-kpi-stat
-      title="คะแนนใบงานเต็ม"
-      value="100 คะแนน"
-      hint="On-time, Accuracy, Review, Reopen"
-      iconCss="e-icons e-star-filled"
-      accent="violet"
-    />
-    <app-kpi-stat
-      title="เป้าดัชนีผลงาน"
-      value="≥ 75.0"
-      hint="มาตรฐานระดับองค์กร myHR"
-      iconCss="e-icons e-target"
-      accent="success"
-    />
+    }
   </div>
 
   <!-- Track Filter Chips -->
-  <div class="mb-5 flex flex-col gap-2">
-    <div class="flex items-center justify-between">
+  <div tabs class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <span class="text-xs font-bold text-muted uppercase tracking-wider">
-        ตัวกรองสายงาน (Track Filter):
+        สายงาน:
       </span>
-      @if (selectedTrack() !== 'ALL') {
-        <button
-          ejs-button
-          cssClass="e-flat e-small text-muted"
-          iconCss="e-icons e-close"
-          (click)="selectTrack('ALL')"
-        >
-          ล้างตัวกรอง (ดูทั้งหมด)
-        </button>
-      }
+      <app-filter-chips
+        [options]="trackOptions()"
+        [value]="selectedTrack()"
+        (valueChange)="selectTrack($event)"
+      />
     </div>
-    <app-filter-chips
-      [options]="trackOptions()"
-      [value]="selectedTrack()"
-      (valueChange)="selectTrack($event)"
-    />
+    @if (selectedTrack() !== 'ALL') {
+      <button
+        ejs-button
+        cssClass="e-flat e-small text-muted"
+        iconCss="e-icons e-close"
+        (click)="selectTrack('ALL')"
+      >
+        ล้างตัวกรอง (ดูทั้งหมด)
+      </button>
+    }
   </div>
 
+  <div main class="flex flex-col gap-4 min-w-0">
   <!-- Track-Specific Sizing Guidelines (Bento Cards) -->
   <app-section-card
     title="คู่มือเทียบขนาดงาน 6 สายงาน (Track-Specific Sizing Guidelines)"
@@ -204,6 +211,8 @@
       </div>
     </app-section-card>
   </div>
+  </div>
+</app-page-workspace>
 
   <!-- Slide-Over Drawer for Rubric Create & Edit -->
   @if (drawerOpen()) {
@@ -880,4 +889,3 @@
       </button>
     </div>
   </app-sf-dialog>
-</section>

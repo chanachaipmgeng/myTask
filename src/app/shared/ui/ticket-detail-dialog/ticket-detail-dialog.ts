@@ -107,11 +107,9 @@ export class TicketDetailDialogComponent {
     if (!d) return [];
     const seen = new Set<number>();
     const list: TicketAttachmentDto[] = [];
-    for (const a of d.attachments ?? []) {
-      if (a.previewKind && a.previewKind !== 'none') {
-        seen.add(a.id);
-        list.push(a);
-      }
+    for (const a of this.imageAttachments()) {
+      seen.add(a.id);
+      list.push(a);
     }
     const addInline = (img: TicketInlineImageDto) => {
       if (seen.has(img.id)) return;
@@ -130,6 +128,12 @@ export class TicketDetailDialogComponent {
     for (const img of d.descriptionImages ?? []) addInline(img);
     for (const act of d.activities ?? []) {
       for (const img of act.inlineImages ?? []) addInline(img);
+    }
+    for (const a of this.otherAttachments()) {
+      if (a.previewKind && a.previewKind !== 'none' && !seen.has(a.id)) {
+        seen.add(a.id);
+        list.push(a);
+      }
     }
     return list;
   });
@@ -239,16 +243,21 @@ export class TicketDetailDialogComponent {
               if (ev.key === 'Escape') {
                 ev.preventDefault();
                 ev.stopPropagation();
+                ev.stopImmediatePropagation();
                 this.closePreview();
                 return;
               }
               if (ev.key === 'ArrowLeft') {
                 ev.preventDefault();
+                ev.stopPropagation();
+                ev.stopImmediatePropagation();
                 this.stepPreview(-1);
                 return;
               }
               if (ev.key === 'ArrowRight') {
                 ev.preventDefault();
+                ev.stopPropagation();
+                ev.stopImmediatePropagation();
                 this.stepPreview(1);
                 return;
               }
@@ -285,7 +294,17 @@ export class TicketDetailDialogComponent {
     this.ticketGitEvents.set([]);
   }
 
+  protected personLabel(id: string | null | undefined): string {
+    const clean = (id ?? '').trim();
+    if (!clean) return '';
+    const person = this.scorecard.peopleById().get(clean);
+    return person?.nickname || person?.fullName || clean;
+  }
+
   protected onDrawerClose(): void {
+    if (this.previewItem()) {
+      return;
+    }
     if (this.detail.ticketId()) {
       this.closePreview();
       this.detail.close();

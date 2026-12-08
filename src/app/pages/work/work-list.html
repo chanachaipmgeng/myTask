@@ -1,114 +1,155 @@
-<app-section-card
-  title="รายการใบงานปฏิบัติการ"
-  subtitle="รายการใบงานแนวปฏิบัติงาน (ไม่ใช่ตารางคะแนน) · จัดกลุ่มตามโปรเจกต์ได้"
-  [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
-  badgeTone="info"
+<app-page-workspace
+  asideMode="right"
+  [defaultCollapsed]="true"
+  persistKey="work-list"
+  asideTitle="สรุปสถานะ & ทางลัด"
+  [asideSubtitle]="totalRowCount().toLocaleString('th-TH') + ' ใบงาน'"
+  asideWidth="300px"
 >
-  <app-ticket-browse-bar
-    [peopleScope]="browse.peopleScope()"
-    [personIds]="browse.personIds()"
-    [status]="browse.status()"
-    [people]="personOptions()"
-    [statusCounts]="statusCounts()"
-    (peopleScopeChange)="onBrowsePeopleScope($event)"
-    (personIdsChange)="onBrowsePeople($event)"
-    (statusChange)="onBrowseStatus($event)"
-  />
-
-  @if (useRemote() && totalRowCount() > statusCounts().all) {
-    <app-sf-message
-      severity="Info"
-      [content]="'กำลังแสดงข้อมูลจากฐานข้อมูลทั้งหมด (' + totalRowCount().toLocaleString('th-TH') + ' รายการ รวมงานที่ปิดย้อนหลังเกิน 180 วัน) · ตัวเลขบนชิปสถานะนับเฉพาะรอบ 180 วันล่าสุด'"
+  <app-section-card
+    main
+    title="รายการใบงานปฏิบัติการ"
+    subtitle="รายการใบงานแนวปฏิบัติงาน (ไม่ใช่ตารางคะแนน) · จัดกลุ่มตามโปรเจกต์ได้"
+    [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
+    badgeTone="info"
+  >
+    <app-ticket-browse-bar
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [people]="personOptions()"
+      [statusCounts]="statusCounts()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
+      (statusChange)="onBrowseStatus($event)"
     />
-  }
 
-  @if (!useRemote()) {
-    <button
-      actions
-      ejs-button
-      type="button"
-      [cssClass]="groupByProject() ? 'e-primary e-small' : 'e-outline e-small'"
-      (click)="toggleGroupByProject()"
-    >
-      {{ groupByProject() ? 'จัดกลุ่มโปรเจกต์: เปิด' : 'จัดกลุ่มโปรเจกต์: ปิด' }}
-    </button>
-  }
-
-  <ng-template #workTpl let-data>
-    <button ejs-button cssClass="e-link e-small text-left font-semibold" type="button" (click)="openDetail(data.id, $event)">
-      {{ data.workLabel }}
-    </button>
-  </ng-template>
-  <ng-template #projectTpl let-data>
-    @if (projectLink(data.opProject || data.projectLabel); as link) {
-      <a
-        class="font-semibold text-primary hover:underline"
-        [routerLink]="link"
-        (click)="$event.stopPropagation()"
-        (mousedown)="$event.stopPropagation()"
-      >{{ data.projectLabel }}</a>
-    } @else {
-      <span>{{ data.projectLabel }}</span>
+    @if (useRemote() && totalRowCount() > statusCounts().all) {
+      <app-sf-message
+        severity="Info"
+        [content]="'กำลังแสดงข้อมูลจากฐานข้อมูลทั้งหมด (' + totalRowCount().toLocaleString('th-TH') + ' รายการ รวมงานที่ปิดย้อนหลังเกิน 180 วัน) · ตัวเลขบนชิปสถานะนับเฉพาะรอบ 180 วันล่าสุด'"
+      />
     }
-  </ng-template>
-  <ng-template #assigneeTpl let-data>
-    <app-person-avatar
-      [personId]="assigneeIdOf(data.assignee)"
-      [name]="data.assignee"
-      [showName]="true"
-      size="xs"
-    />
-  </ng-template>
-  <ng-template #typeTpl let-data>
-    <app-status-badge [label]="data.type" [tone]="typeTone(data.type)" />
-  </ng-template>
-  <ng-template #statusTpl let-data>
-    <app-status-badge [value]="data.status" [toneMap]="workflowStatusToneMap" />
-  </ng-template>
-  <ng-template #priorityTpl let-data>
-    <app-status-badge [label]="data.priorityLabel" [tone]="priorityTone(data.priorityLabel)" />
-  </ng-template>
-  <ng-template #policyDateTpl let-data>
-    <span class="inline-flex items-center gap-1 font-mono text-xs">
-      <span>{{ data.policyDateLabel }}</span>
-      @if (data.policyAuto) {
-        <span class="e-badge e-badge-violet e-badge-pill">Auto</span>
-      }
-    </span>
-  </ng-template>
-  <ng-template #policySlaTpl let-data>
-    <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone" />
-  </ng-template>
-  <ng-template #weekTpl let-data>
-    <app-status-badge [label]="data.weekOffsetLabel" [tone]="weekTone(data.weekOffsetLabel)" />
-  </ng-template>
-  <ng-template #planTpl let-data>
-    <app-status-badge [value]="data.unplannedLabel" [toneMap]="planToneMap" />
-  </ng-template>
-  <ng-template #actionTpl let-data>
-    <button ejs-button cssClass="e-small e-outline" type="button" (click)="openDetail(data.id, $event)">
-      ดูสรุป
-    </button>
-  </ng-template>
 
-  <app-sf-grid
-    [data]="gridData()"
-    [columns]="columns"
-    [cellTemplates]="{
-      workLabel: workTpl,
-      projectLabel: projectTpl,
-      type: typeTpl,
-      assignee: assigneeTpl,
-      status: statusTpl,
-      priorityLabel: priorityTpl,
-      policyDateLabel: policyDateTpl,
-      policySlaLabel: policySlaTpl,
-      weekOffsetLabel: weekTpl,
-      unplannedLabel: planTpl,
-      action: actionTpl
-    }"
-    [options]="gridOptions()"
-    (rowSelected)="onRowSelected($event)"
-    (dataStateChange)="onGridDataStateChange($event)"
-  />
-</app-section-card>
+    @if (!useRemote()) {
+      <button
+        actions
+        ejs-button
+        type="button"
+        [cssClass]="groupByProject() ? 'e-primary e-small' : 'e-outline e-small'"
+        (click)="toggleGroupByProject()"
+      >
+        {{ groupByProject() ? 'จัดกลุ่มโปรเจกต์: เปิด' : 'จัดกลุ่มโปรเจกต์: ปิด' }}
+      </button>
+    }
+
+    <ng-template #workTpl let-data>
+      <button ejs-button cssClass="e-link e-small text-left font-semibold" type="button" (click)="openDetail(data.id, $event)">
+        {{ data.workLabel }}
+      </button>
+    </ng-template>
+    <ng-template #projectTpl let-data>
+      @if (projectLink(data.opProject || data.projectLabel); as link) {
+        <a
+          class="font-semibold text-primary hover:underline"
+          [routerLink]="link"
+          (click)="$event.stopPropagation()"
+          (mousedown)="$event.stopPropagation()"
+        >{{ data.projectLabel }}</a>
+      } @else {
+        <span>{{ data.projectLabel }}</span>
+      }
+    </ng-template>
+    <ng-template #assigneeTpl let-data>
+      <app-person-avatar
+        [personId]="assigneeIdOf(data.assignee)"
+        [name]="data.assignee"
+        [showName]="true"
+        size="xs"
+      />
+    </ng-template>
+    <ng-template #typeTpl let-data>
+      <app-status-badge [label]="data.type" [tone]="typeTone(data.type)" />
+    </ng-template>
+    <ng-template #statusTpl let-data>
+      <app-status-badge [value]="data.status" [toneMap]="workflowStatusToneMap" />
+    </ng-template>
+    <ng-template #priorityTpl let-data>
+      <app-status-badge [label]="data.priorityLabel" [tone]="priorityTone(data.priorityLabel)" />
+    </ng-template>
+    <ng-template #policyDateTpl let-data>
+      <span class="inline-flex items-center gap-1 font-mono text-xs">
+        <span>{{ data.policyDateLabel }}</span>
+        @if (data.policyAuto) {
+          <span class="e-badge e-badge-violet e-badge-pill">Auto</span>
+        }
+      </span>
+    </ng-template>
+    <ng-template #policySlaTpl let-data>
+      <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone" />
+    </ng-template>
+    <ng-template #weekTpl let-data>
+      <app-status-badge [label]="data.weekOffsetLabel" [tone]="weekTone(data.weekOffsetLabel)" />
+    </ng-template>
+    <ng-template #planTpl let-data>
+      <app-status-badge [value]="data.unplannedLabel" [toneMap]="planToneMap" />
+    </ng-template>
+    <ng-template #actionTpl let-data>
+      <button ejs-button cssClass="e-small e-outline" type="button" (click)="openDetail(data.id, $event)">
+        ดูสรุป
+      </button>
+    </ng-template>
+
+    <app-sf-grid
+      [data]="gridData()"
+      [columns]="columns"
+      [cellTemplates]="{
+        workLabel: workTpl,
+        projectLabel: projectTpl,
+        type: typeTpl,
+        assignee: assigneeTpl,
+        status: statusTpl,
+        priorityLabel: priorityTpl,
+        policyDateLabel: policyDateTpl,
+        policySlaLabel: policySlaTpl,
+        weekOffsetLabel: weekTpl,
+        unplannedLabel: planTpl,
+        action: actionTpl
+      }"
+      [options]="gridOptions()"
+      (rowSelected)="onRowSelected($event)"
+      (dataStateChange)="onGridDataStateChange($event)"
+    />
+  </app-section-card>
+
+  <div aside class="flex flex-col gap-3">
+    <app-section-card variant="nested" title="สรุปจำนวนตามสถานะ (รอบล่าสุด)">
+      <div class="grid grid-cols-2 gap-2 text-xs tabular-nums">
+        <div class="p-2 rounded-lg border border-[color:var(--line)]">
+          <div class="text-muted">ทั้งหมด</div>
+          <div class="text-sm font-bold">{{ statusCounts().all }}</div>
+        </div>
+        <div class="p-2 rounded-lg border border-[color:var(--line)]">
+          <div class="text-muted">กำลังทำ</div>
+          <div class="text-sm font-bold">{{ statusCounts().progress }}</div>
+        </div>
+        <div class="p-2 rounded-lg border border-[color:var(--line)]">
+          <div class="text-muted">รอ QA / ตรวจ</div>
+          <div class="text-sm font-bold">{{ statusCounts().review }}</div>
+        </div>
+        <div class="p-2 rounded-lg border border-[color:var(--line)]">
+          <div class="text-muted">ปิดแล้ว</div>
+          <div class="text-sm font-bold">{{ statusCounts().done }}</div>
+        </div>
+      </div>
+    </app-section-card>
+
+    <app-section-card variant="nested" title="ไปต่อที่มุมมองอื่น">
+      <div class="grid grid-cols-1 gap-1.5">
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ด Kanban</a>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work/timeline">เปิดไทม์ไลน์ Gantt</a>
+        <a ejs-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">เปิดตารางคะแนนใบงาน</a>
+      </div>
+    </app-section-card>
+  </div>
+</app-page-workspace>

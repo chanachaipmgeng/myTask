@@ -10,7 +10,7 @@
   [width]="drawerWidth()"
   [isOpen]="isOpen()"
   [showBackdrop]="false"
-  [closeOnDocumentClick]="true"
+  [closeOnDocumentClick]="!previewItem()"
   [enableGestures]="false"
   [animate]="true"
   (close)="onDrawerClose()"
@@ -516,7 +516,7 @@
                 <span class="people-card__label">ผู้รับผิดชอบ</span>
                 <app-person-avatar
                   [personId]="t.assigneeId"
-                  [name]="t.assigneeId || 'ยังไม่มอบหมาย'"
+                  [name]="personLabel(t.assigneeId) || 'ยังไม่มอบหมาย'"
                   [showName]="true"
                   size="sm"
                 ></app-person-avatar>
@@ -526,7 +526,7 @@
                   <span class="people-card__label">ผู้รีวิว</span>
                   <app-person-avatar
                     [personId]="t.reviewerId"
-                    [name]="t.reviewerId"
+                    [name]="personLabel(t.reviewerId)"
                     [showName]="true"
                     size="sm"
                   ></app-person-avatar>
@@ -537,7 +537,7 @@
                   <span class="people-card__label">QA</span>
                   <app-person-avatar
                     [personId]="t.qaAssigneeId"
-                    [name]="t.qaAssigneeId"
+                    [name]="personLabel(t.qaAssigneeId)"
                     [showName]="true"
                     size="sm"
                   ></app-person-avatar>

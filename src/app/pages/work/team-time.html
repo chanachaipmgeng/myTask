@@ -1,14 +1,10 @@
-<section class="page">
-  <app-page-head
-    [title]="title()"
-    [description]="description()"
-    [metrics]="[
-      { label: 'สมาชิก', value: summaryStats().memberCount, hint: 'ในขอบเขตทีมปัจจุบัน' },
-      { label: 'ชั่วโมงรวมสัปดาห์นี้', value: summaryStats().totalHours + 'h', hint: weekMonday() + ' → ' + weekFriday() },
-      { label: 'ลงเวลาแล้ว', value: summaryStats().loggedPeopleCount, hint: 'จาก ' + summaryStats().memberCount + ' คน' },
-      { label: 'วันที่มีกิจกรรม Git', value: summaryStats().gitActiveDays, hint: 'จุดเขียวบนตาราง' }
-    ]"
-  >
+<app-page-workspace
+  asideMode="right"
+  asideWidth="320px"
+  persistKey="team-time"
+  asideLabel="รายละเอียดวัน & สัญลักษณ์"
+>
+  <app-page-head head [title]="title()" [description]="description()">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
       <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
         « สัปดาห์ก่อน
@@ -19,13 +15,58 @@
       <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(1)">
         สัปดาห์ถัดไป »
       </button>
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="reload()">
+      <button ejs-button cssClass="e-outline e-small e-btn-teal" type="button" [disabled]="loading()" (click)="reload()">
         {{ loading() ? 'กำลังโหลด…' : 'รีเฟรช' }}
       </button>
     </div>
   </app-page-head>
 
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      layout="icon-start"
+      title="สมาชิก"
+      [value]="summaryStats().memberCount"
+      hint="ในขอบเขตทีมปัจจุบัน"
+      accent="default"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="ชั่วโมงรวมสัปดาห์นี้"
+      [value]="summaryStats().totalHours + 'h'"
+      [hint]="weekMonday() + ' → ' + weekFriday()"
+      accent="info"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="ลงเวลาแล้ว"
+      [value]="summaryStats().loggedPeopleCount"
+      [hint]="'จาก ' + summaryStats().memberCount + ' คน'"
+      [accent]="summaryStats().loggedPeopleCount > 0 ? 'success' : 'warning'"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="วันที่มีกิจกรรม Git"
+      [value]="summaryStats().gitActiveDays"
+      hint="จุดเขียวบนตาราง"
+      accent="teal"
+    />
+  </div>
+
+  <div notices>
+    @if (data(); as matrix) {
+      @if (isEmptyWeek() || matrix.rows.length === 0) {
+        <app-sf-message
+          class="empty-week"
+          severity="Info"
+          variant="Outlined"
+          content="0 ชม. แปลว่ายังไม่ซิงก์เวลาจาก myProject ไม่ใช่ไม่มีงาน — กดเซลล์แล้วเปิดใบงานเพื่อ Log Time หรือรอซิงก์ (เซลล์เทา = ว่าง · ส้ม = ยังไม่ครบเป้า · เขียว = ครบ)"
+        />
+      }
+    }
+  </div>
+
   <app-section-card
+    main
     title="Timesheet Matrix"
     [subtitle]="
       data()
@@ -36,14 +77,6 @@
     @if (loading() && !data()) {
       <p class="muted">กำลังโหลดตารางเวลา…</p>
     } @else if (data(); as matrix) {
-      @if (isEmptyWeek() || matrix.rows.length === 0) {
-        <app-sf-message
-          class="empty-week"
-          severity="Info"
-          variant="Outlined"
-          content="0 ชม. แปลว่ายังไม่ซิงก์เวลาจาก myProject ไม่ใช่ไม่มีงาน — กดเซลล์แล้วเปิดใบงานเพื่อ Log Time หรือรอซิงก์ (เซลล์เทา = ว่าง · ส้ม = ยังไม่ครบเป้า · เขียว = ครบ)"
-        />
-      }
       <div class="matrix-wrap">
         <table class="matrix">
           <thead>
@@ -95,32 +128,47 @@
           }
         </table>
       </div>
-      <p class="legend muted">
-        <span class="legend-swatch legend-swatch--empty"></span>ว่าง
-        <span class="legend-swatch legend-swatch--warn"></span>ยังไม่ครบ {{ matrix.hoursPerDayTarget }} ชม.
-        <span class="legend-swatch legend-swatch--ok"></span>ครบเป้า
-        · จุดเขียว = มี push/merge บน GitLab
-      </p>
     }
   </app-section-card>
 
-  @if (selectedCell(); as sel) {
-    <app-section-card
-      [title]="'รายละเอียด ' + sel.nickname + ' · ' + sel.date"
-      [subtitle]="sel.hours + ' ชั่วโมง'"
-      variant="nested"
-    >
-      @if (sel.ticketIds.length) {
-        <ul class="ticket-list">
-          @for (id of sel.ticketIds; track id) {
-            <li>
-              <button ejs-button cssClass="e-link" type="button" (click)="openTicket(id)">{{ id }}</button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="muted">ยังไม่มีใบงานในวันนี้ — เปิดใบงานจากคิวหรือค้นหา ⌘K แล้วกด Log Time ในแท็บเวลา</p>
-      }
-    </app-section-card>
-  }
-</section>
+  <div aside class="flex flex-col gap-3">
+    @if (selectedCell(); as sel) {
+      <app-section-card
+        [title]="'รายละเอียด ' + sel.nickname"
+        [subtitle]="sel.date + ' · ' + sel.hours + ' ชั่วโมง'"
+        variant="nested"
+      >
+        @if (sel.ticketIds.length) {
+          <ul class="ticket-list">
+            @for (id of sel.ticketIds; track id) {
+              <li>
+                <button ejs-button cssClass="e-link" type="button" (click)="openTicket(id)">{{ id }}</button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted m-0 text-xs">ยังไม่มีใบงานในวันนี้ — เปิดใบงานจากคิวหรือค้นหา ⌘K แล้วกด Log Time ในแท็บเวลา</p>
+        }
+      </app-section-card>
+    } @else {
+      <app-section-card
+        title="รายละเอียดรายวัน"
+        subtitle="คลิกเซลล์บนตารางเพื่อดูใบงาน"
+        variant="nested"
+      >
+        <p class="muted m-0 text-xs">เลือกช่องวันของพนักงานในตาราง Timesheet เพื่อดูรายการใบงานที่ลงเวลาหรือเปิดหน้าต่างใบงาน</p>
+      </app-section-card>
+    }
+
+    @if (data(); as matrix) {
+      <app-section-card title="คำอธิบายสัญลักษณ์" variant="nested">
+        <p class="legend muted m-0 flex flex-wrap gap-2 text-xs">
+          <span><span class="legend-swatch legend-swatch--empty"></span>ว่าง</span>
+          <span><span class="legend-swatch legend-swatch--warn"></span>ยังไม่ครบ {{ matrix.hoursPerDayTarget }} ชม.</span>
+          <span><span class="legend-swatch legend-swatch--ok"></span>ครบเป้า</span>
+          <span>· จุดเขียว = มี push/merge บน GitLab</span>
+        </p>
+      </app-section-card>
+    }
+  </div>
+</app-page-workspace>

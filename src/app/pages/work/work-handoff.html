@@ -1,64 +1,160 @@
-<section class="page flex flex-col gap-3">
-  <app-ticket-browse-bar
-    [peopleScope]="browse.peopleScope()"
-    [personIds]="browse.personIds()"
-    [status]="browse.status()"
-    [people]="personOptions()"
-    [statusCounts]="statusCounts()"
-    (peopleScopeChange)="onBrowsePeopleScope($event)"
-    (personIdsChange)="onBrowsePeople($event)"
-    (statusChange)="onBrowseStatus($event)"
-  />
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="flex flex-wrap items-center gap-2">
+<app-page-workspace
+  asideMode="right"
+  asideWidth="336px"
+  persistKey="work-handoff"
+  asideLabel="งานขวางข้ามทีม & กติกา SLA"
+>
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      layout="icon-start"
+      title="รอ Code Review"
+      [value]="kpis().waitingReviewCount"
+      [hint]="kpis().waitingReviewOverdue > 0 ? 'เกิน SLA ' + kpis().waitingReviewOverdue + ' ใบ' : 'อยู่ในกรอบ SLA'"
+      [accent]="kpis().waitingReviewOverdue > 0 ? 'danger' : 'info'"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="รอตรวจ QA"
+      [value]="kpis().waitingQaCount"
+      [hint]="kpis().waitingQaOverdue > 0 ? 'เกิน SLA ' + kpis().waitingQaOverdue + ' ใบ' : 'อยู่ในกรอบ SLA'"
+      [accent]="kpis().waitingQaOverdue > 0 ? 'warning' : 'teal'"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="งานติด Blocker"
+      [value]="kpis().blockedCount"
+      [hint]="kpis().blockedCount > 0 ? 'รอทีมอื่นปลดล็อก' : 'ไม่มีงานค้างติดขวาง'"
+      [accent]="kpis().blockedCount > 0 ? 'danger' : 'success'"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="เวลาส่งต่อเฉลี่ย"
+      [value]="kpis().avgHandoffHours + ' ชม.'"
+      hint="เกณฑ์เป้าหมาย ≤ 6 ชม."
+      [accent]="kpis().avgHandoffHours <= 6 ? 'success' : 'warning'"
+    />
+  </div>
+
+  <div tabs class="flex flex-col gap-3">
+    <app-ticket-browse-bar
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [people]="personOptions()"
+      [statusCounts]="statusCounts()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
+      (statusChange)="onBrowseStatus($event)"
+    />
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <app-filter-chips
         [options]="handoffTabOptions()"
         [value]="handoffTab()"
         (valueChange)="setHandoffTab($event)"
       ></app-filter-chips>
-      <app-status-badge [label]="'รอ Review ' + kpis().waitingReviewCount" [tone]="kpis().waitingReviewOverdue > 0 ? 'danger' : 'info'"></app-status-badge>
-      <app-status-badge [label]="'รอ QA ' + kpis().waitingQaCount" [tone]="kpis().waitingQaOverdue > 0 ? 'warning' : 'teal'"></app-status-badge>
-      <app-status-badge [label]="'Blocker ' + kpis().blockedCount" [tone]="kpis().blockedCount > 0 ? 'danger' : 'success'"></app-status-badge>
-      <app-status-badge [label]="'เฉลี่ย ' + kpis().avgHandoffHours + ' ชม.'" [tone]="kpis().avgHandoffHours <= 6 ? 'success' : 'warning'"></app-status-badge>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <app-filter-chips
-        [options]="slaChipOptions"
-        [value]="slaChipValue()"
-        (valueChange)="setSlaChip($event)"
-      ></app-filter-chips>
-      <button ejs-button cssClass="e-outline e-small e-btn-teal" iconCss="e-icons e-refresh" (click)="scorecard.reloadFromApi()">
-        ซิงก์
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <app-filter-chips
+          [options]="slaChipOptions"
+          [value]="slaChipValue()"
+          (valueChange)="setSlaChip($event)"
+        ></app-filter-chips>
+        <button ejs-button cssClass="e-outline e-small e-btn-teal" iconCss="e-icons e-refresh" (click)="scorecard.reloadFromApi()">
+          ซิงก์
+        </button>
+      </div>
     </div>
   </div>
 
-  @if (handoffTab() === 'overview') {
-  <div class="tab-stage-in grid grid-cols-1 lg:grid-cols-12 gap-4">
-    <app-section-card
-      class="lg:col-span-7"
-      title="อายุงานค้างตามสาย"
-      subtitle="ผลรวมชั่วโมงที่การ์ดค้างในแต่ละสถานะ แยกตามสายงาน (ค่าเฉลี่ยต่อใบอยู่ที่แถบสรุปด้านบน)"
-    >
-      <app-sf-chart
-        [series]="stageAgingSeries()"
-        [primaryXAxis]="primaryXAxis"
-        [primaryYAxis]="primaryYAxis"
-        [options]="stageAgingOptions"
-        (pointClick)="onStageAgingClick($event)"
-      />
-    </app-section-card>
+  <div main class="flex flex-col gap-4">
+    @if (handoffTab() === 'overview') {
+      <div class="tab-stage-in">
+        <app-section-card
+          title="อายุงานค้างตามสาย"
+          subtitle="ผลรวมชั่วโมงที่การ์ดค้างในแต่ละสถานะ แยกตามสายงาน (ค่าเฉลี่ยต่อใบอยู่ที่แถบสรุปด้านบน)"
+        >
+          <app-sf-chart
+            [series]="stageAgingSeries()"
+            [primaryXAxis]="primaryXAxis"
+            [primaryYAxis]="primaryYAxis"
+            [options]="stageAgingOptions"
+            (pointClick)="onStageAgingClick($event)"
+          />
+        </app-section-card>
+      </div>
+    } @else {
+      <div class="tab-stage-in">
+        <app-section-card
+          title="ตารางตรวจสอบใบงานค้างส่งต่อและ SLA รายใบ"
+          subtitle="ตรึง 2 คอลัมน์แรกเพื่อความสะดวกในการเลื่อนตรวจสอบข้อมูล"
+        >
+          <app-filter-chips
+            [options]="groupByChips"
+            [value]="groupBy()"
+            (valueChange)="setGroupBy($event)"
+          />
+          <ng-template #ticketIdTpl let-data>
+            <button
+              ejs-button
+              cssClass="e-link e-small font-semibold"
+              type="button"
+              (click)="openTicket(data.ticketId)"
+            >
+              {{ data.ticketId }}
+            </button>
+          </ng-template>
+          <ng-template #statusTpl let-data>
+            <app-status-badge
+              [label]="data.blockerFlag ? data.status + ' (' + data.blockerFlag + ')' : data.status"
+              [value]="data.blockerFlag ? 'blocked' : data.status"
+              [toneMap]="statusToneMap"
+            ></app-status-badge>
+          </ng-template>
+          <ng-template #hoursTpl let-data>
+            <span [class.text-rose-600]="data.isOverSla" [class.font-bold]="data.isOverSla">
+              {{ data.hoursSpent }} ชม.
+              @if (data.isOverSla) {
+                !
+              }
+            </span>
+          </ng-template>
+          <ng-template #slaTpl let-data>
+            <span>≤ {{ data.slaHours }} ชม.</span>
+          </ng-template>
+          <ng-template #actionTpl let-data>
+            @if (data.canPing && (role() === 'admin' || role() === 'lead')) {
+              <button
+                ejs-button
+                cssClass="e-small e-outline e-primary"
+                (click)="pingTarget(data.ticketId, data.reviewerOrQa)"
+              >
+                Ping MR
+              </button>
+            } @else {
+              <span class="text-xs text-muted">—</span>
+            }
+          </ng-template>
+          <app-sf-grid
+            [data]="filteredTickets()"
+            [columns]="gridColumns"
+            [options]="gridOptions()"
+            [cellTemplates]="{ ticketId: ticketIdTpl, status: statusTpl, hoursSpent: hoursTpl, slaHours: slaTpl, action: actionTpl }"
+          />
+        </app-section-card>
+      </div>
+    }
+  </div>
 
+  <div aside class="flex flex-col gap-3">
     <app-section-card
-      class="lg:col-span-5"
+      variant="nested"
       title="งานที่ขวางข้ามทีม"
       subtitle="ทีมที่กำลังรออีกทีมปลดล็อกงาน"
     >
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-2.5">
         @for (item of blockerMatrix(); track item.id) {
           <app-section-card variant="nested" [showHead]="false">
-            <div class="flex items-center justify-between gap-3">
-              <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
                 <div class="text-sm font-semibold">{{ item.description }}</div>
                 <p class="fine m-0 mt-1">กำลังรอ {{ item.ticketCount }} ใบ ({{ item.ticketIds.join(', ') }})</p>
               </div>
@@ -74,74 +170,15 @@
               }
             </div>
           </app-section-card>
+        } @empty {
+          <p class="fine m-0">ไม่มีงานขวางข้ามทีมในขอบเขตปัจจุบัน</p>
         }
       </div>
-
-      <app-sf-message
-        severity="Info"
-        content="กติกาส่งตรงเวลา: วัดวันที่การ์ดเข้าพร้อมตรวจ QA ครั้งแรกเทียบกับวันส่งครั้งแรก เวลารอคิว QA ไม่หักคะแนนผู้พัฒนา"
-      />
     </app-section-card>
-  </div>
-  } @else {
-  <div class="tab-stage-in">
-  <app-section-card
-    title="ตารางตรวจสอบใบงานค้างส่งต่อและ SLA รายใบ"
-    subtitle="ตรึง 2 คอลัมน์แรกเพื่อความสะดวกในการเลื่อนตรวจสอบข้อมูล"
-  >
-    <app-filter-chips
-      [options]="groupByChips"
-      [value]="groupBy()"
-      (valueChange)="setGroupBy($event)"
+
+    <app-sf-message
+      severity="Info"
+      content="กติกาส่งตรงเวลา: วัดวันที่การ์ดเข้าพร้อมตรวจ QA ครั้งแรกเทียบกับวันส่งครั้งแรก เวลารอคิว QA ไม่หักคะแนนผู้พัฒนา"
     />
-    <ng-template #ticketIdTpl let-data>
-      <button
-        ejs-button
-        cssClass="e-link e-small font-semibold"
-        type="button"
-        (click)="openTicket(data.ticketId)"
-      >
-        {{ data.ticketId }}
-      </button>
-    </ng-template>
-    <ng-template #statusTpl let-data>
-      <app-status-badge
-        [label]="data.blockerFlag ? data.status + ' (' + data.blockerFlag + ')' : data.status"
-        [value]="data.blockerFlag ? 'blocked' : data.status"
-        [toneMap]="statusToneMap"
-      ></app-status-badge>
-    </ng-template>
-    <ng-template #hoursTpl let-data>
-      <span [class.text-rose-600]="data.isOverSla" [class.font-bold]="data.isOverSla">
-        {{ data.hoursSpent }} ชม.
-        @if (data.isOverSla) {
-          !
-        }
-      </span>
-    </ng-template>
-    <ng-template #slaTpl let-data>
-      <span>≤ {{ data.slaHours }} ชม.</span>
-    </ng-template>
-    <ng-template #actionTpl let-data>
-      @if (data.canPing && (role() === 'admin' || role() === 'lead')) {
-        <button
-          ejs-button
-          cssClass="e-small e-outline e-primary"
-          (click)="pingTarget(data.ticketId, data.reviewerOrQa)"
-        >
-          Ping MR
-        </button>
-      } @else {
-        <span class="text-xs text-muted">—</span>
-      }
-    </ng-template>
-    <app-sf-grid
-      [data]="filteredTickets()"
-      [columns]="gridColumns"
-      [options]="gridOptions()"
-      [cellTemplates]="{ ticketId: ticketIdTpl, status: statusTpl, hoursSpent: hoursTpl, slaHours: slaTpl, action: actionTpl }"
-    />
-  </app-section-card>
   </div>
-  }
-</section>
+</app-page-workspace>

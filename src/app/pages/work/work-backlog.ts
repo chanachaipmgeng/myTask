@@ -9,7 +9,7 @@ import { listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse'
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workBacklogRows } from '../../core/work-views';
-import { SectionCardComponent, TicketBrowseBarComponent } from '../../shared/ui';
+import { PageWorkspaceComponent, SectionCardComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import {
   SfGridAggregate,
   SfGridColumn,
@@ -23,7 +23,7 @@ import { WorkHubFilter } from './work-hub-filter';
 @Component({
   selector: 'app-work-backlog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, RouterLink, SectionCardComponent, TicketBrowseBarComponent, SfGridComponent],
+  imports: [ButtonModule, RouterLink, PageWorkspaceComponent, SectionCardComponent, TicketBrowseBarComponent, SfGridComponent],
   templateUrl: './work-backlog.html',
 })
 export class WorkBacklog {

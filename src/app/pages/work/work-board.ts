@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { DragEventArgs, SwimlaneSettingsModel } from '@syncfusion/ej2-kanban';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -12,6 +13,7 @@ import {
   FilterChipOption,
   FilterChipsComponent,
   FormFieldComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -75,10 +77,12 @@ type SwimlaneMode = 'none' | 'assignee' | 'track' | 'project';
   selector: 'app-work-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     ButtonModule,
     ConfirmDialogComponent,
     FilterChipsComponent,
     FormFieldComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     SectionCardComponent,
     SfCheckboxComponent,
