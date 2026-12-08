@@ -22,7 +22,7 @@
       <div class="e-card-header">
         <div class="e-card-header-caption">
           <div class="e-card-header-title">Velocity</div>
-          <div class="e-card-sub-title">รวม story points ของใบ Done รายคน</div>
+          <div class="e-card-sub-title">{{ report().donePointed > 0 ? 'รวม story points ของใบ Done รายคน' : 'ยังไม่มีใบที่กรอก Story Points — รวม Estimate MD ของใบ Done แทน' }}</div>
         </div>
       </div>
       <div class="e-card-content flex flex-col gap-2 p-4">
@@ -33,7 +33,7 @@
             @for (row of report().velocity; track row.personId) {
               <div class="flex items-center justify-between gap-3 text-sm">
                 <span>{{ row.name }}</span>
-                <span class="font-bold text-cyan tabular-nums">{{ row.points }}</span>
+                <span class="font-bold text-cyan tabular-nums">{{ report().donePointed > 0 ? row.points : row.md + ' MD' }}</span>
               </div>
             }
           </div>

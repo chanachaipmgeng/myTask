@@ -54,11 +54,11 @@ export class WorkBacklog {
 
   protected readonly backlogSubtitle = computed(() => {
     if (this.browse.peopleScope() === 'people') {
-      return 'เฉพาะใบ Backlog ของคนที่เลือก · ยังไม่เลือกคนจะว่าง ไม่ดึงคิวทั้งทีมมาแทน';
+      return 'เฉพาะใบ Backlog ของคนที่เลือก (ไม่รวมใบเปิดซ้ำ) · ยังไม่เลือกคนจะว่าง ไม่ดึงคิวทั้งทีมมาแทน';
     }
     return this.isMine()
-      ? 'ใบที่รับผิดชอบแล้วยังรอเริ่มงาน · เปิดบอร์ดเพื่อเริ่มได้'
-      : 'ใบ Backlog ของทีมคุณ และใบที่ยังไม่มีผู้รับ · จัดคิวเต็มรูปแบบได้ที่คิวจ่ายงาน';
+      ? 'ใบ Backlog ที่รับผิดชอบแล้วยังรอเริ่มงาน (ไม่รวมใบเปิดซ้ำ) · เปิดบอร์ดเพื่อเริ่มได้'
+      : 'ใบ Backlog ทั้งที่มีผู้รับแล้วและยังไม่มีผู้รับ (ไม่รวมใบเปิดซ้ำ ซึ่งนับในชิป「รอเริ่ม」) · คิวจ่ายงานนับเฉพาะใบที่ยังไม่มีผู้รับ';
   });
 
   protected readonly boardLink = computed(() => '/work/board');
@@ -91,7 +91,7 @@ export class WorkBacklog {
     { field: 'trackLabel', headerText: 'สาย', width: 85, cellType: 'badge' },
     { field: 'type', headerText: 'ประเภท', width: 100, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 78, cellType: 'badge', textAlign: 'Center' },
-    { field: 'estimateMd', headerText: 'Est MD', width: 88, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
+    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 88, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
     { field: 'assignee', headerText: 'ผู้รับ', width: 125, visible: !this.isMine(), cellType: 'person', personIdField: 'assigneeId' },
     { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge' },
   ]);

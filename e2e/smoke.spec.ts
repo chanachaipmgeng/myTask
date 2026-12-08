@@ -16,7 +16,7 @@ test.describe('UI smoke', () => {
     await loginAs(page, 'watchara');
 
     await page.goto('/me');
-    await expect(page.getByRole('heading', { name: 'งานของฉัน' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'พื้นที่ของฉัน' }).first()).toBeVisible();
 
     await page.goto('/work/board');
     await expect(page.locator('ejs-kanban, .e-kanban').first()).toBeVisible();

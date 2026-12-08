@@ -74,6 +74,10 @@ export interface VelocityRow {
   personId: string;
   name: string;
   points: number;
+  /** Estimate MD รวมของใบ Done — ใช้แทนเมื่อไม่มีใครกรอก Story Points (ข้อมูล OpenProject จริงไม่มีฟิลด์นี้) */
+  md: number;
+  /** จำนวนใบ Done ของคนนี้ */
+  doneCount: number;
 }
 
 export interface CategoryShare {
@@ -85,6 +89,9 @@ export interface CategoryShare {
 
 export interface PipelineReport {
   velocity: VelocityRow[];
+  /** ใบ Done ทั้งหมดที่มีผู้รับ และจำนวนที่กรอก Story Points — ถ้าเป็น 0 ห้ามแสดง Velocity เป็น pts */
+  doneTotal: number;
+  donePointed: number;
   onTimePct: number;
   onTimeHit: number;
   onTimeTotal: number;
@@ -274,7 +281,9 @@ export function pipelineReport(
   people: readonly { id: string; nickname: string }[],
 ): PipelineReport {
   const names = new Map(people.map((person) => [person.id, person.nickname]));
-  const velocity = new Map<string, number>();
+  const velocity = new Map<string, { points: number; md: number; doneCount: number }>();
+  let doneTotal = 0;
+  let donePointed = 0;
   let onTimeHit = 0;
   let onTimeTotal = 0;
   let firstTimeHit = 0;
@@ -298,14 +307,33 @@ export function pipelineReport(
       categoryPoints.set(category, (categoryPoints.get(category) ?? 0) + points);
     }
     if (workflowStatusOf(ticket) === 'Done' && ticket.assigneeId.trim() !== '') {
-      velocity.set(ticket.assigneeId, (velocity.get(ticket.assigneeId) ?? 0) + points);
+      const row = velocity.get(ticket.assigneeId) ?? { points: 0, md: 0, doneCount: 0 };
+      row.points += points;
+      row.md += ticket.estimateMd > 0 ? ticket.estimateMd : 0;
+      row.doneCount += 1;
+      velocity.set(ticket.assigneeId, row);
+      doneTotal += 1;
+      if (ticket.storyPoints) {
+        donePointed += 1;
+      }
     }
   }
   const categoryTotal = [...categoryPoints.values()].reduce((sum, points) => sum + points, 0);
   return {
     velocity: [...velocity.entries()]
-      .map(([personId, points]) => ({ personId, name: names.get(personId) ?? personId, points }))
-      .sort((left, right) => right.points - left.points || left.name.localeCompare(right.name, 'th')),
+      .map(([personId, row]) => ({
+        personId,
+        name: names.get(personId) ?? personId,
+        points: row.points,
+        md: Math.round(row.md * 100) / 100,
+        doneCount: row.doneCount,
+      }))
+      .sort(
+        (left, right) =>
+          right.points - left.points || right.md - left.md || left.name.localeCompare(right.name, 'th'),
+      ),
+    doneTotal,
+    donePointed,
     onTimePct: percent(onTimeHit, onTimeTotal),
     onTimeHit,
     onTimeTotal,

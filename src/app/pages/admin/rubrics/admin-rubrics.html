@@ -153,10 +153,10 @@
   <div main class="flex flex-col gap-4 min-w-0">
   <!-- Track-Specific Sizing Guidelines (Bento Cards) -->
   <app-section-card
-    title="คู่มือเทียบขนาดงาน 6 สายงาน (Track-Specific Sizing Guidelines)"
+    title="คู่มือเทียบขนาดงาน 6 สายงาน"
     [subtitle]="'หลักการ 6 Focus Hours/MD · แสดงตัวอย่างงานจริงสำหรับสาย: ' + (selectedTrack() === 'ALL' ? 'ทุกสายงาน (มาตรฐานกลาง)' : selectedTrack())"
   >
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-3">
       @for (g of sizingGuidelines; track g.size) {
         <app-section-card
           variant="nested"
@@ -177,9 +177,9 @@
             }
           }
           <button
-            actions
             ejs-button
             cssClass="e-outline e-small"
+            class="self-start mt-auto"
             iconCss="e-icons e-edit"
             type="button"
             (click)="openCreateDrawer('SIZING', selectedTrack(), g.size)"

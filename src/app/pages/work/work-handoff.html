@@ -23,7 +23,7 @@
       layout="icon-start"
       title="งานติด Blocker"
       [value]="kpis().blockedCount"
-      [hint]="kpis().blockedCount > 0 ? 'รอทีมอื่นปลดล็อก' : 'ไม่มีงานค้างติดขวาง'"
+      [hint]="(kpis().blockedCount > 0 ? 'รอทีมอื่นปลดล็อก' : 'ไม่มีใบติด Blocker') + (kpis().reopenedWaitingCount > 0 ? ' · ตีกลับรอ Dev แก้อีก ' + kpis().reopenedWaitingCount + ' ใบ' : '')"
       [accent]="kpis().blockedCount > 0 ? 'danger' : 'success'"
     />
     <app-kpi-stat

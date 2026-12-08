@@ -169,12 +169,14 @@ export class WorkSummary {
   protected readonly healthChips = computed<FilterChipOption[]>(() => {
     const rows = this.healthRollups();
     const count = (health: ProjectHealth) => rows.filter((row) => row.health === health).length;
+    // Counts here are projects, not tickets: «ปิดครบ 0» can sit next to the ticket chip «เสร็จ 33»
+    // because a project only counts as closed once every one of its tickets is closed.
     return [
-      { id: 'all', label: 'ทั้งหมด', count: rows.length },
-      { id: 'moving', label: PROJECT_HEALTH_LABEL.moving, count: count('moving') },
-      { id: 'waiting', label: PROJECT_HEALTH_LABEL.waiting, count: count('waiting') },
-      { id: 'overdue', label: PROJECT_HEALTH_LABEL.overdue, count: count('overdue') },
-      { id: 'closed', label: PROJECT_HEALTH_LABEL.closed, count: count('closed') },
+      { id: 'all', label: 'ทุกโปรเจกต์', count: rows.length },
+      { id: 'moving', label: PROJECT_HEALTH_LABEL.moving, count: count('moving'), hint: 'โปรเจกต์ที่มีใบกำลังเดินงาน' },
+      { id: 'waiting', label: PROJECT_HEALTH_LABEL.waiting, count: count('waiting'), hint: 'โปรเจกต์ที่ใบเปิดทั้งหมดยังรออยู่' },
+      { id: 'overdue', label: PROJECT_HEALTH_LABEL.overdue, count: count('overdue'), hint: 'โปรเจกต์ที่มีใบเปิดเลยกำหนดส่ง' },
+      { id: 'closed', label: 'ปิดครบ', count: count('closed'), hint: 'โปรเจกต์ที่ทุกใบปิดแล้ว (นับเป็นโปรเจกต์ ไม่ใช่ใบ)' },
     ];
   });
 

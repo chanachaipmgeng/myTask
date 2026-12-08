@@ -89,7 +89,7 @@ export class QueuePage {
     { field: 'type', headerText: 'ชนิด', width: 135, cellType: 'badge', badgeTone: 'secondary' },
     { field: 'module', headerText: 'โมดูล', width: 'auto', minWidth: 120 },
     { field: 'size', headerText: 'ขนาด', width: 80, cellType: 'badge', badgeTone: 'info' },
-    { field: 'estimateMd', headerText: 'Est', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
     { field: 'assignee', headerText: 'ผู้รับ', width: 150 },
   ];
   protected readonly queueGridOptions: SfGridOptions = listGridOptions({
@@ -210,7 +210,20 @@ export class QueuePage {
   protected readonly freeChips = computed(() =>
     this.freePeople().map((person) => `${person.personLabel} ว่าง ${person.freeMd} MD`),
   );
-  protected readonly implementQueue = computed(() => {
+  /** Grid rows are capped for DOM size; counts and badges always use the full queue. */
+  protected readonly queueGridCap = 150;
+  private readonly implementQueueAll = computed(() => {
+    const people = this.scopedPeople();
+    if (people.length === 0) {
+      return [];
+    }
+    const tracks = new Set(people.map((person) => normalizeTrack(person.track)));
+    return this.scorecard.ticketRows().filter((row) => {
+      const canonical = normalizeTrack(row.track);
+      return row.unassigned && canonical !== 'RND' && tracks.has(canonical);
+    });
+  });
+  private readonly researchQueueAll = computed(() => {
     const people = this.scopedPeople();
     if (people.length === 0) {
       return [];
@@ -218,23 +231,16 @@ export class QueuePage {
     const tracks = new Set(people.map((person) => normalizeTrack(person.track)));
     return this.scorecard
       .ticketRows()
-      .filter((row) => {
-        const canonical = normalizeTrack(row.track);
-        return row.unassigned && canonical !== 'RND' && tracks.has(canonical);
-      })
-      .slice(0, 150);
+      .filter((row) => row.unassigned && normalizeTrack(row.track) === 'RND' && tracks.has('RND'));
   });
-  protected readonly researchQueue = computed(() => {
-    const people = this.scopedPeople();
-    if (people.length === 0) {
-      return [];
-    }
-    const tracks = new Set(people.map((person) => normalizeTrack(person.track)));
-    return this.scorecard
-      .ticketRows()
-      .filter((row) => row.unassigned && normalizeTrack(row.track) === 'RND' && tracks.has('RND'))
-      .slice(0, 150);
-  });
+  protected readonly implementQueue = computed(() => this.implementQueueAll().slice(0, this.queueGridCap));
+  protected readonly researchQueue = computed(() => this.researchQueueAll().slice(0, this.queueGridCap));
+  protected readonly implementQueueBadge = computed(() =>
+    queueBadge(this.implementQueue().length, this.implementQueueAll().length),
+  );
+  protected readonly researchQueueBadge = computed(() =>
+    queueBadge(this.researchQueue().length, this.researchQueueAll().length),
+  );
 
   protected readonly activeQueueTab = signal<'proposals' | 'implement' | 'research' | 'capacity'>('proposals');
   protected readonly planPage = signal<number>(1);
@@ -242,8 +248,8 @@ export class QueuePage {
 
   protected readonly queueTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'proposals', label: 'ข้อเสนอจ่ายงาน', count: this.allOrderedPlans().length },
-    { id: 'implement', label: 'คิว Implement', count: this.implementQueue().length },
-    { id: 'research', label: 'คิว R&D', count: this.researchQueue().length },
+    { id: 'implement', label: 'คิว Implement', count: this.implementQueueAll().length },
+    { id: 'research', label: 'คิว R&D', count: this.researchQueueAll().length },
     { id: 'capacity', label: 'ตารางกำลังคน', count: this.plan().rows.length },
   ]);
 
@@ -435,4 +441,9 @@ export class QueuePage {
       this.writebackEnabled.set(false);
     }
   }
+}
+
+/** «แสดง 150 จาก 312 ใบ» when the grid is capped, otherwise just the count. */
+function queueBadge(shown: number, total: number): string {
+  return shown < total ? `แสดง ${shown} จาก ${total} ใบ` : `${total} ใบ`;
 }

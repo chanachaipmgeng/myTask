@@ -1,6 +1,6 @@
 <section class="page work-hub-page flex flex-col gap-2.5">
   <div class="work-hub-topbar">
-    <nav class="hub-underline-tabs work-hub-topbar__tabs" role="tablist" [attr.aria-label]="heading()">
+    <nav class="hub-underline-tabs work-hub-topbar__tabs" appTabScroller role="tablist" [attr.aria-label]="heading()">
       @for (tab of tabs(); track tab.path) {
         <a
           class="hub-underline-tab"

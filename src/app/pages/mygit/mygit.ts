@@ -170,7 +170,7 @@ export class MyGitPage {
     { field: 'ticketId', headerText: 'ใบงาน', width: 95, cellType: 'ticket-link' },
     { field: 'ageHours', headerText: 'ค้าง (ชม.)', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N1' },
     { field: 'ciStatus', headerText: 'CI', width: 95, cellType: 'badge' },
-    { field: 'reviewers', headerText: 'Reviewers', width: 145 },
+    { field: 'reviewers', headerText: 'ผู้รีวิว', width: 145 },
     { field: 'webUrl', headerText: 'ลิงก์', width: 95, cellType: 'link', linkLabel: 'เปิด MR' },
   ];
   protected readonly openMrGridOptions: SfGridOptions = listGridOptions({
@@ -186,7 +186,7 @@ export class MyGitPage {
     { field: 'status', headerText: 'สถานะงาน', width: 145, cellType: 'badge' },
     { field: 'mrLink', headerText: 'Merge Request', width: 140, cellType: 'link', linkLabel: 'ดู MR' },
     { field: 'reviewRounds', headerText: 'รอบรีวิว', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'reopenCount', headerText: 'Reopen', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'reopenCount', headerText: 'ตีกลับ', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
   ];
   protected readonly myTicketsMrGridOptions: SfGridOptions = listGridOptions({
     id: 'mygit-my-tickets-grid',
@@ -196,7 +196,7 @@ export class MyGitPage {
     { field: 'sha', headerText: 'Commit / MR', width: 125, cellType: 'code' },
     { field: 'ticketId', headerText: 'ใบงาน', width: 125, cellType: 'ticket-link' },
     { field: 'reviewRounds', headerText: 'รอบรีวิว', width: 100, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'reopenCount', headerText: 'Reopen', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'reopenCount', headerText: 'ตีกลับ', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'reviewBefore', headerText: 'รีวิวก่อน', width: 110, textAlign: 'Right', cellType: 'score' },
     { field: 'reviewAfter', headerText: 'รีวิวหลัง', width: 110, textAlign: 'Right', cellType: 'score' },
     { field: 'mrLink', headerText: 'ลิงก์ MR', width: 120, cellType: 'link', linkLabel: 'เปิด MR' },

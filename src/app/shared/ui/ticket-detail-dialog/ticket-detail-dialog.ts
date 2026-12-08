@@ -43,6 +43,7 @@ import { SfNumberComponent } from '../../sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
+import { DateThaiPipe } from '../date-format';
 import { BadgeTone, toneForPriority, workflowStatusToneMap } from '../badge';
 import { FormFieldComponent } from '../form-field/form-field';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
@@ -59,6 +60,7 @@ import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket
     PersonAvatarComponent,
     StatusBadgeComponent,
     SlicePipe,
+    DateThaiPipe,
     SfDatePickerComponent,
     SfDropdownComponent,
     SfNumberComponent,
@@ -654,7 +656,7 @@ export class TicketDetailDialogComponent {
     const d = new Date(iso);
     return Number.isNaN(d.getTime())
       ? iso
-      : d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+      : d.toLocaleString('th-TH-u-ca-gregory', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
   }
 
   private async load(id: string): Promise<void> {

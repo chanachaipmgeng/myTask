@@ -76,7 +76,7 @@
   </div>
 
   <div tabs class="flex flex-wrap items-center justify-between gap-2">
-    <nav class="hub-underline-tabs" role="tablist" aria-label="มุมมองพนักงานและทีม">
+    <nav class="hub-underline-tabs" appTabScroller role="tablist" aria-label="มุมมองพนักงานและทีม">
       <button
         type="button"
         class="hub-underline-tab"
@@ -152,7 +152,21 @@
                 }
               </div>
             }
-            <p class="org-team-card__hint">คลิกเพื่อดูพนักงานในทีม</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="org-team-card__hint">คลิกเพื่อดูพนักงานในทีม</p>
+              @if (canOpenTeamWorkspace()) {
+                <button
+                  ejs-button
+                  cssClass="e-outline e-small"
+                  iconCss="e-icons e-grid-view"
+                  type="button"
+                  (click)="openTeamWorkspace(card.id, $event)"
+                  (keydown.enter)="$event.stopPropagation()"
+                >
+                  เปิด Workspace ทีม
+                </button>
+              }
+            </div>
           </div>
         </app-section-card>
       </div>

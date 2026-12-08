@@ -69,10 +69,13 @@ import {
 } from '../../core/ticket-browse';
 import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { currentSession } from '../../core/session';
-import { TicketBrowseBarComponent } from '../../shared/ui';
+import { formatDateOnly, TicketBrowseBarComponent } from '../../shared/ui';
 import { WorkHubFilter } from './work-hub-filter';
 
 type SwimlaneMode = 'none' | 'assignee' | 'track' | 'project';
+
+/** เพดานการ์ดต่อคอลัมน์ (กัน DOM ค้าง — AGENTS.md: Kanban ≤ 50 cards/column) */
+const MAX_CARDS_PER_COLUMN = 50;
 
 @Component({
   selector: 'app-work-board',
@@ -195,13 +198,30 @@ export class WorkBoard {
   protected readonly columns = computed(() => {
     const singlePersonScope =
       this.isMine() || this.browse.peopleScope() === 'mine' || this.browse.personIds().length === 1;
-    return WORKFLOW_STATUSES.map((status) => ({
-      headerText: PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status,
-      keyField: status,
-      showItemCount: true,
-      showAddButton: false,
-      ...(singlePersonScope && (status === 'In Progress' || status === 'Code Review') ? { maxCount: 3 } : {}),
-    }));
+    const totals = this.columnTotals();
+    return WORKFLOW_STATUSES.map((status) => {
+      const label = PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status;
+      const total = totals.get(status) ?? 0;
+      const capped = total > MAX_CARDS_PER_COLUMN;
+      return {
+        // คอลัมน์ที่ถูกตัดต้องบอกยอดจริงบนหัวคอลัมน์ ไม่ใช่ให้ตัวนับของ Kanban ขึ้นแค่ 50
+        headerText: capped ? `${label} · แสดง ${MAX_CARDS_PER_COLUMN} จาก ${total.toLocaleString('th-TH')} ใบ` : label,
+        keyField: status,
+        showItemCount: !capped,
+        showAddButton: false,
+        ...(singlePersonScope && (status === 'In Progress' || status === 'Code Review') ? { maxCount: 3 } : {}),
+      };
+    });
+  });
+
+  /** ยอดใบจริงต่อคอลัมน์ก่อนตัด — ใช้ทั้งหัวคอลัมน์และข้อความแจ้งเตือน */
+  private readonly columnTotals = computed(() => {
+    const totals = new Map<string, number>();
+    for (const ticket of this.visibleTickets()) {
+      const status = workflowStatusOf(ticket);
+      totals.set(status, (totals.get(status) ?? 0) + 1);
+    }
+    return totals;
   });
   protected readonly cardSettings = { headerField: 'id', contentField: 'summary' };
   protected readonly disciplineOptions = [
@@ -306,7 +326,6 @@ export class WorkBoard {
     // เพื่อป้องกัน DOM Freeze เมื่อมีใบงานจำนวนมหาศาล (เช่น 14,000+ ใบใน Backlog)
     // เราจัดกลุ่มและจำกัดจำนวนการ์ดไม่เกิน 50 ใบต่อคอลัมน์บน Kanban board โดยเรียงตามลำดับความสำคัญ
     const countsByStatus = new Map<string, number>();
-    const MAX_CARDS_PER_COLUMN = 50;
 
     const filteredList = this.visibleTickets().filter((ticket) => {
       const status = workflowStatusOf(ticket);
@@ -341,35 +360,38 @@ export class WorkBoard {
         projectLabel,
         assigneeKey: ticket.assigneeId || 'unassigned',
         assigneeLabel,
-        storyPoints: ticket.storyPoints ?? '—',
-        dueLabel: ticket.dueOn ?? ticket.firstDueOn ?? '—',
+        storyPoints: ticket.storyPoints ?? null,
+        estimateMd: ticket.estimateMd > 0 ? ticket.estimateMd : null,
+        dueLabel: formatDateOnly(ticket.dueOn ?? ticket.firstDueOn),
         hasMr: Boolean(ticket.mrLink?.trim()),
         reopenCount: ticket.reopenCount,
         isMdDirect: Boolean(ticket.isMdDirect),
         isPaused: Boolean(ticket.isPaused),
         pausedReason: ticket.pausedReason,
-        summary: `${projectLabel} · ${assigneeLabel} · ${ticket.storyPoints ?? '—'} pts`,
+        summary: [
+          projectLabel,
+          assigneeLabel,
+          ticket.storyPoints ? `${ticket.storyPoints} pts` : ticket.estimateMd > 0 ? `${ticket.estimateMd} MD` : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
       };
     });
   });
 
   /** แจ้งเตือนชัดเจนเมื่อมีคอลัมน์เกิน 50 การ์ด เพื่อไม่ให้เข้าใจผิดว่าข้อมูลหาย */
   protected readonly cappedColumnsHint = computed<string | null>(() => {
-    const totals = new Map<string, number>();
-    for (const ticket of this.visibleTickets()) {
-      const status = workflowStatusOf(ticket);
-      totals.set(status, (totals.get(status) ?? 0) + 1);
-    }
+    const totals = this.columnTotals();
     const capped: string[] = [];
     for (const status of WORKFLOW_STATUSES) {
       const count = totals.get(status) ?? 0;
-      if (count > 50) {
+      if (count > MAX_CARDS_PER_COLUMN) {
         const label = PROJECT_STAGE_COLUMNS.find((col) => col.status === status)?.label ?? status;
         capped.push(`${label} ${count}`);
       }
     }
     if (capped.length === 0) return null;
-    return `แสดงสูงสุด 50 การ์ด/คอลัมน์เพื่อความลื่นไหล (คอลัมน์ที่มีมากกว่า 50 ใบ: ${capped.join(', ')}) — ใช้ตัวกรองคนหรือดูครบทั้งหมดได้ที่แท็บ "รายการใบงาน"`;
+    return `แสดงสูงสุด ${MAX_CARDS_PER_COLUMN} การ์ด/คอลัมน์เพื่อความลื่นไหล (คอลัมน์ที่มีมากกว่า ${MAX_CARDS_PER_COLUMN} ใบ: ${capped.join(', ')}) — ใช้ตัวกรองคนหรือดูครบทั้งหมดได้ที่แท็บ "รายการใบงาน"`;
   });
 
   protected readonly report = computed(() => pipelineReport(this.visibleTickets(), this.scorecard.people()));
@@ -378,15 +400,26 @@ export class WorkBoard {
     this.report().velocity.reduce((sum, row) => sum + row.points, 0),
   );
 
-  protected readonly velocityHint = computed(() => {
-    const rows = this.report().velocity;
-    if (rows.length === 0) {
-      return 'ยังไม่มีใบ Done';
+  /**
+   * Velocity แบบ pts ใช้ได้เฉพาะเมื่อมีใบ Done ที่กรอก Story Points — ข้อมูล OpenProject จริงไม่มีฟิลด์นี้
+   * จึงแสดงเป็น Estimate MD ของใบที่ปิดแทน แทนการโชว์「0 pts」ที่ดูเหมือนทีมไม่ได้ปิดงานเลย
+   */
+  protected readonly velocityLabel = computed(() => {
+    const report = this.report();
+    if (report.doneTotal === 0) return 'ยังไม่มีใบ Done';
+    if (report.donePointed > 0) return `${this.velocityTotal()} pts`;
+    const md = report.velocity.reduce((sum, row) => sum + row.md, 0);
+    return `ปิด ${report.doneTotal} ใบ · ${Math.round(md * 10) / 10} MD`;
+  });
+
+  protected readonly velocityNote = computed(() => {
+    const report = this.report();
+    if (report.doneTotal === 0) return '';
+    if (report.donePointed === 0) return 'ยังไม่มีใบ Done ที่กรอก Story Points จึงนับเป็น Estimate MD';
+    if (report.donePointed < report.doneTotal) {
+      return `กรอก Story Points ${report.donePointed} จาก ${report.doneTotal} ใบ Done`;
     }
-    return rows
-      .slice(0, 3)
-      .map((row) => `${row.name} ${row.points}`)
-      .join(' · ');
+    return '';
   });
 
   /** คอลัมน์ Done ว่างในตัวกรองสัปดาห์ แต่ยังมีใบปิดนอกช่วง — อธิบายให้ไม่ดูเหมือนงานหาย */

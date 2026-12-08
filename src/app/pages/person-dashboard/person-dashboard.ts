@@ -399,7 +399,7 @@ export class PersonDashboard {
     { field: 'type', headerText: 'ประเภท', width: 100, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 75, cellType: 'badge' },
     { field: 'status', headerText: 'สถานะ', width: 120, cellType: 'badge' },
-    { field: 'estimateMd', headerText: 'Est', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N2' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N2' },
     { field: 'dueOnLabel', headerText: 'วันส่ง', width: 105, cellType: 'date' },
     { field: 'unplannedLabel', headerText: 'แผน', width: 95, cellType: 'badge' },
   ];
@@ -412,11 +412,11 @@ export class PersonDashboard {
     { field: 'title', headerText: 'เรื่อง', width: 180 },
     { field: 'type', headerText: 'ประเภท', width: 100, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 75, cellType: 'badge' },
-    { field: 'estimateMd', headerText: 'Est', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N2' },
-    { field: 'actualMd', headerText: 'Actual', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2' },
     { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 105, cellType: 'badge' },
     { field: 'reviewRounds', headerText: 'รีวิว', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'reopenCount', headerText: 'Reopen', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'reopenCount', headerText: 'ตีกลับ', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'score', headerText: 'คะแนน', width: 85, textAlign: 'Right', cellType: 'score' },
   ];
   protected readonly closedWorkAggregates: SfGridAggregate[] = [
@@ -736,9 +736,11 @@ export class PersonDashboard {
     void this.router.navigate(['/people', id]);
   }
 
-  protected readonly sectionTab = signal<'charts' | 'work' | 'rubric'>('charts');
+  // Charts are split over two tabs so the page stays short (was ~5,250px desktop / ~8,450px mobile).
+  protected readonly sectionTab = signal<'charts' | 'mix' | 'work' | 'rubric'>('charts');
   protected readonly sectionTabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'charts', label: 'กราฟ & แนวโน้ม' },
+    { id: 'charts', label: 'แนวโน้ม & คะแนน' },
+    { id: 'mix', label: 'สัดส่วนงาน & คุณภาพ' },
     {
       id: 'work',
       label: 'รายการใบงาน',
@@ -748,7 +750,7 @@ export class PersonDashboard {
   ]);
 
   protected setSectionTab(id: string): void {
-    if (id === 'charts' || id === 'work' || id === 'rubric') {
+    if (id === 'charts' || id === 'mix' || id === 'work' || id === 'rubric') {
       this.sectionTab.set(id);
     }
   }
