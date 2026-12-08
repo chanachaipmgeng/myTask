@@ -981,7 +981,7 @@ export class OpenProjectSyncService implements OnModuleInit {
   async writebackCustomFields(
     opId: number,
     edits: OpFieldEdits,
-    options: { dryRun?: boolean } = {},
+    options: { dryRun?: boolean; allowRestricted?: boolean } = {},
   ): Promise<OpFieldsSaveResponse> {
     if (!options.dryRun && !this.config.openproject.writeback) {
       return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
@@ -996,7 +996,9 @@ export class OpenProjectSyncService implements OnModuleInit {
       const { schema } = await client.getWorkPackageForm(opId, { lockVersion });
       const settings = await getSettings(this.db);
       const available = describeEditableFields(wp, schema, settings.openprojectMapping.customFields);
-      const { body, errors, changedKeys } = buildCustomFieldPatch(edits, available);
+      const { body, errors, changedKeys } = buildCustomFieldPatch(edits, available, {
+        allowRestricted: options.allowRestricted === true,
+      });
       if (errors.length > 0) {
         return { ok: false, message: 'ข้อมูลไม่ถูกต้อง', errors };
       }

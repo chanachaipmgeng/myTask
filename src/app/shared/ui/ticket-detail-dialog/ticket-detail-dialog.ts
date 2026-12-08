@@ -11,7 +11,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { projectDetailCommands } from '../../../core/project-link';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
-import { SidebarModule } from '@syncfusion/ej2-angular-navigations';
+import { SidebarModule, type EventArgs as SidebarEventArgs } from '@syncfusion/ej2-angular-navigations';
 import { openprojectProjectCatalog } from '../../../core/admin-settings';
 import {
   ApiClient,
@@ -303,7 +303,14 @@ export class TicketDetailDialogComponent {
     return person?.nickname || person?.fullName || clean;
   }
 
-  protected onDrawerClose(): void {
+  protected onDrawerClose(args?: SidebarEventArgs): void {
+    // closeOnDocumentClick treats any click outside the sidebar element as 'outside', but dropdown /
+    // date picker popups, confirm dialogs and toasts opened from the drawer are rendered under <body>.
+    const target = (args?.event as Event | undefined)?.target;
+    if (target instanceof Element && target.closest('.e-popup, .e-dlg-container, .e-toast-container, .e-tooltip-wrap')) {
+      if (args) args.cancel = true;
+      return;
+    }
     if (this.previewItem()) {
       return;
     }
