@@ -7,17 +7,21 @@ import {
 
 /**
  * myProject (OpenProject) fields that Scorecard users may edit and write back: built-in work-package
- * properties (subject, priority, estimate, type) and mapped custom fields.
+ * properties (subject, description, priority, estimate, type) and mapped custom fields.
  * Shared by the API (PATCH builder) and the Ticket 360° drawer editor.
  */
 
-/** 'link' = one value from a myProject list (priority, type); 'hours' = Duration sent as PT{n}H. */
-export type OpEditableFieldKind = 'text' | 'int' | 'float' | 'bool' | 'date' | 'options' | 'link' | 'hours';
+/**
+ * 'link' = one value from a myProject list (priority, type); 'hours' = Duration sent as PT{n}H;
+ * 'markdown' = long Formattable text (description) sent as { raw }.
+ */
+export type OpEditableFieldKind = 'text' | 'int' | 'float' | 'bool' | 'date' | 'options' | 'link' | 'hours' | 'markdown';
 
 export type OpEditableFieldGroup = 'core' | 'cause' | 'test' | 'sla' | 'effort';
 
 export type OpEditableFieldKey =
   | 'subject'
+  | 'description'
   | 'priority'
   | 'estimatedHours'
   | 'opType'
@@ -46,13 +50,14 @@ export interface OpEditableFieldDef {
   /** Keys of OpenProjectMapping.customFields, tried in order (primary, then fallback). Empty for core fields. */
   mappingKeys: readonly string[];
   /** Built-in work-package property instead of a custom field (schema / PATCH key). */
-  coreProp?: 'subject' | 'priority' | 'estimatedTime' | 'type';
+  coreProp?: 'subject' | 'description' | 'priority' | 'estimatedTime' | 'type';
   /** Changes scoring inputs (size, type category): only admin / manager / lead may edit it. */
   restricted?: boolean;
 }
 
 export const OP_EDITABLE_FIELDS: readonly OpEditableFieldDef[] = [
   { key: 'subject', label: 'หัวข้อใบงาน', kind: 'text', group: 'core', mappingKeys: [], coreProp: 'subject' },
+  { key: 'description', label: 'รายละเอียด', kind: 'markdown', group: 'core', mappingKeys: [], coreProp: 'description' },
   { key: 'priority', label: 'Priority', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'priority' },
   { key: 'estimatedHours', label: 'Estimate (ชม.)', kind: 'hours', group: 'core', mappingKeys: [], coreProp: 'estimatedTime', restricted: true },
   { key: 'opType', label: 'ประเภทใบงาน', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'type', restricted: true },

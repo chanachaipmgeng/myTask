@@ -24,6 +24,7 @@ export type OpFormSchema = Record<string, OpSchemaProperty | unknown>;
 
 const MAX_TEXT = 4000;
 const MAX_SUBJECT = 255;
+const MAX_DESCRIPTION = 50_000;
 const MAX_ESTIMATE_HOURS = 10_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -57,11 +58,15 @@ function trailingId(href: string | null | undefined): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** Current value of a built-in property (subject, priority, estimatedTime, type). */
+/** Current value of a built-in property (subject, description, priority, estimatedTime, type). */
 function coreValue(wp: OpWorkPackage, def: OpEditableFieldDef): OpEditableFieldView['value'] {
   switch (def.kind) {
     case 'text':
       return typeof wp.subject === 'string' ? wp.subject : null;
+    case 'markdown': {
+      const raw = (wp as { description?: { raw?: string | null } | null }).description?.raw;
+      return typeof raw === 'string' && raw !== '' ? raw.replace(/\r\n/g, '\n') : null;
+    }
     case 'hours':
       return wp.estimatedTime ? isoDurationToHours(wp.estimatedTime) : null;
     case 'link': {
@@ -207,6 +212,8 @@ export function buildCustomFieldPatch(
     if (field.kind === 'link') {
       const opt = (field.options ?? []).find((o) => o.id === parsed.value);
       links[field.cfKey] = { href: opt?.href ?? null };
+    } else if (field.kind === 'markdown') {
+      body[field.cfKey] = { raw: (parsed.value as string | null) ?? '' };
     } else if (field.kind === 'hours') {
       body[field.cfKey] = parsed.value === null ? null : hoursToIsoDuration(parsed.value as number);
     } else if (field.kind === 'options') {
@@ -240,6 +247,14 @@ function coerceEdit(field: OpEditableFieldView, value: unknown): { value: unknow
       const max = field.cfKey === 'subject' ? MAX_SUBJECT : MAX_TEXT;
       if (v.length > max) return { error: `ยาวเกิน ${max} ตัวอักษร` };
       if (!v && field.required) return { error: 'ต้องระบุ' };
+      return { value: v || null };
+    }
+    case 'markdown': {
+      if (empty) return { value: null };
+      if (typeof value !== 'string') return { error: 'ต้องเป็นข้อความ' };
+      // Keep the author's formatting (Markdown, image references); only unify line ends and drop trailing space.
+      const v = value.replace(/\r\n/g, '\n').trimEnd();
+      if (v.length > MAX_DESCRIPTION) return { error: `ยาวเกิน ${MAX_DESCRIPTION.toLocaleString('en-US')} ตัวอักษร` };
       return { value: v || null };
     }
     case 'link': {
