@@ -1,0 +1,233 @@
+<app-sf-dialog #dialog header="สร้างใบงานใหม่บน myProject" width="720px" [isModal]="true">
+  <div class="opc">
+    @if (form(); as f) {
+      @if (f.ok && !f.writeback) {
+        <p class="opc__banner opc__banner--warn">
+          Writeback ยังปิดอยู่ (<code>OPENPROJECT_WRITEBACK=false</code>) — กด「ตรวจกับ myProject」เพื่อตรวจข้อมูลได้ แต่ยังสร้างใบงานจริงไม่ได้
+        </p>
+      }
+    }
+
+    <section class="opc__group">
+      <h5>ข้อมูลหลัก</h5>
+      <div class="opc__grid">
+        <label class="opc__field">
+          <span class="opc__label">โปรเจกต์ <em>*</em></span>
+          <app-sf-dropdown
+            [items]="projectOptions()"
+            [value]="projectId() || null"
+            [allowFiltering]="true"
+            placeholder="เลือกโปรเจกต์…"
+            (valueChange)="onProject($event)"
+          ></app-sf-dropdown>
+        </label>
+        <label class="opc__field">
+          <span class="opc__label">ประเภทงาน <em>*</em></span>
+          <app-sf-dropdown
+            [items]="typeOptions()"
+            [value]="typeId()"
+            [allowFiltering]="true"
+            [disabled]="!projectId() || loadingForm()"
+            [placeholder]="projectId() ? 'เลือกประเภท…' : 'เลือกโปรเจกต์ก่อน'"
+            (valueChange)="onType(+$event)"
+          ></app-sf-dropdown>
+        </label>
+        <label class="opc__field opc__field--wide">
+          <span class="opc__label">หัวข้อใบงาน <em>*</em></span>
+          <app-sf-textbox
+            [value]="subject()"
+            placeholder="สรุปปัญหาหรืองานให้ชัดเจน"
+            (valueInput)="subject.set($event)"
+            (valueChange)="subject.set($event)"
+          ></app-sf-textbox>
+        </label>
+        <label class="opc__field opc__field--wide">
+          <span class="opc__label">รายละเอียด</span>
+          <app-sf-textbox
+            [value]="description()"
+            [multiline]="true"
+            [rows]="4"
+            placeholder="ขั้นตอนทำซ้ำ ผลที่คาดหวัง ข้อมูลประกอบ"
+            (valueInput)="description.set($event)"
+            (valueChange)="description.set($event)"
+          ></app-sf-textbox>
+        </label>
+      </div>
+    </section>
+
+    @if (loadingForm()) {
+      <p class="opc__hint">กำลังโหลดฟอร์มจาก myProject…</p>
+    } @else if (form()?.ok && typeId()) {
+      <section class="opc__group">
+        <h5>ผู้รับผิดชอบ & ประมาณการ</h5>
+        <div class="opc__grid">
+          <label class="opc__field">
+            <span class="opc__label">ความสำคัญ <em>*</em></span>
+            <app-sf-dropdown
+              [items]="priorityOptions()"
+              [value]="priorityId()"
+              (valueChange)="setPriority(+$event)"
+            ></app-sf-dropdown>
+          </label>
+          <label class="opc__field">
+            <span class="opc__label">ประมาณการ (MD)</span>
+            <app-sf-number
+              [value]="estimateMd()"
+              [min]="0"
+              [max]="500"
+              [step]="0.5"
+              format="n1"
+              (valueChange)="estimateMd.set($event)"
+            ></app-sf-number>
+          </label>
+          <label class="opc__field">
+            <span class="opc__label">ผู้รับผิดชอบ (Assignee)</span>
+            @if (assigneeLocked()) {
+              <span class="opc__static">ตัวคุณเอง</span>
+            } @else {
+              <app-sf-dropdown
+                [items]="peopleOptions()"
+                [value]="assigneeId() || null"
+                [allowFiltering]="true"
+                [showClearButton]="true"
+                placeholder="ยังไม่ระบุ"
+                (valueChange)="assigneeId.set($event || '')"
+              ></app-sf-dropdown>
+            }
+          </label>
+          @if (form()?.supports?.programmer) {
+            <label class="opc__field">
+              <span class="opc__label">Programmer</span>
+              <app-sf-dropdown
+                [items]="peopleOptions()"
+                [value]="programmerId() || null"
+                [allowFiltering]="true"
+                [showClearButton]="true"
+                placeholder="ยังไม่ระบุ"
+                (valueChange)="programmerId.set($event || '')"
+              ></app-sf-dropdown>
+            </label>
+          }
+        </div>
+      </section>
+
+      @if (dateKeys().length) {
+        <section class="opc__group">
+          <div class="opc__group-head">
+            <h5>วันที่ & SLA</h5>
+            <button
+              ejs-button
+              type="button"
+              cssClass="e-outline e-small e-btn-violet"
+              title="คำนวณ Receipt / Policy / Alert / วันครบกำหนด ตามกฎ Auto-SLA ของประเภทและความสำคัญ"
+              (click)="applyAutoSla()"
+            >
+              Auto วันที่ SLA
+            </button>
+          </div>
+          <div class="opc__grid">
+            @for (key of dateKeys(); track key) {
+              <label class="opc__field">
+                <span class="opc__label">{{ dateLabels[key] }}</span>
+                <app-sf-datepicker [value]="dates()[key] || null" (valueChange)="setDate(key, $event)"></app-sf-datepicker>
+              </label>
+            }
+          </div>
+          <p class="opc__hint">ช่องที่เว้นว่างจะถูกเติมตามกฎ Auto-SLA ตอนส่ง</p>
+        </section>
+      }
+
+      @if (form()?.extraFields?.length) {
+        <section class="opc__group">
+          <h5>ฟิลด์บังคับของประเภทนี้ (myProject)</h5>
+          <div class="opc__grid">
+            @for (x of form()!.extraFields; track x.cfKey) {
+              <label class="opc__field" [class.opc__field--wide]="x.kind === 'text'">
+                <span class="opc__label" [title]="x.cfKey">{{ x.name }} <em>*</em></span>
+                @switch (x.kind) {
+                  @case ('text') {
+                    <app-sf-textbox [value]="extraText(x)" (valueChange)="setExtra(x, $event)"></app-sf-textbox>
+                  }
+                  @case ('int') {
+                    <app-sf-number [value]="extraNumber(x)" [min]="0" [step]="1" format="n0" (valueChange)="setExtra(x, $event)"></app-sf-number>
+                  }
+                  @case ('float') {
+                    <app-sf-number [value]="extraNumber(x)" [min]="0" [step]="0.5" format="n2" (valueChange)="setExtra(x, $event)"></app-sf-number>
+                  }
+                  @case ('bool') {
+                    <app-sf-checkbox
+                      [label]="extras()[x.cfKey] === true ? 'ใช่' : 'ไม่ใช่'"
+                      [checked]="extras()[x.cfKey] === true"
+                      (checkedChange)="setExtra(x, $event)"
+                    ></app-sf-checkbox>
+                  }
+                  @case ('date') {
+                    <app-sf-datepicker [value]="extraText(x) || null" (valueChange)="setExtra(x, $event || null)"></app-sf-datepicker>
+                  }
+                  @case ('option') {
+                    <app-sf-dropdown
+                      [items]="extraItems(x)"
+                      [value]="extraIds(x)[0] ?? null"
+                      placeholder="เลือก"
+                      (valueChange)="setExtraOption(x, $event)"
+                    ></app-sf-dropdown>
+                  }
+                  @case ('options') {
+                    <app-sf-multiselect
+                      [items]="extraItemsText(x)"
+                      [value]="extraIdTexts(x)"
+                      [options]="{ mode: 'Box' }"
+                      placeholder="เลือกได้หลายค่า"
+                      (valueChange)="setExtraOptions(x, $event)"
+                    ></app-sf-multiselect>
+                  }
+                }
+              </label>
+            }
+          </div>
+        </section>
+      }
+    }
+
+    @if (autoFilledNote(); as note) {
+      <p class="opc__hint">{{ note }}</p>
+    }
+
+    @if (errors().length) {
+      <ul class="opc__errors" role="alert">
+        @for (e of errors(); track $index) {
+          <li>{{ e }}</li>
+        }
+      </ul>
+    }
+  </div>
+
+  <div footer class="opc__footer">
+    @if (checkedOk()) {
+      <span class="opc__ok">myProject ตรวจผ่าน</span>
+    }
+    <button ejs-button type="button" cssClass="e-flat" [disabled]="busy() === 'create'" (click)="close()">ยกเลิก</button>
+    <button ejs-button type="button" cssClass="e-info e-outline" [disabled]="!canSubmit()" (click)="check()">
+      {{ busy() === 'check' ? 'กำลังตรวจ…' : 'ตรวจกับ myProject' }}
+    </button>
+    <button
+      ejs-button
+      type="button"
+      cssClass="e-success"
+      [disabled]="!canSubmit() || !form()?.writeback"
+      [title]="form()?.writeback ? '' : 'Writeback ปิดอยู่'"
+      (click)="askCreate()"
+    >
+      {{ busy() === 'create' ? 'กำลังสร้าง…' : 'สร้างใบงานบน myProject' }}
+    </button>
+  </div>
+
+  <app-confirm-dialog
+    #confirmCreateDlg
+    dialogId="opCreateConfirm"
+    header="สร้างใบงานบน myProject?"
+    [message]="'จะสร้างใบงานจริงในโปรเจกต์ที่เลือก: ' + subject()"
+    confirmLabel="สร้าง"
+    (confirmed)="confirmCreate()"
+  ></app-confirm-dialog>
+</app-sf-dialog>

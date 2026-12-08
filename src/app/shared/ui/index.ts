@@ -54,6 +54,7 @@ export {
 } from './profile-card/profile-card';
 export { TicketDetailDialogComponent } from './ticket-detail-dialog/ticket-detail-dialog';
 export { TicketCreateDialogComponent } from './ticket-create-dialog/ticket-create-dialog';
+export { TicketOpCreateDialogComponent } from './ticket-op-create-dialog/ticket-op-create-dialog';
 export {
   WorkspaceAsidebarComponent,
   type AsideNavItem,
