@@ -2,17 +2,18 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { actualRole, currentViewer, effectiveRole, setWorkspaceMode } from './admin-settings';
 import { AccessRole } from './models';
+import { roleSatisfies } from '../../../shared/domain/rbac';
 import { ScorecardService } from './scorecard.service';
 import { currentSession } from './session';
 import { ShellNotice } from './shell-notice';
 
 /**
- * Where a blocked role lands. It must be a page that role can open: executive/manager cannot open
- * `/team` (or `/me`), so sending them there looped the guard back onto itself.
+ * Where a blocked role lands. It must be a page that role can open, or the guard loops onto itself.
+ * Manager opens what a lead opens (`roleSatisfies`); executive is sent to the people directory.
  */
 export function fallbackPathFor(role: AccessRole): string {
   if (role === 'member') return '/me';
-  if (role === 'admin' || role === 'lead') return '/team';
+  if (role === 'admin' || role === 'lead' || role === 'manager') return '/team';
   return '/workspace/people';
 }
 
@@ -37,12 +38,12 @@ export function requireRoles(...allowed: AccessRole[]): CanActivateFn {
     }
 
     const role = effectiveRole();
-    if (allowed.includes(role)) {
+    if (roleSatisfies(allowed, role)) {
       return true;
     }
 
     const trueRole = actualRole();
-    if (allowed.includes(trueRole)) {
+    if (roleSatisfies(allowed, trueRole)) {
       const targetMode: AccessRole = allowed.includes('lead') && trueRole !== 'member' ? 'lead' : trueRole;
       setWorkspaceMode(targetMode);
       return true;
