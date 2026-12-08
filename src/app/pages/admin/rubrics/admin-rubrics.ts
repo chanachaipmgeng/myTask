@@ -31,6 +31,7 @@ import { SfDialogComponent } from '../../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../../shared/sf/sf-dropdown/sf-dropdown';
 import { scorePerson, validateTicketScoringParams } from '../../../core/scoring';
 import { trackWeights } from '../../../core/admin-settings';
+import { INDEX_WEIGHTS_SOURCE_LABEL, isReadOnlyRubric } from '../../../../../shared/domain/index-rubric';
 
 interface RubricGridRow {
   rubric_id: string;
@@ -373,8 +374,9 @@ export class AdminRubricsPage implements OnInit {
   protected readonly simGradeBefore = signal<{ a: number; b: number; c: number; d: number }>({ a: 0, b: 0, c: 0, d: 0 });
   protected readonly simGradeAfter = signal<{ a: number; b: number; c: number; d: number }>({ a: 0, b: 0, c: 0, d: 0 });
 
+  // ดัชนีรายคนคิดจากน้ำหนักที่หน้าโควตา & น้ำหนัก ไม่ได้ใช้ params ของเกณฑ์ — จำลองจากที่นี่ไม่มีผล
   protected readonly rubricDropdownOptions = computed(() => {
-    return this.rawRubrics().map((r) => ({
+    return this.rawRubrics().filter((r) => !isReadOnlyRubric(r)).map((r) => ({
       value: r.rubric_id,
       text: `${r.rubric_id} - ${r.title} (${r.category})`,
     }));
@@ -499,6 +501,14 @@ export class AdminRubricsPage implements OnInit {
   protected openEditDrawer(rubricId: string): void {
     const r = this.rawRubrics().find((item) => item.rubric_id === rubricId) ?? DEFAULT_RUBRICS[rubricId];
     if (!r) return;
+    if (isReadOnlyRubric(r)) {
+      this.notice.info(
+        `น้ำหนักดัชนีที่ใช้คิดคะแนนจริงแก้ที่「${INDEX_WEIGHTS_SOURCE_LABEL}」— เกณฑ์นี้แสดงค่าเดียวกันแบบอ่านอย่างเดียว`,
+        'เกณฑ์ดัชนีรายคน',
+      );
+      void this.router.navigate(['/admin'], { queryParams: { tab: 'scoring' } });
+      return;
+    }
 
     this.drawerMode.set('edit');
     this.drawerRubricId.set(r.rubric_id);
@@ -870,7 +880,7 @@ export class AdminRubricsPage implements OnInit {
     }
     if (category === 'PERSON_INDEX') {
       const qualityPct = Math.round((params.quality_weight ?? 0.15) * 100);
-      return `DoD: ${Math.round(params.dod_weight * 100)}% | Spike: ${Math.round(params.spike_weight * 100)}% | Quota: ${Math.round(params.quota_weight * 100)}% | Review: ${qualityPct}% | Target: ${params.target_score}`;
+      return `DoD: ${Math.round(params.dod_weight * 100)}% | Spike: ${Math.round(params.spike_weight * 100)}% | Outcome: ${Math.round(params.quota_weight * 100)}% | Review: ${qualityPct}% | Target: ${params.target_score} · อ่านอย่างเดียว (แก้ที่โควตา & น้ำหนัก)`;
     }
     return '-';
   }

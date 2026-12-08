@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
+import { isReadOnlyRubric } from '../../../shared/domain/index-rubric';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { getRubric, updateRubric } from '../data/rubrics.repo';
@@ -133,6 +134,9 @@ export class RubricApprovalService {
     }
     const before = await getRubric(this.db, rubricId);
     if (input.kind === 'update' && !before) throw new NotFoundException('Rubric not found');
+    if (isReadOnlyRubric({ rubric_id: rubricId, category: input.patch.category ?? before?.category })) {
+      throw new BadRequestException('เกณฑ์ดัชนีรายคนอ่านอย่างเดียว — แก้น้ำหนักที่หน้าโควตา & น้ำหนัก');
+    }
     const { rubric_id: _ignored, updated_at: _u, updated_by: _b, ...patch } = input.patch as RubricDefinition;
     try {
       const rows = await this.db.query<{ id: string }>(

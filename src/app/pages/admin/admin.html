@@ -733,6 +733,9 @@
       <app-form-field label="R&amp;D รับเข้า"><app-sf-number preset="percent" [value]="weights().researchOutcome" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'outcome' }, $event)" /></app-form-field>
       <app-form-field label="R&amp;D รีวิว"><app-sf-number preset="percent" [value]="weights().researchReview" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'review' }, $event)" /></app-form-field>
     </div>
+    <p class="text-[11px] text-muted pt-2">
+      น้ำหนักชุดนี้คือค่าที่ใช้คิดดัชนีรายคนจริง — เกณฑ์ <code>RUB-IDX-RD</code> ในหน้าเกณฑ์คะแนนแสดงค่าเดียวกันแบบอ่านอย่างเดียว
+    </p>
   </app-section-card>
 
   <app-section-card
