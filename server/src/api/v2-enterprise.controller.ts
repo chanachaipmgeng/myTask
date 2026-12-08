@@ -7,6 +7,7 @@ import {
   ForbiddenException,
   Get,
   Inject,
+  Optional,
   Param,
   Patch,
   Post,
@@ -48,6 +49,7 @@ import { getSettings } from '../data/settings.repo';
 import { getWorkItem, listWorkItems, upsertWorkItem } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
 import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 const ALLOWED_DISPUTE_FLAGS = new Set(['REQ', 'BLK', 'ENV']);
 const ALLOWED_LEAVE_TYPES = new Set(['ANNUAL', 'SICK', 'PERSONAL', 'TRAINING', 'PUBLIC_HOLIDAY']);
@@ -59,6 +61,7 @@ export class V2EnterpriseController {
     private readonly scope: VisibilityScopeService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly outbox: TeamsOutboxService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   @Get('work/handoff-sla')
@@ -348,6 +351,8 @@ export class V2EnterpriseController {
       flag: body.requestedFlag,
       opinionStars,
     });
+    // P22-3: the team lead hears about it (bell + team channel).
+    await this.notifications?.disputeOpened(dispute, ticket);
 
     return { ok: true, dispute, simulation: sim };
   }

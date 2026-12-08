@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { AccessRole, Level, Person, WorkflowStatus } from '../../../../shared/domain/models';
@@ -14,7 +14,9 @@ import {
   resolveSyncUserActive,
   teamLabelForId,
 } from '../../../../shared/domain/op-team-staging';
-import { todayInBangkok } from '../../../../shared/domain/workflow';
+import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import { isQaBounce } from '../../../../shared/domain/notifications';
+import { NotificationsService, QaBounce } from '../../notifications/notifications.service';
 import { sendOpsAlert } from '../../common/ops-alert';
 import { listRubrics } from '../../data/rubrics.repo';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
@@ -135,6 +137,7 @@ export class OpenProjectSyncService implements OnModuleInit {
     private readonly db: Db,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly schedulerRegistry: SchedulerRegistry,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -272,6 +275,9 @@ export class OpenProjectSyncService implements OnModuleInit {
 
       this.running = true;
       const errors: string[] = [];
+      // P22-3: tickets myProject sent back from QA in this run (incremental only — a full
+      // re-sync would replay old moves).
+      const qaBounces: QaBounce[] = [];
       let added = 0;
       let updated = 0;
       let unchanged = 0;
@@ -470,6 +476,19 @@ export class OpenProjectSyncService implements OnModuleInit {
               continue;
             }
             await upsertWorkItem(this.db, mapped, new Date());
+            if (existing && !options?.full) {
+              const from = workflowStatusOf(existing);
+              const to = workflowStatusOf(mapped);
+              if (isQaBounce(from, to)) {
+                qaBounces.push({
+                  ticket: mapped,
+                  from,
+                  to,
+                  actorId: null,
+                  dedupeKey: `qa-bounce:${mapped.id}:op:${mapped.opUpdatedAt ?? ''}`,
+                });
+              }
+            }
             if (existing) {
               updated += 1;
             } else {
@@ -481,6 +500,7 @@ export class OpenProjectSyncService implements OnModuleInit {
         }
 
         const status = errors.length > 0 && added + updated === 0 ? 'failed' : 'success';
+        if (qaBounces.length > 0) await this.notifications?.qaBounced(qaBounces);
         await finishSyncRun(this.db, runId, { status, added, updated, unchanged, errors });
         await this.db.audit(startedBy, 'openproject.sync', 'openproject', {
           runId,

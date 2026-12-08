@@ -882,7 +882,17 @@ export class AdminPage {
     void this.persistSettings();
   }
 
-  protected onAlertRule(key: 'policyAlert' | 'policyBreach' | 'digestEnabled' | 'digestWeekdaysOnly', checked: boolean): void {
+  protected onAlertRule(
+    key:
+      | 'policyAlert'
+      | 'policyBreach'
+      | 'digestEnabled'
+      | 'digestWeekdaysOnly'
+      | 'notifyDisputes'
+      | 'notifyRubricChanges'
+      | 'notifyQaBounce',
+    checked: boolean,
+  ): void {
     setAlertRules({ ...alertRules(), [key]: !!checked });
     void this.persistSettings();
   }

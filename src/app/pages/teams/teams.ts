@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { canAssignWork } from '../../core/admin-settings';
+import { alertRules, canAssignWork, canEditAdmin, setAlertRules } from '../../core/admin-settings';
 import { ApiClient, AiBriefingResponse, TeamsIntegration } from '../../core/api-client';
 import { ShellNotice } from '../../core/shell-notice';
-import { TeamsLogEntry, TeamsNotifyService } from '../../core/teams-notify';
+import { TeamsLogEntry, TeamsNotifyService, overrunPercentLabel } from '../../core/teams-notify';
 import { ScorecardService } from '../../core/scorecard.service';
 import {
   FilterChipOption,
@@ -58,6 +58,20 @@ export class TeamsPage {
   private readonly api = inject(ApiClient, { optional: true });
 
   protected readonly canSend = canAssignWork;
+  /** Only admins save the switches and channel as the system setting (P22-3). */
+  protected readonly canSaveDefaults = canEditAdmin;
+  protected readonly overrunLabel = computed(() => overrunPercentLabel(alertRules().overrunLimit));
+  protected readonly savingDefaults = signal(false);
+  private savedChannel = '';
+  /** The switches or channel differ from what the server has. */
+  protected readonly defaultsDirty = computed(() => {
+    const rules = alertRules();
+    return (
+      this.deadline() !== rules.deadline ||
+      this.overrun() !== rules.overrun ||
+      (this.channel().trim() !== this.savedChannel && this.teamsInfo() !== null)
+    );
+  });
   protected readonly webhookReady = computed(() => {
     const info = this.teamsInfo();
     return Boolean(info?.configured && info?.enabled);
@@ -148,7 +162,46 @@ export class TeamsPage {
   }
 
   constructor() {
-    void this.scorecard.whenReady().then(() => this.loadTeamsStatus());
+    void this.scorecard.whenReady().then(() => {
+      // Start from the saved system rules rather than this browser's last choice.
+      const rules = alertRules();
+      this.deadline.set(rules.deadline);
+      this.overrun.set(rules.overrun);
+      return this.loadTeamsStatus();
+    });
+  }
+
+  /** Saves the deadline/overrun switches to the alert rules and the channel to the Teams integration. */
+  protected async saveDefaults(): Promise<void> {
+    if (!this.api || !this.canSaveDefaults() || this.savingDefaults()) return;
+    const deadline = this.deadline();
+    const nextRules = {
+      ...alertRules(),
+      deadline,
+      overrun: this.overrun(),
+      // Policy dates follow the deadline switch on this page, as they do when sending.
+      policyAlert: deadline,
+      policyBreach: deadline,
+    };
+    if (!setAlertRules(nextRules)) {
+      this.notice.error('บันทึกค่าไม่สำเร็จ: ไม่มีสิทธิ์แก้ค่าระบบ');
+      return;
+    }
+    this.savingDefaults.set(true);
+    try {
+      await this.api.saveSettings({ alertRules: alertRules() });
+      const channel = this.channel().trim();
+      if (this.teamsInfo() && channel && channel !== this.savedChannel) {
+        const info = await this.api.saveTeams({ channel });
+        this.teamsInfo.set(info);
+        this.savedChannel = info.channel || channel;
+      }
+      this.notice.success('บันทึกเป็นค่าระบบแล้ว — การแจ้งเตือนอัตโนมัติจะใช้ค่านี้');
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'บันทึกค่าไม่สำเร็จ');
+    } finally {
+      this.savingDefaults.set(false);
+    }
   }
 
   private async loadTeamsStatus(): Promise<void> {
@@ -158,6 +211,7 @@ export class TeamsPage {
     try {
       const info = await this.api.getTeams();
       this.teamsInfo.set(info);
+      this.savedChannel = info.channel ?? '';
       if (info.channel) {
         this.channel.set(info.channel);
       }
@@ -208,7 +262,8 @@ export class TeamsPage {
         channel: this.channel(),
         deadline: this.deadline(),
         overrun: this.overrun(),
-        policySla: this.deadline(),
+        policyAlert: this.deadline(),
+        policyBreach: this.deadline(),
         dryRun: false,
       });
       const msgs = result.messages ?? [];

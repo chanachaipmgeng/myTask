@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { isReadOnlyRubric } from '../../../shared/domain/index-rubric';
@@ -6,6 +6,7 @@ import { todayInBangkok } from '../../../shared/domain/workflow';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { getRubric, updateRubric } from '../data/rubrics.repo';
 import { Db } from '../db/db.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 export type RubricChangeStatus = 'pending' | 'approved' | 'applied' | 'rejected' | 'cancelled';
 
@@ -93,6 +94,7 @@ export class RubricApprovalService {
   constructor(
     private readonly db: Db,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   get approvalRequired(): boolean {
@@ -157,6 +159,14 @@ export class RubricApprovalService {
         kind: input.kind,
         effectiveFrom,
         params: patch.params,
+      });
+      // P22-3: another admin has to approve it, so tell them.
+      await this.notifications?.rubricChangeProposed({
+        requestId: Number(rows[0]!.id),
+        rubricId,
+        kind: input.kind,
+        proposedBy: input.actorId,
+        reason: input.reason,
       });
       return this.get(Number(rows[0]!.id));
     } catch (error) {
