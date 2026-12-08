@@ -56,6 +56,7 @@ import { SfMultiSelectComponent } from '../../shared/sf/sf-multiselect/sf-multis
 import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { TeamsRoutingComponent } from './teams-routing/teams-routing';
 
 type CustomFieldKey =
   | 'receiptDate'
@@ -174,6 +175,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     SfNumberComponent,
     SfTextBoxComponent,
     ConfirmDialogComponent,
+    TeamsRoutingComponent,
   ],
   templateUrl: './integrations.html',
 })
@@ -1305,12 +1307,13 @@ export class IntegrationsPage {
       });
       await this.reload();
       const count = result.messages?.length ?? result.count ?? 0;
+      const channels = (result.destinations ?? []).filter((d) => d.sent !== false).map((d) => `${d.channel} ${d.count}`);
       if (!result.ok && result.message) {
         this.error.set(`ส่ง Teams ไม่สำเร็จ: ${result.message}`);
       } else {
         this.message.set(
           result.sent
-            ? `ส่งแจ้งเตือนเข้า Teams แล้ว (${count} ข้อความ)`
+            ? `ส่งแจ้งเตือนเข้า Teams แล้ว (${count} ข้อความ${channels.length > 1 ? ` · ${channels.join(' · ')}` : ''})`
             : `ร่างข้อความ ${count} รายการ (ยังไม่ได้เปิดส่งจริงหรือไม่มีใบเข้าเกณฑ์)`,
         );
       }
