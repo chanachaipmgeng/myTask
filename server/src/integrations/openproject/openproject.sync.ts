@@ -1,8 +1,12 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
-import { AccessRole, Level, Person } from '../../../../shared/domain/models';
-import { buildMasterMapperRules } from '../../../../shared/domain/master-registry';
+import { AccessRole, Level, Person, WorkflowStatus } from '../../../../shared/domain/models';
+import {
+  buildMasterMapperRules,
+  pickAllowedOpStatus,
+  type OpStatusCandidate,
+} from '../../../../shared/domain/master-registry';
 import { WEEKLY_QUOTA } from '../../../../shared/domain/scoring';
 import {
   mapDepartmentToTeam,
@@ -45,6 +49,7 @@ import {
 import type { OpEditableFieldView, OpFieldEdits, OpFieldsSaveResponse } from '../../../../shared/domain/op-fields';
 import { OpenProjectClient } from './openproject.client';
 import { buildCustomFieldPatch, describeEditableFields, formValidationMessages } from './op-field-edit';
+import { allowedStatusIdsFromSchema } from './op-status';
 import type {
   OpCreateSlaContext,
   OpCreateTicketRequest,
@@ -1162,23 +1167,53 @@ export class OpenProjectSyncService implements OnModuleInit {
     return this.postActivity(opId, commentMarkdown);
   }
 
-  async writebackStatus(opId: number, statusId: number): Promise<string | null> {
+  /**
+   * Move a work package to the first of `candidates` (statuses of one board stage) that
+   * its OpenProject workflow allows, then PATCH it. Returns the status written.
+   */
+  async writebackWorkflowStatus(
+    opId: number,
+    stage: WorkflowStatus,
+    candidates: readonly OpStatusCandidate[],
+  ): Promise<
+    | { ok: true; status: OpStatusCandidate }
+    | { ok: false; message: string; writebackDisabled?: boolean }
+  > {
     if (!this.config.openproject.writeback) {
-      return 'writebackDisabled';
+      return {
+        ok: false,
+        writebackDisabled: true,
+        message: 'Writeback ปิดอยู่ (OPENPROJECT_WRITEBACK=false) — ย้ายสถานะใบงานจาก myProject ไม่ได้',
+      };
+    }
+    if (candidates.length === 0) {
+      return { ok: false, message: `ขั้น ${stage} ไม่มีสถานะคู่บน myProject` };
     }
     const client = await this.getClient();
     if (!client) {
-      return 'OpenProject URL/token is not configured';
+      return { ok: false, message: 'OpenProject URL/token is not configured' };
     }
     try {
       const wp = await client.getWorkPackage(opId);
       const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
-      await client.patchStatus(opId, statusId, lockVersion);
-      return null;
+      const { schema } = await client.getWorkPackageForm(opId, { lockVersion });
+      const allowedIds = allowedStatusIdsFromSchema(schema);
+      const target = pickAllowedOpStatus(candidates, allowedIds);
+      if (!target) {
+        const current = singleLink(wp._links?.['status'])?.title?.trim() || 'สถานะปัจจุบัน';
+        return {
+          ok: false,
+          message: `myProject ไม่อนุญาตให้ย้ายจาก "${current}" ไป ${stage} (${candidates
+            .map((c) => c.name)
+            .join(' / ')})`,
+        };
+      }
+      await client.patchStatus(opId, target.id, lockVersion);
+      return { ok: true, status: target };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.log.warn(`writeback status OP-${opId} failed: ${message}`);
-      return message;
+      return { ok: false, message: `myProject ปฏิเสธการย้ายสถานะ: ${message}` };
     }
   }
 }
