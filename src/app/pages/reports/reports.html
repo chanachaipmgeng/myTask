@@ -1,90 +1,30 @@
-<section class="page reports-stack pb-16">
+<app-page-workspace
+  class="reports-stack"
+  asideMode="right"
+  asideWidth="324px"
+  persistKey="reports"
+  asideTitle="เลือกทีม &amp; รอบแช่แข็ง"
+  [asideSubtitle]="periodBadge() || 'ตัวกรองเฉพาะหน้ารายงาน'"
+>
   <app-page-head
+    head
     badge="รายงาน"
     title="รายงาน"
     description="ดูคะแนนที่แช่แข็งแล้ว เลือกทีมและรอบบนหน้านี้ ตัวเลขมาจากแถว snapshot ไม่ได้คำนวณใหม่จากใบงานที่เปิดอยู่"
     breadcrumb="รายงาน"
     [periodBadge]="periodBadge()"
-    [metrics]="headMetrics()"
   ></app-page-head>
 
-  <app-section-card
-    title="เลือกทีมและรอบ"
-    subtitle="ตัวกรองนี้อยู่เฉพาะหน้ารายงาน"
-    [loading]="pageLoading() || rowsLoading()"
-  >
-    <div class="reports-filters">
-      <div>
-        <p class="fine reports-filter-label">ทีม</p>
-        <app-filter-chips
-          [options]="teamOptions()"
-          [value]="teamId()"
-          (valueChange)="setTeam($event)"
-        ></app-filter-chips>
-      </div>
-      <div>
-        <p class="fine reports-filter-label">รอบที่แช่แข็ง</p>
-        <app-filter-chips
-          [options]="periodOptions()"
-          [value]="periodId()"
-          [nowrap]="true"
-          (valueChange)="setPeriod($event)"
-        ></app-filter-chips>
-      </div>
-      <div>
-        <p class="fine reports-filter-label">เทียบกับ</p>
-        @if (compareOptions().length) {
-          <app-filter-chips
-            [options]="compareOptions()"
-            [value]="compareId()"
-            [nowrap]="true"
-            (valueChange)="setCompare($event)"
-          ></app-filter-chips>
-        } @else if (periods().length === 0) {
-          <p class="fine">ยังไม่มีรอบที่แช่แข็งสำหรับเปรียบเทียบ</p>
-        } @else {
-          <p class="fine">มีรอบชนิดนี้เพียงรอบเดียว จึงยังเทียบส่วนต่างไม่ได้</p>
-        }
-      </div>
-      <p class="fine">{{ sourceNote() }}</p>
-    </div>
-  </app-section-card>
-
-  @if (error()) {
-    <p class="reports-error" role="alert">{{ error() }}</p>
-  }
-
-  @if (pageLoading()) {
-    <app-loading-skeleton variant="cards" [rows]="3"></app-loading-skeleton>
-  } @else if (periods().length === 0) {
-    <app-section-card
-      title="ยังไม่มีรอบที่แช่แข็ง"
-      subtitle="ตรวจสอบความพร้อมและจับ snapshot ที่หน้า «ตรวจก่อนล็อกคะแนน» แล้วกลับมาเปิดรายงานนี้"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้แช่แข็ง</p>
-        <a ejs-button cssClass="e-primary e-small" routerLink="/admin/snapshot-check">
-          ไปหน้าตรวจก่อนล็อกคะแนน
-        </a>
-      </div>
-    </app-section-card>
-  } @else {
-    <app-section-card
-      title="คะแนนรวมรายทีม"
-      subtitle="ผลรวมจากแถวที่แช่แข็งของรอบที่เลือก"
-      badge="แช่แข็ง"
-      badgeTone="info"
-      [loading]="rowsLoading()"
-    >
-      <p class="fine tabular-nums" data-testid="reports-scope-index">
-        ดัชนีของช่วงที่เลือก {{ scopeIndexText() }}
-      </p>
-      <div class="kpi-grid-4 reports-kpis">
+  <div kpi>
+    @if (!pageLoading() && periods().length > 0) {
+      <div class="pw-kpi-grid-4">
         <app-kpi-stat
           title="จำนวนคน"
           [value]="scopeSummary().headcount"
           hint="คนที่มีแถวในรอบนี้"
+          iconCss="e-icons e-people"
           accent="default"
+          layout="icon-start"
           [trendValue]="trend('headcount').value"
           [trendDirection]="trend('headcount').direction"
           trendLabel="เทียบอีกรอบ"
@@ -93,7 +33,9 @@
           title="ใบที่ปิด"
           [value]="scopeSummary().closedCount"
           hint="นับจากแถวที่แช่แข็ง"
+          iconCss="e-icons e-check"
           accent="teal"
+          layout="icon-start"
           [trendValue]="trend('closedCount').value"
           [trendDirection]="trend('closedCount').direction"
           trendLabel="เทียบอีกรอบ"
@@ -102,7 +44,9 @@
           title="MD ที่ปิด"
           [value]="formatMdValue(scopeSummary().closedMd)"
           hint="ผลรวม man-day ที่แช่แข็ง"
+          iconCss="e-icons e-timeline-work-week"
           accent="info"
+          layout="icon-start"
           [trendValue]="trend('closedMd').value"
           [trendDirection]="trend('closedMd').direction"
           trendLabel="เทียบอีกรอบ"
@@ -111,128 +55,209 @@
           title="ดัชนีเฉลี่ย"
           [value]="formatIndex(scopeSummary().meanDevelopmentIndex)"
           hint="ค่าเฉลี่ยรายคนจากแถวที่แช่แข็ง"
+          iconCss="e-icons e-star-filled"
           accent="violet"
+          layout="icon-start"
           [trendValue]="trend('meanDevelopmentIndex').value"
           [trendDirection]="trend('meanDevelopmentIndex').direction"
           trendLabel="เทียบอีกรอบ"
         ></app-kpi-stat>
       </div>
-      <div class="reports-table-wrap">
-        <table class="reports-table">
-          <thead>
-            <tr>
-              <th>ทีม</th>
-              <th class="num">คน</th>
-              <th class="num">ใบปิด</th>
-              <th class="num">MD ปิด</th>
-              <th class="num">MD แผน</th>
-              <th class="num">ดัชนีเฉลี่ย</th>
-              <th class="num">แผน %</th>
-              <th class="num">คุณภาพ</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (team of teamTable(); track team.teamId) {
-              <tr [class.is-selected]="team.teamId === teamId()">
-                <td>{{ team.teamName }}</td>
-                <td class="num tabular-nums">{{ team.headcount }}</td>
-                <td class="num tabular-nums">{{ team.closedCount }}</td>
-                <td class="num tabular-nums">{{ formatMdValue(team.closedMd) }}</td>
-                <td class="num tabular-nums">{{ formatMdValue(team.plannedMd) }}</td>
-                <td class="num tabular-nums">{{ formatIndex(team.meanDevelopmentIndex) }}</td>
-                <td class="num tabular-nums">{{ formatIndex(team.meanPlanIndexPct) }}</td>
-                <td class="num tabular-nums">{{ formatIndex(team.meanQuality) }}</td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="8">ไม่มีแถวที่แช่แข็งสำหรับทีมนี้ในรอบที่เลือก</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </app-section-card>
+    }
+  </div>
 
-    <app-section-card
-      title="ภาพรวมองค์กร"
-      subtitle="รวมทุกทีมที่มองเห็นในรอบที่เลือก ไม่ได้เปลี่ยนตามชิปทีม"
-      badge="องค์กร"
-      badgeTone="violet"
-      [loading]="rowsLoading()"
-    >
-      <p class="fine tabular-nums" data-testid="reports-org-closed">
-        ใบปิดทั้งองค์กร {{ orgClosedText() }}
-      </p>
-      <div class="kpi-grid-4">
-        <app-kpi-stat
-          title="จำนวนทีม"
-          [value]="orgSummary().teamCount"
-          hint="ทีมที่มีแถวในรอบนี้"
-          accent="violet"
-        ></app-kpi-stat>
-        <app-kpi-stat
-          title="จำนวนคน"
-          [value]="orgSummary().headcount"
-          hint="ทุกทีมที่มองเห็น"
-          accent="default"
-        ></app-kpi-stat>
-        <app-kpi-stat
-          title="ดัชนีเฉลี่ย"
-          [value]="formatIndex(orgSummary().meanDevelopmentIndex)"
-          hint="ค่าเฉลี่ยรายคนทั้งองค์กร"
-          accent="info"
-          [progress]="orgSummary().meanDevelopmentIndex"
-        ></app-kpi-stat>
-        <app-kpi-stat
-          title="MD ที่ปิด"
-          [value]="formatMdValue(orgSummary().closedMd)"
-          hint="ผลรวมทั้งองค์กรจากแถวที่แช่แข็ง"
-          accent="teal"
-        ></app-kpi-stat>
-      </div>
-    </app-section-card>
+  <div notices>
+    @if (error()) {
+      <p class="reports-error m-0" role="alert">{{ error() }}</p>
+    }
+  </div>
 
-    <app-section-card
-      title="เทียบรอบที่แช่แข็ง"
-      [subtitle]="'เทียบ ' + (periodLabel(periodId()) || 'รอบนี้') + ' กับ ' + (compareId() ? periodLabel(compareId()) : 'ไม่มีรอบก่อน')"
-      badge="ส่วนต่าง"
-      badgeTone="warning"
-      [loading]="rowsLoading()"
-    >
-      <p class="fine tabular-nums" data-testid="reports-compare-closed-delta">
-        ส่วนต่างใบปิด {{ compareClosedDeltaText() }}
-      </p>
-      @if (!compareId()) {
-        <p class="fine">เลือกรอบเทียบด้านบนเพื่อดูส่วนต่างจากแถวที่แช่แข็งอีกชุด</p>
-      }
-      <div class="reports-table-wrap">
-        <table class="reports-table">
-          <thead>
-            <tr>
-              <th>ตัวชี้วัด</th>
-              <th class="num">รอบที่เลือก</th>
-              <th class="num">รอบเทียบ</th>
-              <th class="num">ส่วนต่าง</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of compareDeltas(); track row.key) {
+  <div main class="flex flex-col gap-3 min-w-0">
+    @if (pageLoading()) {
+      <app-loading-skeleton variant="cards" [rows]="3"></app-loading-skeleton>
+    } @else if (periods().length === 0) {
+      <app-section-card
+        title="ยังไม่มีรอบที่แช่แข็ง"
+        subtitle="ตรวจสอบความพร้อมและจับ snapshot ที่หน้า «ตรวจก่อนล็อกคะแนน» แล้วกลับมาเปิดรายงานนี้"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้แช่แข็ง</p>
+          <a ejs-button cssClass="e-primary e-small" routerLink="/admin/snapshot-check">
+            ไปหน้าตรวจก่อนล็อกคะแนน
+          </a>
+        </div>
+      </app-section-card>
+    } @else {
+      <app-section-card
+        title="คะแนนรวมรายทีม"
+        subtitle="ผลรวมจากแถวที่แช่แข็งของรอบที่เลือก"
+        badge="แช่แข็ง"
+        badgeTone="info"
+        [loading]="rowsLoading()"
+      >
+        <p class="fine tabular-nums" data-testid="reports-scope-index">
+          ดัชนีของช่วงที่เลือก {{ scopeIndexText() }}
+        </p>
+        <div class="reports-table-wrap">
+          <table class="reports-table">
+            <thead>
               <tr>
-                <td>{{ deltaLabel(row.key) }}</td>
-                <td class="num tabular-nums">{{ formatMeasure(row.key, row.current) }}</td>
-                <td class="num tabular-nums">{{ formatMeasure(row.key, row.previous) }}</td>
-                <td
-                  class="num tabular-nums"
-                  [class.reports-delta-up]="row.delta != null && row.delta > 0"
-                  [class.reports-delta-down]="row.delta != null && row.delta < 0"
-                >
-                  {{ formatDelta(row.delta, deltaDigits(row.key)) }}
-                </td>
+                <th>ทีม</th>
+                <th class="num">คน</th>
+                <th class="num">ใบปิด</th>
+                <th class="num">MD ปิด</th>
+                <th class="num">MD แผน</th>
+                <th class="num">ดัชนีเฉลี่ย</th>
+                <th class="num">แผน %</th>
+                <th class="num">คุณภาพ</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (team of teamTable(); track team.teamId) {
+                <tr [class.is-selected]="team.teamId === teamId()">
+                  <td>{{ team.teamName }}</td>
+                  <td class="num tabular-nums">{{ team.headcount }}</td>
+                  <td class="num tabular-nums">{{ team.closedCount }}</td>
+                  <td class="num tabular-nums">{{ formatMdValue(team.closedMd) }}</td>
+                  <td class="num tabular-nums">{{ formatMdValue(team.plannedMd) }}</td>
+                  <td class="num tabular-nums">{{ formatIndex(team.meanDevelopmentIndex) }}</td>
+                  <td class="num tabular-nums">{{ formatIndex(team.meanPlanIndexPct) }}</td>
+                  <td class="num tabular-nums">{{ formatIndex(team.meanQuality) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8">ไม่มีแถวที่แช่แข็งสำหรับทีมนี้ในรอบที่เลือก</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </app-section-card>
+
+      <app-section-card
+        title="ภาพรวมองค์กร"
+        subtitle="รวมทุกทีมที่มองเห็นในรอบที่เลือก ไม่ได้เปลี่ยนตามชิปทีม"
+        badge="องค์กร"
+        badgeTone="violet"
+        [loading]="rowsLoading()"
+      >
+        <p class="fine tabular-nums" data-testid="reports-org-closed">
+          ใบปิดทั้งองค์กร {{ orgClosedText() }}
+        </p>
+        <div class="kpi-grid-4">
+          <app-kpi-stat
+            title="จำนวนทีม"
+            [value]="orgSummary().teamCount"
+            hint="ทีมที่มีแถวในรอบนี้"
+            accent="violet"
+          ></app-kpi-stat>
+          <app-kpi-stat
+            title="จำนวนคน"
+            [value]="orgSummary().headcount"
+            hint="ทุกทีมที่มองเห็น"
+            accent="default"
+          ></app-kpi-stat>
+          <app-kpi-stat
+            title="ดัชนีเฉลี่ย"
+            [value]="formatIndex(orgSummary().meanDevelopmentIndex)"
+            hint="ค่าเฉลี่ยรายคนทั้งองค์กร"
+            accent="info"
+            [progress]="orgSummary().meanDevelopmentIndex"
+          ></app-kpi-stat>
+          <app-kpi-stat
+            title="MD ที่ปิด"
+            [value]="formatMdValue(orgSummary().closedMd)"
+            hint="ผลรวมทั้งองค์กรจากแถวที่แช่แข็ง"
+            accent="teal"
+          ></app-kpi-stat>
+        </div>
+      </app-section-card>
+
+      <app-section-card
+        title="เทียบรอบที่แช่แข็ง"
+        [subtitle]="'เทียบ ' + (periodLabel(periodId()) || 'รอบนี้') + ' กับ ' + (compareId() ? periodLabel(compareId()) : 'ไม่มีรอบก่อน')"
+        badge="ส่วนต่าง"
+        badgeTone="warning"
+        [loading]="rowsLoading()"
+      >
+        <p class="fine tabular-nums" data-testid="reports-compare-closed-delta">
+          ส่วนต่างใบปิด {{ compareClosedDeltaText() }}
+        </p>
+        @if (!compareId()) {
+          <p class="fine">เลือกรอบเทียบด้านบนเพื่อดูส่วนต่างจากแถวที่แช่แข็งอีกชุด</p>
+        }
+        <div class="reports-table-wrap">
+          <table class="reports-table">
+            <thead>
+              <tr>
+                <th>ตัวชี้วัด</th>
+                <th class="num">รอบที่เลือก</th>
+                <th class="num">รอบเทียบ</th>
+                <th class="num">ส่วนต่าง</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of compareDeltas(); track row.key) {
+                <tr>
+                  <td>{{ deltaLabel(row.key) }}</td>
+                  <td class="num tabular-nums">{{ formatMeasure(row.key, row.current) }}</td>
+                  <td class="num tabular-nums">{{ formatMeasure(row.key, row.previous) }}</td>
+                  <td
+                    class="num tabular-nums"
+                    [class.reports-delta-up]="row.delta != null && row.delta > 0"
+                    [class.reports-delta-down]="row.delta != null && row.delta < 0"
+                  >
+                    {{ formatDelta(row.delta, deltaDigits(row.key)) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </app-section-card>
+    }
+  </div>
+
+  <div aside class="flex flex-col gap-3">
+    <app-section-card
+      variant="nested"
+      title="เลือกทีมและรอบ"
+      subtitle="ตัวกรองนี้อยู่เฉพาะหน้ารายงาน"
+      [loading]="pageLoading() || rowsLoading()"
+    >
+      <div class="reports-filters">
+        <div>
+          <p class="fine reports-filter-label">ทีม</p>
+          <app-filter-chips
+            [options]="teamOptions()"
+            [value]="teamId()"
+            (valueChange)="setTeam($event)"
+          ></app-filter-chips>
+        </div>
+        <div>
+          <p class="fine reports-filter-label">รอบที่แช่แข็ง</p>
+          <app-filter-chips
+            [options]="periodOptions()"
+            [value]="periodId()"
+            (valueChange)="setPeriod($event)"
+          ></app-filter-chips>
+        </div>
+        <div>
+          <p class="fine reports-filter-label">เทียบกับ</p>
+          @if (compareOptions().length) {
+            <app-filter-chips
+              [options]="compareOptions()"
+              [value]="compareId()"
+              (valueChange)="setCompare($event)"
+            ></app-filter-chips>
+          } @else if (periods().length === 0) {
+            <p class="fine">ยังไม่มีรอบที่แช่แข็งสำหรับเปรียบเทียบ</p>
+          } @else {
+            <p class="fine">มีรอบชนิดนี้เพียงรอบเดียว จึงยังเทียบส่วนต่างไม่ได้</p>
+          }
+        </div>
+        <p class="fine m-0">{{ sourceNote() }}</p>
       </div>
     </app-section-card>
-  }
-</section>
+  </div>
+</app-page-workspace>

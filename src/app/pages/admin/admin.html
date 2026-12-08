@@ -4,22 +4,23 @@
     description="จัดการสิทธิ์ (Admin / Lead / Member) และระดับโควตาเป็นหลัก — โควตาสัปดาห์ น้ำหนักคะแนน และกฎแจ้งเตือนอยู่ที่แถบเมนูด้านซ้าย"
   >
     <div actions class="flex flex-wrap gap-2">
-      <a ejs-button cssClass="e-outline" routerLink="/admin/projects">
+      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/projects">
         <span class="e-icons e-folder mr-1"></span> จัดการโปรเจกต์
       </a>
-      <a ejs-button cssClass="e-outline" routerLink="/admin/feedback">
+      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/feedback">
         <span class="e-icons e-comment-show mr-1"></span> ความเห็นผู้ใช้
       </a>
-      <a ejs-button cssClass="e-outline" routerLink="/admin/rubrics">
+      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/rubrics">
         <span class="e-icons e-settings mr-1"></span> ทะเบียนเกณฑ์
       </a>
-      <a ejs-button cssClass="e-outline" routerLink="/login">สลับบัญชี</a>
-      <a ejs-button cssClass="e-primary" routerLink="/analytics">ศูนย์วิเคราะห์</a>
+      <a ejs-button cssClass="e-outline e-small" routerLink="/login">สลับบัญชี</a>
+      <a ejs-button cssClass="e-primary e-small" routerLink="/analytics">ศูนย์วิเคราะห์</a>
     </div>
   </app-page-head>
 
   <app-workspace-asidebar
     mode="left-nav"
+    [lockViewport]="false"
     asideTitle="ตั้งค่าระบบ"
     asideSubtitle="เลือกหมวดที่ต้องการจัดการ"
     asideWidth="224px"

@@ -12,7 +12,9 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { INDEX_TARGET } from '../../core/scoring';
 import {
   FormFieldComponent,
+  KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -38,7 +40,9 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
     DecimalPipe,
     ButtonModule,
     RouterLink,
+    KpiStatCardComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     StatusBadgeComponent,
     SectionCardComponent,

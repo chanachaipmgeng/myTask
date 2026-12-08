@@ -1,213 +1,275 @@
-<div class="page work-summary flex flex-col gap-3">
-  <app-ticket-browse-bar
-    [peopleScope]="browse.peopleScope()"
-    [personIds]="browse.personIds()"
-    [status]="browse.status()"
-    [people]="personOptions()"
-    [statusCounts]="statusCounts()"
-    (peopleScopeChange)="onBrowsePeopleScope($event)"
-    (personIdsChange)="onBrowsePeople($event)"
-    (statusChange)="onBrowseStatus($event)"
-  />
-  @if (mdMandate().mdDirectCount > 0) {
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="e-badge e-badge-warning e-badge-pill">MD MANDATE</span>
-      <app-sf-message
-        class="grow"
-        severity="Warning"
-        [content]="'ทีมรับงานด่วนสั่งตรงจาก MD รวม ' + mdMandate().mdDirectCount + ' ใบ (' + mdMandate().mdDirectMd + ' MD · ' + mdMandate().mdDirectSharePct + '%) — คุ้มครองคะแนนความแม่นยำและ On-Time อัตโนมัติ'"
+<app-page-workspace
+  asideMode="right"
+  asideTitle="สรุปงาน & ทางลัด"
+  [asideSubtitle]="filteredHealth().length + ' โปรเจกต์ · เปิด ' + openGrouped().totalOpen + ' ใบ'"
+  asideWidth="320px"
+  persistKey="work-summary"
+>
+  <div kpi class="pw-kpi-grid-4">
+    @for (card of summaryKpis(); track card.id) {
+      <app-kpi-stat
+        [title]="card.label"
+        [value]="card.value"
+        [hint]="card.hint"
+        [iconCss]="card.iconCss"
+        [accent]="card.accent"
+        layout="icon-start"
       />
-    </div>
-  }
-
-  <app-hero-band ariaLabel="สรุปงาน" [metrics]="summaryMetrics()"></app-hero-band>
-
-  <app-section-card
-    title="สุขภาพโปรเจกต์"
-    subtitle="ทุกโปรเจกต์ในช่วงตัวกรอง รวมใบที่ปิดแล้ว"
-    [badge]="filteredHealth().length + ' โปรเจกต์'"
-    badgeTone="info"
-  >
-    @if (healthTotalPages() > 1) {
-      <div actions class="inline-flex items-center gap-1.5">
-        <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
-          <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="healthPage() <= 1" (click)="setHealthPage(healthPage() - 1)">«</button>
-        </app-sf-tooltip>
-        <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ healthPage() }} / {{ healthTotalPages() }}</span>
-        <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
-          <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="healthPage() >= healthTotalPages()" (click)="setHealthPage(healthPage() + 1)">»</button>
-        </app-sf-tooltip>
-      </div>
     }
-    <app-filter-chips
-      [options]="healthChips()"
-      [value]="healthFilter()"
-      (valueChange)="setHealthFilter($event)"
-    ></app-filter-chips>
-    @if (filteredHealth().length === 0) {
-      <p class="fine mt-3">ไม่มีโปรเจกต์ตามตัวกรองปัจจุบัน</p>
-    } @else {
-      <div class="health-grid">
-        @for (row of pagedHealth(); track row.projectKey) {
-          <app-section-card
-            [title]="resolveProjectTitle(row.projectKey, row.label)"
-            [badge]="healthLabel(row.health)"
-            [badgeTone]="healthTone(row.health)"
-            variant="nested"
-          >
-            <p class="health-card__count fine">
-              ปิดแล้ว
-              <strong class="tabular-nums">{{ row.closed }}/{{ row.total }}</strong>
-              · ค้าง {{ row.open }}
-            </p>
-            <app-sf-progress
-              [id]="progressId(row.projectKey)"
-              [value]="row.closedPct"
-              height="8"
-              tone="auto"
-            />
-            <p class="health-card__due fine">
-              กำหนดส่งถัดไป
-              <span class="tabular-nums">{{ formatDue(row.nextDueOn) }}</span>
-            </p>
-            <div class="health-card__people">
-              @for (id of visibleAssignees(row.openAssigneeIds); track id) {
-                <app-person-avatar [personId]="id" [name]="personName(id)" size="sm" />
-              }
-              @if (assigneeOverflow(row.openAssigneeIds) > 0) {
-                <span class="health-card__more">+{{ assigneeOverflow(row.openAssigneeIds) }}</span>
-              }
-              @if (row.openAssigneeIds.length === 0) {
-                <span class="fine">ไม่มีผู้รับใบเปิด</span>
-              }
-            </div>
-            @if (projectRoute(row.projectKey); as link) {
-              <a ejs-button cssClass="e-link e-small" class="health-card__link" [routerLink]="link">รายละเอียด</a>
-            }
-          </app-section-card>
-        }
-      </div>
-    }
-  </app-section-card>
-
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <app-filter-chips
-      [options]="summaryTabOptions()"
-      [value]="summaryTab()"
-      (valueChange)="setSummaryTab($event)"
-    ></app-filter-chips>
-    <a ejs-button cssClass="e-link e-small" routerLink="/work/list">เปิดตารางรายการทั้งหมด</a>
   </div>
 
-  @if (summaryTab() === 'buckets') {
-    <div class="tab-stage-in">
-      <app-section-card
-        title="งานค้างตามวันส่ง"
-        [subtitle]="'ใบเปิด ' + openGrouped().totalOpen + ' ใบ · เลือกถังวันด้านล่างเพื่อดูรายโปรเจกต์ (แบ่งหน้าละ 6 โปรเจกต์)'"
-        badge="ศูนย์งานค้าง"
-        badgeTone="warning"
-      >
-        @if (projectTotalPages() > 1) {
-          <div actions class="inline-flex items-center gap-1.5">
-            <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
-              <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="projectPage() <= 1" (click)="setProjectPage(projectPage() - 1)">«</button>
-            </app-sf-tooltip>
-            <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ projectPage() }} / {{ projectTotalPages() }}</span>
-            <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
-              <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="projectPage() >= projectTotalPages()" (click)="setProjectPage(projectPage() + 1)">»</button>
-            </app-sf-tooltip>
-          </div>
-        }
+  <div tabs class="flex flex-col gap-2">
+    <app-ticket-browse-bar
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [people]="personOptions()"
+      [statusCounts]="statusCounts()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
+      (statusChange)="onBrowseStatus($event)"
+    />
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <app-filter-chips
+        [options]="summaryTabOptions()"
+        [value]="summaryTab()"
+        (valueChange)="setSummaryTab($event)"
+      ></app-filter-chips>
+      <a ejs-button cssClass="e-link e-small" routerLink="/work/list">เปิดตารางรายการทั้งหมด</a>
+    </div>
+  </div>
 
-        @if (openGrouped().totalOpen === 0) {
-          <app-sf-message
-            severity="Success"
-            content="ไม่มีใบเปิดตามกรองนี้ — ลองเปลี่ยนทีม สัปดาห์ หรือถังวัน"
-          />
-        } @else {
-          <div class="mb-3">
-            <app-filter-chips
-              [options]="bucketChipOptions()"
-              [value]="activeBucket()?.bucket ?? ''"
-              (valueChange)="setBucket($event)"
-            ></app-filter-chips>
-          </div>
+  <div notices>
+    @if (mdMandate().mdDirectCount > 0) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="e-badge e-badge-warning e-badge-pill">MD MANDATE</span>
+        <app-sf-message
+          class="grow"
+          severity="Warning"
+          [content]="'ทีมรับงานด่วนสั่งตรงจาก MD รวม ' + mdMandate().mdDirectCount + ' ใบ (' + mdMandate().mdDirectMd + ' MD · ' + mdMandate().mdDirectSharePct + '%) — คุ้มครองคะแนนความแม่นยำและ On-Time อัตโนมัติ'"
+        />
+      </div>
+    }
+  </div>
 
-          @if (activeBucket(); as bucket) {
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              @for (project of pagedProjects(); track project.projectKey) {
-                <div class="stuck-project p-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--card)]">
-                  <div class="flex items-center justify-between gap-2 mb-2">
-                    <h4 class="stuck-project__title m-0 truncate">
-                      @if (projectRoute(project.projectKey); as link) {
-                        <a class="font-semibold text-primary hover:underline" [routerLink]="link">
-                          {{ resolveProjectTitle(project.projectKey, project.projectLabel) }}
-                        </a>
-                      } @else {
-                        {{ resolveProjectTitle(project.projectKey, project.projectLabel) }}
-                      }
-                      @if (project.totalCount && project.totalCount > project.items.length) {
-                        <span class="text-xs text-muted font-normal">({{ project.items.length }}/{{ project.totalCount }} ใบ)</span>
-                      }
-                    </h4>
-                    @if (projectRoute(project.projectKey); as link) {
-                      <a ejs-button cssClass="e-link e-small" [routerLink]="link">รายละเอียดโปรเจกต์</a>
-                    } @else {
-                      <a ejs-button cssClass="e-link e-small" routerLink="/work/list">ดูทั้งหมด</a>
-                    }
-                  </div>
-                  <ul class="stuck-list">
-                    @for (item of project.items; track item.id) {
-                      <li class="stuck-list__item">
-                        <button ejs-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">
-                          <span class="stuck-list__id">{{ item.id }}</span>
-                          <span class="stuck-list__title">{{ item.title }}</span>
-                        </button>
-                        <span class="stuck-list__meta">
-                          <app-status-badge [value]="item.status" [toneMap]="workflowStatusToneMap"></app-status-badge>
-                          <app-person-avatar [name]="item.assignee" [showName]="true" size="xs" />
-                          <span class="tabular-nums">{{ item.estimateMd }} MD</span>
-                        </span>
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
+  <div main class="flex flex-col gap-3 min-w-0">
+    @if (summaryTab() === 'buckets') {
+      <div class="tab-stage-in">
+        <app-section-card
+          title="งานค้างตามวันส่ง"
+          [subtitle]="'ใบเปิด ' + openGrouped().totalOpen + ' ใบ · เลือกถังวันด้านล่างเพื่อดูรายโปรเจกต์ (แบ่งหน้าละ 6 โปรเจกต์)'"
+          badge="ศูนย์งานค้าง"
+          badgeTone="warning"
+        >
+          @if (projectTotalPages() > 1) {
+            <div actions class="inline-flex items-center gap-1.5">
+              <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
+                <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="projectPage() <= 1" (click)="setProjectPage(projectPage() - 1)">«</button>
+              </app-sf-tooltip>
+              <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ projectPage() }} / {{ projectTotalPages() }}</span>
+              <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
+                <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="projectPage() >= projectTotalPages()" (click)="setProjectPage(projectPage() + 1)">»</button>
+              </app-sf-tooltip>
             </div>
           }
-        }
-      </app-section-card>
-    </div>
-  } @else {
-    <div class="tab-stage-in card-grid-2">
-      <app-section-card title="สัดส่วนสถานะ" subtitle="จำนวนใบงานแยกตามสถานะปัจจุบัน">
-        <app-sf-donut-chart
-          [data]="view().statusShare"
-          xName="x"
-          yName="y"
-          [options]="statusDonutOptions()"
-        />
-      </app-section-card>
 
-      <app-section-card title="สัดส่วนสายงาน" subtitle="การกระจายตัวของใบงานแยกตามสายงานหลัก">
-        <app-sf-donut-chart
-          [data]="view().trackShare"
-          xName="x"
-          yName="y"
-          [options]="trackDonutOptions()"
-        />
-      </app-section-card>
+          @if (openGrouped().totalOpen === 0) {
+            <app-sf-message
+              severity="Success"
+              content="ไม่มีใบเปิดตามกรองนี้ — ลองเปลี่ยนทีม สัปดาห์ หรือถังวัน"
+            />
+          } @else {
+            <div class="mb-3">
+              <app-filter-chips
+                [options]="bucketChipOptions()"
+                [value]="activeBucket()?.bucket ?? ''"
+                (valueChange)="setBucket($event)"
+              ></app-filter-chips>
+            </div>
 
-      <div class="card-grid-2__full">
-        <app-section-card title="WIP ต่อคน (MD ประมาณ)" subtitle="ภาระงานที่เปิดค้างอยู่รายบุคคลเทียบตาม Man-days">
-          <app-sf-chart
-            [series]="wipChartSeries()"
-            [primaryXAxis]="wipXAxis"
-            [primaryYAxis]="wipYAxis"
-            [options]="wipChartOptions"
-          />
+            @if (activeBucket(); as bucket) {
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                @for (project of pagedProjects(); track project.projectKey) {
+                  <div class="stuck-project p-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--card)]">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <h4 class="stuck-project__title m-0 truncate">
+                        @if (projectRoute(project.projectKey); as link) {
+                          <a class="font-semibold text-primary hover:underline" [routerLink]="link">
+                            {{ resolveProjectTitle(project.projectKey, project.projectLabel) }}
+                          </a>
+                        } @else {
+                          {{ resolveProjectTitle(project.projectKey, project.projectLabel) }}
+                        }
+                        @if (project.totalCount && project.totalCount > project.items.length) {
+                          <span class="text-xs text-muted font-normal">({{ project.items.length }}/{{ project.totalCount }} ใบ)</span>
+                        }
+                      </h4>
+                      @if (projectRoute(project.projectKey); as link) {
+                        <a ejs-button cssClass="e-link e-small" [routerLink]="link">รายละเอียดโปรเจกต์</a>
+                      } @else {
+                        <a ejs-button cssClass="e-link e-small" routerLink="/work/list">ดูทั้งหมด</a>
+                      }
+                    </div>
+                    <ul class="stuck-list">
+                      @for (item of project.items; track item.id) {
+                        <li class="stuck-list__item">
+                          <button ejs-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">
+                            <span class="stuck-list__id">{{ item.id }}</span>
+                            <span class="stuck-list__title">{{ item.title }}</span>
+                          </button>
+                          <span class="stuck-list__meta">
+                            <app-status-badge [value]="item.status" [toneMap]="workflowStatusToneMap"></app-status-badge>
+                            <app-person-avatar [name]="item.assignee" [showName]="true" size="xs" />
+                            <span class="tabular-nums">{{ item.estimateMd }} MD</span>
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </div>
+            }
+          }
         </app-section-card>
       </div>
-    </div>
-  }
-</div>
+    } @else {
+      <div class="tab-stage-in card-grid-2">
+        <app-section-card title="สัดส่วนสถานะ" subtitle="จำนวนใบงานแยกตามสถานะปัจจุบัน">
+          <app-sf-donut-chart
+            [data]="view().statusShare"
+            xName="x"
+            yName="y"
+            [options]="statusDonutOptions()"
+          />
+        </app-section-card>
+
+        <app-section-card title="สัดส่วนสายงาน" subtitle="การกระจายตัวของใบงานแยกตามสายงานหลัก">
+          <app-sf-donut-chart
+            [data]="view().trackShare"
+            xName="x"
+            yName="y"
+            [options]="trackDonutOptions()"
+          />
+        </app-section-card>
+
+        <div class="card-grid-2__full">
+          <app-section-card title="WIP ต่อคน (MD ประมาณ)" subtitle="ภาระงานที่เปิดค้างอยู่รายบุคคลเทียบตาม Man-days">
+            <app-sf-chart
+              [series]="wipChartSeries()"
+              [primaryXAxis]="wipXAxis"
+              [primaryYAxis]="wipYAxis"
+              [options]="wipChartOptions"
+            />
+          </app-section-card>
+        </div>
+      </div>
+    }
+
+    <app-section-card
+      title="สุขภาพโปรเจกต์"
+      subtitle="ทุกโปรเจกต์ในช่วงตัวกรอง รวมใบที่ปิดแล้ว"
+      [badge]="filteredHealth().length + ' โปรเจกต์'"
+      badgeTone="info"
+    >
+      @if (healthTotalPages() > 1) {
+        <div actions class="inline-flex items-center gap-1.5">
+          <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
+            <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="healthPage() <= 1" (click)="setHealthPage(healthPage() - 1)">«</button>
+          </app-sf-tooltip>
+          <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ healthPage() }} / {{ healthTotalPages() }}</span>
+          <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
+            <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="healthPage() >= healthTotalPages()" (click)="setHealthPage(healthPage() + 1)">»</button>
+          </app-sf-tooltip>
+        </div>
+      }
+      <app-filter-chips
+        [options]="healthChips()"
+        [value]="healthFilter()"
+        (valueChange)="setHealthFilter($event)"
+      ></app-filter-chips>
+      @if (filteredHealth().length === 0) {
+        <p class="fine mt-3">ไม่มีโปรเจกต์ตามตัวกรองปัจจุบัน</p>
+      } @else {
+        <div class="health-grid">
+          @for (row of pagedHealth(); track row.projectKey) {
+            <app-section-card
+              [title]="resolveProjectTitle(row.projectKey, row.label)"
+              [badge]="healthLabel(row.health)"
+              [badgeTone]="healthTone(row.health)"
+              variant="nested"
+            >
+              <p class="health-card__count fine">
+                ปิดแล้ว
+                <strong class="tabular-nums">{{ row.closed }}/{{ row.total }}</strong>
+                · ค้าง {{ row.open }}
+              </p>
+              <app-sf-progress
+                [id]="progressId(row.projectKey)"
+                [value]="row.closedPct"
+                height="8"
+                tone="auto"
+              />
+              <p class="health-card__due fine">
+                กำหนดส่งถัดไป
+                <span class="tabular-nums">{{ formatDue(row.nextDueOn) }}</span>
+              </p>
+              <div class="health-card__people">
+                @for (id of visibleAssignees(row.openAssigneeIds); track id) {
+                  <app-person-avatar [personId]="id" [name]="personName(id)" size="sm" />
+                }
+                @if (assigneeOverflow(row.openAssigneeIds) > 0) {
+                  <span class="health-card__more">+{{ assigneeOverflow(row.openAssigneeIds) }}</span>
+                }
+                @if (row.openAssigneeIds.length === 0) {
+                  <span class="fine">ไม่มีผู้รับใบเปิด</span>
+                }
+              </div>
+              @if (projectRoute(row.projectKey); as link) {
+                <a ejs-button cssClass="e-link e-small" class="health-card__link" [routerLink]="link">รายละเอียด</a>
+              }
+            </app-section-card>
+          }
+        </div>
+      }
+    </app-section-card>
+  </div>
+
+  <!-- Right Aside: Watchlist Projects + Quick Hub Links -->
+  <div aside class="flex flex-col gap-3">
+    <app-section-card variant="nested" title="โปรเจกต์โฟกัส (Top 5)">
+      @if (filteredHealth().length === 0) {
+        <p class="text-xs text-muted m-0">ไม่มีโปรเจกต์ในช่วงตัวกรอง</p>
+      } @else {
+        <div class="flex flex-col gap-2">
+          @for (row of filteredHealth().slice(0, 5); track row.projectKey) {
+            <div class="p-2 rounded-lg border border-[color:var(--line)] flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-2">
+                @if (projectRoute(row.projectKey); as link) {
+                  <a class="text-xs font-semibold text-primary hover:underline truncate" [routerLink]="link">
+                    {{ resolveProjectTitle(row.projectKey, row.label) }}
+                  </a>
+                } @else {
+                  <span class="text-xs font-semibold truncate">{{ resolveProjectTitle(row.projectKey, row.label) }}</span>
+                }
+                <app-status-badge [label]="healthLabel(row.health)" [tone]="healthTone(row.health)" />
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-muted tabular-nums">
+                <span>ค้าง {{ row.open }} · ปิด {{ row.closed }}/{{ row.total }}</span>
+                <span>{{ row.closedPct }}%</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </app-section-card>
+
+    <app-section-card variant="nested" title="ทางลัดมุมมองงาน">
+      <div class="grid grid-cols-2 gap-1.5">
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">บอร์ด Kanban</a>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work/timeline">ไทม์ไลน์ Gantt</a>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work/list">รายการทั้งหมด</a>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work/backlog">งานรอจัด</a>
+      </div>
+    </app-section-card>
+  </div>
+</app-page-workspace>

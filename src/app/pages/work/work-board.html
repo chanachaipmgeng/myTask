@@ -1,99 +1,146 @@
-<div class="flex flex-col gap-2.5">
-  <app-ticket-browse-bar
-    [peopleScope]="browse.peopleScope()"
-    [personIds]="browse.personIds()"
-    [status]="browse.status()"
-    [people]="personOptions()"
-    [statusCounts]="statusCounts()"
-    (peopleScopeChange)="onBrowsePeopleScope($event)"
-    (personIdsChange)="onBrowsePeople($event)"
-    (statusChange)="onBrowseStatus($event)"
-  />
-  @if (doneOutsideFilterHint(); as doneHint) {
-    <app-sf-message [content]="doneHint" severity="Info" />
-  }
-  @if (cappedColumnsHint(); as capHint) {
-    <app-sf-message [content]="capHint" severity="Info" />
-  }
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="flex flex-wrap items-center gap-2 text-xs">
-      <app-status-badge [label]="'Velocity ' + velocityTotal() + ' pts'" tone="primary"></app-status-badge>
-      <app-status-badge [label]="'ส่งตรงเวลา ' + report().onTimePct + '%'" [tone]="report().onTimePct >= 80 ? 'success' : 'danger'"></app-status-badge>
-      <app-status-badge [label]="'First-time right ' + report().firstTimePct + '%'" [tone]="report().firstTimePct >= 85 ? 'teal' : 'warning'"></app-status-badge>
-      <span class="text-muted hidden xl:inline">{{ roleBanner() }}</span>
+<app-page-workspace
+  asideMode="right"
+  [defaultCollapsed]="true"
+  persistKey="work-board"
+  asideTitle="สรุปบอร์ด & กติกา"
+  [asideSubtitle]="'Velocity ' + velocityTotal() + ' pts · ตรงเวลา ' + report().onTimePct + '%'"
+  asideWidth="310px"
+>
+  <div tabs class="flex flex-col gap-2">
+    <app-ticket-browse-bar
+      [peopleScope]="browse.peopleScope()"
+      [personIds]="browse.personIds()"
+      [status]="browse.status()"
+      [people]="personOptions()"
+      [statusCounts]="statusCounts()"
+      (peopleScopeChange)="onBrowsePeopleScope($event)"
+      (personIdsChange)="onBrowsePeople($event)"
+      (statusChange)="onBrowseStatus($event)"
+    />
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <app-status-badge [label]="'Velocity ' + velocityTotal() + ' pts'" tone="primary"></app-status-badge>
+        <app-status-badge [label]="'ส่งตรงเวลา ' + report().onTimePct + '%'" [tone]="report().onTimePct >= 80 ? 'success' : 'danger'"></app-status-badge>
+        <app-status-badge [label]="'First-time right ' + report().firstTimePct + '%'" [tone]="report().firstTimePct >= 85 ? 'teal' : 'warning'"></app-status-badge>
+      </div>
+      <app-form-field label="Swimlane" variant="filter">
+        <app-sf-dropdown
+          [items]="swimlaneOptions()"
+          [value]="swimlaneMode()"
+          [options]="{ width: '190px' }"
+          (valueChange)="setSwimlane($event)"
+        />
+      </app-form-field>
     </div>
-    <app-form-field label="Swimlane" variant="filter">
-      <app-sf-dropdown
-        [items]="swimlaneOptions()"
-        [value]="swimlaneMode()"
-        [options]="{ width: '190px' }"
-        (valueChange)="setSwimlane($event)"
-      />
-    </app-form-field>
   </div>
 
-  <ng-template #kanbanCardTpl let-data>
-    <div
-      class="flex flex-col gap-1.5 p-1.5 rounded-lg relative overflow-hidden border border-transparent hover:border-[var(--color-border-subtle)] transition-all"
-      [attr.data-ticket]="data.id"
-      [class.opacity-60]="data.isPaused"
-    >
-      <!-- Risk Accent Color Strip on Card Top -->
-      <div
-        class="absolute top-0 left-0 right-0 h-1"
-        [class.bg-rose-500]="data.slipped || data.reopenCount >= 2"
-        [class.bg-amber-500]="!data.slipped && data.reopenCount < 2 && (data.isMdDirect || data.isPaused)"
-        [class.bg-sky-500]="!data.slipped && data.reopenCount < 2 && !data.isMdDirect && !data.isPaused && (data.status === 'Ready for QA' || data.status === 'In QA' || data.status === 'Code Review')"
-        [class.bg-emerald-500]="!data.slipped && data.reopenCount < 2 && !data.isMdDirect && !data.isPaused && data.status !== 'Ready for QA' && data.status !== 'In QA' && data.status !== 'Code Review'"
-      ></div>
+  <div notices class="flex flex-col gap-2">
+    @if (doneOutsideFilterHint(); as doneHint) {
+      <app-sf-message [content]="doneHint" severity="Info" />
+    }
+    @if (cappedColumnsHint(); as capHint) {
+      <app-sf-message [content]="capHint" severity="Info" />
+    }
+  </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-1 pt-1">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="text-sm font-bold text-cyan truncate">{{ data.id }}</span>
-          @if (data.isMdDirect) {
-            <span class="e-badge e-badge-warning e-badge-pill">MD-DIRECT</span>
-          }
-          @if (data.isPaused) {
-            <span class="e-badge e-badge-danger e-badge-pill">PAUSED</span>
+  <div main class="flex flex-col gap-2.5 min-w-0">
+    <ng-template #kanbanCardTpl let-data>
+      <div
+        class="flex flex-col gap-1.5 p-1.5 rounded-lg relative overflow-hidden border border-transparent hover:border-[var(--color-border-subtle)] transition-all"
+        [attr.data-ticket]="data.id"
+        [class.opacity-60]="data.isPaused"
+      >
+        <!-- Risk Accent Color Strip on Card Top -->
+        <div
+          class="absolute top-0 left-0 right-0 h-1"
+          [class.bg-rose-500]="data.slipped || data.reopenCount >= 2"
+          [class.bg-amber-500]="!data.slipped && data.reopenCount < 2 && (data.isMdDirect || data.isPaused)"
+          [class.bg-sky-500]="!data.slipped && data.reopenCount < 2 && !data.isMdDirect && !data.isPaused && (data.status === 'Ready for QA' || data.status === 'In QA' || data.status === 'Code Review')"
+          [class.bg-emerald-500]="!data.slipped && data.reopenCount < 2 && !data.isMdDirect && !data.isPaused && data.status !== 'Ready for QA' && data.status !== 'In QA' && data.status !== 'Code Review'"
+        ></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-1 pt-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-sm font-bold text-cyan truncate">{{ data.id }}</span>
+            @if (data.isMdDirect) {
+              <span class="e-badge e-badge-warning e-badge-pill">MD-DIRECT</span>
+            }
+            @if (data.isPaused) {
+              <span class="e-badge e-badge-danger e-badge-pill">PAUSED</span>
+            }
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span [class]="sizeBadgeClass(data.size)">{{ data.size }}</span>
+            <span [class]="trackBadgeClass(data.track || data.trackLabel)" [title]="data.trackLabel">{{ trackShortLabel(data.track || data.trackLabel) }}</span>
+          </div>
+        </div>
+        <p class="m-0 text-xs font-medium line-clamp-2">{{ data.title }}</p>
+        <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
+          <app-person-avatar [personId]="data.assigneeId" [name]="data.assigneeLabel" [showName]="true" size="xs"></app-person-avatar>
+          @if (data.storyPoints !== null && data.storyPoints !== undefined && data.storyPoints !== '' && data.storyPoints !== '—') {
+            <span>{{ data.storyPoints }} pts</span>
           }
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <span [class]="sizeBadgeClass(data.size)">{{ data.size }}</span>
-          <span [class]="trackBadgeClass(data.track || data.trackLabel)" [title]="data.trackLabel">{{ trackShortLabel(data.track || data.trackLabel) }}</span>
+        <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
+          <span class="text-muted">ส่ง: {{ data.dueLabel }}</span>
+          <div class="flex items-center gap-1">
+            @if (data.hasMr) {
+              <span class="e-badge e-badge-success e-badge-pill">MR</span>
+            }
+            @if (data.reopenCount > 0) {
+              <span class="e-badge e-badge-danger e-badge-pill">Reopen {{ data.reopenCount }}</span>
+            }
+          </div>
         </div>
       </div>
-      <p class="m-0 text-xs font-medium line-clamp-2">{{ data.title }}</p>
-      <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
-        <app-person-avatar [personId]="data.assigneeId" [name]="data.assigneeLabel" [showName]="true" size="xs"></app-person-avatar>
-        @if (data.storyPoints !== null && data.storyPoints !== undefined && data.storyPoints !== '' && data.storyPoints !== '—') {
-          <span>{{ data.storyPoints }} pts</span>
+    </ng-template>
+    <app-sf-kanban
+      [data]="cards()"
+      [columns]="columns()"
+      [cardSettings]="cardSettings"
+      [swimlaneSettings]="swimlaneSettings()"
+      [cardTemplate]="kanbanCardTpl"
+      [options]="{ id: 'work-board', keyField: 'status', height: 'auto', allowDragAndDrop: true }"
+      (dragStop)="onDragStop($event)"
+      (cardClick)="onCardClick($event)"
+      (dialogOpen)="onDialogOpen($event)"
+    />
+  </div>
+
+  <div aside class="flex flex-col gap-3">
+    <app-section-card variant="nested" title="ตัวชี้วัดบอร์ดรอบนี้">
+      <div class="grid grid-cols-1 gap-2 text-xs tabular-nums">
+        <div class="p-2 rounded-lg border border-[color:var(--line)] flex items-center justify-between">
+          <span class="text-muted">Velocity รวม</span>
+          <strong>{{ velocityTotal() }} pts</strong>
+        </div>
+        <div class="p-2 rounded-lg border border-[color:var(--line)] flex items-center justify-between">
+          <span class="text-muted">ส่งตรงเวลา</span>
+          <strong>{{ report().onTimePct }}%</strong>
+        </div>
+        <div class="p-2 rounded-lg border border-[color:var(--line)] flex items-center justify-between">
+          <span class="text-muted">First-Time Right</span>
+          <strong>{{ report().firstTimePct }}%</strong>
+        </div>
+      </div>
+    </app-section-card>
+
+    <app-section-card variant="nested" title="สิทธิ์และกติกาบอร์ด">
+      <p class="m-0 text-xs text-muted leading-relaxed">{{ roleBanner() }}</p>
+    </app-section-card>
+
+    <app-section-card variant="nested" title="ทางลัด">
+      <div class="grid grid-cols-1 gap-1.5">
+        <a ejs-button cssClass="e-outline e-small" routerLink="/work/list">รายการใบงาน</a>
+        @if (!isMine()) {
+          <a ejs-button cssClass="e-outline e-small" routerLink="/work/queue">คิวจ่ายงาน</a>
+          <a ejs-button cssClass="e-outline e-small" routerLink="/work/handoff">งานค้าง &amp; SLA</a>
         }
+        <a ejs-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">ตารางคะแนนใบงาน</a>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
-        <span class="text-muted">ส่ง: {{ data.dueLabel }}</span>
-        <div class="flex items-center gap-1">
-          @if (data.hasMr) {
-            <span class="e-badge e-badge-success e-badge-pill">MR</span>
-          }
-          @if (data.reopenCount > 0) {
-            <span class="e-badge e-badge-danger e-badge-pill">Reopen {{ data.reopenCount }}</span>
-          }
-        </div>
-      </div>
-    </div>
-  </ng-template>
-  <app-sf-kanban
-    [data]="cards()"
-    [columns]="columns()"
-    [cardSettings]="cardSettings"
-    [swimlaneSettings]="swimlaneSettings()"
-    [cardTemplate]="kanbanCardTpl"
-    [options]="{ id: 'work-board', keyField: 'status', height: 'auto', allowDragAndDrop: true }"
-    (dragStop)="onDragStop($event)"
-    (cardClick)="onCardClick($event)"
-    (dialogOpen)="onDialogOpen($event)"
-  />
-</div>
+    </app-section-card>
+  </div>
+</app-page-workspace>
 
 <app-sf-dialog
   #editDialog

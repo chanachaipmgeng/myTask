@@ -1,70 +1,113 @@
 <!-- Directory — พนักงาน | ทีม -->
-<app-page-head
-  [title]="directoryTitle()"
-  [badge]="directoryView() === 'teams' ? teamCards().length + ' ทีม · ' + teamMemberTotal() + ' คน' : personCards().length + ' คน'"
-  [description]="directoryDescription()"
->
-  <div actions class="flex flex-wrap items-center gap-2">
+<app-page-workspace asideMode="none">
+  <app-page-head
+    head
+    [title]="directoryTitle()"
+    [badge]="directoryView() === 'teams' ? teamCards().length + ' ทีม · ' + teamMemberTotal() + ' คน' : personCards().length + ' คน'"
+    [description]="directoryDescription()"
+  >
+    <div actions class="flex flex-wrap items-center gap-2">
+      @if (directoryView() === 'people') {
+        <app-sf-textbox
+          placeholder="ค้นหาชื่อหรือตำแหน่ง..."
+          [value]="query()"
+          [clearButton]="true"
+          width="220px"
+          (valueInput)="setQuery($event)"
+          (valueChange)="setQuery($event)"
+        />
+        <app-sf-dropdown
+          [items]="sortOptions"
+          [value]="sortMode()"
+          [options]="{ width: '190px', placeholder: 'เรียงลำดับ' }"
+          (valueChange)="setSortMode($event)"
+        />
+        <app-filter-chips
+          [options]="viewModeOptions"
+          [value]="viewMode()"
+          (valueChange)="setViewMode($event)"
+        ></app-filter-chips>
+      } @else {
+        <app-sf-textbox
+          placeholder="ค้นหาชื่อทีมหรือสายงาน..."
+          [value]="teamQuery()"
+          [clearButton]="true"
+          width="240px"
+          (valueInput)="setTeamQuery($event)"
+          (valueChange)="setTeamQuery($event)"
+        />
+      }
+    </div>
+  </app-page-head>
+
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="พนักงานในขอบเขต"
+      [value]="directoryStats().peopleCount"
+      hint="แสดงตามสิทธิ์และตัวกรองทีม"
+      iconCss="e-icons e-people"
+      accent="default"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ทีมทั้งหมด"
+      [value]="directoryStats().teamCount"
+      [hint]="'รวม ' + teamMemberTotal() + ' สมาชิก'"
+      iconCss="e-icons e-folder-open"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ดัชนีเฉลี่ย"
+      [value]="directoryStats().avgIndex"
+      [hint]="directoryStats().scoredCount > 0 ? 'เฉลี่ยจาก ' + directoryStats().scoredCount + ' คนที่มีคะแนน' : 'ยังไม่มีคนที่มีคะแนนปิดใบ'"
+      iconCss="e-icons e-star-filled"
+      [accent]="directoryStats().scoredCount > 0 ? 'success' : 'default'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="งานเปิดรวม"
+      [value]="directoryStats().totalOpen + ' ใบ'"
+      hint="กำลังดำเนินการของทุกคนในขอบเขต"
+      iconCss="e-icons e-timeline-today"
+      accent="violet"
+      layout="icon-start"
+    />
+  </div>
+
+  <div tabs class="flex flex-wrap items-center justify-between gap-2">
+    <nav class="hub-underline-tabs" role="tablist" aria-label="มุมมองพนักงานและทีม">
+      <button
+        type="button"
+        class="hub-underline-tab"
+        role="tab"
+        [class.is-active]="directoryView() === 'people'"
+        [attr.aria-selected]="directoryView() === 'people'"
+        (click)="setDirectoryView('people')"
+      >
+        พนักงาน
+      </button>
+      <button
+        type="button"
+        class="hub-underline-tab"
+        role="tab"
+        [class.is-active]="directoryView() === 'teams'"
+        [attr.aria-selected]="directoryView() === 'teams'"
+        (click)="setDirectoryView('teams')"
+      >
+        ทีม
+      </button>
+    </nav>
     @if (directoryView() === 'people') {
-      <app-sf-textbox
-        placeholder="ค้นหาชื่อหรือตำแหน่ง..."
-        [value]="query()"
-        [clearButton]="true"
-        width="220px"
-        (valueInput)="setQuery($event)"
-        (valueChange)="setQuery($event)"
-      />
-      <app-sf-dropdown
-        [items]="sortOptions"
-        [value]="sortMode()"
-        [options]="{ width: '200px', placeholder: 'เรียงลำดับ' }"
-        (valueChange)="setSortMode($event)"
-      />
       <app-filter-chips
         [options]="trackChipOptions()"
         [value]="trackFilter()"
         (valueChange)="setTrackFilter($event)"
       />
-      <app-filter-chips
-        [options]="viewModeOptions"
-        [value]="viewMode()"
-        (valueChange)="setViewMode($event)"
-      ></app-filter-chips>
-    } @else {
-      <app-sf-textbox
-        placeholder="ค้นหาชื่อทีมหรือสายงาน..."
-        [value]="teamQuery()"
-        [clearButton]="true"
-        width="240px"
-        (valueInput)="setTeamQuery($event)"
-        (valueChange)="setTeamQuery($event)"
-      />
     }
   </div>
-</app-page-head>
 
-<nav class="hub-underline-tabs" role="tablist" aria-label="มุมมองพนักงานและทีม">
-  <button
-    type="button"
-    class="hub-underline-tab"
-    role="tab"
-    [class.is-active]="directoryView() === 'people'"
-    [attr.aria-selected]="directoryView() === 'people'"
-    (click)="setDirectoryView('people')"
-  >
-    พนักงาน
-  </button>
-  <button
-    type="button"
-    class="hub-underline-tab"
-    role="tab"
-    [class.is-active]="directoryView() === 'teams'"
-    [attr.aria-selected]="directoryView() === 'teams'"
-    (click)="setDirectoryView('teams')"
-  >
-    ทีม
-  </button>
-</nav>
+  <div main class="flex flex-col gap-3 min-w-0">
 
 @if (directoryView() === 'teams') {
   <div class="person-ws__teams-grid" role="list">
@@ -191,3 +234,5 @@
     </div>
   }
 }
+  </div>
+</app-page-workspace>

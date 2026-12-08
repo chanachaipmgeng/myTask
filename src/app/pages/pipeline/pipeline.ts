@@ -4,6 +4,7 @@ import { DragEventArgs } from '@syncfusion/ej2-kanban';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
+import { PageHeadComponent, PageWorkspaceComponent, SectionCardComponent } from '../../shared/ui';
 import { SfDatePickerComponent } from '../../shared/sf/sf-datepicker/sf-datepicker';
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
@@ -43,6 +44,9 @@ type TrackFilter = Track | 'All';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    PageHeadComponent,
+    PageWorkspaceComponent,
+    SectionCardComponent,
     SfDatePickerComponent,
     SfDialogComponent,
     SfDropdownComponent,

@@ -1,19 +1,27 @@
-﻿<section class="me-bento-page flex flex-col gap-4 pb-16">
+﻿<app-page-workspace
+  asideMode="right"
+  asideTitle="myTask AI Coach"
+  [asideSubtitle]="view().trackLabel + ' · ' + view().level"
+  asideWidth="336px"
+  persistKey="me-workspace"
+>
   <app-page-head
+    head
     title="งานของฉัน"
     [description]="greetingLine() + ' — ศูนย์ควบคุมภาระงาน ดัชนีคะแนน และ AI Coach ส่วนตัว'"
     [badge]="view().trackLabel + ' · ' + view().level"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <app-filter-chips
-        [options]="tabOptions()"
-        [value]="activeTab()"
-        (valueChange)="setActiveTab($event)"
-      ></app-filter-chips>
+      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">
+        บอร์ดงานของฉัน
+      </a>
+      <a ejs-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
+        ตารางคะแนน
+      </a>
     </div>
   </app-page-head>
 
-  <div class="me-kpi-strip">
+  <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="กำลังทำ (Active WIP)"
       [value]="activeWipCount()"
@@ -58,89 +66,35 @@
     />
   </div>
 
-  @if (activeTab() === 'open' || activeTab() === 'closed') {
-    <app-ticket-browse-bar
-      [showPeopleScope]="false"
-      [peopleScope]="browse.peopleScope()"
-      [personIds]="browse.personIds()"
-      [status]="browse.status()"
-      [statusCounts]="statusCounts()"
-      (statusChange)="onBrowseStatus($event)"
-    />
-    <p class="fine m-0">ชิปสถานะใช้กับตารางงานของคุณ ดัชนีภาพรวมไม่เปลี่ยน และหน้านี้ไม่สลับเป็นของทีม</p>
-  }
+  <div tabs class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <app-filter-chips
+        [options]="tabOptions()"
+        [value]="activeTab()"
+        (valueChange)="setActiveTab($event)"
+      ></app-filter-chips>
+    </div>
+    @if (activeTab() === 'open' || activeTab() === 'closed') {
+      <app-ticket-browse-bar
+        [showPeopleScope]="false"
+        [peopleScope]="browse.peopleScope()"
+        [personIds]="browse.personIds()"
+        [status]="browse.status()"
+        [statusCounts]="statusCounts()"
+        (statusChange)="onBrowseStatus($event)"
+      />
+      <p class="fine m-0">ชิปสถานะใช้กับตารางงานของคุณ ดัชนีภาพรวมไม่เปลี่ยน และหน้านี้ไม่สลับเป็นของทีม</p>
+    }
+  </div>
 
-  @if (activeTab() === 'bento') {
-    <!-- Row 2: Overview Donut (5) + What to do (7) -->
-    <div class="me-bento-row me-bento-row--mid">
-      <!-- Overview Card -->
-      <app-section-card
-        title="ภาพรวมสถานะงาน"
-        subtitle="สัดส่วนใบงานและดัชนีพัฒนาตนเองรอบปัจจุบัน"
-        badge="รอบปัจจุบัน"
-        badgeTone="violet"
-      >
-
-        <div class="me-overview-grid">
-          <div class="me-overview-donut">
-            <app-sf-donut-chart
-              [data]="donutData()"
-              xName="label"
-              yName="count"
-              [options]="donutOptions()"
-            />
-          </div>
-
-          <ul class="me-overview-legend">
-            @for (seg of overviewSegments(); track seg.label) {
-              <li class="me-overview-legend__row">
-                <span class="me-overview-legend__left">
-                  <span class="me-overview-legend__dot" [style.background]="seg.color"></span>
-                  <span class="me-overview-legend__label">{{ seg.label }}</span>
-                </span>
-                <span class="me-overview-legend__val tabular-nums">
-                  <strong>{{ seg.count }}</strong>
-                  <span class="me-overview-legend__pct">({{ seg.pct }}%)</span>
-                </span>
-              </li>
-            }
-          </ul>
-        </div>
-
-        <!-- Mini Sparkline & Prism Metric Strip -->
-        <div class="me-overview-foot">
-          <div class="me-sparkline-box">
-            <div class="me-sparkline-box__meta">
-              <span>แนวโน้ม {{ indexSpark().count }} งวด</span>
-              <strong class="tabular-nums">{{ view().indexLabel }}</strong>
-            </div>
-            <app-sf-chart
-              [series]="indexSpark().series"
-              [primaryXAxis]="sparkXAxis"
-              [primaryYAxis]="sparkYAxis"
-              [options]="sparkChartOptions"
-            />
-          </div>
-          @if (myCoaching(); as coach) {
-            <div class="me-overview-badges">
-              <app-status-badge [label]="'ตรงเวลา ' + coach.onTimePct + '%'" tone="success"></app-status-badge>
-              <app-status-badge
-                [label]="
-                  coach.estimationAccuracyPct === 0
-                    ? 'ความแม่นยำ: รอ Actual MD'
-                    : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
-                "
-                [tone]="coach.estimationAccuracyPct === 0 ? 'secondary' : 'info'"
-              ></app-status-badge>
-              <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
-            </div>
-          }
-        </div>
-      </app-section-card>
-
+  <div main class="flex flex-col gap-3 min-w-0">
+    @if (activeTab() === 'bento') {
+      <!-- Priority 1: Actionable Todo Agenda -->
       <app-section-card
         title="สิ่งที่ต้องทำวันนี้"
         subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อเปิด 360°"
+        [badge]="topTodoItems().length + ' รายการ'"
+        badgeTone="warning"
       >
         <button actions ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('open')">
           ดูทั้งหมด ({{ view().openWork.length }})
@@ -201,9 +155,71 @@
           </div>
         }
       </app-section-card>
-    </div>
 
-    <div class="me-bento-row me-bento-row--bottom">
+      <!-- Priority 2: Overview Donut + Index Sparkline -->
+      <app-section-card
+        title="ภาพรวมสถานะงาน"
+        subtitle="สัดส่วนใบงานและดัชนีพัฒนาตนเองรอบปัจจุบัน"
+        badge="รอบปัจจุบัน"
+        badgeTone="violet"
+      >
+        <div class="me-overview-grid">
+          <div class="me-overview-donut">
+            <app-sf-donut-chart
+              [data]="donutData()"
+              xName="label"
+              yName="count"
+              [options]="donutOptions()"
+            />
+          </div>
+
+          <ul class="me-overview-legend">
+            @for (seg of overviewSegments(); track seg.label) {
+              <li class="me-overview-legend__row">
+                <span class="me-overview-legend__left">
+                  <span class="me-overview-legend__dot" [style.background]="seg.color"></span>
+                  <span class="me-overview-legend__label">{{ seg.label }}</span>
+                </span>
+                <span class="me-overview-legend__val tabular-nums">
+                  <strong>{{ seg.count }}</strong>
+                  <span class="me-overview-legend__pct">({{ seg.pct }}%)</span>
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div class="me-overview-foot">
+          <div class="me-sparkline-box">
+            <div class="me-sparkline-box__meta">
+              <span>แนวโน้ม {{ indexSpark().count }} งวด</span>
+              <strong class="tabular-nums">{{ view().indexLabel }}</strong>
+            </div>
+            <app-sf-chart
+              [series]="indexSpark().series"
+              [primaryXAxis]="sparkXAxis"
+              [primaryYAxis]="sparkYAxis"
+              [options]="sparkChartOptions"
+            />
+          </div>
+          @if (myCoaching(); as coach) {
+            <div class="me-overview-badges">
+              <app-status-badge [label]="'ตรงเวลา ' + coach.onTimePct + '%'" tone="success"></app-status-badge>
+              <app-status-badge
+                [label]="
+                  coach.estimationAccuracyPct === 0
+                    ? 'ความแม่นยำ: รอ Actual MD'
+                    : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
+                "
+                [tone]="coach.estimationAccuracyPct === 0 ? 'secondary' : 'info'"
+              ></app-status-badge>
+              <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
+            </div>
+          }
+        </div>
+      </app-section-card>
+
+      <!-- Priority 3: Recent Activity Timeline -->
       <app-section-card
         title="ไทม์ไลน์กิจกรรมล่าสุด"
         subtitle="ความเคลื่อนไหวใบงาน สัญญาณความเสี่ยง และผลคะแนนที่ปิดล่าสุด"
@@ -246,77 +262,150 @@
           />
         }
       </app-section-card>
-
-      <app-section-card
-        class="cosmic-border-beam"
-        title="myTask AI Coach"
-        subtitle="โค้ชคะแนนและคำสั่งด่วนประจำตัว"
-        glowTone="ai"
-      >
-        <div actions class="flex flex-wrap items-center gap-1.5">
-          <button
-            ejs-button
-            cssClass="e-btn-violet e-small"
-            iconCss="e-icons e-comment-show"
-            type="button"
-            (click)="openAiCopilot()"
-          >
-            คุยต่อใน AI Copilot
-          </button>
-          <a ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
-        </div>
-
-        <div class="me-coach-insights">
-          @if (myCoaching(); as coach) {
-            <div class="me-insight-row" data-tone="amber">
-              <span class="me-insight-row__icon e-icons e-star-filled" aria-hidden="true"></span>
-              <div class="me-insight-row__text">
-                <strong>จุดแข็งเด่นชัด</strong>
-                <span>{{ coach.strengthNote }}</span>
-              </div>
-            </div>
-            <div class="me-insight-row" data-tone="cyan">
-              <span class="me-insight-row__icon e-icons e-arrow-up" aria-hidden="true"></span>
-              <div class="me-insight-row__text">
-                <strong>โฟกัสสปรินต์ถัดไป</strong>
-                <span>{{ coach.coachingFocus }}</span>
-              </div>
-            </div>
+    } @else if (activeTab() === 'open') {
+      <div class="tab-stage-in">
+        <app-section-card
+          title="ตารางงานที่กำลังทำของฉัน"
+          subtitle="รายการใบงานที่ยังเปิดอยู่และผู้รับผิดชอบเป็นคุณ"
+          [badge]="openRows().length + ' ใบ'"
+          badgeTone="info"
+        >
+          @if (openRows().length === 0) {
+            <app-sf-message
+              [content]="view().openWork.length === 0 ? 'ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ' : 'ไม่มีใบงานเปิดที่ตรงกับชิปสถานะ'"
+              severity="Success"
+            />
           } @else {
-            <div class="me-insight-row" data-tone="violet">
-              <span class="me-insight-row__icon e-icons e-chart" aria-hidden="true"></span>
-              <div class="me-insight-row__text">
-                <strong>พร้อมวิเคราะห์พัฒนาการ</strong>
-                <span>ปิดใบงานเพิ่มเพื่อให้ AI Coach ประเมินจุดแข็งและแนวโน้มรายบุคคล</span>
+            <ng-template #openActionsTpl let-data>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button ejs-button cssClass="e-primary e-small" type="button" (click)="openTicket(data.id, $event)">รายละเอียด</button>
+                <a ejs-button cssClass="e-outline e-small" [routerLink]="['/quality/disputes']" [queryParams]="{ ticketId: data.id }">ขอทบทวน</a>
               </div>
-            </div>
+            </ng-template>
+            <app-sf-grid
+              [data]="openRows()"
+              [columns]="openWorkColumns"
+              [options]="openWorkGridOptions"
+              [cellTemplates]="{ actions: openActionsTpl }"
+            />
           }
+        </app-section-card>
+      </div>
+    } @else if (activeTab() === 'closed') {
+      <div class="tab-stage-in">
+        <app-section-card
+          title="ประวัติใบงานที่ปิดแล้วของฉัน"
+          subtitle="สรุปผลคะแนนใบงานที่ปิดแล้ว พร้อมผลรวม MD และค่าเฉลี่ยคะแนนท้ายตาราง"
+          [badge]="'ปิดแล้ว ' + closedRows().length + ' ใบ'"
+          badgeTone="success"
+        >
+          @if (closedRows().length === 0) {
+            <app-sf-message
+              [content]="view().closedWork.length === 0 ? 'ยังไม่มีใบงานที่ปิดแล้ว' : 'ไม่มีใบงานที่ปิดแล้วตรงกับชิปสถานะ'"
+              severity="Info"
+            />
+          } @else {
+            <app-sf-grid
+              [data]="closedRows()"
+              [columns]="closedWorkColumns"
+              [aggregates]="closedWorkAggregates"
+              [options]="closedWorkGridOptions"
+            />
+          }
+        </app-section-card>
+      </div>
+    } @else {
+      <div class="tab-stage-in">
+        <app-section-card
+          title="แนวโน้มดัชนีพัฒนาของฉันรายเดือน"
+          subtitle="เส้นทึบ = ดัชนีของฉัน · เส้นประเขียว = เป้ามาตรฐาน 75"
+          badge="เป้า 75"
+          badgeTone="violet"
+        >
+          <div class="chart-frame m-0">
+            <app-sf-chart
+              [series]="trendSeries()"
+              [primaryXAxis]="categoryAxis"
+              [primaryYAxis]="indexAxis"
+              [options]="trendChartOptions"
+            />
+          </div>
+        </app-section-card>
+      </div>
+    }
+  </div>
 
-          <div
-            class="me-insight-row"
-            [attr.data-tone]="overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
-            [class.is-clickable]="myRisks().length > 0"
-            (click)="myRisks().length > 0 && openTicket(myRisks()[0].ticketId)"
-          >
-            <span class="me-insight-row__icon e-icons" [class.e-warning]="overdueOrRiskCount() > 0" [class.e-check]="overdueOrRiskCount() === 0" aria-hidden="true"></span>
+  <!-- Sticky Right Aside: AI Coach + Personal Shortcuts -->
+  <div aside class="flex flex-col gap-3">
+    <app-section-card
+      class="cosmic-border-beam"
+      variant="nested"
+      title="โค้ชคะแนน & คำสั่งด่วน"
+      glowTone="ai"
+    >
+      <div actions class="flex flex-wrap items-center gap-1.5">
+        <button
+          ejs-button
+          cssClass="e-btn-violet e-small"
+          iconCss="e-icons e-comment-show"
+          type="button"
+          (click)="openAiCopilot()"
+        >
+          AI Copilot
+        </button>
+        <a ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
+      </div>
+
+      <div class="me-coach-insights">
+        @if (myCoaching(); as coach) {
+          <div class="me-insight-row" data-tone="amber">
+            <span class="me-insight-row__icon e-icons e-star-filled" aria-hidden="true"></span>
             <div class="me-insight-row__text">
-              @if (overdueOrRiskCount() > 0) {
-                <strong>มี {{ overdueOrRiskCount() }} งานต้องเฝ้าระวัง</strong>
-                <span>{{ myRisks()[0]?.ticketId ? myRisks()[0].ticketId + ' · ' + myRisks()[0].title : 'ตรวจกำหนดส่งเพื่อรักษาคะแนน On-time' }}</span>
-              } @else {
-                <strong>แผนส่งมอบอยู่ในกรอบเวลา</strong>
-                <span>ไม่มีใบงานเลยกำหนดหรือเสี่ยงล่าช้าในตอนนี้</span>
-              }
+              <strong>จุดแข็งเด่นชัด</strong>
+              <span>{{ coach.strengthNote }}</span>
             </div>
           </div>
-        </div>
+          <div class="me-insight-row" data-tone="cyan">
+            <span class="me-insight-row__icon e-icons e-arrow-up" aria-hidden="true"></span>
+            <div class="me-insight-row__text">
+              <strong>โฟกัสสปรินต์ถัดไป</strong>
+              <span>{{ coach.coachingFocus }}</span>
+            </div>
+          </div>
+        } @else {
+          <div class="me-insight-row" data-tone="violet">
+            <span class="me-insight-row__icon e-icons e-chart" aria-hidden="true"></span>
+            <div class="me-insight-row__text">
+              <strong>พร้อมวิเคราะห์พัฒนาการ</strong>
+              <span>ปิดใบงานเพิ่มเพื่อให้ AI Coach ประเมินจุดแข็งและแนวโน้มรายบุคคล</span>
+            </div>
+          </div>
+        }
 
-        <!-- Instant Smart Reply Area -->
-        @if (coachReply(); as reply) {
-          <div class="me-coach-reply">
-            <div class="me-coach-reply__head">
-              <strong>{{ reply.headline }}</strong>
-              <app-sf-tooltip content="ปิดคำตอบ" position="BottomCenter">
+        <div
+          class="me-insight-row"
+          [attr.data-tone]="overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
+          [class.is-clickable]="myRisks().length > 0"
+          (click)="myRisks().length > 0 && openTicket(myRisks()[0].ticketId)"
+        >
+          <span class="me-insight-row__icon e-icons" [class.e-warning]="overdueOrRiskCount() > 0" [class.e-check]="overdueOrRiskCount() === 0" aria-hidden="true"></span>
+          <div class="me-insight-row__text">
+            @if (overdueOrRiskCount() > 0) {
+              <strong>มี {{ overdueOrRiskCount() }} งานต้องเฝ้าระวัง</strong>
+              <span>{{ myRisks()[0]?.ticketId ? myRisks()[0].ticketId + ' · ' + myRisks()[0].title : 'ตรวจกำหนดส่งเพื่อรักษาคะแนน On-time' }}</span>
+            } @else {
+              <strong>แผนส่งมอบอยู่ในกรอบเวลา</strong>
+              <span>ไม่มีใบงานเลยกำหนดหรือเสี่ยงล่าช้าในตอนนี้</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (coachReply(); as reply) {
+        <div class="me-coach-reply">
+          <div class="me-coach-reply__head">
+            <strong>{{ reply.headline }}</strong>
+            <app-sf-tooltip content="ปิดคำตอบ" position="BottomCenter">
               <button
                 ejs-button
                 cssClass="e-flat e-small"
@@ -325,117 +414,54 @@
                 aria-label="ปิดคำตอบ"
                 (click)="clearCoachReply()"
               ></button>
-              </app-sf-tooltip>
-            </div>
-            <p class="me-coach-reply__detail">{{ reply.detail }}</p>
-            <div class="me-coach-reply__actions">
-              @if (reply.ticketId) {
-                <button ejs-button cssClass="e-primary e-small" type="button" (click)="openTicket(reply.ticketId)">
-                  เปิดใบงาน {{ reply.ticketId }}
-                </button>
-              }
-              @if (reply.route) {
-                <a ejs-button cssClass="e-outline e-small" [routerLink]="reply.route">{{ reply.routeLabel || 'เปิดดู' }}</a>
-              }
-            </div>
+            </app-sf-tooltip>
           </div>
-        }
-
-        <!-- Quick Chips + Glowing Ask Bar -->
-        <div class="me-coach-bottom">
-          <div class="me-coach-chips">
-            @for (prompt of quickPrompts; track prompt) {
-              <button ejs-button cssClass="e-outline e-small" type="button" (click)="runQuickPrompt(prompt)">{{ prompt }}</button>
+          <p class="me-coach-reply__detail">{{ reply.detail }}</p>
+          <div class="me-coach-reply__actions">
+            @if (reply.ticketId) {
+              <button ejs-button cssClass="e-primary e-small" type="button" (click)="openTicket(reply.ticketId)">
+                เปิดใบงาน {{ reply.ticketId }}
+              </button>
+            }
+            @if (reply.route) {
+              <a ejs-button cssClass="e-outline e-small" [routerLink]="reply.route">{{ reply.routeLabel || 'เปิดดู' }}</a>
             }
           </div>
+        </div>
+      }
 
-          <form class="me-coach-form" (submit)="submitCoachPrompt($event)">
-            <span class="me-coach-form__spark" aria-hidden="true">✦</span>
-            <input
-              type="text"
-              class="me-coach-form__input"
-              placeholder="ถาม AI Coach หรือพิมพ์รหัสใบงาน..."
-              [value]="coachQuery()"
-              (input)="onCoachInput($event)"
-            />
-            <app-sf-tooltip content="ส่งคำถาม" position="TopCenter">
+      <div class="me-coach-bottom">
+        <div class="me-coach-chips">
+          @for (prompt of quickPrompts; track prompt) {
+            <button ejs-button cssClass="e-outline e-small" type="button" (click)="runQuickPrompt(prompt)">{{ prompt }}</button>
+          }
+        </div>
+
+        <form class="me-coach-form" (submit)="submitCoachPrompt($event)">
+          <span class="me-coach-form__spark" aria-hidden="true">✦</span>
+          <input
+            type="text"
+            class="me-coach-form__input"
+            placeholder="ถาม AI Coach หรือพิมพ์รหัสใบงาน..."
+            [value]="coachQuery()"
+            (input)="onCoachInput($event)"
+          />
+          <app-sf-tooltip content="ส่งคำถาม" position="TopCenter">
             <button ejs-button cssClass="e-btn-violet e-small" type="submit" aria-label="ส่งคำถาม">
               <span class="e-icons e-send"></span>
             </button>
-            </app-sf-tooltip>
-          </form>
-        </div>
-      </app-section-card>
-    </div>
-  } @else if (activeTab() === 'open') {
-    <div class="tab-stage-in">
-      <app-section-card
-        title="ตารางงานที่กำลังทำของฉัน"
-        subtitle="รายการใบงานที่ยังเปิดอยู่และผู้รับผิดชอบเป็นคุณ"
-        [badge]="openRows().length + ' ใบ'"
-        badgeTone="info"
-      >
-        @if (openRows().length === 0) {
-          <app-sf-message
-            [content]="view().openWork.length === 0 ? 'ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ' : 'ไม่มีใบงานเปิดที่ตรงกับชิปสถานะ'"
-            severity="Success"
-          />
-        } @else {
-          <ng-template #openActionsTpl let-data>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button ejs-button cssClass="e-primary e-small" type="button" (click)="openTicket(data.id, $event)">รายละเอียด</button>
-              <a ejs-button cssClass="e-outline e-small" [routerLink]="['/quality/disputes']" [queryParams]="{ ticketId: data.id }">ขอทบทวน</a>
-            </div>
-          </ng-template>
-          <app-sf-grid
-            [data]="openRows()"
-            [columns]="openWorkColumns"
-            [options]="openWorkGridOptions"
-            [cellTemplates]="{ actions: openActionsTpl }"
-          />
-        }
-      </app-section-card>
-    </div>
-  } @else if (activeTab() === 'closed') {
-    <div class="tab-stage-in">
-      <app-section-card
-        title="ประวัติใบงานที่ปิดแล้วของฉัน"
-        subtitle="สรุปผลคะแนนใบงานที่ปิดแล้ว พร้อมผลรวม MD และค่าเฉลี่ยคะแนนท้ายตาราง"
-        [badge]="'ปิดแล้ว ' + closedRows().length + ' ใบ'"
-        badgeTone="success"
-      >
-        @if (closedRows().length === 0) {
-          <app-sf-message
-            [content]="view().closedWork.length === 0 ? 'ยังไม่มีใบงานที่ปิดแล้ว' : 'ไม่มีใบงานที่ปิดแล้วตรงกับชิปสถานะ'"
-            severity="Info"
-          />
-        } @else {
-          <app-sf-grid
-            [data]="closedRows()"
-            [columns]="closedWorkColumns"
-            [aggregates]="closedWorkAggregates"
-            [options]="closedWorkGridOptions"
-          />
-        }
-      </app-section-card>
-    </div>
-  } @else {
-    <div class="tab-stage-in">
-      <app-section-card
-        title="แนวโน้มดัชนีพัฒนาของฉันรายเดือน"
-        subtitle="เส้นทึบ = ดัชนีของฉัน · เส้นประเขียว = เป้ามาตรฐาน 75"
-        badge="เป้า 75"
-        badgeTone="violet"
-      >
-        <div class="chart-frame m-0">
-          <app-sf-chart
-            [series]="trendSeries()"
-            [primaryXAxis]="categoryAxis"
-            [primaryYAxis]="indexAxis"
-            [options]="trendChartOptions"
-          />
-        </div>
-      </app-section-card>
-    </div>
-  }
-</section>
+          </app-sf-tooltip>
+        </form>
+      </div>
+    </app-section-card>
+
+    <app-section-card variant="nested" title="ทางลัดของฉัน">
+      <div class="grid grid-cols-2 gap-1.5">
+        <a ejs-button cssClass="e-outline e-small" routerLink="/schedule">ปฏิทิน &amp; วันลา</a>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/mygit" [queryParams]="{ scope: 'mine' }">Git &amp; MR</a>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</a>
+        <a ejs-button cssClass="e-outline e-small" routerLink="/me/privacy">ความเป็นส่วนตัว</a>
+      </div>
+    </app-section-card>
+  </div>
+</app-page-workspace>

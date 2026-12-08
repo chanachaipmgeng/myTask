@@ -22,14 +22,13 @@ import {
   BadgeTone,
   FilterChipOption,
   FilterChipsComponent,
-  FormFieldComponent,
-  PageHeadComponent,
+  KpiStatCardComponent,
+  PageWorkspaceComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   TicketBrowseBarComponent,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
-import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
   SfGridColumn,
   SfGridComponent,
@@ -43,6 +42,8 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    KpiStatCardComponent,
+    PageWorkspaceComponent,
     SectionCardComponent,
     StatusBadgeComponent,
     FilterChipsComponent,

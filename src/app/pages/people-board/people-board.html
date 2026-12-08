@@ -1,8 +1,8 @@
-<section class="page people-board flex flex-col gap-4">
+<app-page-workspace asideMode="none">
   <app-page-head
+    head
     title="กระดานดัชนีพนักงาน"
     [description]="'เปรียบเทียบดัชนีรายคน · เป้า ' + target + ' · จัดการลูกทีมแบบ Workspace ที่ «ทีม»'"
-    [metrics]="quotaMetrics()"
   >
     <div actions class="flex flex-wrap gap-3 items-end">
       <a ejs-button cssClass="e-primary e-small" routerLink="/workspace/people" queryParamsHandling="preserve">
@@ -20,62 +20,76 @@
     </div>
   </app-page-head>
 
-  <app-section-card
-    [title]="'กราฟดัชนีพัฒนาการเทียบเกณฑ์มาตรฐาน (' + target + ')'"
-    subtitle="โควต้าใช้จัดกำลังคนอย่างเดียว ไม่เข้าสูตร. คอลัมน์ WIP คือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วน actual/estimate อยู่ใน 0.8–1.5. 1 MD = 6 ชั่วโมงโฟกัส."
-    [badge]="'เป้า ' + target"
-    badgeTone="secondary"
-  >
-    <div class="chart-frame m-0">
-      <app-sf-chart
-        [series]="chartSeries()"
-        [primaryXAxis]="primaryXAxis"
-        [primaryYAxis]="primaryYAxis"
-        [options]="chartOptions"
+  <div kpi class="pw-kpi-grid-4">
+    @for (item of quotas(); track item.label) {
+      <app-kpi-stat
+        layout="icon-start"
+        [title]="'โควตา ' + item.label"
+        [value]="item.quota + ' MD'"
+        hint="โควตาต่อสัปดาห์ · ไม่เข้าสูตรดัชนี"
+        accent="info"
       />
-    </div>
-  </app-section-card>
+    }
+  </div>
 
-  <app-section-card
-    title="ตารางสรุปผลงานและโควตารายคน"
-    subtitle="คลิกชื่อพนักงานเพื่อเปิด Workspace และใบงานของคนนั้น"
-    [badge]="rows().length + ' คน'"
-    badgeTone="info"
-  >
-    <ng-template #personTpl let-data>
-      <app-person-avatar [personId]="data.id" [name]="data.personLabel" [showName]="true" size="sm" />
-    </ng-template>
-    <ng-template #trackTpl let-data>
-      <app-status-badge [value]="data.trackLabel" [toneMap]="trackToneMap" />
-    </ng-template>
-    <ng-template #indexTpl let-data>
-      <div class="grid-index-cell">
-        <span class="grid-index-value">{{ data.index | number: '1.0-1' }}</span>
-        <app-sf-progress
-          [id]="'people-index-' + data.id"
-          class="grid-cell-progress"
-          height="12"
-          [value]="data.index"
-          [options]="{ tone: 'auto' }"
+  <div main class="flex flex-col gap-4">
+    <app-section-card
+      [title]="'กราฟดัชนีพัฒนาการเทียบเกณฑ์มาตรฐาน (' + target + ')'"
+      subtitle="โควต้าใช้จัดกำลังคนอย่างเดียว ไม่เข้าสูตร. คอลัมน์ WIP คือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วน actual/estimate อยู่ใน 0.8–1.5. 1 MD = 6 ชั่วโมงโฟกัส."
+      [badge]="'เป้า ' + target"
+      badgeTone="secondary"
+    >
+      <div class="chart-frame m-0">
+        <app-sf-chart
+          [series]="chartSeries()"
+          [primaryXAxis]="primaryXAxis"
+          [primaryYAxis]="primaryYAxis"
+          [options]="chartOptions"
         />
       </div>
-    </ng-template>
-    <ng-template #alertTpl let-data>
-      <app-status-badge [label]="data.alertLabel" [tone]="alertTone(data.alertLabel)" />
-    </ng-template>
+    </app-section-card>
 
-    <app-sf-grid
-      [data]="rows()"
-      [columns]="gridColumns"
-      [cellTemplates]="{
-        personLabel: personTpl,
-        trackLabel: trackTpl,
-        index: indexTpl,
-        alertLabel: alertTpl
-      }"
-      [aggregates]="gridAggregates"
-      [options]="gridOptions"
-      (rowSelected)="openPerson($event)"
-    />
-  </app-section-card>
-</section>
+    <app-section-card
+      title="ตารางสรุปผลงานและโควตารายคน"
+      subtitle="คลิกชื่อพนักงานเพื่อเปิด Workspace และใบงานของคนนั้น"
+      [badge]="rows().length + ' คน'"
+      badgeTone="info"
+    >
+      <ng-template #personTpl let-data>
+        <app-person-avatar [personId]="data.id" [name]="data.personLabel" [showName]="true" size="sm" />
+      </ng-template>
+      <ng-template #trackTpl let-data>
+        <app-status-badge [value]="data.trackLabel" [toneMap]="trackToneMap" />
+      </ng-template>
+      <ng-template #indexTpl let-data>
+        <div class="grid-index-cell">
+          <span class="grid-index-value">{{ data.index | number: '1.0-1' }}</span>
+          <app-sf-progress
+            [id]="'people-index-' + data.id"
+            class="grid-cell-progress"
+            height="12"
+            [value]="data.index"
+            [options]="{ tone: 'auto' }"
+          />
+        </div>
+      </ng-template>
+      <ng-template #alertTpl let-data>
+        <app-status-badge [label]="data.alertLabel" [tone]="alertTone(data.alertLabel)" />
+      </ng-template>
+
+      <app-sf-grid
+        [data]="rows()"
+        [columns]="gridColumns"
+        [cellTemplates]="{
+          personLabel: personTpl,
+          trackLabel: trackTpl,
+          index: indexTpl,
+          alertLabel: alertTpl
+        }"
+        [aggregates]="gridAggregates"
+        [options]="gridOptions"
+        (rowSelected)="openPerson($event)"
+      />
+    </app-section-card>
+  </div>
+</app-page-workspace>

@@ -19,7 +19,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { todayInBangkok } from '../../core/workflow';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
-import { PageHeadComponent, SectionCardComponent, StatusBadgeComponent, TicketBrowseBarComponent } from '../../shared/ui';
+import { PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, StatusBadgeComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
   SfGridColumn,
@@ -44,6 +44,7 @@ export interface ParetoCausePoint {
   imports: [
     ButtonModule,
     PageHeadComponent,
+    PageWorkspaceComponent,
     SectionCardComponent,
     StatusBadgeComponent,
     TicketBrowseBarComponent,

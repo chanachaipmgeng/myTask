@@ -1,108 +1,184 @@
-<section class="page">
+<app-page-workspace
+  asideMode="right"
+  [defaultCollapsed]="true"
+  asideWidth="320px"
+  persistKey="time-audit"
+  asideTitle="เกณฑ์เทียบเวลา 3 ทาง"
+  [asideSubtitle]="auditStats().total + ' ใบในขอบเขต'"
+>
   <app-page-head
+    head
     [breadcrumb]="isMine() ? 'ภาพรวม & วิเคราะห์ > ตรวจสอบเวลาทำงานของฉัน' : 'ภาพรวม & วิเคราะห์ > ตรวจสอบเวลาทำงาน'"
     [title]="isMine() ? 'ตรวจสอบเวลาทำงานของฉัน' : 'ตรวจสอบเวลาทำงาน'"
     description="เปรียบเทียบเวลาจาก 3 แหล่ง: (1) Estimate MD (2) เวลาที่กรอกใน OpenProject (3) ระยะเวลา Commit จริงบน GitLab"
   >
     <div actions class="flex flex-wrap gap-2">
       @if (isMine()) {
-        <a ejs-button cssClass="e-outline" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
+        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
           อัปเดตเวลาในตารางใบงานของฉัน
         </a>
       }
-      <button ejs-button cssClass="e-primary" iconCss="e-icons e-play" (click)="rerunAudit()">
+      <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-play" (click)="rerunAudit()">
         รันตรวจสอบใหม่
       </button>
     </div>
   </app-page-head>
 
-  <app-filter-chips
-    [options]="filterOptions()"
-    [value]="filterType()"
-    (valueChange)="setFilter($event)"
-  ></app-filter-chips>
-
-  <app-section-card
-    title="ความแม่นของประมาณการ (Scatter)"
-    subtitle="แต่ละจุดคือใบงานที่ปิด · แกนตั้งคืออัตราส่วนสุทธิตามสูตรคะแนน · สีตามกรอบขนาดใบ (XS/S กว้าง, M มาตรฐาน, L/XL แคบ)"
-  >
-    @if (scatterPoints().length === 0) {
-      <app-sf-message
-        [content]="
-          'ยังไม่มีใบที่ปิดพร้อม Estimate สำหรับวาดจุด · ในตัวกรองนี้มี ' +
-          scopedRows().length +
-          ' ใบ — ส่วนใหญ่ยังขาด Estimate ของใบที่ปิด หรือ Actual MD ว่าง'
-        "
-        severity="Info"
-      />
-    } @else {
-      <div class="chart-frame m-0">
-        <app-sf-chart
-          [series]="scatterSeries()"
-          [primaryXAxis]="scatterXAxis"
-          [primaryYAxis]="scatterYAxis()"
-          [options]="scatterOptions"
-        />
-      </div>
-    }
-  </app-section-card>
-
-  <app-section-card
-    title="ตารางเปรียบเทียบเวลา 3 มิติ (3-Way Time Matching)"
-    subtitle="ตรวจจับ Ghost In-Progress, Outlier, และการลืมบันทึกเวลาปิดงาน"
-  >
-    <ng-template #ticketIdTpl let-data>
-      <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
-        {{ data.ticketId }}
-      </button>
-    </ng-template>
-    <ng-template #assigneeTpl let-data>
-      <app-person-avatar [name]="data.assignee" [showName]="true" size="xs" />
-    </ng-template>
-    <ng-template #estTpl let-data>
-      <span>{{ data.size }} ({{ data.estimateMd }})</span>
-    </ng-template>
-    <ng-template #actTpl let-data>
-      <span [class.text-rose-600]="data.openProjectActualMd === 0" [class.font-bold]="data.openProjectActualMd === 0">
-        {{ data.openProjectActualMd }} MD
-      </span>
-    </ng-template>
-    <ng-template #gitTpl let-data>
-      @if (data.gitlabSpanMd > 0) {
-        <span>{{ data.gitlabSpanMd }} MD (ช่วง commit)</span>
-      } @else if (data.anomalyType === 'GHOST_PROGRESS') {
-        <span class="text-amber-500 font-semibold">ยังไม่มี MR/Commit</span>
-      } @else {
-        <span class="text-xs text-[color:var(--text-muted)]">ยังไม่ผูก MR</span>
-      }
-    </ng-template>
-    <ng-template #ratioTpl let-data>
-      <span [class.text-rose-600]="data.ratio > 1.5" [class.font-bold]="data.ratio > 1.5">
-        {{ data.ratio }}x
-      </span>
-    </ng-template>
-    <ng-template #anomalyTpl let-data>
-      <app-status-badge
-        [label]="data.anomalyLabel"
-        [value]="data.isAnomaly ? data.anomalyType : 'OK'"
-        [toneMap]="anomalyToneMap"
-      ></app-status-badge>
-    </ng-template>
-
-    <app-sf-grid
-      #timeGrid
-      [data]="filteredRows()"
-      [columns]="gridColumns"
-      [cellTemplates]="{
-        ticketId: ticketIdTpl,
-        assignee: assigneeTpl,
-        estimateMd: estTpl,
-        openProjectActualMd: actTpl,
-        gitlabSpanMd: gitTpl,
-        ratio: ratioTpl,
-        anomalyLabel: anomalyTpl
-      }"
-      [options]="gridOptions"
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="ใบงานที่ตรวจสอบ"
+      [value]="auditStats().total"
+      hint="รวมทุกใบในขอบเขตตัวกรอง"
+      iconCss="e-icons e-table"
+      accent="default"
+      layout="icon-start"
     />
-  </app-section-card>
-</section>
+    <app-kpi-stat
+      title="ลืมลงเวลา Actual"
+      [value]="auditStats().missing"
+      hint="ปิดงานแล้วแต่ OpenProject = 0"
+      iconCss="e-icons e-clock"
+      [accent]="auditStats().missing > 0 ? 'danger' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="กำลังทำแต่ไม่มี MR/Commit"
+      [value]="auditStats().ghost"
+      hint="Ghost In-Progress"
+      iconCss="e-icons e-warning"
+      [accent]="auditStats().ghost > 0 ? 'warning' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="เกิน 1.5x / เวลาคลาดเคลื่อน"
+      [value]="auditStats().overrun"
+      hint="เทียบ Estimate กับ Actual/GitLab"
+      iconCss="e-icons e-chart"
+      [accent]="auditStats().overrun > 0 ? 'coral' : 'teal'"
+      layout="icon-start"
+    />
+  </div>
+
+  <div tabs class="flex flex-wrap items-center justify-between gap-2">
+    <app-filter-chips
+      [options]="filterOptions()"
+      [value]="filterType()"
+      (valueChange)="setFilter($event)"
+    ></app-filter-chips>
+    <app-filter-chips
+      [options]="viewTabOptions()"
+      [value]="viewTab()"
+      (valueChange)="setViewTab($event)"
+    ></app-filter-chips>
+  </div>
+
+  <div main class="flex flex-col gap-3 min-w-0">
+    @if (viewTab() === 'scatter') {
+      <app-section-card
+        class="tab-stage-in"
+        title="ความแม่นของประมาณการ (Scatter)"
+        subtitle="แต่ละจุดคือใบงานที่ปิด · แกนตั้งคืออัตราส่วนสุทธิตามสูตรคะแนน · สีตามกรอบขนาดใบ (XS/S กว้าง, M มาตรฐาน, L/XL แคบ)"
+      >
+        @if (scatterPoints().length === 0) {
+          <app-sf-message
+            [content]="
+              'ยังไม่มีใบที่ปิดพร้อม Estimate สำหรับวาดจุด · ในตัวกรองนี้มี ' +
+              scopedRows().length +
+              ' ใบ — ส่วนใหญ่ยังขาด Estimate ของใบที่ปิด หรือ Actual MD ว่าง'
+            "
+            severity="Info"
+          />
+        } @else {
+          <div class="chart-frame m-0">
+            <app-sf-chart
+              [series]="scatterSeries()"
+              [primaryXAxis]="scatterXAxis"
+              [primaryYAxis]="scatterYAxis()"
+              [options]="scatterOptions"
+            />
+          </div>
+        }
+      </app-section-card>
+    } @else {
+      <app-section-card
+        class="tab-stage-in"
+        title="ตารางเปรียบเทียบเวลา 3 มิติ (3-Way Time Matching)"
+        subtitle="ตรวจจับ Ghost In-Progress, Outlier, และการลืมบันทึกเวลาปิดงาน"
+        [badge]="filteredRows().length + ' ใบ'"
+        badgeTone="info"
+      >
+        <ng-template #ticketIdTpl let-data>
+          <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
+            {{ data.ticketId }}
+          </button>
+        </ng-template>
+        <ng-template #assigneeTpl let-data>
+          <app-person-avatar [name]="data.assignee" [showName]="true" size="xs" />
+        </ng-template>
+        <ng-template #estTpl let-data>
+          <span>{{ data.size }} ({{ data.estimateMd }})</span>
+        </ng-template>
+        <ng-template #actTpl let-data>
+          <span [class.text-rose-600]="data.openProjectActualMd === 0" [class.font-bold]="data.openProjectActualMd === 0">
+            {{ data.openProjectActualMd }} MD
+          </span>
+        </ng-template>
+        <ng-template #gitTpl let-data>
+          @if (data.gitlabSpanMd > 0) {
+            <span>{{ data.gitlabSpanMd }} MD (ช่วง commit)</span>
+          } @else if (data.anomalyType === 'GHOST_PROGRESS') {
+            <span class="text-amber-500 font-semibold">ยังไม่มี MR/Commit</span>
+          } @else {
+            <span class="text-xs text-[color:var(--text-muted)]">ยังไม่ผูก MR</span>
+          }
+        </ng-template>
+        <ng-template #ratioTpl let-data>
+          <span [class.text-rose-600]="data.ratio > 1.5" [class.font-bold]="data.ratio > 1.5">
+            {{ data.ratio }}x
+          </span>
+        </ng-template>
+        <ng-template #anomalyTpl let-data>
+          <app-status-badge
+            [label]="data.anomalyLabel"
+            [value]="data.isAnomaly ? data.anomalyType : 'OK'"
+            [toneMap]="anomalyToneMap"
+          ></app-status-badge>
+        </ng-template>
+
+        <app-sf-grid
+          #timeGrid
+          [data]="filteredRows()"
+          [columns]="gridColumns"
+          [cellTemplates]="{
+            ticketId: ticketIdTpl,
+            assignee: assigneeTpl,
+            estimateMd: estTpl,
+            openProjectActualMd: actTpl,
+            gitlabSpanMd: gitTpl,
+            ratio: ratioTpl,
+            anomalyLabel: anomalyTpl
+          }"
+          [options]="gridOptions"
+        />
+      </app-section-card>
+    }
+  </div>
+
+  <div aside class="flex flex-col gap-3">
+    <app-section-card variant="nested" title="แหล่งเวลา 3 ทาง" subtitle="จับความผิดปกติอัตโนมัติ">
+      <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
+        <li><strong class="text-[color:var(--ink)]">1. Estimate MD:</strong> ขนาดงานที่ประเมินก่อนเริ่ม</li>
+        <li><strong class="text-[color:var(--ink)]">2. OpenProject Actual:</strong> ชม.ลงเวลาจริง (1 MD = 6 ชม.)</li>
+        <li><strong class="text-[color:var(--ink)]">3. GitLab Span:</strong> ระยะห่างช่วง Commit / MR</li>
+      </ul>
+    </app-section-card>
+
+    <app-section-card variant="nested" title="กรอบความแม่นตามขนาด (Accuracy Band)" subtitle="ช่วงอัตราส่วนที่ได้เต็ม 20 คะแนน">
+      <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted tabular-nums">
+        <li><strong class="text-[color:var(--ink)]">XS / S (≤ 0.5 MD):</strong> 0.50x – 2.00x</li>
+        <li><strong class="text-[color:var(--ink)]">M (1.0 MD):</strong> 0.80x – 1.50x</li>
+        <li><strong class="text-[color:var(--ink)]">L / XL (≥ 2.0 MD):</strong> 0.85x – 1.30x</li>
+      </ul>
+    </app-section-card>
+  </div>
+</app-page-workspace>

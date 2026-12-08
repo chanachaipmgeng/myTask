@@ -4,16 +4,16 @@
     description="เชื่อมระบบภายนอก: OpenProject (myProject), GitLab (mygit MR) และ Microsoft Teams Webhook"
   >
     <div actions class="flex flex-wrap gap-2">
-      <button ejs-button cssClass="e-outline" type="button" [disabled]="loading() || saving()" (click)="reload()">
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="reload()">
         รีเฟรช
       </button>
-      <button ejs-button cssClass="e-primary" type="button" [disabled]="loading() || saving()" (click)="syncNow()">
+      <button ejs-button cssClass="e-primary e-small" type="button" [disabled]="loading() || saving()" (click)="syncNow()">
         Sync OpenProject
       </button>
-      <button ejs-button cssClass="e-outline" type="button" [disabled]="loading() || saving()" (click)="discoverOpenProject()">
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="discoverOpenProject()">
         ดึงโปรเจกต์/สถานะ myProject
       </button>
-      <button ejs-button cssClass="e-outline" type="button" [disabled]="loading() || saving()" (click)="discoverGitLabProjects()">
+      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="discoverGitLabProjects()">
         ดึงรายชื่อ Repo GitLab
       </button>
     </div>
@@ -49,6 +49,7 @@
 
   <app-workspace-asidebar
     mode="left-nav"
+    [lockViewport]="false"
     asideTitle="เชื่อมต่อระบบ"
     asideSubtitle="OpenProject · GitLab · Teams"
     asideWidth="228px"

@@ -1,12 +1,18 @@
-<section class="page flex flex-col gap-4 pb-16">
+<app-page-workspace
+  asideMode="right"
+  asideWidth="336px"
+  persistKey="my-privacy"
+  asideLabel="ข้อมูลที่จัดเก็บ & สิทธิ์ PDPA"
+>
   <app-page-head
+    head
     title="ความเป็นส่วนตัวของฉัน"
     description="ดูว่าใครเปิดดูคะแนนของคุณ และดาวน์โหลดข้อมูลทั้งหมดที่ระบบเก็บเกี่ยวกับคุณ"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <button
         ejs-button
-        cssClass="e-primary"
+        cssClass="e-primary e-small"
         iconCss="e-icons e-download"
         type="button"
         [disabled]="exporting() || !scorecard.usingApi()"
@@ -17,7 +23,39 @@
     </div>
   </app-page-head>
 
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      layout="icon-start"
+      title="ผู้เปิดดูคะแนน"
+      [value]="viewerCount()"
+      hint="จำนวนบุคคลไม่ซ้ำ"
+      [accent]="viewerCount() > 0 ? 'info' : 'success'"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="จำนวนครั้งที่เปิดดู"
+      [value]="rows().length"
+      hint="บันทึกย้อนหลังสูงสุด 500 รายการ"
+      accent="default"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="ระยะเวลาเก็บประวัติ"
+      value="5 ปี"
+      hint="คะแนนรายใบและประวัติคะแนน"
+      accent="teal"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="แหล่งข้อมูลบันทึก"
+      [value]="scorecard.usingApi() ? 'API จริง' : 'โหมดจำลอง'"
+      [hint]="scorecard.usingApi() ? 'ส่งออก JSON ได้ทันที' : 'ต้องเชื่อม API เพื่อส่งออก'"
+      [accent]="scorecard.usingApi() ? 'success' : 'warning'"
+    />
+  </div>
+
   <app-section-card
+    main
     title="ใครเปิดดูคะแนนของฉัน"
     subtitle="ระบบบันทึกทุกครั้งที่หัวหน้าหรือผู้ดูแลเปิดดูคะแนนของคุณผ่านตารางคะแนน ประวัติคะแนน หรือคะแนนแช่แข็ง (500 รายการล่าสุด)"
   >
@@ -46,13 +84,15 @@
     }
   </app-section-card>
 
-  <app-section-card title="ข้อมูลที่ระบบเก็บและระยะเวลา" variant="nested">
-    <ul class="flex flex-col gap-1 text-sm leading-relaxed">
-      <li><strong>โปรไฟล์และใบงาน</strong> ดึงจาก myProject และ GitLab ใช้คำนวณคะแนนผลงาน</li>
-      <li><strong>คะแนนรายใบและประวัติคะแนน</strong> เก็บ 5 ปี ผู้ที่เห็นคือคุณ หัวหน้าในสายงาน และผู้ดูแลระบบ</li>
-      <li><strong>ผู้ช่วย AI</strong> ระบบแทนชื่อของคุณด้วยรหัสก่อนส่งให้ AI ทุกครั้ง</li>
-      <li><strong>ไฟล์ที่ดาวน์โหลด</strong> มีโปรไฟล์ ใบงาน คะแนน คะแนนแช่แข็ง คำขอทบทวนคะแนน วันลา และการกระทำของคุณในระบบ</li>
-      <li>ต้องการแก้ไขหรือลบข้อมูล ติดต่อผู้ดูแลระบบหรือ DPO ขององค์กร</li>
-    </ul>
-  </app-section-card>
-</section>
+  <div aside class="flex flex-col gap-3">
+    <app-section-card title="ข้อมูลที่ระบบเก็บและระยะเวลา" variant="nested">
+      <ul class="flex flex-col gap-1.5 text-xs leading-relaxed pl-4 m-0 list-disc">
+        <li><strong>โปรไฟล์และใบงาน</strong> ดึงจาก myProject และ GitLab ใช้คำนวณคะแนนผลงาน</li>
+        <li><strong>คะแนนรายใบและประวัติคะแนน</strong> เก็บ 5 ปี ผู้ที่เห็นคือคุณ หัวหน้าในสายงาน และผู้ดูแลระบบ</li>
+        <li><strong>ผู้ช่วย AI</strong> ระบบแทนชื่อของคุณด้วยรหัสก่อนส่งให้ AI ทุกครั้ง</li>
+        <li><strong>ไฟล์ที่ดาวน์โหลด</strong> มีโปรไฟล์ ใบงาน คะแนน คะแนนแช่แข็ง คำขอทบทวนคะแนน วันลา และการกระทำของคุณในระบบ</li>
+        <li>ต้องการแก้ไขหรือลบข้อมูล ติดต่อผู้ดูแลระบบหรือ DPO ขององค์กร</li>
+      </ul>
+    </app-section-card>
+  </div>
+</app-page-workspace>

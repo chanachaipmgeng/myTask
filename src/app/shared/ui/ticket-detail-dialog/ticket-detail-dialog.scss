@@ -372,6 +372,19 @@ a.ticket-drawer__project--link {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
+
+  .e-badge-secondary {
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.36);
+    background: rgba(148, 163, 184, 0.14);
+  }
+}
+
+:host-context(.e-light-mode) .watcher-list .e-badge-secondary,
+:host-context(body:not(.e-dark-mode)) .watcher-list .e-badge-secondary {
+  color: #334155;
+  border-color: rgba(100, 116, 139, 0.28);
+  background: rgba(241, 245, 249, 0.9);
 }
 
 .mini-table {
@@ -663,9 +676,9 @@ a.ticket-drawer__project--link {
 .file-thumb-btn {
   display: block;
   width: 100%;
-  padding: 0;
+  padding: 4px;
   border: 0;
-  background: rgba(2, 6, 23, 0.22);
+  background: rgba(2, 6, 23, 0.28);
   cursor: zoom-in;
 }
 
@@ -674,6 +687,8 @@ a.ticket-drawer__project--link {
   height: 112px;
   object-fit: cover;
   display: block;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
 }
 
 .file-thumb-foot {

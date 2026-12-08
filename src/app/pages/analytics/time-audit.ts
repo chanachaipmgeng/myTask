@@ -14,7 +14,9 @@ import {
   BadgeTone,
   FilterChipOption,
   FilterChipsComponent,
+  KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -39,7 +41,9 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   imports: [
     RouterLink,
     ButtonModule,
+    KpiStatCardComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     PersonAvatarComponent,
     SectionCardComponent,
     FilterChipsComponent,
@@ -109,12 +113,30 @@ export class TimeAuditPage {
   });
 
   protected readonly filterType = signal<string>('ALL');
+  protected readonly viewTab = signal<'table' | 'scatter'>('table');
   protected readonly report = computed(() =>
     computeThreeWayTimeAudit(
       this.scopedAllTickets(),
       this.workspace.applyToPeople(this.scorecard.roster()),
     ),
   );
+
+  protected readonly auditStats = computed(() => {
+    const rows = this.scopedRows();
+    const missing = rows.filter((r) => r.anomalyType === 'MISSING_TIME').length;
+    const ghost = rows.filter((r) => r.anomalyType === 'GHOST_PROGRESS').length;
+    const overrun = rows.filter((r) => r.anomalyType === 'OUTLIER' || r.anomalyType === 'TIME_MISMATCH').length;
+    return { total: rows.length, missing, ghost, overrun };
+  });
+
+  protected readonly viewTabOptions = computed<FilterChipOption[]>(() => [
+    { id: 'table', label: 'ตาราง 3 มิติ', count: this.filteredRows().length },
+    { id: 'scatter', label: 'กราฟ Scatter' },
+  ]);
+
+  protected setViewTab(id: string): void {
+    this.viewTab.set(id === 'scatter' ? 'scatter' : 'table');
+  }
 
   protected readonly scopedRows = computed(() => {
     const rows = this.report().rows;

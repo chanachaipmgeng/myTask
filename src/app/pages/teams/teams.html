@@ -1,5 +1,12 @@
-<section class="page flex flex-col gap-4">
+<app-page-workspace
+  asideMode="right"
+  asideWidth="348px"
+  persistKey="teams-notify"
+  asideTitle="ตั้งค่าช่อง &amp; เงื่อนไข"
+  [asideSubtitle]="channel() || 'Microsoft Teams'"
+>
   <app-page-head
+    head
     title="แจ้งเตือน Teams"
     description="ตั้งชื่อช่องและชนิดเหตุ เลือกจำลองร่างข้อความในหน้านี้ หรือส่งเข้า Microsoft Teams จริงผ่าน Incoming Webhook (แสดงเฉพาะเหตุและรหัสใบงาน ไม่ใส่ลำดับคะแนนพนักงาน)"
   >
@@ -15,156 +22,198 @@
     }
   </app-page-head>
 
-  <app-section-card
-    title="ตั้งค่าเงื่อนไขและช่องทางแจ้งเตือน"
-    subtitle="เลือกประเภทเหตุการณ์ที่ต้องการส่งแจ้งเตือนไปยังช่อง Microsoft Teams"
-  >
-    <div actions class="flex flex-wrap gap-2">
-      <button ejs-button [isPrimary]="true" type="button" id="teams-test" (click)="testSend()">
-        จำลองร่างข้อความ (ไม่ส่งจริง)
-      </button>
-      @if (canSendLive()) {
-        <button
-          ejs-button
-          cssClass="e-success"
-          type="button"
-          id="teams-send-webhook"
-          [disabled]="sending()"
-          (click)="sendWebhook()"
-        >
-          ส่งเข้า Teams จริง (Webhook)
-        </button>
-      } @else if (canSend()) {
-        <span class="text-xs text-muted self-center">ยังไม่ได้เปิด Webhook — ใช้ปุ่มจำลองร่างเป็นทางหลัก</span>
-      }
-    </div>
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="สถานะ Webhook"
+      [value]="webhookReady() ? 'พร้อมส่ง' : 'โหมดจำลอง'"
+      hint="เชื่อมต่อ Microsoft Teams"
+      iconCss="e-icons e-check"
+      [accent]="webhookReady() ? 'success' : 'warning'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="บันทึกข้อความ"
+      [value]="logRows().length + ' รายการ'"
+      hint="ตัวอย่างหรือข้อความที่ส่งแล้ว"
+      iconCss="e-icons e-comment-show"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="เตือนใกล้หมดสัปดาห์"
+      [value]="deadline() ? 'เปิด' : 'ปิด'"
+      hint="สัปดาห์ที่ commit ใกล้หมด"
+      iconCss="e-icons e-clock"
+      [accent]="deadline() ? 'teal' : 'default'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="เตือนเกิน Estimate 50%"
+      [value]="overrun() ? 'เปิด' : 'ปิด'"
+      hint="เมื่อ actual เกินแผนมาก"
+      iconCss="e-icons e-warning"
+      [accent]="overrun() ? 'coral' : 'default'"
+      layout="icon-start"
+    />
+  </div>
 
-    <div class="form-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-end">
-      <label class="field">
-        <span>ช่อง Teams</span>
-        <app-sf-textbox [value]="channel()" (valueChange)="teams.channel.set($event)" />
-      </label>
-      <app-sf-checkbox
-        label="สัปดาห์ที่ commit ใกล้หมด"
-        [checked]="deadline()"
-        (checkedChange)="teams.deadline.set($event)"
-      />
-      <app-sf-checkbox
-        label="actual มีแนวโน้มเกิน estimate มากกว่า 50%"
-        [checked]="overrun()"
-        (checkedChange)="teams.overrun.set($event)"
-      />
-    </div>
+  <div notices class="flex flex-col gap-2">
     @if (message()) {
       <app-sf-message [content]="message()" severity="Success" />
     }
     @if (error()) {
       <app-sf-message [content]="error()" severity="Error" />
     }
-  </app-section-card>
+  </div>
 
-  @if (canSend()) {
-    <app-section-card
-      title="AI Executive Briefing ส่งเข้า Teams"
-      subtitle="ให้ AI สรุปความคืบหน้า คอขวด SLA และคิวว่างของทีม (ไม่เปิดเผยลำดับคะแนนรายบุคคล) เพื่อตรวจหรือส่งเข้า Teams"
-      [badge]="briefingResult() ? (briefingResult()!.provider === 'gemini' ? 'Gemini 2.5' : 'Smart Engine') : 'AI Briefing'"
-      badgeTone="violet"
-    >
-      <div actions class="flex flex-wrap items-center gap-2">
-        <app-filter-chips
-          [options]="briefingPeriodOptions"
-          [value]="briefingPeriod()"
-          (valueChange)="setBriefingPeriod($event)"
-        />
-        <button
-          ejs-button
-          cssClass="e-btn-violet e-small"
-          type="button"
-          [disabled]="briefingLoading()"
-          (click)="runAiBriefing(false)"
-        >
-          {{ briefingLoading() ? 'กำลังสรุป…' : 'สร้างสรุปด้วย AI' }}
-        </button>
-        @if (canSendLive()) {
+  <div main class="flex flex-col gap-3 min-w-0">
+    @if (canSend()) {
+      <app-section-card
+        title="AI Executive Briefing ส่งเข้า Teams"
+        subtitle="ให้ AI สรุปความคืบหน้า คอขวด SLA และคิวว่างของทีม (ไม่เปิดเผยลำดับคะแนนรายบุคคล) เพื่อตรวจหรือส่งเข้า Teams"
+        [badge]="briefingResult() ? (briefingResult()!.provider === 'gemini' ? 'Gemini 2.5' : 'Smart Engine') : 'AI Briefing'"
+        badgeTone="violet"
+      >
+        <div actions class="flex flex-wrap items-center gap-2">
+          <app-filter-chips
+            [options]="briefingPeriodOptions"
+            [value]="briefingPeriod()"
+            (valueChange)="setBriefingPeriod($event)"
+          />
           <button
             ejs-button
-            cssClass="e-success e-small"
+            cssClass="e-btn-violet e-small"
             type="button"
             [disabled]="briefingLoading()"
-            (click)="runAiBriefing(true)"
+            (click)="runAiBriefing(false)"
           >
-            ส่ง Briefing เข้า Teams
+            {{ briefingLoading() ? 'กำลังสรุป…' : 'สร้างสรุปด้วย AI' }}
           </button>
-        }
-      </div>
-
-      @if (briefingResult(); as br) {
-        <div class="flex flex-wrap gap-2 mb-3">
-          <span class="e-badge e-badge-success">ปิดแล้ว {{ br.metrics.closedCount }} ใบ ({{ br.metrics.closedMd }} MD)</span>
-          <span class="e-badge e-badge-primary">เปิดอยู่ {{ br.metrics.openCount }} ใบ</span>
-          <span class="e-badge e-badge-warning">แจ้งเตือน SLA {{ br.metrics.alertCount }}</span>
-          <span class="e-badge e-badge-info">คนคิวว่าง {{ br.metrics.freePeopleCount }} คน</span>
-          @if (br.metrics.avgScore !== null) {
-            <span class="e-badge e-badge-violet">คะแนนเฉลี่ย {{ br.metrics.avgScore }}</span>
+          @if (canSendLive()) {
+            <button
+              ejs-button
+              cssClass="e-success e-small"
+              type="button"
+              [disabled]="briefingLoading()"
+              (click)="runAiBriefing(true)"
+            >
+              ส่ง Briefing เข้า Teams
+            </button>
           }
         </div>
-        <div class="rounded-xl border border-slate-500/20 bg-slate-900/15 dark:bg-slate-900/35 p-3.5 text-sm leading-relaxed space-y-1.5">
-          @for (line of briefingLines(); track $index) {
-            @if (line.kind === 'spacer') {
-              <div class="h-1.5"></div>
-            } @else if (line.kind === 'heading') {
-              <h4 class="m-0 text-sm font-bold">
-                @for (seg of line.segments; track $index) {
-                  @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
-                }
-              </h4>
-            } @else if (line.kind === 'bullet') {
-              <div class="flex items-start gap-2">
-                <span class="text-violet-400 font-bold" aria-hidden="true">•</span>
-                <span>
+
+        @if (briefingResult(); as br) {
+          <div class="flex flex-wrap gap-2 mb-3">
+            <span class="e-badge e-badge-success">ปิดแล้ว {{ br.metrics.closedCount }} ใบ ({{ br.metrics.closedMd }} MD)</span>
+            <span class="e-badge e-badge-primary">เปิดอยู่ {{ br.metrics.openCount }} ใบ</span>
+            <span class="e-badge e-badge-warning">แจ้งเตือน SLA {{ br.metrics.alertCount }}</span>
+            <span class="e-badge e-badge-info">คนคิวว่าง {{ br.metrics.freePeopleCount }} คน</span>
+            @if (br.metrics.avgScore !== null) {
+              <span class="e-badge e-badge-violet">คะแนนเฉลี่ย {{ br.metrics.avgScore }}</span>
+            }
+          </div>
+          <div class="rounded-xl border border-slate-500/20 bg-slate-900/15 dark:bg-slate-900/35 p-3.5 text-sm leading-relaxed space-y-1.5">
+            @for (line of briefingLines(); track $index) {
+              @if (line.kind === 'spacer') {
+                <div class="h-1.5"></div>
+              } @else if (line.kind === 'heading') {
+                <h4 class="m-0 text-sm font-bold">
                   @for (seg of line.segments; track $index) {
                     @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
                   }
-                </span>
-              </div>
-            } @else {
-              <p class="m-0">
-                @for (seg of line.segments; track $index) {
-                  @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
-                }
-              </p>
+                </h4>
+              } @else if (line.kind === 'bullet') {
+                <div class="flex items-start gap-2">
+                  <span class="text-violet-400 font-bold" aria-hidden="true">•</span>
+                  <span>
+                    @for (seg of line.segments; track $index) {
+                      @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
+                    }
+                  </span>
+                </div>
+              } @else {
+                <p class="m-0">
+                  @for (seg of line.segments; track $index) {
+                    @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
+                  }
+                </p>
+              }
             }
-          }
-        </div>
-        @if (br.teamsMessage) {
-          <div class="mt-3">
-            <app-sf-message [content]="br.teamsMessage" [severity]="br.sent ? 'Success' : 'Warning'" />
           </div>
+          @if (br.teamsMessage) {
+            <div class="mt-3">
+              <app-sf-message [content]="br.teamsMessage" [severity]="br.sent ? 'Success' : 'Warning'" />
+            </div>
+          }
+        } @else {
+          <app-sf-message
+            [content]="canSendLive()
+              ? 'กด \'สร้างสรุปด้วย AI\' เพื่อดูตัวอย่าง Executive Briefing จากข้อมูลล่าสุด หรือกด \'ส่ง Briefing เข้า Teams\' เพื่อส่งเข้าช่องทันที'
+              : 'กด \'สร้างสรุปด้วย AI\' เพื่อดูตัวอย่าง Executive Briefing จากข้อมูลล่าสุด (เปิด Webhook ด้านบนหากต้องการส่งเข้าช่อง Teams ทันที)'"
+            severity="Info"
+          />
         }
-      } @else {
+      </app-section-card>
+    }
+
+    <app-section-card
+      title="บันทึกข้อความที่จะส่ง"
+      subtitle="ตัวอย่างข้อความแจ้งเตือนที่สร้างจากใบงานเสี่ยงปัจจุบัน"
+      [badge]="logRows().length + ' ข้อความ'"
+      badgeTone="info"
+    >
+      @if (logRows().length === 0) {
         <app-sf-message
-          [content]="canSendLive()
-            ? 'กด \'สร้างสรุปด้วย AI\' เพื่อดูตัวอย่าง Executive Briefing จากข้อมูลล่าสุด หรือกด \'ส่ง Briefing เข้า Teams\' เพื่อส่งเข้าช่องทันที'
-            : 'กด \'สร้างสรุปด้วย AI\' เพื่อดูตัวอย่าง Executive Briefing จากข้อมูลล่าสุด (เปิด Webhook ด้านบนหากต้องการส่งเข้าช่อง Teams ทันที)'"
+          content="ยังไม่มีการทดสอบ ข้อความจะถูกเก็บในหน้านี้ ไม่ได้ส่งออกไป"
           severity="Info"
         />
+      } @else {
+        <app-sf-grid [data]="logRows()" [columns]="logColumns" [options]="logGridOptions" />
       }
     </app-section-card>
-  }
+  </div>
 
-  <app-section-card
-    title="บันทึกข้อความที่จะส่ง"
-    subtitle="ตัวอย่างข้อความแจ้งเตือนที่สร้างจากใบงานเสี่ยงปัจจุบัน"
-    [badge]="logRows().length + ' ข้อความ'"
-    badgeTone="info"
-  >
-    @if (logRows().length === 0) {
-      <app-sf-message
-        content="ยังไม่มีการทดสอบ ข้อความจะถูกเก็บในหน้านี้ ไม่ได้ส่งออกไป"
-        severity="Info"
-      />
-    } @else {
-      <app-sf-grid [data]="logRows()" [columns]="logColumns" [options]="logGridOptions" />
-    }
-  </app-section-card>
-</section>
+  <div aside class="flex flex-col gap-3">
+    <app-section-card
+      variant="nested"
+      title="ตั้งค่าเงื่อนไขและช่องทางแจ้งเตือน"
+      subtitle="เลือกประเภทเหตุการณ์ที่ต้องการส่งแจ้งเตือนไปยังช่อง Microsoft Teams"
+    >
+      <div class="flex flex-col gap-3">
+        <label class="field">
+          <span>ช่อง Teams</span>
+          <app-sf-textbox [value]="channel()" (valueChange)="teams.channel.set($event)" />
+        </label>
+        <app-sf-checkbox
+          label="สัปดาห์ที่ commit ใกล้หมด"
+          [checked]="deadline()"
+          (checkedChange)="teams.deadline.set($event)"
+        />
+        <app-sf-checkbox
+          label="actual มีแนวโน้มเกิน estimate มากกว่า 50%"
+          [checked]="overrun()"
+          (checkedChange)="teams.overrun.set($event)"
+        />
+        <div class="flex flex-col gap-2 pt-2 border-t border-[color:var(--line)]">
+          <button ejs-button [isPrimary]="true" cssClass="w-full" type="button" id="teams-test" (click)="testSend()">
+            จำลองร่างข้อความ (ไม่ส่งจริง)
+          </button>
+          @if (canSendLive()) {
+            <button
+              ejs-button
+              cssClass="e-success w-full"
+              type="button"
+              id="teams-send-webhook"
+              [disabled]="sending()"
+              (click)="sendWebhook()"
+            >
+              ส่งเข้า Teams จริง (Webhook)
+            </button>
+          } @else if (canSend()) {
+            <p class="m-0 text-xs text-muted">ยังไม่ได้เปิด Webhook — ใช้ปุ่มจำลองร่างเป็นทางหลัก</p>
+          }
+        </div>
+      </div>
+    </app-section-card>
+  </div>
+</app-page-workspace>

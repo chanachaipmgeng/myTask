@@ -10,6 +10,7 @@ import { ThemeService } from '../../core/theme.service';
 import {
   KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   ProfileCardComponent,
   SectionCardComponent,
 } from '../../shared/ui';
@@ -24,6 +25,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
     ButtonModule,
     RouterLink,
     PageHeadComponent,
+    PageWorkspaceComponent,
     KpiStatCardComponent,
     ProfileCardComponent,
     SectionCardComponent,

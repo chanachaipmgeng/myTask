@@ -1,23 +1,23 @@
-<section id="pipeline-page" class="flex flex-col gap-4">
-  <div class="flex flex-wrap items-end justify-between gap-4">
-    <div class="max-w-3xl">
-      <h2>สถานะงาน</h2>
-      <p class="mt-2 text-muted">
-        ลากการ์ดตามลำดับงาน วันเริ่มจริงและวันส่งของ Dev เกิดจากสถานะ ระบบไม่เขียนกลับ myProject หรือ mygit
-      </p>
+<app-page-workspace id="pipeline-page" asideMode="none">
+  <app-page-head
+    head
+    title="สถานะงาน"
+    description="ลากการ์ดตามลำดับงาน วันเริ่มจริงและวันส่งของ Dev เกิดจากสถานะ ระบบไม่เขียนกลับ myProject หรือ mygit"
+  >
+    <div actions class="flex flex-wrap items-end gap-3">
+      <label class="grid gap-1">
+        <span class="text-xs text-muted">สายคะแนน</span>
+        <app-sf-dropdown
+          [items]="trackOptions"
+          [value]="trackFilter()"
+          [options]="{ width: '180px' }"
+          (valueChange)="setTrack($event)"
+        />
+      </label>
     </div>
-    <label class="grid gap-1">
-      <span class="text-sm text-muted">สายคะแนน</span>
-      <app-sf-dropdown
-        [items]="trackOptions"
-        [value]="trackFilter()"
-        [options]="{ width: '180px' }"
-        (valueChange)="setTrack($event)"
-      />
-    </label>
-  </div>
+  </app-page-head>
 
-  <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+  <div kpi class="pw-kpi-grid-4 items-stretch">
     <div id="velocity-card" class="e-card">
       <div class="e-card-header">
         <div class="e-card-header-caption">
@@ -33,7 +33,7 @@
             @for (row of report().velocity; track row.personId) {
               <div class="flex items-center justify-between gap-3 text-sm">
                 <span>{{ row.name }}</span>
-                <span class="font-bold text-cyan">{{ row.points }}</span>
+                <span class="font-bold text-cyan tabular-nums">{{ row.points }}</span>
               </div>
             }
           </div>
@@ -49,7 +49,7 @@
         </div>
       </div>
       <div class="e-card-content flex flex-col gap-2 p-4">
-        <p class="m-0 text-2xl font-bold text-cyan">{{ report().onTimePct }}%</p>
+        <p class="m-0 text-2xl font-bold text-cyan tabular-nums">{{ report().onTimePct }}%</p>
         <p class="text-sm text-muted">{{ report().onTimeHit }}/{{ report().onTimeTotal }} ใบที่ส่งแล้ว</p>
         <app-sf-progress
           id="ontime-bar"
@@ -67,7 +67,7 @@
         </div>
       </div>
       <div class="e-card-content flex flex-col gap-2 p-4">
-        <p class="m-0 text-2xl font-bold text-cyan">{{ report().firstTimePct }}%</p>
+        <p class="m-0 text-2xl font-bold text-cyan tabular-nums">{{ report().firstTimePct }}%</p>
         <p class="text-sm text-muted">{{ report().firstTimeHit }}/{{ report().firstTimeTotal }} ใบ</p>
         <app-sf-progress
           id="first-time-bar"
@@ -89,7 +89,7 @@
           <div class="grid gap-1">
             <div class="flex items-center justify-between gap-3 text-sm">
               <span>{{ row.label }}</span>
-              <span>{{ row.points }} · {{ row.pct }}%</span>
+              <span class="tabular-nums">{{ row.points }} · {{ row.pct }}%</span>
             </div>
             <app-sf-progress
               [id]="'category-' + row.key"
@@ -102,102 +102,112 @@
     </div>
   </div>
 
-  <ng-template #pipeCardTpl let-data>
-    <div class="flex flex-col gap-1" [attr.data-ticket]="data.id">
-      <p class="m-0 text-sm font-bold text-cyan">{{ data.id }}</p>
-      <p class="m-0 text-xs text-ink">{{ data.summary }}</p>
-    </div>
-  </ng-template>
-  <app-sf-kanban
-    [data]="cards()"
-    [columns]="columns"
-    [cardSettings]="cardSettings"
-    [cardTemplate]="pipeCardTpl"
-    [options]="{ id: 'pipeline-board', keyField: 'status', height: '640px', allowDragAndDrop: true }"
-    (dragStop)="onDragStop($event)"
-    (cardClick)="onCardClick($event)"
-    (dialogOpen)="onDialogOpen($event)"
-  />
+  <div main class="flex flex-col gap-4">
+    <app-section-card title="บอร์ดสถานะงาน" subtitle="ลากการ์ดข้ามคอลัมน์เพื่อปรับสถานะ">
+      <ng-template #pipeCardTpl let-data>
+        <div class="flex flex-col gap-1" [attr.data-ticket]="data.id">
+          <p class="m-0 text-sm font-bold text-cyan">{{ data.id }}</p>
+          <p class="m-0 text-xs text-ink">{{ data.summary }}</p>
+        </div>
+      </ng-template>
+      <app-sf-kanban
+        [data]="cards()"
+        [columns]="columns"
+        [cardSettings]="cardSettings"
+        [cardTemplate]="pipeCardTpl"
+        [options]="{ id: 'pipeline-board', keyField: 'status', height: '640px', allowDragAndDrop: true }"
+        (dragStop)="onDragStop($event)"
+        (cardClick)="onCardClick($event)"
+        (dialogOpen)="onDialogOpen($event)"
+      />
+    </app-section-card>
 
-  <form class="e-card grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-4" (submit)="$event.preventDefault(); saveFields()">
-    <div class="md:col-span-4">
-      <h3 class="m-0 text-base">ฟิลด์ที่คนกรอก</h3>
-      <p class="mt-1 text-sm text-muted">
-        @if (selected(); as ticket) {
-          {{ ticket.id }} · สถานะ {{ ticket.workflowStatus }} · เริ่มจริง {{ ticket.actualStartOn || '—' }} · ส่งของ Dev
-          {{ ticket.devDeliveredOn || '—' }} · Reopen {{ ticket.reopenCount }}
-        } @else {
-          เลือกการ์ดบนบอร์ด
+    <app-section-card
+      title="ฟิลด์ที่คนกรอก"
+      [subtitle]="
+        selected()
+          ? selected()!.id +
+            ' · สถานะ ' +
+            selected()!.workflowStatus +
+            ' · เริ่มจริง ' +
+            (selected()!.actualStartOn || '—') +
+            ' · ส่งของ Dev ' +
+            (selected()!.devDeliveredOn || '—') +
+            ' · Reopen ' +
+            selected()!.reopenCount
+          : 'เลือกการ์ดบนบอร์ด'
+      "
+    >
+      <form class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4" (submit)="$event.preventDefault(); saveFields()">
+        <label class="grid gap-1">
+          <span class="text-sm text-muted">สายงาน</span>
+          <app-sf-dropdown
+            [items]="disciplineOptions"
+            [value]="discipline()"
+            [disabled]="!selected()"
+            (valueChange)="setDiscipline($event)"
+          />
+        </label>
+        <label class="grid gap-1">
+          <span class="text-sm text-muted">หมวด</span>
+          <app-sf-dropdown
+            [items]="categoryOptions"
+            [value]="workCategory()"
+            [disabled]="!selected()"
+            (valueChange)="setCategory($event)"
+          />
+        </label>
+        <label class="grid gap-1">
+          <span class="text-sm text-muted">Story points</span>
+          <app-sf-dropdown
+            [items]="storyOptions"
+            [value]="storyValue()"
+            [disabled]="!selected()"
+            (valueChange)="setStory($event)"
+          />
+        </label>
+        <label class="grid gap-1">
+          <span class="text-sm text-muted">วันส่งครั้งแรก</span>
+          <app-sf-datepicker
+            [value]="due()"
+            [disabled]="!selected() || dueLocked()"
+            [options]="{ format: 'dd/MM/yyyy' }"
+            (valueChange)="setDueIso($event)"
+          />
+        </label>
+        <label class="grid gap-1 md:col-span-2">
+          <span class="text-sm text-muted">ลิงก์ MR</span>
+          <app-sf-textbox [value]="mrLink()" [disabled]="!selected()" (valueChange)="setMr($event)" />
+        </label>
+        @if (workCategory() === 'R&D-PoC') {
+          <label class="grid gap-1">
+            <span class="text-sm text-muted">ผล PoC</span>
+            <app-sf-dropdown
+              [items]="pocOptions"
+              [value]="pocResult()"
+              [disabled]="!selected()"
+              (valueChange)="setPoc($event)"
+            />
+          </label>
         }
-      </p>
-    </div>
-    <label class="grid gap-1">
-      <span class="text-sm text-muted">สายงาน</span>
-      <app-sf-dropdown
-        [items]="disciplineOptions"
-        [value]="discipline()"
-        [disabled]="!selected()"
-        (valueChange)="setDiscipline($event)"
-      />
-    </label>
-    <label class="grid gap-1">
-      <span class="text-sm text-muted">หมวด</span>
-      <app-sf-dropdown
-        [items]="categoryOptions"
-        [value]="workCategory()"
-        [disabled]="!selected()"
-        (valueChange)="setCategory($event)"
-      />
-    </label>
-    <label class="grid gap-1">
-      <span class="text-sm text-muted">Story points</span>
-      <app-sf-dropdown
-        [items]="storyOptions"
-        [value]="storyValue()"
-        [disabled]="!selected()"
-        (valueChange)="setStory($event)"
-      />
-    </label>
-    <label class="grid gap-1">
-      <span class="text-sm text-muted">วันส่งครั้งแรก</span>
-      <app-sf-datepicker
-        [value]="due()"
-        [disabled]="!selected() || dueLocked()"
-        [options]="{ format: 'dd/MM/yyyy' }"
-        (valueChange)="setDueIso($event)"
-      />
-    </label>
-    <label class="grid gap-1 md:col-span-2">
-      <span class="text-sm text-muted">ลิงก์ MR</span>
-      <app-sf-textbox [value]="mrLink()" [disabled]="!selected()" (valueChange)="setMr($event)" />
-    </label>
-    @if (workCategory() === 'R&D-PoC') {
-      <label class="grid gap-1">
-        <span class="text-sm text-muted">ผล PoC</span>
-        <app-sf-dropdown
-          [items]="pocOptions"
-          [value]="pocResult()"
-          [disabled]="!selected()"
-          (valueChange)="setPoc($event)"
-        />
-      </label>
-    }
-    @if (bugCategory()) {
-      <label class="grid gap-1">
-        <span class="text-sm text-muted">สาเหตุ Bug</span>
-        <app-sf-dropdown
-          [items]="causeOptions"
-          [value]="bugCause()"
-          [disabled]="!selected()"
-          (valueChange)="setCause($event)"
-        />
-      </label>
-    }
-    <div class="flex items-end">
-      <button ejs-button cssClass="e-primary" type="submit" [disabled]="!selected()">บันทึกฟิลด์</button>
-    </div>
-  </form>
-</section>
+        @if (bugCategory()) {
+          <label class="grid gap-1">
+            <span class="text-sm text-muted">สาเหตุ Bug</span>
+            <app-sf-dropdown
+              [items]="causeOptions"
+              [value]="bugCause()"
+              [disabled]="!selected()"
+              (valueChange)="setCause($event)"
+            />
+          </label>
+        }
+        <div class="flex items-end">
+          <button ejs-button cssClass="e-primary" type="submit" [disabled]="!selected()">บันทึกฟิลด์</button>
+        </div>
+      </form>
+    </app-section-card>
+  </div>
+</app-page-workspace>
 
 <app-sf-dialog
   #blockDialog

@@ -1,12 +1,13 @@
-<div class="admin-projects-page">
+<app-page-workspace asideMode="none" class="admin-projects-page">
   <app-page-head
+    head
     title="จัดการแคตตาล็อกโปรเจกต์"
     description="ค้นหา เรียง และแบ่งหน้ารายการโปรเจกต์ · เปิด/ปิดการใช้งาน · กำหนดทีมที่รับผิดชอบ"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <button
         ejs-button
-        cssClass="e-primary"
+        cssClass="e-primary e-small"
         [disabled]="!canEdit() || syncing()"
         (click)="syncFromOpenProject()"
       >
@@ -14,20 +15,21 @@
         {{ syncing() ? 'กำลังซิงก์โปรเจกต์...' : 'ซิงก์โปรเจกต์จาก myProject' }}
       </button>
 
-      <a routerLink="/admin" ejs-button cssClass="e-outline">
+      <a routerLink="/admin" ejs-button cssClass="e-outline e-small">
         <span class="e-icons e-settings me-1"></span>
         ตั้งค่าระบบ
       </a>
     </div>
   </app-page-head>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-2">
+  <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="โปรเจกต์ทั้งหมด"
       [value]="summary().totalProjects"
       hint="ตามตัวกรองปัจจุบัน"
       iconCss="e-icons e-folder"
       accent="info"
+      layout="icon-start"
     />
 
     <app-kpi-stat
@@ -36,6 +38,7 @@
       hint="โปรเจกต์ที่มองเห็นในระบบ"
       iconCss="e-icons e-check"
       accent="success"
+      layout="icon-start"
     />
 
     <app-kpi-stat
@@ -44,6 +47,7 @@
       hint="ใบงานที่ยังไม่ปิด"
       iconCss="e-icons e-chart"
       accent="default"
+      layout="icon-start"
     />
 
     <app-kpi-stat
@@ -52,10 +56,12 @@
       hint="โปรเจกต์ส่วนกลางที่เปิดให้ทุกทีม"
       iconCss="e-icons e-people"
       accent="warning"
+      layout="icon-start"
     />
   </div>
 
   <app-section-card
+    main
     title="รายชื่อโปรเจกต์"
     subtitle="ค้นหา · เรียง · แบ่งหน้าจาก API มาตรฐาน · สลับการ์ด/ตาราง"
   >
@@ -359,4 +365,4 @@
       </div>
     }
   </app-section-card>
-</div>
+</app-page-workspace>

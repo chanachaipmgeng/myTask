@@ -1,23 +1,62 @@
-<section class="page flex flex-col gap-3 pb-16">
+<app-page-workspace asideMode="none">
   <app-page-head
+    head
     breadcrumb="ตั้งค่าระบบ > ความเห็นผู้ใช้"
     title="ความเห็นผู้ใช้"
     description="ปัญหา ข้อเสนอ และคำถามที่ส่งจากทุกสิทธิ์ เพื่อนำไปปรับปรุงระบบ ไม่เกี่ยวกับขอทบทวนคะแนน"
     [badge]="rows().length + ' รายการ'"
   ></app-page-head>
 
-  <app-filter-chips
-    [options]="kindChips()"
-    [value]="kindFilter()"
-    (valueChange)="setKind($event)"
-  ></app-filter-chips>
-  <app-filter-chips
-    [options]="statusChips()"
-    [value]="statusFilter()"
-    (valueChange)="setStatusFilter($event)"
-  ></app-filter-chips>
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="ความเห็นทั้งหมด"
+      [value]="feedbackStats().total"
+      hint="รวมทุกประเภทที่ส่งเข้ามา"
+      iconCss="e-icons e-comment-show"
+      accent="default"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ใหม่ (รออ่าน)"
+      [value]="feedbackStats().newCount"
+      hint="รายการที่ยังไม่เปิดตรวจ"
+      iconCss="e-icons e-clock"
+      [accent]="feedbackStats().newCount > 0 ? 'warning' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="อ่านแล้ว"
+      [value]="feedbackStats().readCount"
+      hint="กำลังพิจารณา/ปรับปรุง"
+      iconCss="e-icons e-eye"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ปิดแล้ว"
+      [value]="feedbackStats().closedCount"
+      hint="ดำเนินการเรียบร้อย"
+      iconCss="e-icons e-check"
+      accent="success"
+      layout="icon-start"
+    />
+  </div>
+
+  <div tabs class="flex flex-wrap items-center justify-between gap-2">
+    <app-filter-chips
+      [options]="kindChips()"
+      [value]="kindFilter()"
+      (valueChange)="setKind($event)"
+    ></app-filter-chips>
+    <app-filter-chips
+      [options]="statusChips()"
+      [value]="statusFilter()"
+      (valueChange)="setStatusFilter($event)"
+    ></app-filter-chips>
+  </div>
 
   <app-section-card
+    main
     title="รายการความเห็น"
     subtitle="คลิกแถวเพื่อดูคน เวลา หน้า และข้อความ แล้วเปลี่ยนสถานะได้"
     [badge]="filtered().length + ' รายการ'"
@@ -35,7 +74,7 @@
       />
     }
   </app-section-card>
-</section>
+</app-page-workspace>
 
 <app-detail-drawer
   [open]="drawerOpen()"

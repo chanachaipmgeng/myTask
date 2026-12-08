@@ -40,7 +40,9 @@ import { todayInBangkok } from '../../core/workflow';
 import { saveBlob } from '../../shared/util/download';
 import { REFERENCE_BUG_ID, REFERENCE_SPIKE_ID } from '../../data/seed';
 import {
+  KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   FilterChipOption,
@@ -111,6 +113,8 @@ type TypeFilter = string;
     ButtonModule,
     PersonAvatarComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
+    KpiStatCardComponent,
     StatusBadgeComponent,
     SectionCardComponent,
     SfAccordionComponent,
@@ -146,11 +150,16 @@ export class TicketsPage {
   protected readonly viewport = inject(ViewportService);
 
   @ViewChild('selfUpdateDialog') private selfUpdateDialog?: SfDialogComponent;
+  @ViewChild('addTicketDialog') private addTicketDialog?: SfDialogComponent;
 
   protected readonly isMine = computed(
     () => this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member',
   );
   protected readonly role = effectiveRole;
+  protected readonly toolsAsideCollapsed = signal(true);
+  protected toggleToolsAside(): void {
+    this.toolsAsideCollapsed.update((v) => !v);
+  }
   protected readonly activePersonId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
   );
@@ -196,12 +205,19 @@ export class TicketsPage {
     () => this.scorecard.roster().find((p) => p.id === this.activePersonId()) ?? null,
   );
 
+  protected openAddTicketDialog(): void {
+    this.addTicketDialog?.open();
+  }
+
+  protected closeAddTicketDialog(): void {
+    this.addTicketDialog?.close();
+  }
+
   protected readonly accordionItems = computed<SfAccordionItem[]>(() =>
     this.isMine()
       ? [{ id: 'rubric', header: 'เกณฑ์การให้คะแนน 100 คะแนน และตารางขนาดมาตรฐาน (XS–XL)', expanded: false }]
       : [
           { id: 'import', header: 'นำเข้าไฟล์ CSV/JSON และซิงก์ myProject', expanded: false },
-          { id: 'add', header: 'เพิ่มใบงานใหม่ / จำลองคำนวณคะแนนใบงาน', expanded: false },
           { id: 'rubric', header: 'เกณฑ์การให้คะแนน 100 คะแนน และตารางขนาดมาตรฐาน (XS–XL)', expanded: false },
         ],
   );
@@ -1070,6 +1086,7 @@ export class TicketsPage {
     const text = hidden ? `เพิ่ม ${ticket.id} แล้ว — เปลี่ยนตัวกรองเพื่อดูใบนี้` : `เพิ่ม ${ticket.id} แล้ว`;
     this.message.set(text);
     this.notice.success(text);
+    this.closeAddTicketDialog();
   }
 
   private draft(id: string, moduleName = this.moduleName().trim() || 'Preview', week = Number(this.weekOffset())): Omit<Ticket, 'id'> & { id: string } {
@@ -1117,6 +1134,7 @@ export class TicketsPage {
         : `${action} ไม่มีใบใหม่${skipped}`;
     this.message.set(text);
     this.notice.success(text);
+    this.closeAddTicketDialog();
   }
 
   private describeImported(id: string): string {

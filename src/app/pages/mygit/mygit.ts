@@ -16,7 +16,9 @@ import {
   BadgeTone,
   FilterChipOption,
   FilterChipsComponent,
+  KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   TicketCreateDialogComponent,
@@ -38,7 +40,9 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     RouterLink,
     ButtonModule,
     FilterChipsComponent,
+    KpiStatCardComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     SectionCardComponent,
     StatusBadgeComponent,
     SfCheckboxComponent,
@@ -144,6 +148,20 @@ export class MyGitPage {
       reviewRounds: t.reviewRounds,
       reopenCount: t.reopenCount,
     }));
+  });
+
+  protected readonly gitKpis = computed(() => {
+    const tickets = this.myTicketsWithMr();
+    const withMr = tickets.filter((t) => t.hasMr).length;
+    const mrPct = tickets.length > 0 ? Math.round((withMr / tickets.length) * 100) : 0;
+    return {
+      openMrs: this.openMrs().length,
+      unmatchedBranches: this.unmatchedBranches().length,
+      totalBranches: this.branches().length,
+      withMr,
+      totalTickets: tickets.length,
+      mrPct,
+    };
   });
 
   protected readonly canSyncApi = canAssignWork;

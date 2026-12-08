@@ -13,92 +13,107 @@
       </a>
     </div>
   } @else if (project(); as p) {
-    <!-- Page Header -->
-    <app-page-head
-      [title]="p.name"
-      [description]="headDescription(p.identifier, p.active)"
-      breadcrumb="แคตตาล็อกโปรเจกต์"
+    <app-page-workspace
+      asideMode="right"
+      [defaultCollapsed]="true"
+      asideWidth="320px"
+      persistKey="project-detail"
+      asideTitle="สรุปสุขภาพโปรเจกต์"
+      [asideSubtitle]="p.identifier"
     >
-      <div actions class="flex flex-wrap items-center gap-2">
-        <app-status-badge
-          [label]="p.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'"
-          [tone]="p.active ? 'success' : 'secondary'"
+      <!-- Page Header -->
+      <app-page-head
+        head
+        [title]="p.name"
+        [description]="headDescription(p.identifier, p.active)"
+        breadcrumb="แคตตาล็อกโปรเจกต์"
+      >
+        <div actions class="flex flex-wrap items-center gap-2">
+          <app-status-badge
+            [label]="p.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'"
+            [tone]="p.active ? 'success' : 'secondary'"
+          />
+
+          <a routerLink="/admin/projects" queryParamsHandling="merge" ejs-button cssClass="e-outline e-small">
+            <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
+          </a>
+
+          <button
+            ejs-button
+            cssClass="e-btn-teal e-small"
+            type="button"
+            (click)="loadProject(p.identifier)"
+          >
+            <span class="e-icons e-refresh me-1"></span> รีเฟรช
+          </button>
+        </div>
+      </app-page-head>
+
+      <!-- KPI Strip (4 Cards) -->
+      <div kpi class="pw-kpi-grid-4">
+        <app-kpi-stat
+          title="ความคืบหน้าภาพรวม"
+          [value]="p.stats.progressPercent + '%'"
+          [hint]="'ปิดแล้ว ' + p.stats.closedTicketsCount + ' จาก ' + p.stats.totalTickets + ' ใบ (ทั้งโปรเจกต์)'"
+          iconCss="e-icons e-check"
+          accent="success"
+          layout="icon-start"
         />
 
-        <a routerLink="/admin/projects" queryParamsHandling="merge" ejs-button cssClass="e-outline e-small">
-          <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
-        </a>
+        <app-kpi-stat
+          title="ประมาณการ Man-day"
+          [value]="p.stats.totalEstimateMd"
+          [hint]="'ใช้จริงแล้ว ' + p.stats.totalActualMd + ' MD'"
+          iconCss="e-icons e-timeline-work-week"
+          accent="teal"
+          layout="icon-start"
+        />
 
-        <button
-          ejs-button
-          cssClass="e-btn-teal e-small"
-          type="button"
-          (click)="loadProject(p.identifier)"
-        >
-          <span class="e-icons e-refresh me-1"></span> รีเฟรช
-        </button>
+        <app-kpi-stat
+          title="ใบงานคงค้าง (WIP)"
+          [value]="p.stats.activeWipCount"
+          [hint]="'งานที่กำลังดำเนินการในระบบ'"
+          iconCss="e-icons e-clock"
+          accent="warning"
+          layout="icon-start"
+        />
+
+        <app-kpi-stat
+          title="งานติดขัด / ข้อบกพร่อง"
+          [value]="p.stats.blockerCount + p.stats.defectCount"
+          [hint]="'ติด Block ' + p.stats.blockerCount + ' · บั๊ก ' + p.stats.defectCount + ' ใบ'"
+          iconCss="e-icons e-warning"
+          [accent]="p.stats.blockerCount > 0 ? 'danger' : 'violet'"
+          layout="icon-start"
+        />
       </div>
-    </app-page-head>
 
-    <!-- KPI Strip (4 Cards) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <app-kpi-stat
-        title="ความคืบหน้าภาพรวม"
-        [value]="p.stats.progressPercent + '%'"
-        [hint]="'ปิดแล้ว ' + p.stats.closedTicketsCount + ' จาก ' + p.stats.totalTickets + ' ใบ (ทั้งโปรเจกต์)'"
-        iconCss="e-icons e-check"
-        accent="success"
-      />
+      <!-- Underline Tab Navigation -->
+      <div tabs class="border-b border-slate-200 dark:border-slate-800">
+        <nav class="hub-underline-tabs flex gap-2">
+          @for (t of TABS; track t.id) {
+            <button
+              type="button"
+              class="hub-underline-tab"
+              role="tab"
+              [class.is-active]="activeTab() === t.id"
+              [attr.aria-selected]="activeTab() === t.id"
+              (click)="selectTab(t.id)"
+            >
+              <span [class]="t.icon"></span>
+              <span>{{ t.text }}</span>
+              @if (t.id === 'tickets') {
+                <app-status-badge [label]="'' + p.stats.totalTickets" tone="secondary" />
+              }
+              @if (t.id === 'git' && unmatchedBranches().length > 0) {
+                <app-status-badge [label]="'' + unmatchedBranches().length" tone="warning" />
+              }
+            </button>
+          }
+        </nav>
+      </div>
 
-      <app-kpi-stat
-        title="ประมาณการ Man-day"
-        [value]="p.stats.totalEstimateMd"
-        [hint]="'ใช้จริงแล้ว ' + p.stats.totalActualMd + ' MD'"
-        iconCss="e-icons e-timeline-work-week"
-        accent="teal"
-      />
-
-      <app-kpi-stat
-        title="ใบงานคงค้าง (WIP)"
-        [value]="p.stats.activeWipCount"
-        [hint]="'งานที่กำลังดำเนินการในระบบ'"
-        iconCss="e-icons e-clock"
-        accent="warning"
-      />
-
-      <app-kpi-stat
-        title="งานติดขัด / ข้อบกพร่อง"
-        [value]="p.stats.blockerCount + p.stats.defectCount"
-        [hint]="'ติด Block ' + p.stats.blockerCount + ' · บั๊ก ' + p.stats.defectCount + ' ใบ'"
-        iconCss="e-icons e-warning"
-        [accent]="p.stats.blockerCount > 0 ? 'danger' : 'violet'"
-      />
-    </div>
-
-    <!-- Underline Tab Navigation -->
-    <div class="border-b border-slate-200 dark:border-slate-800">
-      <nav class="hub-underline-tabs flex gap-2">
-        @for (t of TABS; track t.id) {
-          <button
-            type="button"
-            class="hub-underline-tab"
-            role="tab"
-            [class.is-active]="activeTab() === t.id"
-            [attr.aria-selected]="activeTab() === t.id"
-            (click)="selectTab(t.id)"
-          >
-            <span [class]="t.icon"></span>
-            <span>{{ t.text }}</span>
-            @if (t.id === 'tickets') {
-              <app-status-badge [label]="'' + p.stats.totalTickets" tone="secondary" />
-            }
-            @if (t.id === 'git' && unmatchedBranches().length > 0) {
-              <app-status-badge [label]="'' + unmatchedBranches().length" tone="warning" />
-            }
-          </button>
-        }
-      </nav>
-    </div>
+      <div main class="flex flex-col gap-4 min-w-0">
 
     <!-- TAB 1: Overview & Health Dashboard -->
     @if (activeTab() === 'overview') {
@@ -762,6 +777,45 @@
         </div>
       </div>
     }
+      </div>
+
+      <div aside class="flex flex-col gap-3">
+        <app-section-card
+          variant="nested"
+          [title]="p.name"
+          [subtitle]="'รหัส: ' + p.identifier"
+          [badge]="p.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'"
+          [badgeTone]="p.active ? 'success' : 'secondary'"
+        >
+          <dl class="m-0 space-y-2 text-xs tabular-nums">
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-muted">ความคืบหน้า</dt>
+              <dd class="m-0 font-bold">{{ p.stats.progressPercent }}% ({{ p.stats.closedTicketsCount }}/{{ p.stats.totalTickets }} ใบ)</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-muted">Estimate vs Actual</dt>
+              <dd class="m-0 font-semibold">{{ p.stats.totalEstimateMd }} / {{ p.stats.totalActualMd }} MD</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-muted">งานค้าง (WIP)</dt>
+              <dd class="m-0 font-semibold">{{ p.stats.activeWipCount }} ใบ</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-muted">ติด Block / บั๊ก</dt>
+              <dd class="m-0 font-semibold">{{ p.stats.blockerCount }} / {{ p.stats.defectCount }} ใบ</dd>
+            </div>
+          </dl>
+          <div class="mt-3 pt-2 border-t border-[color:var(--line)] flex flex-col gap-1.5">
+            <button ejs-button cssClass="e-outline e-small w-full" type="button" (click)="selectTab('tickets')">
+              ดูใบงานในโปรเจกต์ ({{ p.stats.totalTickets }})
+            </button>
+            <button ejs-button cssClass="e-outline e-small w-full" type="button" (click)="selectTab('git')">
+              ตรวจ Git &amp; กิ่งโค้ด
+            </button>
+          </div>
+        </app-section-card>
+      </div>
+    </app-page-workspace>
 
     <!-- Add / Edit Project Membership Modal -->
     <app-sf-dialog

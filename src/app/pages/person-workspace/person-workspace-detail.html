@@ -1,80 +1,91 @@
 @if (selectedPerson(); as person) {
-  <app-page-head
-    [title]="'Workspace · ' + person.nickname"
-    [avatarPersonId]="person.id"
-    [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
-    [metrics]="[
-      { label: 'ดัชนีพัฒนาการ', value: (personRow()?.index ?? 0).toFixed(1), hint: 'เป้า ' + (personRow()?.target ?? 75) },
-      { label: 'ใบเปิด', value: openTickets().length, unit: 'ใบ' },
-      { label: 'ปิดแล้ว', value: closedTickets().length, unit: 'ใบ' },
-    ]"
+  <app-page-workspace
+    asideMode="right"
+    asideWidth="310px"
+    persistKey="person-ws-detail"
+    asideTitle="โปรไฟล์พนักงาน"
+    [asideSubtitle]="person.department || trackLabel(person)"
   >
-    <div actions class="flex flex-wrap items-center gap-2">
-      <button
-        ejs-button
-        cssClass="e-outline e-small"
-        iconCss="e-icons e-chevron-left"
-        type="button"
-        (click)="clearSelectedPerson()"
-      >
-        การ์ดทุกคน
-      </button>
-      <app-sf-dropdown
-        [items]="personSwitcherOptions()"
-        [value]="person.id"
-        [options]="{ allowFiltering: true, filterBarPlaceholder: 'พิมพ์ชื่อเพื่อสลับคน...', width: '250px' }"
-        (valueChange)="selectPerson($event)"
-      />
-      <button ejs-button cssClass="e-primary e-small" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</button>
+    <app-page-head
+      head
+      [title]="'Workspace · ' + person.nickname"
+      [avatarPersonId]="person.id"
+      [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
+    >
+      <div actions class="flex flex-wrap items-center gap-2">
+        <button
+          ejs-button
+          cssClass="e-outline e-small"
+          iconCss="e-icons e-chevron-left"
+          type="button"
+          (click)="clearSelectedPerson()"
+        >
+          การ์ดทุกคน
+        </button>
+        <app-sf-dropdown
+          [items]="personSwitcherOptions()"
+          [value]="person.id"
+          [options]="{ allowFiltering: true, filterBarPlaceholder: 'พิมพ์ชื่อเพื่อสลับคน...', width: '250px' }"
+          (valueChange)="selectPerson($event)"
+        />
+        <button ejs-button cssClass="e-primary e-small" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</button>
+      </div>
+    </app-page-head>
+
+    <div kpi class="pw-kpi-grid-4" appStagger [staggerStep]="45">
+      <app-kpi-stat
+        title="ดัชนีพัฒนาการ"
+        [value]="closedTickets().length > 0 && personRow() ? personRow()!.index.toFixed(1) : '—'"
+        [progress]="closedTickets().length > 0 && personRow() ? personRow()!.index : null"
+        [hint]="'เป้า ' + (personRow()?.target ?? 75)"
+        [accent]="closedTickets().length === 0 ? 'default' : ((personRow()?.index ?? 0) >= (personRow()?.target ?? 75) ? 'success' : 'warning')"
+        iconCss="e-icons e-star-filled"
+        layout="icon-start"
+      ></app-kpi-stat>
+      <app-kpi-stat
+        title="แผนส่งมอบ"
+        [value]="closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—'"
+        hint="เทียบสัดส่วนโควต้า"
+        iconCss="e-icons e-check"
+        accent="teal"
+        layout="icon-start"
+      ></app-kpi-stat>
+      <app-kpi-stat
+        title="ใบเปิด"
+        [value]="openTickets().length + ' ใบ'"
+        hint="กำลังดำเนินการ"
+        iconCss="e-icons e-folder-open"
+        [accent]="openTickets().length > 3 ? 'coral' : 'info'"
+        layout="icon-start"
+      ></app-kpi-stat>
+      <app-kpi-stat
+        title="ปิดแล้ว"
+        [value]="closedTickets().length + ' ใบ'"
+        hint="ส่งมอบในขอบเขต"
+        iconCss="e-icons e-timeline-today"
+        accent="violet"
+        layout="icon-start"
+      ></app-kpi-stat>
     </div>
-  </app-page-head>
 
-  <div class="person-ws__detail-layout">
-    <div class="person-ws__main">
-      <nav class="hub-underline-tabs" role="tablist" aria-label="มุมมองคน">
-        @for (tab of tabs; track tab.id) {
-          <button
-            type="button"
-            class="hub-underline-tab"
-            role="tab"
-            [class.is-active]="activeTab() === tab.id"
-            [attr.aria-selected]="activeTab() === tab.id"
-            (click)="setTab(tab.id)"
-          >
-            <span [class]="tab.icon" aria-hidden="true"></span>
-            <span>{{ tab.text }}</span>
-          </button>
-        }
-      </nav>
+    <nav tabs class="hub-underline-tabs" role="tablist" aria-label="มุมมองคน">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          class="hub-underline-tab"
+          role="tab"
+          [class.is-active]="activeTab() === tab.id"
+          [attr.aria-selected]="activeTab() === tab.id"
+          (click)="setTab(tab.id)"
+        >
+          <span [class]="tab.icon" aria-hidden="true"></span>
+          <span>{{ tab.text }}</span>
+        </button>
+      }
+    </nav>
 
+    <div main class="person-ws__main flex flex-col gap-3 min-w-0">
       @if (activeTab() === 'overview') {
-        <div class="person-ws__kpi-grid" appStagger [staggerStep]="45">
-          <app-kpi-stat
-            title="ดัชนีพัฒนาการ"
-            [value]="(personRow()?.index ?? 0).toFixed(1)"
-            [progress]="personRow()?.index ?? 0"
-            [accent]="(personRow()?.index ?? 0) >= (personRow()?.target ?? 75) ? 'success' : 'warning'"
-            layout="stack"
-          ></app-kpi-stat>
-          <app-kpi-stat
-            title="แผนส่งมอบ"
-            [value]="(personRow()?.planRawPct ?? 0).toFixed(1) + '%'"
-            accent="teal"
-            layout="stack"
-          ></app-kpi-stat>
-          <app-kpi-stat
-            title="ใบเปิด"
-            [value]="openTickets().length"
-            [accent]="openTickets().length > 3 ? 'coral' : 'info'"
-            layout="stack"
-          ></app-kpi-stat>
-          <app-kpi-stat
-            title="ปิดแล้ว"
-            [value]="closedTickets().length"
-            accent="violet"
-            layout="stack"
-          ></app-kpi-stat>
-        </div>
         <app-section-card title="งานเปิดล่าสุด" [subtitle]="person.nickname">
           <ul class="person-ws__ticket-list">
             @for (ticket of recentOpen(); track ticket.id) {
@@ -364,50 +375,48 @@
       }
     </div>
 
-    <aside class="person-ws__profile" aria-label="โปรไฟล์สั้น">
-      <app-section-card [showHead]="false" variant="nested">
-        <div class="person-ws__profile-head">
-          <app-person-avatar [personId]="person.id" [name]="person.fullName || person.nickname" size="lg" />
-          <div class="min-w-0">
-            <h2 class="person-ws__profile-name">{{ person.fullName || person.nickname }}</h2>
-            <p class="person-ws__profile-role">{{ person.jobTitle || person.role }} · {{ trackLabel(person) }}</p>
-          </div>
+    <aside aside class="person-ws__profile" aria-label="โปรไฟล์สั้น">
+      <div class="person-ws__profile-head">
+        <app-person-avatar [personId]="person.id" [name]="person.fullName || person.nickname" size="lg" />
+        <div class="min-w-0">
+          <h2 class="person-ws__profile-name">{{ person.fullName || person.nickname }}</h2>
+          <p class="person-ws__profile-role">{{ person.jobTitle || person.role }} · {{ trackLabel(person) }}</p>
         </div>
-        <ul class="person-ws__profile-facts">
-          <li><span>แผนก</span><span>{{ person.department || '—' }}</span></li>
-          <li><span>ฝ่าย</span><span>{{ person.unit || '—' }}</span></li>
-          <li><span>อีเมล</span><span>{{ person.email || '—' }}</span></li>
-          <li><span>ระดับ</span><span>{{ person.level }}</span></li>
-        </ul>
-        <div class="person-ws__bars">
-          <div>
-            <div class="person-ws__bar-label">
-              <span>ดัชนี vs เป้า</span>
-              <span class="tabular-nums font-semibold">{{ (personRow()?.index ?? 0).toFixed(1) }} / {{ personRow()?.target ?? 75 }}</span>
-            </div>
-            <app-sf-progress
-              id="pw-index"
-              height="10"
-              [value]="personRow()?.index ?? 0"
-              [options]="{ trackThickness: 10, progressThickness: 10, tone: 'auto' }"
-            />
+      </div>
+      <ul class="person-ws__profile-facts">
+        <li><span>แผนก</span><span>{{ person.department || '—' }}</span></li>
+        <li><span>ฝ่าย</span><span>{{ person.unit || '—' }}</span></li>
+        <li><span>อีเมล</span><span>{{ person.email || '—' }}</span></li>
+        <li><span>ระดับ</span><span>{{ person.level }}</span></li>
+      </ul>
+      <div class="person-ws__bars">
+        <div>
+          <div class="person-ws__bar-label">
+            <span>ดัชนี vs เป้า</span>
+            <span class="tabular-nums font-semibold">{{ closedTickets().length > 0 && personRow() ? personRow()!.index.toFixed(1) : '—' }} / {{ personRow()?.target ?? 75 }}</span>
           </div>
-          <div>
-            <div class="person-ws__bar-label">
-              <span>โควตาสัปดาห์ (MD)</span>
-              <span>{{ personRow()?.quota ?? '—' }}</span>
-            </div>
-            <app-sf-progress
-              id="pw-quota"
-              height="10"
-              [value]="quotaProgress()"
-              [options]="{ trackThickness: 10, progressThickness: 10 }"
-            />
-          </div>
+          <app-sf-progress
+            id="pw-index"
+            height="10"
+            [value]="personRow()?.index ?? 0"
+            [options]="{ trackThickness: 10, progressThickness: 10, tone: 'auto' }"
+          />
         </div>
-      </app-section-card>
+        <div>
+          <div class="person-ws__bar-label">
+            <span>โควตาสัปดาห์ (MD)</span>
+            <span>{{ personRow()?.quota ?? '—' }}</span>
+          </div>
+          <app-sf-progress
+            id="pw-quota"
+            height="10"
+            [value]="quotaProgress()"
+            [options]="{ trackThickness: 10, progressThickness: 10 }"
+          />
+        </div>
+      </div>
     </aside>
-  </div>
+  </app-page-workspace>
 } @else {
   <app-section-card title="ไม่พบพนักงาน" subtitle="รหัสใน URL อาจไม่อยู่ในสิทธิ์หรือยังไม่ซิงก์">
     <button ejs-button cssClass="e-primary" type="button" (click)="clearSelectedPerson()">กลับรายชื่อ</button>

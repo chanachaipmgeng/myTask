@@ -29,6 +29,7 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workListRows, type WorkListRow } from '../../core/work-views';
 import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import {
+  PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -71,6 +72,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
   imports: [
     RouterLink,
     ButtonModule,
+    PageWorkspaceComponent,
     StatusBadgeComponent,
     SectionCardComponent,
     PersonAvatarComponent,

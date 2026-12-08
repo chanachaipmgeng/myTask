@@ -52,7 +52,7 @@
   min-height: calc(100vh - 134px);
   height: auto;
   overflow: visible;
-  padding-bottom: 40px;
+  padding-bottom: 5.5rem;
 
   &.is-tv-mode,
   &.is-fullscreen {
@@ -198,10 +198,18 @@
 }
 
 .ov-chart-fill {
+  width: 100%;
+  min-width: 0;
   flex: 1;
   min-height: 180px;
   display: flex;
   flex-direction: column;
+
+  > app-sf-chart {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .ov-chart-fill--center {

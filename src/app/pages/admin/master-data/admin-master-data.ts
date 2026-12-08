@@ -47,6 +47,7 @@ import {
   FilterChipsComponent,
   KpiStatCardComponent,
   PageHeadComponent,
+  PageWorkspaceComponent,
   SectionCardComponent,
   StatusBadgeComponent,
 } from '../../../shared/ui';
@@ -61,6 +62,7 @@ const ACCESS_ROLES: readonly AccessRole[] = ['admin', 'executive', 'manager', 'l
   imports: [
     ButtonModule,
     PageHeadComponent,
+    PageWorkspaceComponent,
     SectionCardComponent,
     KpiStatCardComponent,
     FilterChipsComponent,

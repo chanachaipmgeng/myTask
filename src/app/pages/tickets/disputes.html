@@ -1,17 +1,54 @@
-<section class="page disputes-page">
+<app-page-workspace asideMode="none" class="disputes-page">
   <app-page-head
+    head
     breadcrumb="คุณภาพ & คะแนน > ขอทบทวนคะแนน"
     title="ขอทบทวนคะแนนใบงาน"
     description="พนักงานสามารถยื่นขอติดป้ายยกเว้น (BLK, ENV, REQ) และหัวหน้างานสามารถจำลองผลคะแนนก่อนกดอนุมัติ · คลิกแถวเพื่อดูรายละเอียดทางขวา"
   >
     <div actions>
-      <button ejs-button cssClass="e-primary" iconCss="e-icons e-plus" (click)="openCreateDialog()">
+      <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-plus" (click)="openCreateDialog()">
         ยื่นขอทบทวนคะแนนใบงาน
       </button>
     </div>
   </app-page-head>
 
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="คำขอทั้งหมด"
+      [value]="disputeStats().total"
+      hint="คำขอในขอบเขตปัจจุบัน"
+      iconCss="e-icons e-table"
+      accent="default"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="รอพิจารณา"
+      [value]="disputeStats().pending"
+      hint="รอ Lead/Admin ตรวจสอบ"
+      iconCss="e-icons e-clock"
+      [accent]="disputeStats().pending > 0 ? 'warning' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="อนุมัติแล้ว"
+      [value]="disputeStats().approved"
+      hint="ปรับยกเว้นและคำนวณคะแนนใหม่"
+      iconCss="e-icons e-check"
+      accent="success"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ปฏิเสธคำขอ"
+      [value]="disputeStats().rejected"
+      hint="คงผลคะแนนเดิม"
+      iconCss="e-icons e-close"
+      [accent]="disputeStats().rejected > 0 ? 'danger' : 'default'"
+      layout="icon-start"
+    />
+  </div>
+
   <app-filter-chips
+    tabs
     [options]="statusChipOptions()"
     [value]="statusFilter()"
     (valueChange)="setStatus($event)"
@@ -240,11 +277,14 @@
     </div>
   </ng-template>
 
-  <app-sf-splitter
-    [panes]="splitterPanes"
-    [paneTemplates]="{ list: listPaneTpl, detail: detailPaneTpl }"
-    [options]="splitterOptions()"
-  />
+  <div main class="min-w-0">
+    <app-sf-splitter
+      [panes]="splitterPanes"
+      [paneTemplates]="{ list: listPaneTpl, detail: detailPaneTpl }"
+      [options]="splitterOptions()"
+    />
+  </div>
+</app-page-workspace>
 
   <app-sf-dialog
     header="ยื่นขอทบทวนคะแนนใบงาน"
@@ -335,4 +375,3 @@
       <button ejs-button cssClass="e-primary" type="button" (click)="submitNewDispute()">ส่งคำขอ</button>
     </div>
   </app-sf-dialog>
-</section>

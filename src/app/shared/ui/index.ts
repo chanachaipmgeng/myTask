@@ -58,6 +58,7 @@ export {
   WorkspaceAsidebarComponent,
   type AsideNavItem,
 } from './workspace-asidebar/workspace-asidebar';
+export { PageWorkspaceComponent } from './page-workspace/page-workspace';
 export {
   LoadingSkeletonComponent,
   type LoadingSkeletonVariant,

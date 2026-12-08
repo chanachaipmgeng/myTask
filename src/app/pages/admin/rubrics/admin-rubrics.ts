@@ -11,6 +11,7 @@ import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { ThemeService } from '../../../core/theme.service';
 import { PageHeadComponent } from '../../../shared/ui/page-head/page-head';
+import { PageWorkspaceComponent } from '../../../shared/ui/page-workspace/page-workspace';
 import { SectionCardComponent } from '../../../shared/ui/section-card/section-card';
 import { KpiStatCardComponent } from '../../../shared/kpi-stat-card/kpi-stat-card';
 import { FilterChipsComponent, FilterChipOption } from '../../../shared/ui/filter-chips/filter-chips';
@@ -149,6 +150,7 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     ButtonModule,
     SfTooltipComponent,
     PageHeadComponent,
+    PageWorkspaceComponent,
     KpiStatCardComponent,
     RouterLink,
     SectionCardComponent,
