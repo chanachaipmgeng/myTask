@@ -1,3 +1,4 @@
+import type { AccessChange, AccessPlan, DerivedAccess } from '../../../shared/domain/access-from-roles';
 import { Injectable } from '@angular/core';
 import { AnalyticsReport } from './analytics';
 import { AccessRole, Department, Level, Person, Team, Ticket, Track } from './models';
@@ -1033,12 +1034,40 @@ export class ApiClient {
       openprojectUserId?: number | null;
       managerId?: string | null;
       allowedTeams?: string[];
+      /** 'myproject' = drop the manual override and follow myProject roles again. */
+      accessSource?: 'manual' | 'myproject';
     },
   ): Promise<{ ok: boolean; person?: Person; message?: string }> {
     return api(`/api/org/people/${encodeURIComponent(personId)}`, {
       method: 'PUT',
       body: JSON.stringify(body),
     });
+  }
+
+  /** Admin: who would change if app access followed myProject roles. */
+  getAccessFromRoles(): Promise<{ enabled: boolean } & AccessPlan> {
+    return api('/api/master-data/access-from-roles');
+  }
+
+  setAccessFromRolesEnabled(enabled: boolean): Promise<{ ok: boolean; enabled: boolean }> {
+    return api('/api/master-data/access-from-roles/settings', { method: 'PUT', body: JSON.stringify({ enabled }) });
+  }
+
+  applyAccessFromRoles(personIds?: string[]): Promise<{ ok: boolean; changed: number; changes: AccessChange[] }> {
+    return api('/api/master-data/access-from-roles/apply', {
+      method: 'POST',
+      body: JSON.stringify(personIds ? { personIds } : {}),
+    });
+  }
+
+  getPersonAccessFromRoles(personId: string): Promise<{
+    ok: boolean;
+    accessSource?: 'manual' | 'myproject';
+    current?: AccessRole;
+    derived?: DerivedAccess;
+    message?: string;
+  }> {
+    return api(`/api/org/people/${encodeURIComponent(personId)}/access-from-roles`);
   }
 
   getRbacMatrix(): Promise<{
@@ -1230,6 +1259,8 @@ export class ApiClient {
     projectsSynced?: number;
     totalMemberships?: number;
     errors?: string[];
+    /** People whose access changed because following myProject roles is on. */
+    accessChanged?: number;
     message?: string;
   }> {
     return api(

@@ -82,6 +82,7 @@ export function defaultSettings(): AppSettings {
     openprojectGroupCatalog: [],
     openprojectRosterGroupIds: [],
     scorecardCycles: defaultCycleSettings(),
+    accessFromMyProject: false,
   };
 }
 
@@ -313,6 +314,7 @@ export function mergeSettings(raw: Partial<AppSettings> | null | undefined): App
       );
       return normalized.cycles.length > 0 ? normalized : base.scorecardCycles;
     })(),
+    accessFromMyProject: raw.accessFromMyProject === true,
   };
 }
 
