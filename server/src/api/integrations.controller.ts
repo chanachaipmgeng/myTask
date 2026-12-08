@@ -1986,7 +1986,14 @@ export class IntegrationsController {
       'customField46',
       'customField163',
       'customField185',
+      'customField215',
+      'customField217',
       'customField219',
+      'customField220',
+      'customField127',
+      'customField198',
+      'customField199',
+      'customField48',
     ];
     const importantCfStatus = importantKeys.map((key) => ({
       key,

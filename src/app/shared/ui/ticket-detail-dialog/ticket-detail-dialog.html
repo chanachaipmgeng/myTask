@@ -224,6 +224,56 @@
               </div>
             </div>
 
+            <div class="dod-readonly fix-info">
+              <h4 class="people-subhead">สาเหตุ · การแก้ไข · ผลทดสอบ (จาก myProject · อ่านอย่างเดียว)</h4>
+              <div class="field-grid">
+                <div class="field-cell field-cell--wide">
+                  <span class="field-cell__label">สาเหตุของปัญหา</span>
+                  <span class="field-cell__val field-cell__val--text">{{ t.problemCause || '—' }}</span>
+                </div>
+                <div class="field-cell field-cell--wide">
+                  <span class="field-cell__label">แนวทางแก้ไข</span>
+                  <span class="field-cell__val field-cell__val--text">{{ t.solution || '—' }}</span>
+                </div>
+                <div class="field-cell">
+                  <span class="field-cell__label">Test Failed</span>
+                  <span class="field-cell__val">
+                    {{ t.testFailedCount ?? '—' }}
+                    @if (t.testFailedExtraCount) {
+                      <small> (+{{ t.testFailedExtraCount }} เคสเพิ่ม)</small>
+                    }
+                  </span>
+                </div>
+                <div class="field-cell">
+                  <span class="field-cell__label">Test Failed Type</span>
+                  <span class="field-cell__val">{{ t.testFailTypes?.length ? t.testFailTypes!.join(', ') : '—' }}</span>
+                </div>
+                <div class="field-cell field-cell--wide">
+                  <span class="field-cell__label">Test Failed Detail</span>
+                  <span class="field-cell__val field-cell__val--text">{{ t.testFailDetail || '—' }}</span>
+                </div>
+                <div class="field-cell">
+                  <span class="field-cell__label">Immediate ID</span>
+                  <span class="field-cell__val">
+                    {{ t.immediateId || '—' }}
+                    @if (t.effectFromImmediate) {
+                      <span class="e-badge e-badge-warning e-badge-pill">Effect</span>
+                    }
+                  </span>
+                </div>
+                <div class="field-cell">
+                  <span class="field-cell__label">Root cause (Tester)</span>
+                  <span class="field-cell__val">{{ t.bugCause || '—' }}</span>
+                </div>
+                @if (t.bugCauseDetail) {
+                  <div class="field-cell field-cell--wide">
+                    <span class="field-cell__label">Root cause detail (Tester)</span>
+                    <span class="field-cell__val field-cell__val--text">{{ t.bugCauseDetail }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
             @if (data()!.scores; as scores) {
               <div class="score-row">
                 <span>ตรงเวลา {{ scores.week }}</span>
