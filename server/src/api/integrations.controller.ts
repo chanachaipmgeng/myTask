@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Get,
   Inject,
+  Logger,
   Param,
   Post,
   Put,
@@ -106,6 +107,8 @@ import { OpenProjectSyncService } from '../integrations/openproject/openproject.
 
 @Controller('api')
 export class IntegrationsController {
+  private readonly log = new Logger(IntegrationsController.name);
+
   constructor(
     private readonly db: Db,
     private readonly syncService: OpenProjectSyncService,
@@ -227,7 +230,19 @@ export class IntegrationsController {
   @Roles('admin', 'lead', 'member')
   async syncNow(@Req() req: AuthedRequest, @Body() body?: { full?: boolean }) {
     const full = Boolean(body?.full) && req.authUser?.person.access === 'admin';
-    const result = await this.syncService.sync('manual', req.authUser?.person.id ?? null, { full });
+    const startedBy = req.authUser?.person.id ?? null;
+    if (full) {
+      // A full sync reads every work package (~45+ min), longer than any proxy/browser waits.
+      // Run it in the background; progress and the result are in sync_runs (/integrations).
+      if (this.syncService.isRunning()) {
+        return { ok: false, message: 'OpenProject sync already running' };
+      }
+      void this.syncService.sync('manual', startedBy, { full }).catch((err: unknown) => {
+        this.log.error(`Background full OpenProject sync failed: ${err instanceof Error ? err.message : String(err)}`);
+      });
+      return { ok: true, started: true, full: true, message: 'เริ่มซิงก์เต็มแล้ว — ดูผลที่ประวัติการซิงก์' };
+    }
+    const result = await this.syncService.sync('manual', startedBy, { full });
     return { ok: result.status === 'success', ...result };
   }
 
