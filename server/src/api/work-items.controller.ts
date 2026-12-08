@@ -19,7 +19,7 @@ import {
 import type { Response } from 'express';
 import { extractTicketIdFromText, GitLabMergeRequestRaw } from '../../../shared/domain/gitlab-mr';
 import { Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
-import { applyMasterStatusToTicketPatch } from '../../../shared/domain/master-registry';
+import { applyMasterStatusToTicketPatch, opStatusCandidatesForStage } from '../../../shared/domain/master-registry';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { scoreTicket } from '../../../shared/domain/scoring';
 import {
@@ -1019,6 +1019,59 @@ export class WorkItemsController {
       return { ok: false, message: 'not found' };
     }
     ctx.assertCanAccessTicket(existing, { allowUnassignedForMember: false });
+
+    // A myProject ticket's stage follows its OpenProject status (sync re-applies it), so a board
+    // move must change the status on myProject first. Skip when the client sent its own opStatus.
+    const requestedStatus = workflowStatusOf(body.ticket);
+    const currentStatus = workflowStatusOf(existing);
+    const sameOpStatus =
+      (body.ticket.opStatus ?? '').trim().toLowerCase() === (existing.opStatus ?? '').trim().toLowerCase();
+    if (
+      existing.source === 'openproject' &&
+      typeof existing.opId === 'number' &&
+      requestedStatus !== currentStatus &&
+      sameOpStatus
+    ) {
+      const moveCheck = canMoveWorkflowByRole(ctx.access, currentStatus, requestedStatus);
+      if (!moveCheck.ok) {
+        throw new ForbiddenException(moveCheck.message);
+      }
+      if (ctx.access === 'member') {
+        if (existing.assigneeId !== ctx.selfId) {
+          throw new ForbiddenException('สมาชิกแก้ไขได้เฉพาะใบงานที่มอบหมายให้ตนเอง');
+        }
+        if (requestedStatus === 'Done') {
+          throw new ForbiddenException('สมาชิกไม่สามารถปิดใบงานเป็น Done ได้ด้วยตนเอง');
+        }
+      }
+      const registry = await getMasterRegistrySnapshot(this.db, { activeOnly: false });
+      const moved = await this.openProject.writebackWorkflowStatus(
+        existing.opId,
+        requestedStatus,
+        opStatusCandidatesForStage(registry.statuses, requestedStatus),
+      );
+      if (!moved.ok) {
+        await this.db.audit(ctx.selfId, 'work_item.status_writeback_failed', id, {
+          opId: existing.opId,
+          fromStatus: currentStatus,
+          toStatus: requestedStatus,
+          error: moved.message,
+        });
+        return {
+          ok: false,
+          message: moved.message,
+          ...(moved.writebackDisabled ? { writebackDisabled: true } : {}),
+        };
+      }
+      await this.db.audit(ctx.selfId, 'work_item.status_writeback', id, {
+        opId: existing.opId,
+        fromStatus: currentStatus,
+        toStatus: requestedStatus,
+        opStatus: moved.status.name,
+        opStatusId: moved.status.id,
+      });
+      body.ticket = { ...body.ticket, opStatus: moved.status.name };
+    }
 
     const incomingOpStatus = body.ticket.opStatus?.trim();
     const incomingOpType = body.ticket.opType?.trim();
