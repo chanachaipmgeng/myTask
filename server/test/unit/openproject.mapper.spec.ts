@@ -530,6 +530,65 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     assert.equal(ticket.bugCause, 'Session token expired on SSO callback');
   });
 
+  const sampleWp = (): OpWorkPackage => ({
+    id: 74200,
+    subject: 'Leave deduction bug',
+    estimatedTime: 'PT6H',
+    dueDate: '2026-11-30',
+    updatedAt: '2026-11-20T10:00:00Z',
+    _links: {
+      status: { href: '/api/v3/statuses/1', title: 'In progress' },
+      type: { href: '/api/v3/types/1', title: 'DEV-Bugs Fix' },
+      project: { href: '/api/v3/projects/hrm', title: 'HRM' },
+      assignee: { href: '/api/v3/users/10', title: 'Itsara' },
+    },
+  });
+
+  it('maps root cause, solution, test-failed and immediate fields from myProject CFs', () => {
+    const wp: OpWorkPackage = {
+      ...sampleWp(),
+      customField215: '  ลาเป็นชั่วโมงแต่ระบบตัดเป็นวัน  ',
+      customField217: { raw: 'ปรับ Daily_Attendance.postLeave' },
+      customField127: 2,
+      customField128: 1,
+      customField199: 'คำนวณผิดเมื่อ OT ข้ามวัน',
+      customField48: '16289/16297',
+      customField47: true,
+      customField219: 'Missing regression case',
+      _links: {
+        ...sampleWp()._links,
+        customField198: [{ title: 'Logic' }, { title: 'Data' }],
+        customField220: [{ title: 'Logic' }],
+      },
+    };
+    const ticket = mapWorkPackage(wp, baseCtx());
+    assert.equal(ticket.problemCause, 'ลาเป็นชั่วโมงแต่ระบบตัดเป็นวัน');
+    assert.equal(ticket.solution, 'ปรับ Daily_Attendance.postLeave');
+    assert.equal(ticket.testFailedCount, 2);
+    assert.equal(ticket.testFailedExtraCount, 1);
+    assert.deepEqual(ticket.testFailTypes, ['Logic', 'Data']);
+    assert.equal(ticket.testFailDetail, 'คำนวณผิดเมื่อ OT ข้ามวัน');
+    assert.equal(ticket.immediateId, '16289/16297');
+    assert.equal(ticket.effectFromImmediate, true);
+    assert.equal(ticket.bugCause, 'Logic');
+    assert.equal(ticket.bugCauseDetail, 'Missing regression case');
+    assert.ok(ticket.reopenCount >= 2);
+  });
+
+  it('falls back to the alternate cause/solution CFs and lets OpenProject clear them on resync', () => {
+    const first = mapWorkPackage(
+      { ...sampleWp(), customField222: 'สาเหตุ (support)', customField223: 'แก้ไข (support)' },
+      baseCtx(),
+    );
+    assert.equal(first.problemCause, 'สาเหตุ (support)');
+    assert.equal(first.solution, 'แก้ไข (support)');
+    assert.deepEqual(first.testFailTypes, []);
+
+    const resynced = mapWorkPackage(sampleWp(), { ...baseCtx(), existing: first });
+    assert.equal(resynced.problemCause, null);
+    assert.equal(resynced.solution, null);
+  });
+
   it('falls back to customField190/189 man-hours and auto-sizes from estimate', () => {
     const wp: OpWorkPackage = {
       id: 74100,
@@ -810,5 +869,32 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
       { key: 'customField170', name: 'Administrative Name', type: 'User' },
     ]);
     assert.equal(matched.programmer, 'customField42');
+  });
+
+  it('auto-matches cause / solution / test-failed / immediate fields from live myProject names', () => {
+    const matched = autoMatchCustomFieldsFromSchema([
+      { key: 'customField48', name: 'Immediate ID', type: 'String' },
+      { key: 'customField47', name: 'Effect from immediate', type: 'Boolean' },
+      { key: 'customField127', name: 'Test Failed', type: 'Integer' },
+      { key: 'customField128', name: 'Test Failed+1(เคสเพิ่มเติม)', type: 'Integer' },
+      { key: 'customField198', name: 'Test Failed Type', type: '[]CustomOption' },
+      { key: 'customField199', name: 'Test Failed Detail', type: 'String' },
+      { key: 'customField219', name: 'Rootcause UAT/PRD (For Tester) Detail', type: 'String' },
+      { key: 'customField220', name: 'Rootcause UAT/PRD (For Tester)', type: '[]CustomOption' },
+      { key: 'customField222', name: 'สาเหตุ', type: 'String' },
+      { key: 'customField223', name: 'การแก้ไข/แนวทางการแก้ไข', type: 'String' },
+      { key: 'customField215', name: 'สาเหตุของปัญหา', type: 'String' },
+      { key: 'customField217', name: 'แนวทางการแก้ไข', type: 'String' },
+    ]);
+    assert.equal(matched.immediateId, 'customField48');
+    assert.equal(matched.effectFromImmediate, 'customField47');
+    assert.equal(matched.testFailedCount, 'customField127');
+    assert.equal(matched.testFailedExtra, 'customField128');
+    assert.equal(matched.testFailType, 'customField198');
+    assert.equal(matched.testFailDetail, 'customField199');
+    assert.equal(matched.bugCause, 'customField220');
+    assert.equal(matched.bugCauseDetail, 'customField219');
+    assert.equal(matched.problemCause, 'customField215');
+    assert.equal(matched.solution, 'customField217');
   });
 });
