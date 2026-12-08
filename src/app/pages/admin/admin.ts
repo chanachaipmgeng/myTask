@@ -882,6 +882,23 @@ export class AdminPage {
     void this.persistSettings();
   }
 
+  protected onAlertRule(key: 'policyAlert' | 'policyBreach' | 'digestEnabled' | 'digestWeekdaysOnly', checked: boolean): void {
+    setAlertRules({ ...alertRules(), [key]: !!checked });
+    void this.persistSettings();
+  }
+
+  protected onDigestHour(value: string): void {
+    const hour = Number(value);
+    if (!Number.isInteger(hour)) return;
+    setAlertRules({ ...alertRules(), digestHour: hour });
+    void this.persistSettings();
+  }
+
+  protected readonly digestHourOptions = Array.from({ length: 24 }, (_, h) => ({
+    text: `${String(h).padStart(2, '0')}:05 น.`,
+    value: String(h),
+  }));
+
   protected onOverrunLimit(value: number): void {
     if (!Number.isFinite(value)) {
       return;

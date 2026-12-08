@@ -29,6 +29,7 @@ import { KpiSnapshotService } from './kpi/kpi-snapshot.service';
 import { RetentionService } from './privacy/retention.service';
 import { RubricApprovalService } from './scoring/rubric-approval.service';
 import { ScoreLedgerService } from './scoring/score-ledger.service';
+import { TeamsAlertsService } from './integrations/teams/teams-alerts.service';
 import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
 
 @Module({
@@ -60,6 +61,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
     KpiSnapshotService,
     ScoreLedgerService,
     TeamsOutboxService,
+    TeamsAlertsService,
     RubricApprovalService,
     RetentionService,
     { provide: APP_GUARD, useClass: AuthGuard },

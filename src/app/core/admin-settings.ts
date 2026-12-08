@@ -8,6 +8,14 @@ export interface AlertRules {
   deadline: boolean;
   overrun: boolean;
   overrunLimit: number;
+  /** P22-3: own switches; settings saved earlier follow `deadline` (server fills them in). */
+  policyAlert?: boolean;
+  policyBreach?: boolean;
+  /** P22-3: daily Teams summary per team. */
+  digestEnabled?: boolean;
+  /** Bangkok hour 0-23. */
+  digestHour?: number;
+  digestWeekdaysOnly?: boolean;
 }
 
 export type ConnectionId = 'myProject' | 'mygit' | 'teams';
@@ -197,10 +205,16 @@ export function setAlertRules(next: AlertRules): boolean {
   if (!canEditAdmin() || !Number.isFinite(next.overrunLimit) || next.overrunLimit <= 1 || next.overrunLimit > 5) {
     return false;
   }
+  const hour = Number(next.digestHour);
   alertRules.set({
     deadline: next.deadline,
     overrun: next.overrun,
     overrunLimit: roundMd(next.overrunLimit),
+    policyAlert: next.policyAlert ?? next.deadline,
+    policyBreach: next.policyBreach ?? next.deadline,
+    digestEnabled: next.digestEnabled === true,
+    digestHour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 9,
+    digestWeekdaysOnly: next.digestWeekdaysOnly !== false,
   });
   return true;
 }

@@ -673,10 +673,39 @@
         <div class="flex flex-wrap gap-4">
           <app-sf-checkbox label="สัปดาห์ที่ commit ใกล้หมด" [checked]="rules().deadline" [disabled]="!canEdit()" (checkedChange)="onDeadline($event)" />
           <app-sf-checkbox label="actual มีแนวโน้มเกิน estimate" [checked]="rules().overrun" [disabled]="!canEdit()" (checkedChange)="onOverrun($event)" />
+          <app-sf-checkbox label="ถึงวัน Alert SLA" [checked]="rules().policyAlert ?? rules().deadline" [disabled]="!canEdit()" (checkedChange)="onAlertRule('policyAlert', $event)" />
+          <app-sf-checkbox label="เกิน Policy Date" [checked]="rules().policyBreach ?? rules().deadline" [disabled]="!canEdit()" (checkedChange)="onAlertRule('policyBreach', $event)" />
         </div>
         <app-form-field label="เกณฑ์เกิน (เท่าของ estimate)">
           <app-sf-number [value]="rules().overrunLimit" [disabled]="!canEdit()" [min]="1.1" [max]="5" [step]="0.1" format="n1" (valueChange)="onOverrunLimit($event)" />
         </app-form-field>
+        <div class="flex flex-col gap-2 pt-2 border-t border-[var(--border)]">
+          <app-sf-checkbox
+            label="ส่งสรุปแจ้งเตือนเข้า Teams ทุกวัน (แยกช่องตามทีม)"
+            [checked]="rules().digestEnabled ?? false"
+            [disabled]="!canEdit()"
+            (checkedChange)="onAlertRule('digestEnabled', $event)"
+          />
+          <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <app-form-field label="เวลาส่ง (เวลาไทย)">
+              <app-sf-dropdown
+                [items]="digestHourOptions"
+                [value]="'' + (rules().digestHour ?? 9)"
+                [disabled]="!canEdit() || !(rules().digestEnabled ?? false)"
+                (valueChange)="onDigestHour($event)"
+              />
+            </app-form-field>
+            <app-sf-checkbox
+              label="เฉพาะวันจันทร์–ศุกร์"
+              [checked]="rules().digestWeekdaysOnly ?? true"
+              [disabled]="!canEdit() || !(rules().digestEnabled ?? false)"
+              (checkedChange)="onAlertRule('digestWeekdaysOnly', $event)"
+            />
+          </div>
+          <p class="text-xs opacity-75">
+            ส่งเฉพาะชนิดที่เปิดไว้ด้านบน · 1 โพสต์ต่อช่อง (จำนวนแต่ละชนิด + ใบที่ด่วนที่สุดชนิดละ 10 ใบ) · ช่องของทีมตั้งที่หน้าเชื่อมต่อระบบ แท็บ Microsoft Teams · ถ้าระบบปิดอยู่ตอนถึงเวลา จะส่งตามหลังภายในวันเดียวกัน
+          </p>
+        </div>
       </div>
     </app-section-card>
   </div>

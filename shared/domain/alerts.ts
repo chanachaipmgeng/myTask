@@ -14,6 +14,27 @@ export interface TicketAlert {
   shortLabel: string;
 }
 
+/** Which alert kinds are on. policyAlert / policyBreach follow `deadline` when not set (settings saved before P22-3). */
+export interface AlertKindRules {
+  deadline: boolean;
+  overrun: boolean;
+  policyAlert?: boolean;
+  policyBreach?: boolean;
+}
+
+export function alertKindEnabled(kind: TicketAlert['kind'], rules: AlertKindRules): boolean {
+  switch (kind) {
+    case 'overrun':
+      return rules.overrun;
+    case 'deadline':
+      return rules.deadline;
+    case 'policy-alert':
+      return rules.policyAlert ?? rules.deadline;
+    case 'policy-breach':
+      return rules.policyBreach ?? rules.deadline;
+  }
+}
+
 export function alertsForTicket(
   ticket: Ticket,
   overrunLimit = OVERRUN_LIMIT,
