@@ -134,6 +134,24 @@ export interface Ticket {
   mrLink?: string;
   pocResult?: PocResult | string;
   bugCause?: BugCause | string;
+  /** Tester root-cause detail (myProject "Rootcause UAT/PRD (For Tester) Detail", customField219) */
+  bugCauseDetail?: string | null;
+  /** สาเหตุของปัญหา (myProject customField215, fallback customField222) */
+  problemCause?: string | null;
+  /** แนวทางการแก้ไข (myProject customField217, fallback customField223) */
+  solution?: string | null;
+  /** Test Failed count as recorded in myProject (customField127). reopenCount = max(this, activity reopens). */
+  testFailedCount?: number | null;
+  /** Test Failed+1 (additional cases) from myProject (customField128) */
+  testFailedExtraCount?: number | null;
+  /** Test Failed Type labels (multi-select, customField198) */
+  testFailTypes?: string[];
+  /** Test Failed Detail (customField199) */
+  testFailDetail?: string | null;
+  /** Immediate ID reference(s), e.g. "16289/16297" (customField48) */
+  immediateId?: string | null;
+  /** Effect from immediate flag (customField47) */
+  effectFromImmediate?: boolean | null;
   /** Set by the system when the card enters In Progress. */
   actualStartOn?: string | null;
   /** Set by the system when the card enters Ready for QA. */
