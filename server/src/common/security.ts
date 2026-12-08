@@ -342,7 +342,14 @@ export function validateExternalUrl(
     throw new BadRequestException(`Host "${host}" is not in ALLOWED_INTEGRATION_HOSTS`);
   }
 
-  return trimmed.replace(/\/+$/, '');
+  return stripTrailingSlashes(trimmed);
+}
+
+/** Removes trailing '/' in linear time (a /\/+$/ regex is quadratic on long runs of '/'). */
+export function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47 /* '/' */) end -= 1;
+  return value.slice(0, end);
 }
 
 export function sanitizeEvidenceUrl(raw: string | undefined): string | undefined {
