@@ -1,4 +1,5 @@
 import { AccessRole } from './models';
+import { roleSatisfies } from '../../../shared/domain/rbac';
 
 export type NavLeaf = {
   id: string;
@@ -152,14 +153,14 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
 export function buildSidebarSections(role: AccessRole): SidebarSection[] {
   const filterChildren = (children?: SidebarSubItem[]): SidebarSubItem[] | undefined => {
     if (!children) return undefined;
-    return children.filter((c) => !c.roles || c.roles.includes(role));
+    return children.filter((c) => roleSatisfies(c.roles, role));
   };
 
   const workspaceItems = WORKSPACE_HUB_ITEMS.map((item) => ({
     ...item,
     text: role === 'member' && item.id === 'hub-work' ? 'งานของฉัน' : item.text,
     route:
-      item.id === 'hub-git' && (role === 'admin' || role === 'lead')
+      item.id === 'hub-git' && role !== 'member'
         ? '/team'
         : item.route,
     children: filterChildren(item.children),
@@ -189,7 +190,7 @@ export function buildSidebarSections(role: AccessRole): SidebarSection[] {
     });
   }
 
-  if (role === 'admin' || role === 'lead') {
+  if (role !== 'member') {
     sections.push({
       id: 'sec-reports',
       label: 'รายงาน',
@@ -292,7 +293,7 @@ export function buildContextualTabs(url: string, role: AccessRole): ContextualTa
   }
 
   // Filter children allowed for this role
-  const allowedChildren = hub.children.filter((c) => !c.roles || c.roles.includes(role));
+  const allowedChildren = hub.children.filter((c) => roleSatisfies(c.roles, role));
   if (allowedChildren.length <= 1) {
     return [];
   }
@@ -393,14 +394,12 @@ export const allNavGroups: NavGroup[] = [
 ];
 
 export function leavesFor(role: AccessRole): NavLeaf[] {
-  const allowed: readonly AccessRole[] =
-    role === 'admin' ? ['member', 'lead', 'admin'] : role === 'lead' ? ['member', 'lead'] : ['member'];
   const seen = new Set<string>();
   const out: NavLeaf[] = [];
   for (const group of allNavGroups) {
-    if (group.roles && !group.roles.some((r) => allowed.includes(r))) continue;
+    if (!roleSatisfies(group.roles, role)) continue;
     for (const leaf of group.children) {
-      if (leaf.roles && !leaf.roles.some((r) => allowed.includes(r))) continue;
+      if (!roleSatisfies(leaf.roles, role)) continue;
       if (seen.has(leaf.route)) continue;
       seen.add(leaf.route);
       out.push(leaf);

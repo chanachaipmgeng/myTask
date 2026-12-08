@@ -576,7 +576,7 @@ export class TicketsPage {
       { text: 'In QA (กำลังตรวจ)', value: 'In QA' },
       { text: 'Reopened (เปิดแก้ไขซ้ำ)', value: 'Reopened' },
     ];
-    if (!this.isMine() && (this.role() === 'admin' || this.role() === 'lead')) {
+    if (!this.isMine() && (this.role() === 'admin' || this.role() === 'manager' || this.role() === 'lead')) {
       base.push({ text: 'Done (เสร็จสมบูรณ์)', value: 'Done' });
     }
     return base;
