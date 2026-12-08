@@ -32,7 +32,7 @@ npm --prefix server run build
 
 ## Angular UI, MyHR Prism Color System & Syncfusion
 
-- Angular **22.2.6** (pin) · **signals / computed / `@if` `@for`** · **OnPush** ทุก component · คง **Zone** (`provideZoneChangeDetection`) · Syncfusion ใช้ `[value]="x()"` + `(change)` ไม่ใช้ `[(value)]` กับ class field · เรียกผ่าน `app-sf-*` wrappers (`src/app/shared/sf/`) ยกเว้น root shell (`ejs-sidebar`, `ejs-appbar`, `ejs-toast`) และ `ejs-skeleton`
+- Angular **22.3.2** (pin) · **signals / computed / `@if` `@for`** · **OnPush** ทุก component · คง **Zone** (`provideZoneChangeDetection`) · Syncfusion ใช้ `[value]="x()"` + `(change)` ไม่ใช้ `[(value)]` กับ class field · เรียกผ่าน `app-sf-*` wrappers (`src/app/shared/sf/`) ยกเว้น root shell (`ejs-sidebar`, `ejs-appbar`, `ejs-toast`) และ `ejs-skeleton`
 - **Brand Anchor & Obsidian Royal × Prism Glow (`shared/domain/palette.ts`, `src/app/shared/ui/badge.ts`, สกิล `obsidian-bento-ui`)**:
   - **Default Theme & Brand Anchor**: ผู้ใช้ใหม่เริ่มที่ **Obsidian Cosmic Dark Mode** (`ThemeService` default `'dark'`, `--paper: #06070d`, `--surface: #0c0f1c`) คงสีหลักบริษัท **Corporate Royal Blue (`#2746b3` → `#3154cc` → `#3b60dc`)** ผสาน **Electric Violet (`#8b5cf6` → `#a855f7`)** ในจุด AI/Glow/Border Beam พร้อม Light Bento Mode · **ห้ามย้อมแบรนด์เป็น lime/sage** และ**ห้ามยุบ `--teal`/`--cyan`/`--violet`/`--coral` กลับเป็นสีน้ำเงินเดียวกับ `--primary`**
   - **6 สายงาน**: `IMP`/`Implement` (`primary` `#2746b3`) · `RND`/`RD` (`teal` `#0d9488`) · `QA` (`info` `#0284c7`) · `UXBA` (`violet` `#7c3aed`) · `SUP` (`warning` `#d97706`) · `INFRA` (`coral` `#ea580c`)
