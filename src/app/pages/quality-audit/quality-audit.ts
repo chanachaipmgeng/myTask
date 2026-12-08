@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
+import { filterTicketsByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { computeQualityAuditSummary } from '../../core/multi-team';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -17,7 +17,6 @@ import {
 } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { todayInBangkok } from '../../core/workflow';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
 import { PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, StatusBadgeComponent, TicketBrowseBarComponent } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
@@ -78,7 +77,14 @@ export class QualityAuditPage {
   }
 
   protected readonly role = effectiveRole;
-  protected readonly currentPeriodBadge = 'งวดปัจจุบัน: ' + todayInBangkok().slice(0, 7);
+  /** ข้อมูลหน้านี้กรองตามช่วงวัน/รอบคะแนนของ Workspace filter (ไม่ใช่เดือนปฏิทิน) — ป้ายต้องบอกช่วงที่ใช้จริง */
+  protected readonly periodBadge = computed(() => {
+    const cycle = this.workspace.activeCycle();
+    const range = resolveWorkspaceDateRange(this.workspace.scope(), cycle);
+    if (!range) return 'ข้อมูล: ทุกช่วงเวลา';
+    const span = `${range.fromDate || '…'} ถึง ${range.toDate || '…'}`;
+    return cycle ? `รอบ ${cycle.label}: ${span}` : `ช่วง ${span}`;
+  });
   /** สาเหตุที่เลือกจาก Pareto — กรองตาราง reopen */
   protected readonly selectedCause = signal('');
   protected readonly selfId = computed(
@@ -209,7 +215,7 @@ export class QualityAuditPage {
     { field: 'ticketId', headerText: 'รหัสใบงาน', width: 105, cellType: 'ticket-link' },
     { field: 'title', headerText: 'ชื่องาน', width: 180 },
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 130, cellType: 'person' },
-    { field: 'reopenCount', headerText: 'Reopen', width: 90, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'reopenCount', headerText: 'ตีกลับ', width: 90, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'bugCause', headerText: 'สาเหตุของบั๊ก', width: 145, cellType: 'badge' },
     { field: 'isBugEscape', headerText: 'หลุด Prod', width: 110, textAlign: 'Center', cellType: 'boolean', trueLabel: 'หลุด Prod', falseLabel: 'ไม่หลุด' },
     { field: 'notes', headerText: 'บันทึกเพิ่มเติม', width: 155 },

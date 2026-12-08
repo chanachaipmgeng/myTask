@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { collectAlerts, projectedActual } from '../../../shared/domain/alerts';
 import { cleanBranchToTicketTitle } from '../../../shared/domain/git-branch';
+import { displayDate } from '../../../shared/domain/date-display';
 import { normalizeTrack, Person, Size, Ticket, TicketType, TrackCode } from '../../../shared/domain/models';
 import { formatMd, scoreTicket } from '../../../shared/domain/scoring';
 import { AuthUser } from '../auth/auth.types';
@@ -112,7 +113,7 @@ export function buildScopedSnapshot(
     const owner = t?.assigneeId ? (personById.get(t.assigneeId)?.nickname ?? t.assigneeId) : 'ยังไม่ระบุ';
     let detail = '';
     if (a.kind === 'policy-breach') {
-      detail = `เกินกำหนด Policy Date (${t?.policyDate ?? '—'})`;
+      detail = `เกินกำหนด Policy Date (${displayDate(t?.policyDate)})`;
     } else if (a.kind === 'policy-alert') {
       detail = `ถึงวันเตือน Alert SLA (${t?.alertDate ?? '—'})`;
     } else if (a.kind === 'deadline') {

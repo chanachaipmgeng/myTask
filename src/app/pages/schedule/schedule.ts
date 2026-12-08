@@ -364,6 +364,26 @@ export class SchedulePage {
 
   protected readonly selectedDayLabel = computed(() => formatThaiDay(this.selectedDay()));
 
+  /** ช่วงวันที่ Schedule แสดงอยู่จริง (อ่านจาก getCurrentViewDates หลังเรนเดอร์/นำทาง) */
+  private readonly viewRange = signal<{ start: Date; endExclusive: Date } | null>(null);
+
+  /**
+   * ป้าย「แสดง N ใบ / หลุดสัปดาห์ N」ต้องนับเฉพาะแถบที่ตกในช่วงที่เห็นบนปฏิทิน
+   * (เดิมนับทุกใบของคนในหน้านี้ทุกช่วงเวลา จึงไม่ตรงกับแถบที่เห็น)
+   */
+  protected readonly visibleStats = computed(() => {
+    const events = this.boardModel().events;
+    const range = this.viewRange() ?? monthRange(this.selectedDay());
+    let shown = 0;
+    let slipped = 0;
+    for (const event of events) {
+      if (!spansOverlap(event.StartTime, event.EndTime, range.start, range.endExclusive)) continue;
+      shown += 1;
+      if (event.Slipped) slipped += 1;
+    }
+    return { shown, slipped, total: events.length };
+  });
+
   protected readonly dayAgendaAll = computed(() => {
     const day = startOfDay(this.selectedDay());
     return this.boardModel().events.filter((event) => coversDay(event, day));
@@ -491,10 +511,32 @@ export class SchedulePage {
 
   protected onActionComplete(args: ActionEventArgs): void {
     this.board()?.hideSpinner();
+    if (args.requestType === 'dateNavigate' || args.requestType === 'viewNavigate') {
+      this.syncViewRange();
+    }
   }
 
   protected onDataBound(): void {
     this.board()?.hideSpinner();
+    this.syncViewRange();
+  }
+
+  private syncViewRange(): void {
+    const dates = this.board()?.instance()?.getCurrentViewDates() as Date[] | undefined;
+    if (!dates?.length) {
+      return;
+    }
+    const start = startOfDay(dates[0]);
+    const endExclusive = addDays(dates[dates.length - 1], 1);
+    const current = this.viewRange();
+    if (
+      current &&
+      current.start.getTime() === start.getTime() &&
+      current.endExclusive.getTime() === endExclusive.getTime()
+    ) {
+      return;
+    }
+    this.viewRange.set({ start, endExclusive });
   }
 
   protected onActionBegin(args: ActionEventArgs): void {
@@ -670,8 +712,15 @@ function spansOverlap(start: Date, endExclusive: Date, rangeStart: Date, rangeEn
   return start < rangeEndExclusive && endExclusive > rangeStart;
 }
 
+function monthRange(date: Date): { start: Date; endExclusive: Date } {
+  return {
+    start: new Date(date.getFullYear(), date.getMonth(), 1),
+    endExclusive: new Date(date.getFullYear(), date.getMonth() + 1, 1),
+  };
+}
+
 function formatThaiMonth(date: Date): string {
-  return new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat('th-TH-u-ca-gregory', { month: 'long', year: 'numeric' }).format(date);
 }
 
 function buildTeamSchedule(
@@ -836,7 +885,7 @@ function coversDay(event: ScheduleEvent, day: Date): boolean {
 }
 
 function formatThaiDay(date: Date): string {
-  return date.toLocaleDateString('th-TH', {
+  return date.toLocaleDateString('th-TH-u-ca-gregory', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

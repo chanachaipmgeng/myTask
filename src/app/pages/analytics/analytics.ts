@@ -82,11 +82,26 @@ export class AnalyticsPage {
     { field: 'trackLabel', headerText: 'สายงาน', width: 108, cellType: 'badge' },
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 165, cellType: 'person' },
     { field: 'severity', headerText: 'ระดับ', width: 115, cellType: 'badge' },
-    { field: 'issueType', headerText: 'ชนิดประเด็น', width: 155, cellType: 'badge' },
+    { field: 'issueTypeLabel', headerText: 'ชนิดประเด็น', width: 155, cellType: 'badge' },
     { field: 'detail', headerText: 'รายละเอียดที่ตรวจพบ', width: 280 },
   ];
+  /** Thai labels for hygiene issue codes (codes stay as-is for export/API). */
+  private static readonly ISSUE_TYPE_LABELS: Record<string, string> = {
+    'missing-mr-link': 'ไม่มีลิงก์ MR',
+    'missing-first-due': 'ไม่มีวันส่งแรก',
+    'missing-story-points': 'ไม่มี Story Point',
+    'unassigned-active': 'กำลังทำแต่ไม่มีผู้รับ',
+    'actual-md-outlier': 'MD จริงผิดปกติ',
+    'bug-missing-cause': 'บั๊กไม่ระบุสาเหตุ',
+  };
+  protected readonly hygieneRows = computed(() =>
+    this.report().syncHygiene.issues.map((issue) => ({
+      ...issue,
+      issueTypeLabel: AnalyticsPage.ISSUE_TYPE_LABELS[issue.issueType] ?? issue.issueType,
+    })),
+  );
   protected readonly hygieneGridOptions: SfGridOptions = listGridOptions({
-    id: 'hygiene-issues-grid-v3',
+    id: 'hygiene-issues-grid-v4',
     height: '360',
     filtering: 'Excel',
     columnChooser: true,
@@ -100,9 +115,9 @@ export class AnalyticsPage {
     { field: 'title', headerText: 'เรื่อง', width: 185 },
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 145, cellType: 'person' },
     { field: 'status', headerText: 'สถานะ', width: 120, cellType: 'badge' },
-    { field: 'estimateMd', headerText: 'Est', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
-    { field: 'actualMd', headerText: 'Act', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
-    { field: 'riskScore', headerText: 'Risk', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
+    { field: 'riskScore', headerText: 'ความเสี่ยง', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'riskLevel', headerText: 'ความเสี่ยง', width: 112, cellType: 'badge' },
     { field: 'reasonsText', headerText: 'สาเหตุความเสี่ยง', width: 230 },
   ];
@@ -117,7 +132,7 @@ export class AnalyticsPage {
     { field: 'nickname', headerText: 'พนักงาน', width: 160 },
     { field: 'trackLabel', headerText: 'สายงาน', width: 95 },
     { field: 'developmentIndex', headerText: 'ดัชนี', width: 80, textAlign: 'Right', format: 'N1' },
-    { field: 'trendSlope', headerText: 'Slope', width: 82, textAlign: 'Right', format: 'N2' },
+    { field: 'trendSlope', headerText: 'แนวโน้ม', width: 82, textAlign: 'Right', format: 'N2' },
     { field: 'trendLabel', headerText: 'แนวโน้ม', width: 155 },
     { field: 'onTimePct', headerText: 'ตรงเวลา %', width: 98, textAlign: 'Right', format: 'N1' },
     { field: 'estimationAccuracyPct', headerText: 'แม่น %', width: 88, textAlign: 'Right', format: 'N1' },
@@ -159,8 +174,8 @@ export class AnalyticsPage {
     { field: 'module', headerText: 'โมดูล / ระบบงาน', width: 210 },
     { field: 'ticketCount', headerText: 'จำนวนใบงาน', width: 115, textAlign: 'Right' },
     { field: 'avgReviewRounds', headerText: 'รอบรีวิวเฉลี่ย', width: 120, textAlign: 'Right', format: 'N2' },
-    { field: 'reopenTotal', headerText: 'Reopen รวม', width: 115, textAlign: 'Right' },
-    { field: 'avgRatio', headerText: 'Actual/Est เฉลี่ย', width: 135, textAlign: 'Right', format: 'N2' },
+    { field: 'reopenTotal', headerText: 'ตีกลับรวม', width: 115, textAlign: 'Right' },
+    { field: 'avgRatio', headerText: 'ใช้จริง/ประมาณ เฉลี่ย', width: 135, textAlign: 'Right', format: 'N2' },
     { field: 'slipRatePct', headerText: 'หลุดสัปดาห์ %', width: 130, textAlign: 'Right', format: 'N1' },
   ];
   protected readonly bottleneckGridOptions: SfGridOptions = listGridOptions({

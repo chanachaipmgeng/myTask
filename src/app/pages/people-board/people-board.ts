@@ -97,7 +97,7 @@ export class PeopleBoard {
     { field: 'planLabel', headerText: 'ปิดตามแผน', width: 200 },
     { field: 'accuracyLabel', headerText: 'ความแม่น', width: 110 },
     { field: 'weighted', headerText: 'คะแนนถ่วง', width: 115, textAlign: 'Right', format: 'N1' },
-    { field: 'reworkPct', headerText: 'Rework %', width: 115, textAlign: 'Right', format: 'N1' },
+    { field: 'reworkPct', headerText: 'แก้ซ้ำ %', width: 115, textAlign: 'Right', format: 'N1' },
     { field: 'sideLabel', headerText: 'นอกแผน / Spike', width: 150 },
     { field: 'alertLabel', headerText: 'แจ้งเตือน', width: 160 },
   ];

@@ -156,7 +156,7 @@ export class WorkTimeline {
 
   protected readonly labelSettings = { taskLabel: 'TaskName', rightLabel: 'ResourceInfo' };
   protected readonly timelineSettings = {
-    topTier: { unit: 'Week' as const, format: 'MMM dd' },
+    topTier: { unit: 'Week' as const, format: 'd MMM' },
     bottomTier: { unit: 'Day' as const, count: 1 },
   };
   protected readonly workWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];

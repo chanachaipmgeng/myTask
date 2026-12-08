@@ -9,7 +9,7 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
 
 const TEAM_WS_TABS = [
-  { text: 'คน', path: 'people', icon: 'e-icons e-people', absolute: '/workspace/people' },
+  { text: 'คน', path: 'people', icon: 'e-icons e-people', absolute: '' },
   { text: 'งาน', path: 'work', icon: 'e-icons e-timeline-work-week', absolute: '' },
   { text: 'คะแนน', path: 'tickets', icon: 'e-icons e-table', absolute: '' },
   { text: 'ภาพรวม', path: 'cockpit', icon: 'e-icons e-grid-view', absolute: '' },

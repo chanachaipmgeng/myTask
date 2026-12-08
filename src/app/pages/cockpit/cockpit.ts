@@ -764,7 +764,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly maximizeHeader = computed(() => {
     switch (this.maximizedCard()) {
       case 'combo':
-        return 'เจาะลึก: ภาพรวมภาระงานและอัตราความสำเร็จ (Dual-Axis Overview Combo)';
+        return 'เจาะลึก: ภาพรวมภาระงานและอัตราความสำเร็จ';
       case 'workload':
         return 'เจาะลึก: สัดส่วนภาระงาน (ตามแผน / นอกแผน / สั่งตรง)';
       case 'trend':

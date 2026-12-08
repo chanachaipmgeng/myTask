@@ -3,6 +3,7 @@ import { buildTeamPulse, ticketWorkStance } from './overview-glance';
 import { formatMd } from './scoring';
 import { resolveProjectKey, resolveProjectLabel, shiftIsoDay, mondayOfWeek } from './work-views';
 import { todayInBangkok, workflowStatusOf } from './workflow';
+import { displayDate } from './date-display';
 
 /**
  * มุมมองงานตามโปรเจกต์ — นับใบและรวม MD จริง
@@ -159,11 +160,11 @@ export function nextDuePhrase(nextDueOn: string | null, today: string): string {
   if (!nextDueOn) return 'ไม่มีกำหนดส่งของใบที่เปิดอยู่';
   const due = dayNumber(nextDueOn);
   const now = dayNumber(today);
-  if (due == null || now == null) return `กำหนดส่งถัดไป ${nextDueOn}`;
+  if (due == null || now == null) return `กำหนดส่งถัดไป ${displayDate(nextDueOn)}`;
   const delta = due - now;
-  if (delta > 0) return `กำหนดส่งถัดไป ${nextDueOn} · อีก ${delta} วัน`;
-  if (delta === 0) return `กำหนดส่งถัดไป ${nextDueOn} · วันนี้`;
-  return `กำหนดส่งถัดไป ${nextDueOn} · เลยกำหนด ${-delta} วัน`;
+  if (delta > 0) return `กำหนดส่งถัดไป ${displayDate(nextDueOn)} · อีก ${delta} วัน`;
+  if (delta === 0) return `กำหนดส่งถัดไป ${displayDate(nextDueOn)} · วันนี้`;
+  return `กำหนดส่งถัดไป ${displayDate(nextDueOn)} · เลยกำหนด ${-delta} วัน`;
 }
 
 function rollupOf(projectKey: string, tickets: readonly Ticket[], today: string): ProjectRollup {

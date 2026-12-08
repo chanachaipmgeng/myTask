@@ -62,7 +62,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     route: '/me',
     exact: true,
     children: [
-      { id: 'me-bento', text: 'งานของฉัน', route: '/me', iconCss: 'e-icons e-home' },
+      { id: 'me-bento', text: 'ภาพรวมของฉัน', route: '/me', iconCss: 'e-icons e-home' },
       { id: 'me-schedule', text: 'ปฏิทิน & วันลาของฉัน', route: '/schedule', iconCss: 'e-icons e-timeline-today' },
       { id: 'me-git', text: 'Git & MR ของฉัน', route: '/mygit', queryParams: { scope: 'mine' }, iconCss: 'e-icons e-refresh' },
     ],
@@ -328,7 +328,7 @@ export const allNavGroups: NavGroup[] = [
     expanded: true,
     roles: ['member', 'lead', 'admin'],
     children: [
-      { id: 'hub-home', text: 'งานของฉัน', iconCss: 'e-icons e-user', route: '/me', exact: true },
+      { id: 'hub-home', text: 'พื้นที่ของฉัน', iconCss: 'e-icons e-user', route: '/me', exact: true },
       { id: 'hub-cockpit', text: 'ภาพรวมงาน', iconCss: 'e-icons e-grid-view', route: '/cockpit' },
       { id: 'hub-team', text: 'ทีมของฉัน', iconCss: 'e-icons e-people', route: '/team' },
       { id: 'hub-work', text: 'งานทีม', iconCss: 'e-icons e-timeline-work-week', route: '/work' },
@@ -555,7 +555,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/work/timeline')) return isMember ? 'ไทม์ไลน์ของฉัน' : 'ไทม์ไลน์งาน';
   if (url.startsWith('/work')) return isMember ? 'งานของฉัน' : 'งานทีม';
   if (url.startsWith('/schedule')) return isMember ? 'ปฏิทินงานของฉัน' : 'ปฏิทิน & วันลา';
-  if (url.startsWith('/me')) return 'งานของฉัน';
+  if (url.startsWith('/me')) return 'พื้นที่ของฉัน';
   if (url.startsWith('/login')) return 'เข้าสู่ระบบ';
   if (url.startsWith('/analytics')) return 'วิเคราะห์ข้อมูล';
   if (url.startsWith('/people/')) return 'โปรไฟล์พนักงาน';

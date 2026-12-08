@@ -35,9 +35,13 @@
     >
       <div actions class="flex flex-wrap items-center gap-2">
         <app-live-pulse tone="primary" [label]="selectedDayLabel()" />
-        <app-status-badge [label]="'แสดง ' + boardModel().shown + ' ใบ'" tone="info"></app-status-badge>
-        @if (boardModel().slipped > 0) {
-          <app-status-badge [label]="'หลุดสัปดาห์ ' + boardModel().slipped" tone="warning"></app-status-badge>
+        <app-status-badge
+          [label]="'ในช่วงที่เห็น ' + visibleStats().shown + ' ใบ'"
+          [attr.title]="'ทุกช่วงเวลาของคนในหน้านี้ ' + visibleStats().total + ' ใบ'"
+          tone="info"
+        ></app-status-badge>
+        @if (visibleStats().slipped > 0) {
+          <app-status-badge [label]="'หลุดสัปดาห์ ' + visibleStats().slipped" tone="warning"></app-status-badge>
         }
         @if (personId() === 'All' && totalResourcePages() > 1) {
           <div class="inline-flex items-center gap-1.5 ml-2 pl-2 border-l border-[color:var(--border)]">

@@ -179,7 +179,7 @@ export class TeamDashboard {
   protected readonly teamTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'members', label: 'ทีม & สมาชิก', count: this.teamMembers().length },
     { id: 'charts', label: 'กราฟแนวโน้ม & โควตา' },
-    { id: 'heatmap', label: 'Heatmap & Snapshot' },
+    { id: 'heatmap', label: 'แผนที่ความร้อน & ภาพรวมคะแนน' },
   ]);
 
   protected readonly memberTotalPages = computed(() =>

@@ -25,7 +25,10 @@
         (peopleScopeChange)="onBrowsePeopleScope($event)"
         (personIdsChange)="onBrowsePeople($event)"
       />
-      <p class="fine m-0">เลือกชื่อพนักงานเพื่อดูโควตาคงเหลือและกรองงานในคิวตามสายงาน (เฉพาะใบที่ยังไม่มีผู้รับ)</p>
+      <p class="fine m-0">
+        เลือกชื่อพนักงานเพื่อดูโควตาคงเหลือและกรองงานในคิวตามสายงาน · คิวนี้นับเฉพาะใบเปิดที่ยังไม่มีผู้รับ
+        ทุกโปรเจกต์ในสายงานของคนที่เลือก จึงไม่เท่ากับ「งานรอจัด」ที่นับใบ Backlog รวมใบที่มีผู้รับแล้ว
+      </p>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <app-filter-chips
           [options]="queueTabOptions()"
@@ -189,7 +192,7 @@
           <app-section-card
             title="คิวสาย Implement & ปฏิบัติการ"
             subtitle="ใบงานที่รอจัดสรรผู้รับผิดชอบ"
-            [badge]="implementQueue().length + ' ใบ'"
+            [badge]="implementQueueBadge()"
             badgeTone="primary"
           >
             <app-sf-grid
@@ -205,7 +208,7 @@
           <app-section-card
             title="คิวสาย R&amp;D"
             subtitle="ใบงานสาย R&amp;D / Spike ที่รอจัดสรรผู้รับผิดชอบ"
-            [badge]="researchQueue().length + ' ใบ'"
+            [badge]="researchQueueBadge()"
             badgeTone="teal"
           >
             <app-sf-grid

@@ -1172,6 +1172,39 @@ app-section-card:hover .e-card.section-card,
   border-bottom: 1px solid var(--line, rgba(148, 163, 184, 0.18));
   margin-bottom: 4px;
   padding-inline: 2px 8px;
+
+  /* Mobile: one swipeable row (with edge fade from .tab-scroller) instead of 3–4 wrapped rows */
+  @media (max-width: 640px) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+/* Edge fade for horizontally scrollable tab strips — classes toggled by [appTabScroller] */
+.tab-scroller {
+  --tab-fade-s: 0px;
+  --tab-fade-e: 0px;
+
+  &.is-overflow-start,
+  &.is-overflow-end {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--tab-fade-s), #000 calc(100% - var(--tab-fade-e)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--tab-fade-s), #000 calc(100% - var(--tab-fade-e)), transparent 100%);
+  }
+
+  &.is-overflow-start {
+    --tab-fade-s: 28px;
+  }
+
+  &.is-overflow-end {
+    --tab-fade-e: 36px;
+  }
 }
 
 .hub-underline-tab {
@@ -2554,7 +2587,8 @@ body.e-dark-mode .navbar-status-pill.is-demo-db {
   }
 
   @media (max-width: 600px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 
@@ -2572,6 +2606,7 @@ body.e-dark-mode .navbar-status-pill.is-demo-db {
   }
 
   @media (max-width: 600px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
