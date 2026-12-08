@@ -44,6 +44,7 @@ import {
   WORK_CATEGORIES,
   WORKFLOW_STATUSES,
   WorkCategory,
+  WorkflowStatus,
   normalizeTrack,
 } from '../../core/models';
 import {
@@ -124,6 +125,24 @@ export class WorkBoard {
   @ViewChild('blockDialog') private blockDialog?: ConfirmDialogComponent;
   @ViewChild('editDialog') private editDialog?: SfDialogComponent;
   @ViewChild('mdShiftDialog') private mdShiftDialog?: ConfirmDialogComponent;
+  @ViewChild('moveConfirmDialog') private moveConfirmDialog?: ConfirmDialogComponent;
+
+  /** Move of a myProject ticket waiting for the user's confirmation (status writeback). */
+  protected readonly pendingMove = signal<{
+    ticketId: string;
+    title: string;
+    from: WorkflowStatus;
+    target: WorkflowStatus;
+  } | null>(null);
+  protected readonly pendingMoveMessage = computed(() => {
+    const p = this.pendingMove();
+    if (!p) return '';
+    return `${p.ticketId} 「${p.title}」 · ${this.stageLabel(p.from)} → ${this.stageLabel(p.target)} — สถานะใบงานจริงบน myProject จะเปลี่ยนตามด้วย`;
+  });
+
+  private stageLabel(status: WorkflowStatus): string {
+    return PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status;
+  }
 
   // MD-DIRECT Auto-Shift Dialog State
   protected readonly pendingMdTicket = signal<Ticket | null>(null);
@@ -486,32 +505,72 @@ export class WorkBoard {
       this.blockDialog?.open();
       return;
     }
-    this.scorecard.replaceTicket(result.ticket);
-    this.selectedId.set(result.ticket.id);
-    const bounced = result.ticket.reopenCount > current.reopenCount;
+    if (typeof current.opId === 'number') {
+      // A myProject ticket: the move also changes the real ticket on myProject, so ask first.
+      // The card goes back until the user confirms (a wrong card picked up by mistake changes nothing).
+      args.cancel = true;
+      this.boardRevision.update((value) => value + 1);
+      this.pendingMove.set({ ticketId: current.id, title: current.title?.trim() || current.module, from, target });
+      this.moveConfirmDialog?.open();
+      return;
+    }
+    this.applyMove(current, result.ticket, target);
+  }
+
+  /** Confirmed move of a myProject ticket: checks again against the latest ticket, then moves it. */
+  protected confirmPendingMove(): void {
+    const pending = this.pendingMove();
+    this.pendingMove.set(null);
+    if (!pending) return;
+    const latest = this.scorecard.tickets().find((ticket) => ticket.id === pending.ticketId);
+    if (!latest || workflowStatusOf(latest) !== pending.from) {
+      this.notice.warning(`${pending.ticketId} เปลี่ยนไปแล้วระหว่างรอยืนยัน — ลองลากใหม่อีกครั้ง`);
+      return;
+    }
+    const result = moveWorkflow(latest, pending.target, todayInBangkok());
+    if (!result.ok) {
+      this.blockMessage.set(result.message);
+      this.blockDialog?.open();
+      return;
+    }
+    this.applyMove(latest, result.ticket, pending.target);
+  }
+
+  protected cancelPendingMove(): void {
+    const pending = this.pendingMove();
+    this.pendingMove.set(null);
+    if (pending) {
+      this.notice.info(`ยกเลิกการย้าย ${pending.ticketId} — ไม่มีอะไรเปลี่ยน`);
+    }
+  }
+
+  private applyMove(current: Ticket, moved: Ticket, target: WorkflowStatus): void {
+    this.scorecard.replaceTicket(moved);
+    this.selectedId.set(moved.id);
+    const bounced = moved.reopenCount > current.reopenCount;
     if (bounced) {
-      this.notice.warning(`ตีกลับ ${result.ticket.id} แล้ว Reopen Count เป็น ${result.ticket.reopenCount}`);
+      this.notice.warning(`ตีกลับ ${moved.id} แล้ว Reopen Count เป็น ${moved.reopenCount}`);
     } else {
-      this.notice.success(`ย้าย ${result.ticket.id} ไป ${target}`);
+      this.notice.success(`ย้าย ${moved.id} ไป ${target}`);
     }
 
     // Active WIP Detection for MD-DIRECT ticket entering In Progress
-    if (result.ticket.isMdDirect && target === 'In Progress' && result.ticket.assigneeId) {
+    if (moved.isMdDirect && target === 'In Progress' && moved.assigneeId) {
       const activeWips = this.scorecard
         .tickets()
         .filter(
           (t) =>
-            t.id !== result.ticket.id &&
-            t.assigneeId === result.ticket.assigneeId &&
+            t.id !== moved.id &&
+            t.assigneeId === moved.assigneeId &&
             !t.closed &&
             !t.isPaused &&
             (workflowStatusOf(t) === 'In Progress' || workflowStatusOf(t) === 'Reopened'),
         );
 
       if (activeWips.length > 0) {
-        this.pendingMdTicket.set(result.ticket);
+        this.pendingMdTicket.set(moved);
         this.conflictingWipTickets.set(activeWips);
-        const shiftDays = Math.max(1, Math.ceil(result.ticket.estimateMd || 1));
+        const shiftDays = Math.max(1, Math.ceil(moved.estimateMd || 1));
         this.mdShiftDays.set(shiftDays);
         this.mdShiftDecided = false;
         this.mdShiftDialog?.open();
