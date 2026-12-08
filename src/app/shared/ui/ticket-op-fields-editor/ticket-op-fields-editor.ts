@@ -1,0 +1,242 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ApiClient } from '../../../core/api-client';
+import { ShellNotice } from '../../../core/shell-notice';
+import {
+  autoSlaDates,
+  OP_EDITABLE_GROUP_LABELS,
+  type OpEditableFieldGroup,
+  type OpEditableFieldKey,
+  type OpEditableFieldsResponse,
+  type OpEditableFieldValue,
+  type OpEditableFieldView,
+  type OpFieldEdits,
+} from '../../../../../shared/domain/op-fields';
+import { SfCheckboxComponent } from '../../sf/sf-checkbox/sf-checkbox';
+import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
+import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
+import { SfMultiSelectComponent } from '../../sf/sf-multiselect/sf-multiselect';
+import { SfNumberComponent } from '../../sf/sf-number/sf-number';
+import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog';
+
+type Draft = Partial<Record<OpEditableFieldKey, OpEditableFieldValue>>;
+
+const GROUP_ORDER: OpEditableFieldGroup[] = ['cause', 'test', 'sla', 'effort'];
+const SLA_KEYS = ['receiptDate', 'policyDate', 'alertDate', 'replyDate'] as const;
+
+function sameValue(a: OpEditableFieldValue | undefined, b: OpEditableFieldValue | undefined): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    const x = [...((a as number[] | null) ?? [])].sort((p, q) => p - q);
+    const y = [...((b as number[] | null) ?? [])].sort((p, q) => p - q);
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  }
+  const norm = (v: OpEditableFieldValue | undefined) => (v === '' || v === undefined ? null : v);
+  return norm(a) === norm(b);
+}
+
+/** Edits myProject custom fields of one ticket and writes them back (validated by myProject first). */
+@Component({
+  selector: 'app-ticket-op-fields-editor',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ButtonModule,
+    ConfirmDialogComponent,
+    SfCheckboxComponent,
+    SfDatePickerComponent,
+    SfDropdownComponent,
+    SfMultiSelectComponent,
+    SfNumberComponent,
+    SfTextBoxComponent,
+  ],
+  templateUrl: './ticket-op-fields-editor.html',
+  styleUrl: './ticket-op-fields-editor.scss',
+})
+export class TicketOpFieldsEditorComponent {
+  private readonly api = inject(ApiClient);
+  private readonly notice = inject(ShellNotice);
+
+  readonly ticketId = input.required<string>();
+  /** Emitted after a successful save so the drawer can reload the ticket. */
+  readonly saved = output<void>();
+  readonly closed = output<void>();
+
+  private readonly confirmDialog = viewChild<ConfirmDialogComponent>('confirmSaveDlg');
+
+  protected readonly loading = signal(true);
+  protected readonly busy = signal<'check' | 'save' | null>(null);
+  protected readonly res = signal<OpEditableFieldsResponse | null>(null);
+  protected readonly draft = signal<Draft>({});
+  protected readonly errors = signal<string[]>([]);
+  protected readonly checkedOk = signal(false);
+
+  protected readonly groups = computed(() => {
+    const fields = this.res()?.fields ?? [];
+    return GROUP_ORDER.map((g) => ({
+      id: g,
+      label: OP_EDITABLE_GROUP_LABELS[g],
+      fields: fields.filter((f) => f.group === g),
+    })).filter((g) => g.fields.length > 0);
+  });
+
+  protected readonly edits = computed<OpFieldEdits>(() => {
+    const out: OpFieldEdits = {};
+    const draft = this.draft();
+    for (const f of this.res()?.fields ?? []) {
+      if (f.key in draft && !sameValue(draft[f.key], f.value)) {
+        out[f.key] = draft[f.key] ?? null;
+      }
+    }
+    return out;
+  });
+
+  protected readonly changedCount = computed(() => Object.keys(this.edits()).length);
+  protected readonly readOnly = computed(() => !this.res()?.canEdit);
+  protected readonly hasSla = computed(() =>
+    Boolean(this.res()?.slaContext) && (this.res()?.fields ?? []).some((f) => f.group === 'sla' && f.writable),
+  );
+  protected readonly changedLabels = computed(() => {
+    const keys = new Set(Object.keys(this.edits()));
+    return (this.res()?.fields ?? []).filter((f) => keys.has(f.key)).map((f) => f.label).join(', ');
+  });
+
+  constructor() {
+    queueMicrotask(() => void this.load());
+  }
+
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    this.errors.set([]);
+    this.checkedOk.set(false);
+    try {
+      const res = await this.api.getOpFields(this.ticketId());
+      this.res.set(res);
+      this.draft.set(Object.fromEntries(res.fields.map((f) => [f.key, f.value])) as Draft);
+      if (!res.ok && res.message) {
+        this.errors.set([res.message]);
+      }
+    } catch (err) {
+      this.errors.set([err instanceof Error ? err.message : String(err)]);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected valueOf(f: OpEditableFieldView): OpEditableFieldValue {
+    const d = this.draft();
+    return f.key in d ? (d[f.key] ?? null) : f.value;
+  }
+
+  protected textValue(f: OpEditableFieldView): string {
+    const v = this.valueOf(f);
+    return v === null || v === undefined ? '' : String(v);
+  }
+
+  protected numberValue(f: OpEditableFieldView): number | null {
+    const v = this.valueOf(f);
+    return typeof v === 'number' ? v : null;
+  }
+
+  protected optionIds(f: OpEditableFieldView): string[] {
+    const v = this.valueOf(f);
+    return Array.isArray(v) ? v.map(String) : [];
+  }
+
+  protected optionItems(f: OpEditableFieldView): { text: string; value: string }[] {
+    return (f.options ?? []).map((o) => ({ text: o.label, value: String(o.id) }));
+  }
+
+  protected isChanged(f: OpEditableFieldView): boolean {
+    return f.key in this.edits();
+  }
+
+  protected set(key: OpEditableFieldKey, value: OpEditableFieldValue): void {
+    this.draft.update((d) => ({ ...d, [key]: value }));
+    this.checkedOk.set(false);
+    this.errors.set([]);
+  }
+
+  protected setNumber(key: OpEditableFieldKey, value: number | null | undefined): void {
+    this.set(key, typeof value === 'number' && Number.isFinite(value) ? value : null);
+  }
+
+  protected setOptions(key: OpEditableFieldKey, ids: string[]): void {
+    this.set(key, ids.map(Number).filter(Number.isFinite));
+  }
+
+  protected setSingleOption(key: OpEditableFieldKey, id: string): void {
+    this.set(key, id ? [Number(id)] : []);
+  }
+
+  /** Fills SLA dates from the Auto-SLA rules, starting from the Receipt Date in the form. */
+  protected applyAutoSla(): void {
+    const ctx = this.res()?.slaContext;
+    if (!ctx) return;
+    const fields = new Map((this.res()?.fields ?? []).map((f) => [f.key, f]));
+    const receipt = fields.has('receiptDate') ? (this.textValue(fields.get('receiptDate')!) || null) : null;
+    const auto = autoSlaDates(ctx, receipt);
+    let filled = 0;
+    for (const key of SLA_KEYS) {
+      const f = fields.get(key);
+      const v = auto[key];
+      if (f?.writable && v && !sameValue(this.valueOf(f), v)) {
+        this.set(key, v);
+        filled += 1;
+      }
+    }
+    this.notice.info(
+      filled > 0 ? `เติมวันที่ตามกฎ Auto-SLA ${filled} ช่อง · ตรวจก่อนบันทึก` : 'วันที่ตรงกับกฎ Auto-SLA อยู่แล้ว',
+      'Auto-SLA',
+    );
+  }
+
+  protected async check(): Promise<void> {
+    await this.submit(true);
+  }
+
+  protected askSave(): void {
+    if (this.changedCount() === 0) return;
+    this.confirmDialog()?.open();
+  }
+
+  protected async confirmSave(): Promise<void> {
+    await this.submit(false);
+  }
+
+  private async submit(dryRun: boolean): Promise<void> {
+    const edits = this.edits();
+    if (Object.keys(edits).length === 0) return;
+    this.busy.set(dryRun ? 'check' : 'save');
+    this.errors.set([]);
+    try {
+      const res = await this.api.saveOpFields(this.ticketId(), edits, dryRun);
+      if (!res.ok) {
+        this.errors.set(res.errors?.length ? res.errors : [res.message ?? 'บันทึกไม่สำเร็จ']);
+        if (res.conflict) {
+          this.notice.warning(res.message ?? 'ข้อมูลเปลี่ยนใน myProject', 'โหลดใหม่ก่อน');
+        }
+        return;
+      }
+      if (dryRun) {
+        this.checkedOk.set(true);
+        this.notice.success(`myProject รับค่าได้ ${res.changed?.length ?? 0} ฟิลด์ (ยังไม่บันทึก)`, 'ตรวจผ่าน');
+        return;
+      }
+      this.notice.success(`บันทึก ${res.changed?.length ?? 0} ฟิลด์ลง myProject แล้ว`, 'บันทึกสำเร็จ');
+      this.saved.emit();
+      await this.load();
+    } catch (err) {
+      this.errors.set([err instanceof Error ? err.message : String(err)]);
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
+  protected reset(): void {
+    const res = this.res();
+    if (!res) return;
+    this.draft.set(Object.fromEntries(res.fields.map((f) => [f.key, f.value])) as Draft);
+    this.errors.set([]);
+    this.checkedOk.set(false);
+  }
+}

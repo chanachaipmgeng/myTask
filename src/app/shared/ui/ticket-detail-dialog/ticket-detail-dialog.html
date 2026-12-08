@@ -224,8 +224,29 @@
               </div>
             </div>
 
+            @if (editingOpFieldsFor() === t.id) {
+              <app-ticket-op-fields-editor
+                class="fix-info"
+                [ticketId]="t.id"
+                (saved)="onOpFieldsSaved()"
+                (closed)="editingOpFieldsFor.set(null)"
+              ></app-ticket-op-fields-editor>
+            } @else {
             <div class="dod-readonly fix-info">
-              <h4 class="people-subhead">สาเหตุ · การแก้ไข · ผลทดสอบ (จาก myProject · อ่านอย่างเดียว)</h4>
+              <div class="fix-info__head">
+                <h4 class="people-subhead">สาเหตุ · การแก้ไข · ผลทดสอบ (จาก myProject)</h4>
+                @if (t.source === 'openproject' && t.opId) {
+                  <button
+                    ejs-button
+                    type="button"
+                    cssClass="e-outline e-small e-primary"
+                    iconCss="e-icons e-edit"
+                    (click)="editingOpFieldsFor.set(t.id)"
+                  >
+                    แก้ไข
+                  </button>
+                }
+              </div>
               <div class="field-grid">
                 <div class="field-cell field-cell--wide">
                   <span class="field-cell__label">สาเหตุของปัญหา</span>
@@ -273,6 +294,7 @@
                 }
               </div>
             </div>
+            }
 
             @if (data()!.scores; as scores) {
               <div class="score-row">

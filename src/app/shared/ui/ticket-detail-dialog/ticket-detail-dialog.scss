@@ -194,6 +194,22 @@ a.ticket-drawer__project--link {
   background: color-mix(in srgb, #94a3b8 10%, transparent);
 }
 
+.fix-info {
+  display: block;
+  margin-bottom: 0.85rem;
+}
+
+.fix-info__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  .people-subhead {
+    margin: 0;
+  }
+}
+
 .field-cell--wide {
   grid-column: 1 / -1;
 }

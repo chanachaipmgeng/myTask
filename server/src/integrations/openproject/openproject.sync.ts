@@ -42,7 +42,9 @@ import {
   getMasterRegistrySnapshot,
   syncMasterRegistryFromOpenProject,
 } from '../../data/master-registry.repo';
+import type { OpEditableFieldView, OpFieldEdits, OpFieldsSaveResponse } from '../../../../shared/domain/op-fields';
 import { OpenProjectClient } from './openproject.client';
+import { buildCustomFieldPatch, describeEditableFields, formValidationMessages } from './op-field-edit';
 import {
   idFromHref,
   isoDurationToHours,
@@ -899,6 +901,110 @@ export class OpenProjectSyncService implements OnModuleInit {
       return null;
     }
     return { url, token };
+  }
+
+  /** Editable myProject custom fields of one work package: available CFs for its type, values and options. */
+  async getEditableOpFields(opId: number): Promise<OpEditableFieldView[]> {
+    const client = await this.getClient();
+    if (!client) {
+      throw new Error('OpenProject URL/token is not configured');
+    }
+    const wp = await client.getWorkPackage(opId);
+    const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
+    const { schema } = await client.getWorkPackageForm(opId, { lockVersion });
+    const settings = await getSettings(this.db);
+    return describeEditableFields(wp, schema, settings.openprojectMapping.customFields);
+  }
+
+  /**
+   * Validates edits against the work package form, then (unless dryRun) PATCHes them and re-maps the
+   * work package into work_items so the drawer shows the saved values immediately.
+   */
+  async writebackCustomFields(
+    opId: number,
+    edits: OpFieldEdits,
+    options: { dryRun?: boolean } = {},
+  ): Promise<OpFieldsSaveResponse> {
+    if (!options.dryRun && !this.config.openproject.writeback) {
+      return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
+    }
+    const client = await this.getClient();
+    if (!client) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject' };
+    }
+    try {
+      const wp = await client.getWorkPackage(opId);
+      const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
+      const { schema } = await client.getWorkPackageForm(opId, { lockVersion });
+      const settings = await getSettings(this.db);
+      const available = describeEditableFields(wp, schema, settings.openprojectMapping.customFields);
+      const { body, errors, changedKeys } = buildCustomFieldPatch(edits, available);
+      if (errors.length > 0) {
+        return { ok: false, message: 'ข้อมูลไม่ถูกต้อง', errors };
+      }
+      if (changedKeys.length === 0) {
+        return { ok: false, message: 'ไม่มีฟิลด์ที่เปลี่ยน' };
+      }
+      const check = await client.getWorkPackageForm(opId, { lockVersion, ...body });
+      const validation = formValidationMessages(check.validationErrors);
+      if (validation.length > 0) {
+        return { ok: false, message: 'myProject ไม่รับค่าที่ส่งไป', errors: validation };
+      }
+      if (options.dryRun) {
+        return { ok: true, dryRun: true, changed: changedKeys };
+      }
+      const patched = await client.patchWorkPackageRaw(opId, { lockVersion, ...body });
+      await this.remapWorkPackage(client, patched?.id ? patched : await client.getWorkPackage(opId));
+      return { ok: true, changed: changedKeys };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`writeback custom fields OP-${opId} failed: ${message}`);
+      if (/OpenProject 409\b/.test(message)) {
+        return { ok: false, conflict: true, message: 'ใบงานถูกแก้ใน myProject ระหว่างนี้ กรุณาโหลดใหม่แล้วลองอีกครั้ง' };
+      }
+      return { ok: false, message };
+    }
+  }
+
+  /** Maps one fresh work package with the same context rules as the sync loop and stores it. */
+  private async remapWorkPackage(client: OpenProjectClient, wp: OpWorkPackage): Promise<void> {
+    const settings = await getSettings(this.db);
+    const mapping = settings.openprojectMapping;
+    const staging = this.config.openproject.teamStaging;
+    const personByOp = await this.refreshUserMap(client, staging === 'rd');
+    const allPeople = await listPeople(this.db, false);
+    const personTrackById = new Map(
+      allPeople
+        .filter((p) => p.track && (staging !== 'rd' || p.active !== false))
+        .map((p) => [p.id, p.track] as const),
+    );
+    const existing = await getWorkItemByOpId(this.db, wp.id);
+    let approvedDueShift: string | null = null;
+    if (existing) {
+      const rows = await this.db
+        .query<{ shifted: string }>(
+          `SELECT new_first_due_on::text AS shifted FROM ticket_due_shifts
+           WHERE ticket_id = $1 AND status = 'APPROVED' ORDER BY approved_at DESC LIMIT 1`,
+          [existing.id],
+        )
+        .catch(() => [] as { shifted: string }[]);
+      approvedDueShift = rows[0]?.shifted?.slice(0, 10) ?? null;
+    }
+    const activities = mapping.countReopens ? await client.getActivities(wp.id) : undefined;
+    const masterRules = buildMasterMapperRules(await getMasterRegistrySnapshot(this.db, { activeOnly: false }));
+    const mapped = mapWorkPackage(wp, {
+      mapping,
+      hoursPerMd: settings.hoursPerMd,
+      personByOpUser: personByOp,
+      personTrackById,
+      spentHours: new Map(),
+      existing: existing ?? undefined,
+      activities,
+      today: todayInBangkok(),
+      approvedDueShift,
+      masterRules,
+    });
+    await upsertWorkItem(this.db, mapped, new Date());
   }
 
   /**
