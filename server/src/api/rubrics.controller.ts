@@ -1,9 +1,15 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
-import { listRubrics, updateRubric } from '../data/rubrics.repo';
+import { getRubric, listRubrics, updateRubric } from '../data/rubrics.repo';
+import { getSettings } from '../data/settings.repo';
 import { Db } from '../db/db.service';
 import { RubricDefinition, TicketScoringParams } from '../../../shared/domain/rubrics';
 import { validateTicketScoringParams } from '../../../shared/domain/scoring';
+import {
+  INDEX_WEIGHTS_SOURCE_LABEL,
+  isReadOnlyRubric,
+  withLiveIndexParams,
+} from '../../../shared/domain/index-rubric';
 import { RubricApprovalService, RubricChangeStatus } from '../scoring/rubric-approval.service';
 
 type RubricBody = Partial<RubricDefinition> & { reason?: string; effectiveFrom?: string | null };
@@ -20,6 +26,15 @@ function assertValidParams(rubricId: string, patch: Partial<RubricDefinition>): 
   }
 }
 
+/** P22-2: เกณฑ์ดัชนีรายคน (PERSON_INDEX) อ่านอย่างเดียว — น้ำหนักจริงแก้ที่โควตา & น้ำหนัก */
+export function assertRubricEditable(rubricId: string, category: string | null | undefined): void {
+  if (isReadOnlyRubric({ rubric_id: rubricId, category })) {
+    throw new BadRequestException(
+      `เกณฑ์ดัชนีรายคนแก้จากหน้านี้ไม่ได้ — น้ำหนักที่ใช้คิดคะแนนจริงอยู่ที่「${INDEX_WEIGHTS_SOURCE_LABEL}」`,
+    );
+  }
+}
+
 @Controller('api/rubrics')
 export class RubricsController {
   constructor(
@@ -29,8 +44,9 @@ export class RubricsController {
 
   @Get()
   async getRubrics() {
-    const rubrics = await listRubrics(this.db);
-    return { rubrics, approvalRequired: this.approval.approvalRequired };
+    const [rubrics, settings] = await Promise.all([listRubrics(this.db), getSettings(this.db)]);
+    // RUB-IDX-RD shows the weights scoring really uses, not a stale copy
+    return { rubrics: withLiveIndexParams(rubrics, settings.trackWeights), approvalRequired: this.approval.approvalRequired };
   }
 
   @Post()
@@ -42,6 +58,7 @@ export class RubricsController {
       return { ok: false, error: 'Rubric ID is required' };
     }
     const { reason, effectiveFrom, ...patch } = body;
+    assertRubricEditable(rubricId, patch.category);
     assertValidParams(rubricId, patch);
     if (this.approval.approvalRequired) {
       const request = await this.approval.propose({
@@ -67,6 +84,8 @@ export class RubricsController {
   async saveRubric(@Param('id') rubricId: string, @Body() body: RubricBody, @Req() req: AuthedRequest) {
     const userId = req.authUser?.person.id ?? null;
     const { reason, effectiveFrom, ...patch } = body;
+    const existing = await getRubric(this.db, rubricId);
+    assertRubricEditable(rubricId, patch.category ?? existing?.category);
     assertValidParams(rubricId, patch);
     if (this.approval.approvalRequired) {
       const request = await this.approval.propose({
