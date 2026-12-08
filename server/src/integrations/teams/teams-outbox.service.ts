@@ -187,6 +187,35 @@ export class TeamsOutboxService {
     }));
   }
 
+  /** Counts for the admin screen: what is waiting, what gave up, and what went out in the last day. */
+  async summary(): Promise<{ pending: number; dead: number; sentLast24h: number; oldestPendingAt: string | null }> {
+    const rows = await this.db.query<{ pending: string; dead: string; sent: string; oldest: Date | null }>(
+      `SELECT count(*) FILTER (WHERE status = 'pending') AS pending,
+              count(*) FILTER (WHERE status = 'dead') AS dead,
+              count(*) FILTER (WHERE status = 'sent' AND sent_at > now() - interval '24 hours') AS sent,
+              min(created_at) FILTER (WHERE status = 'pending') AS oldest
+         FROM outbound_messages`,
+    );
+    const r = rows[0];
+    return {
+      pending: Number(r?.pending ?? 0),
+      dead: Number(r?.dead ?? 0),
+      sentLast24h: Number(r?.sent ?? 0),
+      oldestPendingAt: r?.oldest ? new Date(r.oldest).toISOString() : null,
+    };
+  }
+
+  /** After a Teams outage: queue every dead message again (at most 500 at a time). */
+  async retryDead(actorId: string | null): Promise<number> {
+    const rows = await this.db.query<{ id: string }>(
+      `UPDATE outbound_messages SET status = 'pending', attempts = 0, next_attempt_at = now()
+        WHERE id IN (SELECT id FROM outbound_messages WHERE status = 'dead' ORDER BY id LIMIT 500)
+        RETURNING id`,
+    );
+    if (rows.length) await this.db.audit(actorId, 'outbox.retry', 'teams', { count: rows.length, all: true });
+    return rows.length;
+  }
+
   /** Puts a dead (or pending) message back in the queue for an immediate retry. */
   async retry(id: number, actorId: string | null): Promise<boolean> {
     const rows = await this.db.query<{ id: string }>(

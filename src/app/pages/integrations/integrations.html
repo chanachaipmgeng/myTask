@@ -870,6 +870,10 @@
       </div>
       }
 
+      @if (intSection() === 'ops-delivery') {
+        <app-ops-delivery />
+      }
+
       @if (intSection() === 'sync-blocklist') {
       <div class="flex flex-col gap-4">
         <!-- Master Source Toggles -->
