@@ -122,3 +122,23 @@
     flex: 1 1 auto;
   }
 }
+
+.opf__req {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-nested, 14px);
+  border: 1px dashed color-mix(in srgb, var(--warning, #d97706) 55%, transparent);
+  background: color-mix(in srgb, var(--warning, #d97706) 7%, transparent);
+
+  h6 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--warning, #d97706);
+  }
+}
+
+.opf__req-mark {
+  font-style: normal;
+  color: var(--danger, #e11d48);
+}

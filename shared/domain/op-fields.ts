@@ -1,3 +1,4 @@
+import type { OpCreateExtraField, OpCreateFieldValue } from './op-create';
 import {
   DEFAULT_AUTO_SLA_CONFIG,
   resolveTicketSlaAndDueDates,
@@ -149,4 +150,18 @@ export interface OpFieldsSaveResponse {
   message?: string;
   errors?: string[];
   changed?: OpEditableFieldKey[];
+  /** Required custom fields (by cfKey) that were sent with a type change */
+  extraChanged?: string[];
+  /** After a type change: required fields of the new type that still need a value */
+  requiredFields?: OpCreateExtraField[];
+}
+
+/** Value for a required field of a new type, by cfKey (options take custom option ids). */
+export type OpTypeExtraValues = Record<string, OpCreateFieldValue>;
+
+/** Required custom fields that myProject reports empty when the ticket is switched to another type. */
+export interface OpTypeRequirementsResponse {
+  ok: boolean;
+  message?: string;
+  fields: OpCreateExtraField[];
 }
