@@ -90,7 +90,8 @@ type CustomFieldKey =
   | 'spikeOutcome'
   | 'estimatedHours'
   | 'actualHours'
-  | 'testFailedCount';
+  | 'testFailedCount'
+  | 'programmer';
 
 function emptyCustomFields(): Record<CustomFieldKey, string> {
   return {
@@ -127,6 +128,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     estimatedHours: '',
     actualHours: '',
     testFailedCount: '',
+    programmer: '',
   };
 }
 
@@ -332,6 +334,7 @@ export class IntegrationsPage {
 
   protected readonly customFieldRows: { key: CustomFieldKey; label: string; hint: string }[] = [
     ...this.slaCustomFieldRows,
+    { key: 'programmer', label: 'Programmer (ผู้พัฒนาหลัก)', hint: 'เช่น customField42 — ใช้แทน Assignee สำหรับคิดคะแนน Dev' },
     { key: 'size', label: 'Size', hint: 'XS S M L XL' },
     { key: 'track', label: 'Track', hint: 'Implement · RD · QA · UXBA · SUP · INFRA' },
     { key: 'type', label: 'Type', hint: 'Feature / Bug / Spike …' },
