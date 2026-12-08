@@ -35,7 +35,7 @@
           </div>
           <div class="opf__grid">
             @for (f of g.fields; track f.key) {
-              <label class="opf__field" [class.opf__field--wide]="f.kind === 'text'" [class.is-changed]="isChanged(f)">
+              <label class="opf__field" [class.opf__field--wide]="f.kind === 'text' || f.kind === 'markdown'" [class.is-changed]="isChanged(f)">
                 <span class="opf__label" [title]="f.cfName + ' · ' + f.cfKey">
                   {{ f.label }}
                   @if (!f.writable) {
@@ -51,6 +51,19 @@
                       [disabled]="readOnly() || !f.writable"
                       (valueChange)="set(f.key, $event)"
                     ></app-sf-textbox>
+                  }
+                  @case ('markdown') {
+                    <app-sf-textbox
+                      [value]="textValue(f)"
+                      [multiline]="true"
+                      [rows]="8"
+                      placeholder="รายละเอียดใบงาน (Markdown)"
+                      [disabled]="readOnly() || !f.writable"
+                      (valueChange)="set(f.key, $event)"
+                    ></app-sf-textbox>
+                    @if (hasInlineImages(f)) {
+                      <small class="opf__note">มีรูปแนบในข้อความ (<code>/api/v3/attachments/…</code>) — อย่าลบบรรทัดรูปถ้าไม่ตั้งใจ</small>
+                    }
                   }
                   @case ('int') {
                     <app-sf-number
