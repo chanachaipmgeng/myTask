@@ -28,8 +28,9 @@ import {
   detectActiveWipTickets,
 } from '../../../shared/domain/work-views';
 import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../../shared/domain/workflow';
+import type { OpEditableFieldsResponse, OpFieldEdits, OpFieldsSaveResponse } from '../../../shared/domain/op-fields';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
-import { VisibilityScopeService } from '../auth/visibility-scope.service';
+import { ScopeContext, VisibilityScopeService } from '../auth/visibility-scope.service';
 import { joinQueryList, ListQuery, parseListQuery, resolveListedAssignees, toListPageResult } from '../common/list-query';
 import { resolveAttachmentDeliveryPolicy, sanitizeEvidenceUrl } from '../common/security';
 import { extractInlineAttachmentIds, opFormattableToText } from '../integrations/openproject/rich-text';
@@ -604,6 +605,97 @@ export class WorkItemsController {
     }
     await this.db.audit(ctx.selfId, 'work_item.time_entry', id, { hours, spentOn });
     return { ok: true };
+  }
+
+  /** Who may edit myProject custom fields: admin/manager/lead in scope, members only on tickets they work on. */
+  private canEditOpFields(ctx: ScopeContext, ticket: Ticket): boolean {
+    if (ctx.access === 'admin' || ctx.access === 'manager' || ctx.access === 'lead') {
+      return true;
+    }
+    if (ctx.access !== 'member') {
+      return false;
+    }
+    return [ticket.assigneeId, ticket.programmerId, ticket.currentAssigneeId, ticket.qaAssigneeId].includes(ctx.selfId);
+  }
+
+  @Get(':id/op-fields')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async getOpFields(@Param('id') id: string, @Req() req: AuthedRequest): Promise<OpEditableFieldsResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    ctx.assertCanAccessTicket(ticket);
+    const writeback = this.config.openproject.writeback;
+    const canEdit = this.canEditOpFields(ctx, ticket);
+    if (typeof ticket.opId !== 'number') {
+      return { ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject', writeback, canEdit: false, fields: [], slaContext: null };
+    }
+    try {
+      const [fields, settings] = await Promise.all([
+        this.openProject.getEditableOpFields(ticket.opId),
+        getSettings(this.db),
+      ]);
+      return {
+        ok: true,
+        writeback,
+        canEdit,
+        fields,
+        slaContext: {
+          ticketType: ticket.type,
+          priority: ticket.priority ?? null,
+          opType: ticket.opType ?? null,
+          workflowStatus: ticket.workflowStatus,
+          closed: ticket.closed,
+          closedOn: ticket.closedOn,
+          startDate: ticket.actualStartOn ?? null,
+          readyForQaAt: ticket.readyForQaAt ?? null,
+          devDeliveredOn: ticket.devDeliveredOn ?? null,
+          autoSla: settings.openprojectMapping.autoSla,
+        },
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        message: `โหลดฟิลด์จาก myProject ไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`,
+        writeback,
+        canEdit: false,
+        fields: [],
+        slaContext: null,
+      };
+    }
+  }
+
+  @Patch(':id/op-fields')
+  @Roles('admin', 'manager', 'lead', 'member')
+  async saveOpFields(
+    @Param('id') id: string,
+    @Body() body: { edits?: OpFieldEdits; dryRun?: boolean },
+    @Req() req: AuthedRequest,
+  ): Promise<OpFieldsSaveResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    ctx.assertCanAccessTicket(ticket);
+    if (!this.canEditOpFields(ctx, ticket)) {
+      throw new ForbiddenException('แก้ฟิลด์ได้เฉพาะใบงานที่คุณรับผิดชอบ');
+    }
+    if (typeof ticket.opId !== 'number') {
+      return { ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject' };
+    }
+    const edits = body?.edits;
+    if (!edits || typeof edits !== 'object' || Array.isArray(edits)) {
+      throw new BadRequestException('edits ต้องเป็น object');
+    }
+    const dryRun = body.dryRun === true;
+    const result = await this.openProject.writebackCustomFields(ticket.opId, edits, { dryRun });
+    if (result.ok && !dryRun) {
+      await this.db.audit(ctx.selfId, 'work_item.op_fields', id, { fields: result.changed ?? [] });
+    }
+    return result;
   }
 
   @Post(':id/comments')
