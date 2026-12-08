@@ -9,6 +9,7 @@ import {
   Header,
   Inject,
   NotFoundException,
+  Optional,
   Param,
   Patch,
   Post,
@@ -28,6 +29,7 @@ import {
   detectActiveWipTickets,
 } from '../../../shared/domain/work-views';
 import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../../shared/domain/workflow';
+import { isQaBounce } from '../../../shared/domain/notifications';
 import type {
   OpEditableFieldsResponse,
   OpFieldEdits,
@@ -60,6 +62,7 @@ import { Db } from '../db/db.service';
 import { GitLabClient } from '../integrations/gitlab/gitlab.client';
 import { isoDurationToHours } from '../integrations/openproject/openproject.mapper';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Controller('api/work-items')
 export class WorkItemsController {
@@ -70,6 +73,7 @@ export class WorkItemsController {
     private readonly openProject: OpenProjectSyncService,
     private readonly scope: VisibilityScopeService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   @Get()
@@ -1315,6 +1319,12 @@ export class WorkItemsController {
       fromStatus,
       toStatus: finalStatus,
     });
+    if (isQaBounce(fromStatus, finalStatus)) {
+      // P22-3: tell the assignee their ticket came back from QA.
+      await this.notifications?.qaBounced([
+        { ticket: saved, from: fromStatus, to: finalStatus, actorId: ctx.selfId, dedupeKey: `qa-bounce:${id}:board:${randomUUID()}` },
+      ]);
+    }
     return { ok: true, ticket: saved };
   }
 

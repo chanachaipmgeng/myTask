@@ -15,6 +15,10 @@ export interface AlertRulesSetting {
   /** Bangkok hour 0-23. */
   digestHour: number;
   digestWeekdaysOnly: boolean;
+  /** P22-3 part 3: also post these events to the Teams channel (the bell always gets them). */
+  notifyDisputes: boolean;
+  notifyRubricChanges: boolean;
+  notifyQaBounce: boolean;
 }
 
 export interface OpenProjectCatalogEntry {

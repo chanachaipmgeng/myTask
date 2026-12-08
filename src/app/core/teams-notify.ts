@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
-import { collectAlerts, projectedActual } from './alerts';
+import { alertRules } from './admin-settings';
+import { OVERRUN_LIMIT, collectAlerts, projectedActual } from './alerts';
 import { Ticket } from './models';
 import { formatMd } from './scoring';
 
@@ -45,7 +46,7 @@ export class TeamsNotifyService {
     if (kinds.size === 0) {
       throw new Error('เลือกอย่างน้อยหนึ่งชนิดเหตุ');
     }
-    const entries = teamsDrafts(tickets, channel, kinds).map((draft) => {
+    const entries = teamsDrafts(tickets, channel, kinds, alertRules().overrunLimit).map((draft) => {
       this.sequence += 1;
       return {
         ...draft,
@@ -63,21 +64,27 @@ export function teamsDrafts(
   tickets: readonly Ticket[],
   channel: string,
   kinds: ReadonlySet<TeamsEventKind>,
+  overrunLimit = OVERRUN_LIMIT,
 ): TeamsDraft[] {
   const byId = new Map(tickets.map((ticket) => [ticket.id, ticket]));
-  return collectAlerts(tickets)
+  return collectAlerts(tickets, overrunLimit)
     .filter((alert) => kinds.has(alert.kind))
     .map((alert) => {
       const ticket = byId.get(alert.ticketId);
       return {
         kind: alert.kind,
         ticketId: alert.ticketId,
-        text: ticket ? messageFor(channel, alert.kind, ticket) : `ช่อง ${channel}: ใบ ${alert.ticketId}`,
+        text: ticket ? messageFor(channel, alert.kind, ticket, overrunLimit) : `ช่อง ${channel}: ใบ ${alert.ticketId}`,
       };
     });
 }
 
-function messageFor(channel: string, kind: TeamsEventKind, ticket: Ticket): string {
+/** "50%" for an overrun limit of 1.5 × estimate. */
+export function overrunPercentLabel(overrunLimit: number): string {
+  return `${Math.round((overrunLimit - 1) * 100)}%`;
+}
+
+function messageFor(channel: string, kind: TeamsEventKind, ticket: Ticket, overrunLimit: number): string {
   if (kind === 'policy-breach') {
     return `ช่อง ${channel}: เลยกำหนด Policy Date (${ticket.policyDate ?? '—'}) ใบ ${ticket.id} ยังไม่ส่งมอบ`;
   }
@@ -88,5 +95,5 @@ function messageFor(channel: string, kind: TeamsEventKind, ticket: Ticket): stri
     return `ช่อง ${channel}: สัปดาห์ที่ commit ใกล้หมด ใบ ${ticket.id} เหลือ ${formatMd(ticket.workingDaysLeft ?? 0)} วันทำการและยังไม่ปิด`;
   }
   const projected = projectedActual(ticket);
-  return `ช่อง ${channel}: actual มีแนวโน้มเกิน estimate มากกว่า 50% ใบ ${ticket.id} คาดว่า ${formatMd(projected ?? 0)} MD จาก estimate ${formatMd(ticket.estimateMd)} MD`;
+  return `ช่อง ${channel}: actual มีแนวโน้มเกิน estimate มากกว่า ${overrunPercentLabel(overrunLimit)} ใบ ${ticket.id} คาดว่า ${formatMd(projected ?? 0)} MD จาก estimate ${formatMd(ticket.estimateMd)} MD`;
 }

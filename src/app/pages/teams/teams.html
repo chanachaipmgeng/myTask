@@ -190,10 +190,25 @@
           (checkedChange)="teams.deadline.set($event)"
         />
         <app-sf-checkbox
-          label="actual มีแนวโน้มเกิน estimate มากกว่า 50%"
+          [label]="'actual มีแนวโน้มเกิน estimate มากกว่า ' + overrunLabel()"
           [checked]="overrun()"
           (checkedChange)="teams.overrun.set($event)"
         />
+        <p class="m-0 text-xs text-muted">
+          ค่าที่บันทึกไว้ใช้กับการแจ้งเตือนอัตโนมัติและสรุปรายวัน · เกณฑ์เกิน estimate ตั้งที่หน้าตั้งค่า
+        </p>
+        @if (canSaveDefaults()) {
+          <button
+            ejs-button
+            cssClass="e-outline w-full"
+            type="button"
+            id="teams-save-defaults"
+            [disabled]="savingDefaults() || !defaultsDirty()"
+            (click)="saveDefaults()"
+          >
+            {{ defaultsDirty() ? 'บันทึกเป็นค่าระบบ' : 'ตรงกับค่าระบบแล้ว' }}
+          </button>
+        }
         <div class="flex flex-col gap-2 pt-2 border-t border-[color:var(--line)]">
           <button ejs-button [isPrimary]="true" cssClass="w-full" type="button" id="teams-test" (click)="testSend()">
             จำลองร่างข้อความ (ไม่ส่งจริง)

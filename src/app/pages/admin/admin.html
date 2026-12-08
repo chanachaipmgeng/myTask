@@ -706,6 +706,17 @@
             ส่งเฉพาะชนิดที่เปิดไว้ด้านบน · 1 โพสต์ต่อช่อง (จำนวนแต่ละชนิด + ใบที่ด่วนที่สุดชนิดละ 10 ใบ) · ช่องของทีมตั้งที่หน้าเชื่อมต่อระบบ แท็บ Microsoft Teams · ถ้าระบบปิดอยู่ตอนถึงเวลา จะส่งตามหลังภายในวันเดียวกัน
           </p>
         </div>
+        <div class="flex flex-col gap-2 pt-2 border-t border-[var(--border)]">
+          <p class="m-0 text-sm font-semibold">แจ้งเหตุการณ์เข้า Teams ด้วย</p>
+          <div class="flex flex-wrap gap-4">
+            <app-sf-checkbox label="มีคนขอทบทวนคะแนน → หัวหน้าทีม" [checked]="rules().notifyDisputes ?? true" [disabled]="!canEdit()" (checkedChange)="onAlertRule('notifyDisputes', $event)" />
+            <app-sf-checkbox label="คำขอแก้เกณฑ์รออนุมัติ → แอดมิน" [checked]="rules().notifyRubricChanges ?? true" [disabled]="!canEdit()" (checkedChange)="onAlertRule('notifyRubricChanges', $event)" />
+            <app-sf-checkbox label="ใบงานถูกตีกลับจาก QA → ผู้รับผิดชอบ" [checked]="rules().notifyQaBounce ?? true" [disabled]="!canEdit()" (checkedChange)="onAlertRule('notifyQaBounce', $event)" />
+          </div>
+          <p class="text-xs opacity-75">
+            กระดิ่งในระบบแจ้งผู้เกี่ยวข้องทุกครั้งเสมอ · สวิตช์นี้คุมเฉพาะการโพสต์เข้า Teams (ช่องของทีมถ้ามี ไม่งั้นช่องกลาง)
+          </p>
+        </div>
       </div>
     </app-section-card>
   </div>

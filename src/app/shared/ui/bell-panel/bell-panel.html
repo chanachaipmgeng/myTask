@@ -1,0 +1,95 @@
+<div class="bell-panel">
+  <div class="bell-panel__bar">
+    @if (scopeOptions().length > 1) {
+      <app-filter-chips [options]="scopeOptions()" [value]="bell.scope()" (valueChange)="onScope($event)" />
+    }
+    @if (bell.unreadTotal() > 0) {
+      <button ejs-button cssClass="e-flat e-small" type="button" class="bell-panel__mark-all" (click)="markAll()">
+        อ่านทั้งหมด
+      </button>
+    }
+  </div>
+
+  @if (bell.notifications().length > 0) {
+    <section class="bell-panel__section" aria-label="ข้อความถึงฉัน">
+      <h3 class="bell-panel__heading m-0">
+        ข้อความถึงฉัน
+        @if (bell.unreadNotifications() > 0) {
+          <span class="bell-panel__count">ยังไม่อ่าน {{ bell.unreadNotifications() }}</span>
+        }
+      </h3>
+      @for (item of bell.notifications(); track item.id) {
+        <button
+          type="button"
+          class="bell-panel__note"
+          [class.is-unread]="!item.readAt"
+          (click)="openNotification(item)"
+        >
+          <span class="bell-panel__note-top">
+            <span [class]="kindClass[item.kind]">{{ kindLabel[item.kind] }}</span>
+            <span class="bell-panel__time">{{ formatTime(item.createdAt) }}</span>
+          </span>
+          <span class="bell-panel__note-title">{{ item.title }}</span>
+          @if (item.body) {
+            <span class="bell-panel__note-body">{{ item.body }}</span>
+          }
+        </button>
+      }
+    </section>
+  }
+
+  <section class="bell-panel__section" aria-label="ใบงานเสี่ยง">
+    <h3 class="bell-panel__heading m-0">
+      ใบงานเสี่ยง
+      @if (bell.unreadAlerts() > 0) {
+        <span class="bell-panel__count">ยังไม่อ่าน {{ bell.unreadAlerts() }}</span>
+      }
+    </h3>
+    @if (bell.alerts().length === 0) {
+      <app-sf-message content="ไม่มีใบงานเสี่ยงในขอบเขตนี้" severity="Success" />
+    } @else {
+      <app-sf-textbox
+        placeholder="ค้นหารหัสใบงาน หรือข้อความแจ้งเตือน..."
+        [value]="search()"
+        [clearButton]="true"
+        (valueChange)="onSearch($event)"
+      />
+      @if (filteredAlerts().length === 0) {
+        <p class="fine m-0 text-center py-4">ไม่พบรายการแจ้งเตือนที่ตรงกับคำค้นหา</p>
+      } @else {
+        <p class="fine m-0 text-xs shell-alert-panel__count">
+          แสดง {{ visibleAlerts().length }} จาก {{ filteredAlerts().length }} รายการ
+        </p>
+        @for (alert of visibleAlerts(); track alert.id) {
+          <app-section-card
+            variant="nested"
+            class="bell-panel__alert"
+            [class.is-read]="bell.isAlertRead(alert.id)"
+            [title]="alert.ticketId"
+            [badge]="alert.shortLabel"
+            [badgeTone]="alert.kind === 'policy-breach' ? 'danger' : 'warning'"
+          >
+            <p class="m-0 text-sm">{{ alert.message }}</p>
+            <div class="mt-2 bell-panel__actions">
+              @if (alert.ticketId) {
+                <button ejs-button cssClass="e-primary e-small" type="button" (click)="openAlert(alert)">
+                  ดูรายละเอียด
+                </button>
+              }
+              @if (!bell.isAlertRead(alert.id)) {
+                <button ejs-button cssClass="e-flat e-small" type="button" (click)="markAlert(alert)">
+                  อ่านแล้ว
+                </button>
+              }
+            </div>
+          </app-section-card>
+        }
+        @if (filteredAlerts().length > visibleAlerts().length) {
+          <button ejs-button cssClass="e-outline e-small" type="button" (click)="showMore()">
+            แสดงเพิ่มอีก 50 รายการ (เหลืออีก {{ filteredAlerts().length - visibleAlerts().length }})
+          </button>
+        }
+      }
+    }
+  </section>
+</div>

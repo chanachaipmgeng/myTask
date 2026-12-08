@@ -27,6 +27,7 @@ import { KpiPeriodType } from './kpi-snapshot';
 import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
 import { FeedbackKind, FeedbackStatus, UserFeedback } from '../../../shared/domain/feedback';
+import type { AppNotification } from '../../../shared/domain/notifications';
 
 export class ApiError extends Error {
   constructor(
@@ -833,7 +834,10 @@ export class ApiClient {
     channel?: string;
     deadline?: boolean;
     overrun?: boolean;
+    /** @deprecated use policyAlert / policyBreach */
     policySla?: boolean;
+    policyAlert?: boolean;
+    policyBreach?: boolean;
     dryRun?: boolean;
   }): Promise<{
     ok: boolean;
@@ -873,6 +877,23 @@ export class ApiClient {
       method: 'PUT',
       body: JSON.stringify({ teamId }),
     });
+  }
+
+  /** The signed-in person's bell (P22-3). */
+  listNotifications(limit = 50): Promise<{ items: AppNotification[]; unread: number }> {
+    return api(`/api/notifications?limit=${limit}`);
+  }
+
+  markNotificationsRead(body: { ids: number[] } | { all: true }): Promise<{ ok: boolean; updated: number }> {
+    return api('/api/notifications/read', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  getAlertReads(): Promise<{ keys: string[] }> {
+    return api('/api/notifications/alert-reads');
+  }
+
+  markAlertsRead(keys: string[]): Promise<{ ok: boolean; added: number }> {
+    return api('/api/notifications/alert-reads', { method: 'POST', body: JSON.stringify({ keys }) });
   }
 
   listKpiSnapshotPeriods(): Promise<{ periods: KpiSnapshotPeriodDto[] }> {
