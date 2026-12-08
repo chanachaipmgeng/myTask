@@ -13,7 +13,7 @@
   [closeOnDocumentClick]="!previewItem()"
   [enableGestures]="false"
   [animate]="true"
-  (close)="onDrawerClose()"
+  (close)="onDrawerClose($event)"
 >
   <div class="ticket-drawer">
     @if (loading() && !data()?.ticket) {
