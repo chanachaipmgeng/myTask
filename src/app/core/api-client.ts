@@ -565,6 +565,14 @@ export class ApiClient {
     });
   }
 
+  /** Lead/Admin กำหนดขนาดใบงาน (ยืนยันขนาดที่ระบบเสนอ) → sizeSource = 'lead' */
+  setWorkItemSize(ticketId: string, size: string): Promise<{ ok: boolean; ticket?: Ticket; message?: string }> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/size`, {
+      method: 'PATCH',
+      body: JSON.stringify({ size }),
+    });
+  }
+
   setQaReadiness(
     ticketId: string,
     stars: number,
