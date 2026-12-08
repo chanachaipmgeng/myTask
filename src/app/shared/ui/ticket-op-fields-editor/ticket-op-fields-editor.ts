@@ -22,7 +22,7 @@ import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog';
 
 type Draft = Partial<Record<OpEditableFieldKey, OpEditableFieldValue>>;
 
-const GROUP_ORDER: OpEditableFieldGroup[] = ['cause', 'test', 'sla', 'effort'];
+const GROUP_ORDER: OpEditableFieldGroup[] = ['core', 'cause', 'test', 'sla', 'effort'];
 const SLA_KEYS = ['receiptDate', 'policyDate', 'alertDate', 'replyDate'] as const;
 
 function sameValue(a: OpEditableFieldValue | undefined, b: OpEditableFieldValue | undefined): boolean {
@@ -35,7 +35,7 @@ function sameValue(a: OpEditableFieldValue | undefined, b: OpEditableFieldValue 
   return norm(a) === norm(b);
 }
 
-/** Edits myProject custom fields of one ticket and writes them back (validated by myProject first). */
+/** Edits myProject fields of one ticket (core properties and custom fields) and writes them back, validated by myProject first. */
 @Component({
   selector: 'app-ticket-op-fields-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -166,6 +166,16 @@ export class TicketOpFieldsEditorComponent {
 
   protected setSingleOption(key: OpEditableFieldKey, id: string): void {
     this.set(key, id ? [Number(id)] : []);
+  }
+
+  /** Selected id of a single-choice myProject list (priority, type) as the dropdown's string value. */
+  protected linkValue(f: OpEditableFieldView): string | null {
+    const v = this.valueOf(f);
+    return typeof v === 'number' ? String(v) : null;
+  }
+
+  protected setLink(key: OpEditableFieldKey, id: string | null): void {
+    this.set(key, id ? Number(id) : null);
   }
 
   /** Fills SLA dates from the Auto-SLA rules, starting from the Receipt Date in the form. */

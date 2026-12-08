@@ -108,6 +108,11 @@
   font-weight: 600;
 }
 
+.opf__note {
+  font-size: 0.72rem;
+  color: var(--warning, #d97706);
+}
+
 @media (max-width: 640px) {
   .opf__grid {
     grid-template-columns: 1fr;
