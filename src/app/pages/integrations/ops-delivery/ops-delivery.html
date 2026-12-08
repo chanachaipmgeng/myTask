@@ -1,0 +1,118 @@
+<div class="flex flex-col gap-4">
+  @if (loadError()) {
+    <app-sf-message [content]="loadError()" severity="Error" />
+  }
+
+  <div class="kpi-grid-4">
+    <app-kpi-stat
+      title="รอส่งซ้ำ"
+      [value]="summary()?.outbox?.pending ?? '—'"
+      [hint]="oldestPending() ? 'ค้างนานสุดตั้งแต่ ' + oldestPending() : 'ไม่มีข้อความค้าง'"
+      iconCss="e-icons e-clock"
+      [accent]="(summary()?.outbox?.pending ?? 0) > 0 ? 'warning' : 'default'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ส่งไม่สำเร็จ"
+      [value]="summary()?.outbox?.dead ?? '—'"
+      hint="เลิกลองแล้ว · กดส่งซ้ำได้"
+      iconCss="e-icons e-error-treeview"
+      [accent]="(summary()?.outbox?.dead ?? 0) > 0 ? 'danger' : 'default'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ส่งสำเร็จ 24 ชม."
+      [value]="summary()?.outbox?.sentLast24h ?? '—'"
+      hint="ข้อความที่ส่งตามหลังผ่านคิว"
+      iconCss="e-icons e-check"
+      accent="success"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="Webhook ล้มเหลว 7 วัน"
+      [value]="summary()?.webhooks7d?.failed ?? '—'"
+      [hint]="'ประมวลผลแล้ว ' + (summary()?.webhooks7d?.processed ?? 0) + ' · ข้าม ' + (summary()?.webhooks7d?.ignored ?? 0)"
+      iconCss="e-icons e-link"
+      [accent]="(summary()?.webhooks7d?.failed ?? 0) > 0 ? 'danger' : 'info'"
+      layout="icon-start"
+    />
+  </div>
+
+  <app-section-card
+    title="คิวส่งข้อความ Microsoft Teams"
+    subtitle="ข้อความที่ส่งไม่ผ่านตอนแรกจะรอส่งซ้ำอัตโนมัติ (ห่างขึ้นเรื่อยๆ) ถ้ายังไม่ผ่านจะหยุดเป็น「ส่งไม่สำเร็จ」"
+  >
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <app-filter-chips [options]="filterOptions()" [value]="filter()" (valueChange)="setFilter($event)" />
+        <div class="flex flex-wrap gap-2">
+          <button ejs-button cssClass="e-info e-outline e-small" type="button" [disabled]="loading()" (click)="refresh()">
+            รีเฟรช
+          </button>
+          @if (canEdit()) {
+            <button
+              ejs-button
+              cssClass="e-warning e-small"
+              type="button"
+              [disabled]="retryingAll() || (summary()?.outbox?.dead ?? 0) === 0"
+              (click)="askRetryAll()"
+            >
+              ส่งซ้ำทั้งหมดที่ไม่สำเร็จ
+            </button>
+          }
+        </div>
+      </div>
+      @if (!loading() && outboxRows().length === 0) {
+        <app-sf-message
+          [content]="filter() === 'sent' ? 'ยังไม่มีข้อความที่ส่งผ่านคิว' : 'ไม่มีข้อความค้างในคิว — ทุกข้อความส่งถึง Teams แล้ว'"
+          severity="Success"
+        />
+      } @else {
+        <app-sf-grid
+          [data]="outboxRows()"
+          [columns]="outboxColumns"
+          [options]="outboxGridOptions"
+          [cellTemplates]="{ action: actionTpl }"
+        />
+      }
+      <p class="m-0 text-xs text-muted">
+        แสดงล่าสุด 200 รายการ · ปลายทางเก็บเป็นรหัสทีม ไม่เก็บ URL ของ webhook · ส่งซ้ำแล้วระบบจะส่งภายใน 1 นาทีด้วย webhook ปัจจุบันของทีม
+      </p>
+    </div>
+  </app-section-card>
+
+  <app-section-card
+    title="Webhook ที่รับเข้า (GitLab)"
+    subtitle="200 รายการล่าสุด · รายการที่ส่งซ้ำด้วย Delivery ID เดิมจะถูกข้ามเพื่อไม่ให้ประมวลผลสองครั้ง"
+  >
+    @if (!loading() && webhookRows().length === 0) {
+      <app-sf-message content="ยังไม่มี webhook เข้ามา" severity="Info" />
+    } @else {
+      <app-sf-grid [data]="webhookRows()" [columns]="webhookColumns" [options]="webhookGridOptions" />
+    }
+  </app-section-card>
+</div>
+
+<ng-template #actionTpl let-data>
+  @if (canRetry(data)) {
+    <button
+      ejs-button
+      cssClass="e-warning e-outline e-small"
+      type="button"
+      [disabled]="busyId() !== null"
+      (click)="retry(data)"
+    >
+      ส่งซ้ำ
+    </button>
+  }
+</ng-template>
+
+<app-confirm-dialog
+  #retryAllDialog
+  dialogId="opsRetryAllDialog"
+  header="ส่งซ้ำข้อความที่ไม่สำเร็จทั้งหมด"
+  [message]="'จะใส่ข้อความที่ส่งไม่สำเร็จ ' + (summary()?.outbox?.dead ?? 0) + ' รายการกลับเข้าคิว และส่งเข้า Teams จริงภายใน 1 นาที (ครั้งละไม่เกิน 500)'"
+  confirmLabel="ส่งซ้ำทั้งหมด"
+  confirmCssClass="e-warning"
+  (confirmed)="retryAll()"
+/>

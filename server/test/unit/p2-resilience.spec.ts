@@ -82,3 +82,44 @@ describe('P2 resilience - Teams outbox', () => {
     assert.equal(inserts.length, 1);
   });
 });
+
+describe('Ops delivery screen - outbox summary and retry all', () => {
+  it('counts pending, dead and sent in the last day', async () => {
+    const db = {
+      query: async () => [{ pending: '3', dead: '2', sent: '11', oldest: new Date('2026-12-09T01:00:00Z') }],
+    } as unknown as Db;
+    const s = await new TeamsOutboxService(db, config, respond(200)).summary();
+    assert.deepEqual(s, { pending: 3, dead: 2, sentLast24h: 11, oldestPendingAt: '2026-12-09T01:00:00.000Z' });
+  });
+
+  it('re-queues only dead messages and audits once', async () => {
+    const sqls: string[] = [];
+    const audits: unknown[] = [];
+    const db = {
+      query: async (sql: string) => {
+        sqls.push(sql);
+        return [{ id: '1' }, { id: '2' }];
+      },
+      audit: async (_a: string | null, action: string, _t: string, detail: unknown) => {
+        audits.push({ action, detail });
+      },
+    } as unknown as Db;
+    const n = await new TeamsOutboxService(db, config, respond(200)).retryDead('admin1');
+    assert.equal(n, 2);
+    assert.match(sqls[0]!, /status = 'dead'/);
+    assert.match(sqls[0]!, /LIMIT 500/);
+    assert.deepEqual(audits, [{ action: 'outbox.retry', detail: { count: 2, all: true } }]);
+  });
+
+  it('does not audit when nothing was dead', async () => {
+    let audited = false;
+    const db = {
+      query: async () => [],
+      audit: async () => {
+        audited = true;
+      },
+    } as unknown as Db;
+    assert.equal(await new TeamsOutboxService(db, config, respond(200)).retryDead(null), 0);
+    assert.equal(audited, false);
+  });
+});
