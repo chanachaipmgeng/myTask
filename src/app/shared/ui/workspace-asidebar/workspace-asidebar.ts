@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
+import { TabScrollerDirective } from '../../motion/tab-scroller.directive';
 
 export interface AsideNavItem {
   id: string;
@@ -29,7 +30,7 @@ export interface AsideNavItem {
   selector: 'app-workspace-asidebar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfTooltipComponent],
+  imports: [SfTooltipComponent, TabScrollerDirective],
   template: `
     <div
       class="ws-aside"
@@ -51,7 +52,7 @@ export interface AsideNavItem {
               }
             </div>
           }
-          <nav class="ws-subnav__list" role="tablist">
+          <nav class="ws-subnav__list" appTabScroller role="tablist">
             @for (item of navItems(); track item.id) {
               <button
                 type="button"

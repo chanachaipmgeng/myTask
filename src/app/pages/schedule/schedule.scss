@@ -112,6 +112,13 @@
   min-height: 320px;
 }
 
+/* Schedule measures a bare `.e-appointment` to stack events (default 38px). The 3-line task
+   template needs ~52px, so the base height must match or rows overlap the next event's badges. */
+:host ::ng-deep .team-schedule.e-schedule .e-timeline-month-view .e-appointment,
+:host ::ng-deep .team-schedule.e-schedule .e-timeline-view .e-appointment {
+  height: 54px;
+}
+
 /* แท่งงาน Timeline — โหมด task อ่านอย่างเดียว */
 :host ::ng-deep .team-schedule .e-timeline-month-view .e-appointment.sched-task-appt,
 :host ::ng-deep .team-schedule .e-timeline-view .e-appointment.sched-task-appt {

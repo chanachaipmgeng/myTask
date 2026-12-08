@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
@@ -47,6 +48,7 @@ type DirectoryView = 'people' | 'teams';
   selector: 'app-person-directory',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TabScrollerDirective,
     ButtonModule,
     SfDropdownComponent,
     SfTextBoxComponent,
@@ -82,6 +84,18 @@ export class PersonDirectoryPage {
   ];
   protected readonly directoryView = signal<DirectoryView>('people');
   protected readonly teamQuery = signal('');
+
+  /** Same roles as the /org/teams/:teamId route guard. */
+  protected readonly canOpenTeamWorkspace = computed(() =>
+    ['admin', 'executive', 'manager', 'lead'].includes(effectiveRole()),
+  );
+
+  protected openTeamWorkspace(teamId: string, event: Event): void {
+    event.stopPropagation();
+    if (!teamId) return;
+    this.workspace.setTeam(teamId);
+    void this.workspace.navigateWithFilter(['/org/teams', teamId, 'work']);
+  }
 
   protected readonly directoryTitle = computed(() =>
     effectiveRole() === 'admin' ? 'พนักงาน & ทีม' : 'คนในทีม',

@@ -54,7 +54,7 @@
         <app-kpi-stat
           title="ความคืบหน้าภาพรวม"
           [value]="p.stats.progressPercent + '%'"
-          [hint]="'ปิดแล้ว ' + p.stats.closedTicketsCount + ' จาก ' + p.stats.totalTickets + ' ใบ (ทั้งโปรเจกต์)'"
+          [hint]="progressBasisHint()"
           iconCss="e-icons e-check"
           accent="success"
           layout="icon-start"
@@ -90,7 +90,7 @@
 
       <!-- Underline Tab Navigation -->
       <div tabs class="border-b border-slate-200 dark:border-slate-800">
-        <nav class="hub-underline-tabs flex gap-2">
+        <nav class="hub-underline-tabs flex gap-2" appTabScroller>
           @for (t of TABS; track t.id) {
             <button
               type="button"
@@ -232,7 +232,7 @@
           <div class="space-y-4 pt-2">
             <div>
               <div class="flex justify-between text-xs text-[color:var(--text-muted)] mb-1">
-                <span>ความสำเร็จ (Progress)</span>
+                <span [title]="progressBasisHint()">ความสำเร็จ (Progress) · {{ p.stats.totalEstimateMd > 0 ? 'ตาม MD' : 'ตามจำนวนใบ' }}</span>
                 <span class="font-bold text-[color:var(--brand-primary,#2746b3)]">{{ p.stats.progressPercent }}%</span>
               </div>
               <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-3 overflow-hidden">
@@ -397,7 +397,7 @@
     @if (activeTab() === 'tickets') {
       <app-section-card
         title="รายการใบงานในโปรเจกต์"
-        [subtitle]="'แสดง ' + projectTickets().length + ' จาก ' + p.stats.totalTickets + ' ใบงาน (ตามตัวกรองปัจจุบัน)'"
+        [subtitle]="ticketsSubtitle()"
       >
         <app-sf-grid
           [data]="projectTickets()"
@@ -790,7 +790,9 @@
           <dl class="m-0 space-y-2 text-xs tabular-nums">
             <div class="flex items-center justify-between gap-2">
               <dt class="text-muted">ความคืบหน้า</dt>
-              <dd class="m-0 font-bold">{{ p.stats.progressPercent }}% ({{ p.stats.closedTicketsCount }}/{{ p.stats.totalTickets }} ใบ)</dd>
+              <dd class="m-0 font-bold" [title]="progressBasisHint()">
+                {{ p.stats.progressPercent }}% {{ p.stats.totalEstimateMd > 0 ? 'ตาม MD' : 'ตามจำนวนใบ' }} ({{ p.stats.closedTicketsCount }}/{{ p.stats.totalTickets }} ใบ)
+              </dd>
             </div>
             <div class="flex items-center justify-between gap-2">
               <dt class="text-muted">Estimate vs Actual</dt>

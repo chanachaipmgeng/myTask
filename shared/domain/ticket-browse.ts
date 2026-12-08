@@ -7,7 +7,8 @@ import { workflowStatusOf } from './workflow';
  * ไม่เขียนทับ Global Filter หรือสัปดาห์/ถังวันของ WorkHubFilter
  *
  * ชิปสถานะละเอียดกว่าภาพรวม cockpit (รอ / กำลังทำรวม QA / เสร็จ):
- * เปิด = ยังไม่ Done · งานรอจัด = Backlog/Reopened · กำลังทำ = In Progress
+ * เปิด = ยังไม่ Done · รอเริ่ม = Backlog + Reopened · กำลังทำ = In Progress
+ * (ชิปนี้ไม่ใช้ชื่อ「งานรอจัด」 เพราะแท็บงานรอจัดนับเฉพาะ Backlog — ใบเปิดซ้ำทำให้ตัวเลขไม่เท่ากัน)
  * · ตรวจ = Code Review / Ready for QA / In QA · เสร็จ = Done หรือปิดแล้ว
  * ใบที่ติด blocker แต่ยังอยู่ขั้นกำลังทำ/ตรวจ คงอยู่ในชิปขั้นนั้น
  * (ภาพรวม glance จะนับใบติดบล็อกเป็น «รอ»)
@@ -25,13 +26,13 @@ export const TICKET_PEOPLE_SCOPE_OPTIONS: readonly { id: TicketPeopleScope; labe
   { id: 'people', label: 'เลือกคน' },
 ];
 
-export const TICKET_BROWSE_STATUS_OPTIONS: readonly { id: TicketBrowseStatus; label: string }[] = [
-  { id: 'open', label: 'เปิด' },
-  { id: 'upNext', label: 'งานรอจัด' },
-  { id: 'progress', label: 'กำลังทำ' },
-  { id: 'review', label: 'ตรวจ' },
-  { id: 'done', label: 'เสร็จ' },
-  { id: 'all', label: 'ทั้งหมด' },
+export const TICKET_BROWSE_STATUS_OPTIONS: readonly { id: TicketBrowseStatus; label: string; hint: string }[] = [
+  { id: 'open', label: 'เปิด', hint: 'ใบที่ยังไม่เสร็จ (ทุกขั้นยกเว้น Done)' },
+  { id: 'upNext', label: 'รอเริ่ม', hint: 'Backlog + ใบเปิดซ้ำ (Reopened) · แท็บงานรอจัดนับเฉพาะ Backlog' },
+  { id: 'progress', label: 'กำลังทำ', hint: 'In Progress' },
+  { id: 'review', label: 'ตรวจ', hint: 'Code Review / Ready for QA / In QA' },
+  { id: 'done', label: 'เสร็จ', hint: 'Done หรือปิดแล้ว' },
+  { id: 'all', label: 'ทั้งหมด', hint: 'ทุกสถานะ' },
 ];
 
 const REVIEW_STATUSES: readonly WorkflowStatus[] = ['Code Review', 'Ready for QA', 'In QA'];

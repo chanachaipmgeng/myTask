@@ -20,7 +20,7 @@ import {
 } from '../shared/domain/ticket-browse';
 
 const labels = TICKET_BROWSE_STATUS_OPTIONS.map((option) => option.label);
-assert.deepEqual(labels, ['เปิด', 'งานรอจัด', 'กำลังทำ', 'ตรวจ', 'เสร็จ', 'ทั้งหมด']);
+assert.deepEqual(labels, ['เปิด', 'รอเริ่ม', 'กำลังทำ', 'ตรวจ', 'เสร็จ', 'ทั้งหมด']);
 
 function ticket(partial: Partial<Ticket> & Pick<Ticket, 'id'>): Ticket {
   return {

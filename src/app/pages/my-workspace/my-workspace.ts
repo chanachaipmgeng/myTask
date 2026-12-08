@@ -7,6 +7,7 @@ import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core/ticket-browse';
 import { buildAnalyticsReport } from '../../core/analytics';
 import { personDashboard } from '../../core/person-dashboard';
+import { Ticket, normalizeTrack } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -15,6 +16,7 @@ import { AiAssistantService } from '../../core/ai-assistant.service';
 import {
   FilterChipOption,
   FilterChipsComponent,
+  formatDateOnly,
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
@@ -246,8 +248,8 @@ export class MyWorkspacePage {
     { field: 'type', headerText: 'ประเภท', width: 115, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 75, cellType: 'badge', textAlign: 'Center' },
     { field: 'status', headerText: 'สถานะ', width: 125, cellType: 'badge' },
-    { field: 'priorityLabel', headerText: 'Priority', width: 100, cellType: 'badge' },
-    { field: 'estimateMd', headerText: 'Est MD', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
+    { field: 'priorityLabel', headerText: 'ความสำคัญ', width: 100, cellType: 'badge' },
+    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
     { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: 115 },
     { field: 'unplannedLabel', headerText: 'ประเภทแผน', width: 108, cellType: 'badge' },
     { field: 'actions', headerText: 'จัดการ', width: 180, allowSorting: false },
@@ -261,11 +263,11 @@ export class MyWorkspacePage {
     { field: 'title', headerText: 'เรื่อง', width: 'auto', minWidth: 150 },
     { field: 'type', headerText: 'ประเภท', width: 105, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 68, cellType: 'badge', textAlign: 'Center' },
-    { field: 'estimateMd', headerText: 'Est', width: 76, textAlign: 'Right', format: 'N2', cellType: 'metric' },
-    { field: 'actualMd', headerText: 'Actual', width: 78, textAlign: 'Right', format: 'N2', cellType: 'metric' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 76, textAlign: 'Right', format: 'N2', cellType: 'metric' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 78, textAlign: 'Right', format: 'N2', cellType: 'metric' },
     { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 105, cellType: 'badge' },
     { field: 'reviewRounds', headerText: 'รีวิว', width: 72, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'reopenCount', headerText: 'Reopen', width: 78, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'reopenCount', headerText: 'ตีกลับ', width: 78, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'score', headerText: 'คะแนน', width: 88, textAlign: 'Right', cellType: 'score', format: 'N0' },
   ];
   protected readonly closedWorkAggregates: SfGridAggregate[] = [
@@ -334,11 +336,25 @@ export class MyWorkspacePage {
     return this.analytics().coachingInsights.find((item) => item.personId === id) ?? null;
   });
 
+  /**
+   * ใบที่ยังอยู่ในมือเจ้าของหน้า — ถ้าไม่ใช่สาย QA ใบที่ส่งเข้า Ready for QA / In QA แล้วถือว่าส่งมอบแล้ว
+   * (Fair Cutoff วัดตรงเวลาที่จุดส่ง QA) ความช้าหลังจากนั้นเป็นคิว QA ดูที่ /work/handoff ไม่ใช่ความเสี่ยงของ Dev
+   */
+  private readonly isInMyHands = computed(() => {
+    const isQa = normalizeTrack(this.activePerson()?.track) === 'QA';
+    return (ticket: Ticket): boolean => {
+      if (isQa) return true;
+      const status = ticket.workflowStatus ?? 'In Progress';
+      return status !== 'Ready for QA' && status !== 'In QA';
+    };
+  });
+
   protected readonly overdueTicketIds = computed(() => {
     const personId = this.activePerson()?.id ?? '';
+    const inMyHands = this.isInMyHands();
     const ids = new Set<string>();
     for (const ticket of this.scorecard.tickets()) {
-      if (ticket.closed || ticket.assigneeId !== personId) continue;
+      if (ticket.closed || ticket.assigneeId !== personId || !inMyHands(ticket)) continue;
       if ((ticket.workingDaysLeft !== null && ticket.workingDaysLeft < 0) || ticket.weekOffset > 0) {
         ids.add(ticket.id);
       }
@@ -350,9 +366,10 @@ export class MyWorkspacePage {
 
   protected readonly dueTodayCount = computed(() => {
     const personId = this.activePerson()?.id ?? '';
+    const inMyHands = this.isInMyHands();
     let count = 0;
     for (const ticket of this.scorecard.tickets()) {
-      if (ticket.closed || ticket.assigneeId !== personId) continue;
+      if (ticket.closed || ticket.assigneeId !== personId || !inMyHands(ticket)) continue;
       if (ticket.workingDaysLeft === 0 && ticket.weekOffset <= 0) count++;
     }
     return count;
@@ -360,11 +377,14 @@ export class MyWorkspacePage {
 
   protected readonly myRisks = computed(() => {
     const id = this.activePerson()?.id ?? '';
-    return this.analytics().deliveryRisks.filter(
-      (item) =>
-        item.assigneeId === id &&
-        (item.riskLevel === 'สูงมาก' || (item.workingDaysLeft !== null && item.workingDaysLeft < 0)),
-    );
+    const inMyHands = this.isInMyHands();
+    const byId = new Map(this.scorecard.tickets().map((ticket) => [ticket.id, ticket] as const));
+    return this.analytics().deliveryRisks.filter((item) => {
+      if (item.assigneeId !== id) return false;
+      const ticket = byId.get(item.ticketId);
+      if (ticket && !inMyHands(ticket)) return false;
+      return item.riskLevel === 'สูงมาก' || (item.workingDaysLeft !== null && item.workingDaysLeft < 0);
+    });
   });
 
   protected readonly greetingLine = computed(() => {
@@ -380,8 +400,9 @@ export class MyWorkspacePage {
     for (const r of this.myRisks()) {
       riskSet.add(r.ticketId);
     }
+    const inMyHands = this.isInMyHands();
     for (const ticket of this.scorecard.tickets()) {
-      if (ticket.closed || ticket.assigneeId !== personId) continue;
+      if (ticket.closed || ticket.assigneeId !== personId || !inMyHands(ticket)) continue;
       const status = ticket.workflowStatus ?? 'In Progress';
       if (String(status) === 'Blocked' || status === 'Reopened') {
         riskSet.add(ticket.id);
@@ -416,7 +437,7 @@ export class MyWorkspacePage {
           status,
           estimateMd: ticket.estimateMd,
           dueKey,
-          dueLabel: dueKey || 'ยังไม่ระบุกำหนดส่ง',
+          dueLabel: dueKey ? formatDateOnly(dueKey) : 'ยังไม่ระบุกำหนดส่ง',
           slipped: ticket.weekOffset > 0,
           weekOffset: ticket.weekOffset,
           priorityLevel: isHighRisk ? 'high' : isMedium ? 'medium' : 'normal',
@@ -453,6 +474,17 @@ export class MyWorkspacePage {
   );
 
   protected readonly openMdLabel = computed(() => this.openMdNumeric().toFixed(1));
+
+  /** ใบเปิดที่ยังไม่มี Estimate — หักออกจากโควตาไม่ได้ จึงต้องบอกจำนวนให้เห็น ไม่ใช่เงียบ */
+  protected readonly openNoEstimateCount = computed(
+    () => this.view().openWork.filter((item) => !(item.estimateMd > 0)).length,
+  );
+
+  protected readonly quotaHint = computed(() => {
+    const base = `ฐาน ${this.view().quota} MD − เปิดค้าง ${this.openMdLabel()} MD − สำรอง 1 MD`;
+    const missing = this.openNoEstimateCount();
+    return missing > 0 ? `${base} · อีก ${missing} ใบไม่มี Est จึงยังไม่ได้หัก` : base;
+  });
 
   protected readonly freeMdLabel = computed(() => {
     const person = this.activePerson();
@@ -682,7 +714,9 @@ export class MyWorkspacePage {
       this.coachReply.set({
         query: raw,
         headline: `โควตาสัปดาห์คงเหลือประมาณ ${this.freeMdLabel()} MD`,
-        detail: `ระดับ ${this.view().level} (ฐาน ${this.view().quota} MD) · ถือใบงานเปิด ${this.view().openCount} ใบ`,
+        detail:
+          `ระดับ ${this.view().level} (ฐาน ${this.view().quota} MD) · ถือใบงานเปิด ${this.view().openCount} ใบ` +
+          (this.openNoEstimateCount() > 0 ? ` · ${this.openNoEstimateCount()} ใบยังไม่มี Est จึงยังไม่ได้หัก` : ''),
         route: '/schedule',
         routeLabel: 'เช็กปฏิทิน & วันลา',
       });

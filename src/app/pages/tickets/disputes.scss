@@ -76,7 +76,7 @@
 }
 
 :host ::ng-deep .disputes-pane > app-section-card,
-:host ::ng-deep .disputes-pane > app-section-card > .e-card.section-card {
+:host ::ng-deep .disputes-pane > app-section-card > app-motion-wrapper > .motion-wrap > .e-card.section-card {
   height: auto;
   min-height: 100%;
   display: flex !important;
@@ -98,12 +98,19 @@
   justify-content: flex-start !important;
 }
 
+/* Syncfusion .e-card centres its children (justify-content: center), which left an empty band above
+   the detail content. The card sits inside app-motion-wrapper, so the selectors must go through it. */
 /* The card fills the pane: the header keeps its height (it was squeezed under the grid
    toolbar) and the body takes the rest, so the detail header stays at the top. */
-:host ::ng-deep .disputes-pane > app-section-card > .e-card.section-card > .e-card-header {
+:host ::ng-deep .disputes-pane > app-section-card > app-motion-wrapper > .motion-wrap > .e-card.section-card > .e-card-header {
   flex: 0 0 auto !important;
 }
 
-:host ::ng-deep .disputes-pane > app-section-card > .e-card.section-card > .e-card-content {
+:host ::ng-deep .disputes-pane > app-section-card > app-motion-wrapper > .motion-wrap > .e-card.section-card > .e-card-content {
   flex: 1 1 auto;
+}
+
+/* Breathing room between the list card header and the grid toolbar */
+:host ::ng-deep .disputes-pane .section-card-body > app-sf-grid {
+  margin-top: 4px;
 }

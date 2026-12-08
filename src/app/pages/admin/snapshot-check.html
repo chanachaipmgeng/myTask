@@ -3,25 +3,25 @@
   asideWidth="332px"
   persistKey="admin-snapshot-check"
   asideTitle="สุขลักษณะ Sync &amp; ล็อกคะแนน"
-  [asideSubtitle]="'งวด ' + periodKey() + ' · พร้อม ' + readinessScore() + '%'"
+  [asideSubtitle]="'งวด ' + periodKey() + ' · ' + gatesPassedLabel()"
 >
   <app-page-head
     head
     breadcrumb="แดชบอร์ดทีม > ตรวจสอบความพร้อมก่อนแช่แข็งคะแนน (/admin/snapshot-check)"
     title="ตรวจสอบความพร้อมก่อนปิดงวดคะแนน"
     description="รันเช็คลิสต์อัตโนมัติ 4 ด่านเพื่อยืนยันความถูกต้องของข้อมูลก่อนทำการบันทึกและแช่แข็งคะแนนประจำงวด"
-    [periodBadge]="'งวด: ' + periodKey() + ' · พร้อม ' + readinessScore() + '%'"
+    [periodBadge]="'งวด: ' + periodKey() + ' · ' + gatesPassedLabel()"
   ></app-page-head>
 
   <div kpi class="pw-kpi-grid-5 items-stretch">
     <app-kpi-stat
       class="h-full"
       title="ความพร้อมรวม"
-      [value]="readinessScore() + '%'"
-      hint="ต้อง ≥ 75% และไม่มี Blocker"
-      [badge]="readinessScore() >= 75 ? 'พร้อม' : 'รอแก้'"
-      [badgeTone]="readinessScore() >= 75 ? 'success' : 'danger'"
-      [accent]="readinessScore() >= 75 ? 'teal' : 'danger'"
+      [value]="gatesPassedLabel()"
+      [hint]="readinessView().hint"
+      [badge]="readinessView().badge"
+      [badgeTone]="readinessView().tone"
+      [accent]="readinessView().accent"
       [progress]="readinessScore()"
       iconCss="e-icons e-circle-check"
       layout="icon-start"
@@ -32,7 +32,7 @@
         [title]="item.shortTitle"
         [value]="item.shortValue"
         [hint]="item.fullHint"
-        [badge]="item.status"
+        [badge]="item.status === 'PASS' ? 'ผ่าน' : item.status === 'WARN' ? 'ควรตรวจ' : 'ไม่ผ่าน'"
         [badgeTone]="item.status === 'PASS' ? 'success' : 'warning'"
         [accent]="item.status === 'PASS' ? 'success' : 'warning'"
         [iconCss]="item.status === 'PASS' ? 'e-icons e-check' : 'e-icons e-warning'"

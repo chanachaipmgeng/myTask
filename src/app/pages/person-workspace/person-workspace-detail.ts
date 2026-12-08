@@ -1,4 +1,5 @@
 import { SlicePipe } from '@angular/common';
+import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -59,6 +60,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
   selector: 'app-person-workspace-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TabScrollerDirective,
     SlicePipe,
     ButtonModule,
     SfDropdownComponent,
@@ -209,7 +211,7 @@ export class PersonWorkspaceDetailPage {
   protected readonly openWorkColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'รหัส', width: 120 },
     { field: 'title', headerText: 'เรื่อง', width: 220 },
-    { field: 'estimateMd', headerText: 'Est MD', width: 90, textAlign: 'Right', format: 'N2' },
+    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 90, textAlign: 'Right', format: 'N2' },
     { field: 'workflowStatus', headerText: 'สถานะ', width: 130 },
   ];
   protected readonly openWorkGridOptions: SfGridOptions = listGridOptions({

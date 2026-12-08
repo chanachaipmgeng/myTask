@@ -26,8 +26,11 @@ export interface HandoffKpis {
   waitingReviewOverdue: number;
   waitingQaCount: number;
   waitingQaOverdue: number;
+  /** ใบเปิดที่ติด Blocker จริง (blocker / BLK / ENV) */
   blockedCount: number;
   blockedInfraCount: number;
+  /** ใบเปิดที่ถูกตีกลับและรอ Dev แก้ (สถานะ Reopened) — แสดงในแผงงานขวางข้ามทีมด้วย */
+  reopenedWaitingCount: number;
   avgHandoffHours: number;
 }
 
@@ -73,7 +76,10 @@ export interface HandoffSlaReport {
 export interface QualityKpis {
   firstTimeRightPct: number;
   reopenRatePct: number;
+  /** ใบที่ปิดแล้วและเคยถูกตีกลับ — ตัวตั้งของ reopenRatePct */
   reopenCount: number;
+  /** ใบที่ยังเปิดอยู่และเคยถูกตีกลับ — ไม่อยู่ใน rate (ตัวหารคือใบปิด) แต่ต้องแสดงให้ตรงกับแท็บ Reopen */
+  reopenOpenCount: number;
   totalClosed: number;
   bugEscapePct: number;
   bugEscapeCount: number;
@@ -166,8 +172,21 @@ export interface SnapshotPreviewDiffRow {
   statusLabel: string;
 }
 
+/**
+ * ready = every gate PASS · review = no FAIL and no pending dispute, but some gate is WARN
+ * (freezing is allowed, the warnings should be read first) · blocked = a gate FAILs or a
+ * score-review request is still pending.
+ */
+export type PreflightReadiness = 'ready' | 'review' | 'blocked';
+
 export interface PreflightReport {
+  /** Share of gates that PASS (0–100). A WARN gate does not count as passed. */
   overallReadinessScore: number;
+  passCount: number;
+  warnCount: number;
+  failCount: number;
+  readiness: PreflightReadiness;
+  /** No FAIL gate and no pending dispute. WARN gates do not block freezing. */
   isReadyToFreeze: boolean;
   checks: PreflightCheckItem[];
   previewDiffs: SnapshotPreviewDiffRow[];
@@ -183,7 +202,8 @@ export function computeHandoffSlaSummary(
 
   const inReview = tickets.filter((t) => workflowStatusOf(t) === 'Code Review');
   const inQa = tickets.filter((t) => workflowStatusOf(t) === 'Ready for QA' || workflowStatusOf(t) === 'In QA');
-  const blocked = tickets.filter((t) => t.blocker || t.varianceCode === 'BLK' || t.varianceCode === 'ENV');
+  const blocked = tickets.filter((t) => !t.closed && isBlockedTicket(t));
+  const reopenedWaiting = tickets.filter((t) => !t.closed && workflowStatusOf(t) === 'Reopened');
 
   // Compute ticket rows
   const ticketRows: HandoffTicketRow[] = [];
@@ -196,7 +216,7 @@ export function computeHandoffSlaSummary(
     const isReview = status === 'Code Review';
     const isReadyQa = status === 'Ready for QA';
     const isInQa = status === 'In QA';
-    const isBlk = t.blocker || t.varianceCode === 'BLK' || t.varianceCode === 'ENV';
+    const isBlk = isBlockedTicket(t);
 
     // Show in handoff list if review, qa, blocked, or open
     if (!isReview && !isReadyQa && !isInQa && !isBlk && status !== 'In Progress') continue;
@@ -230,7 +250,7 @@ export function computeHandoffSlaSummary(
       hoursSpent,
       slaHours,
       isOverSla,
-      blockerFlag: t.varianceCode !== 'NONE' ? t.varianceCode : t.blocker ? 'BLK' : undefined,
+      blockerFlag: isBlk ? (t.varianceCode === 'ENV' ? 'ENV' : 'BLK') : undefined,
       canPing: isOverSla || isBlk,
     });
 
@@ -245,6 +265,7 @@ export function computeHandoffSlaSummary(
     waitingQaOverdue: ticketRows.filter((r) => (r.status === 'Ready for QA' || r.status === 'In QA') && r.isOverSla).length,
     blockedCount: blocked.length,
     blockedInfraCount: ticketRows.filter((r) => r.blockerFlag === 'ENV').length,
+    reopenedWaitingCount: reopenedWaiting.length,
     avgHandoffHours: handoffCount > 0 ? roundMd(totalHandoffHours / handoffCount) : 0,
   };
 
@@ -325,23 +346,31 @@ function deriveStageAging(
   return [...byTrack.values()].sort((a, b) => a.track.localeCompare(b.track, 'th'));
 }
 
-function deriveBlockerMatrix(tickets: readonly Ticket[], people: readonly Person[]): BlockerMatrixItem[] {
+/** ติด Blocker จริง — นิยามเดียวใช้ทั้ง KPI, แถวตาราง และแผงงานขวางข้ามทีม */
+export function isBlockedTicket(ticket: Ticket): boolean {
+  return ticket.blocker || ticket.varianceCode === 'BLK' || ticket.varianceCode === 'ENV';
+}
+
+/**
+ * แผงงานขวางข้ามทีม — นับเฉพาะใบที่ยังเปิดและกำลังรอจริง: ติด Blocker หรือถูกตีกลับ (สถานะ Reopened)
+ * ใบที่ปิดแล้ว หรือเคยตีกลับแต่ส่งกลับเข้า QA แล้ว ไม่ได้รอใคร จึงไม่นับ
+ * (เดิม fallback ไปใบปิดแล้วเมื่อไม่มีใบเปิด ทำให้แผงขึ้น「กำลังรอ 3 ใบ」ขณะ KPI Blocker เป็น 0)
+ */
+export function deriveBlockerMatrix(tickets: readonly Ticket[], people: readonly Person[]): BlockerMatrixItem[] {
   const personMap = new Map(people.map((p) => [p.id, p]));
   const groups = new Map<string, BlockerMatrixItem>();
-  const isBlockerTicket = (ticket: Ticket) =>
-    ticket.blocker || ticket.varianceCode === 'BLK' || ticket.varianceCode === 'ENV' || ticket.reopenCount > 0;
-  const openBlocked = tickets.filter((ticket) => !ticket.closed && isBlockerTicket(ticket));
-  const source = openBlocked.length > 0 ? openBlocked : tickets.filter(isBlockerTicket);
 
-  for (const ticket of source) {
-    const isBlocked = ticket.blocker || ticket.varianceCode === 'BLK' || ticket.varianceCode === 'ENV';
-    if (!isBlocked && ticket.reopenCount <= 0) continue;
+  for (const ticket of tickets) {
+    if (ticket.closed) continue;
+    const isBlocked = isBlockedTicket(ticket);
+    const isReopenedWaiting = !isBlocked && workflowStatusOf(ticket) === 'Reopened';
+    if (!isBlocked && !isReopenedWaiting) continue;
 
     const owner = personMap.get(ticket.assigneeId);
     const waitingTeam = trackDisplayLabel(owner?.track ?? ticket.track);
     const blockingTeam =
-      ticket.varianceCode === 'ENV' ? 'INFRA' : ticket.varianceCode === 'BLK' ? 'Implement' : ticket.reopenCount > 0 ? 'Implement' : 'QA';
-    const key = `${waitingTeam}->${blockingTeam}-${ticket.varianceCode}`;
+      ticket.varianceCode === 'ENV' ? 'INFRA' : ticket.varianceCode === 'BLK' ? 'Implement' : isReopenedWaiting ? 'Implement' : 'QA';
+    const key = `${waitingTeam}->${blockingTeam}-${isReopenedWaiting ? 'REOPEN' : ticket.varianceCode}`;
     const existing = groups.get(key);
     if (existing) {
       existing.ticketCount += 1;
@@ -355,7 +384,7 @@ function deriveBlockerMatrix(tickets: readonly Ticket[], people: readonly Person
           ? `${waitingTeam} รอแก้ ENV จาก ${blockingTeam}`
           : ticket.varianceCode === 'BLK'
             ? `${waitingTeam} ติดบล็อกจาก ${blockingTeam}`
-            : ticket.reopenCount > 0
+            : isReopenedWaiting
               ? `QA รอ Dev แก้ Bug Reopened`
               : `${waitingTeam} รอ ${blockingTeam}`,
       waitingTeam,
@@ -420,6 +449,7 @@ export function computeQualityAuditSummary(
     firstTimeRightPct: totalClosed > 0 ? roundMd((cleanFirstTime.length / denom) * 100) : 0,
     reopenRatePct: totalClosed > 0 ? roundMd((reopenedTickets.length / denom) * 100) : 0,
     reopenCount: reopenedTickets.length,
+    reopenOpenCount: tickets.filter((t) => !t.closed && t.reopenCount > 0).length,
     totalClosed,
     bugEscapePct: totalClosed > 0 ? roundMd((bugEscapes.length / denom) * 100) : 0,
     bugEscapeCount: bugEscapes.length,
@@ -578,7 +608,7 @@ export function runPreflightChecklist(
   const checks: PreflightCheckItem[] = [
     {
       stage: 1,
-      name: 'การซิงก์ OpenProject & ความครบถ้วนใบงาน',
+      name: 'การซิงก์ myProject & ความครบถ้วนใบงาน',
       status: tickets.length > 0 && unassignedCount === 0 ? 'PASS' : tickets.length > 0 ? 'WARN' : 'FAIL',
       summary:
         tickets.length === 0
@@ -613,7 +643,11 @@ export function runPreflightChecklist(
   ];
 
   const passCount = checks.filter((c) => c.status === 'PASS').length;
+  const warnCount = checks.filter((c) => c.status === 'WARN').length;
+  const failCount = checks.filter((c) => c.status === 'FAIL').length;
   const overallReadinessScore = Math.round((passCount / checks.length) * 100);
+  const isReadyToFreeze = failCount === 0 && pendingDisputes.length === 0;
+  const readiness: PreflightReadiness = !isReadyToFreeze ? 'blocked' : warnCount > 0 ? 'review' : 'ready';
 
   const previewDiffs: SnapshotPreviewDiffRow[] = people.map((p) => {
     const liveScore = scorePerson(p, tickets);
@@ -635,7 +669,11 @@ export function runPreflightChecklist(
 
   return {
     overallReadinessScore,
-    isReadyToFreeze: overallReadinessScore >= 75 && pendingDisputes.length === 0,
+    passCount,
+    warnCount,
+    failCount,
+    readiness,
+    isReadyToFreeze,
     checks,
     previewDiffs,
   };

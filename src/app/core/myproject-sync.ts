@@ -41,7 +41,7 @@ export class MyProjectSyncAdapter {
     } catch {
       const response = await fetch(MYPROJECT_FIXTURE_PATH);
       if (!response.ok) {
-        throw new Error('อ่านไฟล์ตัวอย่างของ myProject ไม่ได้ และซิงก์ OpenProject ไม่สำเร็จ');
+        throw new Error('อ่านไฟล์ตัวอย่างของ myProject ไม่ได้ และซิงก์ myProject ไม่สำเร็จ');
       }
       const body: unknown = await response.json();
       return {

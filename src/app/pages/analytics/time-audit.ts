@@ -65,10 +65,10 @@ export class TimeAuditPage {
     { field: 'ticketId', headerText: 'รหัส', width: 98, cellType: 'ticket-link' },
     { field: 'title', headerText: 'ชื่องาน', width: 162 },
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 130, cellType: 'person' },
-    { field: 'estimateMd', headerText: 'Est', width: 84, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'openProjectActualMd', headerText: 'OP Act', width: 96, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 84, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'openProjectActualMd', headerText: 'ใช้จริงใน myProject', width: 96, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
     { field: 'gitlabSpanMd', headerText: 'GitLab', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'ratio', headerText: 'Ratio', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
+    { field: 'ratio', headerText: 'อัตราส่วน', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
     { field: 'anomalyLabel', headerText: 'ผลตรวจ', width: 132, cellType: 'badge' },
   ];
 

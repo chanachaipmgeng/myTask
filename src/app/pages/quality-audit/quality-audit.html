@@ -4,14 +4,14 @@
   asideWidth="320px"
   persistKey="quality-audit"
   asideTitle="เกณฑ์ QA &amp; Pareto Insight"
-  [asideSubtitle]="'รอตรวจ ' + dodChecklist().length + ' ใบ · ตีกลับ ' + allReopenEscapes().length + ' ใบ'"
+  [asideSubtitle]="'รอตรวจ ' + dodChecklist().length + ' ใบ · ตีกลับ/บั๊กหลุด ' + allReopenEscapes().length + ' ใบ'"
 >
   <app-page-head
     head
     breadcrumb="คุณภาพ &amp; คะแนน &gt; ตรวจคุณภาพ QA"
     title="ตรวจคุณภาพ QA"
     description="ดู % ส่งผ่านรอบแรก, อัตราตีกลับ, บั๊กหลุดไป Production และหลักฐานส่งมอบก่อนเข้า QA"
-    [periodBadge]="currentPeriodBadge"
+    [periodBadge]="periodBadge()"
   >
     <div actions class="flex flex-wrap gap-2">
       <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ดงาน</a>
@@ -22,7 +22,7 @@
   <!-- Bento KPI Metrics Row -->
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
-      title="First-Time Right %"
+      title="ผ่านรอบแรก %"
       [value]="kpis().totalClosed === 0 ? '—' : kpis().firstTimeRightPct + '%'"
       hint="เป้าหมายมาตรฐาน ≥ 85%"
       [badge]="kpis().totalClosed === 0 ? 'ยังไม่มีงานปิด' : (kpis().firstTimeRightPct >= 85 ? 'ผ่านเกณฑ์' : 'ต่ำกว่าเป้า')"
@@ -34,9 +34,9 @@
     ></app-kpi-stat>
 
     <app-kpi-stat
-      title="Reopen Rate %"
+      title="อัตราตีกลับ %"
       [value]="kpis().totalClosed === 0 ? '—' : kpis().reopenRatePct + '%'"
-      [hint]="'ตีกลับ ' + kpis().reopenCount + ' จาก ' + kpis().totalClosed + ' ใบ'"
+      [hint]="'ใบปิดที่เคยตีกลับ ' + kpis().reopenCount + ' จาก ' + kpis().totalClosed + ' ใบ' + (kpis().reopenOpenCount > 0 ? ' · ยังเปิดอยู่อีก ' + kpis().reopenOpenCount + ' ใบ (ไม่นับใน %)' : '')"
       [badge]="kpis().totalClosed === 0 ? 'ยังไม่มีงานปิด' : (kpis().reopenRatePct <= 15 ? 'ปกติ' : 'ตีกลับสูง')"
       [badgeTone]="kpis().totalClosed === 0 ? 'secondary' : (kpis().reopenRatePct <= 15 ? 'info' : 'warning')"
       iconCss="e-icons e-repeat"
@@ -46,7 +46,7 @@
     ></app-kpi-stat>
 
     <app-kpi-stat
-      title="Bug Escape Rate %"
+      title="บั๊กหลุด Production %"
       [value]="kpis().totalClosed === 0 ? '—' : kpis().bugEscapePct + '%'"
       [hint]="'หลุด Prod ' + kpis().bugEscapeCount + ' ใบ (เกณฑ์ ≤ 5%)'"
       [badge]="kpis().totalClosed === 0 ? 'ยังไม่มีงานปิด' : (kpis().bugEscapePct <= 5 ? 'ดีเยี่ยม' : 'หลุดเป้า')"

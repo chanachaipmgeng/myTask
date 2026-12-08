@@ -26,6 +26,7 @@ import { activeDbProfile, currentSession, setSessionUser } from './core/session'
 import { ThemeService } from './core/theme.service';
 import { WorkspaceFilter } from './core/workspace-filter';
 import { FilterChipsComponent } from './shared/ui/filter-chips/filter-chips';
+import { TabScrollerDirective } from './shared/motion/tab-scroller.directive';
 import {
   isFailedAvatarKey,
   PersonAvatarComponent,
@@ -75,6 +76,7 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
   imports: [
     RouterOutlet,
     RouterLink,
+    TabScrollerDirective,
     SidebarModule,
     AppBarModule,
     ToastModule,

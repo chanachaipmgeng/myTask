@@ -96,7 +96,7 @@
           />
         </ng-template>
         <app-sf-grid
-          [data]="report().syncHygiene.issues"
+          [data]="hygieneRows()"
           [columns]="hygieneColumns"
           [cellTemplates]="{ assignee: hygieneAssigneeTpl }"
           [options]="hygieneGridOptions"
