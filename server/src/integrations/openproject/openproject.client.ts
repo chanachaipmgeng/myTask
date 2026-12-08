@@ -162,12 +162,64 @@ export interface OpRole {
   };
 }
 
+/** Timeouts/retries for OpenProject calls. Page fetches drive long syncs, so they wait longer. */
+export interface OpenProjectClientOptions {
+  /** Per-request timeout for ordinary calls (ms). */
+  timeoutMs?: number;
+  /** Per-request timeout for one page of work packages / time entries (ms). */
+  pageTimeoutMs?: number;
+  /** Extra rounds for a page after the first try fails with a transient error. */
+  pageRetries?: number;
+  /** Test seam for waiting between page retries. */
+  sleepImpl?: (ms: number) => Promise<void>;
+}
+
+export const OPENPROJECT_DEFAULT_TIMEOUT_MS = 15_000;
+export const OPENPROJECT_DEFAULT_PAGE_TIMEOUT_MS = 45_000;
+export const OPENPROJECT_DEFAULT_PAGE_RETRIES = 6;
+
+/** Error for an HTTP response from OpenProject; `status` tells transient (429/5xx) from permanent (4xx). */
+export class OpenProjectHttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'OpenProjectHttpError';
+  }
+}
+
+/** Timeouts, network errors, 429/5xx and an open circuit breaker are worth retrying; other 4xx are not. */
+export function isTransientOpenProjectError(err: unknown): boolean {
+  if (err instanceof OpenProjectHttpError) {
+    return err.status === 429 || err.status >= 500;
+  }
+  return true;
+}
+
+/** Wait before page retry `round` (0-based): 2s, 5s, 10s, 20s, then 30s — long enough to outlast the breaker cooldown. */
+export function pageRetryDelayMs(round: number): number {
+  const steps = [2_000, 5_000, 10_000, 20_000];
+  return steps[round] ?? 30_000;
+}
+
 export class OpenProjectClient {
+  private readonly timeoutMs: number;
+  private readonly pageTimeoutMs: number;
+  private readonly pageRetries: number;
+  private readonly sleepImpl: (ms: number) => Promise<void>;
+
   constructor(
     private readonly baseUrl: string,
     private readonly token: string,
     private readonly fetchImpl: typeof fetch = fetch,
-  ) {}
+    options: OpenProjectClientOptions = {},
+  ) {
+    this.timeoutMs = positiveOr(options.timeoutMs, OPENPROJECT_DEFAULT_TIMEOUT_MS);
+    this.pageTimeoutMs = positiveOr(options.pageTimeoutMs, OPENPROJECT_DEFAULT_PAGE_TIMEOUT_MS);
+    this.pageRetries = Math.max(0, Math.floor(options.pageRetries ?? OPENPROJECT_DEFAULT_PAGE_RETRIES));
+    this.sleepImpl = options.sleepImpl ?? sleep;
+  }
 
   async listWorkPackages(params: {
     pageSize?: number;
@@ -198,7 +250,9 @@ export class OpenProjectClient {
     if (filters.length > 0) {
       query.set('filters', JSON.stringify(filters));
     }
-    return this.get<OpCollection<OpWorkPackage>>(`/api/v3/work_packages?${query.toString()}`);
+    // Stable order across a long paged run: new work packages land on the last page.
+    query.set('sortBy', JSON.stringify([['id', 'asc']]));
+    return this.getPage<OpCollection<OpWorkPackage>>(`/api/v3/work_packages?${query.toString()}`);
   }
 
   async *paginateWorkPackages(params: {
@@ -252,7 +306,7 @@ export class OpenProjectClient {
     if (filters.length > 0) {
       query.set('filters', JSON.stringify(filters));
     }
-    return this.get<OpCollection<OpTimeEntry>>(`/api/v3/time_entries?${query.toString()}`);
+    return this.getPage<OpCollection<OpTimeEntry>>(`/api/v3/time_entries?${query.toString()}`);
   }
 
   async *paginateTimeEntries(params: {
@@ -1000,7 +1054,32 @@ export class OpenProjectClient {
     return this.request<T>(path, { method: 'GET' });
   }
 
-  private async request<T>(path: string, init: RequestInit, attempt = 0): Promise<T> {
+  /**
+   * One page of a long paged read (sync). A page failing ends the whole sync run, so it gets a longer
+   * timeout and more, slower retries (2s → 30s) that also wait out an open circuit breaker.
+   */
+  private async getPage<T>(path: string): Promise<T> {
+    let lastError: unknown;
+    for (let round = 0; round <= this.pageRetries; round++) {
+      try {
+        return await this.request<T>(path, { method: 'GET' }, 0, { timeoutMs: this.pageTimeoutMs, retries: 0 });
+      } catch (err) {
+        lastError = err;
+        if (!isTransientOpenProjectError(err) || round === this.pageRetries) {
+          break;
+        }
+        await this.sleepImpl(pageRetryDelayMs(round));
+      }
+    }
+    throw lastError;
+  }
+
+  private async request<T>(
+    path: string,
+    init: RequestInit,
+    attempt = 0,
+    policy: { timeoutMs: number; retries: number } = { timeoutMs: this.timeoutMs, retries: 3 },
+  ): Promise<T> {
     const breaker = breakerFor(this.baseUrl);
     breaker.assertClosed('OpenProject');
 
@@ -1013,7 +1092,7 @@ export class OpenProjectClient {
     try {
       response = await this.fetchImpl(url, {
         ...init,
-        signal: init.signal ?? AbortSignal.timeout(15_000),
+        signal: init.signal ?? AbortSignal.timeout(policy.timeoutMs),
         headers: {
           Accept: 'application/hal+json, application/json',
           Authorization: `Basic ${auth}`,
@@ -1022,37 +1101,41 @@ export class OpenProjectClient {
         },
       });
     } catch (err) {
-      if (retryable && attempt < 3) {
+      if (retryable && attempt < policy.retries) {
         await sleep(backoffWithJitterMs(attempt));
-        return this.request<T>(path, init, attempt + 1);
+        return this.request<T>(path, init, attempt + 1, policy);
       }
       breaker.recordFailure();
       throw err;
     }
 
     if (response.status === 429 || response.status >= 500) {
-      if (retryable && attempt < 3) {
+      if (retryable && attempt < policy.retries) {
         const retryAfter = parseRetryAfterMs(response.headers.get('retry-after'));
         await sleep(backoffWithJitterMs(attempt, retryAfter));
-        return this.request<T>(path, init, attempt + 1);
+        return this.request<T>(path, init, attempt + 1, policy);
       }
       if (response.status >= 500) {
         breaker.recordFailure();
       }
       const body = await response.text().catch(() => '');
-      throw new Error(`OpenProject ${response.status} ${path}: ${body.slice(0, 300)}`);
+      throw new OpenProjectHttpError(response.status, `OpenProject ${response.status} ${path}: ${body.slice(0, 300)}`);
     }
 
     breaker.recordSuccess();
     if (!response.ok) {
       const body = await response.text();
-      throw new Error(`OpenProject ${response.status} ${path}: ${body.slice(0, 300)}`);
+      throw new OpenProjectHttpError(response.status, `OpenProject ${response.status} ${path}: ${body.slice(0, 300)}`);
     }
     if (response.status === 204) {
       return undefined as T;
     }
     return (await response.json()) as T;
   }
+}
+
+function positiveOr(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
 function sleep(ms: number): Promise<void> {
