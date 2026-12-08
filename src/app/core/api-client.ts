@@ -550,7 +550,9 @@ export class ApiClient {
     return api('/api/work-items/import', { method: 'POST', body: JSON.stringify({ tickets }) });
   }
 
-  replaceWorkItem(ticket: Ticket): Promise<{ ok: boolean; ticket?: Ticket }> {
+  replaceWorkItem(
+    ticket: Ticket,
+  ): Promise<{ ok: boolean; ticket?: Ticket; message?: string; writebackDisabled?: boolean }> {
     return api(`/api/work-items/${encodeURIComponent(ticket.id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ ticket }),

@@ -384,6 +384,40 @@ export function applyMasterStatusToTicketPatch(
   };
 }
 
+/** An OpenProject status a board stage can be written back as. */
+export interface OpStatusCandidate {
+  id: number;
+  name: string;
+}
+
+/**
+ * OpenProject statuses that land in `stage`, most preferred first (registry sort order).
+ * Empty when the stage has no OpenProject counterpart (e.g. Code Review on myProject).
+ */
+export function opStatusCandidatesForStage(
+  masterStatuses: readonly MasterStatus[],
+  stage: WorkflowStatus,
+): OpStatusCandidate[] {
+  return masterStatuses
+    .filter((s) => s.active && s.stageBucket === stage && typeof s.opStatusId === 'number')
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+    .map((s) => ({ id: s.opStatusId as number, name: s.name.trim() }));
+}
+
+/**
+ * First candidate the work package's workflow allows. `allowedIds` null means the
+ * allowed list is unknown, so the first candidate is used and OpenProject decides.
+ */
+export function pickAllowedOpStatus(
+  candidates: readonly OpStatusCandidate[],
+  allowedIds: ReadonlySet<number> | null,
+): OpStatusCandidate | null {
+  if (!allowedIds) {
+    return candidates[0] ?? null;
+  }
+  return candidates.find((c) => allowedIds.has(c.id)) ?? null;
+}
+
 // ---------------------------------------------------------------------------
 // Phase 3: Dynamic Effective Role Permissions & Project Membership Access
 // ---------------------------------------------------------------------------
