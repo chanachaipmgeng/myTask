@@ -1,0 +1,177 @@
+<div class="opf">
+  <div class="opf__head">
+    <strong>แก้ไขฟิลด์ใน myProject</strong>
+    <button ejs-button type="button" cssClass="e-flat e-small" iconCss="e-icons e-close" (click)="closed.emit()">ปิด</button>
+  </div>
+
+  @if (loading()) {
+    <p class="opf__hint">กำลังโหลดฟิลด์จาก myProject…</p>
+  } @else {
+    @if (res(); as r) {
+      @if (r.ok && !r.writeback) {
+        <p class="opf__banner opf__banner--warn">
+          Writeback ยังปิดอยู่ (<code>OPENPROJECT_WRITEBACK=false</code>) — กด「ตรวจกับ myProject」เพื่อตรวจค่าได้ แต่ยังบันทึกจริงไม่ได้
+        </p>
+      }
+      @if (r.ok && !r.canEdit) {
+        <p class="opf__banner">คุณดูได้อย่างเดียว · แก้ได้เฉพาะใบงานที่คุณรับผิดชอบ หรือสิทธิ์ lead/admin</p>
+      }
+
+      @for (g of groups(); track g.id) {
+        <section class="opf__group">
+          <div class="opf__group-head">
+            <h5>{{ g.label }}</h5>
+            @if (g.id === 'sla' && hasSla() && !readOnly()) {
+              <button
+                ejs-button
+                type="button"
+                cssClass="e-outline e-small e-btn-violet"
+                title="คำนวณ Policy / Alert จาก Receipt Date และ Reply จากวันส่ง QA ตามกฎ Auto-SLA"
+                (click)="applyAutoSla()"
+              >
+                Auto วันที่ SLA
+              </button>
+            }
+          </div>
+          <div class="opf__grid">
+            @for (f of g.fields; track f.key) {
+              <label class="opf__field" [class.opf__field--wide]="f.kind === 'text'" [class.is-changed]="isChanged(f)">
+                <span class="opf__label" [title]="f.cfName + ' · ' + f.cfKey">
+                  {{ f.label }}
+                  @if (!f.writable) {
+                    <small>(myProject ล็อกไว้)</small>
+                  }
+                </span>
+                @switch (f.kind) {
+                  @case ('text') {
+                    <app-sf-textbox
+                      [value]="textValue(f)"
+                      [multiline]="f.key !== 'immediateId'"
+                      [rows]="3"
+                      [disabled]="readOnly() || !f.writable"
+                      (valueChange)="set(f.key, $event)"
+                    ></app-sf-textbox>
+                  }
+                  @case ('int') {
+                    <app-sf-number
+                      [value]="numberValue(f)"
+                      [min]="0"
+                      [step]="1"
+                      format="n0"
+                      [disabled]="readOnly() || !f.writable"
+                      (valueChange)="setNumber(f.key, $event)"
+                    ></app-sf-number>
+                  }
+                  @case ('float') {
+                    <app-sf-number
+                      [value]="numberValue(f)"
+                      [min]="0"
+                      [step]="0.5"
+                      format="n2"
+                      [disabled]="readOnly() || !f.writable"
+                      (valueChange)="setNumber(f.key, $event)"
+                    ></app-sf-number>
+                  }
+                  @case ('bool') {
+                    <app-sf-checkbox
+                      [label]="valueOf(f) ? 'ใช่' : 'ไม่ใช่'"
+                      [checked]="valueOf(f) === true"
+                      [disabled]="readOnly() || !f.writable"
+                      (checkedChange)="set(f.key, $event)"
+                    ></app-sf-checkbox>
+                  }
+                  @case ('date') {
+                    <app-sf-datepicker
+                      [value]="textValue(f)"
+                      [disabled]="readOnly() || !f.writable"
+                      (valueChange)="set(f.key, $event || null)"
+                    ></app-sf-datepicker>
+                  }
+                  @case ('options') {
+                    @if (f.multiple) {
+                      <app-sf-multiselect
+                        [items]="optionItems(f)"
+                        [value]="optionIds(f)"
+                        [options]="{ mode: 'Box', allowFiltering: true }"
+                        placeholder="เลือกได้หลายค่า"
+                        [disabled]="readOnly() || !f.writable"
+                        (valueChange)="setOptions(f.key, $event)"
+                      ></app-sf-multiselect>
+                    } @else {
+                      <app-sf-dropdown
+                        [items]="optionItems(f)"
+                        [value]="optionIds(f)[0] ?? null"
+                        [showClearButton]="true"
+                        placeholder="เลือก"
+                        [disabled]="readOnly() || !f.writable"
+                        (valueChange)="setSingleOption(f.key, $event)"
+                      ></app-sf-dropdown>
+                    }
+                  }
+                }
+              </label>
+            }
+          </div>
+        </section>
+      } @empty {
+        @if (r.ok) {
+          <p class="opf__hint">ประเภทใบงานนี้ไม่มีฟิลด์ที่แก้ได้ใน myProject</p>
+        }
+      }
+    }
+
+    @if (errors().length) {
+      <ul class="opf__errors" role="alert">
+        @for (e of errors(); track $index) {
+          <li>{{ e }}</li>
+        }
+      </ul>
+    }
+
+    @if (!readOnly()) {
+      <div class="opf__actions">
+        <span class="opf__count">
+          @if (changedCount() > 0) {
+            แก้ {{ changedCount() }} ฟิลด์
+            @if (checkedOk()) {
+              · <span class="opf__ok">myProject ตรวจผ่าน</span>
+            }
+          } @else {
+            ยังไม่มีการแก้ไข
+          }
+        </span>
+        <button ejs-button type="button" cssClass="e-flat e-small" [disabled]="changedCount() === 0 || busy() !== null" (click)="reset()">
+          ล้างที่แก้
+        </button>
+        <button
+          ejs-button
+          type="button"
+          cssClass="e-info e-outline e-small"
+          [disabled]="changedCount() === 0 || busy() !== null"
+          (click)="check()"
+        >
+          {{ busy() === 'check' ? 'กำลังตรวจ…' : 'ตรวจกับ myProject' }}
+        </button>
+        <button
+          ejs-button
+          type="button"
+          cssClass="e-primary e-small"
+          [disabled]="changedCount() === 0 || busy() !== null || !res()?.writeback"
+          [title]="res()?.writeback ? '' : 'Writeback ปิดอยู่'"
+          (click)="askSave()"
+        >
+          {{ busy() === 'save' ? 'กำลังบันทึก…' : 'บันทึกลง myProject' }}
+        </button>
+      </div>
+    }
+  }
+
+  <app-confirm-dialog
+    #confirmSaveDlg
+    dialogId="opFieldsConfirm"
+    header="บันทึกลง myProject?"
+    [message]="'จะแก้ ' + changedCount() + ' ฟิลด์ในใบงานจริงบน myProject: ' + changedLabels()"
+    confirmLabel="บันทึก"
+    (confirmed)="confirmSave()"
+  ></app-confirm-dialog>
+</div>

@@ -822,6 +822,36 @@ export class OpenProjectClient {
     });
   }
 
+  /**
+   * Validates a change without saving it (`POST /work_packages/:id/form`).
+   * Returns the type-specific schema (with allowed option values) and any validation errors.
+   */
+  async getWorkPackageForm(
+    opId: number,
+    body: Record<string, unknown>,
+  ): Promise<{ schema: Record<string, unknown>; validationErrors: Record<string, unknown> }> {
+    const form = await this.request<{
+      _embedded?: { schema?: Record<string, unknown>; validationErrors?: Record<string, unknown> };
+    }>(`/api/v3/work_packages/${opId}/form`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return {
+      schema: form?._embedded?.schema ?? {},
+      validationErrors: form?._embedded?.validationErrors ?? {},
+    };
+  }
+
+  /** PATCH a prepared body (custom fields etc.). Body must include the current lockVersion. */
+  async patchWorkPackageRaw(opId: number, body: Record<string, unknown>): Promise<OpWorkPackage> {
+    return this.request<OpWorkPackage>(`/api/v3/work_packages/${opId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
   async getAttachment(attachmentId: number): Promise<OpAttachment> {
     return this.get<OpAttachment>(`/api/v3/attachments/${attachmentId}`);
   }
