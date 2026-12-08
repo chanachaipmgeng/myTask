@@ -12,6 +12,7 @@ import {
   type OpEditableFieldView,
   type OpFieldEdits,
 } from '../../../../../shared/domain/op-fields';
+import type { OpCreateExtraField, OpCreateFieldValue } from '../../../../../shared/domain/op-create';
 import { SfCheckboxComponent } from '../../sf/sf-checkbox/sf-checkbox';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
 import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
@@ -69,6 +70,11 @@ export class TicketOpFieldsEditorComponent {
   protected readonly draft = signal<Draft>({});
   protected readonly errors = signal<string[]>([]);
   protected readonly checkedOk = signal(false);
+  /** Required fields the newly picked type leaves empty, and the values typed for them (by cfKey). */
+  protected readonly typeReq = signal<OpCreateExtraField[]>([]);
+  protected readonly typeReqLoading = signal(false);
+  protected readonly extraDraft = signal<Record<string, OpCreateFieldValue>>({});
+  private typeReqSeq = 0;
 
   protected readonly groups = computed(() => {
     const fields = this.res()?.fields ?? [];
@@ -90,14 +96,22 @@ export class TicketOpFieldsEditorComponent {
     return out;
   });
 
-  protected readonly changedCount = computed(() => Object.keys(this.edits()).length);
+  protected readonly changedCount = computed(() => Object.keys(this.edits()).length + this.typeReq().length);
   protected readonly readOnly = computed(() => !this.res()?.canEdit);
   protected readonly hasSla = computed(() =>
     Boolean(this.res()?.slaContext) && (this.res()?.fields ?? []).some((f) => f.group === 'sla' && f.writable),
   );
   protected readonly changedLabels = computed(() => {
     const keys = new Set(Object.keys(this.edits()));
-    return (this.res()?.fields ?? []).filter((f) => keys.has(f.key)).map((f) => f.label).join(', ');
+    return [
+      ...(this.res()?.fields ?? []).filter((f) => keys.has(f.key)).map((f) => f.label),
+      ...this.typeReq().map((f) => f.name),
+    ].join(', ');
+  });
+  /** Required fields of the new type that still have no value (save stays blocked until filled). */
+  protected readonly typeReqMissing = computed(() => {
+    const values = this.extraDraft();
+    return this.typeReq().filter((f) => f.kind !== 'bool' && isEmptyExtra(values[f.cfKey]));
   });
 
   constructor() {
@@ -108,6 +122,7 @@ export class TicketOpFieldsEditorComponent {
     this.loading.set(true);
     this.errors.set([]);
     this.checkedOk.set(false);
+    this.clearTypeReq();
     try {
       const res = await this.api.getOpFields(this.ticketId());
       this.res.set(res);
@@ -142,8 +157,16 @@ export class TicketOpFieldsEditorComponent {
     return Array.isArray(v) ? v.map(String) : [];
   }
 
+  /** Same array per field, so dropdowns don't rebuild (and re-emit) on every change detection. */
+  private readonly itemsCache = new WeakMap<object, { text: string; value: string }[]>();
+
   protected optionItems(f: OpEditableFieldView): { text: string; value: string }[] {
-    return (f.options ?? []).map((o) => ({ text: o.label, value: String(o.id) }));
+    let items = this.itemsCache.get(f);
+    if (!items) {
+      items = (f.options ?? []).map((o) => ({ text: o.label, value: String(o.id) }));
+      this.itemsCache.set(f, items);
+    }
+    return items;
   }
 
   protected isChanged(f: OpEditableFieldView): boolean {
@@ -151,6 +174,9 @@ export class TicketOpFieldsEditorComponent {
   }
 
   protected set(key: OpEditableFieldKey, value: OpEditableFieldValue): void {
+    const draft = this.draft();
+    // Inputs echo their current value back (e.g. a dropdown whose list was rebuilt): not an edit.
+    if (key in draft && sameValue(draft[key], value)) return;
     this.draft.update((d) => ({ ...d, [key]: value }));
     this.checkedOk.set(false);
     this.errors.set([]);
@@ -175,7 +201,99 @@ export class TicketOpFieldsEditorComponent {
   }
 
   protected setLink(key: OpEditableFieldKey, id: string | null): void {
+    const before = this.draft()[key];
     this.set(key, id ? Number(id) : null);
+    if (key === 'opType' && !sameValue(before, this.draft()[key])) {
+      void this.loadTypeRequirements();
+    }
+  }
+
+  /** After a type change: asks myProject which required fields of the new type are still empty. */
+  private async loadTypeRequirements(): Promise<void> {
+    const typeId = this.edits().opType;
+    const seq = ++this.typeReqSeq;
+    if (typeof typeId !== 'number') {
+      this.clearTypeReq();
+      return;
+    }
+    this.typeReqLoading.set(true);
+    try {
+      const res = await this.api.getOpTypeRequirements(this.ticketId(), typeId);
+      if (seq !== this.typeReqSeq) return;
+      if (!res.ok) {
+        this.errors.set([res.message ?? 'ตรวจฟิลด์บังคับของประเภทใหม่ไม่สำเร็จ']);
+      }
+      this.applyTypeReq(res.fields ?? []);
+    } catch (err) {
+      if (seq === this.typeReqSeq) {
+        this.errors.set([err instanceof Error ? err.message : String(err)]);
+      }
+    } finally {
+      if (seq === this.typeReqSeq) {
+        this.typeReqLoading.set(false);
+      }
+    }
+  }
+
+  /** Shows the required fields, keeping values already typed and starting the rest at the form default. */
+  private applyTypeReq(fields: OpCreateExtraField[]): void {
+    const prev = this.extraDraft();
+    const current = this.typeReq();
+    if (current.length === fields.length && current.every((f, i) => f.cfKey === fields[i].cfKey)) {
+      return; // same fields: keep the inputs (and what was typed) as they are
+    }
+    this.typeReq.set(fields);
+    this.extraDraft.set(
+      Object.fromEntries(fields.map((f) => [f.cfKey, f.cfKey in prev ? prev[f.cfKey] : f.defaultValue])),
+    );
+  }
+
+  private clearTypeReq(): void {
+    this.typeReqSeq += 1;
+    this.typeReq.set([]);
+    this.extraDraft.set({});
+    this.typeReqLoading.set(false);
+  }
+
+  protected extraText(f: OpCreateExtraField): string {
+    const v = this.extraDraft()[f.cfKey];
+    return v === null || v === undefined ? '' : String(v);
+  }
+
+  protected extraNumber(f: OpCreateExtraField): number | null {
+    const v = this.extraDraft()[f.cfKey];
+    return typeof v === 'number' ? v : null;
+  }
+
+  protected extraIds(f: OpCreateExtraField): string[] {
+    const v = this.extraDraft()[f.cfKey];
+    return Array.isArray(v) ? v.map(String) : [];
+  }
+
+  protected extraItems(f: OpCreateExtraField): { text: string; value: string }[] {
+    let items = this.itemsCache.get(f);
+    if (!items) {
+      items = (f.options ?? []).map((o) => ({ text: o.label, value: String(o.id) }));
+      this.itemsCache.set(f, items);
+    }
+    return items;
+  }
+
+  protected setExtra(cfKey: string, value: OpCreateFieldValue): void {
+    // Dropdowns re-emit their value when their list is rebuilt: that is not an edit.
+    if (sameValue(this.extraDraft()[cfKey] ?? null, value)) return;
+    this.extraDraft.update((d) => ({ ...d, [cfKey]: value }));
+    this.checkedOk.set(false);
+    this.errors.set([]);
+  }
+
+  protected setExtraNumber(cfKey: string, value: number | null | undefined): void {
+    this.setExtra(cfKey, typeof value === 'number' && Number.isFinite(value) ? value : null);
+  }
+
+  protected setExtraIds(cfKey: string, ids: string[] | string | null): void {
+    const list = Array.isArray(ids) ? ids : ids ? [ids] : [];
+    this.setExtra(cfKey, list.map(Number).filter(Number.isFinite));
   }
 
   /** Fills SLA dates from the Auto-SLA rules, starting from the Receipt Date in the form. */
@@ -219,20 +337,25 @@ export class TicketOpFieldsEditorComponent {
     this.busy.set(dryRun ? 'check' : 'save');
     this.errors.set([]);
     try {
-      const res = await this.api.saveOpFields(this.ticketId(), edits, dryRun);
+      const extras = this.typeReq().length > 0 ? this.extraDraft() : undefined;
+      const res = await this.api.saveOpFields(this.ticketId(), edits, dryRun, extras);
       if (!res.ok) {
+        if (res.requiredFields?.length && 'opType' in edits) {
+          this.applyTypeReq(res.requiredFields);
+        }
         this.errors.set(res.errors?.length ? res.errors : [res.message ?? 'บันทึกไม่สำเร็จ']);
         if (res.conflict) {
           this.notice.warning(res.message ?? 'ข้อมูลเปลี่ยนใน myProject', 'โหลดใหม่ก่อน');
         }
         return;
       }
+      const count = (res.changed?.length ?? 0) + (res.extraChanged?.length ?? 0);
       if (dryRun) {
         this.checkedOk.set(true);
-        this.notice.success(`myProject รับค่าได้ ${res.changed?.length ?? 0} ฟิลด์ (ยังไม่บันทึก)`, 'ตรวจผ่าน');
+        this.notice.success(`myProject รับค่าได้ ${count} ฟิลด์ (ยังไม่บันทึก)`, 'ตรวจผ่าน');
         return;
       }
-      this.notice.success(`บันทึก ${res.changed?.length ?? 0} ฟิลด์ลง myProject แล้ว`, 'บันทึกสำเร็จ');
+      this.notice.success(`บันทึก ${count} ฟิลด์ลง myProject แล้ว`, 'บันทึกสำเร็จ');
       this.saved.emit();
       await this.load();
     } catch (err) {
@@ -248,5 +371,10 @@ export class TicketOpFieldsEditorComponent {
     this.draft.set(Object.fromEntries(res.fields.map((f) => [f.key, f.value])) as Draft);
     this.errors.set([]);
     this.checkedOk.set(false);
+    this.clearTypeReq();
   }
+}
+
+function isEmptyExtra(v: OpCreateFieldValue | undefined): boolean {
+  return v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
 }
