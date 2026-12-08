@@ -152,20 +152,21 @@
 </head>
 <body>
   <section class="cover">
-    <div class="badge">Man-day Scorecard · v2.3.0 (Enterprise)</div>
+    <div class="badge">Man-day Scorecard · v2.4.0 (Enterprise)</div>
     <h1>คู่มือการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git</h1>
-    <p class="meta">สูตร 100 คะแนน · 6 สายงาน · พจนานุกรมฟิลด์ · GitLab Auto-Link · ตัวอย่างพนักงาน 1 คนครบทั้งเดือน</p>
+    <p class="meta">สูตร 100 คะแนน · 6 สายงาน · พจนานุกรมฟิลด์ · GitLab Auto-Link · ฉบับ 8 ธ.ค. 2026 (v2.4.0)</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือการให้คะแนนและซิงก์-Git-ฉบับย่อ.md</p>
   </section>
-  <h1>คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส)</h1>
+  <h1>คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส) (v2.4.0)</h1>
 <p>เอกสารฉบับนี้สรุปเฉพาะ <strong>กลไกการให้คะแนนทั้งหมด ฟิลด์ข้อมูลทุกตัวที่เกี่ยวข้อง วิธีการทำงานของ Auto-SLA / Git Merge / ซิงก์อัตโนมัติ</strong> และ <strong>ตัวอย่างการคำนวณจริงของพนักงาน 1 คนตั้งแต่รับงานจนปิดงวดเดือน</strong> โดยไม่อธิบายรายละเอียดหน้าจออื่นที่ไม่เกี่ยวข้อง</p>
 <blockquote><strong>อ้างอิงสูตรจากโค้ดจริง:</strong> <code>shared/domain/scoring.ts</code> · <code>shared/domain/policy-sla.ts</code> · <code>shared/domain/kpi-snapshot.ts</code> · <code>server/src/integrations/gitlab/</code> · <code>server/src/integrations/openproject/</code>   <strong>เอกสารคู่กัน:</strong> <a href="./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md">คู่มือโฟลว์และสูตรคำนวณฉบับเต็ม</a> · <a href="./คู่มือการใช้งานหน้าจอ.md">คู่มือแยกตามบทบาท</a> · <a href="./คู่มือ.md">สารบัญรวม</a></blockquote>
+<blockquote><strong>มีอะไรใหม่ใน v2.4.0 (เฉพาะส่วนที่กระทบคะแนน / Git)</strong> - <strong>เจ้าของงานหลักที่ได้คะแนน Dev = ฟิลด์ Programmer (<code>customField42</code>)</strong> ของ myProject ถ้าไม่มีจึงใช้ Assignee · Assignee ปัจจุบัน (เช่น QA ที่ถือใบช่วงตรวจ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev แทน - <strong>Estimate และประเภท (type) แก้จาก Scorecard ได้ เฉพาะ lead/admin</strong> (drawer ใบงาน → แก้ไข) เพราะกำหนดขนาดงานและหมวดคะแนน · เปลี่ยนประเภทแล้วระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก - <strong>ย้ายใบ myProject บนบอร์ดเขียนสถานะกลับ myProject</strong> (ต้องกดยืนยันใน dialog ก่อน): เข้า「พร้อมตรวจ QA」→ <code>*Developed</code> และบันทึก Fair Cutoff ครั้งแรก · 「ปิดแล้ว」→ <code>*Tested and Implement</code> ปิดใบและนับคะแนน · member ปิด Done เองไม่ได้ - <strong>ตัวอย่างใบงานของแต่ละขนาด</strong> (<code>params.examples</code> ในเกณฑ์ <code>RUB-SIZE-*</code>, แก้ที่ <code>/admin/rubrics</code>) ใช้ช่วยตกลงขนาดงาน — <strong>ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์</strong> - <strong>「+ สร้างใบงาน」จาก Unmatched Branch</strong> (<code>/org/projects/:id</code> แท็บ Git) ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code> — ค่าเริ่มต้นเป็น <code>false</code> ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างอะไรบน myProject - ทุกการเขียนกลับ myProject ต้องเปิด writeback ก่อน (ค่าเริ่ม <code>false</code>) และมี dialog ยืนยันก่อนบันทึกจริง</blockquote>
 <hr />
 <h2 class="section">บทที่ 1: โครงสร้างการให้คะแนนทั้งหมด (Scoring System)</h2>
 <article class="screen"><h3>1.1 คะแนนรายใบงาน (เต็ม <code>100 คะแนน</code> — คิดเมื่อปิดใบงาน <code>closed = true</code>)</h3>
 
-<p>ใบงานที่ยังไม่ปิด (<code>closed = false</code>) จะยังไม่ถูกนำมาคิดคะแนนเฉลี่ย เพื่อไม่ให้ดัชนีตกหล่นระหว่างกำลังทำ เมื่อปิดงานแล้วจะคิดจาก <strong>4 แกน (40 + 20 + 20 + 20 = 100)</strong>:</p>
+<p>ใบงานที่ยังไม่ปิด (<code>closed = false</code>) จะยังไม่ถูกนำมาคิดคะแนนเฉลี่ย เพื่อไม่ให้ดัชนีตกหล่นระหว่างกำลังทำ เมื่อปิดงานแล้วจะคิดจาก <strong>4 แกน (40 + 20 + 20 + 20 = 100)</strong> — เป็นค่าเริ่มต้น Admin ปรับน้ำหนักได้ที่ <code>/admin/rubrics</code> (เกณฑ์ <code>RUB-TICK-STD</code>, ต้องรวม 100):</p>
 <table class="md-table"><tbody>
 <tr><th>แกนคะแนน</th><th>เต็ม</th><th>เงื่อนไขได้คะแนนเต็ม</th><th>เงื่อนไขได้ครึ่งหนึ่ง</th><th>ได้ 0 คะแนน</th></tr>
 <tr><td><strong>1. ส่งตรงสัปดาห์ (Plan / Week)</strong></td><td><strong>40</strong></td><td><code>weekOffset ≤ 0</code> (ส่งเข้า <code>Ready for QA</code> ทัน <code>firstDueOn</code>)</td><td><code>weekOffset = 1</code> (<strong>20 คะแนน</strong> — เลื่อน 1 สัปดาห์)</td><td><code>weekOffset ≥ 2</code></td></tr>
@@ -173,6 +174,7 @@
 <tr><td><strong>3. คุณภาพรีวิวโค้ด (Code Review)</strong></td><td><strong>20</strong></td><td><code>reviewRounds ≤ 2</code> และ <code>blocker = false</code></td><td><code>reviewRounds = 3</code> (<strong>10 คะแนน</strong>)</td><td><code>reviewRounds ≥ 4</code> หรือติด <code>blocker</code></td></tr>
 <tr><td><strong>4. ไม่เปิดแก้ซ้ำ (No Reopen)</strong></td><td><strong>20</strong></td><td><code>reopenCount = 0</code></td><td><code>reopenCount = 1</code> (<strong>10 คะแนน</strong>)</td><td><code>reopenCount ≥ 2</code></td></tr>
 </tbody></table>
+<blockquote><strong>ใครได้คะแนน Dev ของใบ (v2.4.0):</strong> ระบบใช้ฟิลด์ <strong>Programmer (<code>customField42</code>)</strong> ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ <strong>Assignee</strong> · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น <code>*Tested and Implement</code> และเข้าคิดคะแนน — member ปิด Done เองไม่ได้</blockquote>
 </article>
 <article class="screen"><h3>1.2 ตารางขนาดงาน (Size), กรอบความแม่นยำ และ <code>Net Actual MD</code></h3>
 
@@ -233,10 +235,11 @@
 <table class="md-table"><tbody>
 <tr><th>หมวด / แหล่งที่มา</th><th>ชื่อฟิลด์ (API / DB)</th><th>วิธีได้ค่า (<code>Auto</code> หรือ <code>Manual</code>)</th><th>ส่งผลต่อส่วนใดของการคำนวณ</th></tr>
 <tr><td><strong>myProject</strong></td><td><code>opId</code> (<code>OP-xxxxx</code>)</td><td><strong>Auto</strong> (ซิงก์ OpenProject)</td><td>กุญแจหลักเชื่อมใบงาน ↔ GitLab Branch/MR ↔ Score Ledger</td></tr>
-<tr><td><strong>myProject</strong></td><td><code>estimateMd</code> (<code>estimatedHours ÷ 6</code>)</td><td>Manual ใน myProject (หรือเทียบจาก Size)</td><td>ตัวหารของ <strong>Accuracy</strong>, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ <strong>Free Weekly MD</strong></td></tr>
+<tr><td><strong>myProject</strong></td><td><code>CF42 Programmer</code> (ถ้าว่างใช้ <code>Assignee</code>)</td><td><strong>Auto</strong> (ซิงก์ OpenProject)</td><td><strong>เจ้าของงานหลักที่ได้คะแนน Dev</strong> ของใบ · Assignee ปัจจุบัน (เช่น QA ที่ถือใบ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」ไม่ได้คะแนน Dev</td></tr>
+<tr><td><strong>myProject</strong></td><td><code>estimateMd</code> (<code>estimatedHours ÷ 6</code>)</td><td>Manual ใน myProject (หรือเทียบจาก Size) · แก้จาก Scorecard ได้ (drawer → แก้ไข) <strong>เฉพาะ lead/admin</strong></td><td>ตัวหารของ <strong>Accuracy</strong>, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ <strong>Free Weekly MD</strong></td></tr>
 <tr><td><strong>myProject</strong></td><td><code>actualMd</code> (<code>Time Entries ÷ 6</code>)</td><td>Manual ลงเวลาใน myProject / อัปเดตงาน</td><td>ตัวตั้งของ <strong>Net Actual MD</strong> (ถ้าเป็น <code>0</code> ระบบไม่แต่งคะแนนและขึ้น <code>รอ Actual MD</code>)</td></tr>
 <tr><td><strong>myProject</strong></td><td><code>size</code> (<code>XS/S/M/L/XL</code>)</td><td>Manual หรือ <strong>Auto</strong> เทียบจาก <code>estimateMd</code></td><td>กำหนดกรอบ <strong>Tiered Tolerance</strong> (<code>[0.5,2.0]</code> ถึง <code>[0.85,1.3]</code>)</td></tr>
-<tr><td><strong>myProject</strong></td><td><code>type</code> / <code>workCategory</code></td><td><strong>Auto</strong> (ซิงก์จาก Type ใน myProject)</td><td>เลือกจำนวนวัน <strong>Auto-SLA</strong> และแยกสูตร <strong>Spike Time-box</strong> ของสาย <code>RND</code></td></tr>
+<tr><td><strong>myProject</strong></td><td><code>type</code> / <code>workCategory</code></td><td><strong>Auto</strong> (ซิงก์จาก Type ใน myProject) · เปลี่ยนจาก Scorecard ได้ <strong>เฉพาะ lead/admin</strong> (ระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก)</td><td>เลือกจำนวนวัน <strong>Auto-SLA</strong> และแยกสูตร <strong>Spike Time-box</strong> ของสาย <code>RND</code></td></tr>
 <tr><td><strong>myProject</strong></td><td><code>dueDate</code> / <code>CF46</code> / <code>CF185</code> / <code>CF45</code></td><td>Manual ใน myProject หรือ <strong>Auto-SLA</strong></td><td>ใช้กำหนด <strong><code>firstDueOn</code></strong> แรกเข้า (ล็อกถาวรไม่ให้ซิงก์รอบถัดไปทับ)</td></tr>
 <tr><td><strong>myProject</strong></td><td><code>CF43 Receipt</code> / <code>CF44 Reply</code> / <code>CF163 Alert</code></td><td>Manual ใน myProject หรือ <strong>Auto</strong></td><td><code>CF43</code> เป็นวันรับงาน, <code>CF44</code> เป็น Fair Cutoff fallback, <code>CF163</code> แจ้งเตือนก่อนครบกำหนด</td></tr>
 <tr><td><strong>myProject</strong></td><td><code>CF219 Bug Cause</code></td><td>Manual (ตอนแก้บั๊ก/Reopen)</td><td>ใช้วิเคราะห์ Pareto สาเหตุงานแก้ซ้ำ (<code>requirement/logic/regression/environment</code>)</td></tr>
@@ -247,13 +250,14 @@
 <tr><td><strong>GitLab</strong></td><td><code>gitCommitSpanMd</code></td><td><strong>Auto</strong> (คำนวณช่วงวัน Commit แรก→สุดท้าย)</td><td>ใช้เทียบ <strong>ตรวจสอบเวลาทำงาน</strong> (<code>Est vs Actual vs Git</code>) จับความผิดปกติ</td></tr>
 <tr><td><strong>GitLab</strong></td><td><code>ciStatus</code></td><td><strong>Auto</strong> (Pipeline ล่าสุดของ MR)</td><td>แสดงผล <code>passed</code>/<code>failed</code> ใน Drawer 360° และตรวจ DoD Gate</td></tr>
 <tr><td><strong>myTask Board</strong></td><td><code>actualStartOn</code></td><td><strong>Auto</strong> เมื่อลากเข้า <code>In Progress</code> ครั้งแรก</td><td>บันทึกวันเริ่มทำจริงลง <code>ticket_stage_logs</code></td></tr>
-<tr><td><strong>myTask Board</strong></td><td><code>readyForQaAt</code> / <code>devDeliveredOn</code></td><td><strong>Auto</strong> เมื่อลากเข้า <code>Ready for QA</code> ครั้งแรก</td><td><strong>Fair Cutoff ★</strong> — หยุดนาฬิกาความตรงเวลาของ Dev เพื่อเทียบกับ <code>firstDueOn</code></td></tr>
+<tr><td><strong>myTask Board</strong></td><td><code>readyForQaAt</code> / <code>devDeliveredOn</code></td><td><strong>Auto</strong> เมื่อลากเข้า <code>Ready for QA</code> ครั้งแรก (ใบ myProject: หลังกดยืนยัน ระบบเปลี่ยนสถานะบน myProject เป็น <code>*Developed</code>)</td><td><strong>Fair Cutoff ★</strong> — หยุดนาฬิกาความตรงเวลาของ Dev เพื่อเทียบกับ <code>firstDueOn</code></td></tr>
 <tr><td><strong>myTask Board</strong></td><td><code>qaWaitHours</code></td><td><strong>Auto</strong> จาก <code>ticket_stage_logs</code></td><td>หักเวลารอคิว QA ออกจาก <code>Net Actual MD</code> และแสดง Stage Aging</td></tr>
 <tr><td><strong>myTask Board</strong></td><td><code>reopenCount</code></td><td><strong>Auto</strong> เมื่อการ์ดถูกตีกลับจาก QA/Done</td><td>คำนวณแกน <strong>4. ไม่เปิดแก้ซ้ำ (<code>20 คะแนน</code>)</strong> (<code>0</code> เต็ม, <code>1</code> ได้ 10, <code>≥ 2</code> ได้ 0)</td></tr>
-<tr><td><strong>myTask Board</strong></td><td><code>closed</code> / <code>closedOn</code></td><td>Lead / Admin / QA ลากเข้า <code>Done</code></td><td>Trigger คำนวณคะแนนสุทธิลง <code>ticket_scores</code> และผูกเข้าเดือนของ <code>kpi_snapshots</code></td></tr>
+<tr><td><strong>myTask Board</strong></td><td><code>closed</code> / <code>closedOn</code></td><td>Lead / Admin / QA ลากเข้า <code>Done</code> (member ปิดเองไม่ได้ · ใบ myProject: หลังกดยืนยัน ระบบปิดบน myProject เป็น <code>*Tested and Implement</code>)</td><td>Trigger คำนวณคะแนนสุทธิลง <code>ticket_scores</code> และผูกเข้าเดือนของ <code>kpi_snapshots</code></td></tr>
 <tr><td><strong>myTask Rules</strong></td><td><code>isMdDirect</code> / <code>pausedDays</code></td><td><strong>Auto</strong> จาก MD Mandate Dialog</td><td>พักเวลา + เลื่อน <code>firstDueOn</code> ข้ามวันหยุด + การันตี Plan 40 + Accuracy 20</td></tr>
 <tr><td><strong>myTask Rules</strong></td><td><code>varianceCode</code> (<code>REQ/BLK/ENV</code>)</td><td>อนุมัติคำร้องขอทบทวน (<code>/quality/disputes</code>)</td><td>ยกเว้นการหักคะแนน Plan + Accuracy พร้อมคำนวณ Score Ledger ใหม่</td></tr>
 <tr><td><strong>myTask Rules</strong></td><td><code>dodPassed</code> / <code>pocResult</code></td><td>QA ตรวจ DoD / Dev สรุปผล Spike</td><td>ใช้คิดคะแนน <code>DoD</code> (40%) และ <code>Spike Quality</code> (25%) ของสาย <code>RND</code></td></tr>
+<tr><td><strong>myTask Rules</strong></td><td><code>params.examples</code> (เกณฑ์ <code>RUB-SIZE-*</code>)</td><td>Admin แก้ที่ <code>/admin/rubrics</code> (ฟอร์มเกณฑ์ → ตัวอย่างใบงานของขนาดนี้)</td><td>ตัวอย่างใบงานช่วยตกลง Size ร่วมกัน — <strong>ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์</strong></td></tr>
 </tbody></table>
 <hr />
 <h2 class="section">บทที่ 3: กลไก Auto, Merge, และซิงก์ Git ตั้งแต่สร้าง Branch จนจบงาน</h2>
@@ -275,6 +279,7 @@
 <p>   - ระบบ <code>GitLabClient</code> ซิงก์ Branches + Merge Requests จาก Repo ที่ผูกกับโปรเจกต์ไว้ (และแปลงชื่อผู้ใช้ที่มีจุด เช่น <code>chanachai.o</code> เป็นตัวเลข <code>user_id</code> ด้วย <code>resolveUserId()</code> เพื่อป้องกัน HTTP 404)</p>
 <p>   - ใช้ Regex <strong><code>OP-\d+</code></strong> จับคู่ Branch/MR เข้ากับใบงาน <code>OP-75001</code> อัตโนมัติ</p>
 <p>   - <strong>กรณีลืมใส่เลขตั๋ว (<code>Unmatched Branch</code>)</strong>: Branch จะไปโผล่ที่หน้า <strong><code>/mygit</code></strong> และแท็บ <strong>Git &amp; กิ่งโค้ด</strong> ใน <code>/org/projects/:id</code> ให้กด <strong>สร้างใบงาน myProject ในคลิกเดียว</strong> แล้วผูกกลับให้อัตโนมัติ</p>
+<p>   - <strong>(v2.4.0) ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code></strong> (ค่าเริ่ม <code>false</code>) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)</p>
 <ol>
 <li><strong>ขั้นที่ 3 — เปิด MR → รีวิวโค้ด → Approve → Auto-Sync Merge</strong>:</li>
 </ol>
@@ -285,7 +290,8 @@
 <li><strong>ขั้นที่ 4 — ลากเข้า <code>Ready for QA</code> (Fair Cutoff) → QA ปิด <code>Done</code> → คำนวณ Score Ledger</strong>:</li>
 </ol>
 <p>   - Dev ลากการ์ดบน <code>/work/board</code> เข้า <strong><code>Ready for QA</code></strong> → ระบบล็อก <strong><code>readyForQaAt</code></strong> และ <strong><code>devDeliveredOn</code></strong> ทันที (หยุดนาฬิกา On-time ของ Dev)</p>
-<p>   - QA ตรวจ DoD และลากปิดเข้า <strong><code>Done</code></strong> (<code>Member</code> ปิดเองไม่ได้) → Backend คำนวณ <strong><code>scoreTicket()</code></strong> อัตโนมัติ, บันทึกลง <strong><code>ticket_scores</code></strong> + <strong><code>ticket_score_history</code></strong>, และอัปเดตดัชนีบน <code>/me</code>, <code>/cockpit</code>, <code>/team</code> ทันที</p>
+<p>   - <strong>ใบ myProject (v2.4.0)</strong>: ต้องกดยืนยันใน dialog「ย้ายใบงาน myProject?」ก่อน แล้วระบบเปลี่ยนสถานะบน myProject เป็น <code>*Developed</code> และบันทึก Fair Cutoff ครั้งแรก · ถ้า writeback ปิดอยู่ (ค่าเริ่ม) จะขึ้น「Writeback ปิดอยู่」และคืนการ์ดที่เดิม</p>
+<p>   - QA ตรวจ DoD และลากปิดเข้า <strong><code>Done</code></strong> (<code>Member</code> ปิดเองไม่ได้ · ใบ myProject ปิดบน myProject เป็น <code>*Tested and Implement</code> หลังกดยืนยัน) → Backend คำนวณ <strong><code>scoreTicket()</code></strong> อัตโนมัติ, บันทึกลง <strong><code>ticket_scores</code></strong> + <strong><code>ticket_score_history</code></strong>, และอัปเดตดัชนีบน <code>/me</code>, <code>/cockpit</code>, <code>/team</code> ทันที</p>
 <ol>
 <li><strong>ขั้นที่ 5 — ล็อกคะแนนประจำเดือน (<code>KPI Snapshot</code>)</strong>:</li>
 </ol>

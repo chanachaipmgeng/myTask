@@ -1,9 +1,17 @@
-# คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส)
+# คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส) (v2.4.0)
 
 เอกสารฉบับนี้สรุปเฉพาะ **กลไกการให้คะแนนทั้งหมด ฟิลด์ข้อมูลทุกตัวที่เกี่ยวข้อง วิธีการทำงานของ Auto-SLA / Git Merge / ซิงก์อัตโนมัติ** และ **ตัวอย่างการคำนวณจริงของพนักงาน 1 คนตั้งแต่รับงานจนปิดงวดเดือน** โดยไม่อธิบายรายละเอียดหน้าจออื่นที่ไม่เกี่ยวข้อง
 
 > **อ้างอิงสูตรจากโค้ดจริง:** `shared/domain/scoring.ts` · `shared/domain/policy-sla.ts` · `shared/domain/kpi-snapshot.ts` · `server/src/integrations/gitlab/` · `server/src/integrations/openproject/`  
 > **เอกสารคู่กัน:** [คู่มือโฟลว์และสูตรคำนวณฉบับเต็ม](./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md) · [คู่มือแยกตามบทบาท](./คู่มือการใช้งานหน้าจอ.md) · [สารบัญรวม](./คู่มือ.md)
+
+> **มีอะไรใหม่ใน v2.4.0 (เฉพาะส่วนที่กระทบคะแนน / Git)**
+> - **เจ้าของงานหลักที่ได้คะแนน Dev = ฟิลด์ Programmer (`customField42`)** ของ myProject ถ้าไม่มีจึงใช้ Assignee · Assignee ปัจจุบัน (เช่น QA ที่ถือใบช่วงตรวจ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev แทน
+> - **Estimate และประเภท (type) แก้จาก Scorecard ได้ เฉพาะ lead/admin** (drawer ใบงาน → แก้ไข) เพราะกำหนดขนาดงานและหมวดคะแนน · เปลี่ยนประเภทแล้วระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก
+> - **ย้ายใบ myProject บนบอร์ดเขียนสถานะกลับ myProject** (ต้องกดยืนยันใน dialog ก่อน): เข้า「พร้อมตรวจ QA」→ `*Developed` และบันทึก Fair Cutoff ครั้งแรก · 「ปิดแล้ว」→ `*Tested and Implement` ปิดใบและนับคะแนน · member ปิด Done เองไม่ได้
+> - **ตัวอย่างใบงานของแต่ละขนาด** (`params.examples` ในเกณฑ์ `RUB-SIZE-*`, แก้ที่ `/admin/rubrics`) ใช้ช่วยตกลงขนาดงาน — **ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์**
+> - **「+ สร้างใบงาน」จาก Unmatched Branch** (`/org/projects/:id` แท็บ Git) ต้องเปิด `OPENPROJECT_WRITEBACK=true` — ค่าเริ่มต้นเป็น `false` ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างอะไรบน myProject
+> - ทุกการเขียนกลับ myProject ต้องเปิด writeback ก่อน (ค่าเริ่ม `false`) และมี dialog ยืนยันก่อนบันทึกจริง
 
 ---
 
@@ -19,6 +27,8 @@
 | **2. ความแม่นยำเวลา (Tiered Accuracy)** | **20** | `Ratio = Net Actual MD ÷ Estimate MD` อยู่ในช่วงมาตรฐานตาม Size | อยู่ในช่วงอนุโลมตาม Size (**10 คะแนน**) | นอกช่วงอนุโลม หรือไม่มี Est/Actual |
 | **3. คุณภาพรีวิวโค้ด (Code Review)** | **20** | `reviewRounds ≤ 2` และ `blocker = false` | `reviewRounds = 3` (**10 คะแนน**) | `reviewRounds ≥ 4` หรือติด `blocker` |
 | **4. ไม่เปิดแก้ซ้ำ (No Reopen)** | **20** | `reopenCount = 0` | `reopenCount = 1` (**10 คะแนน**) | `reopenCount ≥ 2` |
+
+> **ใครได้คะแนน Dev ของใบ (v2.4.0):** ระบบใช้ฟิลด์ **Programmer (`customField42`)** ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ **Assignee** · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น `*Tested and Implement` และเข้าคิดคะแนน — member ปิด Done เองไม่ได้
 
 ### 1.2 ตารางขนาดงาน (Size), กรอบความแม่นยำ และ `Net Actual MD`
 
@@ -74,10 +84,11 @@
 | หมวด / แหล่งที่มา | ชื่อฟิลด์ (API / DB) | วิธีได้ค่า (`Auto` หรือ `Manual`) | ส่งผลต่อส่วนใดของการคำนวณ |
 |---|---|---|---|
 | **myProject** | `opId` (`OP-xxxxx`) | **Auto** (ซิงก์ OpenProject) | กุญแจหลักเชื่อมใบงาน ↔ GitLab Branch/MR ↔ Score Ledger |
-| **myProject** | `estimateMd` (`estimatedHours ÷ 6`) | Manual ใน myProject (หรือเทียบจาก Size) | ตัวหารของ **Accuracy**, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ **Free Weekly MD** |
+| **myProject** | `CF42 Programmer` (ถ้าว่างใช้ `Assignee`) | **Auto** (ซิงก์ OpenProject) | **เจ้าของงานหลักที่ได้คะแนน Dev** ของใบ · Assignee ปัจจุบัน (เช่น QA ที่ถือใบ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」ไม่ได้คะแนน Dev |
+| **myProject** | `estimateMd` (`estimatedHours ÷ 6`) | Manual ใน myProject (หรือเทียบจาก Size) · แก้จาก Scorecard ได้ (drawer → แก้ไข) **เฉพาะ lead/admin** | ตัวหารของ **Accuracy**, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ **Free Weekly MD** |
 | **myProject** | `actualMd` (`Time Entries ÷ 6`) | Manual ลงเวลาใน myProject / อัปเดตงาน | ตัวตั้งของ **Net Actual MD** (ถ้าเป็น `0` ระบบไม่แต่งคะแนนและขึ้น `รอ Actual MD`) |
 | **myProject** | `size` (`XS/S/M/L/XL`) | Manual หรือ **Auto** เทียบจาก `estimateMd` | กำหนดกรอบ **Tiered Tolerance** (`[0.5,2.0]` ถึง `[0.85,1.3]`) |
-| **myProject** | `type` / `workCategory` | **Auto** (ซิงก์จาก Type ใน myProject) | เลือกจำนวนวัน **Auto-SLA** และแยกสูตร **Spike Time-box** ของสาย `RND` |
+| **myProject** | `type` / `workCategory` | **Auto** (ซิงก์จาก Type ใน myProject) · เปลี่ยนจาก Scorecard ได้ **เฉพาะ lead/admin** (ระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก) | เลือกจำนวนวัน **Auto-SLA** และแยกสูตร **Spike Time-box** ของสาย `RND` |
 | **myProject** | `dueDate` / `CF46` / `CF185` / `CF45` | Manual ใน myProject หรือ **Auto-SLA** | ใช้กำหนด **`firstDueOn`** แรกเข้า (ล็อกถาวรไม่ให้ซิงก์รอบถัดไปทับ) |
 | **myProject** | `CF43 Receipt` / `CF44 Reply` / `CF163 Alert` | Manual ใน myProject หรือ **Auto** | `CF43` เป็นวันรับงาน, `CF44` เป็น Fair Cutoff fallback, `CF163` แจ้งเตือนก่อนครบกำหนด |
 | **myProject** | `CF219 Bug Cause` | Manual (ตอนแก้บั๊ก/Reopen) | ใช้วิเคราะห์ Pareto สาเหตุงานแก้ซ้ำ (`requirement/logic/regression/environment`) |
@@ -88,13 +99,14 @@
 | **GitLab** | `gitCommitSpanMd` | **Auto** (คำนวณช่วงวัน Commit แรก→สุดท้าย) | ใช้เทียบ **ตรวจสอบเวลาทำงาน** (`Est vs Actual vs Git`) จับความผิดปกติ |
 | **GitLab** | `ciStatus` | **Auto** (Pipeline ล่าสุดของ MR) | แสดงผล `passed`/`failed` ใน Drawer 360° และตรวจ DoD Gate |
 | **myTask Board** | `actualStartOn` | **Auto** เมื่อลากเข้า `In Progress` ครั้งแรก | บันทึกวันเริ่มทำจริงลง `ticket_stage_logs` |
-| **myTask Board** | `readyForQaAt` / `devDeliveredOn` | **Auto** เมื่อลากเข้า `Ready for QA` ครั้งแรก | **Fair Cutoff ★** — หยุดนาฬิกาความตรงเวลาของ Dev เพื่อเทียบกับ `firstDueOn` |
+| **myTask Board** | `readyForQaAt` / `devDeliveredOn` | **Auto** เมื่อลากเข้า `Ready for QA` ครั้งแรก (ใบ myProject: หลังกดยืนยัน ระบบเปลี่ยนสถานะบน myProject เป็น `*Developed`) | **Fair Cutoff ★** — หยุดนาฬิกาความตรงเวลาของ Dev เพื่อเทียบกับ `firstDueOn` |
 | **myTask Board** | `qaWaitHours` | **Auto** จาก `ticket_stage_logs` | หักเวลารอคิว QA ออกจาก `Net Actual MD` และแสดง Stage Aging |
 | **myTask Board** | `reopenCount` | **Auto** เมื่อการ์ดถูกตีกลับจาก QA/Done | คำนวณแกน **4. ไม่เปิดแก้ซ้ำ (`20 คะแนน`)** (`0` เต็ม, `1` ได้ 10, `≥ 2` ได้ 0) |
-| **myTask Board** | `closed` / `closedOn` | Lead / Admin / QA ลากเข้า `Done` | Trigger คำนวณคะแนนสุทธิลง `ticket_scores` และผูกเข้าเดือนของ `kpi_snapshots` |
+| **myTask Board** | `closed` / `closedOn` | Lead / Admin / QA ลากเข้า `Done` (member ปิดเองไม่ได้ · ใบ myProject: หลังกดยืนยัน ระบบปิดบน myProject เป็น `*Tested and Implement`) | Trigger คำนวณคะแนนสุทธิลง `ticket_scores` และผูกเข้าเดือนของ `kpi_snapshots` |
 | **myTask Rules** | `isMdDirect` / `pausedDays` | **Auto** จาก MD Mandate Dialog | พักเวลา + เลื่อน `firstDueOn` ข้ามวันหยุด + การันตี Plan 40 + Accuracy 20 |
 | **myTask Rules** | `varianceCode` (`REQ/BLK/ENV`) | อนุมัติคำร้องขอทบทวน (`/quality/disputes`) | ยกเว้นการหักคะแนน Plan + Accuracy พร้อมคำนวณ Score Ledger ใหม่ |
 | **myTask Rules** | `dodPassed` / `pocResult` | QA ตรวจ DoD / Dev สรุปผล Spike | ใช้คิดคะแนน `DoD` (40%) และ `Spike Quality` (25%) ของสาย `RND` |
+| **myTask Rules** | `params.examples` (เกณฑ์ `RUB-SIZE-*`) | Admin แก้ที่ `/admin/rubrics` (ฟอร์มเกณฑ์ → ตัวอย่างใบงานของขนาดนี้) | ตัวอย่างใบงานช่วยตกลง Size ร่วมกัน — **ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์** |
 
 ---
 
@@ -117,13 +129,15 @@
    - ระบบ `GitLabClient` ซิงก์ Branches + Merge Requests จาก Repo ที่ผูกกับโปรเจกต์ไว้ (และแปลงชื่อผู้ใช้ที่มีจุด เช่น `chanachai.o` เป็นตัวเลข `user_id` ด้วย `resolveUserId()` เพื่อป้องกัน HTTP 404)
    - ใช้ Regex **`OP-\d+`** จับคู่ Branch/MR เข้ากับใบงาน `OP-75001` อัตโนมัติ
    - **กรณีลืมใส่เลขตั๋ว (`Unmatched Branch`)**: Branch จะไปโผล่ที่หน้า **`/mygit`** และแท็บ **Git & กิ่งโค้ด** ใน `/org/projects/:id` ให้กด **สร้างใบงาน myProject ในคลิกเดียว** แล้วผูกกลับให้อัตโนมัติ
+   - **(v2.4.0) ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด `OPENPROJECT_WRITEBACK=true`** (ค่าเริ่ม `false`) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)
 3. **ขั้นที่ 3 — เปิด MR → รีวิวโค้ด → Approve → Auto-Sync Merge**:
    - เมื่อเปิด MR บน GitLab และมีเพื่อนร่วมทีมรีวิว/คอมเมนต์ ระบบดึง **`mrLink`**, **`ciStatus`** (`passed`/`failed`), นับ **`reviewRounds`**, และดึงรายชื่อผู้กด Approve จาก endpoint `/approvals` มาเก็บใน **`approvedBy`**
    - เมื่อ MR ถูก **Merge** เข้า `main`/`develop` ระบบคำนวณช่วงเวลาการเขียนโค้ดจริง (**`gitCommitSpanMd`** = ช่วงวันจาก commit แรกถึง commit สุดท้าย) เพื่อใช้เทียบกับ `Estimate MD` และ `Actual MD` ในหน้า **ตรวจสอบเวลาทำงาน**
    - พร้อมบันทึกสิทธิ์ **Peer Review Credit (+10–15% ของ `estimateMd`)** ให้กับผู้ตรวจโค้ดใน `approvedBy` (จะนับเครดิตเมื่อใบงานปิดสมบูรณ์)
 4. **ขั้นที่ 4 — ลากเข้า `Ready for QA` (Fair Cutoff) → QA ปิด `Done` → คำนวณ Score Ledger**:
    - Dev ลากการ์ดบน `/work/board` เข้า **`Ready for QA`** → ระบบล็อก **`readyForQaAt`** และ **`devDeliveredOn`** ทันที (หยุดนาฬิกา On-time ของ Dev)
-   - QA ตรวจ DoD และลากปิดเข้า **`Done`** (`Member` ปิดเองไม่ได้) → Backend คำนวณ **`scoreTicket()`** อัตโนมัติ, บันทึกลง **`ticket_scores`** + **`ticket_score_history`**, และอัปเดตดัชนีบน `/me`, `/cockpit`, `/team` ทันที
+   - **ใบ myProject (v2.4.0)**: ต้องกดยืนยันใน dialog「ย้ายใบงาน myProject?」ก่อน แล้วระบบเปลี่ยนสถานะบน myProject เป็น `*Developed` และบันทึก Fair Cutoff ครั้งแรก · ถ้า writeback ปิดอยู่ (ค่าเริ่ม) จะขึ้น「Writeback ปิดอยู่」และคืนการ์ดที่เดิม
+   - QA ตรวจ DoD และลากปิดเข้า **`Done`** (`Member` ปิดเองไม่ได้ · ใบ myProject ปิดบน myProject เป็น `*Tested and Implement` หลังกดยืนยัน) → Backend คำนวณ **`scoreTicket()`** อัตโนมัติ, บันทึกลง **`ticket_scores`** + **`ticket_score_history`**, และอัปเดตดัชนีบน `/me`, `/cockpit`, `/team` ทันที
 5. **ขั้นที่ 5 — ล็อกคะแนนประจำเดือน (`KPI Snapshot`)**:
    - สิ้นเดือน Admin ตรวจ 4 ด่านที่ `/admin/snapshot-check` แล้วกดจับ Snapshot → บันทึกผลลง `kpi_snapshots` ถาวรสำหรับหน้ารายงาน `/reports`
 
