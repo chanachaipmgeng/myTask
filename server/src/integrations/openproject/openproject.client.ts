@@ -852,6 +852,44 @@ export class OpenProjectClient {
     });
   }
 
+  /** Create form of a project (`POST /projects/:id/work_packages/form`): validates without creating anything. */
+  async getCreateForm(
+    projectId: string | number,
+    body: Record<string, unknown>,
+  ): Promise<{
+    schema: Record<string, unknown>;
+    validationErrors: Record<string, unknown>;
+    payload: Record<string, unknown>;
+  }> {
+    const encoded = encodeURIComponent(String(projectId));
+    const form = await this.request<{
+      _embedded?: {
+        schema?: Record<string, unknown>;
+        validationErrors?: Record<string, unknown>;
+        payload?: Record<string, unknown>;
+      };
+    }>(`/api/v3/projects/${encoded}/work_packages/form`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return {
+      schema: form?._embedded?.schema ?? {},
+      validationErrors: form?._embedded?.validationErrors ?? {},
+      payload: form?._embedded?.payload ?? {},
+    };
+  }
+
+  /** POST a prepared body (validated with getCreateForm) to create a work package. */
+  async createWorkPackageRaw(projectId: string | number, body: Record<string, unknown>): Promise<OpWorkPackage> {
+    const encoded = encodeURIComponent(String(projectId));
+    return this.request<OpWorkPackage>(`/api/v3/projects/${encoded}/work_packages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
   async getAttachment(attachmentId: number): Promise<OpAttachment> {
     return this.get<OpAttachment>(`/api/v3/attachments/${attachmentId}`);
   }

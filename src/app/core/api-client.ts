@@ -2,6 +2,11 @@ import { Injectable } from '@angular/core';
 import { AnalyticsReport } from './analytics';
 import { AccessRole, Department, Level, Person, Team, Ticket, Track } from './models';
 import type { OpEditableFieldsResponse, OpFieldEdits, OpFieldsSaveResponse } from '../../../shared/domain/op-fields';
+import type {
+  OpCreateFormResponse,
+  OpCreateTicketRequest,
+  OpCreateTicketResponse,
+} from '../../../shared/domain/op-create';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { TeamVisibilityRule, VisibilityConfig } from '../../../shared/domain/team-visibility';
 import {
@@ -1535,6 +1540,20 @@ export class ApiClient {
     return api(`/api/work-items/${encodeURIComponent(ticketId)}/op-fields`, {
       method: 'PATCH',
       body: JSON.stringify({ edits, dryRun }),
+    });
+  }
+
+  getOpCreateForm(projectId: string | number, typeId: number | null): Promise<OpCreateFormResponse> {
+    return api('/api/integrations/openproject/create-form', {
+      method: 'POST',
+      body: JSON.stringify({ projectId, typeId }),
+    });
+  }
+
+  createOpTicket(payload: OpCreateTicketRequest): Promise<OpCreateTicketResponse> {
+    return api('/api/integrations/openproject/create-ticket', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   }
 

@@ -18,6 +18,9 @@
     </nav>
 
     <div class="work-hub-topbar__actions">
+      @if (canCreateTicket()) {
+        <button ejs-button cssClass="e-success e-small" type="button" (click)="openCreateTicket()">+ สร้างใบงาน</button>
+      }
       @if (showListLens()) {
         <app-sf-textbox
           placeholder="ค้นหารหัสหรือชื่อใบ..."
@@ -42,3 +45,5 @@
     <router-outlet />
   </div>
 </section>
+
+<app-ticket-op-create-dialog #opCreate />
