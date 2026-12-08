@@ -2,6 +2,7 @@ import { Ticket } from './models';
 import { evaluatePolicySla } from './policy-sla';
 import { formatMd, roundMd } from './scoring';
 import { todayInBangkok } from './workflow';
+import { displayDate } from './date-display';
 
 export const COMMITTED_WEEK_DAYS = 5;
 export const OVERRUN_LIMIT = 1.5;
@@ -53,7 +54,7 @@ export function alertsForTicket(
       ticketId: ticket.id,
       kind: 'policy-breach',
       shortLabel: 'เกิน Policy Date',
-      message: `${ticket.id} เกินวันครบกำหนด Policy Date (${ticket.policyDate}) และยังไม่มี Reply / ยังไม่ปิดงาน`,
+      message: `${ticket.id} เกินวันครบกำหนด Policy Date (${displayDate(ticket.policyDate)}) และยังไม่มี Reply / ยังไม่ปิดงาน`,
     });
   } else if (sla.state === 'alert-due') {
     alerts.push({
@@ -61,7 +62,7 @@ export function alertsForTicket(
       ticketId: ticket.id,
       kind: 'policy-alert',
       shortLabel: 'ถึงวัน Alert SLA',
-      message: `${ticket.id} ถึงกำหนดเตือน Alert Date (${ticket.alertDate ?? ticket.policyDate}) · ครบ Policy ${ticket.policyDate ?? '—'}`,
+      message: `${ticket.id} ถึงกำหนดเตือน Alert Date (${displayDate(ticket.alertDate ?? ticket.policyDate)}) · ครบ Policy ${displayDate(ticket.policyDate)}`,
     });
   }
 

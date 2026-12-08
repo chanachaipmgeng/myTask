@@ -68,8 +68,38 @@ export class SnapshotCheckPage {
 
   protected readonly report = this.scorecard.preflightReport;
   protected readonly readinessScore = computed(() => this.report().overallReadinessScore);
+  /** «ผ่าน 3/4 ด่าน» — a WARN gate is not counted as passed, so 75% never reads as "all clear". */
+  protected readonly gatesPassedLabel = computed(() => {
+    const report = this.report();
+    return `ผ่าน ${report.passCount}/${report.checks.length} ด่าน`;
+  });
+  protected readonly readinessView = computed(() => {
+    const report = this.report();
+    if (report.readiness === 'ready') {
+      return {
+        badge: 'พร้อม',
+        tone: 'success' as const,
+        accent: 'teal' as const,
+        hint: 'ผ่านครบทุกด่าน แช่แข็งได้',
+      };
+    }
+    if (report.readiness === 'review') {
+      return {
+        badge: `เตือน ${report.warnCount} ด่าน`,
+        tone: 'warning' as const,
+        accent: 'warning' as const,
+        hint: 'แช่แข็งได้ แต่ควรแก้ด่านที่เตือนก่อน — ไม่เช่นนั้นคะแนนงวดนี้จะถูกแช่แข็งพร้อมข้อมูลที่ขาด',
+      };
+    }
+    return {
+      badge: 'รอแก้',
+      tone: 'danger' as const,
+      accent: 'danger' as const,
+      hint: 'มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง — แก้ก่อนแช่แข็ง',
+    };
+  });
   private static readonly STAGE_SHORT_NAMES: Record<number, string> = {
-    1: 'ซิงก์ OpenProject',
+    1: 'ซิงก์ myProject',
     2: 'ข้อพิพาท & เลื่อนวัน',
     3: 'ลงเวลา Actual MD',
     4: 'ตรวจสอบวันลา & โควตา',

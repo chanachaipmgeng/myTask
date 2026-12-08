@@ -1,14 +1,5 @@
-import { inject } from '@angular/core';
-import { ActivatedRouteSnapshot, Router, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { requireRoles, requireSelfOrManager } from './core/role.guard';
-
-/** /org/teams/:teamId/people → the people directory filtered to that team. */
-function teamPeopleRedirect(route: ActivatedRouteSnapshot) {
-  const teamId = route.parent?.paramMap.get('teamId') ?? '';
-  return inject(Router).createUrlTree(['/workspace/people'], {
-    queryParams: { ...route.queryParams, ...(teamId ? { teamId } : {}) },
-  });
-}
 
 const workChildren = [
   { path: '', pathMatch: 'full' as const, redirectTo: 'summary' },
@@ -210,12 +201,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'people' },
       {
         path: 'people',
-        // Redirect as a guard: navigating from the component raced the first navigation and stayed put.
-        canActivate: [teamPeopleRedirect],
-        loadComponent: () =>
-          import('./pages/org-teams/redirect-to-person-workspace').then(
-            (m) => m.RedirectToPersonWorkspace,
-          ),
+        // Members render inside the team workspace frame (the old redirect left /org/teams/:id).
+        loadComponent: () => import('./pages/org-teams/team-people').then((m) => m.TeamPeoplePage),
       },
       {
         path: 'work',

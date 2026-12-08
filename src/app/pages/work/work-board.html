@@ -3,7 +3,7 @@
   [defaultCollapsed]="true"
   persistKey="work-board"
   asideTitle="สรุปบอร์ด & กติกา"
-  [asideSubtitle]="'Velocity ' + velocityTotal() + ' pts · ตรงเวลา ' + report().onTimePct + '%'"
+  [asideSubtitle]="'Velocity ' + velocityLabel() + ' · ตรงเวลา ' + report().onTimePct + '%'"
   asideWidth="310px"
 >
   <div tabs class="flex flex-col gap-2">
@@ -19,7 +19,7 @@
     />
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <app-status-badge [label]="'Velocity ' + velocityTotal() + ' pts'" tone="primary"></app-status-badge>
+        <app-status-badge [label]="'Velocity ' + velocityLabel()" [attr.title]="velocityNote() || null" tone="primary"></app-status-badge>
         <app-status-badge [label]="'ส่งตรงเวลา ' + report().onTimePct + '%'" [tone]="report().onTimePct >= 80 ? 'success' : 'danger'"></app-status-badge>
         <app-status-badge [label]="'First-time right ' + report().firstTimePct + '%'" [tone]="report().firstTimePct >= 85 ? 'teal' : 'warning'"></app-status-badge>
       </div>
@@ -77,8 +77,10 @@
         <p class="m-0 text-xs font-medium line-clamp-2">{{ data.title }}</p>
         <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
           <app-person-avatar [personId]="data.assigneeId" [name]="data.assigneeLabel" [showName]="true" size="xs"></app-person-avatar>
-          @if (data.storyPoints !== null && data.storyPoints !== undefined && data.storyPoints !== '' && data.storyPoints !== '—') {
+          @if (data.storyPoints) {
             <span>{{ data.storyPoints }} pts</span>
+          } @else if (data.estimateMd) {
+            <span class="tabular-nums" title="ประมาณการ (ยังไม่มี Story Points)">{{ data.estimateMd }} MD</span>
           }
         </div>
         <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
@@ -112,14 +114,17 @@
       <div class="grid grid-cols-1 gap-2 text-xs tabular-nums">
         <div class="p-2 rounded-lg border border-[color:var(--line)] flex items-center justify-between">
           <span class="text-muted">Velocity รวม</span>
-          <strong>{{ velocityTotal() }} pts</strong>
+          <strong>{{ velocityLabel() }}</strong>
         </div>
+        @if (velocityNote()) {
+          <p class="m-0 fine">{{ velocityNote() }}</p>
+        }
         <div class="p-2 rounded-lg border border-[color:var(--line)] flex items-center justify-between">
           <span class="text-muted">ส่งตรงเวลา</span>
           <strong>{{ report().onTimePct }}%</strong>
         </div>
         <div class="p-2 rounded-lg border border-[color:var(--line)] flex items-center justify-between">
-          <span class="text-muted">First-Time Right</span>
+          <span class="text-muted">ผ่านรอบแรก</span>
           <strong>{{ report().firstTimePct }}%</strong>
         </div>
       </div>

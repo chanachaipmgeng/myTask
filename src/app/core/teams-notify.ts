@@ -3,6 +3,7 @@ import { alertRules } from './admin-settings';
 import { OVERRUN_LIMIT, collectAlerts, projectedActual } from './alerts';
 import { Ticket } from './models';
 import { formatMd } from './scoring';
+import { displayDate } from '../../../shared/domain/date-display';
 
 export type TeamsEventKind = 'deadline' | 'overrun' | 'policy-alert' | 'policy-breach';
 
@@ -86,10 +87,10 @@ export function overrunPercentLabel(overrunLimit: number): string {
 
 function messageFor(channel: string, kind: TeamsEventKind, ticket: Ticket, overrunLimit: number): string {
   if (kind === 'policy-breach') {
-    return `ช่อง ${channel}: เลยกำหนด Policy Date (${ticket.policyDate ?? '—'}) ใบ ${ticket.id} ยังไม่ส่งมอบ`;
+    return `ช่อง ${channel}: เลยกำหนด Policy Date (${displayDate(ticket.policyDate)}) ใบ ${ticket.id} ยังไม่ส่งมอบ`;
   }
   if (kind === 'policy-alert') {
-    return `ช่อง ${channel}: ถึงวันเตือน Alert Date (${ticket.alertDate ?? '—'}) ก่อนครบ Policy (${ticket.policyDate ?? '—'}) ใบ ${ticket.id}`;
+    return `ช่อง ${channel}: ถึงวันเตือน Alert Date (${displayDate(ticket.alertDate)}) ก่อนครบ Policy (${displayDate(ticket.policyDate)}) ใบ ${ticket.id}`;
   }
   if (kind === 'deadline') {
     return `ช่อง ${channel}: สัปดาห์ที่ commit ใกล้หมด ใบ ${ticket.id} เหลือ ${formatMd(ticket.workingDaysLeft ?? 0)} วันทำการและยังไม่ปิด`;

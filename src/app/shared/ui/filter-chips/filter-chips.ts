@@ -16,6 +16,8 @@ export interface FilterChipOption {
   id: string;
   label: string;
   count?: number | null;
+  /** Native tooltip: what the chip counts, when the label alone could be read two ways. */
+  hint?: string;
 }
 
 @Component({

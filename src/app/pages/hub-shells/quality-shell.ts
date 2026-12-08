@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { filter, map, startWith } from 'rxjs';
 import { effectiveRole } from '../../core/admin-settings';
 
@@ -15,7 +16,7 @@ const ALL_QUALITY_TABS = [
 @Component({
   selector: 'app-quality-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, TabScrollerDirective],
   templateUrl: './hub-shell.html',
   styleUrl: './hub-shell.scss',
 })

@@ -230,30 +230,30 @@ export class TicketsPage {
     { field: 'displayType', headerText: 'ชนิด', width: 110 },
     { field: 'module', headerText: 'โมดูล', width: 120, visible: false },
     { field: 'size', headerText: 'ขนาด', width: 68 },
-    { field: 'points', headerText: 'Points', width: 90, textAlign: 'Right', visible: false },
+    { field: 'points', headerText: 'แต้มขนาด', width: 90, textAlign: 'Right', visible: false },
     { field: 'assignee', headerText: 'ผู้รับ', width: 130 },
-    { field: 'estimateMd', headerText: 'Est', width: 75, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'Actual', width: 75, textAlign: 'Right', format: 'N2' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 75, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 75, textAlign: 'Right', format: 'N2' },
     { field: 'ratioLabel', headerText: 'อัตราส่วน', width: 110, visible: false },
     { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 120, visible: false },
     { field: 'weekPoints', headerText: 'คะแนนสัปดาห์', width: 130, textAlign: 'Right', visible: false },
     { field: 'accuracyPoints', headerText: 'คะแนนแม่น', width: 120, textAlign: 'Right', visible: false },
     { field: 'reviewRounds', headerText: 'รอบรีวิว', width: 110, textAlign: 'Right', visible: false },
-    { field: 'blockerLabel', headerText: 'Blocker', width: 100, visible: false },
+    { field: 'blockerLabel', headerText: 'ติดขัด', width: 100, visible: false },
     { field: 'reviewPoints', headerText: 'คะแนนรีวิว', width: 120, textAlign: 'Right', visible: false },
-    { field: 'reopenCount', headerText: 'Reopen', width: 100, textAlign: 'Right', visible: false },
+    { field: 'reopenCount', headerText: 'ตีกลับ', width: 100, textAlign: 'Right', visible: false },
     { field: 'reopenPoints', headerText: 'คะแนนเปิดซ้ำ', width: 130, textAlign: 'Right', visible: false },
-    { field: 'varianceCode', headerText: 'Variance', width: 110, visible: false },
+    { field: 'varianceCode', headerText: 'สาเหตุคลาด', width: 110, visible: false },
     { field: 'closedLabel', headerText: 'ปิด', width: 90, visible: false },
     { field: 'dodLabel', headerText: 'DoD', width: 90, visible: false },
     { field: 'spikeLabel', headerText: 'Spike', width: 90, visible: false },
     { field: 'unplannedLabel', headerText: 'นอกแผน', width: 100, visible: false },
     { field: 'score', headerText: 'คะแนน', width: 82, textAlign: 'Right' },
-    { field: 'policyDateLabel', headerText: 'Policy Date', width: 135, visible: false },
-    { field: 'policySlaLabel', headerText: 'Policy SLA', width: 120, visible: false },
-    { field: 'receiptDateLabel', headerText: 'Receipt Date', width: 115, visible: false },
-    { field: 'alertDateLabel', headerText: 'Alert Date', width: 115, visible: false },
-    { field: 'replyDateLabel', headerText: 'Reply Date', width: 115, visible: false },
+    { field: 'policyDateLabel', headerText: 'กำหนดตาม Policy', width: 135, visible: false },
+    { field: 'policySlaLabel', headerText: 'สถานะ SLA', width: 120, visible: false },
+    { field: 'receiptDateLabel', headerText: 'วันรับเรื่อง', width: 115, visible: false },
+    { field: 'alertDateLabel', headerText: 'วันเตือน', width: 115, visible: false },
+    { field: 'replyDateLabel', headerText: 'วันตอบกลับ', width: 115, visible: false },
     { field: 'scoreMeaning', headerText: 'ที่มาของคะแนน', width: 380, visible: false },
     { field: 'alertLabel', headerText: 'แจ้งเตือน', width: 180, visible: false },
     { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 98 },
@@ -282,11 +282,11 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v9-remote'
-          : 'my-tickets-score-grid-v9'
+          ? 'my-tickets-score-grid-v10-remote'
+          : 'my-tickets-score-grid-v10'
         : this.useRemote()
-          ? 'tickets-score-grid-v9-remote'
-          : 'tickets-score-grid-v9',
+          ? 'tickets-score-grid-v10-remote'
+          : 'tickets-score-grid-v10',
       enablePersistence: true,
       pageSize: 10,
       search: false,
@@ -1026,7 +1026,7 @@ export class TicketsPage {
       if (result.source === 'api') {
         await this.scorecard.reloadFromApi();
         const parts = [
-          `ซิงก์ OpenProject แล้ว (+${result.sync?.added ?? 0} อัปเดต ${result.sync?.updated ?? 0})`,
+          `ซิงก์ myProject แล้ว (+${result.sync?.added ?? 0} อัปเดต ${result.sync?.updated ?? 0})`,
         ];
         if (result.sync?.errors?.length) {
           parts.push(`มี error ${result.sync.errors.length} รายการ`);

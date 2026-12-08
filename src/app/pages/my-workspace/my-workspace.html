@@ -7,7 +7,7 @@
 >
   <app-page-head
     head
-    title="งานของฉัน"
+    title="พื้นที่ของฉัน"
     [description]="greetingLine() + ' — ศูนย์ควบคุมภาระงาน ดัชนีคะแนน และ AI Coach ส่วนตัว'"
     [badge]="view().trackLabel + ' · ' + view().level"
   >
@@ -55,11 +55,9 @@
     <app-kpi-stat
       title="โควตาสัปดาห์คงเหลือ"
       [value]="freeMdLabel()"
-      trendValue="MD"
-      trendDirection="flat"
-      [hint]="openMdNumeric() === 0 && view().openCount > 0
-        ? 'ฐาน ' + view().quota + ' MD · งานเปิดยังไม่ประเมิน Est'
-        : 'ฐาน ' + view().quota + ' MD − เปิดค้าง ' + openMdLabel() + ' MD − สำรอง 1 MD'"
+      [trendValue]="openNoEstimateCount() > 0 ? 'MD · ไม่มี Est ' + openNoEstimateCount() + ' ใบ' : 'MD'"
+      [trendDirection]="openNoEstimateCount() > 0 ? 'down' : 'flat'"
+      [hint]="quotaHint()"
       iconCss="e-icons e-timeline-today"
       accent="default"
       layout="icon-start"

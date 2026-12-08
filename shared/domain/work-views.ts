@@ -12,6 +12,7 @@ import { slugifyTeamName, teamLabelForId } from './op-team-staging';
 import { evaluatePolicySla, PolicySlaEvaluation } from './policy-sla';
 import { todayInBangkok, workflowStatusOf } from './workflow';
 import { sizeDisplayLabel } from './size-suggest';
+import { displayDate } from './date-display';
 
 export type WorkTrackFilter = Track | TrackCode | 'All';
 
@@ -576,8 +577,8 @@ export function workSummaryStats(
     cards: [
       { id: 'open', label: 'เปิดอยู่', value: String(open.length), hint: `${formatMd(openMd)} MD ประมาณ` },
       { id: 'closed', label: 'ปิดแล้ว', value: String(closed.length), hint: `จาก ${filtered.length} ใบในมุมมอง` },
-      { id: 'overdue', label: 'เกิน due', value: String(overdue.length), hint: `เทียบวันนี้ ${today}` },
-      { id: 'unplanned', label: 'นอกแผน', value: String(unplanned.length), hint: 'ติ๊ก Unplanned' },
+      { id: 'overdue', label: 'เกินกำหนดส่ง', value: String(overdue.length), hint: `เทียบวันนี้ ${displayDate(today)}` },
+      { id: 'unplanned', label: 'นอกแผน', value: String(unplanned.length), hint: 'ใบที่ติดป้ายงานนอกแผน' },
     ],
     statusShare,
     trackShare,

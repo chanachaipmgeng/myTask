@@ -41,6 +41,7 @@ export class TicketBrowseBarComponent {
     return TICKET_BROWSE_STATUS_OPTIONS.map((option) => ({
       id: option.id,
       label: option.label,
+      hint: option.hint,
       count: counts ? counts[option.id] : undefined,
     }));
   });

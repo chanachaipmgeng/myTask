@@ -51,6 +51,7 @@ import { listOrgTeamOptions, listWorkspaceTrackChipOptions } from '../../../../s
 import {
   AsideNavItem,
   ConfirmDialogComponent,
+  DateThaiPipe,
   DateTimePipe,
   FilterChipOption,
   FilterChipsComponent,
@@ -77,6 +78,7 @@ import { SfMultiSelectComponent } from '../../shared/sf/sf-multiselect/sf-multis
 import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 
 const ADMIN_SECTIONS = ['cycles', 'users', 'rbac', 'matrix', 'scoring', 'audit', 'governance'] as const;
 type AdminSection = (typeof ADMIN_SECTIONS)[number];
@@ -89,10 +91,12 @@ function isAdminSection(id: string): id is AdminSection {
   selector: 'app-admin',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TabScrollerDirective,
     ButtonModule,
     ConfirmDialogComponent,
     FilterChipsComponent,
     RouterLink,
+    DateThaiPipe,
     DateTimePipe,
     PageHeadComponent,
     PersonAvatarComponent,

@@ -1,4 +1,5 @@
 import { SlicePipe } from '@angular/common';
+import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -31,6 +32,7 @@ import {
   projectClosedWeekSeries,
   projectStageColumns,
 } from '../../../../shared/domain/project-work';
+import { Ticket } from '../../../../shared/domain/models';
 import { resolveProjectKey } from '../../../../shared/domain/work-views';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { canModuleAction, effectiveRole, masterGroups, masterRoles } from '../../core/admin-settings';
@@ -95,6 +97,7 @@ const TABS: TabItem[] = [
   selector: 'app-project-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TabScrollerDirective,
     SlicePipe,
     RouterLink,
     ButtonModule,
@@ -238,8 +241,19 @@ export class ProjectDetailPage {
   private readonly routeProjectId = computed(() => this.paramMap()?.get('id') ?? '');
   private loadSeq = 0;
 
-  // Project Work Items from scorecard service
+  /**
+   * The project's tickets straight from the server (all statuses, newest first). The browser's
+   * own ticket slice only holds recent work, so without this the tab badge (server total) and the
+   * grid (browser slice) disagreed — e.g. «5» on the tab but 2 rows. null = not loaded / failed.
+   */
+  readonly serverTickets = signal<Ticket[] | null>(null);
+  private static readonly SERVER_TICKET_PAGE = 100;
+  private static readonly SERVER_TICKET_MAX_PAGES = 10;
+
+  // Project Work Items: server list when available, else the browser slice
   readonly matchedTickets = computed(() => {
+    const fromServer = this.serverTickets();
+    if (fromServer) return fromServer;
     const proj = this.project();
     if (!proj) return [];
     const idStr = String(proj.id);
@@ -416,6 +430,32 @@ export class ProjectDetailPage {
       }));
   });
 
+  /** Grid subtitle: says plainly when the grid holds fewer rows than the project total on the tab. */
+  readonly ticketsSubtitle = computed(() => {
+    const total = this.project()?.stats.totalTickets ?? 0;
+    const shown = this.projectTickets().length;
+    if (shown >= total) {
+      return `ทั้งหมด ${shown.toLocaleString('th-TH')} ใบงาน`;
+    }
+    const why = this.serverTickets()
+      ? `ตารางโหลดสูงสุด ${(ProjectDetailPage.SERVER_TICKET_PAGE * ProjectDetailPage.SERVER_TICKET_MAX_PAGES).toLocaleString('th-TH')} ใบที่อัปเดตล่าสุด`
+      : 'ยังโหลดจากเซิร์ฟเวอร์ไม่ได้ จึงแสดงเฉพาะใบที่หน้าเว็บโหลดไว้ (ปิดภายใน 180 วัน)';
+    return `แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} ใบงาน · ${why}`;
+  });
+
+  /**
+   * The server weights progress by estimate MD when the project has any, otherwise by ticket count.
+   * Say which, so «80%» next to «0 MD» is not read as a contradiction.
+   */
+  readonly progressBasisHint = computed(() => {
+    const stats = this.project()?.stats;
+    if (!stats) return '';
+    const closed = `ปิดแล้ว ${stats.closedTicketsCount} จาก ${stats.totalTickets} ใบ`;
+    return stats.totalEstimateMd > 0
+      ? `คิดจาก MD ประมาณการของใบที่ปิด · ${closed}`
+      : `คิดจากจำนวนใบที่ปิด (ใบงานยังไม่มี MD ประมาณการ) · ${closed}`;
+  });
+
   // Tickets DataGrid Options & Columns
   readonly ticketGridOptions: SfGridOptions = listGridOptions({
     id: 'project-detail-tickets-grid-v3',
@@ -437,8 +477,8 @@ export class ProjectDetailPage {
     { field: 'track', headerText: 'สายงาน', width: 95, cellType: 'badge' },
     { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge' },
     { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 135, cellType: 'person', personIdField: 'assigneeId' },
-    { field: 'estimateMd', headerText: 'Est. MD', width: 85, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'Act. MD', width: 85, textAlign: 'Right', format: 'N2' },
+    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 85, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง (MD)', width: 85, textAlign: 'Right', format: 'N2' },
     { field: 'dueDate', headerText: 'กำหนดส่ง', width: 100 },
   ];
 
@@ -535,6 +575,7 @@ export class ProjectDetailPage {
     this.myProjectAccess.set(null);
     this.gitSummary.set(null);
     this.gitLoaded.set(false);
+    this.serverTickets.set(null);
 
     try {
       const res = await this.api.getProjectDetail(id);
@@ -544,6 +585,7 @@ export class ProjectDetailPage {
         this.myProjectAccess.set(res.myProjectAccess ?? null);
         this.selectedRepoIds.set(res.project.gitRepoIds || []);
 
+        void this.loadProjectTickets(String(res.project.id), seq);
         void this.loadMemberships(String(res.project.id), seq);
         void this.loadGitSummary(id, seq);
         void this.loadAvailableGitRepos();
@@ -557,6 +599,32 @@ export class ProjectDetailPage {
       if (seq === this.loadSeq) {
         this.loading.set(false);
       }
+    }
+  }
+
+  /** Pages through /api/work-items?project= (newest first) up to SERVER_TICKET_MAX_PAGES pages. */
+  private async loadProjectTickets(projectId: string, seq: number): Promise<void> {
+    const pageSize = ProjectDetailPage.SERVER_TICKET_PAGE;
+    const rows: Ticket[] = [];
+    try {
+      for (let page = 1; page <= ProjectDetailPage.SERVER_TICKET_MAX_PAGES; page += 1) {
+        const res = await this.api.listWorkItems({
+          project: projectId,
+          statusScope: 'all',
+          sort: 'updatedAt',
+          dir: 'desc',
+          page,
+          pageSize,
+        });
+        if (seq !== this.loadSeq) return;
+        const items = res.items ?? res.tickets ?? [];
+        rows.push(...items);
+        if (items.length < pageSize || rows.length >= res.total) break;
+      }
+      // An empty answer most likely means the list filter keys the project differently; keep the slice.
+      this.serverTickets.set(rows.length > 0 ? rows : null);
+    } catch {
+      // keep the browser slice; the grid subtitle still says how many of the total it shows
     }
   }
 

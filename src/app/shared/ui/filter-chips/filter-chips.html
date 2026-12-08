@@ -14,6 +14,7 @@
       class="chip-pill-btn"
       [class.is-active]="value === opt.id"
       [attr.aria-pressed]="value === opt.id"
+      [attr.title]="opt.hint || null"
       (click)="select(opt.id)"
     >
       <span>{{ opt.label }}</span>

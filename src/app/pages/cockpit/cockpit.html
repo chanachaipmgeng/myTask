@@ -86,7 +86,7 @@
     @if (viewMode() === 'combo') {
       <app-section-card
         class="ov-span-full"
-        title="ภาพรวมภาระงานและอัตราความสำเร็จ (Dual-Axis Overview Combo)"
+        title="ภาพรวมภาระงานและอัตราความสำเร็จ"
         [subtitle]="workloadChartSubtitle()"
         badge="Stripline 90%"
         badgeTone="success"
@@ -242,7 +242,7 @@
         class="ov-span-small"
         title="เกณฑ์คุณภาพส่งมอบ"
         subtitle="สัดส่วนส่งมอบผ่านรอบแรก vs รีวิวซ้ำ"
-        badge="First-Time Right"
+        badge="ผ่านรอบแรก"
         badgeTone="info"
       >
         <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
@@ -538,7 +538,7 @@
           <div class="p-4 flex flex-col justify-center">
             <h4 class="text-lg font-bold mb-3">เกณฑ์คุณภาพส่งมอบรอบแรก</h4>
             <ul class="space-y-2 text-sm text-slate-300">
-              <li>• <strong>First-Time Right (FTR):</strong> ใบงานที่ผ่าน Code Review & QA ได้ในรอบเดียว การันตี 20 คะแนนรีวิว</li>
+              <li>• <strong>ผ่านรอบแรก (First-Time Right):</strong> ใบงานที่ผ่าน Code Review & QA ได้ในรอบเดียว การันตี 20 คะแนนรีวิว</li>
               <li>• <strong>Rework:</strong> มีการแก้ไขโค้ดซ้ำ 2 รอบขึ้นไป หรือมีข้อเสนอแนะด้านความปลอดภัย</li>
               <li>• <strong>Escape Defect:</strong> บักที่หลุดเข้าสู่สภาพแวดล้อมจริง (Production) มีผลตัดคะแนน Reopen</li>
             </ul>

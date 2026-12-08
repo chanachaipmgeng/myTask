@@ -475,7 +475,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
     if (!iso) return '—';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString('th-TH', {
+    return d.toLocaleDateString('th-TH-u-ca-gregory', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',

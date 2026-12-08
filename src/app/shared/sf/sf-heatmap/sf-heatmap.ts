@@ -72,7 +72,9 @@ function rawActivityPalette(emptyPointColor: string): PaletteSettingsModel {
     type: 'Fixed',
     emptyPointColor,
     palette: [
-      { value: 0, color: 'rgba(148, 163, 184, 0.22)', label: 'ไม่มี' },
+      // Solid colour: HeatMap drops the alpha of rgba() palette colours (rgba(148,163,184,.22) became
+      // light grey #94a3b8 in dark mode).
+      { value: 0, color: emptyPointColor, label: 'ไม่มี' },
       { value: 1, color: '#f43f5e', label: 'น้อย' },
       { value: 2, color: '#f59e0b', label: 'ปานกลาง' },
       { value: 4, color: '#0ea5e9', label: 'บ่อย' },
@@ -139,7 +141,8 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
   readonly cellClick = output<ICellClickEventArgs>();
 
   protected readonly palette = computed(() => {
-    const empty = this.theme.isDark() ? 'rgba(148, 163, 184, 0.18)' : 'rgba(100, 116, 139, 0.12)';
+    // Solid hex (slate blended onto the card surface) — HeatMap converts colours without alpha.
+    const empty = this.theme.isDark() ? '#232a3a' : '#eceef2';
     if (this.paletteMode() === 'activity') return rawActivityPalette(empty);
     if (this.options().variant === 'activity') return gradientPalette(MAPPED_ACTIVITY_STOPS, empty);
     return gradientPalette(INDEX_STOPS, empty);

@@ -70,3 +70,16 @@
   display: block;
   margin: 2px 0 0;
 }
+
+/* Stepper labels: wrap long names (e.g. step 9) instead of clipping them with an ellipsis */
+:host ::ng-deep #mock-stepper .e-step-label-container {
+  white-space: normal;
+}
+
+:host ::ng-deep #mock-stepper.e-horizontal .e-label {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: center;
+}

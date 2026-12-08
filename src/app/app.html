@@ -737,7 +737,7 @@
         [class.route-glide-b]="routeAnimParity()"
       >
         @if (contextualTabs().length > 1) {
-          <nav class="hub-underline-tabs shell-contextual-tabs" role="tablist" [attr.aria-label]="title()">
+          <nav class="hub-underline-tabs shell-contextual-tabs" appTabScroller role="tablist" [attr.aria-label]="title()">
             @for (tab of contextualTabs(); track tab.route) {
               <a
                 class="hub-underline-tab"

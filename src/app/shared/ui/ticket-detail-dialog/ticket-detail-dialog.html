@@ -809,7 +809,7 @@
                 <p class="muted">
                   สถานะ {{ mr.state }} · รีวิว {{ mr.reviewRounds }} รอบ · ค้าง {{ mr.unresolvedThreads }} threads
                   @if (mr.commitSpan.commitCount) {
-                    · Commit {{ mr.commitSpan.firstCommitOn }} → {{ mr.commitSpan.lastCommitOn }}
+                    · Commit {{ mr.commitSpan.firstCommitOn | dateThai }} → {{ mr.commitSpan.lastCommitOn | dateThai }}
                     ({{ mr.commitSpan.commitCount }})
                   }
                 </p>

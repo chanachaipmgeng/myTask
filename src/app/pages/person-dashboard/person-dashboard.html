@@ -216,11 +216,13 @@
               }
             </app-section-card>
           </div>
-
+        </div>
+      } @else if (sectionTab() === 'mix') {
+        <div class="tab-stage-in flex flex-col gap-3">
           <div class="card-grid-3">
             <app-section-card title="ส่งตรง / เลื่อนสัปดาห์">
               @if (view().slipShare.length === 0) {
-                <app-sf-message content="ยังไม่มีข้อมูล weekOffset" severity="Info" />
+                <app-sf-message content="ยังไม่มีข้อมูลการส่งงานรายสัปดาห์" severity="Info" />
               } @else {
                 <div class="chart-frame m-0">
                   <app-sf-donut-chart

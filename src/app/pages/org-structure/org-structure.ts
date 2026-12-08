@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } 
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { ApiClient } from '../../core/api-client';
-import { canEditAdmin, effectiveRole } from '../../core/admin-settings';
+import { canEditAdmin, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { Department, Person, Team } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -98,20 +98,22 @@ export class OrgStructurePage implements OnInit {
     ];
   });
 
+  // Same source as /people (admin weekly quota settings) — the API's company.standardQuota
+  // fell back to 5/5/5 here when its keys did not match.
   protected readonly companyQuotaFacts = computed(() => {
-    const quota = this.company().standardQuota;
+    const quota = weeklyQuotas();
     return [
-      { label: 'Senior', value: `${quota['Senior'] || 5} MD` },
-      { label: 'Mid', value: `${quota['Mid'] || 5} MD` },
-      { label: 'Junior', value: `${quota['Junior'] || 5} MD` },
-      { label: 'First month', value: `${quota['FirstMonth'] || 3} MD` },
+      { label: 'Senior', value: `${quota.Senior} MD` },
+      { label: 'Mid', value: `${quota.Mid} MD` },
+      { label: 'Junior', value: `${quota.Junior} MD` },
+      { label: 'เดือนแรก', value: `${quota.FirstMonth} MD` },
     ];
   });
 
   protected readonly companyScoreFacts = computed(() => [
-    { label: 'Fair Cutoff', value: 'Ready for QA' },
+    { label: 'วันตัดส่งงาน Dev', value: 'เข้า Ready for QA ครั้งแรก' },
     { label: 'หักวันหยุด', value: 'ลา + นักขัตฤกษ์' },
-    { label: 'WIP Pause', value: 'หัก pausedDays' },
+    { label: 'พักงาน (WIP)', value: 'ไม่นับวันที่ถูกพัก' },
   ]);
 
   protected readonly leadOptions = computed(() => [
