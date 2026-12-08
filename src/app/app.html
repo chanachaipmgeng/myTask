@@ -467,7 +467,7 @@
           </div>
 
           <div class="navbar-action-group">
-            <span class="appbar-alert-wrap" [class.has-alerts]="alerts().length > 0">
+            <span class="appbar-alert-wrap" [class.has-alerts]="bell.unreadTotal() > 0">
               <app-sf-tooltip [content]="alertsTitle()" position="BottomCenter">
               <button
                 type="button"
@@ -482,7 +482,7 @@
                 </svg>
               </button>
               </app-sf-tooltip>
-              @if (alerts().length > 0) {
+              @if (bell.unreadTotal() > 0) {
                 <span class="e-badge e-badge-danger e-badge-notification e-badge-overlap">
                   {{ alertsBadge() }}
                 </span>
@@ -794,7 +794,7 @@
     <header class="shell-alert-panel__head">
       <div class="shell-alert-panel__titles">
         <p class="shell-alert-panel__eyebrow m-0">การเฝ้าระวัง</p>
-        <h2 class="shell-alert-panel__title m-0">รายการแจ้งเตือนใบงาน</h2>
+        <h2 class="shell-alert-panel__title m-0">แจ้งเตือน</h2>
         <p class="shell-alert-panel__meta m-0">{{ alertsTitle() }}</p>
       </div>
       <app-sf-tooltip content="ปิด" position="BottomCenter">
@@ -810,60 +810,7 @@
     </header>
 
     <div class="shell-alert-panel__body">
-      @if (alerts().length === 0) {
-        <app-sf-message
-          content="ไม่มีใบที่ใกล้หมดสัปดาห์หรือมีแนวโน้มเกิน estimate"
-          severity="Success"
-        />
-      } @else {
-        <div class="shell-alert-panel__list">
-          <app-sf-textbox
-            placeholder="ค้นหารหัสใบงาน หรือข้อความแจ้งเตือน..."
-            [value]="alertSearch()"
-            [clearButton]="true"
-            (valueChange)="onAlertSearch($event)"
-          />
-          @if (filteredAlerts().length === 0) {
-            <p class="fine m-0 text-center py-4">ไม่พบรายการแจ้งเตือนที่ตรงกับคำค้นหา</p>
-          } @else {
-            <p class="fine m-0 text-xs shell-alert-panel__count">
-              แสดง {{ visibleAlerts().length }} จาก {{ filteredAlerts().length }} รายการ
-            </p>
-            @for (alert of visibleAlerts(); track alert.id) {
-              <app-section-card
-                variant="nested"
-                [title]="alert.ticketId"
-                [badge]="alert.shortLabel"
-                [badgeTone]="alert.kind === 'policy-breach' ? 'danger' : 'warning'"
-              >
-                <p class="m-0 text-sm">{{ alert.message }}</p>
-                @if (alert.ticketId) {
-                  <div class="mt-2">
-                    <button
-                      ejs-button
-                      cssClass="e-primary e-small"
-                      type="button"
-                      (click)="openTicketFromAlert(alert.ticketId)"
-                    >
-                      ดูรายละเอียด
-                    </button>
-                  </div>
-                }
-              </app-section-card>
-            }
-            @if (filteredAlerts().length > visibleAlerts().length) {
-              <button
-                ejs-button
-                cssClass="e-outline e-small"
-                type="button"
-                (click)="showMoreAlerts()"
-              >
-                แสดงเพิ่มอีก 50 รายการ (เหลืออีก {{ filteredAlerts().length - visibleAlerts().length }})
-              </button>
-            }
-          }
-        </div>
-      }
+      <app-bell-panel (openTicket)="openTicketFromAlert($event)" (openLink)="openBellLink($event)" />
     </div>
 
     <footer class="shell-alert-panel__foot">
