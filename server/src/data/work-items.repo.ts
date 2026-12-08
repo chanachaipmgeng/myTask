@@ -201,6 +201,11 @@ export interface WorkItemPageQuery {
   assigneeId?: string;
   /** When set, restrict to these assignees (team / workspace scope). null = no scope. */
   assigneeIds?: readonly string[] | null;
+  /**
+   * OPENPROJECT_TEAM_STAGING=rd: same rule as the workspace slice (listWorkItemsForWorkspace mode 'rd') —
+   * RD-track tickets, or tickets assigned to one of these active people. null/undefined = no staging.
+   */
+  rdStagingPeopleIds?: readonly string[] | null;
   project?: string;
   opType?: string;
   track?: string;
@@ -287,7 +292,7 @@ function pushFilterSql(
   }
 }
 
-function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string; params: unknown[] } {
+export function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string; params: unknown[] } {
   const params: unknown[] = [];
   const clauses: string[] = [];
 
@@ -307,6 +312,11 @@ function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string; param
       params.push(query.assigneeIds);
       clauses.push(`assignee_id = ANY($${params.length}::text[])`);
     }
+  }
+
+  if (query.rdStagingPeopleIds != null) {
+    params.push(query.rdStagingPeopleIds);
+    clauses.push(`(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])))`);
   }
 
   if (query.project) {
