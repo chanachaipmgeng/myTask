@@ -164,7 +164,27 @@
               </div>
               <div class="field-cell">
                 <span class="field-cell__label">ขนาด</span>
-                <span class="field-cell__val">{{ t.size || '—' }}</span>
+                <span class="field-cell__val size-cell">
+                  @if (t.sizeSource === 'none') {
+                    <span class="size-cell__none" title="ยังไม่มีฟิลด์ขนาดหรือชั่วโมงประมาณ — สูตรคะแนนใช้ XS จนกว่า Lead จะยืนยัน">ยังไม่ระบุขนาด</span>
+                  } @else {
+                    <span [title]="sizeSourceHint(t)">{{ t.size || '—' }}</span>
+                  }
+                  @if (sizeOffer(); as offer) {
+                    <span [title]="sizeOfferReason(t)"><app-status-badge [label]="'ระบบเสนอ ' + offer" tone="violet"></app-status-badge></span>
+                    @if (canConfirmSize()) {
+                      <button
+                        ejs-button
+                        type="button"
+                        cssClass="e-small e-success e-outline"
+                        [disabled]="confirmingSize()"
+                        (click)="confirmSuggestedSize()"
+                      >
+                        ใช้ขนาด {{ offer }}
+                      </button>
+                    }
+                  }
+                </span>
               </div>
               <div class="field-cell">
                 <span class="field-cell__label">Priority</span>
