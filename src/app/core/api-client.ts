@@ -442,6 +442,39 @@ export interface GitLabIntegration {
 }
 
 /** P22-3: where Teams alerts go. The webhook URL itself is never sent to the browser. */
+/** A Teams message in the outbox (GET /api/ops/outbox). */
+export interface OutboxMessage {
+  id: number;
+  source: string;
+  status: 'pending' | 'sent' | 'dead';
+  attempts: number;
+  nextAttemptAt: string;
+  lastError: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  preview: string;
+  teamId: string | null;
+}
+
+export type OutboxFilter = 'open' | 'pending' | 'dead' | 'sent';
+
+export interface OutboxSummary {
+  outbox: { pending: number; dead: number; sentLast24h: number; oldestPendingAt: string | null };
+  webhooks7d: { processed: number; ignored: number; failed: number; received: number };
+}
+
+/** An inbound webhook delivery (GET /api/ops/webhooks). */
+export interface WebhookDelivery {
+  id: number;
+  source: string;
+  deliveryId: string;
+  event: string | null;
+  status: 'received' | 'processed' | 'ignored' | 'failed';
+  error: string | null;
+  receivedAt: string;
+  processedAt: string | null;
+}
+
 export interface TeamsAlertRoutes {
   centralChannel: string;
   hasCentralWebhook: boolean;
@@ -856,6 +889,26 @@ export class ApiClient {
     destinations?: TeamsAlertDestination[];
   }> {
     return api('/api/integrations/teams/send', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  getOutboxSummary(): Promise<OutboxSummary> {
+    return api('/api/ops/outbox/summary');
+  }
+
+  listOutbox(status: OutboxFilter = 'open'): Promise<{ messages: OutboxMessage[] }> {
+    return api(`/api/ops/outbox?status=${status}`);
+  }
+
+  retryOutboxMessage(id: number): Promise<{ ok: boolean }> {
+    return api(`/api/ops/outbox/${id}/retry`, { method: 'POST' });
+  }
+
+  retryDeadOutbox(): Promise<{ ok: boolean; requeued: number }> {
+    return api('/api/ops/outbox/retry-dead', { method: 'POST' });
+  }
+
+  listWebhookDeliveries(): Promise<{ deliveries: WebhookDelivery[] }> {
+    return api('/api/ops/webhooks');
   }
 
   getTeamsAlertRoutes(): Promise<TeamsAlertRoutes> {
