@@ -101,6 +101,8 @@ export interface OpenProjectMapping {
     actualHours: string;
     /** Test Failed count custom field (used alongside activity reopen detection) */
     testFailedCount: string;
+    /** Primary developer (Programmer User custom field, e.g. customField42) */
+    programmer: string;
     /** Case / Policy SLA date fields from myProject */
     receiptDate: string;
     replyDate: string;
@@ -240,6 +242,7 @@ export const DEFAULT_OPENPROJECT_MAPPING: OpenProjectMapping = {
     estimatedHours: 'customField190',
     actualHours: 'customField189',
     testFailedCount: 'customField127',
+    programmer: 'customField42',
     receiptDate: 'customField43',
     replyDate: 'customField44',
     planDate: 'customField45',
@@ -337,6 +340,8 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'closedOn',
   'workingDaysLeft',
   'assigneeId',
+  'programmerId',
+  'currentAssigneeId',
   'workflowStatus',
   'title',
   'dueOn',
@@ -462,9 +467,14 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const estimateMd = round2(estimateHours / ctx.hoursPerMd);
   const actualMd = round2(spentHours / ctx.hoursPerMd);
 
-  const assigneeUser = idFromHref(singleLink(links['assignee'])?.href);
-  const assigneeId =
-    assigneeUser === null ? '' : (ctx.personByOpUser.get(assigneeUser) ?? unlinkedAssignee(assigneeUser));
+  const rawAssigneeUser = idFromHref(singleLink(links['assignee'])?.href);
+  const currentAssigneeId =
+    rawAssigneeUser === null ? '' : (ctx.personByOpUser.get(rawAssigneeUser) ?? unlinkedAssignee(rawAssigneeUser));
+  const programmerUser = cf.programmer ? idFromHref(singleLink(links[cf.programmer])?.href) : null;
+  const programmerId =
+    programmerUser === null ? '' : (ctx.personByOpUser.get(programmerUser) ?? unlinkedAssignee(programmerUser));
+  /** Primary dev owner: prefer Programmer CF (e.g. customField42), fallback to Assignee when empty */
+  const assigneeId = programmerId || currentAssigneeId;
   const opParentId = idFromHref(singleLink(links['parent'])?.href);
   const parentId = opParentId !== null ? ticketIdFor(opParentId) : null;
 
@@ -598,6 +608,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     childTicketsSized: childTicketsSized ?? false,
     unplanned: unplanned ?? false,
     assigneeId,
+    programmerId: programmerId || undefined,
+    currentAssigneeId: currentAssigneeId || undefined,
     closedOn,
     workingDaysLeft: closed ? null : workingDaysBetween(ctx.today, dueOn),
     note: '',
@@ -1366,6 +1378,14 @@ export function autoMatchCustomFieldsFromSchema(
     (n) => n.includes('spike outcome') || n.includes('spike result') || n.includes('ผล spike'),
   ]);
   if (spikeOutcome) out.spikeOutcome = spikeOutcome;
+
+  const programmer = findField([
+    (n, t) =>
+      t === 'user' &&
+      (n === 'programmer' || n.includes('programmer') || n === 'developer' || n.includes('ผู้พัฒนา')),
+    (n) => n === 'programmer' || n.includes('programmer'),
+  ]);
+  if (programmer) out.programmer = programmer;
 
   return out;
 }

@@ -114,8 +114,12 @@ export interface Ticket {
   inTimeBox: boolean;
   childTicketsSized: boolean;
   unplanned: boolean;
-  /** Empty when the ticket is still in the new-work queue. */
+  /** Empty when the ticket is still in the new-work queue. Uses Programmer CF when mapped, else Assignee. */
   assigneeId: string;
+  /** Primary developer from myProject Programmer custom field (e.g. customField42). */
+  programmerId?: string;
+  /** Current handoff holder from myProject Assignee (_links.assignee), e.g. QA/BA/Lead during review/testing. */
+  currentAssigneeId?: string;
   closedOn: string | null;
   /** Working days left in the committed week. Null when that clock is unknown. */
   workingDaysLeft: number | null;

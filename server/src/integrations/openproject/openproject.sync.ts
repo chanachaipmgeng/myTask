@@ -315,10 +315,14 @@ export class OpenProjectSyncService implements OnModuleInit {
         const blockedTickets = await getBlockedExternalIds(this.db, 'openproject', 'ticket');
         const blockedProjects = await getBlockedExternalIds(this.db, 'openproject', 'project');
 
-        // When staging is 'rd', query specifically for RD people (eliminating massive irrelevant downloads)
-        const targetAssigneeIds = staging === 'rd'
-          ? peopleForTrack.filter((p) => p.openprojectUserId != null).map((p) => String(p.openprojectUserId))
-          : undefined;
+        // When staging is 'rd' and Programmer CF is NOT used, query specifically for RD assignees.
+        // When Programmer CF (e.g. customField42) is mapped, fetch project WPs and filter locally
+        // on Programmer ?? Assignee so tickets handed off to QA/BA still match their RD developer.
+        const programmerCfKey = mapping.customFields.programmer?.trim() || '';
+        const targetAssigneeIds =
+          staging === 'rd' && !programmerCfKey
+            ? peopleForTrack.filter((p) => p.openprojectUserId != null).map((p) => String(p.openprojectUserId))
+            : undefined;
 
         for await (const wp of client.paginateWorkPackages({
           updatedSince,
@@ -334,14 +338,25 @@ export class OpenProjectSyncService implements OnModuleInit {
               continue;
             }
 
+            const programmerUser = programmerCfKey
+              ? idFromHref(singleLink(wp._links?.[programmerCfKey])?.href)
+              : null;
             const assigneeUser = idFromHref(singleLink(wp._links?.['assignee'])?.href);
-            // โหมด rd (POC): ข้ามใบที่ assignee ยังไม่อยู่ในคน active
+            const effectiveOwnerUser = programmerUser ?? assigneeUser;
+            // โหมด rd (POC): ข้ามใบที่ผู้พัฒนา (Programmer หรือ fallback Assignee) ยังไม่อยู่ในคน active
             // โหมด all: ซิงก์ทุกใบในโปรเจกต์ที่เลือก แม้ยังไม่แมปคน (จำ op_users_seen แทน)
-            if (staging === 'rd' && assigneeUser !== null && !personByOp.has(assigneeUser)) {
+            if (staging === 'rd' && effectiveOwnerUser !== null && !personByOp.has(effectiveOwnerUser)) {
               continue;
             }
 
-            await this.rememberAssignee(client, wp, personByOp, allPeople, seenUnmappedOpUsers);
+            await this.rememberAssignee(
+              client,
+              wp,
+              personByOp,
+              allPeople,
+              seenUnmappedOpUsers,
+              programmerCfKey,
+            );
             const existing = await getWorkItemByOpId(this.db, wp.id);
             // Activities (reopen) เฉพาะเมื่อใบใหม่หรือ WP อัปเดตหลัง opUpdatedAt ล่าสุด — ลด N+1
             let activities: Awaited<ReturnType<typeof client.getActivities>> | undefined;
@@ -421,27 +436,33 @@ export class OpenProjectSyncService implements OnModuleInit {
     personByOp: Map<number, string>,
     allPeople: Person[],
     seenUnmappedOpUsers: Set<number>,
+    programmerCfKey = '',
   ): Promise<void> {
-    const link = singleLink(wp._links?.['assignee']);
-    const opUserId = idFromHref(link?.href);
-    if (opUserId === null || personByOp.has(opUserId) || seenUnmappedOpUsers.has(opUserId)) {
-      return;
-    }
-    seenUnmappedOpUsers.add(opUserId);
-    const user = await client.getUser(opUserId);
-    const name = user?.name || link?.title || `User ${opUserId}`;
-    const login = user?.login ?? null;
-    const email = user?.email ?? null;
-    await upsertOpUserSeen(this.db, { opUserId, name, login, email });
+    const candidateLinks = [
+      programmerCfKey ? singleLink(wp._links?.[programmerCfKey]) : null,
+      singleLink(wp._links?.['assignee']),
+    ];
+    for (const link of candidateLinks) {
+      const opUserId = idFromHref(link?.href);
+      if (opUserId === null || personByOp.has(opUserId) || seenUnmappedOpUsers.has(opUserId)) {
+        continue;
+      }
+      seenUnmappedOpUsers.add(opUserId);
+      const user = await client.getUser(opUserId);
+      const name = user?.name || link?.title || `User ${opUserId}`;
+      const login = user?.login ?? null;
+      const email = user?.email ?? null;
+      await upsertOpUserSeen(this.db, { opUserId, name, login, email });
 
-    const match =
-      allPeople.find((person) => email && person.email?.toLowerCase() === email.toLowerCase()) ??
-      allPeople.find((person) => login && person.gitlabUsername?.toLowerCase() === login.toLowerCase()) ??
-      null;
-    if (match && match.openprojectUserId == null) {
-      match.openprojectUserId = opUserId;
-      await upsertPerson(this.db, { ...match, openprojectUserId: opUserId });
-      personByOp.set(opUserId, match.id);
+      const match =
+        allPeople.find((person) => email && person.email?.toLowerCase() === email.toLowerCase()) ??
+        allPeople.find((person) => login && person.gitlabUsername?.toLowerCase() === login.toLowerCase()) ??
+        null;
+      if (match && match.openprojectUserId == null) {
+        match.openprojectUserId = opUserId;
+        await upsertPerson(this.db, { ...match, openprojectUserId: opUserId });
+        personByOp.set(opUserId, match.id);
+      }
     }
   }
 

@@ -737,4 +737,78 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
       { priority: 'Immediate', opType: 'dev-bugs fix', policyWorkingDays: 90, alertLeadWorkingDays: 0 },
     ]);
   });
+
+  it('prefers Programmer (customField42) over Assignee and falls back cleanly on mapWorkPackage & sync merge', () => {
+    const personByOpUser = new Map<number, string>([
+      [10, 'itsara'],
+      [25, 'qa-nid'],
+    ]);
+    const personTrackById = new Map<string, 'Implement' | 'RD' | 'QA'>([
+      ['itsara', 'RD'],
+      ['qa-nid', 'QA'],
+    ]);
+    const wpBase: OpWorkPackage = {
+      id: 100,
+      subject: 'Fix login',
+      estimatedTime: 'PT6H',
+      dueDate: '2026-11-20',
+      updatedAt: '2026-11-10T10:00:00Z',
+    };
+    const wpWithProgrammer: OpWorkPackage = {
+      ...wpBase,
+      _links: {
+        status: { href: '/api/v3/statuses/1', title: 'In progress' },
+        type: { href: '/api/v3/types/1', title: 'Bug' },
+        project: { href: '/api/v3/projects/demo', title: 'Demo' },
+        assignee: { href: '/api/v3/users/25', title: 'QA Nid' },
+        customField42: { href: '/api/v3/users/10', title: 'Itsara Dev' },
+      },
+    };
+    const mapped = mapWorkPackage(wpWithProgrammer, {
+      ...baseCtx(),
+      personByOpUser,
+      personTrackById,
+    });
+    assert.equal(mapped.assigneeId, 'itsara');
+    assert.equal(mapped.programmerId, 'itsara');
+    assert.equal(mapped.currentAssigneeId, 'qa-nid');
+    assert.equal(mapped.track, 'RD');
+
+    // Falls back to Assignee when Programmer CF is absent
+    const wpWithoutProgrammer: OpWorkPackage = {
+      ...wpBase,
+      _links: {
+        status: { href: '/api/v3/statuses/1', title: 'In progress' },
+        type: { href: '/api/v3/types/1', title: 'Bug' },
+        project: { href: '/api/v3/projects/demo', title: 'Demo' },
+        assignee: { href: '/api/v3/users/25', title: 'QA Nid' },
+      },
+    };
+    const fallback = mapWorkPackage(wpWithoutProgrammer, {
+      ...baseCtx(),
+      personByOpUser,
+      personTrackById,
+    });
+    assert.equal(fallback.assigneeId, 'qa-nid');
+    assert.equal(fallback.programmerId, undefined);
+    assert.equal(fallback.currentAssigneeId, 'qa-nid');
+
+    // Merging with ctx.existing updates assigneeId, programmerId, and currentAssigneeId from Programmer CF
+    const reMerged = mapWorkPackage(wpWithProgrammer, {
+      ...baseCtx(),
+      personByOpUser,
+      personTrackById,
+      existing: fallback,
+    });
+    assert.equal(reMerged.assigneeId, 'itsara');
+    assert.equal(reMerged.programmerId, 'itsara');
+    assert.equal(reMerged.currentAssigneeId, 'qa-nid');
+
+    // autoMatchCustomFieldsFromSchema matches Programmer User custom field
+    const matched = autoMatchCustomFieldsFromSchema([
+      { key: 'customField42', name: 'Programmer', type: 'User' },
+      { key: 'customField170', name: 'Administrative Name', type: 'User' },
+    ]);
+    assert.equal(matched.programmer, 'customField42');
+  });
 });

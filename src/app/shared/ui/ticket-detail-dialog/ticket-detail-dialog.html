@@ -513,7 +513,7 @@
           <div class="tab-pane">
             <div class="people-grid">
               <div class="people-card">
-                <span class="people-card__label">ผู้รับผิดชอบ</span>
+                <span class="people-card__label">{{ t.programmerId ? 'ผู้พัฒนา (Programmer)' : 'ผู้รับผิดชอบ' }}</span>
                 <app-person-avatar
                   [personId]="t.assigneeId"
                   [name]="personLabel(t.assigneeId) || 'ยังไม่มอบหมาย'"
@@ -521,6 +521,17 @@
                   size="sm"
                 ></app-person-avatar>
               </div>
+              @if (t.currentAssigneeId && t.currentAssigneeId !== t.assigneeId) {
+                <div class="people-card">
+                  <span class="people-card__label">ผู้ถือใบงานปัจจุบัน (Assignee)</span>
+                  <app-person-avatar
+                    [personId]="t.currentAssigneeId"
+                    [name]="personLabel(t.currentAssigneeId)"
+                    [showName]="true"
+                    size="sm"
+                  ></app-person-avatar>
+                </div>
+              }
               @if (t.reviewerId) {
                 <div class="people-card">
                   <span class="people-card__label">ผู้รีวิว</span>
