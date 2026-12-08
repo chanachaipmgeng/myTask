@@ -5,6 +5,7 @@ import {
   WEEKLY_QUOTA,
 } from '../../../shared/domain/scoring';
 import { Level } from '../../../shared/domain/models';
+import { DEFAULT_DIGEST_HOUR, normalizeDigestHour } from '../../../shared/domain/teams-digest';
 import {
   defaultCycleSettings,
   normalizeCycleSettings,
@@ -24,7 +25,28 @@ const DEFAULT_ALERTS: AlertRulesSetting = {
   deadline: true,
   overrun: true,
   overrunLimit: 1.5,
+  policyAlert: true,
+  policyBreach: true,
+  digestEnabled: false,
+  digestHour: DEFAULT_DIGEST_HOUR,
+  digestWeekdaysOnly: true,
 };
+
+/** Fills fields added later; policy switches follow `deadline` in settings saved before they existed. */
+export function mergeAlertRules(raw: Partial<AlertRulesSetting> | null | undefined): AlertRulesSetting {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const deadline = typeof r.deadline === 'boolean' ? r.deadline : DEFAULT_ALERTS.deadline;
+  return {
+    ...DEFAULT_ALERTS,
+    ...r,
+    deadline,
+    policyAlert: typeof r.policyAlert === 'boolean' ? r.policyAlert : deadline,
+    policyBreach: typeof r.policyBreach === 'boolean' ? r.policyBreach : deadline,
+    digestEnabled: r.digestEnabled === true,
+    digestHour: normalizeDigestHour(r.digestHour),
+    digestWeekdaysOnly: r.digestWeekdaysOnly !== false,
+  };
+}
 
 export function defaultSettings(): AppSettings {
   return {
@@ -113,7 +135,7 @@ export function mergeSettings(raw: Partial<AppSettings> | null | undefined): App
       implement: { ...base.trackWeights.implement, ...(raw.trackWeights?.implement ?? {}) },
       research: { ...base.trackWeights.research, ...(raw.trackWeights?.research ?? {}) },
     },
-    alertRules: { ...base.alertRules, ...(raw.alertRules ?? {}) },
+    alertRules: mergeAlertRules(raw.alertRules),
     levelOverrides: { ...(raw.levelOverrides ?? {}) },
     hoursPerMd:
       typeof raw.hoursPerMd === 'number' && raw.hoursPerMd > 0 && raw.hoursPerMd <= 24

@@ -7,6 +7,14 @@ export interface AlertRulesSetting {
   deadline: boolean;
   overrun: boolean;
   overrunLimit: number;
+  /** P22-3: own switches; before they followed `deadline`. */
+  policyAlert: boolean;
+  policyBreach: boolean;
+  /** P22-3: daily Teams summary per team (worker cron). */
+  digestEnabled: boolean;
+  /** Bangkok hour 0-23. */
+  digestHour: number;
+  digestWeekdaysOnly: boolean;
 }
 
 export interface OpenProjectCatalogEntry {
