@@ -1,0 +1,95 @@
+<app-section-card
+  variant="nested"
+  title="ส่งแจ้งเตือนแยกตามทีม"
+  subtitle="ทีมที่ใส่ webhook ของตัวเองจะได้รับแจ้งเตือนของใบงานทีมนั้นในช่องของทีม · ทีมที่ยังไม่ใส่ใช้ webhook กลางเหมือนเดิม"
+>
+  @if (loading()) {
+    <p class="text-sm opacity-70">กำลังโหลดปลายทางแจ้งเตือน…</p>
+  } @else if (loadError()) {
+    <p class="text-sm text-[var(--danger)]">{{ loadError() }}</p>
+  } @else if (data(); as d) {
+    <p class="text-xs opacity-75 mb-3">
+      ลำดับการเลือกทีมของใบงาน: ทีมที่ผูกกับโปรเจกต์ด้านล่าง → ทีมเดียวที่ผูกไว้ในหน้าโปรเจกต์ → ทีมของผู้รับงาน ·
+      webhook กลาง:
+      <app-status-badge [label]="d.hasCentralWebhook ? 'ตั้งค่าแล้ว · ช่อง ' + d.centralChannel : 'ยังไม่ตั้งค่า'" [tone]="d.hasCentralWebhook ? 'success' : 'warning'" />
+      · ทีมที่มี webhook ของตัวเอง {{ teamsWithWebhook() }}/{{ d.teams.length }}
+    </p>
+
+    <div class="flex flex-col gap-2">
+      @for (team of d.teams; track team.id) {
+        <div class="form-grid grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.6fr)_auto] gap-x-3 gap-y-1 items-end pb-2 border-b border-[var(--border)] last:border-b-0">
+          <div class="flex flex-col items-start gap-1 min-w-0 pb-1">
+            <strong class="text-sm leading-tight">{{ team.name }}</strong>
+            <app-status-badge [label]="team.hasWebhook ? 'ช่องของทีม' : 'ใช้ webhook กลาง'" [tone]="team.hasWebhook ? 'success' : 'secondary'" />
+          </div>
+          <label class="field">
+            <span>ชื่อช่อง</span>
+            <app-sf-textbox
+              [value]="channelValue(team.id, team.channel)"
+              (valueChange)="setChannel(team.id, $event)"
+              [disabled]="!canEdit() || busy()"
+              [placeholder]="team.name"
+            />
+          </label>
+          <label class="field">
+            <span>Incoming Webhook URL {{ team.hasWebhook ? '(ว่าง = คงค่าเดิม)' : '' }}</span>
+            <app-sf-textbox
+              [value]="webhookValue(team.id)"
+              (valueChange)="setWebhook(team.id, $event)"
+              [disabled]="!canEdit() || busy()"
+              [options]="{ type: 'password' }"
+              placeholder="https://...webhook.office.com/..."
+            />
+          </label>
+          @if (canEdit()) {
+            <div class="flex gap-2 flex-wrap pb-1">
+              <button ejs-button cssClass="e-success e-small" type="button" [disabled]="busy() || !hasDraft(team.id)" (click)="saveTeam(team.id)">บันทึก</button>
+              @if (team.hasWebhook) {
+                <button ejs-button cssClass="e-danger e-outline e-small" type="button" [disabled]="busy()" (click)="clearWebhook(team.id)">ลบ webhook</button>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <h4 class="text-sm font-semibold mt-5 mb-2">ผูกโปรเจกต์กับทีม</h4>
+    <p class="text-xs opacity-75 mb-2">ใช้เมื่อโปรเจกต์มีหลายทีม หรืออยากให้แจ้งเตือนของโปรเจกต์ไปทีมอื่นที่ไม่ใช่ทีมของผู้รับงาน</p>
+    @if (d.routes.length === 0) {
+      <p class="text-sm opacity-70">ยังไม่มีโปรเจกต์ที่ผูกไว้</p>
+    } @else {
+      <ul class="flex flex-col gap-1 mb-3">
+        @for (r of d.routes; track r.projectId) {
+          <li class="flex items-center gap-2 flex-wrap text-sm">
+            <span>{{ r.projectName || 'โปรเจกต์ ' + r.projectId }}</span>
+            <span class="opacity-60 font-mono text-xs">{{ r.projectIdentifier || r.projectId }}</span>
+            <span aria-hidden="true">→</span>
+            <app-status-badge [label]="teamName()(r.teamId)" tone="primary" />
+            @if (canEdit()) {
+              <button ejs-button cssClass="e-danger e-outline e-small" type="button" [disabled]="busy()" (click)="removeRoute(r.projectId)">ลบ</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (canEdit()) {
+      <div class="form-grid grid grid-cols-1 md:grid-cols-[2fr_1fr_auto] gap-2 items-end">
+        <label class="field">
+          <span>โปรเจกต์</span>
+          <app-sf-dropdown
+            [items]="projectOptions()"
+            [value]="newProjectId()"
+            (valueChange)="newProjectId.set($event)"
+            [allowFiltering]="true"
+            placeholder="เลือกโปรเจกต์"
+          />
+        </label>
+        <label class="field">
+          <span>ส่งแจ้งเตือนไปทีม</span>
+          <app-sf-dropdown [items]="teamOptions()" [value]="newTeamId()" (valueChange)="newTeamId.set($event)" placeholder="เลือกทีม" />
+        </label>
+        <button ejs-button cssClass="e-primary e-small" type="button" [disabled]="busy() || !newProjectId() || !newTeamId()" (click)="addRoute()">ผูกโปรเจกต์</button>
+      </div>
+    }
+  }
+</app-section-card>

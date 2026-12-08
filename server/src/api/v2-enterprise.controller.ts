@@ -20,6 +20,7 @@ import {
   runPreflightChecklist,
   simulateDisputeImpact,
 } from '../../../shared/domain/multi-team';
+import { CENTRAL_DESTINATION, routeAlert } from '../../../shared/domain/alert-routing';
 import { EmployeeLeave, TicketAllocation, TicketDispute } from '../../../shared/domain/models';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
@@ -42,7 +43,8 @@ import {
   upsertLeave,
 } from '../data/multi-team.repo';
 import { getPerson } from '../data/people.repo';
-import { connectionToken, getConnection } from '../data/settings.repo';
+import { loadAlertRouting } from '../data/alert-routes.repo';
+import { getSettings } from '../data/settings.repo';
 import { getWorkItem, listWorkItems, upsertWorkItem } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
 import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
@@ -94,10 +96,12 @@ export class V2EnterpriseController {
       `แจ้งเตือนการส่งต่องาน ${ticketId}${body.target ? ` ถึง ${body.target}` : ''} เกิน SLA`
     ).slice(0, 1000);
 
-    const connection = await getConnection(this.db, 'teams');
-    const webhookUrl =
-      this.config.teams.webhookUrl ||
-      connectionToken(connection, this.config.tokenEncKey, this.config.tokenEncKeyPrev);
+    // P22-3: ping the ticket's team channel when that team has its own webhook.
+    const settings = await getSettings(this.db);
+    const { routing } = await loadAlertRouting(this.db, settings.openprojectProjectCatalog ?? []);
+    const route = routeAlert(ticket, routing);
+    const teamId = route.destination === CENTRAL_DESTINATION ? null : route.destination;
+    const webhookUrl = await this.outbox.webhookUrl(teamId);
 
     let sent = false;
     let sendError: string | undefined;
@@ -106,6 +110,7 @@ export class V2EnterpriseController {
         `**Handoff SLA Ping**\n- ใบงาน: **${ticketId}**\n- ข้อความ: ${messageText}`,
         'handoff.ping',
         req.authUser?.person.id ?? null,
+        { teamId },
       );
       sent = outcome.sent;
       if (!outcome.sent) {

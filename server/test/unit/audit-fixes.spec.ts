@@ -14,7 +14,7 @@ import { calculateNetActualMd, sampleWorkloadPoints, scorePerson } from '../../.
 import { projectedActual } from '../../../shared/domain/alerts';
 import { moveWorkflow } from '../../../shared/domain/workflow';
 import { parseClosedTicketCsv } from '../../../shared/domain/ticket-file';
-import { validateExternalUrl } from '../../src/common/security';
+import { stripTrailingSlashes, validateExternalUrl } from '../../src/common/security';
 import { TtlCache } from '../../src/common/ttl-cache';
 
 function makeTicket(overrides: Partial<Ticket> = {}): Ticket {
@@ -168,6 +168,18 @@ test('validateExternalUrl blocks 127.0.0.0/8 and IPv4-mapped IPv6 loopback in pr
   assert.throws(() => validateExternalUrl('https://[::ffff:127.0.0.1]/api', { production: true }));
   assert.throws(() => validateExternalUrl('https://169.254.169.254/latest', { production: true }));
   assert.equal(validateExternalUrl('https://gitlab.example.com/api', { production: true }), 'https://gitlab.example.com/api');
+});
+
+test('stripTrailingSlashes trims trailing slashes in linear time (CodeQL js/polynomial-redos)', () => {
+  assert.equal(stripTrailingSlashes('https://a.example/hook///'), 'https://a.example/hook');
+  assert.equal(stripTrailingSlashes('https://a.example/x//y'), 'https://a.example/x//y');
+  assert.equal(stripTrailingSlashes('///'), '');
+  assert.equal(stripTrailingSlashes(''), '');
+  assert.equal(validateExternalUrl('https://gitlab.example.com/api//', { production: true }), 'https://gitlab.example.com/api');
+  const evil = 'https://a.example/' + '/'.repeat(200_000) + 'x';
+  const started = Date.now();
+  assert.equal(stripTrailingSlashes(evil), evil);
+  assert.ok(Date.now() - started < 200, 'no quadratic backtracking');
 });
 
 test('TtlCache.clear removes all cached entries', () => {
