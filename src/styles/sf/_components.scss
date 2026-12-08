@@ -1141,6 +1141,14 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
   z-index: 1450 !important;
 }
 
+/* Toast results (save, check, writeback refused) often come from inside the ticket drawer.
+   Syncfusion sets the container's z-index to (highest z-index among <body> children) + 1,
+   which is only 1000 on pages without a dialog container under <body>: the drawer (1400,
+   inside app-root) then hides the message. Pin it above the drawer and confirm dialogs. */
+.e-toast-container {
+  z-index: 1460 !important;
+}
+
 .e-dialog.app-modal,
 .e-dialog.app-modal-confirm,
 .e-dialog.ticket-detail-dialog {
