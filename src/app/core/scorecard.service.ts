@@ -717,7 +717,9 @@ export class ScorecardService {
         .then((res) => {
           if (res.ok === false) {
             this.replaceLocal(previous);
-            this.notice?.error('บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว');
+            this.notice?.error(
+              res.message ? `${res.message} — ระบบคืนค่าเดิมแล้ว` : 'บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว',
+            );
             return;
           }
           if (res.ticket) {
