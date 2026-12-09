@@ -39,7 +39,7 @@ export class BellService {
   readonly unreadNotifications = this.unreadNotificationsState.asReadonly();
 
   private readonly online = computed(
-    () => Boolean(currentSession()) && this.scorecard.usingApi() && !this.scorecard.mockMode(),
+    () => Boolean(currentSession()) && this.scorecard.usingApi(),
   );
 
   private readonly context = computed<BellScopeContext | null>(() => {

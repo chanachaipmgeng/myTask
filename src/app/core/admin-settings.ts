@@ -22,38 +22,7 @@ export interface AlertRules {
   notifyQaBounce?: boolean;
 }
 
-export type ConnectionId = 'myProject' | 'mygit' | 'teams';
-export type ConnectionState = 'local-fixture' | 'off' | 'api';
-
-export interface ConnectionSetting {
-  id: ConnectionId;
-  label: string;
-  detail: string;
-  state: ConnectionState;
-}
-
 const LEVELS: readonly Level[] = ['Senior', 'Mid', 'Junior', 'FirstMonth'];
-
-const DEFAULT_CONNECTIONS: ConnectionSetting[] = [
-  {
-    id: 'myProject',
-    label: 'myProject',
-    detail: 'ซิงก์ผ่านเซิร์ฟเวอร์ หรือไฟล์ตัวอย่างเมื่อเซิร์ฟเวอร์ปิด',
-    state: 'local-fixture',
-  },
-  {
-    id: 'mygit',
-    label: 'mygit',
-    detail: 'อ่านไฟล์ตัวอย่างในเครื่อง ไม่เขียนคะแนนกลับ',
-    state: 'local-fixture',
-  },
-  {
-    id: 'teams',
-    label: 'Teams',
-    detail: 'ไม่ยิง webhook เก็บบันทึกในเครื่อง',
-    state: 'local-fixture',
-  },
-];
 
 const WORKSPACE_MODE_STORAGE_KEY = 'md-workspace-mode';
 
@@ -78,7 +47,6 @@ export const accessOverrides = signal<Record<string, AccessRole>>({});
 export const viewAsRole = signal<AccessRole | null>(readStoredWorkspaceMode());
 export const trackWeights = signal<TrackWeights>(cloneWeights(DEFAULT_TRACK_WEIGHTS));
 export const alertRules = signal<AlertRules>({ deadline: true, overrun: true, overrunLimit: 1.5 });
-export const connections = signal<ConnectionSetting[]>(DEFAULT_CONNECTIONS.map((item) => ({ ...item })));
 export const hoursPerMd = signal(6);
 export const viewerId = signal(SAMPLE_VIEWERS[0].id);
 
@@ -223,14 +191,6 @@ export function setAlertRules(next: AlertRules): boolean {
     notifyRubricChanges: next.notifyRubricChanges !== false,
     notifyQaBounce: next.notifyQaBounce !== false,
   });
-  return true;
-}
-
-export function setConnectionState(id: ConnectionId, state: ConnectionState): boolean {
-  if (!canEditAdmin() || (state !== 'local-fixture' && state !== 'off' && state !== 'api')) {
-    return false;
-  }
-  connections.update((current) => current.map((item) => (item.id === id ? { ...item, state } : item)));
   return true;
 }
 
@@ -379,11 +339,6 @@ export function applyRemoteSettings(settings: {
   if (typeof settings.hoursPerMd === 'number' && settings.hoursPerMd > 0) {
     hoursPerMd.set(settings.hoursPerMd);
   }
-  connections.update((current) =>
-    current.map((item) =>
-      item.id === 'myProject' ? { ...item, state: 'api', detail: 'ซิงก์ผ่านเซิร์ฟเวอร์ OpenProject' } : item,
-    ),
-  );
 }
 
 function weightsInRange(weights: TrackWeights): boolean {

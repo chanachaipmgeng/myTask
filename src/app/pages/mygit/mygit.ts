@@ -104,7 +104,7 @@ export class MyGitPage {
   );
   protected readonly assignedToMe = signal(false);
   protected readonly isUsingApi = computed(
-    () => this.scorecard.usingApi() && !this.scorecard.mockMode(),
+    () => this.scorecard.usingApi(),
   );
   protected readonly openMrs = signal<OpenMrItem[]>([]);
   protected readonly openMrSource = signal<'live' | 'offline'>('offline');

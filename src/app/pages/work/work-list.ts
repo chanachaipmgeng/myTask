@@ -105,7 +105,7 @@ export class WorkList {
   private remoteLoadSeq = 0;
 
   protected readonly useRemote = computed(
-    () => Boolean(this.api) && this.scorecard.usingApi() && !this.scorecard.mockMode(),
+    () => Boolean(this.api) && this.scorecard.usingApi(),
   );
 
   protected readonly columns: SfGridColumn[] = [

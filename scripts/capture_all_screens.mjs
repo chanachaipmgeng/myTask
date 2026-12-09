@@ -109,7 +109,6 @@ const rawScreens = [
   { name: '28-project-detail-health.png', url: `${BASE}/org/projects/${CAPTURE_PROJECT_ID}`, wait: 4500 },
   { name: '28-project-detail-tickets.png', url: `${BASE}/org/projects/${CAPTURE_PROJECT_ID}`, wait: 3500, action: 'project-tab-tickets' },
   { name: '28-project-detail-git.png', url: `${BASE}/org/projects/${CAPTURE_PROJECT_ID}`, wait: 3500, action: 'project-tab-git' },
-  { name: '29-quality-mockup.png', url: `${BASE}/quality/mockup`, wait: 3500 },
   { name: '30-reports.png', url: `${BASE}/reports`, wait: 3500 },
   { name: '31-admin-feedback.png', url: `${BASE}/admin/feedback`, wait: 3500 },
   { name: '32-me-privacy.png', url: `${BASE}/me/privacy`, wait: 3000 },

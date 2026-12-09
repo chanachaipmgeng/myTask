@@ -132,24 +132,6 @@ import {
   SEED_STAGE_LOGS,
   SEED_TICKETS,
 } from '../src/app/data/seed';
-import {
-  MOCK_BLUEPRINTS,
-  MOCK_PERSON_IDS,
-  MOCK_RETURN_TAGS,
-  MOCK_SPRINT,
-  applyEstimates,
-  applyReturnTags,
-  assignFromCapacity,
-  enterSprint,
-  estimateDrafts,
-  filterMockPeople,
-  hoursToActualMd,
-  intakeTickets,
-  openRound,
-  settleTickets,
-  sizeFromRubricTotal,
-  weekOffsetFromDates,
-} from '../shared/domain/mock-scenario';
 
 function ticket(overrides: Partial<Ticket> & Pick<Ticket, 'id' | 'assigneeId'>): Ticket {
   return {
@@ -1018,63 +1000,6 @@ assert.ok(rdReport.velocity.some((row) => row.points > 0));
 assert.ok(rdReport.categories.some((row) => row.key === 'R&D-PoC' && row.points > 0));
 assert.equal(scoreTicket(seeded(REFERENCE_BUG_ID)).total, 100);
 assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
-
-assert.equal(sizeFromRubricTotal(3), 'S');
-assert.equal(sizeFromRubricTotal(5), 'M');
-assert.equal(sizeFromRubricTotal(12), 'XL');
-assert.equal(hoursToActualMd(3), 0.5);
-assert.equal(hoursToActualMd(6), 1);
-assert.equal(weekOffsetFromDates('2025-11-07', '2025-11-05'), 0);
-assert.equal(weekOffsetFromDates('2025-11-07', '2025-11-12'), 1);
-assert.equal(weekOffsetFromDates('2025-11-07', '2025-11-20'), 2);
-
-{
-  const drafts = estimateDrafts();
-  assert.equal(drafts.find((item) => item.blueprint.id === 'MOCK-ONTIME')?.size, 'S');
-  assert.equal(drafts.find((item) => item.blueprint.id === 'MOCK-SLIP')?.size, 'M');
-  assert.equal(drafts.find((item) => item.blueprint.id === 'MOCK-XL')?.size, 'XL');
-  assert.equal(drafts.find((item) => item.blueprint.id === 'MOCK-SPIKE')?.estimateMd, 0.5);
-
-  const people = filterMockPeople(SEED_PEOPLE);
-  assert.deepEqual(
-    people.map((person) => person.id).sort(),
-    [...MOCK_PERSON_IDS].slice().sort(),
-  );
-
-  let tickets = applyEstimates(intakeTickets(), drafts);
-  tickets = enterSprint(tickets, MOCK_SPRINT);
-  tickets = openRound(tickets, drafts, MOCK_SPRINT);
-  assert.ok(tickets.some((item) => item.id === 'MOCK-UNPLANNED' && item.unplanned));
-  assert.ok(tickets.every((item) => item.dueOn === MOCK_SPRINT.endOn));
-
-  const assigned = assignFromCapacity(people, tickets);
-  tickets = assigned.tickets;
-  assert.ok(assigned.skipped.includes('MOCK-XL'), 'XL stays in queue');
-  assert.equal(tickets.find((item) => item.id === 'MOCK-XL')?.assigneeId, '');
-  assert.ok((tickets.find((item) => item.id === 'MOCK-ONTIME')?.assigneeId ?? '') !== '');
-
-  tickets = applyReturnTags(tickets, MOCK_RETURN_TAGS);
-  tickets = settleTickets(tickets);
-
-  const ontime = tickets.find((item) => item.id === 'MOCK-ONTIME');
-  const slip = tickets.find((item) => item.id === 'MOCK-SLIP');
-  const rework = tickets.find((item) => item.id === 'MOCK-REWORK');
-  const spikeTicket = tickets.find((item) => item.id === 'MOCK-SPIKE');
-  const unplanned = tickets.find((item) => item.id === 'MOCK-UNPLANNED');
-  assert.ok(ontime && slip && rework && spikeTicket && unplanned);
-  assert.equal(ontime.actualMd, 0.5);
-  assert.equal(ontime.weekOffset, 0);
-  assert.equal(scoreTicket(ontime).total, 100);
-  assert.equal(slip.weekOffset, 1);
-  assert.equal(scoreTicket(slip).total, 80);
-  assert.equal(rework.reviewRounds, 3);
-  assert.equal(rework.reopenCount, 1);
-  assert.equal(scoreTicket(rework).total, 80);
-  assert.equal(scoreTicket(spikeTicket).spikeScore, 100);
-  assert.equal(unplanned.unplanned, true);
-  assert.equal(scoreTicket(unplanned).total, 100);
-  assert.equal(MOCK_BLUEPRINTS.length, 6);
-}
 
 {
   setViewer('paweena');
