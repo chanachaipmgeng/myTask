@@ -256,6 +256,12 @@
               }
             </app-section-card>
 
+            <app-ticket-type-chart
+              [tickets]="ownTickets()"
+              subtitle="ใบงานทั้งหมดของคนนี้แยกตามประเภท · แท่งแบ่งเปิดอยู่ / ปิดแล้ว"
+              exportFileName="person-ticket-types"
+            />
+
             <app-section-card title="คุณภาพส่งมอบ (รีวิว / reopen)" subtitle="กดที่แท่งเพื่อดูใบงาน">
               @if (view().qualityBars.length === 0) {
                 <app-sf-message content="ยังไม่มีใบปิดสำหรับคุณภาพส่งมอบ" severity="Info" />

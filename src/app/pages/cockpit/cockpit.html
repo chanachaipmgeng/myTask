@@ -410,6 +410,13 @@
     </app-section-card>
   </aside>
   </div>
+
+  <app-ticket-type-chart
+    class="ov-types"
+    [tickets]="scopedTickets()"
+    subtitle="ใบงานตามตัวกรองปัจจุบันแยกตามประเภท · แท่งแบ่งเปิดอยู่ / ปิดแล้ว"
+    exportFileName="overview-ticket-types"
+  />
 </div>
 
 <!-- ========================================== -->
