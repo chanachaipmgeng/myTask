@@ -7,10 +7,10 @@ import { effectiveRole } from '../../core/admin-settings';
 
 const ALL_QUALITY_TABS = [
   { text: 'ตารางคะแนน', path: 'tickets', icon: 'e-icons e-table', managerOnly: false },
-  { text: 'วิเคราะห์รายคน', path: 'ols', icon: 'e-icons e-user', managerOnly: false },
   { text: 'ขอทบทวนคะแนน', path: 'disputes', icon: 'e-icons e-edit', managerOnly: false },
-  { text: 'งาน AI & Spike', path: 'ai', icon: 'e-icons e-chart', managerOnly: false },
   { text: 'ตรวจคุณภาพ QA', path: 'audit', icon: 'e-icons e-check-box', managerOnly: true },
+  { text: 'ตรวจสอบเวลาทำงาน', path: 'time-audit', icon: 'e-icons e-clock', managerOnly: false },
+  { text: 'งาน AI & Spike', path: 'ai', icon: 'e-icons e-chart', managerOnly: false },
 ] as const;
 
 @Component({
@@ -40,10 +40,10 @@ export class QualityShell {
     { initialValue: this.router.url },
   );
 
-  /** Routes belonging to ภาพรวม & วิเคราะห์ (/quality/report, /quality/time-audit) use the top contextual hub bar instead. */
+  /** Routes belonging to ภาพรวม & วิเคราะห์ (/quality/report, /quality/ols) use the top contextual hub bar instead. */
   protected readonly showTabs = computed(() => {
     const path = this.url().split('?')[0] ?? '';
-    return !path.startsWith('/quality/report') && !path.startsWith('/quality/time-audit');
+    return !path.startsWith('/quality/report') && !path.startsWith('/quality/ols');
   });
 
   protected readonly activePath = computed(() => {

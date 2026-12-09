@@ -1,33 +1,26 @@
 <section class="page">
-  <app-page-head
-    title="หลังบ้าน &amp; สิทธิ์ผู้ใช้"
-    description="จัดการสิทธิ์ (Admin / Lead / Member) และระดับโควตาเป็นหลัก — โควตาสัปดาห์ น้ำหนักคะแนน และกฎแจ้งเตือนอยู่ที่แถบเมนูด้านซ้าย"
-  >
-    <div actions class="flex flex-wrap gap-2">
-      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/projects">
-        <span class="e-icons e-folder mr-1"></span> จัดการโปรเจกต์
-      </a>
-      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/feedback">
-        <span class="e-icons e-comment-show mr-1"></span> ความเห็นผู้ใช้
-      </a>
-      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/rubrics">
-        <span class="e-icons e-settings mr-1"></span> ทะเบียนเกณฑ์
-      </a>
-      <a ejs-button cssClass="e-outline e-small" routerLink="/login">สลับบัญชี</a>
-      <a ejs-button cssClass="e-primary e-small" routerLink="/analytics">ศูนย์วิเคราะห์</a>
-    </div>
-  </app-page-head>
+  @if (inScoringHub()) {
+    <app-page-head
+      title="คะแนน: เกณฑ์ &amp; รอบประเมิน"
+      description="ตั้งโควตา MD น้ำหนักคะแนนแยกสาย กฎแจ้งเตือน และเปิด/ปิดรอบประเมิน — เกณฑ์ Rubric และการตรวจก่อนล็อกคะแนนอยู่ในแท็บด้านบน"
+    />
+  } @else {
+    <app-page-head
+      title="สิทธิ์ &amp; บทบาท"
+      description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดที่แถบด้านซ้าย"
+    />
+  }
 
   <app-workspace-asidebar
     mode="left-nav"
     [lockViewport]="false"
-    asideTitle="ตั้งค่าระบบ"
+    [asideTitle]="inScoringHub() ? 'คะแนน: เกณฑ์ & รอบประเมิน' : 'ตั้งค่าระบบ'"
     asideSubtitle="เลือกหมวดที่ต้องการจัดการ"
     asideWidth="224px"
     chromeOffset="184px"
     [navItems]="adminNavItems()"
     [activeNavId]="adminSection()"
-    (activeNavChange)="setAdminSection($event)"
+    (activeNavChange)="openAdminSection($event)"
   >
   @if (adminSection() === 'cycles') {
   <div class="tab-stage-in">
