@@ -71,7 +71,7 @@ import {
   scorePerson,
   scoreTicket,
 } from './scoring';
-import { currentSession, setDbState, setSessionUser } from './session';
+import { currentSession, setSessionUser } from './session';
 import { ShellNotice } from './shell-notice';
 
 function optionalInject<T>(token: ProviderToken<T>): T | null {
@@ -438,9 +438,6 @@ export class ScorecardService {
       const data = await this.api.bootstrap();
 
       this.devLoginEnabledState.set(data.auth.devLoginEnabled ?? false);
-      if (data.auth.db) {
-        setDbState(data.auth.db);
-      }
       if (data.auth.ssoProviders) {
         this.ssoProvidersState.set(data.auth.ssoProviders);
       }

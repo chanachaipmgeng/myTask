@@ -1,14 +1,9 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Pool, PoolClient, QueryResultRow, types } from 'pg';
 import { APP_CONFIG, AppConfig } from '../config';
 
 // OID 1082 = PostgreSQL DATE — return exact 'YYYY-MM-DD' string without local TZ Date shift.
 types.setTypeParser(1082, (val: string) => val);
-
-export type DbProfile = 'primary' | 'demo';
-
-const dbProfileContext = new AsyncLocalStorage<DbProfile>();
 
 export interface Queryable {
   query<T extends QueryResultRow = QueryResultRow>(sql: string, params?: unknown[]): Promise<T[]>;
@@ -27,7 +22,6 @@ function asQueryable(client: Pick<PoolClient, 'query'>): Queryable {
 export class Db implements OnModuleDestroy, Queryable {
   private readonly log = new Logger(Db.name);
   private readonly primaryPool: Pool;
-  private readonly demoPool: Pool | null;
 
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
     this.primaryPool = new Pool({
@@ -42,49 +36,10 @@ export class Db implements OnModuleDestroy, Queryable {
       this.log.error(`Unexpected idle PostgreSQL client error (primary): ${err.message}`);
     });
 
-    if (config.demoDatabaseUrl && config.demoDatabaseUrl !== config.databaseUrl) {
-      this.demoPool = new Pool({
-        connectionString: config.demoDatabaseUrl,
-        max: Math.max(4, Math.floor(config.dbPoolMax / 2)),
-        connectionTimeoutMillis: 5_000,
-        idleTimeoutMillis: 30_000,
-        statement_timeout: 30_000,
-        ...(config.dbSsl ? { ssl: config.dbSsl } : {}),
-      });
-      this.demoPool.on('error', (err) => {
-        this.log.error(`Unexpected idle PostgreSQL client error (demo): ${err.message}`);
-      });
-    } else {
-      this.demoPool = null;
-    }
   }
 
   get pool(): Pool {
-    return dbProfileContext.getStore() === 'demo' && this.demoPool ? this.demoPool : this.primaryPool;
-  }
-
-  hasDemoPool(): boolean {
-    return this.demoPool !== null;
-  }
-
-  activeProfile(): DbProfile {
-    return dbProfileContext.getStore() === 'demo' && this.demoPool ? 'demo' : 'primary';
-  }
-
-  runWithProfile<T>(profile: DbProfile, work: () => T): T {
-    const safeProfile: DbProfile = profile === 'demo' && this.demoPool ? 'demo' : 'primary';
-    return dbProfileContext.run(safeProfile, work);
-  }
-
-  async pingProfile(profile: DbProfile): Promise<boolean> {
-    const target = profile === 'demo' ? this.demoPool : this.primaryPool;
-    if (!target) return false;
-    try {
-      await target.query('SELECT 1');
-      return true;
-    } catch {
-      return false;
-    }
+    return this.primaryPool;
   }
 
   async withAdvisoryLock<T>(
@@ -148,9 +103,6 @@ export class Db implements OnModuleDestroy, Queryable {
 
   async onModuleDestroy(): Promise<void> {
     await this.primaryPool.end();
-    if (this.demoPool) {
-      await this.demoPool.end();
-    }
   }
 }
 
