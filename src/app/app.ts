@@ -47,6 +47,7 @@ import { BellService } from './core/bell';
 import { AiAssistantService } from './core/ai-assistant.service';
 import { canOpenPersonWorkspace } from './core/person-nav';
 import { TicketDetailService } from './core/ticket-detail.service';
+import { ChartDrillService } from './core/chart-drill.service';
 import { ViewportService } from './core/viewport.service';
 import {
   ADMIN_SIDEBAR_SECTION,
@@ -106,6 +107,7 @@ export class App implements AfterViewInit {
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
   protected readonly ticketDetail = inject(TicketDetailService);
+  protected readonly chartDrill = inject(ChartDrillService);
   protected readonly aiAssistant = inject(AiAssistantService);
   protected readonly theme = inject(ThemeService);
   protected readonly workspaceFilter = inject(WorkspaceFilter);

@@ -84,6 +84,44 @@ export function quotaBars(
     }));
 }
 
+/** Closed tickets behind one `monthlyTrend` point (same member/track/month filter). */
+export function monthlyTrendTickets(
+  people: readonly Person[],
+  tickets: readonly Ticket[],
+  track: Track | 'All',
+  month: string,
+): Ticket[] {
+  const memberIds = new Set(
+    people.filter((person) => track === 'All' || person.track === track).map((person) => person.id),
+  );
+  return tickets.filter(
+    (ticket) =>
+      ticket.closed &&
+      !!ticket.closedOn &&
+      memberIds.has(ticket.assigneeId) &&
+      (track === 'All' || ticket.track === track) &&
+      monthLabel(ticket.closedOn.slice(0, 7)) === month,
+  );
+}
+
+export type MdCompositionKind = 'planned' | 'unplanned' | 'mandate';
+
+/** Closed tickets behind one `mdCompositionTrend` area/month (same split as the chart). */
+export function mdCompositionTickets(
+  tickets: readonly Ticket[],
+  month: string,
+  kind: MdCompositionKind,
+  personId?: string,
+): Ticket[] {
+  return tickets.filter((ticket) => {
+    if (!ticket.closed || !ticket.closedOn) return false;
+    if (personId && ticket.assigneeId !== personId) return false;
+    if (monthLabel(ticket.closedOn.slice(0, 7)) !== month) return false;
+    const ticketKind: MdCompositionKind = ticket.isMdDirect ? 'mandate' : ticket.unplanned ? 'unplanned' : 'planned';
+    return ticketKind === kind;
+  });
+}
+
 /**
  * Computes monthly Man-day composition: Planned MD vs Unplanned (General) vs MD Mandate
  */

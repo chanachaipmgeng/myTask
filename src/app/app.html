@@ -817,6 +817,9 @@
 
 @defer (when ticketDetail.ticketId(); prefetch on idle) {
   <app-ticket-detail-dialog></app-ticket-detail-dialog>
+}
+
+@defer (when chartDrill.current(); prefetch on idle) {
   <app-chart-drill-dialog />
 }
 

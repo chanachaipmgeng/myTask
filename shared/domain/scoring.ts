@@ -704,6 +704,27 @@ export function sampleWorkloadPoints(tickets: readonly Ticket[], track: Track | 
   return points;
 }
 
+/** Tickets behind one `sampleWorkloadPoints` slice (matched by its label). */
+export function sampleWorkloadTickets(tickets: readonly Ticket[], track: Track | 'All', label: string): Ticket[] {
+  if (track === 'All') {
+    for (const category of CATEGORY_ORDER) {
+      for (const side of ALL_TRACK_SIDES) {
+        if (`${category} · ${side.label}` === label) {
+          return tickets.filter(
+            (ticket) => side.matches(ticket.track) && workloadCategory(ticket.type) === category,
+          );
+        }
+      }
+    }
+    return [];
+  }
+  const targetSide = ALL_TRACK_SIDES.find((s) => s.matches(track));
+  const rows = targetSide
+    ? tickets.filter((ticket) => targetSide.matches(ticket.track))
+    : tickets.filter((ticket) => ticket.track === track);
+  return rows.filter((ticket) => workloadCategory(ticket.type) === label);
+}
+
 export function roundMd(value: number): number {
   return Math.round(value * 100) / 100;
 }

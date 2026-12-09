@@ -117,25 +117,25 @@
     </div>
   } @else if (activeTeamTab() === 'charts') {
     <div class="tab-stage-in card-grid-2">
-      <app-section-card [title]="'สัดส่วนประเภทงาน ' + liveContext().yearLabel" subtitle="นับจากใบงานชุดเดียวกับการ์ดสมาชิก">
-        <app-sf-donut-chart [data]="typeShare()" xName="x" yName="y" [options]="workloadDonutOptions()" />
+      <app-section-card [title]="'สัดส่วนประเภทงาน ' + liveContext().yearLabel" subtitle="นับจากใบงานชุดเดียวกับการ์ดสมาชิก · กดที่กราฟเพื่อดูใบงาน">
+        <app-sf-donut-chart [data]="typeShare()" xName="x" yName="y" [options]="workloadDonutOptions()" (pointClick)="onTypePointClick($event)" />
       </app-section-card>
 
-      <app-section-card title="Bug / Custom / Enhancement แยกสาย" [subtitle]="sampleSummary()">
+      <app-section-card title="Bug / Custom / Enhancement แยกสาย" [subtitle]="sampleSummary() + ' · กดที่กราฟเพื่อดูใบงาน'">
         <app-sf-donut-chart [data]="samplePoints()" xName="x" yName="y" [options]="sampleDonutOptions()" (pointClick)="onSamplePointClick($event)" />
       </app-section-card>
 
       @if (viewingLive()) {
-        <app-section-card title="เส้นรายเดือน" [subtitle]="'ปิดตามแผน ความแม่น และ rework · เส้นประคือเป้า ' + target">
-          <app-sf-chart [series]="monthlySeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="percentAxis" [options]="monthlyChartOptions" />
+        <app-section-card title="เส้นรายเดือน" [subtitle]="'ปิดตามแผน ความแม่น และ rework · เส้นประคือเป้า ' + target + ' · กดที่กราฟเพื่อดูใบงาน'">
+          <app-sf-chart [series]="monthlySeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="percentAxis" [options]="monthlyChartOptions" (pointClick)="onMonthlyPointClick($event)" />
         </app-section-card>
 
         <app-section-card
           title="โควตาที่ใช้กับที่ว่าง"
           [subtitle]="
             quotaPoints().length > 16 && !showAllQuota()
-              ? 'Top 16 ภาระงานสูงสุด จาก ' + quotaPoints().length + ' คน · ใช้แล้วคือ MD ใบเปิด · ว่างคือโควตาคงเหลือ'
-              : 'ใช้แล้วคือ MD ใบที่ยังไม่ปิด · ว่างคือโควตาที่เหลือ (กัน 1 MD)'
+              ? 'Top 16 ภาระงานสูงสุด จาก ' + quotaPoints().length + ' คน · ใช้แล้วคือ MD ใบเปิด · ว่างคือโควตาคงเหลือ · กดที่กราฟเพื่อดูใบงาน'
+              : 'ใช้แล้วคือ MD ใบที่ยังไม่ปิด · ว่างคือโควตาที่เหลือ (กัน 1 MD) · กดที่กราฟเพื่อดูใบงาน'
           "
         >
           @if (quotaPoints().length > 16) {
@@ -145,12 +145,12 @@
               </button>
             </div>
           }
-          <app-sf-chart [series]="quotaSeries()" [primaryXAxis]="quotaCategoryAxis" [primaryYAxis]="quotaAxis" [options]="quotaChartOptions" />
+          <app-sf-chart [series]="quotaSeries()" [primaryXAxis]="quotaCategoryAxis" [primaryYAxis]="quotaAxis" [options]="quotaChartOptions" (pointClick)="onQuotaPointClick($event)" />
         </app-section-card>
 
         <div class="card-grid-2__full">
-          <app-section-card title="สัดส่วนภาระงานรายเดือน: ตามแผน นอกแผน และงานด่วน MD" subtitle="แนวโน้มสัดส่วน Man-day จริงรายเดือนตามหมวดงาน">
-            <app-sf-chart [series]="mdCompSeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="quotaAxis" [options]="mdCompChartOptions" />
+          <app-section-card title="สัดส่วนภาระงานรายเดือน: ตามแผน นอกแผน และงานด่วน MD" subtitle="แนวโน้มสัดส่วน Man-day จริงรายเดือนตามหมวดงาน · กดที่กราฟเพื่อดูใบงาน">
+            <app-sf-chart [series]="mdCompSeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="quotaAxis" [options]="mdCompChartOptions" (pointClick)="onMdCompPointClick($event)" />
           </app-section-card>
         </div>
       }
@@ -181,7 +181,7 @@
           <app-sf-grid [data]="snapshotTableRows()" [columns]="snapshotColumns" [options]="snapshotGridOptions" />
         </app-section-card>
       } @else {
-        <app-section-card title="ดัชนีรายคนรายเดือน (Heatmap)" subtitle="สีเทียบเป้า 75 · คลิกช่องเพื่อเปิดโปรไฟล์คนนั้น">
+        <app-section-card title="ดัชนีรายคนรายเดือน (Heatmap)" subtitle="สีเทียบเป้า 75 · กดที่ช่องเพื่อดูใบงานที่ปิดในเดือนนั้น">
           @if (indexHeatmap().cells.length === 0) {
             <app-sf-message content="ยังไม่มีใบที่ปิดในช่วงนี้สำหรับวาดตารางดัชนี" severity="Info" />
           } @else {

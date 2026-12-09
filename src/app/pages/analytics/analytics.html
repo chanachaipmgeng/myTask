@@ -215,7 +215,9 @@
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="countAxis"
             [options]="bottleneckChartOptions"
+            (pointClick)="onBottleneckPointClick($event)"
           />
+          <p class="fine m-0 mt-1">กดที่กราฟเพื่อดูรายละเอียด</p>
         </div>
 
         <app-sf-grid

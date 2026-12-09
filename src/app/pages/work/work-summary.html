@@ -134,31 +134,34 @@
       </div>
     } @else {
       <div class="tab-stage-in card-grid-2">
-        <app-section-card title="สัดส่วนสถานะ" subtitle="จำนวนใบงานแยกตามสถานะปัจจุบัน">
+        <app-section-card title="สัดส่วนสถานะ" subtitle="จำนวนใบงานแยกตามสถานะปัจจุบัน · กดที่กราฟเพื่อดูใบงาน">
           <app-sf-donut-chart
             [data]="view().statusShare"
             xName="x"
             yName="y"
             [options]="statusDonutOptions()"
+            (pointClick)="onStatusPointClick($event)"
           />
         </app-section-card>
 
-        <app-section-card title="สัดส่วนสายงาน" subtitle="การกระจายตัวของใบงานแยกตามสายงานหลัก">
+        <app-section-card title="สัดส่วนสายงาน" subtitle="การกระจายตัวของใบงานแยกตามสายงานหลัก · กดที่กราฟเพื่อดูใบงาน">
           <app-sf-donut-chart
             [data]="view().trackShare"
             xName="x"
             yName="y"
             [options]="trackDonutOptions()"
+            (pointClick)="onTrackPointClick($event)"
           />
         </app-section-card>
 
         <div class="card-grid-2__full">
-          <app-section-card title="WIP ต่อคน (MD ประมาณ)" subtitle="ภาระงานที่เปิดค้างอยู่รายบุคคลเทียบตาม Man-days">
+          <app-section-card title="WIP ต่อคน (MD ประมาณ)" subtitle="ภาระงานที่เปิดค้างอยู่รายบุคคลเทียบตาม Man-days · กดที่กราฟเพื่อดูใบงาน">
             <app-sf-chart
               [series]="wipChartSeries()"
               [primaryXAxis]="wipXAxis"
               [primaryYAxis]="wipYAxis"
               [options]="wipChartOptions"
+              (pointClick)="onWipPointClick($event)"
             />
           </app-section-card>
         </div>

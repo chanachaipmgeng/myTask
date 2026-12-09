@@ -7,7 +7,17 @@ import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-
 import { map } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { canEditAdmin, currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
-import { AccessRole, Level, Track, Person } from '../../core/models';
+import { AccessRole, Level, Track, Person, Ticket, WorkCategory } from '../../core/models';
+import {
+  CHART_DRILL_ROW_CAP,
+  ChartDrillRow,
+  ChartDrillService,
+  ChartPointArgs,
+  chartPointIndex,
+  chartSeriesIndex,
+} from '../../core/chart-drill.service';
+import { scoreTicket } from '../../core/scoring';
+import { CATEGORY_LABELS, workflowStatusOf } from '../../core/workflow';
 import { ShellNotice } from '../../core/shell-notice';
 import { accuracyScatterPoints, mdCompositionTrend, scoreWaterfall } from '../../core/dashboard-charts';
 import { personDashboard } from '../../core/person-dashboard';
@@ -91,6 +101,7 @@ export class PersonDashboard {
   private readonly workspace = inject(WorkspaceFilter);
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
+  private readonly chartDrill = inject(ChartDrillService);
   private readonly isHubOls = !!this.route.snapshot.data['hubOls'];
 
   // Manage Employee State
@@ -598,6 +609,181 @@ export class PersonDashboard {
       badgeClass,
     };
   });
+
+  // ==========================================
+  // Chart drill-down: click a point → the tickets behind it
+  // ==========================================
+  private readonly ownClosed = computed(() => this.ownTickets().filter((ticket) => ticket.closed));
+
+  /** Sorted yyyy-mm keys of closed months — same buckets as the trend and MD composition charts. */
+  private readonly closedMonthKeys = computed(() =>
+    [...new Set(this.ownClosed().filter((t) => t.closedOn).map((t) => t.closedOn!.slice(0, 7)))].sort(),
+  );
+
+  private closedInMonth(index: number): Ticket[] {
+    const key = this.closedMonthKeys()[index];
+    return key ? this.ownClosed().filter((t) => t.closedOn?.startsWith(key)) : [];
+  }
+
+  private drillRows(tickets: readonly Ticket[], value: (ticket: Ticket) => string): ChartDrillRow[] {
+    return tickets.slice(0, CHART_DRILL_ROW_CAP).map((t) => ({
+      key: t.id,
+      ticketId: t.id,
+      title: t.title?.trim() || t.module || t.id,
+      meta: `${t.id} · ${workflowStatusOf(t)}`,
+      value: value(t),
+    }));
+  }
+
+  private openTicketById(id: string, title: string): void {
+    const ticket = this.ownClosed().find((t) => t.id === id);
+    if (ticket) this.chartDrill.openTickets(title, [ticket]);
+  }
+
+  protected onTrendPointClick(args: ChartPointArgs): void {
+    const point = this.view().trend[chartPointIndex(args)];
+    if (!point) return;
+    const tickets = this.closedInMonth(chartPointIndex(args));
+    this.chartDrill.openTickets(`ใบงานที่ปิดเดือน ${point.month}`, tickets, { note: `ดัชนีเดือนนี้ ${point.index}` });
+  }
+
+  protected onEffortPointClick(args: ChartPointArgs): void {
+    const bar = this.view().effortBars[chartPointIndex(args)];
+    if (bar) this.openTicketById(bar.id, `แผน vs จริง · ${bar.label}`);
+  }
+
+  protected onWaterfallPointClick(args: ChartPointArgs): void {
+    const idx = chartPointIndex(args);
+    const part = this.personWaterfall().points[idx];
+    if (!part) return;
+    const closed = this.ownClosed();
+    const keys = ['week', 'accuracy', 'review', 'reopen'] as const;
+    const key = keys[idx];
+    const scored = closed.map((t) => ({ t, s: scoreTicket(t) }));
+    const valueOf = (s: ReturnType<typeof scoreTicket>) => (key ? s[key] : (s.total ?? 0));
+    const sorted = [...scored].sort((a, b) => valueOf(a.s) - valueOf(b.s));
+    const byId = new Map(sorted.map((row) => [row.t.id, row.s]));
+    this.chartDrill.open({
+      title: `ส่วนประกอบคะแนน「${part.label}」`,
+      subtitle: `${closed.length.toLocaleString('th-TH')} ใบที่ปิด · เรียงจากคะแนนน้อยไปมาก`,
+      rows: this.drillRows(
+        sorted.map((row) => row.t),
+        (t) => {
+          const s = byId.get(t.id)!;
+          return key ? `${s[key]} / ${s.max[key]} คะแนน` : `${s.total ?? '—'} คะแนน`;
+        },
+      ),
+    });
+  }
+
+  protected onScatterPointClick(args: ChartPointArgs): void {
+    const series = this.scatterSeries()[chartSeriesIndex(args)];
+    const point = (series?.dataSource as readonly { ticketId: string; bandLabel: string }[] | undefined)?.[
+      chartPointIndex(args)
+    ];
+    if (point) this.openTicketById(point.ticketId, `ความแม่นประมาณการ · ${point.bandLabel}`);
+  }
+
+  protected onSlipPointClick(args: ChartPointArgs): void {
+    const row = this.view().slipShare[chartPointIndex(args)];
+    if (!row) return;
+    const match = (offset: number) =>
+      row.x === 'ตรงสัปดาห์' ? offset <= 0 : row.x === 'เลื่อน 1' ? offset === 1 : offset > 1;
+    const tickets = this.ownClosed().filter((t) => match(t.weekOffset));
+    this.chartDrill.openTickets(`ใบที่ปิด · ${row.x}`, tickets);
+  }
+
+  protected onCategoryPointClick(args: ChartPointArgs): void {
+    const row = this.view().categoryShare[chartPointIndex(args)];
+    if (!row) return;
+    const tickets = this.ownClosed().filter((t) => {
+      const key =
+        t.workCategory && t.workCategory in CATEGORY_LABELS ? CATEGORY_LABELS[t.workCategory as WorkCategory] : t.type;
+      return key === row.x;
+    });
+    this.chartDrill.openTickets(`ใบที่ปิดประเภท「${row.x}」`, tickets, {
+      note: 'สัดส่วนในกราฟถ่วงด้วย Story point / MD',
+    });
+  }
+
+  protected onQualityPointClick(args: ChartPointArgs): void {
+    const bar = this.view().qualityBars[chartPointIndex(args)];
+    if (bar) this.openTicketById(bar.id, `คุณภาพส่งมอบ · ${bar.label}`);
+  }
+
+  protected onMdCompPointClick(args: ChartPointArgs): void {
+    const idx = chartPointIndex(args);
+    const point = this.mdComposition()[idx];
+    if (!point) return;
+    const kinds = [
+      { label: 'งานในแผน', match: (t: Ticket) => !t.isMdDirect && !t.unplanned },
+      { label: 'งานนอกแผนทั่วไป', match: (t: Ticket) => !t.isMdDirect && !!t.unplanned },
+      { label: 'MD Mandate (สั่งตรง)', match: (t: Ticket) => !!t.isMdDirect },
+    ];
+    const kind = kinds[chartSeriesIndex(args)];
+    const inMonth = this.closedInMonth(idx);
+    const tickets = kind ? inMonth.filter(kind.match) : inMonth;
+    this.chartDrill.openTickets(`${kind?.label ?? 'ใบงาน'} · ปิดเดือน ${point.month}`, tickets, {
+      note: 'MD ในกราฟใช้ MD จริง (ถ้าไม่มีใช้ประมาณการ)',
+    });
+  }
+
+  protected onRadarPointClick(args: ChartPointArgs): void {
+    const idx = chartPointIndex(args);
+    const dim = this.competencyRadarData()[idx];
+    if (!dim) return;
+    const closed = this.ownClosed();
+    const title = `เรดาร์สมรรถนะ · ${dim.dimension}`;
+    const subtitle = (count: number, extra: string) =>
+      `${count.toLocaleString('th-TH')} ใบ · คะแนนของคนนี้ ${dim.personScore} · ${extra}`;
+    switch (idx) {
+      case 0:
+        this.chartDrill.open({
+          title,
+          subtitle: subtitle(closed.length, 'นับใบที่ปิดตรงสัปดาห์'),
+          rows: this.drillRows(closed, (t) => (t.weekOffset <= 0 ? 'ตรงสัปดาห์' : `เลื่อน ${t.weekOffset} สัปดาห์`)),
+        });
+        return;
+      case 1: {
+        const ids = new Set(this.view().effortBars.map((bar) => bar.id));
+        const tickets = closed.filter((t) => ids.has(t.id));
+        this.chartDrill.open({
+          title,
+          subtitle: subtitle(tickets.length, 'ประมาณการ ÷ ใช้จริง ของใบปิดล่าสุด'),
+          rows: this.drillRows(tickets, (t) => `ประมาณ ${t.estimateMd} · จริง ${t.actualMd} MD`),
+        });
+        return;
+      }
+      case 2:
+        this.chartDrill.open({
+          title,
+          subtitle: subtitle(closed.length, 'ผ่านเมื่อรีวิวไม่เกิน 1 รอบและไม่ถูกตีกลับ'),
+          rows: this.drillRows(closed, (t) => `รีวิว ${t.reviewRounds} · ตีกลับ ${t.reopenCount}`),
+        });
+        return;
+      case 3:
+        this.chartDrill.open({
+          title,
+          subtitle: subtitle(closed.length, 'MD ใช้จริงของใบที่ปิด (รวมเครดิตรีวิว/QA ในคะแนน)'),
+          rows: this.drillRows(closed, (t) => `${t.actualMd} MD`),
+        });
+        return;
+      case 4:
+        this.chartDrill.open({
+          title,
+          subtitle: subtitle(closed.length, 'คะแนนถ่วงจากคะแนนรายใบ'),
+          rows: this.drillRows(closed, (t) => `${scoreTicket(t).total ?? '—'} คะแนน`),
+        });
+        return;
+      default: {
+        const research = this.currentPerson()?.track === 'RD';
+        const tickets = this.ownTickets().filter((t) => (research ? t.type === 'Spike' : !!t.unplanned));
+        this.chartDrill.openTickets(research ? `${title} · ใบ Spike` : `${title} · ใบงานนอกแผน`, tickets, {
+          note: research ? 'สัดส่วน Spike เทียบ MD ที่วางไว้' : 'สัดส่วนงานนอกแผน',
+        });
+      }
+    }
+  }
 
   // AI Coach 1-on-1 Dialogue state
   protected readonly aiPrompt = signal('');

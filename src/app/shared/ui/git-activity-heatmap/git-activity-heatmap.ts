@@ -1,15 +1,28 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import type { ICellClickEventArgs } from '@syncfusion/ej2-angular-heatmap';
 import {
+  ContributionDay,
   GitActivityHeatmapPayload,
+  GitActivityRow,
   buildGitActivityHeatmap,
+  formatThaiDayMonth,
+  gitActivityKindLabel,
+  mondayOf,
+  weekdayLabel,
 } from '../../../../../shared/domain/gitlab-activity';
 import { effectiveRole } from '../../../core/admin-settings';
 import { ApiClient, ApiError } from '../../../core/api-client';
+import { ChartDrillRequest, ChartDrillRow, ChartDrillService } from '../../../core/chart-drill.service';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SfHeatmapComponent, SfHeatmapOptions } from '../../sf/sf-heatmap/sf-heatmap';
 import { SectionCardComponent } from '../section-card/section-card';
 
 const EMPTY_MESSAGE = 'ยังไม่มีข้อมูลกิจกรรม Git จาก mygitplus';
+
+/** Same look-back as the heatmap request (person feed accepts 7–365 days). */
+function payloadDays(payload: GitActivityHeatmapPayload | null): number {
+  return Math.min(365, Math.max(7, payload?.days || 84));
+}
 
 @Component({
   selector: 'app-git-activity-heatmap',
@@ -20,6 +33,7 @@ const EMPTY_MESSAGE = 'ยังไม่มีข้อมูลกิจกร
 export class GitActivityHeatmapComponent {
   private readonly api = inject(ApiClient);
   private readonly workspace = inject(WorkspaceFilter);
+  private readonly chartDrill = inject(ChartDrillService);
 
   /** `self` = คนที่ล็อกอิน · `team` = ทีมในขอบเขตที่มองเห็น */
   readonly scope = input<'self' | 'team'>('self');
@@ -48,7 +62,7 @@ export class GitActivityHeatmapComponent {
   });
 
   protected readonly subtitle = computed(() => {
-    const base = 'เหตุการณ์ Push, MR และคอมเมนต์จาก mygitplus · 12 สัปดาห์ · ไม่ได้ใช้คิดคะแนน';
+    const base = 'เหตุการณ์ Push, MR และคอมเมนต์จาก mygitplus · 12 สัปดาห์ · ไม่ได้ใช้คิดคะแนน · กดที่กราฟเพื่อดูรายละเอียด';
     const payload = this.payload();
     if (!payload || !this.chart()) return base;
     const notes: string[] = [];
@@ -86,6 +100,82 @@ export class GitActivityHeatmapComponent {
       const teamId = scope === 'team' ? this.teamIdForScope() : '';
       void this.load(scope, teamId);
     });
+  }
+
+  /**
+   * Cell click → the days behind the cell (same day/week bucketing as buildGitActivityHeatmap),
+   * then — when the person's event feed covers the cell exactly — the individual Push / MR / comment events.
+   */
+  protected onCellClick(args: ICellClickEventArgs): void {
+    const payload = this.payload();
+    const heat = this.chart();
+    if (!payload || !heat) return;
+    const xLabel = String(args.xLabel ?? '');
+    const yLabel = String(args.yLabel ?? '');
+    const team = payload.scope === 'team';
+    const series = team ? payload.series[heat.yLabels.indexOf(yLabel)] : payload.series[0];
+    if (!series) return;
+    const inWeek = (day: ContributionDay) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(day.date) && formatThaiDayMonth(mondayOf(day.date)) === xLabel;
+    const days = series.days.filter((day) => inWeek(day) && (team || weekdayLabel(day.date) === yLabel));
+    const total = days.reduce((sum, day) => sum + Math.max(0, day.count || 0), 0);
+    const who = series.nickname?.trim() || series.personId;
+    const title = team ? `กิจกรรม Git ของ ${who} · สัปดาห์ ${xLabel}` : `กิจกรรม Git วัน${yLabel} สัปดาห์ ${xLabel}`;
+    const request: ChartDrillRequest = {
+      title,
+      subtitle: `${total.toLocaleString('th-TH')} กิจกรรม`,
+      emptyText: 'ไม่มีกิจกรรม Git ในช่องนี้',
+      more: {
+        label: 'ดูกิจกรรม Git ทั้งหมดของคนนี้',
+        commands: ['/workspace/people', series.personId],
+        queryParams: { tab: 'git' },
+      },
+      rows: days
+        .filter((day) => day.count > 0)
+        .map((day) => ({
+          key: day.date,
+          title: `วัน${weekdayLabel(day.date)} ${formatThaiDayMonth(day.date)}`,
+          meta: day.date,
+          value: `${day.count.toLocaleString('th-TH')} กิจกรรม`,
+        })),
+    };
+    this.chartDrill.open(request);
+    if (total > 0) void this.enrichCellDrill(request, series.personId, new Set(days.map((d) => d.date)), total);
+  }
+
+  /** Swap the per-day rows for the actual events, only when they add up to the same count. */
+  private async enrichCellDrill(
+    request: ChartDrillRequest,
+    personId: string,
+    dates: ReadonlySet<string>,
+    total: number,
+  ): Promise<void> {
+    let events: GitActivityRow[];
+    try {
+      events = (await this.api.getPersonGitSummary(personId, { days: payloadDays(this.payload()) })).events ?? [];
+    } catch {
+      return;
+    }
+    if (this.chartDrill.current() !== request) return;
+    const matched = events.filter((event) => dates.has((event.createdAt ?? '').slice(0, 10)));
+    if (matched.length !== total) return;
+    const rows: ChartDrillRow[] = matched
+      .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+      .map((event) => ({
+        key: event.id,
+        title: event.detail || event.targetLabel || gitActivityKindLabel(event.kind),
+        meta: [
+          gitActivityKindLabel(event.kind),
+          event.projectName,
+          event.targetLabel && event.targetLabel !== event.detail ? event.targetLabel : '',
+          (event.createdAt ?? '').slice(0, 16).replace('T', ' '),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        value: event.commitCount > 0 ? `${event.commitCount} commit` : undefined,
+        ticketId: event.ticketId || undefined,
+      }));
+    this.chartDrill.open({ ...request, rows });
   }
 
   private teamIdForScope(): string {

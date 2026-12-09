@@ -249,7 +249,7 @@
     <div class="flex flex-col gap-3">
       <p class="fine m-0">
         นับใบงานที่ทับซ้อนเดือน <strong>{{ loadChartMonthLabel() }}</strong>
-        ตามสายที่กรอง · แท่งเขียว = ตรงสัปดาห์ · ส้ม = หลุดสัปดาห์
+        ตามสายที่กรอง · แท่งเขียว = ตรงสัปดาห์ · ส้ม = หลุดสัปดาห์ · กดที่กราฟเพื่อดูรายละเอียด
       </p>
       @if (loadChartRows().every((row) => row.total === 0)) {
         <app-sf-message
@@ -263,6 +263,7 @@
           [primaryXAxis]="chartPrimaryX"
           [primaryYAxis]="chartPrimaryY"
           [options]="loadChartOptions"
+          (pointClick)="onLoadChartPointClick($event)"
         />
       }
     </div>
