@@ -380,10 +380,6 @@ export class LoginPage implements AfterViewInit {
     void this.router.navigateByUrl(safeTarget, { replaceUrl: true });
   }
 
-  protected startGitLabSso(): void {
-    window.location.href = '/api/auth/gitlab';
-  }
-
   protected startCorporateSso(): void {
     window.location.href = '/api/auth/oidc';
   }

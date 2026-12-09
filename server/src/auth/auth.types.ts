@@ -7,9 +7,3 @@ export interface AuthUser {
   access: AccessRole;
 }
 
-export interface GitlabProfile {
-  id: number;
-  username: string;
-  name: string;
-  email: string | null;
-}

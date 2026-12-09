@@ -56,24 +56,24 @@ describe('Wave 1 Security Hardening', () => {
     };
 
     assert.equal(
-      makeSvc({ NODE_ENV: 'production', APP_URL: 'https://scorecard.example.com' }).oauthCallbackUrl(),
-      'https://scorecard.example.com/api/auth/gitlab/callback',
+      makeSvc({ NODE_ENV: 'production', APP_URL: 'https://scorecard.example.com' }).oidcCallbackUrl(),
+      'https://scorecard.example.com/api/auth/oidc/callback',
     );
     assert.equal(
-      makeSvc({ APP_URL: 'http://localhost:8080' }).oauthCallbackUrl(),
-      'http://localhost:8080/api/auth/gitlab/callback',
+      makeSvc({ APP_URL: 'http://localhost:8080' }).oidcCallbackUrl(),
+      'http://localhost:8080/api/auth/oidc/callback',
     );
     assert.equal(
-      makeSvc({ APP_URL: 'http://127.0.0.1:4200', PORT: '3000' }).oauthCallbackUrl(),
-      'http://127.0.0.1:3000/api/auth/gitlab/callback',
+      makeSvc({ APP_URL: 'http://127.0.0.1:4200', PORT: '3000' }).oidcCallbackUrl(),
+      'http://127.0.0.1:3000/api/auth/oidc/callback',
     );
     assert.equal(
       makeSvc({
         NODE_ENV: 'production',
         APP_URL: 'https://scorecard.example.com',
-        OAUTH_CALLBACK_URL: 'https://api.example.com/api/auth/gitlab/callback',
-      }).oauthCallbackUrl(),
-      'https://api.example.com/api/auth/gitlab/callback',
+        OIDC_CALLBACK_URL: 'https://api.example.com/api/auth/oidc/callback',
+      }).oidcCallbackUrl(),
+      'https://api.example.com/api/auth/oidc/callback',
     );
   });
 
