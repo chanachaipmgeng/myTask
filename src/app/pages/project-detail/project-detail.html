@@ -115,6 +115,8 @@
 
     <!-- TAB 1: Overview & Health Dashboard -->
     @if (activeTab() === 'overview') {
+      <app-project-op-overview [projectId]="p.id" />
+
       <app-section-card
         title="กิจกรรมล่าสุด"
         subtitle="ใบงานที่เปิด MR ที่ยังไม่จับคู่ใบงาน และสถานะ pipeline จากข้อมูลที่มีจริง"
