@@ -102,8 +102,8 @@
               [title]="member.nickname"
               [subtitle]="member.role + ' · ถือ ' + member.activeTicketsCount + ' ใบ · ' + member.quotaMd + ' MD'"
               [team]="member.teamName"
-              [index]="member.index"
-              [indexLabel]="member.index > 0 ? member.index.toFixed(1) : '—'"
+              [index]="member.scoreHidden ? null : member.index"
+              [indexLabel]="member.scoreHidden ? '' : member.index > 0 ? member.index.toFixed(1) : '—'"
               [selected]="previewMember()?.id === member.id"
               [interactive]="true"
               (activate)="selectPreviewMember(member.id)"
@@ -155,7 +155,7 @@
         </div>
       }
     </div>
-  } @else {
+  } @else if (showPeopleScores()) {
     <div class="tab-stage-in flex flex-col gap-3">
       @if (canCapture()) {
         <app-section-card [showHead]="false">
@@ -211,8 +211,8 @@
         [title]="m.nickname"
         [subtitle]="m.fullName + ' · ' + m.role"
         [team]="m.teamName"
-        [index]="m.index"
-        [indexLabel]="m.index > 0 ? m.index.toFixed(1) : '—'"
+        [index]="m.scoreHidden ? null : m.index"
+        [indexLabel]="m.scoreHidden ? '' : m.index > 0 ? m.index.toFixed(1) : '—'"
         [stats]="[
           { label: 'งานถือ', value: '' + m.activeTicketsCount },
           { label: 'โควตา', value: '' + m.quotaMd + ' MD' }

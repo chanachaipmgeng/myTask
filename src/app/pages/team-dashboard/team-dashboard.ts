@@ -147,6 +147,8 @@ export class TeamDashboard {
       const row = rowMap.get(p.id);
       const activeTickets = tickets.filter((t) => t.assigneeId === p.id && !t.closed);
       const canOpen = role !== 'member' || p.id === selfId;
+      // Member sees only their own score; teammates show workload without an index.
+      const showScore = canOpen;
       return {
         id: p.id,
         nickname: p.nickname,
@@ -154,7 +156,8 @@ export class TeamDashboard {
         track: p.track,
         role: p.jobTitle || p.role || 'Application Developer',
         teamName: lookupTeamName(resolvePersonTeamId(p), teams),
-        index: row?.index ?? 0,
+        index: showScore ? (row?.index ?? 0) : 0,
+        scoreHidden: !showScore,
         quotaMd: row?.quota ?? 3.5,
         activeTicketsCount: activeTickets.length,
         avatarUrl: p.avatarUrl,
@@ -176,10 +179,13 @@ export class TeamDashboard {
   protected readonly previewMemberId = signal<string>('');
   protected readonly showAllQuota = signal(false);
 
+  /** Member: per-person scores of teammates (snapshot table, heatmap) stay hidden. */
+  protected readonly showPeopleScores = computed(() => effectiveRole() !== 'member');
+
   protected readonly teamTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'members', label: 'ทีม & สมาชิก', count: this.teamMembers().length },
     { id: 'charts', label: 'กราฟแนวโน้ม & โควตา' },
-    { id: 'heatmap', label: 'แผนที่ความร้อน & ภาพรวมคะแนน' },
+    ...(this.showPeopleScores() ? [{ id: 'heatmap', label: 'แผนที่ความร้อน & ภาพรวมคะแนน' }] : []),
   ]);
 
   protected readonly memberTotalPages = computed(() =>
@@ -198,6 +204,7 @@ export class TeamDashboard {
   });
 
   protected setTeamTab(id: string): void {
+    if (id === 'heatmap' && !this.showPeopleScores()) return;
     if (id === 'members' || id === 'charts' || id === 'heatmap') {
       this.activeTeamTab.set(id);
     }
