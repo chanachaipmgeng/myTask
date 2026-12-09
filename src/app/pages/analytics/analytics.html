@@ -141,16 +141,18 @@
     <ng-template #coachingTabTpl>
       <div class="flex flex-col gap-3 pt-4">
         <p class="fine m-0">
-          วิเคราะห์ความชันแนวโน้มรายเดือน (OLS Regression Slope) และสรุปจุดแข็งกับประเด็นที่หัวหน้าสายงานควรใช้พูดคุย
-          1-on-1 เพื่อพัฒนาบุคลากรแต่ละคนอย่างตรงจุด
+          เทียบแนวโน้มรายเดือน (OLS Regression Slope) ของทั้งทีมในตารางเดียว พร้อมจุดแข็งและประเด็นที่หัวหน้าควรใช้คุย
+          1-on-1 — กดชื่อเพื่อเปิดกราฟและรายละเอียดของคนนั้นในหน้า「วิเคราะห์รายคน」
         </p>
         <ng-template #coachingPersonTpl let-data>
-          <app-person-avatar
-            [personId]="data.personId"
-            [name]="data.fullName || data.nickname"
-            [showName]="true"
-            size="xs"
-          />
+          <a class="no-underline" [routerLink]="['/people', data.personId]" [attr.aria-label]="'เปิดวิเคราะห์รายคนของ ' + (data.fullName || data.nickname)">
+            <app-person-avatar
+              [personId]="data.personId"
+              [name]="data.fullName || data.nickname"
+              [showName]="true"
+              size="xs"
+            />
+          </a>
         </ng-template>
         <app-sf-grid
           [data]="report().coachingInsights"

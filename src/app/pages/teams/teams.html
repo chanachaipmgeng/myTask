@@ -20,6 +20,9 @@
         {{ info.configured && info.enabled ? 'Webhook พร้อมส่ง' : 'ยังไม่ได้เปิด Webhook' }}
       </span>
     }
+    @if (canSaveDefaults()) {
+      <a actions ejs-button cssClass="e-outline e-small" routerLink="/integrations" [queryParams]="{ section: 'teams' }">ตั้งค่า Webhook &amp; ช่องทีม</a>
+    }
   </app-page-head>
 
   <div kpi class="pw-kpi-grid-4">
