@@ -148,6 +148,90 @@ export function sizeFromEstimateMd(md: number, baseMd: Record<SizingSizeKey, num
   return 'XL';
 }
 
+/** ค่ากลางของ Estimate MD จากใบงานในอดีต — ใช้เป็นฐานเสนอ Estimate */
+export interface EstimateHistory {
+  /** key `${module}|${type}` */
+  byModuleType: Map<string, { md: number; n: number }>;
+  /** key `${type}|${track}` */
+  byTypeTrack: Map<string, { md: number; n: number }>;
+}
+
+/** จำนวนใบขั้นต่ำต่อกลุ่มก่อนจะใช้ค่ากลางของกลุ่มนั้นเสนอ */
+export const ESTIMATE_HISTORY_MIN_SAMPLES = 5;
+
+function medianMd(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const md = sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  return Math.round(md * 100) / 100;
+}
+
+/**
+ * ค่ากลาง Estimate MD ต่อกลุ่ม (โปรเจกต์+ประเภท · ประเภท+สาย) จากใบที่มีชั่วโมงประมาณจริง
+ * ไม่นับค่าที่ Lead ยืนยันจากข้อเสนอ (`estimateSource = 'lead'`) กันข้อเสนอวนกลับมาเป็นฐานของตัวเอง
+ */
+export function buildEstimateHistory(
+  tickets: readonly { estimateMd: number; estimateSource?: string; module?: string; type?: string; track?: string }[],
+  minSamples = ESTIMATE_HISTORY_MIN_SAMPLES,
+): EstimateHistory {
+  const moduleType = new Map<string, number[]>();
+  const typeTrack = new Map<string, number[]>();
+  const push = (map: Map<string, number[]>, key: string, md: number) => {
+    const list = map.get(key);
+    if (list) list.push(md);
+    else map.set(key, [md]);
+  };
+  for (const t of tickets) {
+    if (!(t.estimateMd > 0) || t.estimateSource === 'lead' || !t.type) continue;
+    if (t.module) push(moduleType, `${t.module}|${t.type}`, t.estimateMd);
+    if (t.track) push(typeTrack, `${t.type}|${t.track}`, t.estimateMd);
+  }
+  const summarize = (map: Map<string, number[]>) =>
+    new Map(
+      [...map]
+        .filter(([, v]) => v.length >= minSamples)
+        .map(([k, v]) => [k, { md: medianMd(v), n: v.length }] as const),
+    );
+  return { byModuleType: summarize(moduleType), byTypeTrack: summarize(typeTrack) };
+}
+
+export type EstimateOffer =
+  | { md: number; via: 'size' | 'suggested'; size: SizingSizeKey }
+  | { md: number; via: 'history-module' | 'history-track'; n: number };
+
+/**
+ * Estimate MD ที่ระบบเสนอสำหรับใบงานเปิดที่ยังไม่มีชั่วโมงประมาณ ตามลำดับ:
+ * 1) ขนาดจาก myProject/Lead → `base_md` ของขนาด · 2) ขนาดที่ระบบเสนอ → `base_md`
+ * 3) ค่ากลางของใบโปรเจกต์+ประเภทเดียวกัน · 4) ค่ากลางของประเภท+สายเดียวกัน · ไม่มีเลย = ไม่เสนอ
+ * เป็นค่าเสนอเท่านั้น — เข้าสูตรคะแนนเมื่อ Lead กดยืนยัน (`PATCH /api/work-items/:id/estimate`)
+ */
+export function suggestEstimateMd(
+  t: {
+    estimateMd: number;
+    closed?: boolean;
+    size: string;
+    sizeSource?: SizeSource;
+    suggestedSize?: string | null;
+    module?: string;
+    type?: string;
+    track?: string;
+  },
+  baseMd: Record<SizingSizeKey, number>,
+  history?: EstimateHistory,
+): EstimateOffer | null {
+  if (t.closed || t.estimateMd > 0) return null;
+  const confirmed = t.sizeSource === 'cf' || t.sizeSource === 'lead';
+  const raw = confirmed ? t.size : t.suggestedSize;
+  const size = SIZE_ORDER.find((s) => s === raw);
+  if (size && baseMd[size] > 0) return { md: baseMd[size], size, via: confirmed ? 'size' : 'suggested' };
+  if (!history || !t.type) return null;
+  const byModule = t.module ? history.byModuleType.get(`${t.module}|${t.type}`) : undefined;
+  if (byModule && byModule.md > 0) return { md: byModule.md, via: 'history-module', n: byModule.n };
+  const byTrack = t.track ? history.byTypeTrack.get(`${t.type}|${t.track}`) : undefined;
+  if (byTrack && byTrack.md > 0) return { md: byTrack.md, via: 'history-track', n: byTrack.n };
+  return null;
+}
+
 /** แสดงป้าย「ระบบเสนอ」เมื่อขนาดยังไม่ได้มาจาก myProject/Lead และข้อเสนอต่างจากขนาดตอนนี้ (หรือยังไม่ระบุขนาด) */
 export function shouldOfferSuggestedSize(t: {
   size: string;

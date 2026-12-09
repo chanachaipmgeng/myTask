@@ -374,6 +374,7 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'suggestedSizeVia',
   'suggestedSizeMatch',
   'estimateMd',
+  'estimateSource',
   'actualMd',
   'weekOffset',
   'closed',
@@ -508,7 +509,14 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const nativeSpentHours = ctx.spentHours.get(wp.id) ?? isoDurationToHours(wp.spentTime);
   const cfActualHours = asNonNegFloat(customValue(wp, cf.actualHours));
   const spentHours = nativeSpentHours > 0 ? nativeSpentHours : (cfActualHours ?? 0);
-  const estimateMd = round2(estimateHours / ctx.hoursPerMd);
+  const opEstimateMd = round2(estimateHours / ctx.hoursPerMd);
+  // Lead ยืนยัน Estimate ที่ระบบเสนอไว้ → คงไว้จนกว่า myProject จะมีชั่วโมงประมาณของตัวเอง
+  const leadEstimateMd =
+    opEstimateMd <= 0 && ctx.existing?.estimateSource === 'lead' && (ctx.existing.estimateMd ?? 0) > 0
+      ? ctx.existing.estimateMd
+      : 0;
+  const estimateMd = opEstimateMd > 0 ? opEstimateMd : leadEstimateMd;
+  const estimateSource: Ticket['estimateSource'] = opEstimateMd > 0 ? 'op' : leadEstimateMd > 0 ? 'lead' : 'none';
   const actualMd = round2(spentHours / ctx.hoursPerMd);
 
   const rawAssigneeUser = idFromHref(singleLink(links['assignee'])?.href);
@@ -659,6 +667,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     suggestedSize: suggestion?.size ?? null,
     ...(suggestion ? { suggestedSizeVia: suggestion.via, suggestedSizeMatch: suggestion.matched } : {}),
     estimateMd,
+    estimateSource,
     actualMd,
     weekOffset: weekOffsetCf ?? computedWeekOffset,
     reviewRounds: reviewRounds ?? 0,
