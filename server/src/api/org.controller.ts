@@ -8,6 +8,7 @@ import {
   Inject,
   NotFoundException,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -59,7 +60,12 @@ import {
   updateSettingsTransactional,
 } from '../data/settings.repo';
 import { OpenProjectCatalogEntry } from '../data/types';
-import type { ProjectOverviewResponse } from '../../../shared/domain/project-overview';
+import type {
+  ProjectEditFormResponse,
+  ProjectFieldEdits,
+  ProjectOverviewResponse,
+  ProjectSaveResponse,
+} from '../../../shared/domain/project-overview';
 import { getVisibilityConfig, setTeamVisibilityMatrix, setUserAllowedTeams } from '../data/visibility.repo';
 import { Db } from '../db/db.service';
 import { mapPool } from '../common/ttl-cache';
@@ -754,7 +760,54 @@ export class OrgController {
       return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
     }
     const seesContacts = ctx.isAdmin || ['executive', 'manager', 'lead'].includes(String(ctx.access));
-    return this.opSync.getProjectOverview(Number(project.id), !seesContacts);
+    const overview = await this.opSync.getProjectOverview(Number(project.id), !seesContacts);
+    return { ...overview, canEdit: this.canEditOpProject(ctx) };
+  }
+
+  /** Editing a project in myProject from this app: admin, manager and lead. */
+  private canEditOpProject(ctx: Awaited<ReturnType<VisibilityScopeService['resolve']>>): boolean {
+    return ctx.isAdmin || ctx.access === 'manager' || ctx.access === 'lead';
+  }
+
+  /** Editable myProject fields of a project with their current values. */
+  @Get('projects/:id/op-edit-form')
+  async getProjectOpEditForm(@Param('id') id: string, @Req() req: AuthedRequest): Promise<ProjectEditFormResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const project = await this.projectForViewer(id, ctx);
+    if (!project) {
+      return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
+    }
+    if (!this.canEditOpProject(ctx)) {
+      throw new ForbiddenException('แก้ข้อมูลโปรเจกต์ได้เฉพาะ admin, manager และ lead');
+    }
+    return this.opSync.getProjectEditForm(Number(project.id));
+  }
+
+  /** Saves edited project fields to myProject (checked with myProject first; dryRun only checks). */
+  @Patch('projects/:id/op-fields')
+  async saveProjectOpFields(
+    @Param('id') id: string,
+    @Body() body: { edits?: ProjectFieldEdits; dryRun?: boolean },
+    @Req() req: AuthedRequest,
+  ): Promise<ProjectSaveResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const project = await this.projectForViewer(id, ctx);
+    if (!project) {
+      return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
+    }
+    if (!this.canEditOpProject(ctx)) {
+      throw new ForbiddenException('แก้ข้อมูลโปรเจกต์ได้เฉพาะ admin, manager และ lead');
+    }
+    const edits = body?.edits;
+    if (!edits || typeof edits !== 'object' || Array.isArray(edits)) {
+      throw new BadRequestException('edits ต้องเป็น object');
+    }
+    const dryRun = body.dryRun === true;
+    const result = await this.opSync.saveProjectFields(Number(project.id), edits, dryRun);
+    if (result.ok && !dryRun) {
+      await this.db.audit(ctx.selfId, 'project.op_fields', String(project.id), { fields: result.changed ?? [] });
+    }
+    return result;
   }
 
   @Get('projects/:id')

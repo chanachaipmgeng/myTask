@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildProjectOverview, cleanOpHtml } from '../../src/integrations/openproject/project-overview';
+import {
+  buildProjectOverview,
+  buildProjectPatch,
+  cleanOpHtml,
+  projectEditFields,
+} from '../../src/integrations/openproject/project-overview';
 
 const schema = {
   name: { type: 'String', name: 'Name' },
@@ -107,4 +112,103 @@ test('cleanOpHtml drops images and makes myProject links absolute in a new tab',
   assert.match(html!, /href="https:\/\/op\.example\/projects\/x"/);
   assert.match(html!, /target="_blank"/);
   assert.equal(cleanOpHtml('  ', 'https://op.example'), null);
+});
+
+const formSchema = {
+  id: { type: 'Integer', name: 'ID', writable: false },
+  name: { type: 'String', name: 'Name', required: true, writable: true },
+  identifier: { type: 'String', name: 'Identifier', required: true, writable: true },
+  status: {
+    type: 'ProjectStatus',
+    name: 'Project status',
+    writable: true,
+    _embedded: {
+      allowedValues: [
+        { id: 'on_track', name: 'On track', _links: { self: { href: '/api/v3/project_statuses/on_track' } } },
+        { id: 'at_risk', name: 'At risk', _links: { self: { href: '/api/v3/project_statuses/at_risk' } } },
+      ],
+    },
+  },
+  description: { type: 'Formattable', name: 'Description', writable: true },
+  customField15: { type: 'String', name: 'Project Code', required: true, writable: true },
+  customField183: { type: 'String', name: '-------', writable: true },
+  customField23: { type: 'Integer', name: 'Number of Employee', required: true, writable: true },
+  customField21: { type: 'Date', name: 'Project Start Date', writable: true },
+  customField171: {
+    type: '[]CustomOption',
+    name: 'Purchased Products',
+    writable: true,
+    _embedded: {
+      allowedValues: [
+        { id: 2, value: 'myHR Lite', _links: { self: { href: '/api/v3/custom_options/2' } } },
+        { id: 3, value: 'Payroll', _links: { self: { href: '/api/v3/custom_options/3' } } },
+      ],
+    },
+  },
+  customField181: { type: 'User', name: 'Sales Account Manager', writable: true, _links: { allowedValues: { href: '/api/v3/principals?x' } } },
+};
+const formPayload = {
+  name: 'Hotel Co.',
+  customField15: 'AAAA2024',
+  customField23: 50,
+  customField21: null,
+  description: { raw: 'desc' },
+  _links: {
+    status: { href: '/api/v3/project_statuses/on_track' },
+    customField171: [{ href: '/api/v3/custom_options/2', title: 'myHR Lite' }],
+    customField181: { href: null },
+  },
+};
+
+test('projectEditFields: writable fields in schema order with current values, no identifier or dividers', () => {
+  const fields = projectEditFields(formSchema, formPayload);
+  assert.deepEqual(
+    fields.map((f) => [f.key, f.kind, f.value]),
+    [
+      ['name', 'text', 'Hotel Co.'],
+      ['status', 'option', '/api/v3/project_statuses/on_track'],
+      ['description', 'markdown', 'desc'],
+      ['customField15', 'text', 'AAAA2024'],
+      ['customField23', 'int', 50],
+      ['customField21', 'date', null],
+      ['customField171', 'option', ['/api/v3/custom_options/2']],
+      ['customField181', 'user', null],
+    ],
+  );
+  const status = fields.find((f) => f.key === 'status')!;
+  assert.deepEqual(status.options!.map((o) => o.label), ['ตามแผน', 'มีความเสี่ยง']);
+  assert.equal(fields.find((f) => f.key === 'customField171')!.multiple, true);
+  assert.equal(fields.find((f) => f.key === 'name')!.label, 'ชื่อโปรเจกต์');
+});
+
+test('buildProjectPatch: only changed fields, links for options, checks required and allowed values', () => {
+  const fields = projectEditFields(formSchema, formPayload);
+  const ok = buildProjectPatch(fields, {
+    name: 'Hotel Co.',
+    status: '/api/v3/project_statuses/at_risk',
+    customField23: 60,
+    customField21: '2026-02-01',
+    customField171: ['/api/v3/custom_options/2', '/api/v3/custom_options/3'],
+    description: 'new',
+  });
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.changed, ['status', 'customField23', 'customField21', 'customField171', 'description']);
+  assert.deepEqual(ok.body, {
+    customField23: 60,
+    customField21: '2026-02-01',
+    description: { raw: 'new' },
+    _links: {
+      status: { href: '/api/v3/project_statuses/at_risk' },
+      customField171: [{ href: '/api/v3/custom_options/2' }, { href: '/api/v3/custom_options/3' }],
+    },
+  });
+
+  const bad = buildProjectPatch(fields, {
+    customField15: '',
+    customField23: 1.5,
+    status: '/api/v3/project_statuses/nope',
+    identifier: 'x',
+  });
+  assert.equal(bad.errors.length, 4);
+  assert.deepEqual(bad.changed, []);
 });
