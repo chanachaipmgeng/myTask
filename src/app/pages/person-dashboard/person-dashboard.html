@@ -142,7 +142,7 @@
           <div class="card-grid-2">
             <app-section-card
               title="แนวโน้มดัชนีรายเดือน OLS"
-              subtitle="เส้นทึบ = ดัชนีของตัวเอง · เส้นประเหลือง = เป้า 75 · เส้นประม่วง = OLS Slope"
+              subtitle="เส้นทึบ = ดัชนีของตัวเอง · เส้นประเหลือง = เป้า 75 · เส้นประม่วง = OLS Slope · กดที่จุดเพื่อดูใบงานเดือนนั้น"
             >
               @if (olsSummary(); as ols) {
                 <span
@@ -156,6 +156,7 @@
               <div class="chart-frame m-0">
                 <app-sf-chart
                   [series]="selfTrendSeries()"
+                  (pointClick)="onTrendPointClick($event)"
                   [primaryXAxis]="categoryAxis"
                   [primaryYAxis]="indexAxis"
                   [options]="commonChartOptions"
@@ -163,13 +164,14 @@
               </div>
             </app-section-card>
 
-            <app-section-card title="แผน vs จริง (ใบที่ปิด)" subtitle="Grouped Column เทียบ Estimate MD กับ Actual MD ของแต่ละใบงาน">
+            <app-section-card title="แผน vs จริง (ใบที่ปิด)" subtitle="Grouped Column เทียบ Estimate MD กับ Actual MD ของแต่ละใบงาน · กดที่แท่งเพื่อดูใบงาน">
               @if (view().effortBars.length === 0) {
                 <app-sf-message content="ยังไม่มีใบที่ปิดของคนนี้" severity="Info" />
               } @else {
                 <div class="chart-frame m-0">
                   <app-sf-chart
                     [series]="effortSeries()"
+                    (pointClick)="onEffortPointClick($event)"
                     [primaryXAxis]="categoryAxis"
                     [primaryYAxis]="mdAxis"
                     [options]="commonChartOptions"
@@ -182,7 +184,7 @@
           <div class="card-grid-2">
             <app-section-card
               title="ส่วนประกอบคะแนนใบ"
-              [subtitle]="'ค่าเฉลี่ยจาก ' + personWaterfall().closedCount + ' ใบที่ปิด · ส่งตรงสัปดาห์ + ความแม่น + รีวิว + ไม่ถูกเปิดซ้ำ (เต็ม 100)'"
+              [subtitle]="'ค่าเฉลี่ยจาก ' + personWaterfall().closedCount + ' ใบที่ปิด · ส่งตรงสัปดาห์ + ความแม่น + รีวิว + ไม่ถูกเปิดซ้ำ (เต็ม 100) · กดที่แท่งเพื่อดูคะแนนรายใบ'"
             >
               @if (personWaterfall().closedCount === 0) {
                 <app-sf-message content="ยังไม่มีใบที่ปิดสำหรับแยกส่วนคะแนน" severity="Info" />
@@ -190,6 +192,7 @@
                 <div class="chart-frame m-0">
                   <app-sf-chart
                     [series]="waterfallSeries()"
+                    (pointClick)="onWaterfallPointClick($event)"
                     [primaryXAxis]="categoryAxis"
                     [primaryYAxis]="waterfallYAxis"
                     [options]="waterfallOptions"
@@ -200,7 +203,7 @@
 
             <app-section-card
               title="ความแม่นของประมาณการ"
-              subtitle="แต่ละจุดคือใบที่ปิด · สีตามกรอบขนาดใบ · เส้นประคืออัตราส่วน 1.0"
+              subtitle="แต่ละจุดคือใบที่ปิด · สีตามกรอบขนาดใบ · เส้นประคืออัตราส่วน 1.0 · กดที่จุดเพื่อดูใบงาน"
             >
               @if (personScatter().length === 0) {
                 <app-sf-message content="ยังไม่มีใบที่ปิดพร้อม Estimate สำหรับวาดจุด" severity="Info" />
@@ -208,6 +211,7 @@
                 <div class="chart-frame m-0">
                   <app-sf-chart
                     [series]="scatterSeries()"
+                    (pointClick)="onScatterPointClick($event)"
                     [primaryXAxis]="scatterXAxis"
                     [primaryYAxis]="scatterYAxis()"
                     [options]="scatterOptions"
@@ -220,7 +224,7 @@
       } @else if (sectionTab() === 'mix') {
         <div class="tab-stage-in flex flex-col gap-3">
           <div class="card-grid-3">
-            <app-section-card title="ส่งตรง / เลื่อนสัปดาห์">
+            <app-section-card title="ส่งตรง / เลื่อนสัปดาห์" subtitle="กดที่กราฟเพื่อดูใบงาน">
               @if (view().slipShare.length === 0) {
                 <app-sf-message content="ยังไม่มีข้อมูลการส่งงานรายสัปดาห์" severity="Info" />
               } @else {
@@ -230,12 +234,13 @@
                     xName="x"
                     yName="y"
                     [options]="slipDonutOptions()"
+                    (pointClick)="onSlipPointClick($event)"
                   />
                 </div>
               }
             </app-section-card>
 
-            <app-section-card title="สัดส่วนประเภทงาน">
+            <app-section-card title="สัดส่วนประเภทงาน" subtitle="กดที่กราฟเพื่อดูใบงาน">
               @if (view().categoryShare.length === 0) {
                 <app-sf-message content="ยังไม่มีใบปิดสำหรับสัดส่วนประเภท" severity="Info" />
               } @else {
@@ -245,12 +250,13 @@
                     xName="x"
                     yName="y"
                     [options]="categoryDonutOptions()"
+                    (pointClick)="onCategoryPointClick($event)"
                   />
                 </div>
               }
             </app-section-card>
 
-            <app-section-card title="คุณภาพส่งมอบ (รีวิว / reopen)">
+            <app-section-card title="คุณภาพส่งมอบ (รีวิว / reopen)" subtitle="กดที่แท่งเพื่อดูใบงาน">
               @if (view().qualityBars.length === 0) {
                 <app-sf-message content="ยังไม่มีใบปิดสำหรับคุณภาพส่งมอบ" severity="Info" />
               } @else if (!hasQualityActivity()) {
@@ -259,6 +265,7 @@
                 <div class="chart-frame m-0">
                   <app-sf-chart
                     [series]="qualitySeries()"
+                    (pointClick)="onQualityPointClick($event)"
                     [primaryXAxis]="categoryAxis"
                     [primaryYAxis]="countAxis"
                     [options]="qualityChartOptions"
@@ -271,7 +278,7 @@
           <div class="card-grid-2">
             <app-section-card
               title="สัดส่วนภาระงานตามแผน นอกแผน และงานด่วน MD"
-              subtitle="กราฟพื้นที่ซ้อน (Stacked Area) แสดงแนวโน้ม Man-day รวมของพนักงาน"
+              subtitle="กราฟพื้นที่ซ้อน (Stacked Area) แสดงแนวโน้ม Man-day รวมของพนักงาน · กดที่จุดเพื่อดูใบงาน"
             >
               @if (mdComposition().length === 0) {
                 <app-sf-message content="ยังไม่มีประวัติใบงานปิดสำหรับแสดงสัดส่วนภาระงาน" severity="Info" />
@@ -279,6 +286,7 @@
                 <div class="chart-frame m-0">
                   <app-sf-chart
                     [series]="mdCompSeries()"
+                    (pointClick)="onMdCompPointClick($event)"
                     [primaryXAxis]="categoryAxis"
                     [primaryYAxis]="mdAxis"
                     [options]="commonChartOptions"
@@ -289,11 +297,12 @@
 
             <app-section-card
               title="เรดาร์สมรรถนะ 6 มิติ"
-              subtitle="เปรียบเทียบผลงาน 6 ด้านของพนักงานกับเกณฑ์มาตรฐาน"
+              subtitle="เปรียบเทียบผลงาน 6 ด้านของพนักงานกับเกณฑ์มาตรฐาน · กดที่จุดเพื่อดูใบงานที่ใช้คิด"
             >
               <div class="chart-frame m-0">
                 <app-sf-chart
                   [series]="radarSeries()"
+                  (pointClick)="onRadarPointClick($event)"
                   [primaryXAxis]="radarXAxis"
                   [primaryYAxis]="radarYAxis"
                   [options]="radarChartOptions"

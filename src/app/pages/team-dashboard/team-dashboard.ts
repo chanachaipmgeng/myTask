@@ -3,7 +3,22 @@ import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { canCaptureKpi, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
-import { mdCompositionTrend, monthlyTrend, personMonthIndexHeatmap, quotaBars } from '../../core/dashboard-charts';
+import {
+  type MdCompositionKind,
+  mdCompositionTickets,
+  mdCompositionTrend,
+  monthlyTrend,
+  monthlyTrendTickets,
+  personMonthIndexHeatmap,
+  quotaBars,
+} from '../../core/dashboard-charts';
+import {
+  ChartDrillLink,
+  ChartDrillService,
+  ChartPointArgs,
+  chartPointIndex,
+  chartSeriesIndex,
+} from '../../core/chart-drill.service';
 import { kpiExplanations } from '../../core/kpi-meaning';
 import { KpiPeriodType, previousMonthKey } from '../../core/kpi-snapshot';
 import { canOpenPersonWorkspace } from '../../core/person-nav';
@@ -11,7 +26,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ThemeService } from '../../core/theme.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { INDEX_TARGET, formatMd, sampleWorkloadPoints } from '../../core/scoring';
+import { INDEX_TARGET, formatMd, sampleWorkloadPoints, sampleWorkloadTickets } from '../../core/scoring';
 import { ShellNotice } from '../../core/shell-notice';
 import { todayInBangkok } from '../../core/workflow';
 import {
@@ -77,6 +92,7 @@ export class TeamDashboard {
   private readonly notice = inject(ShellNotice);
   private readonly workspace = inject(WorkspaceFilter);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
   protected readonly theme = inject(ThemeService);
 
   protected readonly canCapture = canCaptureKpi;
@@ -368,10 +384,12 @@ export class TeamDashboard {
 
   protected readonly mdCompSeries = computed<SfChartSeriesConfig[]>(() => {
     const pts = this.mdCompositionPoints();
+    // Markers give each month a click target (areas alone do not fire pointClick reliably).
+    const marker = { visible: true, width: 6, height: 6, shape: 'Circle', isFilled: true };
     return [
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'plannedMd', name: 'Planned (ในแผน)', fill: '#2746b3', opacity: 0.84 },
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'unplannedGeneralMd', name: 'Unplanned ทั่วไป', fill: '#0d9488', opacity: 0.84 },
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: '⚡ MD Mandate (สั่งตรง)', fill: '#f59e0b', opacity: 0.9 },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'plannedMd', name: 'Planned (ในแผน)', fill: '#2746b3', opacity: 0.84, marker },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'unplannedGeneralMd', name: 'Unplanned ทั่วไป', fill: '#0d9488', opacity: 0.84, marker },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: '⚡ MD Mandate (สั่งตรง)', fill: '#f59e0b', opacity: 0.9, marker },
     ];
   });
   protected readonly mdCompChartOptions: SfChartOptions = {
@@ -529,25 +547,93 @@ export class TeamDashboard {
     void this.workspace.navigateWithFilter(['/workspace/people']);
   }
 
-  /** คลิก Heatmap → เปิด Person Workspace ตามชื่อเล่นบนแกน Y */
-  protected onHeatmapCellClick(args: { yLabel?: string; yValue?: string | number | Date }): void {
-    const nickname = String(args.yLabel ?? args.yValue ?? '').trim();
-    if (!nickname) return;
-    const person = this.scopedPeople().find((p) => p.nickname === nickname);
-    if (person) this.openMember(person.id);
+  /** Footer link of a drill dialog: the ticket list with the current workspace filter. */
+  private ticketListLink(): ChartDrillLink {
+    const queryParams: Record<string, string> = {};
+    for (const [key, value] of Object.entries(this.workspace.filterQueryParams())) {
+      if (value != null && value !== '') queryParams[key] = String(value);
+    }
+    return { label: 'ดูในรายการใบงาน', commands: ['/tickets'], queryParams };
   }
 
-  protected onSamplePointClick(args: { point?: { x?: unknown } }): void {
-    const label = String(args.point?.x ?? '').toLowerCase();
-    if (label.includes('r&d') || label.includes('rd')) {
-      this.drillToTickets('RD');
-      return;
-    }
-    if (label.includes('implement') || label.includes('imp')) {
-      this.drillToTickets('Implement');
-      return;
-    }
-    this.drillToTickets();
+  private personLink(personId: string, nickname: string): ChartDrillLink | undefined {
+    return canOpenPersonWorkspace(personId)
+      ? { label: `เปิดพื้นที่ทำงานของ ${nickname}`, commands: ['/workspace/people', personId] }
+      : undefined;
+  }
+
+  /** สัดส่วนประเภทงาน → ใบงานประเภทนั้น (ชุดเดียวกับการ์ดสมาชิก) */
+  protected onTypePointClick(args: ChartPointArgs): void {
+    const slice = this.typeShare()[chartPointIndex(args)];
+    if (!slice) return;
+    const tickets = this.scoredTickets().filter((ticket) => (ticket.type?.trim() || 'อื่น ๆ') === slice.x);
+    this.chartDrill.openTickets(`ใบงานประเภท ${slice.x}`, tickets, { note: `${slice.y}% ของทั้งหมด` });
+  }
+
+  /** Bug / Custom / Enhancement แยกสาย → ใบงานในกลุ่มนั้น */
+  protected onSamplePointClick(args: ChartPointArgs): void {
+    const slice = this.samplePoints()[chartPointIndex(args)];
+    if (!slice) return;
+    const tickets = sampleWorkloadTickets(this.scopedTickets(), this.track(), slice.x);
+    this.chartDrill.openTickets(`ใบงาน ${slice.x}`, tickets, {
+      note: `กราฟนับ ${formatMd(slice.y)} MD (ใบปิดใช้ MD จริง · ใบเปิดใช้ประมาณการ)`,
+      more: this.ticketListLink(),
+    });
+  }
+
+  /** เส้นรายเดือน → ใบที่ปิดในเดือนนั้น */
+  protected onMonthlyPointClick(args: ChartPointArgs): void {
+    const point = this.monthlyPoints()[chartPointIndex(args)];
+    if (!point) return;
+    const tickets = monthlyTrendTickets(this.scopedPeople(), this.scopedTickets(), this.track(), point.month);
+    this.chartDrill.openTickets(`ใบงานที่ปิดเดือน ${point.month}`, tickets, {
+      note: `ปิดตามแผน ${point.plan}% · ความแม่น ${point.accuracy}% · Rework ${point.rework}%`,
+    });
+  }
+
+  /** โควตา → ใบงานที่ยังเปิดของคนนั้น (ใช้แล้ว = ประมาณการของใบเปิด) */
+  protected onQuotaPointClick(args: ChartPointArgs): void {
+    const point = this.visibleQuotaPoints()[chartPointIndex(args)];
+    if (!point) return;
+    const tickets = this.scopedTickets().filter((ticket) => !ticket.closed && ticket.assigneeId.trim() === point.id);
+    this.chartDrill.openTickets(`ใบงานเปิดของ ${point.nickname}`, tickets, {
+      note: `ใช้แล้ว ${formatMd(point.used)} MD · ว่าง ${formatMd(point.free)} MD`,
+      more: this.personLink(point.id, point.nickname),
+    });
+  }
+
+  /** องค์ประกอบ MD → ใบที่ปิดในเดือนนั้นตามประเภท (ชั้นที่กด) */
+  protected onMdCompPointClick(args: ChartPointArgs): void {
+    const point = this.mdCompositionPoints()[chartPointIndex(args)];
+    const kinds: { kind: MdCompositionKind; label: string }[] = [
+      { kind: 'planned', label: 'ในแผน' },
+      { kind: 'unplanned', label: 'นอกแผนทั่วไป' },
+      { kind: 'mandate', label: 'MD Mandate (สั่งตรง)' },
+    ];
+    const series = kinds[chartSeriesIndex(args)];
+    if (!point || !series) return;
+    const tickets = mdCompositionTickets(this.scopedTickets(), point.month, series.kind);
+    this.chartDrill.openTickets(`ใบงาน${series.label} ที่ปิดเดือน ${point.month}`, tickets, {
+      note: 'MD ในกราฟนับจาก MD ใช้จริง (ไม่มีจึงใช้ประมาณการ)',
+    });
+  }
+
+  /** Heatmap → ใบที่ปิดของคนนั้นในเดือนนั้น (ชุดที่ใช้คิดดัชนีในช่อง) */
+  protected onHeatmapCellClick(args: { xLabel?: string; yLabel?: string; xValue?: unknown; yValue?: unknown }): void {
+    const nickname = String(args.yLabel ?? args.yValue ?? '').trim();
+    const month = String(args.xLabel ?? args.xValue ?? '').trim();
+    const cell = this.indexHeatmap().cells.find((c) => c.nickname === nickname && c.month === month);
+    if (!cell) return;
+    const tickets = this.scopedTickets().filter(
+      (ticket) =>
+        ticket.assigneeId === cell.personId &&
+        ticket.closed &&
+        ticket.closedOn?.slice(0, 7) === cell.monthKey,
+    );
+    this.chartDrill.openTickets(`ใบงานที่ ${cell.nickname} ปิดเดือน ${cell.month}`, tickets, {
+      note: `ดัชนี ${cell.index}`,
+      more: this.personLink(cell.personId, cell.nickname),
+    });
   }
 
   protected setPeriodMode(raw: unknown): void {

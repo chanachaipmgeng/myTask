@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { computeHandoffSlaSummary } from '../../../../shared/domain/multi-team';
+import { type StageAgingStage, computeHandoffSlaSummary, stageAgingTickets } from '../../../../shared/domain/multi-team';
+import { workflowStatusOf } from '../../../../shared/domain/workflow';
+import { CHART_DRILL_ROW_CAP, ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { filterTicketsByWorkspace, listWorkspaceTrackChipOptions } from '../../../../shared/domain/workspace-scope';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -59,6 +61,7 @@ export class WorkHandoffPage {
   protected readonly theme = inject(ThemeService);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
 
@@ -124,13 +127,16 @@ export class WorkHandoffPage {
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
 
   /** ฐานรายงานตาม Global Filter แล้วค่อยตัดด้วยแถบดูใบงาน (ชิป SLA ของหน้ายังอยู่) */
-  protected readonly report = computed(() => {
+  private readonly reportTickets = computed(() => {
     const query = this.browseQuery();
-    const tickets = browseTeamClashes(query, this.workspace.teamId())
+    return browseTeamClashes(query, this.workspace.teamId())
       ? []
       : filterTicketsForBrowse(this.baseTickets(), this.scorecard.people(), query);
-    return computeHandoffSlaSummary(tickets, this.scorecard.stageLogs(), this.scorecard.people());
   });
+
+  protected readonly report = computed(() =>
+    computeHandoffSlaSummary(this.reportTickets(), this.scorecard.stageLogs(), this.scorecard.people()),
+  );
 
   protected onBrowsePeopleScope(value: string): void {
     this.browse.setPeopleScope(value);
@@ -256,20 +262,40 @@ export class WorkHandoffPage {
     this.onlyOverSla.set(value === 'over');
   }
 
-  /** คลิกแท่ง Stage Aging → ตั้งสายงานแล้วไปรายการงาน (สถานะจาก series) */
-  protected onStageAgingClick(args: {
-    point?: { x?: unknown };
-    series?: { name?: string };
-  }): void {
-    const track = String(args.point?.x ?? '').trim();
-    if (track) {
-      this.workspace.setTrack(track);
-    }
-    const seriesName = String(args.series?.name ?? '');
-    if (seriesName === 'Blocked') {
-      this.onlyOverSla.set(true);
-    }
-    void this.workspace.navigateWithFilter(['/work/list']);
+  /** คลิกแท่ง Stage Aging → ใบงานที่รวมเป็นชั่วโมงของสาย × สถานะนั้น (ชุดเดียวกับกราฟ) */
+  protected onStageAgingClick(args: ChartPointArgs): void {
+    const row = this.stageAgingData()[chartPointIndex(args)];
+    const stages: { stage: StageAgingStage; label: string }[] = [
+      { stage: 'inProgress', label: 'กำลังทำ' },
+      { stage: 'review', label: 'ตรวจโค้ด' },
+      { stage: 'qa', label: 'กำลังตรวจ QA' },
+      { stage: 'blocked', label: 'ติดบล็อก' },
+    ];
+    const seg = stages[chartSeriesIndex(args)];
+    if (!row || !seg) return;
+    const items = stageAgingTickets(
+      this.reportTickets(),
+      this.scorecard.stageLogs(),
+      this.scorecard.people(),
+      row.track,
+      seg.stage,
+    );
+    const people = this.scorecard.peopleById();
+    const total = Math.round(items.reduce((sum, item) => sum + item.hours, 0) * 10) / 10;
+    const shown = items.slice(0, CHART_DRILL_ROW_CAP);
+    const parts = [`${items.length.toLocaleString('th-TH')} ใบ`, `รวม ${total} ชม.`];
+    if (shown.length < items.length) parts.push(`แสดง ${shown.length} ใบแรก`);
+    this.chartDrill.open({
+      title: `สาย ${row.track} · ${seg.label}`,
+      subtitle: parts.join(' · '),
+      rows: shown.map(({ ticket, hours }) => ({
+        key: ticket.id,
+        ticketId: ticket.id,
+        title: ticket.title || ticket.module || ticket.id,
+        meta: `${ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่มอบหมาย'} · ${workflowStatusOf(ticket)}`,
+        value: `${Math.round(hours * 10) / 10} ชม.`,
+      })),
+    });
   }
 
   protected openTicket(id: string): void {

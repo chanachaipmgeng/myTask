@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ActivatedRoute } from '@angular/router';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { acceptedTrackedMd, aiTicketPoints, formatTrackedMd, researchSpikeShare } from '../../core/ai-tracking';
+import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -35,6 +36,7 @@ export class AiTrackingPage {
   private readonly route = inject(ActivatedRoute);
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  private readonly chartDrill = inject(ChartDrillService);
 
   protected readonly isMine = computed(
     () => this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member',
@@ -111,6 +113,16 @@ export class AiTrackingPage {
       cornerRadius: { topLeft: 6, topRight: 6 },
     },
   ]);
+
+  /** Bar click → the AI / Spike ticket behind that bar. */
+  protected onPointClick(args: ChartPointArgs): void {
+    const point = this.points()[chartPointIndex(args)];
+    if (!point) return;
+    const tickets = this.scopedTickets().filter((t) => t.id === point.id);
+    this.chartDrill.openTickets(`ใบงาน AI / Spike ${point.id}`, tickets, {
+      note: `MD ในกราฟ ${formatTrackedMd(point.md)}`,
+    });
+  }
 
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'รหัส', width: 120 },

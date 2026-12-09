@@ -23,6 +23,7 @@ import {
 } from '@syncfusion/ej2-angular-schedule';
 import { ItemModel } from '@syncfusion/ej2-navigations';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -54,6 +55,7 @@ import { SfScheduleComponent, SfScheduleOptions, SfScheduleResource } from '../.
 import { type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 
 interface LoadChartRow {
+  personId: string;
   name: string;
   onTrack: number;
   slipped: number;
@@ -143,6 +145,7 @@ export class SchedulePage {
   private readonly route = inject(ActivatedRoute);
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
@@ -405,17 +408,23 @@ export class SchedulePage {
   /** กราฟโหลดงานตามคนในเดือนที่โฟกัสบนปฏิทิน */
   protected readonly loadChartMonthLabel = computed(() => formatThaiMonth(this.selectedDay()));
 
-  protected readonly loadChartRows = computed((): LoadChartRow[] => {
+  /** Events of one person that overlap the focused month — the set each load-chart bar counts. */
+  private loadChartEventsOf(personId: string): ScheduleEvent[] {
     const focus = this.selectedDay();
     const monthStart = new Date(focus.getFullYear(), focus.getMonth(), 1);
     const monthEnd = new Date(focus.getFullYear(), focus.getMonth() + 1, 1);
+    return this.boardModel().events.filter(
+      (event) => event.OwnerId === personId && spansOverlap(event.StartTime, event.EndTime, monthStart, monthEnd),
+    );
+  }
+
+  protected readonly loadChartRows = computed((): LoadChartRow[] => {
     const model = this.boardModel();
     return model.people.map((person) => {
-      const mine = model.events.filter(
-        (event) => event.OwnerId === person.Id && spansOverlap(event.StartTime, event.EndTime, monthStart, monthEnd),
-      );
+      const mine = this.loadChartEventsOf(person.Id);
       const slipped = mine.filter((event) => event.Slipped).length;
       return {
+        personId: person.Id,
         name: person.Text.split(' · ')[0] ?? person.Text,
         onTrack: mine.length - slipped,
         slipped,
@@ -567,6 +576,25 @@ export class SchedulePage {
   protected closeLoadChart(): void {
     this.loadChartDialog()?.close();
     this.loadChartOpen.set(false);
+  }
+
+  /** Load-chart bar click → that person's on-track (series 0) or slipped (series 1) tickets this month. */
+  protected onLoadChartPointClick(args: ChartPointArgs): void {
+    const row = this.loadChartRows()[chartPointIndex(args)];
+    if (!row) return;
+    const slipped = chartSeriesIndex(args) === 1;
+    const ids = new Set(
+      this.loadChartEventsOf(row.personId)
+        .filter((event) => event.Slipped === slipped)
+        .map((event) => event.TicketId),
+    );
+    const tickets = this.scopedTickets().filter((ticket) => ids.has(ticket.id));
+    // Close the modal chart first so the drill dialog and ticket drawer are not stacked under it.
+    this.closeLoadChart();
+    this.chartDrill.openTickets(
+      `${row.name} · ${slipped ? 'หลุดสัปดาห์' : 'ตรงสัปดาห์'} · ${this.loadChartMonthLabel()}`,
+      tickets,
+    );
   }
 
   protected onLoadChartDialogOpen(): void {

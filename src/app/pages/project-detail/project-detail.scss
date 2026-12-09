@@ -492,33 +492,3 @@
     color: var(--text-high, inherit);
   }
 }
-
-.pd-drill__sub {
-  margin: 0 0 0.75rem;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.pd-drill {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
-.pd-drill__md {
-  flex: none;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-/* Chart points open the drill-down list: show they are clickable. */
-:host ::ng-deep app-sf-chart [id*='_Point_'],
-:host ::ng-deep app-sf-donut-chart [id*='_Point_'] {
-  cursor: pointer;
-}

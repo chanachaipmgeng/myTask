@@ -346,6 +346,54 @@ function deriveStageAging(
   return [...byTrack.values()].sort((a, b) => a.track.localeCompare(b.track, 'th'));
 }
 
+export type StageAgingStage = 'inProgress' | 'review' | 'qa' | 'blocked';
+
+/**
+ * Tickets behind one Stage Aging bar segment (track × stage), with the hours each adds —
+ * same log-first / open-ticket fallback rules as `deriveStageAging`.
+ */
+export function stageAgingTickets(
+  tickets: readonly Ticket[],
+  stageLogs: readonly TicketStageLog[],
+  people: readonly Person[],
+  track: string,
+  stage: StageAgingStage,
+): { ticket: Ticket; hours: number }[] {
+  const personMap = new Map(people.map((p) => [p.id, p]));
+  const ticketMap = new Map(tickets.map((t) => [t.id, t]));
+  const loggedTicketIds = new Set<string>();
+  const hoursById = new Map<string, number>();
+  const add = (id: string, hours: number) => hoursById.set(id, roundMd((hoursById.get(id) ?? 0) + hours));
+  const trackOf = (ticket: Ticket) => trackDisplayLabel(personMap.get(ticket.assigneeId)?.track ?? ticket.track);
+  const statusStage = (status: string): StageAgingStage =>
+    status === 'Code Review' ? 'review' : status === 'Ready for QA' || status === 'In QA' ? 'qa' : 'inProgress';
+
+  for (const log of stageLogs) {
+    const ticket = ticketMap.get(log.ticketId);
+    if (!ticket) continue;
+    loggedTicketIds.add(log.ticketId);
+    if (trackOf(ticket) !== track) continue;
+    const logStage: StageAgingStage =
+      log.blockerFlag && log.blockerFlag !== 'NONE' ? 'blocked' : statusStage(log.toStatus);
+    if (logStage === stage) add(ticket.id, log.durationHours ?? 0);
+  }
+
+  for (const row of tickets) {
+    if (row.closed || loggedTicketIds.has(row.id) || trackOf(row) !== track) continue;
+    const hours = Math.max(1, (row.actualMd || row.estimateMd || 1) * 6);
+    if (stage === 'blocked') {
+      if (row.blocker || row.varianceCode === 'BLK' || row.varianceCode === 'ENV') add(row.id, hours * 0.3);
+    } else if (statusStage(workflowStatusOf(row)) === stage) {
+      add(row.id, hours);
+    }
+  }
+
+  return [...hoursById.entries()]
+    .filter(([, hours]) => hours > 0)
+    .map(([id, hours]) => ({ ticket: ticketMap.get(id)!, hours }))
+    .sort((a, b) => b.hours - a.hours || a.ticket.id.localeCompare(b.ticket.id));
+}
+
 /** ติด Blocker จริง — นิยามเดียวใช้ทั้ง KPI, แถวตาราง และแผงงานขวางข้ามทีม */
 export function isBlockedTicket(ticket: Ticket): boolean {
   return ticket.blocker || ticket.varianceCode === 'BLK' || ticket.varianceCode === 'ENV';

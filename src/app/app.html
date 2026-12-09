@@ -819,6 +819,10 @@
   <app-ticket-detail-dialog></app-ticket-detail-dialog>
 }
 
+@defer (when chartDrill.current(); prefetch on idle) {
+  <app-chart-drill-dialog />
+}
+
 @if (!isAuthScreen() && hasActiveSession()) {
   @defer (on idle) {
     <app-ai-assistant />

@@ -87,7 +87,7 @@
       <app-section-card
         class="ov-span-full"
         title="ภาพรวมภาระงานและอัตราความสำเร็จ"
-        [subtitle]="workloadChartSubtitle()"
+        [subtitle]="workloadChartSubtitle() + ' · กดที่กราฟเพื่อดูใบงาน'"
         badge="Stripline 90%"
         badgeTone="success"
       >
@@ -144,6 +144,7 @@
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="mdAxis"
             [options]="comboChartOptions"
+            (pointClick)="onComboPointClick($event)"
           />
         </div>
       </app-section-card>
@@ -153,7 +154,7 @@
         <app-section-card
           class="ov-span-wide"
           title="สัดส่วนภาระงาน (Workload Composition)"
-          subtitle="กราฟพื้นที่ซ้อน (Stacked Area) วิเคราะห์สัดส่วน Planned vs Unplanned vs งานสั่งตรงจาก MD"
+          subtitle="กราฟพื้นที่ซ้อน (Stacked Area) วิเคราะห์สัดส่วน Planned vs Unplanned vs งานสั่งตรงจาก MD · กดที่กราฟเพื่อดูใบงาน"
           badge="MD Mandate"
           badgeTone="warning"
         >
@@ -203,6 +204,7 @@
               [primaryXAxis]="categoryAxis"
               [primaryYAxis]="mdAxis"
               [options]="workloadChartOptions"
+              (pointClick)="onWorkloadPointClick($event)"
             />
           </div>
         </app-section-card>
@@ -210,7 +212,7 @@
         <app-section-card
           class="ov-span-medium"
           title="แนวโน้มคะแนน (OLS Trendline)"
-          subtitle="เส้นแนวโน้มทางสถิติ Ordinary Least Squares"
+          subtitle="เส้นแนวโน้มทางสถิติ Ordinary Least Squares · กดที่กราฟเพื่อดูใบงาน"
           [badge]="'Slope: ' + olsTrend().slopeText"
           [badgeTone]="olsTrend().isPositive ? 'success' : 'danger'"
         >
@@ -230,6 +232,7 @@
               [primaryXAxis]="categoryAxis"
               [primaryYAxis]="indexAxis"
               [options]="trendChartOptions"
+              (pointClick)="onTrendPointClick($event)"
             />
           </div>
         </app-section-card>
@@ -241,7 +244,7 @@
       <app-section-card
         class="ov-span-small"
         title="เกณฑ์คุณภาพส่งมอบ"
-        subtitle="สัดส่วนส่งมอบผ่านรอบแรก vs รีวิวซ้ำ"
+        subtitle="สัดส่วนส่งมอบผ่านรอบแรก vs รีวิวซ้ำ · กดที่กราฟเพื่อดูใบงาน"
         badge="ผ่านรอบแรก"
         badgeTone="info"
       >
@@ -262,6 +265,7 @@
               xName="label"
               yName="count"
               [options]="qualityDonutOptions()"
+              (pointClick)="onQualityPointClick($event)"
             />
           </div>
           @if (qualityPieData().length > 0) {
@@ -286,7 +290,7 @@
       <app-section-card
         class="ov-span-small"
         title="เวลาค้างแต่ละช่วง (Stage Aging)"
-        subtitle="Dev vs Code Review vs QA Hours"
+        subtitle="Dev vs Code Review vs QA Hours · กดที่กราฟเพื่อดูใบงาน"
         badge="Handoff SLA"
         badgeTone="indigo"
       >
@@ -427,6 +431,7 @@
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="mdAxis"
             [options]="comboMaxOptions"
+            (pointClick)="onComboPointClick($event)"
           />
           <div class="table-responsive mt-4">
             <table class="bento-table">
@@ -459,7 +464,7 @@
           @if (scoreParts().closedCount > 0) {
             <h4 class="text-base font-bold mt-6 mb-1">ส่วนประกอบคะแนนใบเฉลี่ย</h4>
             <p class="text-sm mb-3">
-              ค่าเฉลี่ยจาก {{ scoreParts().closedCount }} ใบที่ปิด
+              ค่าเฉลี่ยจาก {{ scoreParts().closedCount }} ใบที่ปิด · กดแท่งเพื่อดูคะแนนรายใบ
               · ส่งตรงสัปดาห์ + ความแม่น + รีวิว + ไม่ถูกเปิดซ้ำ
               · รวม {{ scoreParts().total }} จากเต็ม 100
             </p>
@@ -468,6 +473,7 @@
               [primaryXAxis]="categoryAxis"
               [primaryYAxis]="waterfallYAxis"
               [options]="waterfallOptions"
+              (pointClick)="onWaterfallPointClick($event)"
             />
           }
         </div>
@@ -479,6 +485,7 @@
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="mdAxis"
             [options]="workloadMaxOptions"
+            (pointClick)="onWorkloadPointClick($event)"
           />
           <div class="table-responsive mt-4">
             <table class="bento-table">
@@ -517,6 +524,7 @@
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="indexAxis"
             [options]="trendMaxOptions"
+            (pointClick)="onTrendPointClick($event)"
           />
           <div class="bento-callout mt-4">
             <div class="callout-title">สูตรการวิเคราะห์แนวโน้ม:</div>
@@ -534,6 +542,7 @@
             xName="label"
             yName="count"
             [options]="qualityMaxDonutOptions"
+            (pointClick)="onQualityPointClick($event)"
           />
           <div class="p-4 flex flex-col justify-center">
             <h4 class="text-lg font-bold mb-3">เกณฑ์คุณภาพส่งมอบรอบแรก</h4>

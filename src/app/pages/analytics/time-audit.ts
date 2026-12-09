@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { accuracyScatterPoints } from '../../core/dashboard-charts';
 import { computeThreeWayTimeAudit } from '../../core/multi-team';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -60,6 +61,7 @@ export class TimeAuditPage {
   private readonly workspace = inject(WorkspaceFilter);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัส', width: 98, cellType: 'ticket-link' },
@@ -243,6 +245,21 @@ export class TimeAuditPage {
     legend: { visible: true, position: 'Top', textStyle: this.axisFont },
     tooltip: { enable: true, shared: false, header: '', format: '${point.tooltip}' },
   };
+
+  /** Scatter dot click → that ticket plus any ticket drawn on the same spot (same estimate & ratio). */
+  protected onScatterPointClick(args: ChartPointArgs): void {
+    const series = this.scatterSeries()[chartSeriesIndex(args)];
+    const points = (series?.dataSource ?? []) as ReturnType<typeof accuracyScatterPoints>;
+    const point = points[chartPointIndex(args)];
+    if (!point) return;
+    const ids = new Set(
+      points.filter((p) => p.estimateMd === point.estimateMd && p.ratio === point.ratio).map((p) => p.ticketId),
+    );
+    const tickets = this.scorecard.tickets().filter((t) => ids.has(t.id));
+    this.chartDrill.openTickets(`ใบงาน Est ${point.estimateMd} MD · อัตราส่วน ${point.ratio}×`, tickets, {
+      note: point.bandLabel,
+    });
+  }
 
   protected rerunAudit(): void {
     this.notice.info('กำลังเรียกเครื่องยนต์ Python Analytics เพื่อคำนวณและตรวจสอบเวลา 3 ทางใหม่...');
