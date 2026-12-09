@@ -43,11 +43,13 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { workHubBaseOptions, workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
+import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
 
 @Component({
   selector: 'app-work-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketTypeChartComponent,
     RouterLink,
     FilterChipsComponent,
     KpiStatCardComponent,
@@ -131,7 +133,7 @@ export class WorkSummary {
   );
 
   /** The exact ticket set `workSummaryStats` counts in the charts tab. */
-  private readonly chartTickets = computed(() => {
+  protected readonly chartTickets = computed(() => {
     const options = workHubBaseOptions(this.hubOptions());
     return filterWorkTickets(this.peopleTickets(), { ...options, people: options.people ?? this.scorecard.people() });
   });

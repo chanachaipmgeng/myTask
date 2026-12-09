@@ -619,22 +619,69 @@
 
         <ng-template #peopleTabTpl>
           <div class="tab-pane">
-            <div class="people-grid">
-              <div class="people-card">
-                <span class="people-card__label">{{ t.programmerId ? 'ผู้พัฒนา (Programmer)' : 'ผู้รับผิดชอบ' }}</span>
-                <app-person-avatar
-                  [personId]="t.assigneeId"
-                  [name]="personLabel(t.assigneeId) || 'ยังไม่มอบหมาย'"
-                  [showName]="true"
-                  size="sm"
-                ></app-person-avatar>
+            @if (t.source === 'openproject' && t.opId) {
+              <div class="people-owner-head">
+                <span class="people-owner-head__note">
+                  คะแนนใบนี้นับให้ <strong>{{ personLabel(t.assigneeId) || 'ยังไม่มีผู้รับ' }}</strong>
+                  · ใช้ Programmer ก่อน ถ้าว่างใช้ผู้รับผิดชอบ
+                </span>
+                @if (canConfirmSize() && editingOwnersFor() !== t.id) {
+                  <button
+                    ejs-button
+                    type="button"
+                    cssClass="e-outline e-small e-primary"
+                    iconCss="e-icons e-edit"
+                    (click)="editingOwnersFor.set(t.id)"
+                  >
+                    เปลี่ยนคน
+                  </button>
+                }
               </div>
-              @if (t.currentAssigneeId && t.currentAssigneeId !== t.assigneeId) {
+              @if (editingOwnersFor() === t.id) {
+                <app-ticket-op-fields-editor
+                  class="people-owner-editor"
+                  heading="เปลี่ยน Programmer / ผู้รับผิดชอบ (myProject)"
+                  [ticketId]="t.id"
+                  [onlyKeys]="ownerFieldKeys"
+                  (saved)="onOwnersSaved()"
+                  (closed)="editingOwnersFor.set(null)"
+                ></app-ticket-op-fields-editor>
+              }
+            }
+            <div class="people-grid">
+              @if (t.source === 'openproject' && t.opId) {
                 <div class="people-card">
-                  <span class="people-card__label">ผู้ถือใบงานปัจจุบัน (Assignee)</span>
+                  <span class="people-card__label">Programmer (ผู้พัฒนา)</span>
+                  @if (t.programmerId) {
+                    <app-person-avatar
+                      [personId]="t.programmerId"
+                      [name]="personLabel(t.programmerId)"
+                      [showName]="true"
+                      size="sm"
+                    ></app-person-avatar>
+                  } @else {
+                    <span class="people-card__plain people-card__plain--muted">ยังไม่ระบุ</span>
+                  }
+                </div>
+                <div class="people-card">
+                  <span class="people-card__label">ผู้รับผิดชอบ (Assignee)</span>
+                  @if (t.currentAssigneeId) {
+                    <app-person-avatar
+                      [personId]="t.currentAssigneeId"
+                      [name]="personLabel(t.currentAssigneeId)"
+                      [showName]="true"
+                      size="sm"
+                    ></app-person-avatar>
+                  } @else {
+                    <span class="people-card__plain people-card__plain--muted">ยังไม่มอบหมาย</span>
+                  }
+                </div>
+              } @else {
+                <div class="people-card">
+                  <span class="people-card__label">ผู้รับผิดชอบ</span>
                   <app-person-avatar
-                    [personId]="t.currentAssigneeId"
-                    [name]="personLabel(t.currentAssigneeId)"
+                    [personId]="t.assigneeId"
+                    [name]="personLabel(t.assigneeId) || 'ยังไม่มอบหมาย'"
                     [showName]="true"
                     size="sm"
                   ></app-person-avatar>

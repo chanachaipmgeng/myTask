@@ -18,6 +18,16 @@ export interface OpSchemaProperty {
   _embedded?: {
     allowedValues?: { id?: number; value?: string; name?: string; _links?: { self?: { href?: string } } }[];
   };
+  /** User-typed properties list their choices behind a link (e.g. /projects/:id/available_assignees). */
+  _links?: { allowedValues?: { href?: string } };
+}
+
+/** One element of a principals / available_assignees collection. */
+export interface OpPrincipal {
+  _type?: string;
+  id?: number;
+  name?: string;
+  _links?: { self?: { href?: string } };
 }
 
 export type OpFormSchema = Record<string, OpSchemaProperty | unknown>;
@@ -84,6 +94,10 @@ export function hoursToIsoDuration(hours: number): string {
 }
 
 function currentValue(wp: OpWorkPackage, cfKey: string, kind: OpEditableFieldKind): OpEditableFieldView['value'] {
+  if (kind === 'link') {
+    const link = wp._links?.[cfKey] as OpLink | undefined;
+    return trailingId(link?.href);
+  }
   if (kind === 'options') {
     const link = wp._links?.[cfKey] as OpLink | OpLink[] | undefined;
     const list = Array.isArray(link) ? link : link ? [link] : [];
@@ -135,7 +149,9 @@ export function describeEditableFields(
       if (def.restricted) {
         view.restricted = true;
       }
-      if (def.kind === 'link') {
+      if (def.principal) {
+        view.options = []; // filled from the members list by fillPrincipalOptions
+      } else if (def.kind === 'link') {
         const collection = def.coreProp === 'type' ? 'types' : 'priorities';
         view.options = (prop._embedded?.allowedValues ?? [])
           .filter((o) => typeof o.id === 'number')
@@ -163,6 +179,12 @@ export function describeEditableFields(
       writable: prop.writable !== false,
       value: currentValue(wp, cfKey, def.kind),
     };
+    if (def.restricted) {
+      view.restricted = true;
+    }
+    if (def.principal) {
+      view.options = []; // filled from the members list by fillPrincipalOptions
+    }
     if (def.kind === 'options') {
       view.multiple = (prop.type ?? '').startsWith('[]');
       view.options =(prop._embedded?.allowedValues ?? [])
@@ -172,6 +194,48 @@ export function describeEditableFields(
     out.push(view);
   }
   return out;
+}
+
+const PRINCIPAL_KEYS = new Set(OP_EDITABLE_FIELDS.filter((d) => d.principal).map((d) => d.key));
+
+/** Fields whose choices are myProject users (assignee, Programmer) and the link that lists them. */
+export function principalFieldLinks(
+  views: readonly OpEditableFieldView[],
+  schema: OpFormSchema,
+): { view: OpEditableFieldView; href: string }[] {
+  const out: { view: OpEditableFieldView; href: string }[] = [];
+  for (const view of views) {
+    if (!PRINCIPAL_KEYS.has(view.key)) continue;
+    const href = schemaProp(schema, view.cfKey)?._links?.allowedValues?.href;
+    if (href) out.push({ view, href });
+  }
+  return out;
+}
+
+/**
+ * Dropdown choices from a members list: people only (groups / placeholders cannot own scored work),
+ * sorted by name. The current value stays selectable even if that user has left the project.
+ */
+export function principalOptions(
+  elements: readonly OpPrincipal[],
+  current: { id: number | null; title?: string | null; href?: string | null },
+): { id: number; label: string; href: string }[] {
+  const options = elements
+    .filter((e) => (e._type ?? 'User') === 'User' && typeof e.id === 'number')
+    .map((e) => ({
+      id: e.id as number,
+      label: String(e.name ?? e.id),
+      href: e._links?.self?.href ?? `/api/v3/users/${e.id}`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'th'));
+  if (current.id !== null && !options.some((o) => o.id === current.id)) {
+    options.unshift({
+      id: current.id,
+      label: `${current.title || `ผู้ใช้ #${current.id}`} (ไม่อยู่ในสมาชิกโปรเจกต์)`,
+      href: current.href || `/api/v3/users/${current.id}`,
+    });
+  }
+  return options;
 }
 
 /**

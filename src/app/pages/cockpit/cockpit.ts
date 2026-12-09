@@ -52,6 +52,7 @@ import { ThemeService } from '../../core/theme.service';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
 
 export type BentoMaximizeType = 'workload' | 'trend' | 'combo' | 'quality' | 'stage' | 'bottlenecks' | null;
 
@@ -131,6 +132,7 @@ function round1(value: number): number {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketTypeChartComponent,
     RouterLink,
     ButtonModule,
     SfTooltipComponent,

@@ -117,9 +117,12 @@
     </div>
   } @else if (activeTeamTab() === 'charts') {
     <div class="tab-stage-in card-grid-2">
-      <app-section-card [title]="'สัดส่วนประเภทงาน ' + liveContext().yearLabel" subtitle="นับจากใบงานชุดเดียวกับการ์ดสมาชิก · กดที่กราฟเพื่อดูใบงาน">
-        <app-sf-donut-chart [data]="typeShare()" xName="x" yName="y" [options]="workloadDonutOptions()" (pointClick)="onTypePointClick($event)" />
-      </app-section-card>
+      <app-ticket-type-chart
+        [title]="'ประเภทใบงาน ' + liveContext().yearLabel"
+        [tickets]="scoredTickets()"
+        subtitle="นับจากใบงานชุดเดียวกับการ์ดสมาชิก · แท่งแบ่งเปิดอยู่ / ปิดแล้ว"
+        exportFileName="team-ticket-types"
+      />
 
       <app-section-card title="Bug / Custom / Enhancement แยกสาย" [subtitle]="sampleSummary() + ' · กดที่กราฟเพื่อดูใบงาน'">
         <app-sf-donut-chart [data]="samplePoints()" xName="x" yName="y" [options]="sampleDonutOptions()" (pointClick)="onSamplePointClick($event)" />

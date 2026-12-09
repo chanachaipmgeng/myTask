@@ -59,7 +59,14 @@ import type {
   OpTypeRequirementsResponse,
 } from '../../../../shared/domain/op-fields';
 import { OpenProjectClient } from './openproject.client';
-import { buildCustomFieldPatch, describeEditableFields, formValidationMessages } from './op-field-edit';
+import {
+  buildCustomFieldPatch,
+  describeEditableFields,
+  formValidationMessages,
+  principalFieldLinks,
+  principalOptions,
+  type OpFormSchema,
+} from './op-field-edit';
 import { allowedStatusIdsFromSchema } from './op-status';
 import { cronIntervalMs, incrementalSince, isSyncStale } from './sync-window';
 import type {
@@ -1048,7 +1055,34 @@ export class OpenProjectSyncService implements OnModuleInit {
     const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
     const { schema } = await client.getWorkPackageForm(opId, { lockVersion });
     const settings = await getSettings(this.db);
-    return describeEditableFields(wp, schema, settings.openprojectMapping.customFields);
+    const fields = describeEditableFields(wp, schema, settings.openprojectMapping.customFields);
+    await this.fillPrincipalOptions(client, wp, schema, fields);
+    return fields;
+  }
+
+  /** Project members per allowedValues link, cached briefly: the drawer opens often, membership rarely changes. */
+  private readonly principalCache = new Map<string, { at: number; elements: Awaited<ReturnType<OpenProjectClient['getAllowedPrincipals']>> }>();
+
+  /** Fills the assignee / Programmer dropdowns with the project's members (users only). */
+  private async fillPrincipalOptions(
+    client: OpenProjectClient,
+    wp: OpWorkPackage,
+    schema: OpFormSchema,
+    fields: OpEditableFieldView[],
+  ): Promise<void> {
+    for (const { view, href } of principalFieldLinks(fields, schema)) {
+      let cached = this.principalCache.get(href);
+      if (!cached || Date.now() - cached.at > 5 * 60_000) {
+        cached = { at: Date.now(), elements: await client.getAllowedPrincipals(href) };
+        this.principalCache.set(href, cached);
+      }
+      const link = wp._links?.[view.cfKey] as { href?: string | null; title?: string | null } | undefined;
+      view.options = principalOptions(cached.elements, {
+        id: typeof view.value === 'number' ? view.value : null,
+        title: link?.title ?? null,
+        href: link?.href ?? null,
+      });
+    }
   }
 
   /**
@@ -1073,6 +1107,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       const { schema } = await client.getWorkPackageForm(opId, { lockVersion });
       const settings = await getSettings(this.db);
       const available = describeEditableFields(wp, schema, settings.openprojectMapping.customFields);
+      await this.fillPrincipalOptions(client, wp, schema, available);
       const { body, errors, changedKeys } = buildCustomFieldPatch(edits, available, {
         allowRestricted: options.allowRestricted === true,
       });

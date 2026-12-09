@@ -59,6 +59,7 @@ import {
   mergeSpeechTranscript,
   speechErrorMessageTh,
 } from '../../shared/speech-to-text';
+import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
 
 interface OlsDataPoint {
   month: string;
@@ -75,6 +76,7 @@ interface OlsSummaryInfo {
   selector: 'app-person-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketTypeChartComponent,
     ButtonModule,
     FilterChipsComponent,
     KpiStatCardComponent,
@@ -291,7 +293,7 @@ export class PersonDashboard {
     tooltip: { enable: true, shared: false, format: '${point.x}: <b>${point.y}</b>' },
   };
 
-  private readonly ownTickets = computed(() =>
+  protected readonly ownTickets = computed(() =>
     this.scorecard.tickets().filter((ticket) => ticket.assigneeId === this.personId()),
   );
   protected readonly personScatter = computed(() => accuracyScatterPoints(this.ownTickets()));
