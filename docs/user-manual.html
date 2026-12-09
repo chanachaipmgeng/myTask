@@ -159,7 +159,7 @@
     <p class="meta">แหล่ง: docs/คู่มือการใช้งานหน้าจอ.md</p>
   </section>
   <h1>คู่มือการใช้งานระบบ myTask (Man-day Scorecard Enterprise v2.4.0) — ฉบับครบทุกบทบาท</h1>
-<p>เอกสารฉบับนี้จัดทำจากหน้าจอจริงบน <strong>Docker Full-Stack</strong> (<code>http://127.0.0.1:8080</code>, อัปเดตล่าสุด ณ วันที่ <strong>8 ธ.ค. 2026</strong>) เพื่อช่วยให้ทั้ง <strong>ผู้ใช้งานทั่วไป (Member)</strong>, <strong>หัวหน้างาน (Lead / Manager)</strong> และ <strong>ผู้ดูแลระบบ (Admin)</strong> เห็นภาพตรงกันตั้งแต่ประโยชน์ที่ได้รับ วิธีคำนวณคะแนน-โควตา การคอนฟิกระบบ ไปจนถึงวิธีติดตามงานจริงในแต่ละวัน</p>
+<p>เอกสารฉบับนี้จัดทำจากหน้าจอจริงบน <strong>Docker Full-Stack</strong> (<code>http://127.0.0.1:8080</code>, อัปเดตล่าสุด ณ วันที่ <strong>9 ธ.ค. 2026</strong>) เพื่อช่วยให้ทั้ง <strong>ผู้ใช้งานทั่วไป (Member)</strong>, <strong>หัวหน้างาน (Lead / Manager)</strong> และ <strong>ผู้ดูแลระบบ (Admin)</strong> เห็นภาพตรงกันตั้งแต่ประโยชน์ที่ได้รับ วิธีคำนวณคะแนน-โควตา การคอนฟิกระบบ ไปจนถึงวิธีติดตามงานจริงในแต่ละวัน</p>
 <blockquote><strong>เอกสารอ้างอิงร่วม:</strong> <a href="./คู่มือ.md">คู่มือติดตั้ง &amp; Docker (คู่มือ.md)</a> · <a href="./ระบบ.md">สถาปัตยกรรมระบบ (ระบบ.md)</a> · <a href="./flow-การทำงาน.md">Flow การทำงาน</a> · <a href="./checklist-ทดสอบมือ.md">Checklist ทดสอบมือ</a>   <strong>ชุดภาพประกอบล่าสุด:</strong> <code>docs/manual-screenshots/</code> (50 ภาพ + ภาพใหม่ของ v2.4.0 ชื่อขึ้นต้น <code>v24-</code> · แคปด้วยบัญชี <strong>ชนะชัย · Admin</strong> และ <strong>Nakarin (แฟรงค์) · Member</strong> ครอบคลุมทั้ง Light Mode และ Obsidian Dark Mode)   <strong>ไฟล์พร้อมแจกจ่าย/พิมพ์ PDF:</strong> <a href="./user-manual.html">user-manual.html</a> · <a href="./คู่มือการใช้งานระบบ.pdf">คู่มือการใช้งานระบบ.pdf</a> (<code>node scripts/build-manual-pdf.mjs</code>)</blockquote>
 <hr />
 <h2 class="section">บทนำ: นำ <code>myTask</code> มาใช้แล้วดีและเหมาะสมกับทีมด้านใดบ้าง?</h2>
@@ -173,6 +173,20 @@
 <tr><td><strong>5. ประเมินผลขาดเกณฑ์กลางที่โปร่งใส</strong> — ไม่รู้ว่าคะแนนเต็ม 100 มาจากไหน หรือคนละสายงานควรวัดเทียบกันอย่างไร</td><td><strong>Dynamic 6-Track Rubric (เป้ามาตรฐาน 75)</strong>: แยกน้ำหนักชัดเจนตามสาย <code>IMP · RND · QA · UXBA · SUP · INFRA</code> มี AI Coach ชี้จุดแข็ง/สิ่งที่ควรปรับแบบ <strong>ไม่จัดอันดับเทียบกดดันกับเพื่อนร่วมงาน</strong></td><td><code>/me</code> · <code>/quality/ols</code> · <code>/admin/rubrics</code></td></tr>
 <tr><td><strong>6. กังวลเรื่องสิทธิ์ข้ามแผนก &amp; การแก้ข้อมูลต้นทาง</strong> — กลัวระบบเขียนทับ myProject โดยไม่ตั้งใจ หรือคนนอกแผนกเห็นข้อมูลเกินสิทธิ์</td><td><strong>Zero-Risk Writeback + 2-Layer RBAC + PDPA</strong>: ค่าเริ่มต้น <code>OPENPROJECT_WRITEBACK=false</code> (อ่านอย่างเดียว) ล็อกสิทธิ์ 2 ชั้นทั้ง Backend &amp; UI และมีหน้า PDPA ให้พนักงานตรวจ Audit Log ว่าใครเปิดดูคะแนนของตนได้เอง</td><td><code>/admin</code> · <code>/admin/snapshot-check</code> · <code>/reports</code> · <code>/me/privacy</code></td></tr>
 </tbody></table>
+<hr />
+<h2 class="section">อัปเดต 9 ธ.ค. 2026 (หลัง v2.4.0 · PR #77–#91)</h2>
+<blockquote>ขั้นตอนใช้งานทีละหน้าจอ (แถว <strong>ขั้นตอนใช้งาน</strong>) และแผนภาพโฟลว์ตั้งแต่เกิดใบจนปิดงวด อยู่ใน <a href="./คู่มือหน้าจอ-ฉบับละเอียด.md#โฟลว์หลักของระบบ-อ่านก่อนเริ่ม">คู่มือหน้าจอฉบับละเอียด</a></blockquote>
+<ul>
+<li><strong>ระบบเสนอขนาดและ Estimate MD</strong> — ใบที่ยังไม่มีขนาด/Estimate จะมีป้าย「ระบบเสนอ L」หรือ「ระบบเสนอ X MD」ใน Drawer (ค่ากลางของใบในอดีตประเภท/โมดูลเดียวกัน) หัวหน้ากด <strong>「ใช้ขนาด L」/「ใช้ X MD」</strong> เพื่อยืนยัน ค่าที่เสนอยังไม่นับคะแนนจนกว่าจะกด (<a href="#35-หน้าต่างรายละเอียดใบงานกลาง-360-ticket-drawer--เปิดได้จากทุกหน้า">3.5</a>)</li>
+<li><strong>วันทำการคงเหลือคำนวณสดทุกครั้ง</strong> — ใบที่เลยกำหนดติดลบทันทีโดยไม่ต้องรอซิงก์</li>
+<li><strong>กระดิ่งแจ้งเตือนแบบใหม่</strong> — ชิป งานของฉัน / ทีมที่ดูแล / ทั้งหมด · หมวด「ข้อความถึงฉัน」(ขอทบทวนคะแนน · เกณฑ์รออนุมัติ · ตีกลับจาก QA) และ「ใบงานเสี่ยง」· ตัวเลขบนกระดิ่ง = ยังไม่อ่าน · ปุ่ม <strong>อ่านทั้งหมด</strong></li>
+<li><strong>แจ้งเตือน Teams แยกตามทีม + สรุปรายวัน</strong> — แต่ละทีมใส่ webhook ของตัวเองได้ที่ <code>/integrations</code> → Microsoft Teams · สรุปใบเสี่ยงรายวันเข้าช่องของทีม (ตั้งเวลาที่ <code>/admin?tab=scoring</code>) · ข้อความที่ส่งไม่ผ่านดู/ส่งซ้ำได้ที่แท็บ <strong>「คิวส่งข้อความ &amp; Webhook」</strong></li>
+<li><strong>สิทธิ์ในแอปตาม role ใน myProject</strong> — <code>/admin/master-data</code> แท็บบทบาท → แผงสิทธิ์ตาม role → <strong>「ใช้สิทธิ์ตาม myProject (n คน)」</strong> · คนที่แอดมินตั้งเองไม่ถูกเปลี่ยน · โปรไฟล์คนมีปุ่ม <strong>「ใช้ตาม myProject」</strong></li>
+<li><strong>Manager ทำได้เท่า Lead · Executive ดูได้ทุกหน้าแบบอ่านอย่างเดียว</strong> (เปิดหน้า member/lead ได้ครบ)</li>
+<li><strong>Member เห็นคะแนนเฉพาะของตัวเองใน <code>/team</code></strong> — การ์ดเพื่อนร่วมทีมไม่มีดัชนี และไม่มีแท็บ Heatmap</li>
+<li><strong>น้ำหนักดัชนี R&amp;D แก้ที่เดียว</strong> (<code>/admin?tab=scoring</code>) · เกณฑ์ <code>RUB-IDX-RD</code> ใน <code>/admin/rubrics</code> เป็นแบบอ่านอย่างเดียว</li>
+<li><strong>ภาษาไทยทั้งระบบ</strong> — ปฏิทิน/ตาราง Syncfusion เป็นภาษาไทย วันที่แบบ <code>วว/ดด/ปปปป</code> · เปิดจากมือถือในวง Wi-Fi เดียวกันแล้วล็อกอินได้</li>
+</ul>
 <hr />
 <h2 class="section">มีอะไรใหม่ใน v2.4.0 (8 ธ.ค. 2026)</h2>
 <p>ธีมหลักของรุ่นนี้: <strong>ใช้ <code>myTask</code> แทนหน้าจอ myProject ได้</strong> — สร้าง แก้ และเดินใบงานจาก Scorecard แล้วเขียนกลับ myProject (writeback)</p>
@@ -278,6 +292,7 @@
 <article class="screen"><h3>2.1 เมทริกซ์สิทธิ์การเข้าถึงตาม 3 กลุ่มบทบาท</h3>
 
 <p>ระบบใช้ชุดเมนูหลักชุดเดียวกัน (<code>Unified Single-Menu</code>) ไม่แยกเส้นทางซ้ำซ้อน แต่กรองเมนูและการกระทำตามสิทธิ์จริง:</p>
+<blockquote><strong>Manager / Executive (อัปเดต 9 ธ.ค.)</strong>: <code>manager</code> ใช้สิทธิ์เท่า <code>lead</code> ในทีมที่ดูแล · <code>executive</code> เปิดได้ทุกหน้าของ member/lead และหน้ามุมองค์กร แต่บันทึก/แก้ไขไม่ได้ · สิทธิ์ของแต่ละคนให้ระบบคิดจาก role สูงสุดใน myProject ได้ (<code>/admin/master-data</code>)</blockquote>
 <table class="md-table"><tbody>
 <tr><th>ความสามารถ / หน้าจอ</th><th>ผู้ใช้งานทั่วไป (<code>Member</code>)</th><th>หัวหน้างาน (<code>Lead / Manager</code>)</th><th>ผู้ดูแลระบบ (<code>Admin</code>)</th></tr>
 <tr><td><strong>พื้นที่ของฉัน (<code>/me</code>) · AI Coach · AI Copilot</strong></td><td>เห็นเฉพาะงานและคะแนนของตนเอง</td><td>เห็นของตนเอง (และสลับไปดูภาพรวมทีมได้)</td><td>เห็นของตนเอง (และสลับดูทั้งองค์กรได้)</td></tr>
@@ -407,6 +422,8 @@
 </ol>
 <blockquote><strong>ข้อควรระวัง:</strong> ถ้ารายละเอียดมีรูปฝังอยู่ ระบบจะเตือนให้ระวังไม่ลบลิงก์รูป · ถ้ามีคนแก้ใบเดียวกันบน myProject พร้อมกัน ระบบจะแจ้งว่าใบถูกแก้ไปแล้ว ให้โหลดใหม่ก่อนแก้อีกครั้ง · การเปลี่ยนผู้รับของใบที่มีผู้รับแล้วยังต้องทำบน myProject</blockquote>
 <figure class="shot"><img src="manual-screenshots/v24-op-fields-editor.png" alt="ตัวแก้ฟิลด์ myProject ใน Drawer ใบงาน" /><figcaption>ตัวแก้ฟิลด์ myProject ใน Drawer ใบงาน</figcaption></figure>
+<p><strong>ขนาดและ Estimate ที่ระบบเสนอ (อัปเดต 9 ธ.ค.)</strong> — ในแท็บภาพรวม ถ้าใบยังไม่มีขนาดจะเห็น「ระบบเสนอ L」และถ้าไม่มี Estimate จะเห็น「ระบบเสนอ X MD」(ชี้เมาส์ดูเหตุผล เช่น ค่ากลางของใบในอดีตประเภทเดียวกัน) หัวหน้า/แอดมินกด <strong>「ใช้ขนาด L」</strong> หรือ <strong>「ใช้ X MD」</strong> เพื่อยืนยัน · Member เห็นป้ายแต่ยืนยันไม่ได้ · ค่าที่ยืนยันแล้วคงอยู่แม้ซิงก์ใหม่ จนกว่า myProject จะมี Estimate ของตัวเอง</p>
+<figure class="shot"><img src="manual-screenshots/work-list-drawer-estimate.webp" alt="ระบบเสนอ Estimate MD ใน Drawer" /><figcaption>ระบบเสนอ Estimate MD ใน Drawer</figcaption></figure>
 </article>
 <article class="screen"><h3>3.6 ปฏิทิน &amp; วันลาของฉัน (<code>/schedule</code>)</h3>
 
@@ -483,6 +500,7 @@
 <div class="detail-row"><dt>เครื่องมือบนจอ</dt><dd>ชิปกรองรายทีม 8 ทีม (เช่น <code>OP-Operations 104</code>, <code>RD-Research and Development 39</code>, <code>BD-Business Development 29</code>) · กราฟ <strong>กิจกรรม Git ของทีม</strong> (<code>467 กิจกรรม</code> แยกตามสัปดาห์/คน) · คลิกการ์ดสมาชิกเพื่อพรีวิวด้านขวาหรือเปิดโปรไฟล์เต็ม · <strong>แจ้งเตือนใบงานเปิด (351 รายการ)</strong> ที่ใกล้หรือเกินกำหนดส่ง · ตัวสลับ <strong><code>มุมมองคะแนน: ปัจจุบัน (คำนวณสด)</code> / รอบที่จับ Snapshot แล้ว</strong></dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/05-team.png" alt="แดชบอร์ดทีม /team" /><figcaption>แดชบอร์ดทีม /team</figcaption></figure>
+<blockquote><strong>มุมมอง Member (อัปเดต 9 ธ.ค.)</strong>: สมาชิกเห็นทีมของตัวเองและดัชนีเฉพาะการ์ดของตัวเอง การ์ดเพื่อนร่วมทีมไม่มีดัชนี และไม่มีแท็บ Heatmap</blockquote>
 </article>
 <article class="screen"><h3>4.3 ทำเนียบพนักงาน &amp; ทีม (<code>/workspace/people</code>) และห้องทำงานรายบุคคล</h3>
 
@@ -549,6 +567,7 @@
 
 <ul>
 <li><strong>แจ้งเตือน Teams (<code>/teams</code>)</strong>: ส่งร่างแจ้งเตือนไปยังช่อง <code>scorecard-alerts</code> เฉพาะเหตุและรหัสใบงาน (<strong>ไม่เปิดเผยอันดับคะแนนรายคน</strong>) และมีปุ่ม <strong><code>สร้างสรุปด้วย AI</code> (Phase 1 AI)</strong> สำหรับสร้าง <strong>AI Executive Briefing</strong> รายวัน/รายสัปดาห์ส่งเข้า Microsoft Teams ได้ทันที</li>
+<li><strong>แจ้งเตือนแยกตามทีม (อัปเดต 9 ธ.ค.)</strong>: ใบของทีมที่ใส่ webhook ไว้ (<code>/integrations</code> → Microsoft Teams →「ส่งแจ้งเตือนแยกตามทีม」) จะเข้าช่องของทีมนั้น ทีมที่ยังไม่ใส่ใช้ช่องกลาง · แอดมินเปิด <strong>สรุปรายวัน</strong> ได้ที่ <code>/admin?tab=scoring</code> · ข้อความที่ส่งไม่ผ่านดูที่ <code>/integrations</code> แท็บ「คิวส่งข้อความ &amp; Webhook」</li>
 <li><strong>รายงาน (<code>/reports</code>)</strong>: อ่านผลคะแนนเฉพาะจาก <strong>งวดที่แช่แข็ง (KPI Snapshot) เท่านั้น</strong> — จะไม่คำนวณย้อนหลังทับจากใบเปิดปัจจุบัน หากยังไม่มีงวดที่ล็อกระบบจะแจ้งอย่างชัดเจนให้ไปจับ Snapshot จากหน้า <code>/team</code> หรือ <code>/admin/snapshot-check</code> ก่อน</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/26-teams.png" alt="แจ้งเตือน Teams &amp; AI Briefing" /><figcaption>แจ้งเตือน Teams &amp; AI Briefing</figcaption></figure>
@@ -606,6 +625,8 @@
 </ol>
 <p>   - <code>/org/structure</code>: จัดการแผนก (Departments), ทีมปฏิบัติการ (Teams), และความจุทีม ผ่าน Modal (<code>เพิ่มแผนก</code> / <code>เพิ่มทีม</code>) โดยซ่อนแถบ Global Filter ด้านบน</p>
 <p>   - <code>/admin/master-data</code>: จัดการข้อมูลอ้างอิงกลางของระบบ (สายงาน 6 สาย, สถานะ, ประเภทใบงาน)</p>
+<p>   - <strong>สิทธิ์ตาม role ใน myProject (อัปเดต 9 ธ.ค.)</strong>: แท็บ <strong>บทบาท (Role)</strong> → ตรวจคอลัมน์「สิทธิ์ฐาน」ของแต่ละ role (ลด role ที่แจกกว้างก่อน) → ดูรายชื่อคนที่สิทธิ์จะเปลี่ยน → <strong>「ใช้สิทธิ์ตาม myProject (n คน)」</strong> → ยืนยัน · เปิดสวิตช์ให้อัปเดตเองหลังซิงก์ได้ · คนที่แอดมินตั้งเองคงค่าเดิม</p>
+<figure class="shot"><img src="manual-screenshots/admin-master-data.webp" alt="ทะเบียนระบบและแผงสิทธิ์ตาม role" /><figcaption>ทะเบียนระบบและแผงสิทธิ์ตาม role</figcaption></figure>
 <p>   - <code>/admin/feedback</code>: อ่านข้อความปัญหา/ข้อเสนอแนะจากปุ่ม <strong><code>ส่งความเห็น</code></strong> ท้าย Sidebar ของผู้ใช้ทุกคน</p>
 <figure class="shot"><img src="manual-screenshots/24-admin-snapshot-check.png" alt="ตรวจความพร้อม 4 ด่านก่อนล็อกคะแนน" /><figcaption>ตรวจความพร้อม 4 ด่านก่อนล็อกคะแนน</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/31-admin-feedback.png" alt="ความเห็นผู้ใช้ในระบบ" /><figcaption>ความเห็นผู้ใช้ในระบบ</figcaption></figure>
