@@ -1,0 +1,155 @@
+<div class="ope">
+  @if (loading()) {
+    <p class="ope__muted">กำลังโหลดฟอร์มจาก myProject…</p>
+  } @else if (res(); as r) {
+    @if (!r.ok) {
+      <p class="ope__muted">{{ r.message || 'โหลดฟอร์มไม่สำเร็จ' }}</p>
+      <div class="ope__bar">
+        <button ejs-button type="button" cssClass="e-flat e-small" (click)="closed.emit()">ปิด</button>
+      </div>
+    } @else {
+      @if (!r.writeback) {
+        <p class="ope__note">Writeback ปิดอยู่ (OPENPROJECT_WRITEBACK=false) · ตรวจกับ myProject ได้ แต่ยังบันทึกไม่ได้</p>
+      }
+      <h4 class="ope__h">ข้อมูลหลัก</h4>
+      <div class="ope__grid">
+        @for (f of coreFields(); track f.key) {
+      <div class="ope__field" [class.is-wide]="f.kind === 'markdown'" [class.is-changed]="isChanged(f)">
+        <label class="ope__label">
+          {{ f.label }}
+          @if (f.required) {
+            <span class="ope__req" title="จำเป็น">*</span>
+          }
+        </label>
+        @switch (f.kind) {
+          @case ('markdown') {
+            <app-sf-textbox [value]="text(f)" [multiline]="true" [rows]="f.key === 'description' ? 10 : 5" placeholder="Markdown" (valueChange)="set(f.key, $event)" />
+            @if (text(f).includes('<')) {
+              <small class="ope__hint">มีตาราง/HTML จาก myProject ปนอยู่ · แก้เฉพาะข้อความที่ต้องการ อย่าลบแท็ก</small>
+            }
+          }
+          @case ('int') {
+            <app-sf-number [value]="num(f)" [step]="1" format="n0" (valueChange)="set(f.key, $event)" />
+          }
+          @case ('float') {
+            <app-sf-number [value]="num(f)" [step]="0.5" format="n2" (valueChange)="set(f.key, $event)" />
+          }
+          @case ('date') {
+            <app-sf-datepicker [value]="text(f) || null" (valueChange)="set(f.key, $event || null)" />
+          }
+          @case ('bool') {
+            <app-sf-checkbox [label]="valueOf(f) ? 'ใช่' : 'ไม่ใช่'" [checked]="valueOf(f) === true" (checkedChange)="set(f.key, $event)" />
+          }
+          @case ('option') {
+            @if (f.multiple) {
+              <app-sf-multiselect [items]="items(f)" [value]="links(f)" [options]="{ mode: 'Box', allowFiltering: true }" placeholder="เลือกได้หลายค่า" (valueChange)="set(f.key, $event)" />
+            } @else {
+              <app-sf-dropdown [items]="items(f)" [value]="link(f)" [showClearButton]="!f.required" [allowFiltering]="(f.options?.length ?? 0) > 8" placeholder="เลือก" (valueChange)="set(f.key, $event || null)" />
+            }
+          }
+          @case ('user') {
+            <app-sf-dropdown [items]="items(f)" [value]="link(f)" [showClearButton]="!f.required" [allowFiltering]="true" placeholder="เลือกคน" (valueChange)="set(f.key, $event || null)" />
+          }
+          @default {
+            <app-sf-textbox [value]="text(f)" (valueChange)="set(f.key, $event)" />
+          }
+        }
+      </div>
+        }
+      </div>
+      <h4 class="ope__h">ข้อมูลโปรเจกต์</h4>
+      <div class="ope__grid">
+        @for (f of attrFields(); track f.key) {
+      <div class="ope__field" [class.is-wide]="f.kind === 'markdown'" [class.is-changed]="isChanged(f)">
+        <label class="ope__label">
+          {{ f.label }}
+          @if (f.required) {
+            <span class="ope__req" title="จำเป็น">*</span>
+          }
+        </label>
+        @switch (f.kind) {
+          @case ('markdown') {
+            <app-sf-textbox [value]="text(f)" [multiline]="true" [rows]="f.key === 'description' ? 10 : 5" placeholder="Markdown" (valueChange)="set(f.key, $event)" />
+            @if (text(f).includes('<')) {
+              <small class="ope__hint">มีตาราง/HTML จาก myProject ปนอยู่ · แก้เฉพาะข้อความที่ต้องการ อย่าลบแท็ก</small>
+            }
+          }
+          @case ('int') {
+            <app-sf-number [value]="num(f)" [step]="1" format="n0" (valueChange)="set(f.key, $event)" />
+          }
+          @case ('float') {
+            <app-sf-number [value]="num(f)" [step]="0.5" format="n2" (valueChange)="set(f.key, $event)" />
+          }
+          @case ('date') {
+            <app-sf-datepicker [value]="text(f) || null" (valueChange)="set(f.key, $event || null)" />
+          }
+          @case ('bool') {
+            <app-sf-checkbox [label]="valueOf(f) ? 'ใช่' : 'ไม่ใช่'" [checked]="valueOf(f) === true" (checkedChange)="set(f.key, $event)" />
+          }
+          @case ('option') {
+            @if (f.multiple) {
+              <app-sf-multiselect [items]="items(f)" [value]="links(f)" [options]="{ mode: 'Box', allowFiltering: true }" placeholder="เลือกได้หลายค่า" (valueChange)="set(f.key, $event)" />
+            } @else {
+              <app-sf-dropdown [items]="items(f)" [value]="link(f)" [showClearButton]="!f.required" [allowFiltering]="(f.options?.length ?? 0) > 8" placeholder="เลือก" (valueChange)="set(f.key, $event || null)" />
+            }
+          }
+          @case ('user') {
+            <app-sf-dropdown [items]="items(f)" [value]="link(f)" [showClearButton]="!f.required" [allowFiltering]="true" placeholder="เลือกคน" (valueChange)="set(f.key, $event || null)" />
+          }
+          @default {
+            <app-sf-textbox [value]="text(f)" (valueChange)="set(f.key, $event)" />
+          }
+        }
+      </div>
+        }
+      </div>
+
+      @if (result(); as m) {
+        <div class="ope__result" [class.is-ok]="m.ok" [class.is-err]="!m.ok">
+          {{ m.text }}
+          @if (m.errors?.length) {
+            <ul>
+              @for (e of m.errors!; track $index) {
+                <li>{{ e }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <div class="ope__bar">
+        <span class="ope__count">
+          @if (changedKeys().length > 0) {
+            แก้ {{ changedKeys().length }} ฟิลด์
+          } @else {
+            ยังไม่มีการแก้ไข
+          }
+        </span>
+        <button ejs-button type="button" cssClass="e-flat e-small" (click)="closed.emit()">ปิด</button>
+        <button ejs-button type="button" cssClass="e-flat e-small" [disabled]="changedKeys().length === 0 || busy() !== null" (click)="reset()">ล้างที่แก้</button>
+        <button ejs-button type="button" cssClass="e-info e-outline e-small" [disabled]="changedKeys().length === 0 || busy() !== null" (click)="check()">
+          {{ busy() === 'check' ? 'กำลังตรวจ…' : 'ตรวจกับ myProject' }}
+        </button>
+        <button
+          ejs-button
+          type="button"
+          cssClass="e-primary e-small"
+          [disabled]="changedKeys().length === 0 || busy() !== null || !r.writeback"
+          [title]="!r.writeback ? 'Writeback ปิดอยู่' : ''"
+          (click)="askSave()"
+        >
+          {{ busy() === 'save' ? 'กำลังบันทึก…' : 'บันทึกลง myProject' }}
+        </button>
+      </div>
+    }
+  }
+
+  <app-confirm-dialog
+    #confirmSaveDlg
+    dialogId="projectOpFieldsConfirm"
+    header="บันทึกลง myProject?"
+    [message]="'จะแก้ ' + changedKeys().length + ' ฟิลด์ของโปรเจกต์จริงบน myProject: ' + changedLabels()"
+    confirmLabel="บันทึก"
+    (confirmed)="confirmSave()"
+  ></app-confirm-dialog>
+</div>

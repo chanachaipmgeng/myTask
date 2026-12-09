@@ -1,15 +1,20 @@
 <app-section-card
   title="ภาพรวมจาก myProject"
-  [subtitle]="res()?.ok ? 'ข้อมูลหน้าโปรเจกต์ใน myProject · อ่านอย่างเดียว · แก้ไขล่าสุด ' + dateLabel(res()?.updatedAt) : 'ข้อมูลหน้าโปรเจกต์ใน myProject · อ่านอย่างเดียว'"
+  [subtitle]="res()?.ok ? 'ข้อมูลหน้าโปรเจกต์ใน myProject · แก้ไขล่าสุด ' + dateLabel(res()?.updatedAt) : 'ข้อมูลหน้าโปรเจกต์ใน myProject'"
 >
   <div actions class="opov__actions">
+    @if (res()?.canEdit && res()?.ok && !editing()) {
+      <button ejs-button type="button" cssClass="e-primary e-outline e-small" iconCss="e-icons e-edit" (click)="editing.set(true)">แก้ไข</button>
+    }
     @if (res()?.opUrl; as url) {
       <a class="e-btn e-outline e-small e-primary" [href]="url" target="_blank" rel="noopener">เปิดใน myProject</a>
     }
     <button ejs-button type="button" cssClass="e-flat e-small" iconCss="e-icons e-refresh" title="โหลดใหม่" (click)="load()"></button>
   </div>
 
-  @if (loading()) {
+  @if (editing()) {
+    <app-project-op-editor [projectId]="projectId()" (saved)="onSaved()" (closed)="editing.set(false)" />
+  } @else if (loading()) {
     <p class="opov__muted">กำลังโหลดจาก myProject…</p>
   } @else if (res(); as r) {
     @if (!r.ok) {

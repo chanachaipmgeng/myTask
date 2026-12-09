@@ -2,6 +2,10 @@ import {
   OP_PROJECT_STATUS,
   type OpProjectStatusId,
   type ProjectAttributeKind,
+  type ProjectEditField,
+  type ProjectEditKind,
+  type ProjectEditValue,
+  type ProjectFieldEdits,
   type ProjectOverviewAttribute,
   type ProjectOverviewResponse,
   type ProjectOverviewVersion,
@@ -182,4 +186,196 @@ export function buildProjectOverview(input: {
     subprojects: input.subprojects.map((p) => ({ id: p.id, name: String(p.name ?? p.id) })),
     memberCount: input.memberCount,
   };
+}
+
+/** Core project properties editable from this app, besides the project attributes. */
+const CORE_EDIT_KEYS = ['name', 'status', 'statusExplanation', 'description'];
+const CORE_LABELS: Record<string, string> = {
+  name: 'ชื่อโปรเจกต์',
+  status: 'สถานะโปรเจกต์',
+  statusExplanation: 'คำอธิบายสถานะ',
+  description: 'รายละเอียดโปรเจกต์',
+};
+
+type SchemaProp = {
+  type?: string;
+  name?: string;
+  required?: boolean;
+  writable?: boolean;
+  _embedded?: { allowedValues?: { id?: number | string; name?: string; value?: string; _links?: { self?: Link } }[] };
+  _links?: { allowedValues?: Link | Link[] };
+};
+
+function editKindOf(type: string | undefined): ProjectEditKind | null {
+  switch ((type ?? '').replace(/^\[\]/, '')) {
+    case 'String':
+      return 'text';
+    case 'Formattable':
+      return 'markdown';
+    case 'Integer':
+      return 'int';
+    case 'Float':
+      return 'float';
+    case 'Date':
+      return 'date';
+    case 'Boolean':
+      return 'bool';
+    case 'CustomOption':
+    case 'ProjectStatus':
+      return 'option';
+    case 'User':
+      return 'user';
+    default:
+      return null;
+  }
+}
+
+/** The user-allowed-values link of a User attribute (to list who can be picked). */
+export function projectUserOptionsHref(schema: Record<string, unknown>, key: string): string | null {
+  const al = (schema[key] as SchemaProp | undefined)?._links?.allowedValues;
+  const link = Array.isArray(al) ? al[0] : al;
+  return link?.href ?? null;
+}
+
+/**
+ * Editable fields of a project from its form (POST /projects/:id/form): schema order, current values
+ * from the form payload. User options are filled by the caller (they need another request).
+ */
+export function projectEditFields(schema: Record<string, unknown>, payload: Record<string, unknown>): ProjectEditField[] {
+  const links = (payload['_links'] ?? {}) as Record<string, Link | Link[] | undefined>;
+  const fields: ProjectEditField[] = [];
+  for (const [key, raw] of Object.entries(schema)) {
+    if (!CORE_EDIT_KEYS.includes(key) && !/^customField\d+$/.test(key)) continue;
+    const prop = (raw ?? {}) as SchemaProp;
+    if (prop.writable === false) continue;
+    const label = CORE_LABELS[key] ?? String(prop.name ?? key).trim();
+    if (SEPARATOR.test(label)) continue;
+    const kind = editKindOf(prop.type);
+    if (!kind) continue;
+    const multiple = (prop.type ?? '').startsWith('[]');
+    let value: ProjectEditValue = null;
+    let options: ProjectEditField['options'];
+    if (kind === 'option' || kind === 'user') {
+      const hrefs = linkList(links[key]).map((l) => l?.href).filter((h): h is string => !!h);
+      value = multiple ? hrefs : (hrefs[0] ?? null);
+      if (kind === 'option') {
+        options = (prop._embedded?.allowedValues ?? [])
+          .map((v) => {
+            const href = v._links?.self?.href ?? '';
+            const statusId = href.split('/').pop() ?? '';
+            const known = key === 'status' ? OP_PROJECT_STATUS[statusId as OpProjectStatusId] : undefined;
+            return { href, label: known?.label ?? String(v.value ?? v.name ?? v.id ?? href) };
+          })
+          .filter((o) => o.href);
+      } else {
+        options = linkList(links[key])
+          .filter((l) => l?.href)
+          .map((l) => ({ href: String(l.href), label: String(l.title ?? l.href) }));
+      }
+    } else if (kind === 'markdown') {
+      value = String((payload[key] as Formattable)?.raw ?? '');
+    } else {
+      const v = payload[key];
+      value = v === undefined ? null : (v as ProjectEditValue);
+    }
+    fields.push({
+      key,
+      label,
+      kind,
+      ...(multiple ? { multiple } : {}),
+      required: prop.required === true,
+      ...(options ? { options } : {}),
+      value,
+    });
+  }
+  return fields;
+}
+
+function sameValue(a: ProjectEditValue, b: ProjectEditValue): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    const x = Array.isArray(a) ? [...a].sort() : [];
+    const y = Array.isArray(b) ? [...b].sort() : [];
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  }
+  const norm = (v: ProjectEditValue) => (v === '' || v === undefined ? null : v);
+  return norm(a) === norm(b);
+}
+
+/** Request body for POST /projects/:id/form and PATCH /projects/:id from the edited values. */
+export function buildProjectPatch(
+  fields: readonly ProjectEditField[],
+  edits: ProjectFieldEdits,
+): { body: Record<string, unknown>; errors: string[]; changed: string[] } {
+  const body: Record<string, unknown> = {};
+  const links: Record<string, unknown> = {};
+  const errors: string[] = [];
+  const changed: string[] = [];
+  // Keys written to the body come from the project form's schema, never from the request.
+  const requested = new Map<string, ProjectEditValue>(Object.entries(edits ?? {}));
+  const known = new Set(fields.map((f) => f.key));
+  for (const name of requested.keys()) {
+    if (!known.has(name)) {
+      errors.push(`แก้ฟิลด์ ${name} ไม่ได้`);
+    }
+  }
+  for (const f of fields) {
+    if (!requested.has(f.key)) continue;
+    const key = f.key;
+    const value = requested.get(key) ?? null;
+    if (sameValue(value, f.value)) continue;
+    const empty = value === null || value === '' || (Array.isArray(value) && value.length === 0);
+    if (empty && f.required) {
+      errors.push(`${f.label} ต้องมีค่า`);
+      continue;
+    }
+    if (f.kind === 'option' || f.kind === 'user') {
+      const hrefs = empty ? [] : Array.isArray(value) ? value : [value];
+      if (!hrefs.every((h) => typeof h === 'string')) {
+        errors.push(`${f.label}: ค่าไม่ถูกต้อง`);
+        continue;
+      }
+      const allowed = new Set((f.options ?? []).map((o) => o.href));
+      const bad = (hrefs as string[]).filter((h) => !allowed.has(h));
+      if (bad.length > 0) {
+        errors.push(`${f.label}: ไม่มีตัวเลือกนี้`);
+        continue;
+      }
+      if (f.multiple) {
+        links[key] = (hrefs as string[]).map((href) => ({ href }));
+      } else if (Array.isArray(value)) {
+        errors.push(`${f.label}: เลือกได้ค่าเดียว`);
+        continue;
+      } else {
+        links[key] = { href: (hrefs[0] as string | undefined) ?? null };
+      }
+    } else if (f.kind === 'markdown') {
+      body[key] = { raw: empty ? '' : String(value) };
+    } else if (f.kind === 'int' || f.kind === 'float') {
+      const n = empty ? null : Number(value);
+      if (n !== null && (!Number.isFinite(n) || (f.kind === 'int' && !Number.isInteger(n)))) {
+        errors.push(`${f.label}: ต้องเป็นตัวเลข${f.kind === 'int' ? 'จำนวนเต็ม' : ''}`);
+        continue;
+      }
+      body[key] = n;
+    } else if (f.kind === 'bool') {
+      body[key] = value === true;
+    } else if (f.kind === 'date') {
+      const d = empty ? null : String(value).slice(0, 10);
+      if (d !== null && !/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        errors.push(`${f.label}: วันที่ไม่ถูกต้อง`);
+        continue;
+      }
+      body[key] = d;
+    } else {
+      const text = empty ? '' : String(value).trim();
+      if (text.length > 10_000) {
+        errors.push(`${f.label}: ยาวเกินไป`);
+        continue;
+      }
+      body[key] = text;
+    }
+    changed.push(key);
+  }
+  if (Object.keys(links).length > 0) body['_links'] = links;
+  return { body, errors, changed };
 }
