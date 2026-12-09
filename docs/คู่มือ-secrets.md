@@ -17,7 +17,7 @@ secret ทุกตัวรับได้ 2 แบบ: ตัวแปรต�
 | HashiCorp Vault | Vault Agent template เขียนไฟล์ |
 | Azure Key Vault | Secrets Store CSI Driver mount เป็นไฟล์ |
 
-ตัวแปรที่รองรับ `_FILE`: `TOKEN_ENC_KEY`, `TOKEN_ENC_KEY_PREV`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `REDIS_URL`, `OIDC_CLIENT_SECRET`, `GITLAB_OAUTH_CLIENT_SECRET`, `GITLAB_API_TOKEN`, `GITLAB_WEBHOOK_SECRET`, `OPENPROJECT_API_TOKEN`, `TEAMS_WEBHOOK_URL`, `GEMINI_API_KEY`, `AI_CORE_API_KEY`, `METRICS_TOKEN` (รายการเต็มอยู่ที่ `SECRET_ENV_NAMES` ใน `server/src/config.ts`)
+ตัวแปรที่รองรับ `_FILE`: `TOKEN_ENC_KEY`, `TOKEN_ENC_KEY_PREV`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `REDIS_URL`, `OIDC_CLIENT_SECRET`, `GITLAB_API_TOKEN`, `GITLAB_WEBHOOK_SECRET`, `OPENPROJECT_API_TOKEN`, `TEAMS_WEBHOOK_URL`, `GEMINI_API_KEY`, `AI_CORE_API_KEY`, `METRICS_TOKEN` (รายการเต็มอยู่ที่ `SECRET_ENV_NAMES` ใน `server/src/config.ts`)
 
 ## ใช้กับ Docker Compose
 

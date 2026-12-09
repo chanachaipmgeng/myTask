@@ -22,11 +22,6 @@ export async function getPerson(db: Queryable, id: string): Promise<Person | nul
   return rows[0] ? personFromRow(rows[0]) : null;
 }
 
-export async function findPersonByGitlabUsername(db: Queryable, username: string): Promise<Person | null> {
-  const rows = await db.query<PersonRow>('SELECT * FROM people WHERE lower(gitlab_username) = lower($1)', [username]);
-  return rows[0] ? personFromRow(rows[0]) : null;
-}
-
 export async function findPersonByOidcSubject(db: Queryable, subject: string): Promise<Person | null> {
   const rows = await db.query<PersonRow>('SELECT * FROM people WHERE oidc_subject = $1', [subject]);
   return rows[0] ? personFromRow(rows[0]) : null;

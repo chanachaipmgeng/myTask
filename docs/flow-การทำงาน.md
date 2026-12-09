@@ -66,7 +66,7 @@ flowchart LR
 ```mermaid
 flowchart TD
   Start([เปิดแอป]) --> Login["/login"]
-  Login -->|Dev Login / GitLab SSO| Auth{ยืนยันตัวตน}
+  Login -->|Dev Login / Entra ID| Auth{ยืนยันตัวตน}
   Auth -->|สำเร็จ| Me["/me งานของฉัน"]
   Auth -->|ล้มเหลว| Login
 
