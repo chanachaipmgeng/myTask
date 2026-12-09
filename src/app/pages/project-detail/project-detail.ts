@@ -74,6 +74,7 @@ import {
 import { SfMultiSelectComponent } from '../../shared/sf/sf-multiselect/sf-multiselect';
 import { ThemeService } from '../../core/theme.service';
 import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
+import { ProjectOpOverviewComponent } from './project-op-overview/project-op-overview';
 
 type ProjectDetailTab = 'overview' | 'tickets' | 'git' | 'teams';
 
@@ -103,6 +104,7 @@ const TABS: TabItem[] = [
   selector: 'app-project-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ProjectOpOverviewComponent,
     TicketTypeChartComponent,
     TabScrollerDirective,
     SlicePipe,
