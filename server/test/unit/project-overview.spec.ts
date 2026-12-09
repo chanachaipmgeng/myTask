@@ -192,7 +192,7 @@ test('buildProjectPatch: only changed fields, links for options, checks required
     description: 'new',
   });
   assert.deepEqual(ok.errors, []);
-  assert.deepEqual(ok.changed, ['status', 'customField23', 'customField21', 'customField171', 'description']);
+  assert.deepEqual(ok.changed, ['status', 'description', 'customField23', 'customField21', 'customField171']);
   assert.deepEqual(ok.body, {
     customField23: 60,
     customField21: '2026-02-01',
@@ -210,5 +210,6 @@ test('buildProjectPatch: only changed fields, links for options, checks required
     identifier: 'x',
   });
   assert.equal(bad.errors.length, 4);
+  assert.ok(bad.errors.includes('แก้ฟิลด์ identifier ไม่ได้'));
   assert.deepEqual(bad.changed, []);
 });
