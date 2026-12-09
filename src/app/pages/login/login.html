@@ -51,21 +51,12 @@
         <span class="login-scene-tab__dot"></span>
         <span>โฟลว์ส่งมอบ & คะแนน</span>
       </button>
-      <button
-        type="button"
-        class="login-scene-tab"
-        [class.is-active]="activeScene() === 'bento'"
-        (click)="selectScene('bento')"
-      >
-        <span class="login-scene-tab__dot"></span>
-        <span>พรีวิว Bento AI</span>
-      </button>
     </nav>
 
     <div class="login-topbar__right">
       <span class="login-live-pill">
         <span class="login-live-pill__dot"></span>
-        <span>{{ usingApi() ? 'API Online' : 'Demo Mode' }}</span>
+        <span>{{ usingApi() ? 'API Online' : 'API ออฟไลน์' }}</span>
       </span>
       <app-sf-tooltip [content]="theme.isDark() ? 'โหมดสว่าง' : 'โหมดมืด'" position="BottomCenter">
       <button
@@ -164,62 +155,6 @@
               </p>
             </div>
           </div>
-        } @else {
-          <!-- Live Animated Mini Bento Preview -->
-          <div class="login-scene-frame login-bento-preview">
-            <div class="mini-bento-kpis">
-              <div class="mini-kpi" data-tone="violet">
-                <span class="mini-kpi__label">ดัชนีคะแนนทีม</span>
-                <strong class="mini-kpi__val tabular-nums">92.4</strong>
-                <span class="mini-kpi__delta is-good">↑ 6.8% รอบนี้</span>
-              </div>
-              <div class="mini-kpi" data-tone="emerald">
-                <span class="mini-kpi__label">ส่งมอบตรงเวลา</span>
-                <strong class="mini-kpi__val tabular-nums">94%</strong>
-                <span class="mini-kpi__delta is-good">Fair Cutoff</span>
-              </div>
-              <div class="mini-kpi" data-tone="cyan">
-                <span class="mini-kpi__label">Active WIP</span>
-                <strong class="mini-kpi__val tabular-nums">1.8 ใบ</strong>
-                <span class="mini-kpi__delta">สมดุลโควตา</span>
-              </div>
-            </div>
-
-            <div class="mini-bento-body">
-              <div class="mini-bento-card">
-                <span class="mini-bento-card__title">สัดส่วนสถานะงาน</span>
-                <div class="mini-donut-row">
-                  <svg class="mini-donut-svg" viewBox="0 0 100 100" aria-hidden="true">
-                    <circle cx="50" cy="50" r="36" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="11" />
-                    <circle cx="50" cy="50" r="36" fill="none" stroke="#22c55e" stroke-width="11" stroke-dasharray="128 226" stroke-linecap="round" transform="rotate(-90 50 50)" />
-                    <circle cx="50" cy="50" r="36" fill="none" stroke="#a855f7" stroke-width="11" stroke-dasharray="58 226" stroke-dashoffset="-136" stroke-linecap="round" transform="rotate(-90 50 50)" />
-                    <circle cx="50" cy="50" r="36" fill="none" stroke="#38bdf8" stroke-width="11" stroke-dasharray="26 226" stroke-dashoffset="-200" stroke-linecap="round" transform="rotate(-90 50 50)" />
-                  </svg>
-                  <div class="mini-donut-legend">
-                    <span><i style="background:#22c55e"></i> ปิดสมบูรณ์ <b>58%</b></span>
-                    <span><i style="background:#a855f7"></i> กำลังพัฒนา <b>26%</b></span>
-                    <span><i style="background:#38bdf8"></i> รอตรวจ QA <b>16%</b></span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="mini-bento-card mini-bento-card--ai cosmic-border-beam">
-                <span class="mini-bento-card__title">✦ myTask AI Coach</span>
-                <div class="mini-ai-item">
-                  <span class="mini-ai-dot" style="background:#34d399"></span>
-                  <span>งานผ่านรอบแรกสูงกว่าเป้าทีม +11%</span>
-                </div>
-                <div class="mini-ai-item">
-                  <span class="mini-ai-dot" style="background:#a855f7"></span>
-                  <span>Auto-Shift เลื่อนกำหนดส่งให้อัตโนมัติเมื่อรับงานด่วน MD</span>
-                </div>
-                <div class="mini-ai-prompt">
-                  <span>✦ ถาม: งานไหนใกล้ครบกำหนดวันนี้?</span>
-                  <span class="mini-ai-send">→</span>
-                </div>
-              </div>
-            </div>
-          </div>
         }
       </div>
 
@@ -240,7 +175,7 @@
           <strong class="login-pillar__title">ปลอดภัยตามสิทธิ์</strong>
           <span class="login-pillar__desc">แยกการมองเห็นข้ามแผนก 2 ชั้น</span>
         </button>
-        <button type="button" class="login-pillar" [class.is-lit]="activeScene() === 'bento'" (click)="selectScene('bento')">
+        <button type="button" class="login-pillar" [class.is-lit]="activeScene() === 'ecosystem'" (click)="selectScene('ecosystem')">
           <span class="login-pillar__icon login-pillar__icon--cyan e-icons e-chart" aria-hidden="true"></span>
           <strong class="login-pillar__title">วิเคราะห์อัจฉริยะ</strong>
           <span class="login-pillar__desc">AI Coach & พยากรณ์ความเสี่ยง</span>
@@ -280,110 +215,10 @@
             <span>เข้าสู่พื้นที่ทำงาน</span>
           </div>
           <h2 class="login-card__title">ยินดีต้อนรับกลับ</h2>
-          <p class="login-card__sub">ใช้บัญชีองค์กร MyHR หรือเข้าสู่ระบบด้วย GitLab SSO</p>
+          <p class="login-card__sub">เข้าสู่ระบบด้วยบัญชีองค์กร MyHR</p>
         </header>
 
-        @if (dbSwitchable() && dbProfiles().length > 1) {
-          <section class="login-db-switch" aria-label="เลือกชุดฐานข้อมูล">
-            <div class="login-db-switch__head">
-              <span class="login-db-switch__label">ชุดฐานข้อมูล (Database)</span>
-              @if (activeDb() === 'demo') {
-                <span class="login-db-switch__tag">ชุดทดสอบเสมือนจริง</span>
-              }
-            </div>
-            <div class="login-db-switch__grid" role="radiogroup" aria-label="เลือกก้อนฐานข้อมูล">
-              @for (opt of dbProfiles(); track opt.id) {
-                <button
-                  type="button"
-                  class="login-db-opt"
-                  [class.is-active]="activeDb() === opt.id"
-                  [class.is-demo]="opt.id === 'demo'"
-                  [disabled]="switchingDb() || busy()"
-                  [attr.aria-checked]="activeDb() === opt.id"
-                  role="radio"
-                  (click)="switchDatabase(opt.id)"
-                >
-                  <span class="login-db-opt__dot" aria-hidden="true"></span>
-                  <span class="login-db-opt__copy">
-                    <strong>{{ opt.label }}</strong>
-                    <small>{{ opt.description }}</small>
-                  </span>
-                </button>
-              }
-            </div>
-          </section>
-        }
-
-        <form class="login-form" appStagger [staggerStep]="50" (submit)="submitLogin($event)">
-          <div class="login-field">
-            <label class="login-label" for="login-username">ชื่อผู้ใช้หรืออีเมลองค์กร</label>
-            <div class="login-input-wrap">
-              <span class="e-icons e-user login-input-icon" aria-hidden="true"></span>
-              <input
-                id="login-username"
-                type="text"
-                class="login-input"
-                placeholder="paweena หรือ paweena@myhr.co.th"
-                [value]="username()"
-                (input)="onUsernameInput($event)"
-                autocomplete="username"
-                required
-              />
-            </div>
-          </div>
-
-          <div class="login-field">
-            <div class="login-label-row">
-              <label class="login-label" for="login-password">รหัสผ่าน</label>
-              <button type="button" class="login-text-btn" (click)="onForgotPassword()">เข้าด้วย GitLab SSO / ติดต่อแอดมิน</button>
-            </div>
-            <div class="login-input-wrap">
-              <span class="e-icons e-lock login-input-icon" aria-hidden="true"></span>
-              <input
-                id="login-password"
-                [type]="showPassword() ? 'text' : 'password'"
-                class="login-input"
-                placeholder="••••••••"
-                [value]="password()"
-                (input)="onPasswordInput($event)"
-                autocomplete="current-password"
-              />
-              <button
-                type="button"
-                class="login-eye"
-                (click)="togglePassword()"
-                [attr.aria-label]="showPassword() ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
-              >
-                <span class="e-icons" [class.e-eye]="!showPassword()" [class.e-eye-slash]="showPassword()"></span>
-              </button>
-            </div>
-          </div>
-
-          <div class="login-options">
-            <app-sf-checkbox
-              label="จดจำการเข้าสู่ระบบ 30 วัน"
-              [checked]="rememberMe()"
-              (checkedChange)="rememberMe.set($event)"
-            />
-          </div>
-
-          <button
-            ejs-button
-            cssClass="e-primary login-submit"
-            type="submit"
-            [disabled]="busy()"
-          >
-            @if (busy()) {
-              <span class="e-icons e-spinner e-spin" aria-hidden="true"></span>
-              <span>กำลังเข้าสู่ระบบ…</span>
-            } @else {
-              <span>เข้าสู่ระบบ</span>
-              <span class="e-icons e-chevron-right login-submit__arrow" aria-hidden="true"></span>
-            }
-          </button>
-
-          <div class="login-divider" aria-hidden="true"><span>หรือเชื่อมต่อผ่านองค์กร</span></div>
-
+        <div class="login-form">
           @if (ssoProviders().oidc; as oidc) {
             <button
               ejs-button
@@ -400,31 +235,67 @@
           }
 
           @if (ssoProviders().gitlab) {
-          <button
-            ejs-button
-            cssClass="e-outline login-sso"
-            type="button"
-            (click)="startGitLabSso()"
-          >
-            <svg class="login-sso__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path fill="#FC6D26" d="M22.65 14.39L20.61 8.12a.66.66 0 0 0-.25-.33.64.64 0 0 0-.41-.12.63.63 0 0 0-.4.14.65.65 0 0 0-.23.34L17.5 13.9H6.5L4.68 8.15a.65.65 0 0 0-.23-.34.63.63 0 0 0-.4-.14.64.64 0 0 0-.41.12.66.66 0 0 0-.25.33l-2.04 6.27a.88.88 0 0 0 .32 1l9.88 7.18a.65.65 0 0 0 .76 0l9.88-7.18a.88.88 0 0 0 .32-1z"/>
-            </svg>
-            <span>เข้าสู่ระบบด้วย GitLab SSO</span>
-          </button>
+            <button
+              ejs-button
+              cssClass="e-outline login-sso"
+              type="button"
+              (click)="startGitLabSso()"
+            >
+              <svg class="login-sso__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="#FC6D26" d="M22.65 14.39L20.61 8.12a.66.66 0 0 0-.25-.33.64.64 0 0 0-.41-.12.63.63 0 0 0-.4.14.65.65 0 0 0-.23.34L17.5 13.9H6.5L4.68 8.15a.65.65 0 0 0-.23-.34.63.63 0 0 0-.4-.14.64.64 0 0 0-.41.12.66.66 0 0 0-.25.33l-2.04 6.27a.88.88 0 0 0 .32 1l9.88 7.18a.65.65 0 0 0 .76 0l9.88-7.18a.88.88 0 0 0 .32-1z"/>
+              </svg>
+              <span>เข้าสู่ระบบด้วย GitLab SSO</span>
+            </button>
           }
 
-          @if (canUseDevLogin() && quickLoginChips().length) {
-            <div class="login-demo">
-              <p class="login-demo__label">ทดสอบด่วน (เลือกบทบาท)</p>
-              <div class="login-demo__chips">
-                @for (chip of quickLoginChips(); track chip.id) {
-                  <button type="button" class="login-chip" [disabled]="busy()" (click)="quickLogin(chip.id)">
-                    @if (busy()) { <span class="e-icons e-spinner e-spin mr-1"></span> }
-                    {{ chip.label }}
-                  </button>
-                }
+          @if (!ssoProviders().oidc && !ssoProviders().gitlab && !canUseDevLogin()) {
+            <p class="login-empty" role="status">
+              {{ usingApi() ? 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วยบัญชีองค์กร — กรุณาติดต่อแอดมิน' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — กรุณาลองใหม่อีกครั้ง' }}
+            </p>
+          }
+
+          @if (canUseDevLogin()) {
+            <form class="login-dev" (submit)="submitLogin($event)">
+              <div class="login-divider" aria-hidden="true"><span>เข้าแบบนักพัฒนา (ปิดเองบน production)</span></div>
+              <div class="login-field">
+                <label class="login-label" for="login-username">รหัสพนักงานหรืออีเมลองค์กร</label>
+                <div class="login-input-wrap">
+                  <span class="e-icons e-user login-input-icon" aria-hidden="true"></span>
+                  <input
+                    id="login-username"
+                    type="text"
+                    class="login-input"
+                    placeholder="paweena หรือ paweena@myhr.co.th"
+                    [value]="username()"
+                    (input)="onUsernameInput($event)"
+                    autocomplete="username"
+                    required
+                  />
+                </div>
               </div>
-            </div>
+              <button ejs-button cssClass="e-primary login-submit" type="submit" [disabled]="busy()">
+                @if (busy()) {
+                  <span class="e-icons e-spinner e-spin" aria-hidden="true"></span>
+                  <span>กำลังเข้าสู่ระบบ…</span>
+                } @else {
+                  <span>เข้าสู่ระบบ</span>
+                  <span class="e-icons e-chevron-right login-submit__arrow" aria-hidden="true"></span>
+                }
+              </button>
+              @if (quickLoginChips().length) {
+                <div class="login-demo">
+                  <p class="login-demo__label">เลือกบทบาท</p>
+                  <div class="login-demo__chips">
+                    @for (chip of quickLoginChips(); track chip.id) {
+                      <button type="button" class="login-chip" [disabled]="busy()" (click)="quickLogin(chip.id)">
+                        @if (busy()) { <span class="e-icons e-spinner e-spin mr-1"></span> }
+                        {{ chip.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </form>
           }
 
           @if (isSignedInAdmin()) {
@@ -437,7 +308,7 @@
               {{ busy() ? 'กำลังซิงค์…' : 'ซิงค์รายชื่อพนักงานจาก myProject' }}
             </button>
           }
-        </form>
+        </div>
       </div>
     </main>
   </div>

@@ -36,28 +36,6 @@ export class BootstrapController {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  private dbInfo() {
-    const switchable = this.db.hasDemoPool();
-    return {
-      active: this.db.activeProfile(),
-      switchable,
-      profiles: switchable
-        ? [
-            {
-              id: 'primary' as const,
-              label: 'ฐานข้อมูลจริง (manday)',
-              description: 'ข้อมูลซิงก์จริงจาก myProject & GitLab',
-            },
-            {
-              id: 'demo' as const,
-              label: 'ชุดทดสอบเสมือนจริง (manday_demo)',
-              description: '19 คน · 6 โปรเจกต์ · 137 ใบงานครบทุกเคส',
-            },
-          ]
-        : [],
-    };
-  }
-
   @Public()
   @Get('health/live')
   healthLive() {
@@ -119,7 +97,6 @@ export class BootstrapController {
           access: null,
           effectiveAllowedTeams: null,
           devLoginEnabled: this.config.devLogin,
-          db: this.dbInfo(),
           ssoProviders: {
             gitlab: Boolean(this.config.gitlab.url && this.config.gitlab.clientId),
             oidc: this.config.oidc.enabled ? { label: this.config.oidc.displayName } : null,
@@ -243,7 +220,6 @@ export class BootstrapController {
             }
           : null,
         devLoginEnabled: this.config.devLogin,
-        db: this.dbInfo(),
       },
     };
   }

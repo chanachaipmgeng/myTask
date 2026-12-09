@@ -89,8 +89,6 @@ export interface AppConfig {
   runMigrationsOnBoot: boolean;
   /** Connection used for migrations (schema owner). Falls back to DATABASE_URL. */
   databaseMigrationUrl: string;
-  /** Optional isolated demo/test database URL for /login DB switching (disabled in production unless ALLOW_DB_SWITCH=true). */
-  demoDatabaseUrl: string;
   /** Shared rate-limit store. Empty = in-memory per instance. */
   redisUrl: string;
   /** Bearer token for GET /metrics (Prometheus). Required in production; open in dev when empty. */
@@ -252,14 +250,11 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
     );
   }
   const databaseUrl = env['DATABASE_URL'] ?? 'postgres://manday:manday@localhost:5433/manday';
-  const rawDemoDbUrl = (env['DEMO_DATABASE_URL'] ?? '').trim();
-  const demoDatabaseUrl = production && !bool(env['ALLOW_DB_SWITCH'], false) ? '' : rawDemoDbUrl;
   return {
     production,
     appRole: parseAppRole(env['APP_ROLE']),
     runMigrationsOnBoot: bool(env['RUN_MIGRATIONS_ON_BOOT'], !production),
     databaseMigrationUrl: (env['DATABASE_MIGRATION_URL'] ?? '').trim() || databaseUrl,
-    demoDatabaseUrl,
     redisUrl: (env['REDIS_URL'] ?? '').trim(),
     metricsToken: (env['METRICS_TOKEN'] ?? '').trim(),
     opsAlerts: bool(env['OPS_ALERTS'], true),
