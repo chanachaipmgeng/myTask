@@ -306,17 +306,22 @@ export function buildProjectPatch(
   fields: readonly ProjectEditField[],
   edits: ProjectFieldEdits,
 ): { body: Record<string, unknown>; errors: string[]; changed: string[] } {
-  const byKey = new Map(fields.map((f) => [f.key, f]));
   const body: Record<string, unknown> = {};
   const links: Record<string, unknown> = {};
   const errors: string[] = [];
   const changed: string[] = [];
-  for (const [key, value] of Object.entries(edits ?? {})) {
-    const f = byKey.get(key);
-    if (!f) {
-      errors.push(`แก้ฟิลด์ ${key} ไม่ได้`);
-      continue;
+  // Keys written to the body come from the project form's schema, never from the request.
+  const requested = new Map<string, ProjectEditValue>(Object.entries(edits ?? {}));
+  const known = new Set(fields.map((f) => f.key));
+  for (const name of requested.keys()) {
+    if (!known.has(name)) {
+      errors.push(`แก้ฟิลด์ ${name} ไม่ได้`);
     }
+  }
+  for (const f of fields) {
+    if (!requested.has(f.key)) continue;
+    const key = f.key;
+    const value = requested.get(key) ?? null;
     if (sameValue(value, f.value)) continue;
     const empty = value === null || value === '' || (Array.isArray(value) && value.length === 0);
     if (empty && f.required) {
