@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/domain/gitlab-activity';
 import { filterPeopleByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { ApiClient } from '../../core/api-client';
+import { ChartDrillService } from '../../core/chart-drill.service';
 import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -43,6 +44,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfHeatmapComponent, SfHeatmapOptions } from '../../shared/sf/sf-heatmap/sf-heatmap';
+import type { ICellClickEventArgs } from '@syncfusion/ej2-angular-heatmap';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 
 type PersonWsTab = 'overview' | 'work' | 'tickets' | 'schedule' | 'analytics' | 'git';
@@ -88,6 +90,7 @@ export class PersonWorkspaceDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
   private readonly api = inject(ApiClient, { optional: true });
   protected readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
@@ -147,6 +150,35 @@ export class PersonWorkspaceDetailPage {
       minWidth: `${Math.max(weeks * 22, 420)}px`,
     };
   });
+
+  /** Heatmap cell (week × weekday) → the Git events of that day — the same events the cell counts. */
+  protected onContributionCellClick(args: ICellClickEventArgs): void {
+    const yLabels = this.contributionHeat().yLabels;
+    const day = this.contributionDays().find((d) => {
+      const date = new Date(`${d.date}T12:00:00Z`);
+      if (Number.isNaN(date.getTime())) return false;
+      const mondayOffset = (date.getUTCDay() + 6) % 7;
+      const weekStart = new Date(date);
+      weekStart.setUTCDate(weekStart.getUTCDate() - mondayOffset);
+      const key = weekStart.toISOString().slice(0, 10);
+      return `${key.slice(8, 10)}/${key.slice(5, 7)}` === String(args.xLabel) && yLabels[mondayOffset] === String(args.yLabel);
+    });
+    if (!day) return;
+    const events = this.gitEvents().filter((ev) => (ev.createdAt ?? '').slice(0, 10) === day.date);
+    const [y, m, d] = day.date.split('-');
+    this.chartDrill.open({
+      title: `กิจกรรม Git วันที่ ${d}/${m}/${Number(y) + 543}`,
+      subtitle: `${events.length.toLocaleString('th-TH')} กิจกรรม · กดรายการที่มีใบงานเพื่อเปิดรายละเอียด`,
+      emptyText: 'ไม่มีกิจกรรม Git ในวันนี้',
+      rows: events.map((ev) => ({
+        key: ev.id,
+        title: ev.detail || ev.targetLabel || this.activityKindLabel(ev.kind),
+        meta: [this.activityKindLabel(ev.kind), ev.projectName, ev.targetLabel].filter(Boolean).join(' · '),
+        value: ev.ticketId || undefined,
+        ticketId: ev.ticketId || undefined,
+      })),
+    });
+  }
 
   protected readonly recentGitEvents = computed(() => this.gitEvents().slice(0, 40));
 

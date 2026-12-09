@@ -4,6 +4,7 @@ import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { EmployeeLeave, Person, Ticket } from '../../../core/models';
 import { ThemeService } from '../../../core/theme.service';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
+import { ChartDrillService, ChartPointArgs, chartPointIndex, chartPointX } from '../../../core/chart-drill.service';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../../shared/sf/sf-donut-chart/sf-donut-chart';
 import { FilterChipOption, FilterChipsComponent, SectionCardComponent } from '../../../shared/ui';
@@ -13,8 +14,11 @@ import {
   StanceCounts,
   TaskSliceId,
   buildOverviewGlance,
+  pulseBuckets,
   stanceSegments,
+  ticketTaskSlice,
 } from '../../../../../shared/domain/overview-glance';
+import { todayInBangkok } from '../../../../../shared/domain/workflow';
 
 const SLICE_COLOR: Record<TaskSliceId, { light: string; dark: string }> = {
   waiting: { light: '#64748b', dark: '#94a3b8' },
@@ -33,6 +37,7 @@ const SLICE_COLOR: Record<TaskSliceId, { light: string; dark: string }> = {
 export class OverviewGlanceComponent {
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly theme = inject(ThemeService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   readonly tickets = input<readonly Ticket[]>([]);
   readonly people = input<readonly Person[]>([]);
@@ -60,7 +65,7 @@ export class OverviewGlanceComponent {
   protected readonly taskDonutData = computed(() =>
     this.glance()
       .taskStatus.slices.filter((slice) => slice.count > 0)
-      .map((slice) => ({ label: slice.label, count: slice.count })),
+      .map((slice) => ({ id: slice.id, label: slice.label, count: slice.count })),
   );
 
   protected readonly taskDonutOptions = computed<SfDonutChartOptions>(() => {
@@ -158,6 +163,32 @@ export class OverviewGlanceComponent {
   protected rowLabel(row: OverviewStanceRow): string {
     const counts = row.counts;
     return `${row.label} ${counts.total} รายการ เสร็จ ${counts.done} กำลังทำ ${counts.moving} รอ ${counts.waiting}`;
+  }
+
+  /** ชิ้นโดนัทสถานะ → ใบงานในชิ้นนั้น (จัดชิ้นด้วย ticketTaskSlice เดียวกับตัวนับ) */
+  protected onTaskSliceClick(args: ChartPointArgs): void {
+    const rows = this.taskDonutData();
+    const label = chartPointX(args);
+    const row = rows.find((r) => r.label === label) ?? rows[chartPointIndex(args)];
+    if (!row) return;
+    const tickets = this.tickets().filter((t) => ticketTaskSlice(t) === row.id);
+    this.chartDrill.openTickets(`ใบงานสถานะ「${row.label}」`, tickets);
+  }
+
+  /** แท่ง/เส้นจังหวะทีม → ใบที่ปิดในช่วงนั้น (MD ในกราฟนับจาก actual MD เหมือน buildTeamPulse) */
+  protected onPulsePointClick(args: ChartPointArgs): void {
+    const index = chartPointIndex(args);
+    const bucket = pulseBuckets(this.pulseRange(), todayInBangkok().slice(0, 10))[index];
+    const bar = this.glance().pulse.bars[index];
+    if (!bucket || !bar) return;
+    const tickets = this.tickets().filter((t) => {
+      if (!t.closed) return false;
+      const day = String(t.closedOn ?? '').slice(0, 10);
+      return day >= bucket.from && day <= bucket.to;
+    });
+    this.chartDrill.openTickets(`ใบงานที่ปิดช่วง ${bucket.label}`, tickets, {
+      note: `ใช้จริง ${this.formatMd(bar.effortMd)} MD จากโควตา ${this.formatMd(bar.capacityMd)} MD`,
+    });
   }
 
   protected onPulseRange(id: string): void {

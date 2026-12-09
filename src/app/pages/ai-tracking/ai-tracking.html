@@ -44,7 +44,7 @@
   <div main class="flex flex-col gap-4">
     <app-section-card
       title="กราฟเปรียบเทียบ MD รายใบงาน AI / Spike"
-      subtitle="ปริมาณ Man-day ที่ใช้ในงานวิจัยและ AI"
+      subtitle="ปริมาณ Man-day ที่ใช้ในงานวิจัยและ AI · กดที่กราฟเพื่อดูรายละเอียด"
     >
       @if (points().length === 0) {
         <div class="flex flex-col items-center justify-center py-8 min-h-[220px] px-4 text-center gap-2">
@@ -59,6 +59,7 @@
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="mdAxis"
             [options]="chartOptions"
+            (pointClick)="onPointClick($event)"
           />
         </div>
       }

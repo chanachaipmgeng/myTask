@@ -35,15 +35,23 @@ import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
 import { mdCompositionTrend, MdCompositionPoint, scoreWaterfall } from '../../core/dashboard-charts';
 import { computeHandoffSlaSummary, computeQualityAuditSummary } from '../../core/multi-team';
-import { Ticket } from '../../core/models';
-import { INDEX_TARGET } from '../../core/scoring';
+import { Ticket, trackDisplayLabel } from '../../core/models';
+import { INDEX_TARGET, scoreTicket } from '../../core/scoring';
+import {
+  CHART_DRILL_ROW_CAP,
+  ChartDrillService,
+  ChartPointArgs,
+  chartPointIndex,
+  chartPointX,
+  chartSeriesIndex,
+} from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
-import { todayInBangkok } from '../../../../shared/domain/workflow';
+import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 
 export type BentoMaximizeType = 'workload' | 'trend' | 'combo' | 'quality' | 'stage' | 'bottlenecks' | null;
 
@@ -55,10 +63,67 @@ interface OlsTrendPoint {
 }
 
 interface QualityPiePoint {
+  bucket: QualityBucket;
   label: string;
   count: number;
   pct: number;
   color: string;
+}
+
+/** 0 = ผ่านรอบแรก · 1 = รีวิวซ้ำ · 2 = เปิดแก้ซ้ำ — ชุดไม่ทับกัน รวมเท่ากับใบปิดทั้งหมด */
+type QualityBucket = 0 | 1 | 2;
+
+function qualityBucket(ticket: Ticket): QualityBucket {
+  if ((ticket.reopenCount ?? 0) > 1) return 2;
+  if ((ticket.reviewRounds ?? 0) <= 1 && (ticket.reopenCount ?? 0) === 0) return 0;
+  return 1;
+}
+
+/** ลำดับเดียวกับ series แท่งซ้อนในกราฟภาระงาน (ในแผน / นอกแผน / สั่งตรง MD) — ตรงกับ mdCompositionTrend */
+const WORKLOAD_KINDS = [
+  { kind: 'planned', label: 'งานในแผน' },
+  { kind: 'unplanned', label: 'งานนอกแผนทั่วไป' },
+  { kind: 'mandate', label: 'งานสั่งตรงจาก MD' },
+] as const;
+type WorkloadKind = (typeof WORKLOAD_KINDS)[number]['kind'];
+
+function workloadKind(ticket: Ticket): WorkloadKind {
+  if (ticket.isMdDirect) return 'mandate';
+  if (ticket.unplanned) return 'unplanned';
+  return 'planned';
+}
+
+/** MD ที่กราฟภาระงานนับต่อใบ */
+function workloadEffort(ticket: Ticket): number {
+  return ticket.actualMd || ticket.estimateMd || 0;
+}
+
+/** ลำดับเดียวกับ series ของกราฟ Stage Aging */
+const STAGE_SERIES = [
+  { stage: 'dev', label: 'Dev ทำงาน' },
+  { stage: 'review', label: 'รอ/ตรวจ MR' },
+  { stage: 'qa', label: 'รอ/ตรวจ QA' },
+] as const;
+type StageKey = (typeof STAGE_SERIES)[number]['stage'];
+
+/** จัดสถานะเข้าช่วงแบบเดียวกับ deriveStageAging */
+function stageOfStatus(status: string): StageKey {
+  if (status === 'Code Review') return 'review';
+  if (status === 'Ready for QA' || status === 'In QA') return 'qa';
+  return 'dev';
+}
+
+/** ลำดับเดียวกับจุดในกราฟ waterfall ของ scoreWaterfall */
+const SCORE_PARTS = [
+  { part: 'week', label: 'ส่งตรงสัปดาห์' },
+  { part: 'accuracy', label: 'ความแม่น' },
+  { part: 'review', label: 'รีวิว' },
+  { part: 'reopen', label: 'ไม่ถูกเปิดซ้ำ' },
+  { part: 'total', label: 'รวมคะแนนใบ' },
+] as const;
+
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
 }
 
 @Component({
@@ -88,6 +153,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly theme = inject(ThemeService);
   private readonly workspace = inject(WorkspaceFilter);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   @ViewChild('cockpitRoot') private cockpitRoot?: ElementRef<HTMLElement>;
 
@@ -332,6 +398,15 @@ export class CockpitPage implements OnInit, OnDestroy {
     mdCompositionTrend(this.glanceTickets()),
   );
 
+  /** เดือน (YYYY-MM) ที่มีใบปิด เรียงแบบเดียวกับ mdCompositionTrend — index ตรงกับ workloadData() */
+  private readonly closedMonthKeys = computed<string[]>(() => {
+    const keys = new Set<string>();
+    for (const t of this.glanceTickets()) {
+      if (t.closed && t.closedOn) keys.add(t.closedOn.slice(0, 7));
+    }
+    return [...keys].sort();
+  });
+
   // ==========================================
   // Chart 2: Delivery Trendline & OLS Regression (computed from real closed tickets)
   // ==========================================
@@ -353,8 +428,9 @@ export class CockpitPage implements OnInit, OnDestroy {
       byMonth.set(m, cur);
     }
 
-    const points: OlsTrendPoint[] = raw.map((d) => {
-      const stats = byMonth.get(d.month);
+    const keys = this.closedMonthKeys();
+    const points: OlsTrendPoint[] = raw.map((d, i) => {
+      const stats = byMonth.get(keys[i] ?? '');
       const efficiency = d.totalMd > 0 ? (d.plannedMd / d.totalMd) * 100 : 0;
       const onTime = stats && stats.total > 0 ? (stats.onTime / stats.total) * 100 : efficiency;
       const score = Math.min(100, Math.max(0, Math.round(onTime * 0.6 + efficiency * 0.4)));
@@ -413,6 +489,7 @@ export class CockpitPage implements OnInit, OnDestroy {
 
     const rawSlice = workload.slice(workload.length - sliceLen);
     const olsSlice = ols.slice(ols.length - sliceLen);
+    const keySlice = this.closedMonthKeys().slice(workload.length - sliceLen);
 
     const closed = this.glanceTickets().filter((t) => t.closed);
     const monthOnTime = new Map<string, { onTime: number; total: number }>();
@@ -427,11 +504,13 @@ export class CockpitPage implements OnInit, OnDestroy {
 
     return rawSlice.map((w, idx) => {
       const o = olsSlice[idx];
-      const stats = monthOnTime.get(w.month);
+      const monthKey = keySlice[idx] ?? '';
+      const stats = monthOnTime.get(monthKey);
       const onTimeRate =
         stats && stats.total > 0 ? Math.round((stats.onTime / stats.total) * 100) : 0;
       return {
         month: w.month,
+        monthKey,
         plannedMd: w.plannedMd,
         unplannedGeneralMd: w.unplannedGeneralMd,
         mdMandateMd: w.mdMandateMd,
@@ -453,15 +532,15 @@ export class CockpitPage implements OnInit, OnDestroy {
       return [];
     }
 
-    const escape = closed.filter((t) => (t.reopenCount ?? 0) > 1).length;
-    const firstTime = closed.filter((t) => (t.reviewRounds ?? 0) <= 1 && (t.reopenCount ?? 0) === 0).length;
-    const rework = Math.max(0, closed.length - firstTime - escape);
+    const counts = [0, 0, 0];
+    for (const t of closed) counts[qualityBucket(t)]++;
+    const [firstTime, rework, escape] = counts;
     const total = closed.length;
 
     return [
-      { label: 'ผ่านรอบแรก (FTR)', count: firstTime, pct: Math.round((firstTime / total) * 100), color: '#10b981' },
-      { label: 'รีวิวซ้ำ (Rework)', count: rework, pct: Math.round((rework / total) * 100), color: '#f59e0b' },
-      { label: 'เปิดแก้ซ้ำ (Escape)', count: escape, pct: Math.round((escape / total) * 100), color: '#ef4444' },
+      { bucket: 0, label: 'ผ่านรอบแรก (FTR)', count: firstTime, pct: Math.round((firstTime / total) * 100), color: '#10b981' },
+      { bucket: 1, label: 'รีวิวซ้ำ (Rework)', count: rework, pct: Math.round((rework / total) * 100), color: '#f59e0b' },
+      { bucket: 2, label: 'เปิดแก้ซ้ำ (Escape)', count: escape, pct: Math.round((escape / total) * 100), color: '#ef4444' },
     ];
   });
 
@@ -746,7 +825,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly stageSeries = computed<SfChartSeriesConfig[]>(() => {
     const data = this.stageAgingData();
     return [
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'devHours', name: 'Dev ทำงาน', fill: '#2746b3' },
+      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'inProgressHours', name: 'Dev ทำงาน', fill: '#2746b3' },
       { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'reviewHours', name: 'รอ/ตรวจ MR', fill: '#7c3aed' },
       { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'qaHours', name: 'รอ/ตรวจ QA', fill: '#06b6d4' },
     ];
@@ -876,12 +955,143 @@ export class CockpitPage implements OnInit, OnDestroy {
     void this.workspace.navigateWithFilter(['/people']);
   }
 
-  /** คลิก Stage Aging → ตั้งสายงานแล้วไปรายการงาน */
-  protected onStagePointClick(args: { point?: { x?: unknown } }): void {
-    const track = String(args.point?.x ?? '').trim();
-    if (track) {
-      this.workspace.setTrack(track);
+  // ==========================================
+  // Chart drill-down: กดจุด/แท่ง/ชิ้นในกราฟ → รายการใบงานเบื้องหลัง
+  // ==========================================
+
+  private closedInMonth(monthKey: string): Ticket[] {
+    return this.glanceTickets().filter((t) => t.closed && !!t.closedOn && t.closedOn.slice(0, 7) === monthKey);
+  }
+
+  /** แท่ง MD รายเดือน: ใบปิดในเดือนนั้นตามประเภทงานของ series */
+  private openWorkloadDrill(monthKey: string, monthLabel: string, kindIndex: number): void {
+    const kind = WORKLOAD_KINDS[kindIndex];
+    if (!monthKey || !kind) return;
+    const tickets = this.closedInMonth(monthKey).filter((t) => workloadKind(t) === kind.kind);
+    const md = round1(tickets.reduce((sum, t) => sum + workloadEffort(t), 0));
+    this.chartDrill.openTickets(`${kind.label} · ปิดเดือน ${monthLabel}`, tickets, {
+      note: `รวม ${md} MD ในกราฟ (MD จริง ถ้าไม่มีใช้ประมาณการ)`,
+    });
+  }
+
+  /** เส้นอัตรา/ดัชนีรายเดือน: ใบปิดทั้งหมดของเดือนนั้น */
+  private openMonthClosedDrill(monthKey: string, monthLabel: string, note: string): void {
+    if (!monthKey) return;
+    this.chartDrill.openTickets(`ใบงานที่ปิดเดือน ${monthLabel}`, this.closedInMonth(monthKey), { note });
+  }
+
+  private onTimeNote(monthKey: string): string {
+    const closed = this.closedInMonth(monthKey);
+    const onTime = closed.filter((t) => (t.weekOffset ?? 0) <= 0).length;
+    return `ส่งตรงเวลา ${onTime}/${closed.length} ใบ`;
+  }
+
+  protected onComboPointClick(args: ChartPointArgs): void {
+    const row = this.comboOverviewData()[chartPointIndex(args)];
+    if (!row) return;
+    const series = chartSeriesIndex(args);
+    if (series >= 0 && series < WORKLOAD_KINDS.length) {
+      this.openWorkloadDrill(row.monthKey, row.month, series);
+    } else if (series === 3) {
+      this.openMonthClosedDrill(row.monthKey, row.month, this.onTimeNote(row.monthKey));
+    } else {
+      this.openMonthClosedDrill(row.monthKey, row.month, `ดัชนีคะแนน ${row.avgIndex} (ตรงเวลา 60% + งานในแผน 40%)`);
     }
-    void this.workspace.navigateWithFilter(['/work/list']);
+  }
+
+  protected onWorkloadPointClick(args: ChartPointArgs): void {
+    const index = chartPointIndex(args);
+    const row = this.workloadData()[index];
+    if (!row) return;
+    this.openWorkloadDrill(this.closedMonthKeys()[index] ?? '', row.month, chartSeriesIndex(args));
+  }
+
+  protected onTrendPointClick(args: ChartPointArgs): void {
+    const index = chartPointIndex(args);
+    const point = this.olsTrend().points[index];
+    const monthKey = this.closedMonthKeys()[index] ?? '';
+    if (!point) return;
+    this.openMonthClosedDrill(
+      monthKey,
+      point.month,
+      `ดัชนี ${point.actual} · ${this.onTimeNote(monthKey)} (ตรงเวลา 60% + งานในแผน 40%)`,
+    );
+  }
+
+  protected onQualityPointClick(args: ChartPointArgs): void {
+    const rows = this.qualityPieData();
+    const label = chartPointX(args);
+    const row = rows.find((r) => r.label === label) ?? rows[chartPointIndex(args)];
+    if (!row) return;
+    const tickets = this.glanceTickets().filter((t) => t.closed && qualityBucket(t) === row.bucket);
+    this.chartDrill.openTickets(`ใบปิด · ${row.label}`, tickets, { note: `${row.pct}% ของใบปิด` });
+  }
+
+  /** ส่วนประกอบคะแนนใบ: ใบปิดทุกใบเรียงจากคะแนนส่วนนั้นต่ำสุด */
+  protected onWaterfallPointClick(args: ChartPointArgs): void {
+    const part = SCORE_PARTS[chartPointIndex(args)];
+    if (!part) return;
+    const people = this.scorecard.peopleById();
+    const scored = this.scopedTickets()
+      .filter((t) => t.closed)
+      .map((t) => {
+        const s = scoreTicket(t);
+        const value = part.part === 'total' ? s.week + s.accuracy + s.review + s.reopen : s[part.part];
+        const max =
+          part.part === 'total' ? s.max.week + s.max.accuracy + s.max.review + s.max.reopen : s.max[part.part];
+        return { t, value: round1(value), max };
+      })
+      .sort((a, b) => a.value - b.value || a.t.id.localeCompare(b.t.id));
+    const avg = scored.length > 0 ? round1(scored.reduce((sum, r) => sum + r.value, 0) / scored.length) : 0;
+    const shown = scored.slice(0, CHART_DRILL_ROW_CAP);
+    const parts = [`${scored.length.toLocaleString('th-TH')} ใบปิด`, `เฉลี่ย ${avg} คะแนน`, 'เรียงจากคะแนนต่ำสุด'];
+    if (shown.length < scored.length) parts.push(`แสดง ${shown.length} ใบแรก`);
+    this.chartDrill.open({
+      title: `คะแนนใบ · ${part.label}`,
+      subtitle: parts.join(' · '),
+      rows: shown.map(({ t, value, max }) => ({
+        key: t.id,
+        ticketId: t.id,
+        title: t.title || t.note || t.module || t.id,
+        meta: `${t.assigneeId ? people.get(t.assigneeId)?.nickname || t.assigneeId : 'ยังไม่มอบหมาย'} · ${t.id}`,
+        value: `${value} / ${max} คะแนน`,
+      })),
+    });
+  }
+
+  /** ใบที่ให้ชั่วโมงกับช่วงนั้นของสายงาน — จัดกลุ่มแบบเดียวกับ deriveStageAging (ไม่รวมชั่วโมงติดบล็อก) */
+  private stageContributors(trackLabel: string, stage: StageKey): Ticket[] {
+    const tickets = this.scopedTickets();
+    const personMap = new Map(this.scorecard.people().map((p) => [p.id, p]));
+    const ticketMap = new Map(tickets.map((t) => [t.id, t]));
+    const labelOf = (t: Ticket) => trackDisplayLabel(personMap.get(t.assigneeId)?.track ?? t.track);
+    const logged = new Set<string>();
+    const ids = new Set<string>();
+    for (const log of this.scorecard.stageLogs()) {
+      const ticket = ticketMap.get(log.ticketId);
+      if (!ticket) continue;
+      logged.add(ticket.id);
+      if (labelOf(ticket) !== trackLabel) continue;
+      if (log.blockerFlag && log.blockerFlag !== 'NONE') continue;
+      if (stageOfStatus(log.toStatus) === stage) ids.add(ticket.id);
+    }
+    for (const t of tickets) {
+      if (t.closed || logged.has(t.id) || labelOf(t) !== trackLabel) continue;
+      if (stageOfStatus(workflowStatusOf(t)) === stage) ids.add(t.id);
+    }
+    return tickets.filter((t) => ids.has(t.id));
+  }
+
+  /** คลิก Stage Aging → รายการใบงานของสายงานและช่วงนั้น */
+  protected onStagePointClick(args: ChartPointArgs): void {
+    const row = this.stageAgingData()[chartPointIndex(args)];
+    const series = STAGE_SERIES[chartSeriesIndex(args)] ?? STAGE_SERIES[0];
+    if (!row) return;
+    const hours =
+      series.stage === 'dev' ? row.inProgressHours : series.stage === 'review' ? row.reviewHours : row.qaHours;
+    this.chartDrill.openTickets(`${series.label} · สายงาน ${row.track}`, this.stageContributors(row.track, series.stage), {
+      note: `${round1(hours)} ชั่วโมงในกราฟ`,
+      more: { label: 'ดูในรายการใบงาน', commands: ['/work/list'], queryParams: { track: row.track } },
+    });
   }
 }

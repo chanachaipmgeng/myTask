@@ -81,7 +81,7 @@
     </ul>
   </app-section-card>
 
-  <app-section-card title="สถานะใบงาน" subtitle="แยกกำลังทำและกำลังตรวจจากใบงานทั้งหมด" variant="nested">
+  <app-section-card title="สถานะใบงาน" subtitle="แยกกำลังทำและกำลังตรวจจากใบงานทั้งหมด · กดที่กราฟเพื่อดูใบงาน" variant="nested">
     <button
       actions
       ejs-button
@@ -104,6 +104,7 @@
             xName="label"
             yName="count"
             [options]="taskDonutOptions()"
+            (pointClick)="onTaskSliceClick($event)"
           />
         } @else {
           <p class="task-empty">ยังไม่มีใบงานในช่วงนี้</p>
@@ -121,7 +122,7 @@
     </div>
   </app-section-card>
 
-  <app-section-card title="จังหวะทีม" subtitle="ภาระ man-day เทียบโควตาสุทธิ" variant="nested">
+  <app-section-card title="จังหวะทีม" subtitle="ภาระ man-day เทียบโควตาสุทธิ · กดที่กราฟเพื่อดูใบงาน" variant="nested">
     <div
       class="pulse"
       [attr.data-effort]="glance().pulse.effortMd"
@@ -156,6 +157,7 @@
             [primaryXAxis]="pulseXAxis()"
             [primaryYAxis]="pulseYAxis"
             [options]="pulseChartOptions"
+            (pointClick)="onPulsePointClick($event)"
           />
         </div>
       }
