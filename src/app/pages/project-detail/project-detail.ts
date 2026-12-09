@@ -325,6 +325,15 @@ export class ProjectDetailPage {
     return nextDuePhrase(dues[0] ?? null, todayInBangkok());
   });
 
+  /** Aside: next due split into a date and a toned badge. */
+  readonly projectDueParts = computed<{ date: string; note: string; tone: 'danger' | 'warning' | 'secondary' }>(() => {
+    const phrase = this.projectDuePhrase();
+    if (!phrase.startsWith('กำหนดส่งถัดไป')) return { date: phrase, note: '', tone: 'secondary' };
+    const [date, note = ''] = phrase.replace(/^กำหนดส่งถัดไป\s*/, '').split(' · ');
+    const tone = note.startsWith('เลย') ? 'danger' : note === 'วันนี้' ? 'warning' : 'secondary';
+    return { date, note, tone };
+  });
+
   /** Kanban cap: at most 50 cards per column (DOM invariant). */
   private static readonly BOARD_COLUMN_CAP = 50;
 
@@ -470,8 +479,8 @@ export class ProjectDetailPage {
   }
 
   protected headDescription(identifier: string, active: boolean): string {
-    const state = active ? 'กำลังเปิดใช้งาน' : 'ปิดใช้งาน';
-    return `รหัส: ${identifier} · ${state} · ${this.projectDuePhrase()}`;
+    void active; // status is shown by the badge next to the title
+    return `รหัส: ${identifier} · ${this.projectDuePhrase()}`;
   }
 
   protected stageLabel(status: string): string {
@@ -556,12 +565,12 @@ export class ProjectDetailPage {
 
   // Tickets DataGrid Options & Columns
   readonly ticketGridOptions: SfGridOptions = listGridOptions({
-    id: 'project-detail-tickets-grid-v3',
+    id: 'project-detail-tickets-grid-v4',
     paging: true,
     pageSize: 15,
     pageSizes: [10, 15, 25, 50],
     search: false,
-    height: 420,
+    height: 'auto',
     filtering: 'Excel',
     columnChooser: true,
     excelExport: true,
@@ -570,14 +579,14 @@ export class ProjectDetailPage {
   });
 
   readonly ticketGridColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'รหัสตั๋ว', width: 105, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'หัวข้อใบงาน', width: 225 },
-    { field: 'track', headerText: 'สายงาน', width: 95, cellType: 'badge' },
-    { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge' },
-    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 135, cellType: 'person', personIdField: 'assigneeId' },
-    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 85, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'ใช้จริง (MD)', width: 85, textAlign: 'Right', format: 'N2' },
-    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 100 },
+    { field: 'id', headerText: 'รหัส', width: 100, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'หัวข้อใบงาน', minWidth: 200 },
+    { field: 'track', headerText: 'สายงาน', width: 115, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะ', width: 130, cellType: 'badge' },
+    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 140, cellType: 'person', personIdField: 'assigneeId' },
+    { field: 'estimateMd', headerText: 'ประมาณ MD', width: 95, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง MD', width: 100, textAlign: 'Right', format: 'N2', visible: false },
+    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 105 },
   ];
 
   // Unmatched branches in this project
@@ -630,14 +639,16 @@ export class ProjectDetailPage {
     for (const t of tickets) {
       const pid = t.assigneeId || 'unassigned';
       const person = peopleMap.get(pid);
-      const name = person ? `${person.nickname} (${person.fullName})` : pid;
+      const name = person ? person.nickname || person.fullName : pid === 'unassigned' ? 'ยังไม่มอบหมาย' : pid;
       const existing = map.get(pid) ?? { personId: pid, name, ticketCount: 0, totalMd: 0 };
       existing.ticketCount++;
       existing.totalMd += Number(t.estimateMd) || 0;
       map.set(pid, existing);
     }
 
-    return Array.from(map.values()).sort((a, b) => b.totalMd - a.totalMd);
+    return Array.from(map.values())
+      .map((row) => ({ ...row, totalMd: Math.round(row.totalMd * 100) / 100 }))
+      .sort((a, b) => b.totalMd - a.totalMd || b.ticketCount - a.ticketCount);
   });
 
   constructor() {
