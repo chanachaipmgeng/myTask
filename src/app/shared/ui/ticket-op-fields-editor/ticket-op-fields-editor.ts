@@ -58,6 +58,9 @@ export class TicketOpFieldsEditorComponent {
   private readonly notice = inject(ShellNotice);
 
   readonly ticketId = input.required<string>();
+  /** Show only these fields (e.g. assignee + Programmer from the People tab). Empty = all fields. */
+  readonly onlyKeys = input<readonly string[]>([]);
+  readonly heading = input('แก้ไขฟิลด์ใน myProject');
   /** Emitted after a successful save so the drawer can reload the ticket. */
   readonly saved = output<void>();
   readonly closed = output<void>();
@@ -77,7 +80,8 @@ export class TicketOpFieldsEditorComponent {
   private typeReqSeq = 0;
 
   protected readonly groups = computed(() => {
-    const fields = this.res()?.fields ?? [];
+    const only = this.onlyKeys();
+    const fields = (this.res()?.fields ?? []).filter((f) => only.length === 0 || only.includes(f.key));
     return GROUP_ORDER.map((g) => ({
       id: g,
       label: OP_EDITABLE_GROUP_LABELS[g],
