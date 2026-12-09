@@ -6,6 +6,8 @@ import {
   buildCustomFieldPatch,
   describeEditableFields,
   formValidationMessages,
+  principalFieldLinks,
+  principalOptions,
   type OpFormSchema,
 } from '../../src/integrations/openproject/op-field-edit';
 
@@ -143,5 +145,66 @@ describe('autoSlaDates', () => {
     assert.ok(auto.policyDate && auto.policyDate > '2026-12-04');
     assert.ok(auto.alertDate && auto.alertDate <= auto.policyDate!);
     assert.equal(auto.replyDate, '2026-12-09');
+  });
+});
+
+
+describe('assignee / Programmer fields', () => {
+  const userSchema: OpFormSchema = {
+    assignee: { type: 'User', name: 'Assignee', writable: true, _links: { allowedValues: { href: '/api/v3/projects/171/available_assignees' } } },
+    customField42: { type: 'User', name: 'Programmer', writable: true, _links: { allowedValues: { href: '/api/v3/principals?filters=x&pageSize=-1' } } },
+  };
+  const userWp: OpWorkPackage = {
+    id: 900,
+    lockVersion: 3,
+    _links: {
+      assignee: { href: '/api/v3/users/90', title: 'Ex Member' },
+      customField42: { href: '/api/v3/users/235', title: 'Dev A' },
+    },
+  };
+  const views = describeEditableFields(userWp, userSchema, DEFAULT_OPENPROJECT_MAPPING.customFields);
+  const view = (key: string) => views.find((f) => f.key === key)!;
+  const members = [
+    { _type: 'User', id: 235, name: 'Dev A', _links: { self: { href: '/api/v3/users/235' } } },
+    { _type: 'User', id: 236, name: 'Ann B', _links: { self: { href: '/api/v3/users/236' } } },
+    { _type: 'Group', id: 7, name: 'R&D Group', _links: { self: { href: '/api/v3/groups/7' } } },
+  ];
+
+  it('reads current users and marks both fields restricted, linking to the members list', () => {
+    assert.equal(view('assignee').value, 90);
+    assert.equal(view('programmer').cfKey, 'customField42');
+    assert.equal(view('programmer').value, 235);
+    assert.equal(view('assignee').restricted, true);
+    assert.equal(view('programmer').restricted, true);
+    assert.deepEqual(
+      principalFieldLinks(views, userSchema).map((l) => [l.view.key, l.href]),
+      [
+        ['programmer', '/api/v3/principals?filters=x&pageSize=-1'],
+        ['assignee', '/api/v3/projects/171/available_assignees'],
+      ],
+    );
+  });
+
+  it('offers users only, keeps a current user who left the project, and builds a user link PATCH', () => {
+    const assigneeOptions = principalOptions(members, { id: 90, title: 'Ex Member', href: '/api/v3/users/90' });
+    assert.deepEqual(assigneeOptions.map((o) => o.id), [90, 236, 235]);
+    assert.match(assigneeOptions[0].label, /Ex Member/);
+    view('assignee').options = assigneeOptions;
+    view('programmer').options = principalOptions(members, { id: 235 });
+    const { body, errors, changedKeys } = buildCustomFieldPatch({ programmer: 236, assignee: 235 }, views, { allowRestricted: true });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(changedKeys.sort(), ['assignee', 'programmer']);
+    assert.deepEqual(body['_links'], {
+      customField42: { href: '/api/v3/users/236' },
+      assignee: { href: '/api/v3/users/235' },
+    });
+    // members (not lead/admin) cannot reassign
+    assert.match(buildCustomFieldPatch({ assignee: 236 }, views).errors[0], /Lead \/ Admin/);
+    // someone outside the members list is refused
+    assert.match(buildCustomFieldPatch({ assignee: 999 }, views, { allowRestricted: true }).errors[0], /myProject/);
+    // clearing the optional Programmer sends a null link (scoring falls back to Assignee)
+    assert.deepEqual(buildCustomFieldPatch({ programmer: null }, views, { allowRestricted: true }).body['_links'], {
+      customField42: { href: null },
+    });
   });
 });

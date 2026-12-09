@@ -12,7 +12,7 @@ import {
  */
 
 /**
- * 'link' = one value from a myProject list (priority, type); 'hours' = Duration sent as PT{n}H;
+ * 'link' = one value from a myProject list (priority, type, or a project member for assignee / Programmer); 'hours' = Duration sent as PT{n}H;
  * 'markdown' = long Formattable text (description) sent as { raw }.
  */
 export type OpEditableFieldKind = 'text' | 'int' | 'float' | 'bool' | 'date' | 'options' | 'link' | 'hours' | 'markdown';
@@ -25,6 +25,8 @@ export type OpEditableFieldKey =
   | 'priority'
   | 'estimatedHours'
   | 'opType'
+  | 'assignee'
+  | 'programmer'
   | 'problemCause'
   | 'solution'
   | 'bugCause'
@@ -50,7 +52,12 @@ export interface OpEditableFieldDef {
   /** Keys of OpenProjectMapping.customFields, tried in order (primary, then fallback). Empty for core fields. */
   mappingKeys: readonly string[];
   /** Built-in work-package property instead of a custom field (schema / PATCH key). */
-  coreProp?: 'subject' | 'description' | 'priority' | 'estimatedTime' | 'type';
+  coreProp?: 'subject' | 'description' | 'priority' | 'estimatedTime' | 'type' | 'assignee';
+  /**
+   * A myProject user (assignee, Programmer CF): the choices are the project's members, fetched from the
+   * form schema's allowedValues link (not embedded in the form like priority / type).
+   */
+  principal?: boolean;
   /** Changes scoring inputs (size, type category): only admin / manager / lead may edit it. */
   restricted?: boolean;
 }
@@ -61,6 +68,9 @@ export const OP_EDITABLE_FIELDS: readonly OpEditableFieldDef[] = [
   { key: 'priority', label: 'Priority', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'priority' },
   { key: 'estimatedHours', label: 'Estimate (ชม.)', kind: 'hours', group: 'core', mappingKeys: [], coreProp: 'estimatedTime', restricted: true },
   { key: 'opType', label: 'ประเภทใบงาน', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'type', restricted: true },
+  // Who the work is scored for: Programmer when set, otherwise Assignee (see openproject.mapper).
+  { key: 'programmer', label: 'Programmer (ผู้พัฒนา)', kind: 'link', group: 'core', mappingKeys: ['programmer'], restricted: true, principal: true },
+  { key: 'assignee', label: 'ผู้รับผิดชอบ (Assignee)', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'assignee', restricted: true, principal: true },
   { key: 'problemCause', label: 'สาเหตุของปัญหา', kind: 'text', group: 'cause', mappingKeys: ['problemCause', 'problemCauseAlt'] },
   { key: 'solution', label: 'แนวทางแก้ไข', kind: 'text', group: 'cause', mappingKeys: ['solution', 'solutionAlt'] },
   { key: 'bugCause', label: 'Root cause (Tester)', kind: 'options', group: 'cause', mappingKeys: ['bugCause'] },
