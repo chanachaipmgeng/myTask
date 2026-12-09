@@ -1,3 +1,4 @@
+import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { SlicePipe } from '@angular/common';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import {
@@ -46,7 +47,6 @@ import {
   ConfirmDialogComponent,
   FilterChipOption,
   FilterChipsComponent,
-  KpiAccent,
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
@@ -58,6 +58,9 @@ import {
   workflowStageHexColor,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
+import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
+import { SfKanbanComponent } from '../../shared/sf/sf-kanban/sf-kanban';
+import type { ColumnsModel } from '@syncfusion/ej2-angular-kanban';
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
@@ -107,6 +110,8 @@ const TABS: TabItem[] = [
     SectionCardComponent,
     SfGridComponent,
     SfChartComponent,
+    SfDonutChartComponent,
+    SfKanbanComponent,
     SfDialogComponent,
     SfDropdownComponent,
     SfMultiSelectComponent,
@@ -115,6 +120,7 @@ const TABS: TabItem[] = [
     PersonAvatarComponent,
     StatusBadgeComponent,
     TicketCreateDialogComponent,
+    SfProgressComponent,
   ],
   templateUrl: './project-detail.html',
   styleUrl: './project-detail.scss',
@@ -197,25 +203,6 @@ export class ProjectDetailPage {
 
   protected stageColor(status: string): string {
     return workflowStageHexColor(status, this.theme.isDark());
-  }
-
-  protected stageAccent(status: string): KpiAccent {
-    switch (status) {
-      case 'Done':
-        return 'success';
-      case 'Code Review':
-        return 'violet';
-      case 'Ready for QA':
-        return 'coral';
-      case 'In QA':
-        return 'info';
-      case 'Reopened':
-      case 'Blocked':
-      case 'blocked':
-        return 'danger';
-      default:
-        return 'default';
-    }
   }
 
   protected trackColor(track: string): string {
@@ -338,7 +325,104 @@ export class ProjectDetailPage {
     return nextDuePhrase(dues[0] ?? null, todayInBangkok());
   });
 
-  readonly stageColumns = computed(() => projectStageColumns(this.matchedTickets(), 6));
+  /** Kanban cap: at most 50 cards per column (DOM invariant). */
+  private static readonly BOARD_COLUMN_CAP = 50;
+
+  readonly stageColumns = computed(() =>
+    projectStageColumns(this.matchedTickets(), ProjectDetailPage.BOARD_COLUMN_CAP),
+  );
+
+  readonly boardColumns = computed<ColumnsModel[]>(() =>
+    this.stageColumns().map((column) => ({
+      keyField: column.status,
+      headerText: column.more > 0 ? `${column.label} (แสดง ${column.items.length}/${column.total})` : column.label,
+      showItemCount: true,
+    })),
+  );
+
+  readonly boardCards = computed(() =>
+    this.stageColumns().flatMap((column) =>
+      column.items.map((item) => ({
+        id: item.id,
+        status: column.status,
+        title: item.title,
+        assignee: this.assigneeName(item.assigneeId),
+      })),
+    ),
+  );
+
+  protected readonly boardCardSettings = { headerField: 'id', contentField: 'title' };
+
+  protected onBoardCardClick(args: { data?: Record<string, unknown> }): void {
+    const id = args.data?.['id'];
+    if (typeof id === 'string' && id) this.ticketDetail.open(id);
+  }
+
+  readonly stageDonutData = computed(() =>
+    (this.project()?.stats.stageDistribution ?? [])
+      .filter((st) => st.count > 0)
+      .map((st) => ({ x: st.label, y: st.count, status: st.status || st.label })),
+  );
+
+  readonly stageDonutOptions = computed<SfDonutChartOptions>(() => {
+    const rows = this.stageDonutData();
+    const total = rows.reduce((sum, row) => sum + row.y, 0);
+    return {
+      height: '260px',
+      innerRadius: '62%',
+      radius: '82%',
+      centerLabel: `${total}<br>ใบ`,
+      palettes: rows.map((row) => this.stageColor(row.status)),
+      legend: { visible: true, position: 'Bottom', alignment: 'Center' },
+      tooltip: { enable: true, format: '${point.x}: <b>${point.y}</b> ใบ' },
+    };
+  });
+
+  protected stageDelayed<T extends { delayedCount: number }>(rows: readonly T[]): T[] {
+    return rows.filter((row) => row.delayedCount > 0);
+  }
+
+  readonly trackChartSeries = computed<SfChartSeriesConfig[]>(() => {
+    const rows = (this.project()?.stats.trackBreakdown ?? []).map((trk) => ({
+      label: trk.label,
+      count: trk.count,
+      estimateMd: trk.estimateMd,
+      barColor: this.trackColor(trk.track),
+    }));
+    return [
+      {
+        type: 'Bar',
+        dataSource: rows,
+        xName: 'label',
+        yName: 'count',
+        name: 'ใบงาน',
+        pointColorMapping: 'barColor',
+        columnWidth: 0.7,
+        cornerRadius: { topRight: 6, bottomRight: 6 },
+      },
+      {
+        type: 'Bar',
+        dataSource: rows,
+        xName: 'label',
+        yName: 'estimateMd',
+        name: 'MD ประมาณการ',
+        fill: this.theme.isDark() ? '#64748b' : '#cbd5e1',
+        columnWidth: 0.7,
+        cornerRadius: { topRight: 6, bottomRight: 6 },
+      },
+    ];
+  });
+
+  readonly trackXAxis = { valueType: 'Category' as const, majorGridLines: { width: 0 } };
+  readonly trackYAxis = {
+    majorGridLines: { width: 1, dashArray: '4,4' },
+    lineStyle: { width: 0 },
+  };
+  readonly trackChartOptions: SfChartOptions = {
+    height: '220px',
+    legend: { visible: true, position: 'Bottom' },
+    tooltip: { enable: true, format: '${point.x} · ${series.name}: <b>${point.y}</b>' },
+  };
 
   readonly weekSeries = computed(() => projectClosedWeekSeries(this.matchedTickets(), todayInBangkok()));
 
@@ -370,6 +454,20 @@ export class ProjectDetailPage {
     exportable: true,
     exportFileName: 'project-closed-md',
   };
+
+  /** Two-letter mark for the aside header, e.g. "10 10 Art Gallery" gives "AG". */
+  protected projectInitials(name: string): string {
+    const words = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+    const letters = words.filter((w) => /\p{L}/u.test(w[0] ?? '')).map((w) => w[0] ?? '');
+    const pick = letters.length >= 2 ? letters.slice(0, 2) : words.slice(0, 2).map((w) => w[0] ?? '');
+    return pick.join('').toUpperCase() || 'P';
+  }
+
+  /** Share of the estimate already spent, capped at 100 for the bar. */
+  protected mdBurnPercent(actualMd: number, estimateMd: number): number {
+    if (!estimateMd || estimateMd <= 0) return 0;
+    return Math.min(100, Math.round((actualMd / estimateMd) * 100));
+  }
 
   protected headDescription(identifier: string, active: boolean): string {
     const state = active ? 'กำลังเปิดใช้งาน' : 'ปิดใช้งาน';
