@@ -87,10 +87,13 @@ const SCREENS = [
   { id: 'quality-ai', path: '/quality/ai' },
   { id: 'quality-audit', path: '/quality/audit' },
   { id: 'quality-report', path: '/quality/report' },
-  { id: 'quality-mockup', path: '/quality/mockup' },
   { id: 'mygit', path: '/mygit', personas: ['admin', 'member'] },
   { id: 'teams', path: '/teams' },
   { id: 'integrations', path: '/integrations' },
+  { id: 'integrations-ops', path: '/integrations', action: 'click', click: 'text=คิวส่งข้อความ & Webhook' },
+  { id: 'bell', path: '/me', action: 'click', click: 'button[aria-label^="แจ้งเตือน"]', personas: ['admin', 'member'] },
+  { id: 'admin-master-data', path: '/admin/master-data' },
+  { id: 'admin-master-data-roles', path: '/admin/master-data', action: 'click', click: 'li:has-text("บทบาท (Role"), button:has-text("บทบาท (Role")' },
   { id: 'admin', path: '/admin' },
   { id: 'admin-users', path: '/admin?tab=users' },
   { id: 'admin-rbac', path: '/admin?tab=rbac' },
@@ -204,7 +207,14 @@ async function login(context, personId) {
 /** Ticket text that must not appear in a manual screenshot (server logins, IPs). */
 const SENSITIVE_TICKET_TEXT = /\b\d{1,3}(?:\.\d{1,3}){3}\b|pass(?:word)?\s*[:=]|user(?:name)?\s*[:=]|รหัสผ่าน|ซ่อนโดยระบบ/i;
 
-async function runAction(page, action) {
+async function runAction(page, action, screen = {}) {
+  if (action === 'click') {
+    // Opens a panel or tab that has no URL of its own (bell, integration sections).
+    await page.locator(screen.click).first().click({ timeout: 8000 }).catch(() => null);
+    await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => null);
+    await page.waitForTimeout(1500);
+    return;
+  }
   if (action !== 'open-ticket-drawer') return;
   const drawer = page.locator('#ticket-detail-drawer, .ticket-drawer, .e-dialog').first();
   // Open rows in turn and keep the first ticket whose drawer has nothing sensitive in it.
@@ -301,7 +311,7 @@ async function run() {
               await target.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: 60000 });
               await settle(target);
             }
-            await runAction(target, s.action);
+            await runAction(target, s.action, s);
             afterAction = Boolean(s.action);
             const checks = await target.evaluate(pageChecks);
             // Manual screenshots must not show staff emails: mask the local part of any address in text and inputs.
