@@ -29,6 +29,7 @@ import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
 import { FeedbackKind, FeedbackStatus, UserFeedback } from '../../../shared/domain/feedback';
 import type { AppNotification } from '../../../shared/domain/notifications';
+import type { ProjectOverviewResponse } from '../../../shared/domain/project-overview';
 
 export class ApiError extends Error {
   constructor(
@@ -1159,6 +1160,10 @@ export class ApiClient {
     message?: string;
   }> {
     return api(`/api/org/projects/${encodeURIComponent(String(id))}`);
+  }
+
+  getProjectOpOverview(id: string | number): Promise<ProjectOverviewResponse> {
+    return api(`/api/org/projects/${encodeURIComponent(String(id))}/op-overview`);
   }
 
   getProjectGitSummary(id: string | number): Promise<{ ok: boolean; summary: ProjectGitSummary; message?: string }> {

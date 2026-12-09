@@ -67,6 +67,8 @@ import {
   principalOptions,
   type OpFormSchema,
 } from './op-field-edit';
+import { buildProjectOverview, type OpProjectRaw } from './project-overview';
+import type { ProjectOverviewResponse } from '../../../../shared/domain/project-overview';
 import { allowedStatusIdsFromSchema } from './op-status';
 import { cronIntervalMs, incrementalSince, isSyncStale } from './sync-window';
 import type {
@@ -1043,6 +1045,48 @@ export class OpenProjectSyncService implements OnModuleInit {
       return null;
     }
     return { url, token };
+  }
+
+  /** Project overview pieces from myProject, cached briefly (the project page is opened often). */
+  private readonly projectOverviewCache = new Map<number, { at: number; data: Parameters<typeof buildProjectOverview>[0] }>();
+
+  /**
+   * Read-only project overview from myProject: status, description, project attributes, phases,
+   * parent / sub-projects and member count. Contact phone / e-mail are left out when hideContacts.
+   */
+  async getProjectOverview(projectId: number, hideContacts: boolean): Promise<ProjectOverviewResponse> {
+    const client = await this.getClient();
+    if (!client) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject' };
+    }
+    const connection = await this.resolveCredentials();
+    const baseUrl = connection?.url ?? '';
+    try {
+      let cached = this.projectOverviewCache.get(projectId);
+      if (!cached || Date.now() - cached.at > 5 * 60_000) {
+        const project = await client.getProjectRaw<OpProjectRaw>(projectId);
+        const schemaHref = (project._links?.['schema'] as { href?: string } | undefined)?.href ?? '/api/v3/projects/schema';
+        const [schema, versions, subprojects, memberCount] = await Promise.all([
+          client.getApiResource<Record<string, unknown>>(schemaHref),
+          client.listVersions(projectId).catch(() => []),
+          client.listSubprojects(projectId).catch(() => []),
+          client.countProjectMemberships(projectId).catch(() => null),
+        ]);
+        cached = {
+          at: Date.now(),
+          data: { project, schema, versions, subprojects, memberCount, baseUrl, hideContacts: false },
+        };
+        this.projectOverviewCache.set(projectId, cached);
+      }
+      return buildProjectOverview({ ...cached.data, baseUrl, hideContacts });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`project overview ${projectId} failed: ${message}`);
+      return {
+        ok: false,
+        message: /OpenProject 404\b/.test(message) ? 'ไม่พบโปรเจกต์นี้ใน myProject' : `โหลดจาก myProject ไม่สำเร็จ: ${message}`,
+      };
+    }
   }
 
   /** Editable myProject custom fields of one work package: available CFs for its type, values and options. */

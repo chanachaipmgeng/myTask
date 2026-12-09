@@ -1,0 +1,116 @@
+<app-section-card
+  title="ภาพรวมจาก myProject"
+  [subtitle]="res()?.ok ? 'ข้อมูลหน้าโปรเจกต์ใน myProject · อ่านอย่างเดียว · แก้ไขล่าสุด ' + dateLabel(res()?.updatedAt) : 'ข้อมูลหน้าโปรเจกต์ใน myProject · อ่านอย่างเดียว'"
+>
+  <div actions class="opov__actions">
+    @if (res()?.opUrl; as url) {
+      <a class="e-btn e-outline e-small e-primary" [href]="url" target="_blank" rel="noopener">เปิดใน myProject</a>
+    }
+    <button ejs-button type="button" cssClass="e-flat e-small" iconCss="e-icons e-refresh" title="โหลดใหม่" (click)="load()"></button>
+  </div>
+
+  @if (loading()) {
+    <p class="opov__muted">กำลังโหลดจาก myProject…</p>
+  } @else if (res(); as r) {
+    @if (!r.ok) {
+      <p class="opov__muted">{{ r.message || 'โหลดจาก myProject ไม่สำเร็จ' }}</p>
+    } @else {
+      <div class="opov__meta">
+        @if (r.status; as st) {
+          <app-status-badge [label]="'สถานะ: ' + st.label" [tone]="tone(st.tone)" />
+        } @else {
+          <app-status-badge label="ยังไม่ตั้งสถานะ" tone="secondary" />
+        }
+        @if (r.memberCount !== null && r.memberCount !== undefined) {
+          <span class="opov__chip">สมาชิก {{ r.memberCount }} คน</span>
+        }
+        @if (r.parent; as parent) {
+          <span class="opov__chip">อยู่ภายใต้ {{ parent.name }}</span>
+        }
+        <span class="opov__chip">{{ r.public ? 'โปรเจกต์สาธารณะ' : 'โปรเจกต์ส่วนตัว' }}</span>
+        @if (r.active === false) {
+          <app-status-badge label="ปิดใช้งานใน myProject" tone="danger" />
+        }
+        <span class="opov__chip">สร้างเมื่อ {{ dateLabel(r.createdAt) }}</span>
+      </div>
+
+      @if (r.statusExplanationHtml) {
+        <section class="opov__block">
+          <h4 class="opov__h">คำอธิบายสถานะ</h4>
+          <div class="opov__html" [class.is-clamped]="!statusOpen()" [innerHTML]="r.statusExplanationHtml"></div>
+          <button type="button" class="opov__more" (click)="statusOpen.set(!statusOpen())">
+            {{ statusOpen() ? 'ย่อ' : 'ดูทั้งหมด' }}
+          </button>
+        </section>
+      }
+
+      @if (shortAttributes().length > 0) {
+        <section class="opov__block">
+          <h4 class="opov__h">
+            ข้อมูลโปรเจกต์
+            @if (r.contactsHidden) {
+              <small>· เบอร์โทร / อีเมลผู้ติดต่อแสดงเฉพาะ Lead ขึ้นไป</small>
+            }
+          </h4>
+          <dl class="opov__attrs">
+            @for (a of shortAttributes(); track a.key) {
+              <div class="opov__attr">
+                <dt>{{ a.label }}</dt>
+                <dd [class.tabular-nums]="a.kind === 'number' || a.kind === 'date'">
+                  {{ a.kind === 'date' ? dateLabel(a.value) : a.value }}
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      @if ((r.versions?.length ?? 0) > 0) {
+        <section class="opov__block">
+          <h4 class="opov__h">เฟส / เวอร์ชัน ({{ r.versions!.length }})</h4>
+          <ul class="opov__phases">
+            @for (v of r.versions!; track v.id) {
+              <li>
+                <span class="opov__phase-name">{{ v.name }}</span>
+                <span class="opov__phase-dates tabular-nums">{{ phaseDates(v) }}</span>
+                <app-status-badge [label]="versionStatus(v.status).label" [tone]="versionStatus(v.status).tone" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @for (a of longAttributes(); track a.key) {
+        <section class="opov__block">
+          <h4 class="opov__h">{{ a.label }}</h4>
+          @if (a.html) {
+            <div class="opov__html opov__html--plain" [innerHTML]="a.html"></div>
+          } @else {
+            <p class="opov__text">{{ a.value }}</p>
+          }
+        </section>
+      }
+
+      @if (r.descriptionHtml) {
+        <section class="opov__block">
+          <h4 class="opov__h">รายละเอียดโปรเจกต์</h4>
+          <div class="opov__html" [class.is-clamped]="!descOpen()" [innerHTML]="r.descriptionHtml"></div>
+          <button type="button" class="opov__more" (click)="descOpen.set(!descOpen())">
+            {{ descOpen() ? 'ย่อ' : 'ดูทั้งหมด' }}
+          </button>
+        </section>
+      }
+
+      @if ((r.subprojects?.length ?? 0) > 0) {
+        <section class="opov__block">
+          <h4 class="opov__h">โปรเจกต์ย่อย ({{ r.subprojects!.length }})</h4>
+          <div class="opov__subs">
+            @for (sp of r.subprojects!; track sp.id) {
+              <span class="opov__chip">{{ sp.name }}</span>
+            }
+          </div>
+        </section>
+      }
+    }
+  }
+</app-section-card>
