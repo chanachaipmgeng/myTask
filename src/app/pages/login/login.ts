@@ -18,20 +18,11 @@ import { currentViewer, effectiveRole, setViewer, setWorkspaceMode } from '../..
 import { ApiClient } from '../../core/api-client';
 import { AccessRole, Person } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
-import {
-  activeDbProfile,
-  currentSession,
-  DbProfile,
-  dbProfileOptions,
-  dbSwitchable,
-  setDbState,
-  setSessionUser,
-} from '../../core/session';
+import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { BentoSpotlightDirective, RevealDirective, StaggerDirective } from '../../shared/motion';
 import { EcosystemHubComponent } from '../../shared/ui';
-import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
 
 type DevRosterAccount = {
   id: string;
@@ -42,7 +33,7 @@ type DevRosterAccount = {
   access: AccessRole;
 };
 
-type LoginShowcaseScene = 'ecosystem' | 'workflow' | 'bento';
+type LoginShowcaseScene = 'ecosystem' | 'workflow';
 
 interface FlowStageMeta {
   step: string;
@@ -96,7 +87,6 @@ const FLOW_STAGES: readonly FlowStageMeta[] = [
   imports: [
     ButtonModule,
     SfTooltipComponent,
-    SfCheckboxComponent,
     EcosystemHubComponent,
     BentoSpotlightDirective,
     RevealDirective,
@@ -118,10 +108,6 @@ export class LoginPage implements AfterViewInit {
   @ViewChild('shellEl') private shellEl?: ElementRef<HTMLElement>;
 
   protected readonly session = currentSession;
-  protected readonly activeDb = activeDbProfile;
-  protected readonly dbSwitchable = dbSwitchable;
-  protected readonly dbProfiles = dbProfileOptions;
-  protected readonly switchingDb = signal(false);
   protected readonly viewer = currentViewer;
   protected readonly role = effectiveRole;
   protected readonly usingApi = this.scorecard.usingApi;
@@ -135,9 +121,6 @@ export class LoginPage implements AfterViewInit {
   });
 
   protected readonly username = signal('');
-  protected readonly password = signal('');
-  protected readonly showPassword = signal(false);
-  protected readonly rememberMe = signal(true);
   protected readonly busy = signal(false);
 
   // Interactive Showcase State
@@ -155,13 +138,6 @@ export class LoginPage implements AfterViewInit {
           accent: 'วัดคะแนนอย่างเป็นธรรม',
           subtitle: 'นับตรงเวลาทันทีเมื่อส่งเข้า Ready for QA พร้อม Auto-SLA วันทำการและ MD-Direct Auto-Shift อัตโนมัติ',
         };
-      case 'bento':
-        return {
-          eyebrow: 'SMART BENTO WORKSPACE',
-          headline: 'เห็นภาพรวมทุกมิติ',
-          accent: 'พร้อม AI Coach ประจำตัว',
-          subtitle: 'ติดตาม Active WIP โควตา Man-day แนวโน้มดัชนี และแจ้งเตือนความเสี่ยงก่อนหลุดกำหนดในจอเดียว',
-        };
       default:
         return {
           eyebrow: 'BENEFITS · UNIFIED WORKSPACE',
@@ -174,9 +150,8 @@ export class LoginPage implements AfterViewInit {
 
   protected readonly ssoProviders = this.scorecard.ssoProviders;
 
-  protected readonly canUseDevLogin = computed(
-    () => !this.usingApi() || this.scorecard.devLoginEnabled(),
-  );
+  /** Dev sign-in by person id: only when the API offers it (never in production). */
+  protected readonly canUseDevLogin = computed(() => this.usingApi() && this.scorecard.devLoginEnabled());
   protected readonly isSignedInAdmin = computed(
     () => this.session()?.access === 'admin',
   );
@@ -245,7 +220,7 @@ export class LoginPage implements AfterViewInit {
     if (reduced) return;
 
     // Gentle auto-cycle between showcase scenes & workflow stage pulse
-    const scenes: readonly LoginShowcaseScene[] = ['ecosystem', 'workflow', 'bento'];
+    const scenes: readonly LoginShowcaseScene[] = ['ecosystem', 'workflow'];
     const sceneTimer = setInterval(() => {
       if (this.showcasePaused()) return;
       const idx = scenes.indexOf(this.activeScene());
@@ -320,25 +295,6 @@ export class LoginPage implements AfterViewInit {
     this.username.set(target?.value ?? '');
   }
 
-  protected onPasswordInput(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
-    this.password.set(target?.value ?? '');
-  }
-
-  protected togglePassword(): void {
-    this.showPassword.update((v) => !v);
-  }
-
-  protected onRememberMeChange(event: { checked?: boolean }): void {
-    this.rememberMe.set(!!event.checked);
-  }
-
-  protected onForgotPassword(): void {
-    this.notice.info(
-      'ชุดนี้เข้าด้วย GitLab SSO หรือปุ่มทดสอบด่วนด้านล่าง — ไม่มีรีเซ็ตรหัสผ่านในแอป หากติดปัญหาให้ติดต่อแอดมิน MyHR',
-    );
-  }
-
   protected async submitLogin(event?: Event): Promise<void> {
     if (event) {
       event.preventDefault();
@@ -371,7 +327,6 @@ export class LoginPage implements AfterViewInit {
       return;
     }
     this.username.set(person.id);
-    this.password.set('••••••••••••');
     await this.loginAs(person);
   }
 
@@ -393,29 +348,24 @@ export class LoginPage implements AfterViewInit {
     this.busy.set(true);
     setWorkspaceMode(null);
 
-    if (this.usingApi()) {
-      if (!this.scorecard.devLoginEnabled()) {
-        this.notice.error('โหมดล็อกอินโดยตรงปิดอยู่ — กรุณาใช้ GitLab OAuth SSO');
+    if (!this.canUseDevLogin()) {
+      this.notice.error('การเข้าแบบนักพัฒนาปิดอยู่ — กรุณาเข้าสู่ระบบด้วยบัญชีองค์กร');
+      this.busy.set(false);
+      return;
+    }
+    try {
+      const result = await this.api.devLogin(person.id);
+      if (!result.ok || !result.person) {
+        this.notice.error(result.message ?? 'เข้าสู่ระบบไม่สำเร็จ');
         this.busy.set(false);
         return;
       }
-      try {
-        const result = await this.api.devLogin(person.id);
-        if (!result.ok || !result.person) {
-          this.notice.error(result.message ?? 'เข้าสู่ระบบไม่สำเร็จ');
-          this.busy.set(false);
-          return;
-        }
-        setViewer(person.id);
-        await this.scorecard.reloadFromApi();
-      } catch (err) {
-        this.notice.error(err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ');
-        this.busy.set(false);
-        return;
-      }
-    } else if ('plannedMd' in person) {
       setViewer(person.id);
-      setSessionUser(person, person.access ?? 'member');
+      await this.scorecard.reloadFromApi();
+    } catch (err) {
+      this.notice.error(err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ');
+      this.busy.set(false);
+      return;
     }
 
     const access = person.access ?? 'member';
@@ -428,37 +378,6 @@ export class LoginPage implements AfterViewInit {
         ? returnUrl
         : '/me';
     void this.router.navigateByUrl(safeTarget, { replaceUrl: true });
-  }
-
-  protected async switchDatabase(profile: DbProfile): Promise<void> {
-    if (profile === this.activeDb() || this.switchingDb()) return;
-    this.switchingDb.set(true);
-    try {
-      const res = await this.api.selectDatabase(profile);
-      setSessionUser(null, null);
-      setDbState({
-        active: res.active,
-        switchable: true,
-        profiles: this.dbProfiles(),
-      });
-      this.devAccounts.set([]);
-      await this.scorecard.reloadFromApi();
-      const dev = await this.api.devRoster().catch(() => null);
-      if (dev?.enabled) {
-        this.devAccounts.set(dev.people);
-      }
-      this.username.set('');
-      this.password.set('');
-      this.notice.success(
-        res.active === 'demo'
-          ? 'สลับไปยังชุดทดสอบเสมือนจริง (manday_demo) เรียบร้อยแล้ว — เลือกบัญชีด้านล่างเพื่อเข้าใช้งาน'
-          : 'สลับกลับไปยังฐานข้อมูลจริง (manday) เรียบร้อยแล้ว',
-      );
-    } catch (err) {
-      this.notice.error(err instanceof Error ? err.message : 'สลับฐานข้อมูลไม่สำเร็จ');
-    } finally {
-      this.switchingDb.set(false);
-    }
   }
 
   protected startGitLabSso(): void {

@@ -12,7 +12,6 @@
     "verify": "tsx scripts/verify-scores.ts",
     "e2e": "playwright test",
     "seed:full": "tsx scripts/seed-full-data.ts",
-    "seed:demo": "tsx scripts/seed-realistic-demo.ts",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:build": "docker compose build",
