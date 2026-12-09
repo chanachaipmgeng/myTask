@@ -31,7 +31,9 @@ import {
   ticketsClosedInPeriod,
 } from '../src/app/core/kpi-snapshot';
 import {
+  buildContextualTabs,
   buildSidebarSections,
+  isNavChildActive,
   isManagerOrAdminOnlyPath,
   leavesFor,
   matchNavId,
@@ -848,20 +850,48 @@ assert.equal(previousFrozenPeriod(
 assert.equal(frozenPeriodId({ periodType: 'month', periodKey: '2025-10' }), 'month|2025-10');
 assert.deepEqual(parseFrozenPeriodId('month|2025-10'), { periodType: 'month', periodKey: '2025-10' });
 assert.equal(parseFrozenPeriodId('live'), null);
-assert.equal(matchNavId('/reports', 'lead'), 'hub-reports');
-assert.equal(matchNavId('/reports', 'admin'), 'hub-reports');
-assert.equal(matchNavId('/reports', 'member'), 'hub-reports');
+// Menu regroup (2026-12): reports and per-person analysis live under ภาพรวม & วิเคราะห์,
+// time audit under คุณภาพ, and scoring setup gets its own admin hub.
+assert.equal(matchNavId('/reports', 'lead'), 'hub-cockpit');
+assert.equal(matchNavId('/reports', 'admin'), 'hub-cockpit');
 assert.equal(screenTitle('/reports', 'member'), 'รายงาน');
+assert.equal(matchNavId('/quality/ols', 'member'), 'hub-cockpit');
+assert.equal(matchNavId('/quality/report', 'lead'), 'hub-cockpit');
+assert.equal(matchNavId('/quality/time-audit', 'member'), 'hub-quality');
+assert.equal(matchNavId('/quality/tickets', 'member'), 'hub-quality');
+assert.equal(matchNavId('/admin/rubrics', 'admin'), 'hub-scoring');
+assert.equal(matchNavId('/admin/snapshot-check', 'admin'), 'hub-scoring');
+assert.equal(matchNavId('/admin?tab=cycles', 'admin'), 'hub-scoring');
+assert.equal(matchNavId('/admin?tab=scoring', 'admin'), 'hub-scoring');
+assert.equal(matchNavId('/admin?tab=rbac', 'admin'), 'hub-admin');
+assert.equal(matchNavId('/admin', 'admin'), 'hub-admin');
+assert.equal(matchNavId('/integrations', 'admin'), 'hub-admin');
 const idsFor = (role: 'admin' | 'lead' | 'member' | 'executive' | 'manager') =>
   buildSidebarSections(role).flatMap((section) => section.items.map((item) => item.id));
-assert.equal(idsFor('lead').includes('hub-reports'), true);
-assert.equal(idsFor('admin').includes('hub-reports'), true);
-assert.equal(idsFor('member').includes('hub-reports'), false);
-assert.equal(idsFor('executive').includes('hub-reports'), true);
-assert.equal(idsFor('manager').includes('hub-reports'), true);
+assert.deepEqual(idsFor('admin'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-org', 'hub-scoring', 'hub-admin']);
+assert.deepEqual(idsFor('lead'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-org']);
+assert.deepEqual(idsFor('member'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality']);
+const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
+  buildSidebarSections(role)
+    .flatMap((section) => section.items)
+    .find((item) => item.id === hub)
+    ?.children?.map((child) => child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : ''));
+assert.deepEqual(childRoutes('lead', 'hub-cockpit'), ['/cockpit', '/quality/ols', '/quality/report', '/reports']);
+assert.deepEqual(childRoutes('member', 'hub-cockpit'), ['/cockpit', '/quality/ols']);
+assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin?tab=scoring', '/admin?tab=cycles', '/admin/snapshot-check']);
+assert.equal(childRoutes('member', 'hub-quality')?.includes('/quality/time-audit'), true);
+assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=cycles'), false);
+assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=rbac'), true);
+assert.equal(isNavChildActive({ route: '/admin', queryParams: { tab: 'cycles' } }, '/admin?tab=cycles'), true);
+assert.equal(isNavChildActive({ route: '/mygit' }, '/mygit?scope=mine'), false);
+assert.equal(isNavChildActive({ route: '/work/board' }, '/work/board/123'), true);
+const adminTabs = buildContextualTabs('/admin?tab=cycles', 'admin');
+assert.equal(adminTabs.find((tab) => tab.active)?.route, '/admin?tab=cycles');
+assert.equal(buildContextualTabs('/quality/ols', 'member').find((tab) => tab.active)?.route, '/quality/ols');
 assert.equal(leavesFor('member').some((leaf) => leaf.route === '/reports'), false);
-assert.equal(leavesFor('lead').some((leaf) => leaf.id === 'hub-reports' && leaf.route === '/reports'), true);
-assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/reports'), true);
+assert.equal(leavesFor('lead').some((leaf) => leaf.route === '/reports'), true);
+assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin?tab=cycles'), true);
+assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin/master-data'), true);
 assert.equal(isManagerOrAdminOnlyPath('/reports'), true);
 
 const mygitFixture = readFileSync(new URL('../public/fixtures/mygit-commits.json', import.meta.url), 'utf8');
