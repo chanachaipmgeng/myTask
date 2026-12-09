@@ -37,6 +37,7 @@ import { Ticket } from '../../../../shared/domain/models';
 import { resolveProjectKey } from '../../../../shared/domain/work-views';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { pulseBuckets } from '../../../../shared/domain/overview-glance';
+import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { canModuleAction, effectiveRole, masterGroups, masterRoles } from '../../core/admin-settings';
 import { projectDetailCommands } from '../../core/project-link';
 import { ApiClient } from '../../core/api-client';
@@ -201,6 +202,7 @@ export class ProjectDetailPage {
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   protected stageColor(status: string): string {
     return workflowStageHexColor(status, this.theme.isDark());
@@ -388,63 +390,32 @@ export class ProjectDetailPage {
     };
   });
 
-  /* ---------- Chart drill-down: click a slice/bar to list its tickets ---------- */
+  /* ---------- Chart drill-down (shared ChartDrillService) ---------- */
 
-  readonly drill = signal<{
-    title: string;
-    subtitle: string;
-    rows: { id: string; title: string; status: string; assignee: string; estimateMd: number; actualMd: number }[];
-  } | null>(null);
-
-  private pointIndexOf(args: { pointIndex?: number; point?: { index?: number } }): number {
-    const idx = args.pointIndex ?? args.point?.index;
-    return typeof idx === 'number' && idx >= 0 ? idx : -1;
-  }
-
-  private openDrill(title: string, tickets: readonly Ticket[], note = ''): void {
-    const rows = tickets
-      .map((t) => ({
-        id: t.id,
-        title: t.title || t.note || t.module || t.id,
-        status: workflowStatusOf(t),
-        assignee: this.assigneeName(t.assigneeId ?? ''),
-        estimateMd: Number(t.estimateMd) || 0,
-        actualMd: Number(t.actualMd) || 0,
-      }))
-      .sort((a, b) => b.estimateMd - a.estimateMd || a.id.localeCompare(b.id));
-    const md = Math.round(rows.reduce((sum, row) => sum + row.estimateMd, 0) * 100) / 100;
-    const subtitle = `${rows.length} ใบ · ประมาณการ ${md} MD${note ? ' · ' + note : ''}`;
-    this.drill.set({ title, subtitle, rows });
-  }
-
-  protected onStagePointClick(args: { pointIndex?: number; point?: { index?: number } }): void {
-    const row = this.stageDonutData()[this.pointIndexOf(args)];
+  protected onStagePointClick(args: ChartPointArgs): void {
+    const row = this.stageDonutData()[chartPointIndex(args)];
     if (!row) return;
     const tickets = this.matchedTickets().filter((t) => workflowStatusOf(t) === row.status);
-    this.openDrill(`ใบงานขั้น「${row.x}」`, tickets);
+    this.chartDrill.openTickets(`ใบงานขั้น「${row.x}」`, tickets);
   }
 
-  protected onTrackPointClick(args: { pointIndex?: number; point?: { index?: number } }): void {
-    const trk = this.project()?.stats.trackBreakdown[this.pointIndexOf(args)];
+  protected onTrackPointClick(args: ChartPointArgs): void {
+    const trk = this.project()?.stats.trackBreakdown[chartPointIndex(args)];
     if (!trk) return;
     const tickets = this.matchedTickets().filter((t) => (t.track || 'Implement') === trk.track);
-    this.openDrill(`ใบงานสายงาน ${trk.label}`, tickets);
+    this.chartDrill.openTickets(`ใบงานสายงาน ${trk.label}`, tickets);
   }
 
-  protected onWeekPointClick(args: { pointIndex?: number; point?: { index?: number } }): void {
-    const bucket = pulseBuckets('8w', todayInBangkok())[this.pointIndexOf(args)];
+  protected onWeekPointClick(args: ChartPointArgs): void {
+    const bucket = pulseBuckets('8w', todayInBangkok())[chartPointIndex(args)];
     if (!bucket) return;
     const tickets = this.matchedTickets().filter((t) => {
       const day = String(t.closedOn ?? '').slice(0, 10);
       return t.closed && day >= bucket.from && day <= bucket.to;
     });
-    this.openDrill(`ใบงานที่ปิดสัปดาห์ ${bucket.label}`, tickets, 'MD ในกราฟนับจาก MD ใช้จริง');
+    this.chartDrill.openTickets(`ใบงานที่ปิดสัปดาห์ ${bucket.label}`, tickets, { note: 'MD ในกราฟนับจาก MD ใช้จริง' });
   }
 
-  protected openDrillTicket(id: string): void {
-    this.drill.set(null);
-    this.ticketDetail.open(id);
-  }
 
   protected stageDelayed<T extends { delayedCount: number }>(rows: readonly T[]): T[] {
     return rows.filter((row) => row.delayedCount > 0);

@@ -35,6 +35,7 @@ import {
 import { SectionCardComponent } from './shared/ui/section-card/section-card';
 import { AiAssistantComponent } from './shared/ui/ai-assistant/ai-assistant';
 import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ticket-detail-dialog';
+import { ChartDrillDialogComponent } from './shared/ui/chart-drill-dialog/chart-drill-dialog';
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
@@ -86,6 +87,7 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
     SectionCardComponent,
     AiAssistantComponent,
     TicketDetailDialogComponent,
+    ChartDrillDialogComponent,
     SfDatePickerComponent,
     SfDropdownComponent,
     SfTextBoxComponent,
