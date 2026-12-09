@@ -36,6 +36,7 @@ import {
 import { Ticket } from '../../../../shared/domain/models';
 import { resolveProjectKey } from '../../../../shared/domain/work-views';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import { pulseBuckets } from '../../../../shared/domain/overview-glance';
 import { canModuleAction, effectiveRole, masterGroups, masterRoles } from '../../core/admin-settings';
 import { projectDetailCommands } from '../../core/project-link';
 import { ApiClient } from '../../core/api-client';
@@ -325,6 +326,15 @@ export class ProjectDetailPage {
     return nextDuePhrase(dues[0] ?? null, todayInBangkok());
   });
 
+  /** Aside: next due split into a date and a toned badge. */
+  readonly projectDueParts = computed<{ date: string; note: string; tone: 'danger' | 'warning' | 'secondary' }>(() => {
+    const phrase = this.projectDuePhrase();
+    if (!phrase.startsWith('กำหนดส่งถัดไป')) return { date: phrase, note: '', tone: 'secondary' };
+    const [date, note = ''] = phrase.replace(/^กำหนดส่งถัดไป\s*/, '').split(' · ');
+    const tone = note.startsWith('เลย') ? 'danger' : note === 'วันนี้' ? 'warning' : 'secondary';
+    return { date, note, tone };
+  });
+
   /** Kanban cap: at most 50 cards per column (DOM invariant). */
   private static readonly BOARD_COLUMN_CAP = 50;
 
@@ -377,6 +387,64 @@ export class ProjectDetailPage {
       tooltip: { enable: true, format: '${point.x}: <b>${point.y}</b> ใบ' },
     };
   });
+
+  /* ---------- Chart drill-down: click a slice/bar to list its tickets ---------- */
+
+  readonly drill = signal<{
+    title: string;
+    subtitle: string;
+    rows: { id: string; title: string; status: string; assignee: string; estimateMd: number; actualMd: number }[];
+  } | null>(null);
+
+  private pointIndexOf(args: { pointIndex?: number; point?: { index?: number } }): number {
+    const idx = args.pointIndex ?? args.point?.index;
+    return typeof idx === 'number' && idx >= 0 ? idx : -1;
+  }
+
+  private openDrill(title: string, tickets: readonly Ticket[], note = ''): void {
+    const rows = tickets
+      .map((t) => ({
+        id: t.id,
+        title: t.title || t.note || t.module || t.id,
+        status: workflowStatusOf(t),
+        assignee: this.assigneeName(t.assigneeId ?? ''),
+        estimateMd: Number(t.estimateMd) || 0,
+        actualMd: Number(t.actualMd) || 0,
+      }))
+      .sort((a, b) => b.estimateMd - a.estimateMd || a.id.localeCompare(b.id));
+    const md = Math.round(rows.reduce((sum, row) => sum + row.estimateMd, 0) * 100) / 100;
+    const subtitle = `${rows.length} ใบ · ประมาณการ ${md} MD${note ? ' · ' + note : ''}`;
+    this.drill.set({ title, subtitle, rows });
+  }
+
+  protected onStagePointClick(args: { pointIndex?: number; point?: { index?: number } }): void {
+    const row = this.stageDonutData()[this.pointIndexOf(args)];
+    if (!row) return;
+    const tickets = this.matchedTickets().filter((t) => workflowStatusOf(t) === row.status);
+    this.openDrill(`ใบงานขั้น「${row.x}」`, tickets);
+  }
+
+  protected onTrackPointClick(args: { pointIndex?: number; point?: { index?: number } }): void {
+    const trk = this.project()?.stats.trackBreakdown[this.pointIndexOf(args)];
+    if (!trk) return;
+    const tickets = this.matchedTickets().filter((t) => (t.track || 'Implement') === trk.track);
+    this.openDrill(`ใบงานสายงาน ${trk.label}`, tickets);
+  }
+
+  protected onWeekPointClick(args: { pointIndex?: number; point?: { index?: number } }): void {
+    const bucket = pulseBuckets('8w', todayInBangkok())[this.pointIndexOf(args)];
+    if (!bucket) return;
+    const tickets = this.matchedTickets().filter((t) => {
+      const day = String(t.closedOn ?? '').slice(0, 10);
+      return t.closed && day >= bucket.from && day <= bucket.to;
+    });
+    this.openDrill(`ใบงานที่ปิดสัปดาห์ ${bucket.label}`, tickets, 'MD ในกราฟนับจาก MD ใช้จริง');
+  }
+
+  protected openDrillTicket(id: string): void {
+    this.drill.set(null);
+    this.ticketDetail.open(id);
+  }
 
   protected stageDelayed<T extends { delayedCount: number }>(rows: readonly T[]): T[] {
     return rows.filter((row) => row.delayedCount > 0);
@@ -470,8 +538,8 @@ export class ProjectDetailPage {
   }
 
   protected headDescription(identifier: string, active: boolean): string {
-    const state = active ? 'กำลังเปิดใช้งาน' : 'ปิดใช้งาน';
-    return `รหัส: ${identifier} · ${state} · ${this.projectDuePhrase()}`;
+    void active; // status is shown by the badge next to the title
+    return `รหัส: ${identifier} · ${this.projectDuePhrase()}`;
   }
 
   protected stageLabel(status: string): string {
@@ -556,12 +624,12 @@ export class ProjectDetailPage {
 
   // Tickets DataGrid Options & Columns
   readonly ticketGridOptions: SfGridOptions = listGridOptions({
-    id: 'project-detail-tickets-grid-v3',
+    id: 'project-detail-tickets-grid-v4',
     paging: true,
     pageSize: 15,
     pageSizes: [10, 15, 25, 50],
     search: false,
-    height: 420,
+    height: 'auto',
     filtering: 'Excel',
     columnChooser: true,
     excelExport: true,
@@ -570,14 +638,14 @@ export class ProjectDetailPage {
   });
 
   readonly ticketGridColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'รหัสตั๋ว', width: 105, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'หัวข้อใบงาน', width: 225 },
-    { field: 'track', headerText: 'สายงาน', width: 95, cellType: 'badge' },
-    { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge' },
-    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 135, cellType: 'person', personIdField: 'assigneeId' },
-    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 85, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'ใช้จริง (MD)', width: 85, textAlign: 'Right', format: 'N2' },
-    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 100 },
+    { field: 'id', headerText: 'รหัส', width: 100, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'หัวข้อใบงาน', minWidth: 200 },
+    { field: 'track', headerText: 'สายงาน', width: 115, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะ', width: 130, cellType: 'badge' },
+    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 140, cellType: 'person', personIdField: 'assigneeId' },
+    { field: 'estimateMd', headerText: 'ประมาณ MD', width: 95, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง MD', width: 100, textAlign: 'Right', format: 'N2', visible: false },
+    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 105 },
   ];
 
   // Unmatched branches in this project
@@ -630,14 +698,16 @@ export class ProjectDetailPage {
     for (const t of tickets) {
       const pid = t.assigneeId || 'unassigned';
       const person = peopleMap.get(pid);
-      const name = person ? `${person.nickname} (${person.fullName})` : pid;
+      const name = person ? person.nickname || person.fullName : pid === 'unassigned' ? 'ยังไม่มอบหมาย' : pid;
       const existing = map.get(pid) ?? { personId: pid, name, ticketCount: 0, totalMd: 0 };
       existing.ticketCount++;
       existing.totalMd += Number(t.estimateMd) || 0;
       map.set(pid, existing);
     }
 
-    return Array.from(map.values()).sort((a, b) => b.totalMd - a.totalMd);
+    return Array.from(map.values())
+      .map((row) => ({ ...row, totalMd: Math.round(row.totalMd * 100) / 100 }))
+      .sort((a, b) => b.totalMd - a.totalMd || b.ticketCount - a.ticketCount);
   });
 
   constructor() {
