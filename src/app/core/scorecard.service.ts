@@ -23,6 +23,8 @@ import { trackHexColor } from '../../../shared/domain/palette';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../shared/domain/policy-sla';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { compareScoreTotals, rubricMap } from '../../../shared/domain/score-ledger';
+import { SIZE_STANDARD_MD } from '../../../shared/domain/scoring';
+import { buildEstimateHistory, sizingBaseMd } from '../../../shared/domain/size-suggest';
 import { mergeTicketDelta } from '../../../shared/domain/ticket-delta';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { alertKindEnabled, collectAlerts } from './alerts';
@@ -288,6 +290,10 @@ export class ScorecardService {
   readonly usingApi = this.apiOnline.asReadonly();
   readonly mockMode = this.mockModeState.asReadonly();
   readonly activeRubrics = this.rubricsMapState.asReadonly();
+  /** base_md ของแต่ละขนาดจากเกณฑ์ RUB-SIZE-* (ไม่มี → ค่ามาตรฐาน) ใช้เสนอ Estimate MD */
+  readonly sizingBaseMd = computed(() => sizingBaseMd(Object.values(this.rubricsMapState()), SIZE_STANDARD_MD));
+  /** ค่ากลาง Estimate MD จากใบงานที่โหลดไว้ (ตามสิทธิ์ที่เห็น) ใช้เสนอ Estimate ให้ใบที่ยังไม่มี */
+  readonly estimateHistory = computed(() => buildEstimateHistory(this.ticketsState()));
 
   readonly handoffReport = computed<HandoffSlaReport>(() =>
     computeHandoffSlaSummary(this.ticketsState(), this.stageLogsState(), this.roster()),
@@ -1257,6 +1263,31 @@ export class ScorecardService {
       return res.ticket;
     } catch (err) {
       this.notice?.error(err instanceof Error ? err.message : 'บันทึกขนาดใบงานไม่สำเร็จ');
+      return null;
+    }
+  }
+
+  async setTicketEstimate(ticketId: string, estimateMd: number): Promise<Ticket | null> {
+    const previous = this.ticketsState().find((ticket) => ticket.id === ticketId);
+    if (!previous) {
+      this.notice?.error('ไม่พบใบงาน');
+      return null;
+    }
+    const optimistic: Ticket = { ...previous, estimateMd, estimateSource: 'lead' };
+    if (this.mockModeState() || !this.usingApi() || !this.api) {
+      this.replaceLocal(optimistic);
+      return optimistic;
+    }
+    try {
+      const res = await this.api.setWorkItemEstimate(ticketId, estimateMd);
+      if (!res?.ok || !res.ticket) {
+        this.notice?.error(res?.message || 'บันทึก Estimate ไม่สำเร็จ');
+        return null;
+      }
+      this.replaceLocal(res.ticket);
+      return res.ticket;
+    } catch (err) {
+      this.notice?.error(err instanceof Error ? err.message : 'บันทึก Estimate ไม่สำเร็จ');
       return null;
     }
   }

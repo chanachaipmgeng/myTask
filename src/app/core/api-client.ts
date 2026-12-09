@@ -634,6 +634,14 @@ export class ApiClient {
     });
   }
 
+  /** Lead/Admin ยืนยัน Estimate MD ของใบงานเปิดที่ยังไม่มีชั่วโมงประมาณ → estimateSource = 'lead' */
+  setWorkItemEstimate(ticketId: string, estimateMd: number): Promise<{ ok: boolean; ticket?: Ticket; message?: string }> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/estimate`, {
+      method: 'PATCH',
+      body: JSON.stringify({ estimateMd }),
+    });
+  }
+
   setQaReadiness(
     ticketId: string,
     stars: number,

@@ -1074,6 +1074,49 @@ export class WorkItemsController {
     return { ok: true, ticket: saved };
   }
 
+  /**
+   * Lead/Admin ยืนยัน Estimate MD (เช่น ค่าที่ระบบเสนอจากขนาด) ให้ใบงานเปิดที่ยังไม่มีชั่วโมงประมาณ
+   * ติด estimateSource = 'lead' — ซิงก์ไม่ทับจนกว่า myProject จะมีชั่วโมงประมาณของตัวเอง
+   * ใบที่ปิดแล้วไม่ให้แก้ เพื่อไม่ให้คะแนนย้อนหลังเปลี่ยน
+   */
+  @Patch(':id/estimate')
+  @Roles('admin', 'lead')
+  async setEstimate(
+    @Param('id') id: string,
+    @Body() body: { estimateMd?: number },
+    @Req() req: AuthedRequest,
+  ) {
+    const md = Math.round(Number(body.estimateMd) * 100) / 100;
+    if (!Number.isFinite(md) || md <= 0 || md > 100) {
+      throw new BadRequestException('estimateMd must be between 0 and 100 MD');
+    }
+    const ctx = await this.scope.resolve(req.authUser);
+    const existing = await getWorkItem(this.db, id);
+    if (!existing) {
+      return { ok: false, message: 'ไม่พบใบงาน' };
+    }
+    ctx.assertCanAccessTicket(existing);
+    if (existing.closed) {
+      return { ok: false, message: 'ใบงานปิดแล้ว — แก้ Estimate ย้อนหลังไม่ได้เพราะจะเปลี่ยนคะแนนที่คิดไปแล้ว' };
+    }
+    if (existing.estimateSource === 'op' && existing.estimateMd > 0) {
+      return { ok: false, message: 'ใบงานนี้มีชั่วโมงประมาณบน myProject แล้ว — แก้ที่ myProject แทน' };
+    }
+    const saved = await upsertWorkItem(this.db, {
+      ...existing,
+      estimateMd: md,
+      estimateSource: 'lead',
+    });
+    await this.db.audit(ctx.selfId, 'work_item.estimate_confirm', id, {
+      from: existing.estimateMd,
+      fromSource: existing.estimateSource ?? null,
+      to: md,
+      size: existing.size,
+      suggestedSize: existing.suggestedSize ?? null,
+    });
+    return { ok: true, ticket: saved };
+  }
+
   @Patch(':id/qa-readiness')
   @Roles('admin', 'lead')
   async setQaReadiness(
@@ -1282,6 +1325,11 @@ export class WorkItemsController {
           opinionStarsOrNull(body.ticket.qaReadinessStars) ?? existing.qaReadinessStars ?? null,
       };
       nextTicket.sizeSource ??= existing.sizeSource;
+      nextTicket.estimateSource ??= existing.estimateSource;
+      // แก้ Estimate ของใบงานซิงก์ที่ myProject ยังไม่มีชั่วโมงประมาณ = Lead กำหนดเอง (ซิงก์ไม่ทับ)
+      if (existing.estimateSource !== 'op' && nextTicket.estimateMd > 0 && nextTicket.estimateMd !== existing.estimateMd) {
+        nextTicket.estimateSource = 'lead';
+      }
       // แก้ขนาดใบงานที่ซิงก์มา = Lead กำหนดเอง ซิงก์ครั้งหน้าจะไม่ทับ (ยกเว้นมีฟิลด์ขนาดบน myProject)
       if (existing.sizeSource && existing.sizeSource !== 'cf' && nextTicket.size !== existing.size) {
         nextTicket.sizeSource = 'lead';
