@@ -60,4 +60,48 @@ export interface ProjectOverviewResponse {
   parent?: { id: number; name: string } | null;
   subprojects?: { id: number; name: string }[];
   memberCount?: number | null;
+  /** The viewer may edit the project in myProject from this app (admin, manager, lead). */
+  canEdit?: boolean;
+}
+
+/** Editing a project's myProject fields (name, status, description, project attributes). */
+export type ProjectEditKind = 'text' | 'markdown' | 'int' | 'float' | 'date' | 'bool' | 'option' | 'user';
+
+export interface ProjectEditOption {
+  /** API link of the value (/api/v3/custom_options/…, /api/v3/users/…, /api/v3/project_statuses/…). */
+  href: string;
+  label: string;
+}
+
+/** A value as sent and received: text / number / bool, or link hrefs for option and user fields. */
+export type ProjectEditValue = string | number | boolean | string[] | null;
+
+export interface ProjectEditField {
+  /** name | status | statusExplanation | description | customFieldN */
+  key: string;
+  label: string;
+  kind: ProjectEditKind;
+  multiple?: boolean;
+  required: boolean;
+  options?: ProjectEditOption[];
+  value: ProjectEditValue;
+}
+
+export interface ProjectEditFormResponse {
+  ok: boolean;
+  message?: string;
+  /** OPENPROJECT_WRITEBACK is on (otherwise only the check with myProject runs). */
+  writeback?: boolean;
+  fields?: ProjectEditField[];
+}
+
+export type ProjectFieldEdits = Record<string, ProjectEditValue>;
+
+export interface ProjectSaveResponse {
+  ok: boolean;
+  dryRun?: boolean;
+  writebackDisabled?: boolean;
+  message?: string;
+  errors?: string[];
+  changed?: string[];
 }

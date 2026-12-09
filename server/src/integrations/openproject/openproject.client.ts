@@ -903,6 +903,38 @@ export class OpenProjectClient {
     return this.get<T>(`/api/v3/projects/${projectId}`);
   }
 
+  /** Project form (`POST /projects/:id/form`): schema with allowed values, payload, validation. Saves nothing. */
+  async getProjectForm(
+    projectId: number,
+    body: Record<string, unknown>,
+  ): Promise<{ schema: Record<string, unknown>; validationErrors: Record<string, unknown>; payload: Record<string, unknown> }> {
+    const form = await this.request<{
+      _embedded?: {
+        schema?: Record<string, unknown>;
+        validationErrors?: Record<string, unknown>;
+        payload?: Record<string, unknown>;
+      };
+    }>(`/api/v3/projects/${projectId}/form`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return {
+      schema: form?._embedded?.schema ?? {},
+      validationErrors: form?._embedded?.validationErrors ?? {},
+      payload: form?._embedded?.payload ?? {},
+    };
+  }
+
+  /** PATCH a project (name, status, description, project attributes). */
+  async patchProject(projectId: number, body: Record<string, unknown>): Promise<unknown> {
+    return this.request<unknown>(`/api/v3/projects/${projectId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
   /** Direct sub-projects of a project. */
   async listSubprojects(projectId: number): Promise<OpProject[]> {
     const filters = encodeURIComponent(JSON.stringify([{ parent_id: { operator: '=', values: [String(projectId)] } }]));

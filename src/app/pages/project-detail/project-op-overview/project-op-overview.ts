@@ -5,6 +5,7 @@ import { ApiClient } from '../../../core/api-client';
 import { SectionCardComponent } from '../../../shared/ui/section-card/section-card';
 import { StatusBadgeComponent } from '../../../shared/ui/status-badge/status-badge';
 import type { BadgeTone } from '../../../shared/ui/badge';
+import { ProjectOpEditorComponent } from './project-op-editor';
 
 const VERSION_STATUS: Record<string, { label: string; tone: BadgeTone }> = {
   open: { label: 'เปิดอยู่', tone: 'primary' },
@@ -16,7 +17,7 @@ const VERSION_STATUS: Record<string, { label: string; tone: BadgeTone }> = {
 @Component({
   selector: 'app-project-op-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SectionCardComponent, StatusBadgeComponent, ButtonModule],
+  imports: [SectionCardComponent, StatusBadgeComponent, ButtonModule, ProjectOpEditorComponent],
   templateUrl: './project-op-overview.html',
   styleUrl: './project-op-overview.scss',
 })
@@ -29,6 +30,7 @@ export class ProjectOpOverviewComponent {
   protected readonly res = signal<ProjectOverviewResponse | null>(null);
   protected readonly descOpen = signal(false);
   protected readonly statusOpen = signal(false);
+  protected readonly editing = signal(false);
 
   protected readonly shortAttributes = computed(() => (this.res()?.attributes ?? []).filter((a) => a.kind !== 'markdown'));
   protected readonly longAttributes = computed(() => (this.res()?.attributes ?? []).filter((a) => a.kind === 'markdown'));
@@ -49,6 +51,11 @@ export class ProjectOpOverviewComponent {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  protected async onSaved(): Promise<void> {
+    this.editing.set(false);
+    await this.load();
   }
 
   protected versionStatus(status: string): { label: string; tone: BadgeTone } {

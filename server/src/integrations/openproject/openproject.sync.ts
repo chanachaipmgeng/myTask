@@ -67,8 +67,20 @@ import {
   principalOptions,
   type OpFormSchema,
 } from './op-field-edit';
-import { buildProjectOverview, type OpProjectRaw } from './project-overview';
-import type { ProjectOverviewResponse } from '../../../../shared/domain/project-overview';
+import {
+  buildProjectOverview,
+  buildProjectPatch,
+  projectEditFields,
+  projectUserOptionsHref,
+  type OpProjectRaw,
+} from './project-overview';
+import type {
+  ProjectEditField,
+  ProjectEditFormResponse,
+  ProjectFieldEdits,
+  ProjectOverviewResponse,
+  ProjectSaveResponse,
+} from '../../../../shared/domain/project-overview';
 import { allowedStatusIdsFromSchema } from './op-status';
 import { cronIntervalMs, incrementalSince, isSyncStale } from './sync-window';
 import type {
@@ -1086,6 +1098,80 @@ export class OpenProjectSyncService implements OnModuleInit {
         ok: false,
         message: /OpenProject 404\b/.test(message) ? 'ไม่พบโปรเจกต์นี้ใน myProject' : `โหลดจาก myProject ไม่สำเร็จ: ${message}`,
       };
+    }
+  }
+
+  /** Editable project fields with current values; user fields get the project's members as options. */
+  private async projectFields(client: OpenProjectClient, projectId: number): Promise<ProjectEditField[]> {
+    const form = await client.getProjectForm(projectId, {});
+    const fields = projectEditFields(form.schema, form.payload);
+    for (const f of fields) {
+      if (f.kind !== 'user') continue;
+      const href = projectUserOptionsHref(form.schema, f.key);
+      if (!href) continue;
+      const elements = await client.getAllowedPrincipals(href).catch(() => []);
+      const current = f.options?.[0];
+      const currentId = Number((current?.href ?? '').split('/').pop());
+      f.options = principalOptions(elements, {
+        id: Number.isFinite(currentId) ? currentId : null,
+        title: current?.label ?? null,
+        href: current?.href ?? null,
+      }).map((o) => ({ href: o.href, label: o.label }));
+    }
+    return fields;
+  }
+
+  /** Form for editing a project's myProject fields (reads only). */
+  async getProjectEditForm(projectId: number): Promise<ProjectEditFormResponse> {
+    const client = await this.getClient();
+    if (!client) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject' };
+    }
+    try {
+      return { ok: true, writeback: this.config.openproject.writeback, fields: await this.projectFields(client, projectId) };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`project edit form ${projectId} failed: ${message}`);
+      return { ok: false, message: `โหลดฟอร์มจาก myProject ไม่สำเร็จ: ${message}` };
+    }
+  }
+
+  /**
+   * Saves edited project fields to myProject: checks them with POST /projects/:id/form first, and with
+   * dryRun stops there. Saving needs OPENPROJECT_WRITEBACK.
+   */
+  async saveProjectFields(projectId: number, edits: ProjectFieldEdits, dryRun: boolean): Promise<ProjectSaveResponse> {
+    if (!dryRun && !this.config.openproject.writeback) {
+      return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
+    }
+    const client = await this.getClient();
+    if (!client) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject' };
+    }
+    try {
+      const fields = await this.projectFields(client, projectId);
+      const { body, errors, changed } = buildProjectPatch(fields, edits);
+      if (errors.length > 0) {
+        return { ok: false, message: 'ข้อมูลไม่ถูกต้อง', errors };
+      }
+      if (changed.length === 0) {
+        return { ok: false, message: 'ไม่มีฟิลด์ที่เปลี่ยน' };
+      }
+      const check = await client.getProjectForm(projectId, body);
+      const validation = formValidationMessages(check.validationErrors);
+      if (validation.length > 0) {
+        return { ok: false, message: 'myProject ไม่รับค่าที่ส่งไป', errors: validation };
+      }
+      if (dryRun) {
+        return { ok: true, dryRun: true, changed };
+      }
+      await client.patchProject(projectId, body);
+      this.projectOverviewCache.delete(projectId);
+      return { ok: true, changed };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`save project ${projectId} failed: ${message}`);
+      return { ok: false, message: `บันทึกลง myProject ไม่สำเร็จ: ${message}` };
     }
   }
 
