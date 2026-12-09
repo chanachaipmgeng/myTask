@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SCORING_ADMIN_TABS } from '../../core/navigation';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
@@ -94,6 +94,7 @@ function isAdminSection(id: string): id is AdminSection {
     DateThaiPipe,
     DateTimePipe,
     PageHeadComponent,
+    RouterLink,
     PersonAvatarComponent,
     ProfileCardComponent,
     SectionCardComponent,

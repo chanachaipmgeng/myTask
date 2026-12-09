@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import {
@@ -159,6 +161,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    RouterLink,
     SfTooltipComponent,
     FilterChipsComponent,
     DateTimePipe,
@@ -594,8 +597,15 @@ export class IntegrationsPage {
     }
   });
 
+  private readonly route = inject(ActivatedRoute);
+
   constructor() {
     void this.reload();
+    // Deep link from other pages, e.g. /integrations?section=teams from the Teams alerts page.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const section = params.get('section');
+      if (section) this.setIntSection(section);
+    });
   }
 
   protected async reload(): Promise<void> {
@@ -1292,36 +1302,6 @@ export class IntegrationsPage {
       this.message.set('บันทึกการตั้งค่า Teams Webhook แล้ว');
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : 'บันทึก Teams ไม่สำเร็จ');
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
-  protected async sendTeamsNow(): Promise<void> {
-    this.saving.set(true);
-    this.error.set('');
-    try {
-      const result = await this.api.sendTeams({
-        channel: this.teamsChannel(),
-        deadline: true,
-        overrun: true,
-        policySla: true,
-        dryRun: false,
-      });
-      await this.reload();
-      const count = result.messages?.length ?? result.count ?? 0;
-      const channels = (result.destinations ?? []).filter((d) => d.sent !== false).map((d) => `${d.channel} ${d.count}`);
-      if (!result.ok && result.message) {
-        this.error.set(`ส่ง Teams ไม่สำเร็จ: ${result.message}`);
-      } else {
-        this.message.set(
-          result.sent
-            ? `ส่งแจ้งเตือนเข้า Teams แล้ว (${count} ข้อความ${channels.length > 1 ? ` · ${channels.join(' · ')}` : ''})`
-            : `ร่างข้อความ ${count} รายการ (ยังไม่ได้เปิดส่งจริงหรือไม่มีใบเข้าเกณฑ์)`,
-        );
-      }
-    } catch (err) {
-      this.error.set(err instanceof Error ? err.message : 'ส่ง Teams ไม่สำเร็จ');
     } finally {
       this.saving.set(false);
     }
