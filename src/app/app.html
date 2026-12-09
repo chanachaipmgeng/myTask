@@ -817,6 +817,7 @@
 
 @defer (when ticketDetail.ticketId(); prefetch on idle) {
   <app-ticket-detail-dialog></app-ticket-detail-dialog>
+  <app-chart-drill-dialog />
 }
 
 @if (!isAuthScreen() && hasActiveSession()) {

@@ -1280,3 +1280,10 @@ body.e-dark-mode .e-tooltip-wrap.app-sf-tooltip .e-arrow-tip-inner {
   color: #13182e !important;
   border-color: #13182e !important;
 }
+
+/* Every chart point opens the shared drill-down dialog (ChartDrillService): show it is clickable. */
+ejs-chart [id*='_Series_'][id*='_Point_'],
+ejs-accumulationchart [id*='_Series_'][id*='_Point_'],
+ejs-heatmap [id*='_HeatMapRect_'] {
+  cursor: pointer;
+}
