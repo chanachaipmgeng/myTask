@@ -225,10 +225,10 @@
         <!-- Stage Distribution & Aging -->
         <app-section-card
           title="จำนวนงานแต่ละขั้น"
-          subtitle="จำนวนใบในแต่ละขั้น · ป้ายแดง = ค้างเกิน 5 วัน"
+          subtitle="กดที่ชิ้นกราฟเพื่อดูใบงาน · ป้ายแดง = ค้างเกิน 5 วัน"
         >
           @if (stageDonutData().length > 0) {
-            <app-sf-donut-chart [data]="stageDonutData()" xName="x" yName="y" [options]="stageDonutOptions()" />
+            <app-sf-donut-chart [data]="stageDonutData()" xName="x" yName="y" [options]="stageDonutOptions()" (pointClick)="onStagePointClick($event)" />
           } @else {
             <p class="pd-aside__muted text-center py-6">ยังไม่มีใบงานในโปรเจกต์นี้</p>
           }
@@ -272,7 +272,7 @@
         <!-- Track Breakdown -->
         <app-section-card
           title="ภาระงานตามสายงาน"
-          subtitle="จำนวนใบและ MD ประมาณการแยกตาม 6 สายงาน"
+          subtitle="จำนวนใบและ MD ประมาณการ · กดที่แท่งเพื่อดูใบงาน"
         >
           @if (p.stats.trackBreakdown.length > 0) {
             <app-sf-chart
@@ -280,6 +280,7 @@
               [primaryXAxis]="trackXAxis"
               [primaryYAxis]="trackYAxis"
               [options]="trackChartOptions"
+              (pointClick)="onTrackPointClick($event)"
             />
           } @else {
             <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
@@ -296,6 +297,7 @@
               [primaryXAxis]="weekXAxis"
               [primaryYAxis]="weekYAxis"
               [options]="weekChartOptions"
+              (pointClick)="onWeekPointClick($event)"
             />
           }
         </app-section-card>
@@ -818,6 +820,36 @@
     </app-page-workspace>
 
     <!-- Add / Edit Project Membership Modal -->
+    <app-sf-dialog
+      id="projectChartDrillDialog"
+      [header]="drill()?.title ?? ''"
+      [visible]="drill() !== null"
+      width="640px"
+      [hasFooter]="false"
+      (closed)="drill.set(null)"
+    >
+      @if (drill(); as d) {
+        <p class="pd-drill__sub">{{ d.subtitle }}</p>
+        @if (d.rows.length === 0) {
+          <p class="pd-aside__muted text-center py-6">ไม่มีใบงานในกลุ่มนี้ (อาจอยู่นอกช่วงที่หน้าเว็บโหลดไว้)</p>
+        } @else {
+          <ul class="pd-drill">
+            @for (row of d.rows; track row.id) {
+              <li>
+                <button type="button" class="pd-risk-row" (click)="openDrillTicket(row.id)">
+                  <span class="pd-risk-row__main">
+                    <span class="pd-risk-row__title"><b>{{ row.id }}</b> {{ row.title }}</span>
+                    <span class="pd-risk-row__meta">{{ row.assignee }} · {{ stageLabel(row.status) }}</span>
+                  </span>
+                  <span class="pd-drill__md tabular-nums">ประมาณ {{ row.estimateMd }} · จริง {{ row.actualMd }} MD</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </app-sf-dialog>
+
     <app-sf-dialog
       id="projectMembershipDialog"
       [header]="editingMembershipId() ? 'แก้ไขบทบาทสมาชิกโปรเจกต์' : 'เพิ่มสมาชิก / กรุ๊ปในโปรเจกต์'"

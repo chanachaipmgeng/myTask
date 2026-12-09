@@ -406,7 +406,7 @@ interface PulseBucket {
   partial: boolean;
 }
 
-function pulseBuckets(range: OverviewPulseRange, today: string): PulseBucket[] {
+export function pulseBuckets(range: OverviewPulseRange, today: string): PulseBucket[] {
   if (range === '8w') {
     const thisMonday = mondayOfWeek(today);
     const buckets: PulseBucket[] = [];
