@@ -11,7 +11,7 @@
       <p class="shell-boot-card__sub">กำลังตรวจสอบสิทธิ์และซิงก์ข้อมูลล่าสุด</p>
     </div>
   </div>
-} @else if (bootstrapState() === 'error' && !mockMode()) {
+} @else if (bootstrapState() === 'error') {
   <div class="shell-boot-guard" role="alert">
     <div class="shell-boot-card shell-boot-card--error">
       <span class="e-icons e-circle-close shell-boot-card__icon" aria-hidden="true"></span>
@@ -450,15 +450,12 @@
 
           <div
             class="navbar-status-pill"
-            [class.is-api]="usingApi() && !mockMode()"
-            [class.is-mock]="mockMode()"
-            [class.is-seed]="!usingApi() && !mockMode()"
+            [class.is-api]="usingApi()"
+            [class.is-seed]="!usingApi()"
           >
             <span class="status-pulse-dot"></span>
             <span class="status-label">
-              @if (mockMode()) {
-                จำลอง
-              } @else if (usingApi()) {
+              @if (usingApi()) {
                 API สด
               } @else {
                 ออฟไลน์
@@ -717,15 +714,6 @@
             }
           </div>
         </div>
-      }
-
-      @if (mockMode()) {
-        <section class="shell-alerts" aria-label="โหมดจำลอง">
-          <app-sf-message
-            content="กำลังอยู่ในโหมดจำลอง — ข้อมูลในหน่วยความจำเท่านั้น ไม่เขียนฐานข้อมูล กดออกได้ที่เมนูโหมดจำลอง"
-            severity="Warning"
-          />
-        </section>
       }
 
       <main

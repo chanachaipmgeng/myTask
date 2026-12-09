@@ -61,9 +61,7 @@ export class QualityShell {
       const path = this.url().split('?')[0] ?? '';
       if (
         role === 'member' &&
-        (path.startsWith('/quality/audit') ||
-          path.startsWith('/quality/report') ||
-          path.startsWith('/quality/mockup'))
+        (path.startsWith('/quality/audit') || path.startsWith('/quality/report'))
       ) {
         void this.router.navigate(['/quality/tickets'], {
           queryParamsHandling: 'preserve',

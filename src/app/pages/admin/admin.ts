@@ -2,15 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
-import { SAMPLE_VIEWERS } from '../../data/seed';
 import {
   alertRules,
   canEditAdmin,
-  connections,
   currentViewer,
   levelOverrides,
   setAlertRules,
-  setConnectionState,
   setPersonAccess,
   setPersonLevel,
   setTrackWeights,
@@ -18,8 +15,6 @@ import {
   setWeeklyQuota,
   trackWeights,
   weeklyQuotas,
-  type ConnectionId,
-  type ConnectionState,
 } from '../../core/admin-settings';
 import {
   ApiClient,
@@ -231,11 +226,16 @@ export class AdminPage {
   });
 
   protected readonly fields = { text: 'text', value: 'value' };
-  protected readonly viewers = SAMPLE_VIEWERS;
-  protected readonly viewerOptions = SAMPLE_VIEWERS.map((viewer) => ({
-    text: `${viewer.nickname} · ${viewer.access}`,
-    value: viewer.id,
-  }));
+  protected readonly devLoginEnabled = this.scorecard.devLoginEnabled;
+  protected readonly devLoginTarget = signal('');
+  /** Real people for the dev-login picker (only shown when the server allows dev login). */
+  protected readonly devLoginOptions = computed(() =>
+    this.scorecard
+      .roster()
+      .filter((person) => person.active !== false)
+      .map((person) => ({ text: `${person.nickname || person.fullName} · ${person.access}`, value: person.id }))
+      .sort((a, b) => a.text.localeCompare(b.text, 'th')),
+  );
   protected readonly levelOptions = [
     { text: 'Senior', value: 'Senior' },
     { text: 'Mid', value: 'Mid' },
@@ -249,18 +249,12 @@ export class AdminPage {
     { text: 'Lead / Senior (หัวหน้าทีม)', value: 'lead' },
     { text: 'Member (พนักงานทั่วไป)', value: 'member' },
   ];
-  protected readonly connectionOptions = [
-    { text: 'ใช้ไฟล์ตัวอย่าง', value: 'local-fixture' },
-    { text: 'API', value: 'api' },
-    { text: 'ปิด', value: 'off' },
-  ];
   protected readonly levels: readonly Level[] = ['Senior', 'Mid', 'Junior', 'FirstMonth'];
   protected readonly viewer = currentViewer;
   protected readonly session = currentSession;
   protected readonly canEdit = canEditAdmin;
   protected readonly quotas = weeklyQuotas;
   protected readonly rules = alertRules;
-  protected readonly links = connections;
   protected readonly roster = this.scorecard.roster;
   protected readonly personQuery = signal('');
   protected readonly cycles = this.scorecard.cycles;
@@ -513,7 +507,7 @@ export class AdminPage {
   protected readonly accessBanner = computed(() => {
     const parts = [
       this.canEdit() ? 'แก้ได้' : 'ดูได้อย่างเดียว',
-      this.usingApi() ? 'ต่อ API' : 'โหมดออฟไลน์ (seed)',
+      this.usingApi() ? 'ต่อ API' : 'ออฟไลน์',
     ];
     const user = this.session();
     if (user) {
@@ -708,11 +702,6 @@ export class AdminPage {
     void this.persistSettings();
   }
 
-  protected onViewer(value: string): void {
-    if (value) {
-      setViewer(value);
-    }
-  }
 
   protected onQuota(level: Level, value: number): void {
     if (!Number.isFinite(value)) {
@@ -919,12 +908,6 @@ export class AdminPage {
     }
     setAlertRules({ ...alertRules(), overrunLimit: value });
     void this.persistSettings();
-  }
-
-  protected onConnection(id: ConnectionId, value: string): void {
-    if (value === 'local-fixture' || value === 'off' || value === 'api') {
-      setConnectionState(id, value as ConnectionState);
-    }
   }
 
   protected async devLogin(personId: string): Promise<void> {

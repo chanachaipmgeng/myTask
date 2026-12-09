@@ -779,54 +779,29 @@
     </p>
   </app-section-card>
 
+  @if (devLoginEnabled()) {
   <app-section-card
     title="สลับสิทธิ์ทดสอบ"
-    subtitle="สลับบัญชีจำลองเพื่อตรวจมุมมอง — ไม่ใช่งานประจำของแอดมิน"
+    subtitle="ล็อกอินเป็นพนักงานคนอื่นเพื่อตรวจมุมมอง — ขึ้นเฉพาะเครื่องที่เปิด AUTH_DEV_LOGIN (production ปิดเสมอ)"
     badge="Dev"
     badgeTone="secondary"
   >
-    <div class="flex flex-wrap gap-2 mb-1">
-      <button ejs-button type="button" cssClass="e-outline e-small" (click)="devLogin('paweena')">Dev login · ปวีณา (admin)</button>
-      <button ejs-button type="button" cssClass="e-outline e-small" (click)="devLogin('watchara')">Dev login · วัชระ (lead)</button>
-      <button ejs-button type="button" cssClass="e-outline e-small" (click)="devLogin('itsara')">Dev login · อิสรภาพ (member)</button>
-      <button ejs-button type="button" cssClass="e-flat e-small" (click)="logout()">Logout</button>
-    </div>
-
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-end">
-      <app-form-field label="ผู้ที่กำลังดู (ตัวอย่างออฟไลน์)">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end">
+      <app-form-field label="เข้าสู่ระบบเป็น">
         <app-sf-dropdown
-          [items]="viewerOptions"
-          [value]="viewer().id"
-          [disabled]="!!session()"
-          (valueChange)="onViewer($event)"
+          [items]="devLoginOptions()"
+          [value]="devLoginTarget()"
+          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชื่อ...', placeholder: 'เลือกพนักงาน' }"
+          (valueChange)="devLoginTarget.set($event)"
         />
       </app-form-field>
-      <app-sf-message [content]="accessBanner()" severity="Info" />
+      <button ejs-button type="button" cssClass="e-outline e-small" [disabled]="!devLoginTarget()" (click)="devLogin(devLoginTarget())">Dev login</button>
+      <button ejs-button type="button" cssClass="e-flat e-small" (click)="logout()">Logout</button>
     </div>
+    <app-sf-message class="mt-2" [content]="accessBanner()" severity="Info" />
   </app-section-card>
+  }
 
-  <app-section-card
-    title="สถานะการเชื่อมต่อระบบภายนอก"
-    subtitle="myProject · GitLab · Microsoft Teams"
-  >
-    <a actions ejs-button cssClass="e-outline e-small" routerLink="/integrations">ตั้งค่าละเอียด (/integrations)</a>
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-      @for (link of links(); track link.id) {
-        <app-section-card variant="nested" [showHead]="false">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <span>{{ link.label }} · {{ link.detail }}</span>
-            <app-sf-dropdown
-              [items]="connectionOptions"
-              [value]="link.state"
-              [disabled]="!canEdit()"
-              [options]="{ width: '180px' }"
-              (valueChange)="onConnection(link.id, $event)"
-            />
-          </div>
-        </app-section-card>
-      }
-    </div>
-  </app-section-card>
   </div>
   }
 

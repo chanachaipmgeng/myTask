@@ -211,11 +211,6 @@ function personById(people: readonly Person[]): Map<string, Person> {
   return map;
 }
 
-interface LocalSnapshot {
-  people: Person[];
-  tickets: Ticket[];
-  sequence: number;
-}
 
 @Injectable({ providedIn: 'root' })
 export class ScorecardService {
@@ -243,8 +238,6 @@ export class ScorecardService {
   private readonly ledgerFormulaState = signal<string | null>(null);
   /** personId to PersonScore computed by the server; null until loaded or when offline. */
   private readonly serverPersonScoresState = signal<ReadonlyMap<string, PersonScore> | null>(null);
-  private readonly mockModeState = signal(false);
-  private snapshot: LocalSnapshot | null = null;
   private readyPromise: Promise<void> | null = null;
   private reloadInFlight: Promise<boolean> | null = null;
   /** Last ticket slice load: who it was for and the server time to send as `updatedSince`. */
@@ -288,7 +281,6 @@ export class ScorecardService {
   readonly bootstrapError = this.bootstrapErrorSig.asReadonly();
   readonly ticketsLoadError = this.ticketsLoadErrorSig.asReadonly();
   readonly usingApi = this.apiOnline.asReadonly();
-  readonly mockMode = this.mockModeState.asReadonly();
   readonly activeRubrics = this.rubricsMapState.asReadonly();
   /** base_md ของแต่ละขนาดจากเกณฑ์ RUB-SIZE-* (ไม่มี → ค่ามาตรฐาน) ใช้เสนอ Estimate MD */
   readonly sizingBaseMd = computed(() => sizingBaseMd(Object.values(this.rubricsMapState()), SIZE_STANDARD_MD));
@@ -431,11 +423,6 @@ export class ScorecardService {
   }
 
   private async executeReloadFromApi(): Promise<boolean> {
-    if (this.mockModeState()) {
-      this.bootstrapStateSig.set('ready');
-      this.markReady();
-      return false;
-    }
     if (!this.api) {
       this.bootstrapStateSig.set('ready');
       this.markReady();
@@ -449,11 +436,6 @@ export class ScorecardService {
 
     try {
       const data = await this.api.bootstrap();
-      if (this.mockModeState()) {
-        this.bootstrapStateSig.set('ready');
-        this.markReady();
-        return false;
-      }
 
       this.devLoginEnabledState.set(data.auth.devLoginEnabled ?? false);
       if (data.auth.db) {
@@ -532,23 +514,21 @@ export class ScorecardService {
         this.markReady();
         try {
           const ticketPayload = await this.api.bootstrapTickets(canDelta ? this.ticketsSync!.serverTime : undefined);
-          if (!this.mockModeState()) {
-            if (ticketPayload.mode === 'delta' && !ticketPayload.truncated) {
-              this.ticketsState.set(
-                mergeTicketDelta(this.ticketsState(), ticketPayload.tickets ?? [], ticketPayload.removedIds ?? []),
-              );
-            } else if (ticketPayload.mode === 'delta') {
-              // Too many changes for one delta: fall back to a full slice.
-              const full = await this.api.bootstrapTickets();
-              this.ticketsState.set((full.tickets ?? []).map((ticket) => ({ ...ticket })));
-              ticketPayload.serverTime = full.serverTime;
-            } else {
-              this.ticketsState.set((ticketPayload.tickets ?? []).map((ticket) => ({ ...ticket })));
-            }
-            this.ticketsSync = ticketPayload.serverTime ? { viewerId, serverTime: ticketPayload.serverTime } : null;
-            this.ticketScoreCache.clear();
-            void this.loadLedgerTotals();
+          if (ticketPayload.mode === 'delta' && !ticketPayload.truncated) {
+            this.ticketsState.set(
+              mergeTicketDelta(this.ticketsState(), ticketPayload.tickets ?? [], ticketPayload.removedIds ?? []),
+            );
+          } else if (ticketPayload.mode === 'delta') {
+            // Too many changes for one delta: fall back to a full slice.
+            const full = await this.api.bootstrapTickets();
+            this.ticketsState.set((full.tickets ?? []).map((ticket) => ({ ...ticket })));
+            ticketPayload.serverTime = full.serverTime;
+          } else {
+            this.ticketsState.set((ticketPayload.tickets ?? []).map((ticket) => ({ ...ticket })));
           }
+          this.ticketsSync = ticketPayload.serverTime ? { viewerId, serverTime: ticketPayload.serverTime } : null;
+          this.ticketScoreCache.clear();
+          void this.loadLedgerTotals();
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'โหลดข้อมูลใบงานไม่สำเร็จ';
           this.ticketsLoadErrorSig.set(msg);
@@ -569,36 +549,6 @@ export class ScorecardService {
       this.markReady();
       return false;
     }
-  }
-
-  enterMockSandbox(people: readonly Person[], tickets: readonly Ticket[]): void {
-    if (!this.mockModeState()) {
-      this.snapshot = {
-        people: this.peopleState().map((person) => ({ ...person })),
-        tickets: this.ticketsState().map((ticket) => ({ ...ticket })),
-        sequence: this.sequence(),
-      };
-    }
-    this.mockModeState.set(true);
-    this.ticketsSync = null;
-    this.peopleState.set(people.map((person) => ({ ...person })));
-    this.ticketsState.set(tickets.map((ticket) => ({ ...ticket })));
-    this.bootstrapStateSig.set('ready');
-    this.markReady();
-  }
-
-  setMockTickets(tickets: readonly Ticket[]): void {
-    if (!this.mockModeState()) {
-      return;
-    }
-    this.ticketsState.set(tickets.map((ticket) => ({ ...ticket })));
-  }
-
-  setMockPeople(people: readonly Person[]): void {
-    if (!this.mockModeState()) {
-      return;
-    }
-    this.peopleState.set(people.map((person) => ({ ...person })));
   }
 
   async updateVisibilityMatrix(matrix: TeamVisibilityRule[]): Promise<boolean> {
@@ -636,27 +586,11 @@ export class ScorecardService {
     return false;
   }
 
-  exitMockSandbox(): boolean {
-    if (!this.mockModeState()) {
-      return false;
-    }
-    const saved = this.snapshot;
-    this.snapshot = null;
-    this.mockModeState.set(false);
-    this.ticketsSync = null;
-    if (saved) {
-      this.peopleState.set(saved.people);
-      this.ticketsState.set(saved.tickets);
-      this.sequence.set(saved.sequence);
-    }
-    return true;
-  }
-
   addTicket(input: Omit<Ticket, 'id'>): Ticket {
     const ticket: Ticket = { ...input, id: `T-${String(this.sequence()).padStart(3, '0')}` };
     this.sequence.update((value) => value + 1);
     this.ticketsState.update((current) => [...current, ticket]);
-    if (!this.mockModeState() && this.apiOnline() && this.api) {
+    if (this.apiOnline() && this.api) {
       void this.api
         .createWorkItem(ticket)
         .then((result) => {
@@ -692,7 +626,7 @@ export class ScorecardService {
     if (added.length > 0) {
       const addedIds = new Set(added.map((t) => t.id));
       this.ticketsState.update((current) => [...current, ...added]);
-      if (!this.mockModeState() && this.apiOnline() && this.api) {
+      if (this.apiOnline() && this.api) {
         void this.api
           .importWorkItems(added)
           .then((res) => {
@@ -716,7 +650,7 @@ export class ScorecardService {
       return false;
     }
     this.replaceLocal({ ...next, id: previous.id });
-    if (!this.mockModeState() && this.apiOnline() && this.api) {
+    if (this.apiOnline() && this.api) {
       void this.api
         .replaceWorkItem(next)
         .then((res) => {
@@ -755,7 +689,7 @@ export class ScorecardService {
       current.map((ticket) => (ticket.id === ticketId ? { ...ticket, assigneeId } : ticket)),
     );
 
-    if (this.mockModeState() || !this.apiOnline() || !this.api) {
+    if (!this.apiOnline() || !this.api) {
       return { ok: true };
     }
 
@@ -796,7 +730,7 @@ export class ScorecardService {
     this.ticketsState.update((current) =>
       current.map((ticket) => (ticket.id === ticketId ? edited.ticket : ticket)),
     );
-    if (this.mockModeState() || !this.apiOnline() || !this.api) {
+    if (!this.apiOnline() || !this.api) {
       return { ok: true };
     }
     try {
@@ -884,7 +818,7 @@ export class ScorecardService {
           return next;
         }),
       );
-      if (!this.mockModeState() && this.apiOnline() && this.api && updatedList.length > 0) {
+      if (this.apiOnline() && this.api && updatedList.length > 0) {
         void (async () => {
           let failed = 0;
           for (const next of updatedList) {
@@ -963,7 +897,6 @@ export class ScorecardService {
   }
 
   serverPersonScoreFor(personId: string): PersonScore | undefined {
-    if (this.mockModeState()) return undefined;
     return this.serverPersonScoresState()?.get(personId);
   }
 
@@ -972,7 +905,7 @@ export class ScorecardService {
    * to the browser's own calculation, which uses the same formula and rubric map.
    */
   async loadLedgerTotals(): Promise<void> {
-    if (!this.api || this.mockModeState()) {
+    if (!this.api) {
       return;
     }
     const [totals, people] = await Promise.allSettled([this.api.getScoreTotals(), this.api.getPeopleScores()]);
@@ -1091,7 +1024,7 @@ export class ScorecardService {
   ): PersonRow[] {
     const rubricOpts = this.rubricOptions();
     // Online: use the server's person scores (no 2,500-ticket cap). Offline/mock: compute here.
-    const server = this.mockModeState() ? null : this.serverPersonScoresState();
+    const server = this.serverPersonScoresState();
     return people.map((person) => {
       const score = server?.get(person.id) ?? scorePerson(person, tickets, weights, rubricOpts);
       const isRd = normalizeTrack(person.track) === 'RND';
@@ -1139,7 +1072,7 @@ export class ScorecardService {
       this.notice?.warning('กรุณาให้ดาวความรู้สึกต่อคะแนน 1–5 ดาว');
       return null;
     }
-    if (!this.mockModeState() && this.usingApi() && this.api) {
+    if (this.usingApi() && this.api) {
       try {
         const res = await this.api.createDispute({
           ticketId,
@@ -1188,7 +1121,7 @@ export class ScorecardService {
   }
 
   async resolveDispute(id: string, status: 'APPROVED' | 'REJECTED', comment?: string): Promise<boolean> {
-    if (!this.mockModeState() && this.usingApi() && this.api) {
+    if (this.usingApi() && this.api) {
       try {
         const res = await this.api.resolveDispute(id, status, comment);
         if (!res?.ok) {
@@ -1249,7 +1182,7 @@ export class ScorecardService {
       return null;
     }
     const optimistic: Ticket = { ...previous, size, sizeSource: 'lead' };
-    if (this.mockModeState() || !this.usingApi() || !this.api) {
+    if (!this.usingApi() || !this.api) {
       this.replaceLocal(optimistic);
       return optimistic;
     }
@@ -1274,7 +1207,7 @@ export class ScorecardService {
       return null;
     }
     const optimistic: Ticket = { ...previous, estimateMd, estimateSource: 'lead' };
-    if (this.mockModeState() || !this.usingApi() || !this.api) {
+    if (!this.usingApi() || !this.api) {
       this.replaceLocal(optimistic);
       return optimistic;
     }
@@ -1306,7 +1239,7 @@ export class ScorecardService {
     }
     if (previous.qaReadinessStars === value) return true;
     this.replaceLocal({ ...previous, qaReadinessStars: value });
-    if (this.mockModeState() || !this.usingApi() || !this.api) {
+    if (!this.usingApi() || !this.api) {
       return true;
     }
     try {
@@ -1331,7 +1264,7 @@ export class ScorecardService {
       id: `leave-${Date.now()}`,
     };
     this.leavesState.update((list) => [...list, item]);
-    if (!this.mockModeState() && this.usingApi() && this.api) {
+    if (this.usingApi() && this.api) {
       void this.api
         .createLeave(item)
         .then((res) => {
@@ -1349,7 +1282,7 @@ export class ScorecardService {
   removeEmployeeLeave(id: string): void {
     const removed = this.leavesState().find((item) => item.id === id);
     this.leavesState.update((list) => list.filter((item) => item.id !== id));
-    if (!this.mockModeState() && this.usingApi() && this.api) {
+    if (this.usingApi() && this.api) {
       void this.api
         .deleteLeave(id)
         .then((res) => {
@@ -1373,7 +1306,7 @@ export class ScorecardService {
       ...list.filter((a) => a.ticketId !== ticketId),
       ...allocations,
     ]);
-    if (!this.mockModeState() && this.usingApi() && this.api) {
+    if (this.usingApi() && this.api) {
       void this.api.saveAllocations(ticketId, allocations).catch((err) => {
         this.allocationsState.update((list) => [
           ...list.filter((a) => a.ticketId !== ticketId),
@@ -1407,7 +1340,7 @@ export class ScorecardService {
     const mdTicket = this.ticketsState().find((t) => t.id === mdTicketId);
     if (!mdTicket) return false;
 
-    if (!this.mockModeState() && this.usingApi() && this.api) {
+    if (this.usingApi() && this.api) {
       try {
         const res = await this.api.shiftForMdMandate({ mdTicketId, targetTicketIds, shiftDays });
         if (res.ok && res.updatedTickets) {
@@ -1450,7 +1383,7 @@ export class ScorecardService {
   }
 
   async resumePausedTicket(ticketId: string): Promise<boolean> {
-    if (!this.mockModeState() && this.usingApi() && this.api) {
+    if (this.usingApi() && this.api) {
       try {
         const res = await this.api.resumeTicket(ticketId);
         if (res.ok && res.ticket) {
