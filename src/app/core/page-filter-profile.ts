@@ -37,9 +37,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     path === '/org/structure' ||
     path.startsWith('/admin') ||
     path.startsWith('/integrations') ||
-    path === '/teams' ||
-    path.startsWith('/quality/mockup') ||
-    path.startsWith('/mockup')
+    path === '/teams'
   ) {
     return NONE;
   }

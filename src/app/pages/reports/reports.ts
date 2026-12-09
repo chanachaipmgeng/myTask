@@ -254,7 +254,7 @@ export class ReportsPage {
     this.pageLoading.set(true);
     this.error.set('');
     try {
-      const online = Boolean(this.api) && this.scorecard.usingApi() && !this.scorecard.mockMode();
+      const online = Boolean(this.api) && this.scorecard.usingApi();
       this.offline.set(!online);
       const periods = online ? (await this.api!.listKpiSnapshotPeriods()).periods : await this.offlinePeriods();
       const sorted = [...periods].sort((a, b) => {

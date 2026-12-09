@@ -418,7 +418,7 @@ export class TicketsPage {
   private remoteLoadSeq = 0;
 
   protected readonly useRemote = computed(
-    () => Boolean(this.api) && this.scorecard.usingApi() && !this.scorecard.mockMode(),
+    () => Boolean(this.api) && this.scorecard.usingApi(),
   );
 
   private readonly syncWorkspaceTrack = effect(() => {

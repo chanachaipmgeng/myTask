@@ -25,16 +25,14 @@ export function requireRoles(...allowed: AccessRole[]): CanActivateFn {
 
     await scorecard.whenReady();
 
-    if (!scorecard.mockMode()) {
-      if (scorecard.bootstrapState() === 'error') {
-        return false;
-      }
-      if (!currentSession()) {
-        notice.warning('กรุณาเข้าสู่ระบบก่อนเข้าหน้านี้');
-        return router.createUrlTree(['/login'], {
-          queryParams: state?.url && state.url !== '/login' ? { returnUrl: state.url } : undefined,
-        });
-      }
+    if (scorecard.bootstrapState() === 'error') {
+      return false;
+    }
+    if (!currentSession()) {
+      notice.warning('กรุณาเข้าสู่ระบบก่อนเข้าหน้านี้');
+      return router.createUrlTree(['/login'], {
+        queryParams: state?.url && state.url !== '/login' ? { returnUrl: state.url } : undefined,
+      });
     }
 
     const role = effectiveRole();
@@ -63,16 +61,14 @@ export function requireSelfOrManager(): CanActivateFn {
 
     await scorecard.whenReady();
 
-    if (!scorecard.mockMode()) {
-      if (scorecard.bootstrapState() === 'error') {
-        return false;
-      }
-      if (!currentSession()) {
-        notice.warning('กรุณาเข้าสู่ระบบก่อนเข้าหน้านี้');
-        return router.createUrlTree(['/login'], {
-          queryParams: state?.url && state.url !== '/login' ? { returnUrl: state.url } : undefined,
-        });
-      }
+    if (scorecard.bootstrapState() === 'error') {
+      return false;
+    }
+    if (!currentSession()) {
+      notice.warning('กรุณาเข้าสู่ระบบก่อนเข้าหน้านี้');
+      return router.createUrlTree(['/login'], {
+        queryParams: state?.url && state.url !== '/login' ? { returnUrl: state.url } : undefined,
+      });
     }
 
     const role = effectiveRole();

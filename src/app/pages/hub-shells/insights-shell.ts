@@ -10,7 +10,6 @@ const ALL_INSIGHTS_TABS = [
   { text: 'วิเคราะห์รายคน (OLS)', path: 'ols', icon: 'e-icons e-user', managerOnly: false },
   { text: 'MR / mygit', path: 'mygit', icon: 'e-icons e-refresh', managerOnly: false },
   { text: 'งาน AI & Spike', path: 'ai', icon: 'e-icons e-chart', managerOnly: false },
-  { text: 'โหมดจำลอง', path: 'mockup', icon: 'e-icons e-play', managerOnly: true },
 ] as const;
 
 @Component({
@@ -55,7 +54,7 @@ export class InsightsShell {
     effect(() => {
       const role = effectiveRole();
       const path = this.url().split('?')[0] ?? '';
-      if (role === 'member' && (path.startsWith('/insights/report') || path.startsWith('/insights/mockup'))) {
+      if (role === 'member' && path.startsWith('/insights/report')) {
         void this.router.navigate(['/insights/ols'], { queryParamsHandling: 'preserve', replaceUrl: true });
       }
     });

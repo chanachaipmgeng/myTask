@@ -38,7 +38,6 @@ import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ti
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
-import { SfMessageComponent } from './shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
@@ -88,7 +87,6 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
     TicketDetailDialogComponent,
     SfDatePickerComponent,
     SfDropdownComponent,
-    SfMessageComponent,
     SfTextBoxComponent,
     SfTooltipComponent,
     FeedbackComposeComponent,
@@ -462,12 +460,11 @@ export class App implements AfterViewInit {
     const n = this.bell.unreadTotal();
     return n > 0 ? `แจ้งเตือนที่ยังไม่อ่าน ${n} รายการ` : 'แจ้งเตือน — อ่านครบแล้ว';
   });
-  protected readonly mockMode = this.scorecard.mockMode;
   protected readonly usingApi = this.scorecard.usingApi;
   protected readonly bootstrapState = this.scorecard.bootstrapState;
   protected readonly bootstrapError = this.scorecard.bootstrapError;
   protected readonly hasActiveSession = computed(
-    () => Boolean(currentSession()) || this.mockMode(),
+    () => Boolean(currentSession()),
   );
   protected readonly role = effectiveRole;
   protected readonly trueRole = actualRole;
@@ -790,7 +787,7 @@ export class App implements AfterViewInit {
   private handlingUnauthorized = false;
 
   private handleUnauthorized(): void {
-    if (this.handlingUnauthorized || this.mockMode()) return;
+    if (this.handlingUnauthorized) return;
     this.handlingUnauthorized = true;
     const hadSession = Boolean(currentSession());
     this.scorecard.clearSessionState();

@@ -613,7 +613,7 @@ export class TeamDashboard {
   }
 
   private async reloadPeriods(): Promise<void> {
-    if (!this.api || this.scorecard.mockMode() || !this.scorecard.usingApi()) {
+    if (!this.api || !this.scorecard.usingApi()) {
       this.periods.set([]);
       return;
     }
