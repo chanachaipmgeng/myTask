@@ -57,6 +57,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { listTeamWorkspaceCards, type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { trackDisplayLabel, type Person } from '../../core/models';
+import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
 
 type TrackFilter = WorkspaceTrackFilter;
 
@@ -66,6 +67,7 @@ const LIVE_MODE = 'live';
   selector: 'app-team-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketTypeChartComponent,
     ButtonModule,
     SfTooltipComponent,
     FilterChipsComponent,
@@ -108,7 +110,7 @@ export class TeamDashboard {
     }
   });
   /** ใบที่ใช้คิดดัชนีบนการ์ด — รวมใบปิด ไม่ตามชิปสถานะเปิดของ Global Filter */
-  private readonly scoredTickets = computed(() => {
+  protected readonly scoredTickets = computed(() => {
     const ids = new Set(this.scopedPeople().map((person) => person.id));
     return this.scorecard.tickets().filter((ticket) => ids.has(ticket.assigneeId));
   });
@@ -504,22 +506,6 @@ export class TeamDashboard {
     };
   });
 
-  protected readonly typeShare = computed(() => {
-    const counts = new Map<string, number>();
-    for (const ticket of this.scoredTickets()) {
-      const key = ticket.type?.trim() || 'อื่น ๆ';
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
-    return [...counts.entries()]
-      .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], 'th'))
-      .map(([label, count]) => ({
-        x: label,
-        y: total > 0 ? Math.round((count / total) * 1000) / 10 : 0,
-        text: String(count),
-      }));
-  });
-
   constructor() {
     void this.scorecard.whenReady().then(() => this.reloadPeriods());
   }
@@ -560,14 +546,6 @@ export class TeamDashboard {
     return canOpenPersonWorkspace(personId)
       ? { label: `เปิดพื้นที่ทำงานของ ${nickname}`, commands: ['/workspace/people', personId] }
       : undefined;
-  }
-
-  /** สัดส่วนประเภทงาน → ใบงานประเภทนั้น (ชุดเดียวกับการ์ดสมาชิก) */
-  protected onTypePointClick(args: ChartPointArgs): void {
-    const slice = this.typeShare()[chartPointIndex(args)];
-    if (!slice) return;
-    const tickets = this.scoredTickets().filter((ticket) => (ticket.type?.trim() || 'อื่น ๆ') === slice.x);
-    this.chartDrill.openTickets(`ใบงานประเภท ${slice.x}`, tickets, { note: `${slice.y}% ของทั้งหมด` });
   }
 
   /** Bug / Custom / Enhancement แยกสาย → ใบงานในกลุ่มนั้น */
