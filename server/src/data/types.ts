@@ -1,6 +1,7 @@
 import { AccessRole, Department, Level, Person, Team, Ticket, Track } from '../../../shared/domain/models';
 import { ScorecardCycleSettings } from '../../../shared/domain/scorecard-cycle';
 import { TrackWeights } from '../../../shared/domain/scoring';
+import { todayInBangkok, workingDaysBetween } from '../../../shared/domain/workflow';
 import { OpenProjectMapping } from '../integrations/openproject/openproject.mapper';
 
 export interface AlertRulesSetting {
@@ -237,10 +238,19 @@ function normalizeDateOnly(raw: Date | string | null | undefined): string | null
   return String(raw).slice(0, 10);
 }
 
+/** Working days left to `dueOn` as of today (Bangkok). Closed → null; no due date → keep the stored value. */
+export function liveWorkingDaysLeft(data: Pick<Ticket, 'dueOn' | 'workingDaysLeft'>, closed: boolean, today = todayInBangkok()): number | null {
+  if (closed) return null;
+  if (!data.dueOn) return data.workingDaysLeft ?? null;
+  return workingDaysBetween(today, String(data.dueOn).slice(0, 10));
+}
+
 export function ticketFromRow(row: WorkItemRow): Ticket {
   const data = typeof row.data === 'string' ? (JSON.parse(row.data) as Ticket) : row.data;
   return {
     ...data,
+    // Stored at sync time; recompute so tickets that went overdue since the last sync read negative.
+    workingDaysLeft: liveWorkingDaysLeft(data, row.closed),
     id: row.id,
     assigneeId: row.assignee_id,
     closed: row.closed,

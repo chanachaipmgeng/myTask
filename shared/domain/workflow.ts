@@ -156,6 +156,28 @@ export function todayInBangkok(now = new Date()): string {
   }).format(now);
 }
 
+/** Mon-Fri days from today (exclusive) up to due (inclusive). Negative when overdue. Null without a due date. */
+export function workingDaysBetween(today: string, dueOn: string | null | undefined): number | null {
+  if (!dueOn) {
+    return null;
+  }
+  const start = Date.parse(`${today}T00:00:00Z`);
+  const end = Date.parse(`${dueOn}T00:00:00Z`);
+  if (Number.isNaN(start) || Number.isNaN(end)) {
+    return null;
+  }
+  const step = end >= start ? 1 : -1;
+  let days = 0;
+  for (let t = start; t !== end; ) {
+    t += step * 86_400_000;
+    const weekday = new Date(t).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) {
+      days += step;
+    }
+  }
+  return days;
+}
+
 export type RoleCheckResult = { ok: true } | { ok: false; message: string };
 
 /**
