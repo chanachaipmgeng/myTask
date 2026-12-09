@@ -188,6 +188,8 @@ export interface Ticket {
   suggestedSizeVia?: 'keyword' | 'example';
   /** คำสำคัญหรือตัวอย่างที่ตรงกับชื่อใบงาน */
   suggestedSizeMatch?: string;
+  /** ที่มาของ estimateMd: op = ชั่วโมงประมาณบน myProject · lead = Lead ยืนยันค่าที่ระบบเสนอ (ซิงก์ไม่ทับจนกว่า myProject จะมีค่า) · none = ยังไม่มี */
+  estimateSource?: 'op' | 'lead' | 'none';
   dueOn?: string | null;
   /** Multi-role effort split flag */
   isSplitEffort?: boolean;
