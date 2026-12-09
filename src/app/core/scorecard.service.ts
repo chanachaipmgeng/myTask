@@ -344,10 +344,7 @@ export class ScorecardService {
 
   private readonly devLoginEnabledState = signal(false);
   readonly devLoginEnabled = this.devLoginEnabledState.asReadonly();
-  private readonly ssoProvidersState = signal<{ gitlab: boolean; oidc: { label: string } | null }>({
-    gitlab: true,
-    oidc: null,
-  });
+  private readonly ssoProvidersState = signal<{ oidc: { label: string } | null }>({ oidc: null });
   /** Which sign-in buttons the login page shows (corporate SSO appears only when configured). */
   readonly ssoProviders = this.ssoProvidersState.asReadonly();
 

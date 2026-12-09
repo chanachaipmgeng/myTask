@@ -6,7 +6,6 @@ import { APP_CONFIG, AppConfig } from '../config';
 import { Db } from '../db/db.service';
 import {
   findPersonByEmail,
-  findPersonByGitlabUsername,
   findPersonByOidcSubject,
   getPerson,
   linkPersonOidcSubject,
@@ -18,7 +17,7 @@ import {
   deleteSessionsByPerson,
   findSessionPerson,
 } from '../data/sessions.repo';
-import { AuthUser, GitlabProfile, SESSION_COOKIE } from './auth.types';
+import { AuthUser, SESSION_COOKIE } from './auth.types';
 import {
   OidcClaims,
   OidcTransaction,
@@ -61,108 +60,6 @@ export class AuthService {
     return user;
   }
 
-  gitlabAuthorizeUrl(state: string): string {
-    const { url, clientId } = this.config.gitlab;
-    if (!url || !clientId) {
-      throw new UnauthorizedException('GitLab OAuth is not configured');
-    }
-    const callback = this.oauthCallbackUrl();
-    const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: callback,
-      response_type: 'code',
-      scope: 'read_user',
-      state,
-    });
-    return `${url}/oauth/authorize?${params.toString()}`;
-  }
-
-  oauthCallbackUrl(): string {
-    if (this.config.oauthCallbackUrl) {
-      return this.config.oauthCallbackUrl;
-    }
-    const baseAppUrl = this.config.appUrl.replace(/\/+$/, '');
-    if (!this.config.production && /:4200$/.test(baseAppUrl)) {
-      return `${baseAppUrl.replace(/:4200$/, `:${this.config.port}`)}/api/auth/gitlab/callback`;
-    }
-    return `${baseAppUrl}/api/auth/gitlab/callback`;
-  }
-
-  async exchangeGitlabCode(code: string): Promise<GitlabProfile> {
-    const { url, clientId, clientSecret } = this.config.gitlab;
-    if (!url || !clientId || !clientSecret) {
-      throw new UnauthorizedException('GitLab OAuth is not configured');
-    }
-    const body = new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      code,
-      grant_type: 'authorization_code',
-      redirect_uri: this.oauthCallbackUrl(),
-    });
-    const tokenRes = await fetch(`${url}/oauth/token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body,
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!tokenRes.ok) {
-      throw new UnauthorizedException('GitLab token exchange failed');
-    }
-    const tokenJson = (await tokenRes.json()) as { access_token?: string };
-    if (!tokenJson.access_token) {
-      throw new UnauthorizedException('GitLab token missing');
-    }
-    const userRes = await fetch(`${url}/api/v4/user`, {
-      headers: { Authorization: `Bearer ${tokenJson.access_token}` },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!userRes.ok) {
-      throw new UnauthorizedException('GitLab user fetch failed');
-    }
-    const profile = (await userRes.json()) as {
-      id: number;
-      username: string;
-      name?: string;
-      email?: string;
-    };
-    return {
-      id: profile.id,
-      username: profile.username,
-      name: profile.name ?? profile.username,
-      email: profile.email ?? null,
-    };
-  }
-
-  async loginWithGitlabProfile(profile: GitlabProfile, res: Response): Promise<AuthUser> {
-    let person = await findPersonByGitlabUsername(this.db, profile.username);
-    if (!person) {
-      const isBootstrap = this.config.gitlab.bootstrapAdmins.includes(profile.username.toLowerCase());
-      if (!isBootstrap) {
-        throw new UnauthorizedException('GitLab user is not linked to a person');
-      }
-      person = await upsertPerson(this.db, {
-        id: `gl-${profile.username.toLowerCase()}`,
-        nickname: profile.name || profile.username,
-        fullName: profile.name || profile.username,
-        role: 'Admin',
-        level: 'Senior',
-        track: 'Implement',
-        plannedMd: 3.5,
-        access: 'admin',
-        email: profile.email,
-        gitlabUsername: profile.username,
-        teamId: '',
-        active: true,
-      });
-    }
-    if (person.active === false) {
-      await deleteSessionsByPerson(this.db, person.id);
-      throw new UnauthorizedException('บัญชีผู้ใช้งานถูกปิดใช้งาน');
-    }
-    return this.issueSession(person, res);
-  }
-
   oidcEnabled(): boolean {
     return this.config.oidc.enabled;
   }
@@ -171,7 +68,12 @@ export class AuthService {
     if (this.config.oidc.callbackUrl) {
       return this.config.oidc.callbackUrl;
     }
-    return this.oauthCallbackUrl().replace(/\/api\/auth\/gitlab\/callback$/,'/api/auth/oidc/callback');
+    const baseAppUrl = this.config.appUrl.replace(/\/+$/, '');
+    // `ng serve` on :4200 does not proxy the callback; send it to the API port directly.
+    if (!this.config.production && /:4200$/.test(baseAppUrl)) {
+      return `${baseAppUrl.replace(/:4200$/, `:${this.config.port}`)}/api/auth/oidc/callback`;
+    }
+    return `${baseAppUrl}/api/auth/oidc/callback`;
   }
 
   async oidcAuthorizeUrl(tx: OidcTransaction): Promise<string> {

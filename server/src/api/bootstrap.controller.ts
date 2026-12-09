@@ -97,10 +97,7 @@ export class BootstrapController {
           access: null,
           effectiveAllowedTeams: null,
           devLoginEnabled: this.config.devLogin,
-          ssoProviders: {
-            gitlab: Boolean(this.config.gitlab.url && this.config.gitlab.clientId),
-            oidc: this.config.oidc.enabled ? { label: this.config.oidc.displayName } : null,
-          },
+          ssoProviders: this.ssoProviders(),
         },
       };
     }
@@ -220,8 +217,14 @@ export class BootstrapController {
             }
           : null,
         devLoginEnabled: this.config.devLogin,
+        ssoProviders: this.ssoProviders(),
       },
     };
+  }
+
+  /** Sign-in buttons for the login page: corporate SSO (Microsoft Entra ID) when configured. */
+  private ssoProviders(): { oidc: { label: string } | null } {
+    return { oidc: this.config.oidc.enabled ? { label: this.config.oidc.displayName } : null };
   }
 
   /** Workspace ticket slice สำหรับ Scorecard hubs (SQL filter ไม่ SELECT * ทั้งตาราง) */

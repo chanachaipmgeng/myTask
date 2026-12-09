@@ -234,21 +234,7 @@
             </button>
           }
 
-          @if (ssoProviders().gitlab) {
-            <button
-              ejs-button
-              cssClass="e-outline login-sso"
-              type="button"
-              (click)="startGitLabSso()"
-            >
-              <svg class="login-sso__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path fill="#FC6D26" d="M22.65 14.39L20.61 8.12a.66.66 0 0 0-.25-.33.64.64 0 0 0-.41-.12.63.63 0 0 0-.4.14.65.65 0 0 0-.23.34L17.5 13.9H6.5L4.68 8.15a.65.65 0 0 0-.23-.34.63.63 0 0 0-.4-.14.64.64 0 0 0-.41.12.66.66 0 0 0-.25.33l-2.04 6.27a.88.88 0 0 0 .32 1l9.88 7.18a.65.65 0 0 0 .76 0l9.88-7.18a.88.88 0 0 0 .32-1z"/>
-              </svg>
-              <span>เข้าสู่ระบบด้วย GitLab SSO</span>
-            </button>
-          }
-
-          @if (!ssoProviders().oidc && !ssoProviders().gitlab && !canUseDevLogin()) {
+          @if (!ssoProviders().oidc && !canUseDevLogin()) {
             <p class="login-empty" role="status">
               {{ usingApi() ? 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วยบัญชีองค์กร — กรุณาติดต่อแอดมิน' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — กรุณาลองใหม่อีกครั้ง' }}
             </p>
