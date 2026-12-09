@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { canOpenPersonWorkspace } from '../../core/person-nav';
+import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { trackWeights, weeklyQuotas } from '../../core/admin-settings';
 import { buildPeopleRoster } from '../../core/people-roster';
@@ -60,6 +61,7 @@ export class PeopleBoard {
   protected readonly workspace = inject(WorkspaceFilter);
   protected readonly theme = inject(ThemeService);
   protected readonly viewport = inject(ViewportService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   protected readonly target = INDEX_TARGET;
   protected readonly fields = { text: 'text', value: 'value' };
@@ -225,6 +227,20 @@ export class PeopleBoard {
     const id = (args.data as { id?: string } | undefined)?.id;
     if (!id || !canOpenPersonWorkspace(id)) return;
     void this.workspace.navigateWithFilter(['/workspace/people', id]);
+  }
+
+  /** แท่งดัชนี → ใบที่ปิดของคนนั้น (ชุดที่ใช้คิดดัชนี) */
+  protected onIndexPointClick(args: ChartPointArgs): void {
+    const row = this.rows()[chartPointIndex(args)];
+    if (!row) return;
+    const tickets = this.scorecard.tickets().filter((ticket) => ticket.assigneeId === row.id && ticket.closed);
+    this.chartDrill.openTickets(`ใบงานที่ปิดของ ${row.nickname}`, tickets, {
+      note: `ดัชนี ${row.index} · ยังเปิดอยู่ ${row.openCount} ใบ`,
+      emptyText: 'ยังไม่มีใบที่ปิด ดัชนีจึงยังไม่มีข้อมูล',
+      more: canOpenPersonWorkspace(row.id)
+        ? { label: `เปิดพื้นที่ทำงานของ ${row.nickname}`, commands: ['/workspace/people', row.id] }
+        : undefined,
+    });
   }
 
   protected alertTone(label: string): BadgeTone {

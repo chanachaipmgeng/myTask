@@ -157,7 +157,7 @@
       <!-- Priority 2: Overview Donut + Index Sparkline -->
       <app-section-card
         title="ภาพรวมสถานะงาน"
-        subtitle="สัดส่วนใบงานและดัชนีพัฒนาตนเองรอบปัจจุบัน"
+        subtitle="สัดส่วนใบงานและดัชนีพัฒนาตนเองรอบปัจจุบัน · กดที่กราฟเพื่อดูใบงาน"
         badge="รอบปัจจุบัน"
         badgeTone="violet"
       >
@@ -168,6 +168,7 @@
               xName="label"
               yName="count"
               [options]="donutOptions()"
+              (pointClick)="onOverviewPointClick($event)"
             />
           </div>
 
@@ -198,6 +199,7 @@
               [primaryXAxis]="sparkXAxis"
               [primaryYAxis]="sparkYAxis"
               [options]="sparkChartOptions"
+              (pointClick)="onSparkPointClick($event)"
             />
           </div>
           @if (myCoaching(); as coach) {
@@ -316,7 +318,7 @@
       <div class="tab-stage-in">
         <app-section-card
           title="แนวโน้มดัชนีพัฒนาของฉันรายเดือน"
-          subtitle="เส้นทึบ = ดัชนีของฉัน · เส้นประเขียว = เป้ามาตรฐาน 75"
+          subtitle="เส้นทึบ = ดัชนีของฉัน · เส้นประเขียว = เป้ามาตรฐาน 75 · กดที่จุดเพื่อดูใบงานเดือนนั้น"
           badge="เป้า 75"
           badgeTone="violet"
         >
@@ -326,6 +328,7 @@
               [primaryXAxis]="categoryAxis"
               [primaryYAxis]="indexAxis"
               [options]="trendChartOptions"
+              (pointClick)="onTrendPointClick($event)"
             />
           </div>
         </app-section-card>

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { AnalyticsReport, buildAnalyticsReport } from '../../core/analytics';
 import { ApiClient } from '../../core/api-client';
+import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
@@ -52,6 +53,7 @@ export class AnalyticsPage {
   private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   protected readonly axisFont = { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' };
   protected readonly categoryAxis = {
@@ -149,8 +151,10 @@ export class AnalyticsPage {
     exportFileName: 'coaching-insights',
   });
 
+  private readonly bottleneckTop = computed(() => this.report().bottlenecks.modules.slice(0, 10));
+
   protected readonly bottleneckSeries = computed<SfChartSeriesConfig[]>(() => {
-    const mods = this.report().bottlenecks.modules.slice(0, 10).map((m) => ({
+    const mods = this.bottleneckTop().map((m) => ({
       ...m,
       shortModule: m.module.length > 18 ? `${m.module.slice(0, 16)}…` : m.module,
     }));
@@ -247,6 +251,24 @@ export class AnalyticsPage {
       })
       .map((r) => ({ ...r, reasonsText: r.reasons.join(' · ') }));
   });
+
+  /** Bar click → the module's tickets (same `module || 'ทั่วไป'` grouping as buildAnalyticsReport). */
+  protected onBottleneckPointClick(args: ChartPointArgs): void {
+    const mod = this.bottleneckTop()[chartPointIndex(args)];
+    if (!mod) return;
+    const inModule = this.scopedTickets().filter((t) => (t.module || 'ทั่วไป') === mod.module);
+    if (chartSeriesIndex(args) === 1) {
+      const reopened = inModule.filter((t) => t.reopenCount > 0);
+      this.chartDrill.openTickets(`ใบงานที่ถูก Reopen · ${mod.module}`, reopened, {
+        note: `Reopen รวม ${mod.reopenTotal} ครั้ง`,
+        emptyText: 'ไม่มีใบงานที่ถูก Reopen ในโมดูลนี้',
+      });
+      return;
+    }
+    this.chartDrill.openTickets(`ใบงานโมดูล ${mod.module}`, inModule, {
+      note: `รอบรีวิวเฉลี่ย ${mod.avgReviewRounds}`,
+    });
+  }
 
   constructor() {
     void this.scorecard.whenReady().then(() => this.fetchReport());

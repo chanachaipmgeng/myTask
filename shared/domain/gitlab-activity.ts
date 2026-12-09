@@ -481,7 +481,8 @@ export function formatThaiDayMonth(iso: string): string {
   return `${date.getUTCDate()} ${MONTH_TH[date.getUTCMonth()] ?? ''}`.trim();
 }
 
-function weekdayLabel(iso: string): string {
+/** Thai weekday short label (จ … อา) — the self-scope heatmap's y axis. */
+export function weekdayLabel(iso: string): string {
   const day = utcNoon(iso).getUTCDay();
   const index = day === 0 ? 6 : day - 1;
   return WEEKDAY_TH[index] ?? WEEKDAY_TH[0];

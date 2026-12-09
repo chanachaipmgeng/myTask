@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { filterTicketsByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { computeQualityAuditSummary } from '../../core/multi-team';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -69,6 +70,7 @@ export class QualityAuditPage {
   protected readonly theme = inject(ThemeService);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   protected openTicket(id: string): void {
     if (id) {
@@ -299,19 +301,32 @@ export class QualityAuditPage {
     tooltip: { enable: true },
   };
 
-  /** คลิกแท่ง Pareto → กรองตาราง reopen ตามสาเหตุ แล้วเปิดใบแรกถ้ามี */
-  protected onParetoPointClick(args: { point?: { x?: unknown }; series?: { name?: string } }): void {
-    const seriesName = String(args.series?.name ?? '');
-    if (seriesName.includes('สะสม')) return;
-    const cause = String(args.point?.x ?? '').trim();
-    if (!cause) return;
-    this.selectedCause.set(cause);
-    const first = this.reopenEscapes().find((item) => item.ticketId);
-    if (first?.ticketId) {
-      this.ticketDetail.open(first.ticketId);
-    } else {
-      this.notice.info(`กรองสาเหตุ: ${cause} (ยังไม่มีใบในชุดข้อมูลปัจจุบัน)`);
+  /**
+   * Pareto click → the reopened / escaped tickets behind it (same cause key as paretoReport).
+   * Bar = one cause; cumulative-% point = every cause up to and including that one.
+   */
+  protected onParetoPointClick(args: ChartPointArgs): void {
+    const points = this.paretoReport().points;
+    const idx = chartPointIndex(args);
+    const point = points[idx];
+    if (!point) return;
+    const cumulative = chartSeriesIndex(args) === 1;
+    const causes = new Set((cumulative ? points.slice(0, idx + 1) : [point]).map((p) => p.cause));
+    const ids = new Set(
+      this.allReopenEscapes()
+        .filter((item) => causes.has(item.bugCause?.trim() || 'ไม่ระบุสาเหตุ'))
+        .map((item) => item.ticketId),
+    );
+    const tickets = this.scorecard.tickets().filter((t) => ids.has(t.id));
+    if (cumulative) {
+      this.chartDrill.openTickets(`ใบงานตีกลับ ${causes.size} สาเหตุแรก (สะสม ${point.cumPct}%)`, tickets, {
+        note: `รวม ${point.cumCount} ครั้ง`,
+      });
+      return;
     }
+    this.chartDrill.openTickets(`ใบงานตีกลับ สาเหตุ「${point.cause}」`, tickets, {
+      note: `รวม ${point.count} ครั้ง`,
+    });
   }
 
   protected async setReadiness(ticketId: string, stars: number): Promise<void> {

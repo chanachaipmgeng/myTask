@@ -77,7 +77,7 @@
       <app-section-card
         class="tab-stage-in"
         title="ความแม่นของประมาณการ (Scatter)"
-        subtitle="แต่ละจุดคือใบงานที่ปิด · แกนตั้งคืออัตราส่วนสุทธิตามสูตรคะแนน · สีตามกรอบขนาดใบ (XS/S กว้าง, M มาตรฐาน, L/XL แคบ)"
+        subtitle="แต่ละจุดคือใบงานที่ปิด · แกนตั้งคืออัตราส่วนสุทธิตามสูตรคะแนน · สีตามกรอบขนาดใบ (XS/S กว้าง, M มาตรฐาน, L/XL แคบ) · กดที่กราฟเพื่อดูรายละเอียด"
       >
         @if (scatterPoints().length === 0) {
           <app-sf-message
@@ -95,6 +95,7 @@
               [primaryXAxis]="scatterXAxis"
               [primaryYAxis]="scatterYAxis()"
               [options]="scatterOptions"
+              (pointClick)="onScatterPointClick($event)"
             />
           </div>
         }

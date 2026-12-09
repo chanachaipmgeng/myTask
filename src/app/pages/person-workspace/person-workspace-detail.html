@@ -198,7 +198,7 @@
 
         <app-section-card
           title="Contribution"
-          [subtitle]="'ความหนาแน่นกิจกรรม Git ' + gitActivityDays() + ' วัน — ใช้ประกอบคะแนน ไม่คิดสูตรโดยตรง'"
+          [subtitle]="'ความหนาแน่นกิจกรรม Git ' + gitActivityDays() + ' วัน — ใช้ประกอบคะแนน ไม่คิดสูตรโดยตรง · กดที่ช่องเพื่อดูกิจกรรมวันนั้น'"
         >
           @if (gitActivityDays() < 365) {
             <div class="mb-3">
@@ -218,6 +218,7 @@
                 [xLabels]="contributionHeat().xLabels"
                 [yLabels]="contributionHeat().yLabels"
                 [options]="contributionHeatOptions()"
+                (cellClick)="onContributionCellClick($event)"
               />
             </div>
           }

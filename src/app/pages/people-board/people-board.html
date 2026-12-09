@@ -35,7 +35,7 @@
   <div main class="flex flex-col gap-4">
     <app-section-card
       [title]="'กราฟดัชนีพัฒนาการเทียบเกณฑ์มาตรฐาน (' + target + ')'"
-      subtitle="โควต้าใช้จัดกำลังคนอย่างเดียว ไม่เข้าสูตร. คอลัมน์ WIP คือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วน actual/estimate อยู่ใน 0.8–1.5. 1 MD = 6 ชั่วโมงโฟกัส."
+      subtitle="โควต้าใช้จัดกำลังคนอย่างเดียว ไม่เข้าสูตร. คอลัมน์ WIP คือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วน actual/estimate อยู่ใน 0.8–1.5. 1 MD = 6 ชั่วโมงโฟกัส. กดที่กราฟเพื่อดูใบงาน"
       [badge]="'เป้า ' + target"
       badgeTone="secondary"
     >
@@ -45,6 +45,7 @@
           [primaryXAxis]="primaryXAxis"
           [primaryYAxis]="primaryYAxis"
           [options]="chartOptions"
+          (pointClick)="onIndexPointClick($event)"
         />
       </div>
     </app-section-card>

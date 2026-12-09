@@ -10,7 +10,10 @@ import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
-import { groupOpenWorkByDueBucket, workSummaryStats } from '../../core/work-views';
+import { filterWorkTickets, groupOpenWorkByDueBucket, workSummaryStats } from '../../core/work-views';
+import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
+import { trackDisplayLabel } from '../../core/models';
+import { workflowStatusOf } from '../../core/workflow';
 import {
   PROJECT_HEALTH_LABEL,
   ProjectHealth,
@@ -68,6 +71,7 @@ export class WorkSummary {
   private readonly hub = inject(WorkHubFilter);
   protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
   protected readonly theme = inject(ThemeService);
   protected readonly workflowStatusToneMap = workflowStatusToneMap;
 
@@ -125,6 +129,39 @@ export class WorkSummary {
       workHubBaseOptions(this.hubOptions()),
     ),
   );
+
+  /** The exact ticket set `workSummaryStats` counts in the charts tab. */
+  private readonly chartTickets = computed(() => {
+    const options = workHubBaseOptions(this.hubOptions());
+    return filterWorkTickets(this.peopleTickets(), { ...options, people: options.people ?? this.scorecard.people() });
+  });
+
+  protected onStatusPointClick(args: ChartPointArgs): void {
+    const point = this.view().statusShare[chartPointIndex(args)];
+    if (!point) return;
+    const tickets = this.chartTickets().filter((ticket) => workflowStatusOf(ticket) === point.x);
+    this.chartDrill.openTickets(`ใบงานสถานะ ${point.x}`, tickets);
+  }
+
+  protected onTrackPointClick(args: ChartPointArgs): void {
+    const point = this.view().trackShare[chartPointIndex(args)];
+    if (!point) return;
+    const tickets = this.chartTickets().filter((ticket) => trackDisplayLabel(ticket.track) === point.x);
+    this.chartDrill.openTickets(`ใบงานสายงาน ${point.x}`, tickets);
+  }
+
+  /** WIP bar → that person's open tickets (same «not closed and not Done» rule as the chart). */
+  protected onWipPointClick(args: ChartPointArgs): void {
+    const bar = this.view().wipBars[chartPointIndex(args)];
+    if (!bar) return;
+    const tickets = this.chartTickets().filter(
+      (ticket) =>
+        ticket.assigneeId === bar.personId && !ticket.closed && workflowStatusOf(ticket) !== 'Done',
+    );
+    this.chartDrill.openTickets(`ใบงานเปิดของ ${bar.nickname}`, tickets, {
+      note: `WIP ${bar.openMd} MD`,
+    });
+  }
 
   protected readonly openGrouped = computed(() =>
     groupOpenWorkByDueBucket(

@@ -12,6 +12,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
+import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { AiAssistantService } from '../../core/ai-assistant.service';
 import {
   FilterChipOption,
@@ -83,6 +84,7 @@ interface SmartCoachReply {
 export class MyWorkspacePage {
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
   private readonly aiAssistant = inject(AiAssistantService);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
@@ -212,6 +214,9 @@ export class MyWorkspacePage {
         fill: '#7c3aed',
         opacity: 0.35,
         width: 2.5,
+
+        // Markers give every month a clickable point (opens the drill list).
+        marker: { visible: true, width: 7, height: 7, fill: '#7c3aed', border: { width: 0 } },
       },
       {
         type: 'Line',
@@ -511,11 +516,12 @@ export class MyWorkspacePage {
     let backlog = 0;
 
     for (const item of agenda) {
-      if (riskIds.has(item.id)) {
+      const segment = overviewSegmentOf(item, riskIds);
+      if (segment === 'risk') {
         riskOverdue++;
-      } else if (item.status === 'Code Review' || item.status === 'Ready for QA' || item.status === 'In QA') {
+      } else if (segment === 'review') {
         reviewQa++;
-      } else if (item.status === 'In Progress' || item.status === 'Reopened') {
+      } else if (segment === 'progress') {
         inProgress++;
       } else {
         backlog++;
@@ -560,6 +566,74 @@ export class MyWorkspacePage {
     tooltip: { enable: true, format: '${point.x}: <b>${point.y} ใบ</b>' },
     motion: 'none',
   }));
+
+  // ==========================================
+  // Chart drill-down: click a slice / point → the tickets behind it
+  // ==========================================
+  private readonly myTickets = computed(() => {
+    const personId = this.activePerson()?.id ?? '';
+    return this.scorecard.tickets().filter((ticket) => ticket.assigneeId === personId);
+  });
+
+  /** Sorted yyyy-mm keys of my closed months — the same buckets as view().trend. */
+  private readonly myClosedMonthKeys = computed(() =>
+    [
+      ...new Set(
+        this.myTickets()
+          .filter((t) => t.closed && t.closedOn)
+          .map((t) => t.closedOn!.slice(0, 7)),
+      ),
+    ].sort(),
+  );
+
+  private closedInTrendMonth(index: number): Ticket[] {
+    const key = this.myClosedMonthKeys()[index];
+    return key ? this.myTickets().filter((t) => t.closed && t.closedOn?.startsWith(key)) : [];
+  }
+
+  protected onOverviewPointClick(args: ChartPointArgs): void {
+    const seg = this.donutData()[chartPointIndex(args)];
+    if (!seg || !('pct' in seg)) return;
+    const segment = OVERVIEW_SEGMENT_BY_LABEL[seg.label];
+    if (!segment) return;
+    let tickets: Ticket[];
+    if (segment === 'closed') {
+      tickets = this.myTickets().filter((t) => t.closed);
+    } else {
+      const riskIds = this.riskTicketIds();
+      const ids = new Set(
+        this.dueAgenda()
+          .filter((item) => overviewSegmentOf(item, riskIds) === segment)
+          .map((item) => item.id),
+      );
+      tickets = this.myTickets().filter((t) => ids.has(t.id));
+    }
+    this.chartDrill.openTickets(`งานของฉัน · ${seg.label}`, tickets);
+  }
+
+  protected onTrendPointClick(args: ChartPointArgs): void {
+    const idx = chartPointIndex(args);
+    const point = this.view().trend[idx];
+    if (!point) return;
+    this.chartDrill.openTickets(`ใบงานที่ปิดเดือน ${point.month}`, this.closedInTrendMonth(idx), {
+      note: `ดัชนีเดือนนี้ ${point.index}`,
+    });
+  }
+
+  /** Sparkline = trend months + «ปัจจุบัน» (score over all my closed tickets). */
+  protected onSparkPointClick(args: ChartPointArgs): void {
+    const idx = chartPointIndex(args);
+    if (idx < 0) return;
+    if (idx < this.view().trend.length) {
+      this.onTrendPointClick(args);
+      return;
+    }
+    this.chartDrill.openTickets(
+      'ใบงานที่ปิดทั้งหมดของฉัน',
+      this.myTickets().filter((t) => t.closed),
+      { note: `ดัชนีปัจจุบัน ${this.view().indexLabel}` },
+    );
+  }
 
   /** Activity Timeline (5 เหตุการณ์ล่าสุดจากใบงานจริงของฉัน) */
   protected readonly activityFeed = computed<ActivityEventItem[]>(() => {
@@ -797,4 +871,23 @@ function deliveryChecklist(status: string, hasMr: boolean): DeliveryCheckItem[] 
     { id: 'review', label: 'ผ่าน / อยู่ขั้น Code Review ขึ้นไป', done: inReviewOrLater },
     { id: 'qa', label: 'พร้อมหรืออยู่ขั้น QA', done: readyForQaOrLater },
   ];
+}
+
+type OverviewSegment = 'closed' | 'progress' | 'review' | 'risk' | 'backlog';
+
+/** Labels of the overview donut slices → the bucket that slice counts. */
+const OVERVIEW_SEGMENT_BY_LABEL: Record<string, OverviewSegment> = {
+  'ปิดสมบูรณ์': 'closed',
+  'กำลังพัฒนา': 'progress',
+  'รอตรวจ / QA': 'review',
+  'เสี่ยง / เลยกำหนด': 'risk',
+  'รอเริ่ม (Backlog)': 'backlog',
+};
+
+/** Which overview donut slice an open agenda item falls in (risk first). */
+function overviewSegmentOf(item: { id: string; status: string }, riskIds: ReadonlySet<string>): Exclude<OverviewSegment, 'closed'> {
+  if (riskIds.has(item.id)) return 'risk';
+  if (item.status === 'Code Review' || item.status === 'Ready for QA' || item.status === 'In QA') return 'review';
+  if (item.status === 'In Progress' || item.status === 'Reopened') return 'progress';
+  return 'backlog';
 }

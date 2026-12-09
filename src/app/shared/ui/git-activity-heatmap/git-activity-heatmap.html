@@ -23,6 +23,7 @@
         [xLabels]="heat.xLabels"
         [yLabels]="heat.yLabels"
         [options]="chartOptions()"
+        (cellClick)="onCellClick($event)"
       />
     </div>
   } @else {
