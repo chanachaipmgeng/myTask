@@ -33,7 +33,7 @@ import {
 } from '../../../../../shared/domain/gitlab-activity';
 import { scoreTicket } from '../../../../../shared/domain/scoring';
 import type { Size, Ticket } from '../../../../../shared/domain/models';
-import { shouldOfferSuggestedSize } from '../../../../../shared/domain/size-suggest';
+import { type EstimateOffer, shouldOfferSuggestedSize, suggestEstimateMd } from '../../../../../shared/domain/size-suggest';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../../../shared/domain/policy-sla';
 import { todayInBangkok, workflowStatusOf } from '../../../../../shared/domain/workflow';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
@@ -225,6 +225,47 @@ export class TicketDetailDialogComponent {
   });
   protected readonly canConfirmSize = canAssignWork;
   protected readonly confirmingSize = signal(false);
+
+  /** Estimate MD ที่ระบบเสนอ (ใบเปิดที่ยังไม่มีชั่วโมงประมาณ) = base_md ของขนาด — ยังไม่เข้าสูตรจนกว่า Lead ยืนยัน */
+  protected readonly estimateOffer = computed(() => {
+    const t = this.data()?.ticket;
+    return t ? suggestEstimateMd(t, this.scorecard.sizingBaseMd(), this.scorecard.estimateHistory()) : null;
+  });
+  protected readonly confirmingEstimate = signal(false);
+
+  protected estimateOfferReason(offer: EstimateOffer, t: Ticket): string {
+    let from: string;
+    switch (offer.via) {
+      case 'size':
+        from = `ขนาด ${offer.size} ของใบงานตามเกณฑ์ขนาด`;
+        break;
+      case 'suggested':
+        from = `ขนาด ${offer.size} ที่ระบบเสนอจากชื่อใบงานตามเกณฑ์ขนาด`;
+        break;
+      case 'history-module':
+        from = `ค่ากลางของใบ ${t.type} ในโปรเจกต์ ${t.module} ${offer.n} ใบ`;
+        break;
+      default:
+        from = `ค่ากลางของใบ ${t.type} สาย ${t.track} ${offer.n} ใบ`;
+    }
+    return `คิดจาก${from} · ยังไม่นับในคะแนนจนกว่า Lead จะกดยืนยัน`;
+  }
+
+  protected async confirmSuggestedEstimate(): Promise<void> {
+    const res = this.data();
+    const offer = this.estimateOffer();
+    if (!res?.ticket || !offer || this.confirmingEstimate()) return;
+    this.confirmingEstimate.set(true);
+    try {
+      const saved = await this.scorecard.setTicketEstimate(res.ticket.id, offer.md);
+      if (saved) {
+        this.data.set({ ...res, ticket: saved });
+        this.notice.success(`${saved.id} ใช้ Estimate ${saved.estimateMd} MD แล้ว`, 'ยืนยัน Estimate แล้ว');
+      }
+    } finally {
+      this.confirmingEstimate.set(false);
+    }
+  }
 
   protected sizeSourceHint(t: Ticket): string {
     switch (t.sizeSource) {

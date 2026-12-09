@@ -198,7 +198,23 @@
               </div>
               <div class="field-cell">
                 <span class="field-cell__label">Estimate</span>
-                <span class="field-cell__val">{{ t.estimateMd }} MD</span>
+                <span class="field-cell__val size-cell">
+                  <span [title]="t.estimateSource === 'lead' ? 'Lead ยืนยันค่าที่ระบบเสนอ' : ''">{{ t.estimateMd }} MD</span>
+                  @if (estimateOffer(); as offer) {
+                    <span [title]="estimateOfferReason(offer, t)"><app-status-badge [label]="'ระบบเสนอ ' + offer.md + ' MD'" tone="violet"></app-status-badge></span>
+                    @if (canConfirmSize()) {
+                      <button
+                        ejs-button
+                        type="button"
+                        cssClass="e-small e-success e-outline"
+                        [disabled]="confirmingEstimate()"
+                        (click)="confirmSuggestedEstimate()"
+                      >
+                        ใช้ {{ offer.md }} MD
+                      </button>
+                    }
+                  }
+                </span>
               </div>
               <div class="field-cell">
                 <span class="field-cell__label">Actual</span>
