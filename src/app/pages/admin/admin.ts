@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SCORING_ADMIN_TABS } from '../../core/navigation';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import {
@@ -90,7 +91,6 @@ function isAdminSection(id: string): id is AdminSection {
     ButtonModule,
     ConfirmDialogComponent,
     FilterChipsComponent,
-    RouterLink,
     DateThaiPipe,
     DateTimePipe,
     PageHeadComponent,
@@ -117,11 +117,17 @@ export class AdminPage {
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
 
   protected readonly adminSection = signal<AdminSection>('users');
-  protected readonly adminNavItems = computed<AsideNavItem[]>(() => [
+  /** Scoring sections (โควตา & น้ำหนัก, รอบประเมิน) belong to the scoring hub; the rest to system settings. */
+  protected readonly inScoringHub = computed(() => SCORING_ADMIN_TABS.includes(this.adminSection()));
+  protected readonly adminNavItems = computed<AsideNavItem[]>(() =>
+    this.allAdminNavItems().filter((item) => SCORING_ADMIN_TABS.includes(item.id) === this.inScoringHub()),
+  );
+  private readonly allAdminNavItems = computed<AsideNavItem[]>(() => [
     { id: 'users', label: 'สิทธิ์ & พนักงาน', description: 'บทบาท · ระดับ · หัวหน้าสายงาน', icon: 'e-icons e-people', badge: this.scorecard.people().length, badgeTone: 'primary' },
     { id: 'rbac', label: 'เมทริกซ์ 5 บทบาท', description: 'RBAC 13 โมดูล × 7 การกระทำ', icon: 'e-icons e-lock', badgeTone: 'info' },
     { id: 'matrix', label: 'เมทริกซ์ข้ามทีม', description: 'สิทธิ์ดูงานระหว่างแผนก', icon: 'e-icons e-grid-view' },
@@ -130,6 +136,12 @@ export class AdminPage {
     { id: 'audit', label: 'ประวัติ Audit Log', description: 'บันทึกการแก้ไขสิทธิ์ล่าสุด', icon: 'e-icons e-clock', badge: this.auditLogs().length || null },
     { id: 'governance', label: 'ธรรมาภิบาลข้อมูล', description: 'คะแนนทางการ · Audit chain · ระยะเก็บข้อมูล', icon: 'e-icons e-lock', badgeTone: 'warning', badge: this.auditVerify() && !this.auditVerify()!.ok ? '!' : null },
   ]);
+  /** Section clicks go through the URL so the hub menu and top tabs follow. */
+  protected openAdminSection(id: string): void {
+    if (!isAdminSection(id) || id === this.adminSection()) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: id }, queryParamsHandling: 'merge' });
+  }
+
   protected setAdminSection(id: string): void {
     if (isAdminSection(id)) {
       this.adminSection.set(id);
@@ -543,9 +555,7 @@ export class AdminPage {
     // Follow ?tab= on every change: the page is reused when only the query string changes.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const tab = params.get('tab');
-      if (tab && isAdminSection(tab)) {
-        this.setAdminSection(tab);
-      }
+      this.setAdminSection(tab && isAdminSection(tab) ? tab : 'users');
     });
     effect(() => {
       const v = this.scorecard.visibility();

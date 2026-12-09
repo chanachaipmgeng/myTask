@@ -59,6 +59,7 @@ import {
   buildContextualTabs,
   buildSidebarSections,
   isManagerOrAdminOnlyPath,
+  isNavChildActive,
   leavesFor,
   matchNavId,
   memberFallbackPathFor,
@@ -616,22 +617,7 @@ export class App implements AfterViewInit {
   }
 
   protected isFlyoutChildActive(child: SidebarSubItem): boolean {
-    const [rawPath, rawQuery] = this.url().split('?');
-    const path = (rawPath || '/').replace(/\/$/, '') || '/';
-    if (child.queryParams?.['scope']) {
-      const qs = new URLSearchParams(rawQuery || '');
-      return path === child.route && qs.get('scope') === child.queryParams['scope'];
-    }
-    if (child.route === '/mygit' && new URLSearchParams(rawQuery || '').get('scope') === 'mine') {
-      return false;
-    }
-    return (
-      path === child.route ||
-      (child.route !== '/me' &&
-        child.route !== '/admin' &&
-        child.route !== '/team' &&
-        path.startsWith(child.route + '/'))
-    );
+    return isNavChildActive(child, this.url());
   }
 
   /** Live numeric pills for Sidebar menu items (inspired by Agent Desk) */
