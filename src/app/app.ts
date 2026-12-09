@@ -22,7 +22,7 @@ import { AccessRole } from './core/models';
 import { ApiClient, registerUnauthorizedHandler } from './core/api-client';
 import { ShellNotice, shellNoticeCssClass, shellNoticeTitle } from './core/shell-notice';
 import { ScorecardService } from './core/scorecard.service';
-import { activeDbProfile, currentSession, setSessionUser } from './core/session';
+import { currentSession, setSessionUser } from './core/session';
 import { ThemeService } from './core/theme.service';
 import { WorkspaceFilter } from './core/workspace-filter';
 import { FilterChipsComponent } from './shared/ui/filter-chips/filter-chips';
@@ -110,7 +110,6 @@ export class App implements AfterViewInit {
   private readonly viewport = inject(ViewportService);
   protected readonly bell = inject(BellService);
   protected readonly teamStaging = teamStagingMode;
-  protected readonly activeDb = activeDbProfile;
   protected readonly filterFields = { text: 'text', value: 'value' };
 
   @ViewChild('toast') private toast?: ToastComponent;

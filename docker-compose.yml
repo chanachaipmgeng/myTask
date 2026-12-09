@@ -7,7 +7,6 @@ x-logging: &default-logging
 # Shared by api, worker and migrate (same image, same settings).
 x-api-environment: &api-environment
   DATABASE_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:-manday}@db:5432/${POSTGRES_DB:-manday}
-  DEMO_DATABASE_URL: ${DEMO_DATABASE_URL:-postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:-manday}@db:5432/manday_demo}
   DB_POOL_MAX: ${DB_POOL_MAX:-20}
   DATABASE_SSL: ${DATABASE_SSL:-false}
   # Owner connection for migrations; empty = DATABASE_URL (dev). Production: see docker-compose.prod.yml

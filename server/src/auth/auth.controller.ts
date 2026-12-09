@@ -1,15 +1,14 @@
-import { BadRequestException, Body, Controller, Get, Inject, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Post, Query, Req, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { randomToken, timingSafeEqualStr } from '../common/crypto';
 import { APP_CONFIG, AppConfig } from '../config';
 import { listPeople } from '../data/people.repo';
-import { Db, DbProfile } from '../db/db.service';
+import { Db } from '../db/db.service';
 import { AuthedRequest, Public, readSession } from './auth.guard';
 import { AuthService } from './auth.service';
 import { newTransaction, OidcTransaction } from './oidc';
 
 const OIDC_TX_COOKIE = 'oidc_tx';
-const DB_PROFILE_COOKIE = 'manday_db';
 
 @Controller('api/auth')
 export class AuthController {
@@ -18,28 +17,6 @@ export class AuthController {
     private readonly db: Db,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
-
-  private dbInfo() {
-    const switchable = this.db.hasDemoPool();
-    return {
-      active: this.db.activeProfile(),
-      switchable,
-      profiles: switchable
-        ? [
-            {
-              id: 'primary' as const,
-              label: 'ฐานข้อมูลจริง (manday)',
-              description: 'ข้อมูลซิงก์จริงจาก myProject & GitLab',
-            },
-            {
-              id: 'demo' as const,
-              label: 'ชุดทดสอบเสมือนจริง (manday_demo)',
-              description: '19 คน · 6 โปรเจกต์ · 137 ใบงานครบทุกเคส',
-            },
-          ]
-        : [],
-    };
-  }
 
   @Public()
   @Get('me')
@@ -51,7 +28,6 @@ export class AuthController {
         person: null,
         devLoginEnabled: this.config.devLogin,
         ssoProviders: this.ssoProviders(),
-        db: this.dbInfo(),
       };
     }
     return {
@@ -60,40 +36,7 @@ export class AuthController {
       access: user.access,
       devLoginEnabled: this.config.devLogin,
       ssoProviders: this.ssoProviders(),
-      db: this.dbInfo(),
     };
-  }
-
-  @Public()
-  @Post('select-db')
-  async selectDb(
-    @Body() body: { profile?: string },
-    @Req() req: AuthedRequest,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    if (!this.db.hasDemoPool()) {
-      throw new BadRequestException('Database switching is not enabled on this server');
-    }
-    const next: DbProfile = body.profile === 'demo' ? 'demo' : body.profile === 'primary' ? 'primary' : ('' as DbProfile);
-    if (next !== 'primary' && next !== 'demo') {
-      throw new BadRequestException('Invalid database profile');
-    }
-    if (next === 'demo') {
-      const ok = await this.db.pingProfile('demo');
-      if (!ok) {
-        throw new BadRequestException('ไม่พบฐานข้อมูลชุดทดสอบ manday_demo — กรุณารัน npm run seed:demo ก่อน');
-      }
-    }
-    // Clear existing session so the user logs cleanly into the chosen database
-    await this.auth.logout(readSession(req), res);
-    res.cookie(DB_PROFILE_COOKIE, next, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: this.config.production,
-      path: '/',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
-    return { ok: true, active: next };
   }
 
   private ssoProviders() {

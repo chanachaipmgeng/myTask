@@ -13,7 +13,7 @@ import {
   securityHeadersMiddleware,
 } from './common/security';
 import { loadEnv, readConfig } from './config';
-import { Db, DbProfile, poolAsQueryable } from './db/db.service';
+import { Db, poolAsQueryable } from './db/db.service';
 import { migrateWithUrl } from './db/migrate';
 import { repairDemoSeed, seedEnterpriseIfEmpty, seedIfEmpty } from './db/seed';
 
@@ -38,11 +38,6 @@ async function bootstrap(): Promise<void> {
   app.use(cookieParser());
 
   const db = app.get(Db);
-  app.use((req: express.Request, _res: express.Response, next: express.NextFunction) => {
-    const raw = (req.cookies as Record<string, string> | undefined)?.['manday_db'];
-    const profile: DbProfile = raw === 'demo' && db.hasDemoPool() ? 'demo' : 'primary';
-    db.runWithProfile(profile, () => next());
-  });
 
   const allowedOrigins = config.production
     ? [config.appUrl, ...config.corsOrigins].filter(Boolean)
