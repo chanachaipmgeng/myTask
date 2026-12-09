@@ -303,6 +303,12 @@
         </app-section-card>
       </div>
 
+      <app-ticket-type-chart
+        [tickets]="matchedTickets()"
+        subtitle="ใบงานของโปรเจกต์นี้แยกตามประเภท · แท่งแบ่งเปิดอยู่ / ปิดแล้ว"
+        exportFileName="project-ticket-types"
+      />
+
         <app-section-card title="บอร์ดใบงาน" subtitle="มุมมองอ่านอย่างเดียว · ย้ายสถานะได้ที่หน้าบอร์ดงาน · กดการ์ดเพื่อเปิดใบงาน">
           <a
             actions

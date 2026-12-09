@@ -497,6 +497,15 @@ export class TicketDetailDialogComponent {
   /** Ticket id whose myProject custom-field editor is open (null = closed). */
   protected readonly editingOpFieldsFor = signal<string | null>(null);
 
+  /** Ticket id whose Programmer / Assignee editor (People tab) is open. */
+  protected readonly editingOwnersFor = signal<string | null>(null);
+  protected readonly ownerFieldKeys = ['programmer', 'assignee'] as const;
+
+  protected async onOwnersSaved(): Promise<void> {
+    this.editingOwnersFor.set(null);
+    await this.refresh();
+  }
+
   protected async onOpFieldsSaved(): Promise<void> {
     this.editingOpFieldsFor.set(null);
     await this.refresh();

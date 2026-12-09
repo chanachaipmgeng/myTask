@@ -18,9 +18,10 @@
     overflow: visible;
     padding-bottom: 48px;
   }
+  /* The asidebar locks itself to the viewport (chromeOffset); a fixed host height
+     smaller than that let the panel spill over the leave card below. */
   :host ::ng-deep app-workspace-asidebar {
-    height: 600px;
-    min-height: 540px;
+    display: block;
   }
 }
 
@@ -104,6 +105,16 @@
   min-height: 320px;
   height: 100%;
   overflow: hidden;
+}
+
+/* The wrapper host has no height of its own, so `height: 100%` on the scheduler
+   collapsed to its 320px minimum and left an empty band under the timeline. */
+:host ::ng-deep .schedule-board-host > app-sf-schedule,
+:host ::ng-deep .schedule-board-host .sf-schedule-wrap {
+  display: block;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
 }
 
 :host ::ng-deep .schedule-board-host #team-schedule,

@@ -390,6 +390,30 @@ a.ticket-drawer__project--link {
   font-weight: 600;
 }
 
+.people-card__plain--muted {
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+.people-owner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.people-owner-head__note {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.people-owner-editor {
+  display: block;
+  margin-bottom: 0.85rem;
+}
+
 .people-subhead {
   margin: 0.75rem 0 0.45rem;
   font-size: 0.9rem;

@@ -165,6 +165,14 @@
             />
           </app-section-card>
         </div>
+
+        <div class="card-grid-2__full">
+          <app-ticket-type-chart
+            [tickets]="chartTickets()"
+            subtitle="ใบงานตามตัวกรองปัจจุบันแยกตามประเภท · แท่งแบ่งเปิดอยู่ / ปิดแล้ว"
+            exportFileName="work-ticket-types"
+          />
+        </div>
       </div>
     }
 

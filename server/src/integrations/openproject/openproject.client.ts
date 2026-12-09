@@ -881,6 +881,29 @@ export class OpenProjectClient {
   }
 
   /**
+   * Members behind a form schema's allowedValues link (assignee: /projects/:id/available_assignees,
+   * user custom fields: /principals?filters=…). Read-only; asks for one large page.
+   */
+  async getAllowedPrincipals(href: string): Promise<
+    { _type?: string; id?: number; name?: string; _links?: { self?: { href?: string } } }[]
+  > {
+    let path = href;
+    // Links are server-absolute (/api/v3/…); drop the base URL's own path prefix if it has one.
+    const basePath = new URL(this.baseUrl).pathname.replace(/\/+$/, '');
+    if (basePath && path.startsWith(basePath + '/')) {
+      path = path.slice(basePath.length);
+    }
+    if (!path.startsWith('/api/v3/')) {
+      throw new Error(`unexpected allowedValues link: ${href}`);
+    }
+    if (!/[?&]pageSize=/.test(path)) {
+      path += `${path.includes('?') ? '&' : '?'}pageSize=500`;
+    }
+    const res = await this.get<{ _embedded?: { elements?: { _type?: string; id?: number; name?: string; _links?: { self?: { href?: string } } }[] } }>(path);
+    return res._embedded?.elements ?? [];
+  }
+
+  /**
    * Validates a change without saving it (`POST /work_packages/:id/form`).
    * Returns the type-specific schema (with allowed option values) and any validation errors.
    */
