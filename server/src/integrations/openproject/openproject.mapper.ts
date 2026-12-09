@@ -1,5 +1,6 @@
 import { MasterMapperRules } from '../../../../shared/domain/master-registry';
 import { SIZE_STANDARD_MD } from '../../../../shared/domain/scoring';
+import { workingDaysBetween } from '../../../../shared/domain/workflow';
 import type { RubricDefinition } from '../../../../shared/domain/rubrics';
 import {
   SizeSource,
@@ -923,27 +924,7 @@ export function weekOffset(dueOn: string | null | undefined, closedOn: string | 
   return Math.max(0, Math.round(diff / (7 * 86_400_000)));
 }
 
-/** Mon-Fri days from today (exclusive) up to due (inclusive). Negative when overdue. Null without a due date. */
-export function workingDaysBetween(today: string, dueOn: string | null | undefined): number | null {
-  if (!dueOn) {
-    return null;
-  }
-  const start = Date.parse(`${today}T00:00:00Z`);
-  const end = Date.parse(`${dueOn}T00:00:00Z`);
-  if (Number.isNaN(start) || Number.isNaN(end)) {
-    return null;
-  }
-  const step = end >= start ? 1 : -1;
-  let days = 0;
-  for (let t = start; t !== end; ) {
-    t += step * 86_400_000;
-    const weekday = new Date(t).getUTCDay();
-    if (weekday !== 0 && weekday !== 6) {
-      days += step;
-    }
-  }
-  return days;
-}
+export { workingDaysBetween };
 
 function mondayOf(iso: string): number {
   const t = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
