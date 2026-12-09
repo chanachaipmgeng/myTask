@@ -880,6 +880,43 @@ export class OpenProjectClient {
     });
   }
 
+  /** A server-absolute API link (/api/v3/…) as a request path; drops the base URL's own path prefix. */
+  private apiPath(href: string): string {
+    let path = href;
+    const basePath = new URL(this.baseUrl).pathname.replace(/\/+$/, '');
+    if (basePath && path.startsWith(basePath + '/')) {
+      path = path.slice(basePath.length);
+    }
+    if (!path.startsWith('/api/v3/')) {
+      throw new Error(`unexpected myProject API link: ${href}`);
+    }
+    return path;
+  }
+
+  /** Read-only GET of an API link taken from another resource (e.g. a project's schema link). */
+  async getApiResource<T>(href: string): Promise<T> {
+    return this.get<T>(this.apiPath(href));
+  }
+
+  /** One project as myProject returns it (description, status, custom fields). */
+  async getProjectRaw<T>(projectId: number): Promise<T> {
+    return this.get<T>(`/api/v3/projects/${projectId}`);
+  }
+
+  /** Direct sub-projects of a project. */
+  async listSubprojects(projectId: number): Promise<OpProject[]> {
+    const filters = encodeURIComponent(JSON.stringify([{ parent_id: { operator: '=', values: [String(projectId)] } }]));
+    const data = await this.get<OpCollection<OpProject>>(`/api/v3/projects?pageSize=100&filters=${filters}`);
+    return data._embedded?.elements ?? [];
+  }
+
+  /** Number of memberships of a project (reads one row, uses the collection total). */
+  async countProjectMemberships(projectId: number): Promise<number | null> {
+    const filters = encodeURIComponent(JSON.stringify([{ project: { operator: '=', values: [String(projectId)] } }]));
+    const data = await this.get<OpCollection<unknown>>(`/api/v3/memberships?pageSize=1&filters=${filters}`);
+    return typeof data.total === 'number' ? data.total : null;
+  }
+
   /**
    * Members behind a form schema's allowedValues link (assignee: /projects/:id/available_assignees,
    * user custom fields: /principals?filters=…). Read-only; asks for one large page.
@@ -887,15 +924,7 @@ export class OpenProjectClient {
   async getAllowedPrincipals(href: string): Promise<
     { _type?: string; id?: number; name?: string; _links?: { self?: { href?: string } } }[]
   > {
-    let path = href;
-    // Links are server-absolute (/api/v3/…); drop the base URL's own path prefix if it has one.
-    const basePath = new URL(this.baseUrl).pathname.replace(/\/+$/, '');
-    if (basePath && path.startsWith(basePath + '/')) {
-      path = path.slice(basePath.length);
-    }
-    if (!path.startsWith('/api/v3/')) {
-      throw new Error(`unexpected allowedValues link: ${href}`);
-    }
+    let path = this.apiPath(href);
     if (!/[?&]pageSize=/.test(path)) {
       path += `${path.includes('?') ? '&' : '?'}pageSize=500`;
     }

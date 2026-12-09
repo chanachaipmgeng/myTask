@@ -59,6 +59,7 @@ import {
   updateSettingsTransactional,
 } from '../data/settings.repo';
 import { OpenProjectCatalogEntry } from '../data/types';
+import type { ProjectOverviewResponse } from '../../../shared/domain/project-overview';
 import { getVisibilityConfig, setTeamVisibilityMatrix, setUserAllowedTeams } from '../data/visibility.repo';
 import { Db } from '../db/db.service';
 import { mapPool } from '../common/ttl-cache';
@@ -714,15 +715,16 @@ export class OrgController {
     };
   }
 
-  @Get('projects/:id')
-  async getProjectDetail(@Param('id') id: string, @Req() req: AuthedRequest) {
-    const ctx = await this.scope.resolve(req.authUser);
+  /** Catalog project the caller may open (team scope, or a direct project membership); null = not found. */
+  private async projectForViewer(
+    id: string,
+    ctx: Awaited<ReturnType<VisibilityScopeService['resolve']>>,
+  ): Promise<OpenProjectCatalogEntry | null> {
     const settings = await getSettings(this.db);
     const catalog = settings.openprojectProjectCatalog ?? [];
     const project = catalog.find((p) => String(p.id) === id || p.identifier === id);
-
     if (!project) {
-      return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
+      return null;
     }
     const assignedTeams = project.assignedTeamIds ?? [];
     if (
@@ -736,6 +738,31 @@ export class OrgController {
       if (!mCtx.memberProjectIds.has(project.id)) {
         throw new ForbiddenException('ไม่มีสิทธิ์เข้าถึงโปรเจกต์นอกขอบเขตทีม');
       }
+    }
+    return project;
+  }
+
+  /**
+   * Project overview read live from myProject (status, description, attributes, phases).
+   * Customer contact phone / e-mail only for admin, executive, manager and lead.
+   */
+  @Get('projects/:id/op-overview')
+  async getProjectOpOverview(@Param('id') id: string, @Req() req: AuthedRequest): Promise<ProjectOverviewResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const project = await this.projectForViewer(id, ctx);
+    if (!project) {
+      return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
+    }
+    const seesContacts = ctx.isAdmin || ['executive', 'manager', 'lead'].includes(String(ctx.access));
+    return this.opSync.getProjectOverview(Number(project.id), !seesContacts);
+  }
+
+  @Get('projects/:id')
+  async getProjectDetail(@Param('id') id: string, @Req() req: AuthedRequest) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const project = await this.projectForViewer(id, ctx);
+    if (!project) {
+      return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
     }
 
     const projectIdStr = String(project.id);
