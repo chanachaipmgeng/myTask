@@ -29,7 +29,12 @@ import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
 import { FeedbackKind, FeedbackStatus, UserFeedback } from '../../../shared/domain/feedback';
 import type { AppNotification } from '../../../shared/domain/notifications';
-import type { ProjectOverviewResponse } from '../../../shared/domain/project-overview';
+import type {
+  ProjectEditFormResponse,
+  ProjectFieldEdits,
+  ProjectOverviewResponse,
+  ProjectSaveResponse,
+} from '../../../shared/domain/project-overview';
 
 export class ApiError extends Error {
   constructor(
@@ -1164,6 +1169,17 @@ export class ApiClient {
 
   getProjectOpOverview(id: string | number): Promise<ProjectOverviewResponse> {
     return api(`/api/org/projects/${encodeURIComponent(String(id))}/op-overview`);
+  }
+
+  getProjectOpEditForm(id: string | number): Promise<ProjectEditFormResponse> {
+    return api(`/api/org/projects/${encodeURIComponent(String(id))}/op-edit-form`);
+  }
+
+  saveProjectOpFields(id: string | number, edits: ProjectFieldEdits, dryRun: boolean): Promise<ProjectSaveResponse> {
+    return api(`/api/org/projects/${encodeURIComponent(String(id))}/op-fields`, {
+      method: 'PATCH',
+      body: JSON.stringify({ edits, dryRun }),
+    });
   }
 
   getProjectGitSummary(id: string | number): Promise<{ ok: boolean; summary: ProjectGitSummary; message?: string }> {
