@@ -237,7 +237,6 @@ export function isManagerOrAdminOnlyPath(path: string): boolean {
     path.startsWith('/work/handoff') ||
     path.startsWith('/quality/audit') ||
     path.startsWith('/quality/report') ||
-    path.startsWith('/quality/mockup') ||
     path.startsWith('/reports') ||
     path === '/admin' ||
     path.startsWith('/admin/') ||
@@ -248,7 +247,7 @@ export function isManagerOrAdminOnlyPath(path: string): boolean {
 
 export function memberFallbackPathFor(path: string): string | null {
   if (path.startsWith('/work/handoff') || path.startsWith('/work/queue')) return '/work/board';
-  if (path.startsWith('/quality/audit') || path.startsWith('/quality/report') || path.startsWith('/quality/mockup')) {
+  if (path.startsWith('/quality/audit') || path.startsWith('/quality/report')) {
     return '/quality/tickets';
   }
   if (isManagerOrAdminOnlyPath(path)) return '/cockpit';
@@ -462,7 +461,6 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path.startsWith('/quality/') ||
     path === '/tickets' ||
     path.startsWith('/tickets/') ||
-    path === '/mockup' ||
     (role === 'member' && path.startsWith('/people/'))
   ) {
     return 'hub-quality';
@@ -526,7 +524,6 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
     return isMember ? 'งาน AI & Spike ของฉัน' : 'งาน AI & Spike';
   }
   if (url.startsWith('/quality/report')) return 'วิเคราะห์ทีม';
-  if (url.startsWith('/quality/mockup') || url.startsWith('/mockup')) return 'ตารางคะแนนใบงาน';
   if (url.startsWith('/mygit') || url.startsWith('/insights/mygit')) {
     return isMember ? 'Git & MR ของฉัน' : 'Git & MR';
   }
