@@ -18,7 +18,6 @@
       asideWidth="320px"
       persistKey="project-detail-v2"
       asideTitle="ภาพรวมโปรเจกต์"
-      [asideSubtitle]="p.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'"
     >
       <!-- Page Header -->
       <app-page-head
@@ -347,10 +346,10 @@
 
     <!-- TAB 3: Git & Repositories Governance -->
     @if (activeTab() === 'git') {
-      <div class="space-y-6 pb-20">
+      <div class="flex flex-col gap-4 pb-20">
         <!-- Repo Mapping Configuration -->
         <app-section-card
-          title="การผูก Git Repositories ประจำโปรเจกต์"
+          title="ผูก Git Repository"
           subtitle="เลือก Repository ใน mygitplus ที่เกี่ยวข้องกับโปรเจกต์นี้เพื่อรวบรวมกิจกรรมโค้ดและ CI/CD"
         >
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
@@ -388,7 +387,7 @@
           >
             @if (git.mappedRepos.length === 0) {
               <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
-                ยังไม่ได้ผูก Git Repository — เลือกจากรายการด้านบนแล้วกดบันทึก
+                ยังไม่ได้ผูก Git Repository — เลือกจากช่องด้านบนแล้วกดบันทึก · Release, Tag และ Pipeline จะแสดงหลังผูก repo
               </div>
             } @else {
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
@@ -417,6 +416,7 @@
             }
           </app-section-card>
 
+          @if (git.mappedRepos.length > 0) {
           <app-section-card
             title="Release / Tag ล่าสุด"
             subtitle="ดึงจาก GitLab Releases ต่อ repo — ถ้าไม่มี Release จะใช้ repository tags แทน"
@@ -479,7 +479,7 @@
 
           <!-- CI/CD Pipeline Health Status -->
           <app-section-card
-            title="สถานะ CI/CD Pipeline ล่าสุด"
+            title="สถานะ Pipeline ล่าสุด"
             subtitle="ตรวจจับผลลัพธ์การ Build และ Test บนกิ่งหลักของแต่ละ Repository"
           >
             @if (git.latestPipelines.length > 0) {
@@ -496,14 +496,15 @@
               </div>
             } @else {
               <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
-                ยังไม่ได้ผูก Git Repository หรือไม่พบ Pipeline ที่รันในขณะนี้
+                ยังไม่พบ Pipeline ที่รันใน repo ที่ผูก
               </div>
             }
           </app-section-card>
+          }
 
           <!-- Active Git Branches & Unmatched Warning -->
           <app-section-card
-            title="กิ่งโค้ดที่กำลังดำเนินการ (Active Git Branches)"
+            title="กิ่งโค้ดที่กำลังทำ"
             [subtitle]="'พบทั้งหมด ' + git.activeBranches.length + ' กิ่งในระบบ'"
           >
             @if (git.activeBranches.length > 0) {
@@ -564,10 +565,10 @@
 
     <!-- TAB 4: Teams & Members -->
     @if (activeTab() === 'teams') {
-      <div class="flex flex-col gap-6 pb-20">
+      <div class="flex flex-col gap-4 pb-20">
         @if (myProjectAccess(); as access) {
           <app-section-card
-            title="บทบาทและสิทธิ์ของคุณในโปรเจกต์นี้ (Effective Project Access)"
+            title="สิทธิ์ของคุณในโปรเจกต์นี้"
             subtitle="คำนวณจากสิทธิ์บัญชีฐาน รวมกับบทบาทจาก myProject ทั้งที่ผูกโดยตรงและสืบทอดผ่านกรุ๊ป"
           >
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -590,13 +591,13 @@
 
         <!-- Project Memberships (myProject Users/Groups + Master Roles) -->
         <app-section-card
-          title="สมาชิกและบทบาทในโปรเจกต์ (Project Memberships)"
-          subtitle="รายชื่อบุคคลและกรุ๊ปที่ได้รับมอบหมายพร้อม Role ในโปรเจกต์นี้ — ซิงก์จาก myProject หรือจัดการแบบ Standalone ได้"
+          title="สมาชิกและบทบาท"
+          subtitle="บุคคลและกรุ๊ปพร้อม Role ในโปรเจกต์ · ซิงก์จาก myProject หรือเพิ่มเองได้"
           [badge]="memberships().length + ' รายการ'"
           badgeTone="info"
         >
           @if (canManageMemberships()) {
-            <div class="flex flex-wrap gap-2 mb-4">
+            <div actions class="pd-card-actions">
               <button
                 ejs-button
                 cssClass="e-info e-small"
@@ -626,10 +627,10 @@
               ยังไม่มีข้อมูลสมาชิกของโปรเจกต์นี้ — กด “ซิงก์สมาชิกจาก myProject” หรือ “+ เพิ่มสมาชิก / กรุ๊ป”
             </div>
           } @else {
-            <div class="divide-y divide-slate-200/60 dark:divide-slate-800">
+            <div class="pd-member-list">
               @for (m of memberships(); track m.id) {
-                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div class="flex items-center gap-3 min-w-0">
+                <div class="pd-member-row">
+                  <div class="pd-member-row__who">
                     @if (m.principalType === 'user' && m.personId) {
                       <app-person-avatar [personId]="m.personId" [name]="m.principalName" [showName]="true" size="sm" />
                     } @else {
@@ -648,26 +649,28 @@
                     />
                   </div>
 
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="pd-member-row__roles">
                     @for (role of m.roles; track role.id) {
                       <app-status-badge [label]="role.name" [tone]="roleBadgeTone(role.baseAccess)" />
                     }
-                    @if (canManageMemberships()) {
+                  </div>
+                  @if (canManageMemberships()) {
+                    <div class="pd-member-row__actions">
                       <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditMembershipModal(m)">
                         แก้ไข
                       </button>
                       <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDeleteMembership(m)">
                         ลบ
                       </button>
-                    }
-                  </div>
+                    </div>
+                  }
                 </div>
               }
             </div>
           }
         </app-section-card>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="pd-grid-2">
           <!-- Assigned Teams -->
           <app-section-card
             title="ทีมและแผนกที่รับผิดชอบ"
@@ -688,23 +691,18 @@
 
           <!-- Project Members Working -->
           <app-section-card
-            title="กำลังพลตามใบงาน (Ticket Assignees)"
-            subtitle="พนักงานที่มีใบงานในโปรเจกต์นี้และสัดส่วนภาระงาน"
+            title="คนที่มีใบงานในโปรเจกต์"
+            subtitle="จำนวนใบและ MD ประมาณการต่อคน"
           >
             @if (projectMembers().length > 0) {
-              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul class="pd-assignee-list">
                 @for (m of projectMembers(); track m.personId) {
-                  <div class="py-2.5 flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                      <app-person-avatar [personId]="m.personId" [name]="m.name" [showName]="true" size="sm" />
-                      <div class="text-xs text-[color:var(--text-muted)]">{{ m.ticketCount }} ใบงาน</div>
-                    </div>
-                    <div class="text-right font-mono text-xs">
-                      <strong>{{ m.totalMd }}</strong> MD
-                    </div>
-                  </div>
+                  <li>
+                    <app-person-avatar [personId]="m.personId" [name]="m.name" [showName]="true" size="sm" />
+                    <span class="pd-assignee-list__val tabular-nums">{{ m.ticketCount }} ใบ · <strong>{{ m.totalMd }}</strong> MD</span>
+                  </li>
                 }
-              </div>
+              </ul>
             } @else {
               <div class="text-xs text-[color:var(--text-muted)] text-center py-6">
                 ยังไม่มีพนักงานได้รับมอบหมายงานในโปรเจกต์นี้
@@ -730,7 +728,15 @@
             <span>สถานะ</span>
             <app-status-badge [label]="p.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'" [tone]="p.active ? 'success' : 'secondary'" />
           </li>
-          <li><span>กำหนดถัดไป</span><span>{{ projectDuePhrase() }}</span></li>
+          <li>
+            <span>กำหนดถัดไป</span>
+            <span class="pd-aside__due">
+              <span class="tabular-nums">{{ projectDueParts().date }}</span>
+              @if (projectDueParts().note) {
+                <app-status-badge [label]="projectDueParts().note" [tone]="projectDueParts().tone" />
+              }
+            </span>
+          </li>
           <li><span>ใบงานทั้งหมด</span><span class="tabular-nums">{{ p.stats.totalTickets }} ใบ · ปิด {{ p.stats.closedTicketsCount }}</span></li>
           <li><span>งานค้าง (WIP)</span><span class="tabular-nums">{{ p.stats.activeWipCount }} ใบ</span></li>
           <li><span>ติด Block / บั๊ก</span><span class="tabular-nums">{{ p.stats.blockerCount }} / {{ p.stats.defectCount }} ใบ</span></li>
