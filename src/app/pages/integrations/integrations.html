@@ -827,13 +827,13 @@
         <app-section-card
           variant="nested"
           title="ตั้งค่า Microsoft Teams Incoming Webhook"
-          subtitle="ส่งข้อความแจ้งเตือนใบงานใกล้ครบกำหนดและใบที่ actual เกิน estimate เข้าช่อง Teams (ไม่ส่งลำดับคะแนนคน)"
+          subtitle="ตั้งการเชื่อมต่อ Webhook และช่องเริ่มต้น — เลือกเหตุการณ์ ร่าง และส่งข้อความที่หน้า「แจ้งเตือน & AI Briefing」"
         >
           <div actions class="flex flex-wrap gap-2">
             @if (canEdit()) {
               <button ejs-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveTeamsConfig()">บันทึก Teams Webhook</button>
             }
-            <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="sendTeamsNow()">ยิงแจ้งเตือนเข้า Teams ตอนนี้</button>
+            <a ejs-button cssClass="e-outline" routerLink="/teams">ไปหน้าแจ้งเตือน &amp; ส่งข้อความ</a>
           </div>
           <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="field">

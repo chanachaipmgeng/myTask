@@ -72,7 +72,7 @@ export class AnalyticsPage {
   protected readonly analyticsTabs = computed<SfTabItem[]>(() => [
     { id: 'hygiene', header: `1. ข้อมูลซิงก์ & Outliers (${this.report().syncHygiene.issueCount})` },
     { id: 'risks', header: `2. งานเสี่ยงหลุดแผน (${this.highRiskCount()})` },
-    { id: 'coaching', header: `3. พัฒนาการรายคน (${this.report().coachingInsights.length})` },
+    { id: 'coaching', header: `3. โค้ชรายคน (${this.report().coachingInsights.length})` },
     { id: 'bottlenecks', header: '4. จุดติดขัดโมดูล' },
   ]);
 

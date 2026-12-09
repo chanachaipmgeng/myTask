@@ -143,6 +143,20 @@ function mirrorLegacy(name) {
   }
 }
 
+/** Hides the local part of staff email addresses (text and inputs) before a manual screenshot. */
+function maskEmails() {
+  const re = /[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (re.test(node.nodeValue ?? '')) node.nodeValue = node.nodeValue.replace(re, '•••@$1');
+    re.lastIndex = 0;
+  }
+  for (const input of document.querySelectorAll('input, textarea')) {
+    if (re.test(input.value)) input.value = input.value.replace(re, '•••@$1');
+    re.lastIndex = 0;
+  }
+}
+
 async function ensureLoggedIn(page) {
   const label = PERSON_LABEL[PERSON] || PERSON;
   await page.goto(withTheme(`${BASE}/login`), { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -349,6 +363,7 @@ async function captureMemberRolePass(browser) {
       process.stdout.write(`Capturing [Member] ${ms.name} ... `);
       await spaNavigate(mPage, ms.url);
       await mPage.waitForTimeout(ms.wait);
+      await mPage.evaluate(maskEmails);
       await mPage.screenshot({
         path: dest,
         fullPage: false,
@@ -420,6 +435,7 @@ async function run() {
         const loginPage = await bare.newPage();
         await loginPage.goto(screen.url, { waitUntil: 'networkidle', timeout: 60000 });
         await loginPage.waitForTimeout(screen.wait);
+        await loginPage.evaluate(maskEmails);
         await loginPage.screenshot({ path: dest, fullPage: false });
         await bare.close();
       } else {
@@ -432,6 +448,7 @@ async function run() {
         if (screen.action) {
           await runScreenAction(page, screen.action);
         }
+        await page.evaluate(maskEmails);
         await page.screenshot({
           path: dest,
           fullPage: false,

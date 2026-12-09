@@ -214,6 +214,10 @@
         [cellTemplates]="{ name: swatchNameTpl, actions: priorityActionsTpl }"
       />
     } @else {
+      <div class="flex flex-wrap items-center gap-2 mb-3 text-xs text-muted">
+        <span>บทบาทจาก myProject: ตั้งสิทธิ์พื้นฐาน (base access) ของแต่ละบทบาท และปรับสิทธิ์รายโมดูลเฉพาะบทบาทนั้นทับค่าตั้งต้น</span>
+        <a ejs-button cssClass="e-flat e-small" routerLink="/admin" [queryParams]="{ tab: 'rbac' }">ค่าตั้งต้น: เมทริกซ์ 5 บทบาท →</a>
+      </div>
       @if (canEdit()) {
         <app-access-from-roles-panel [refreshKey]="accessRefreshKey()" />
       }

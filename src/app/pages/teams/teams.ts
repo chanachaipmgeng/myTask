@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { alertRules, canAssignWork, canEditAdmin, setAlertRules } from '../../core/admin-settings';
 import { ApiClient, AiBriefingResponse, TeamsIntegration } from '../../core/api-client';
@@ -28,6 +29,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    RouterLink,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,

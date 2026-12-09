@@ -360,11 +360,12 @@
   <div class="tab-stage-in flex flex-col gap-4">
     <app-section-card
       title="เมทริกซ์สิทธิ์ 5 บทบาท"
-      subtitle="กำหนดสิทธิ์ 5 บทบาท × 13 โมดูล × 7 การกระทำ (ดู · สร้าง · แก้ไข · ลบ · อนุมัติ · ซิงก์ · ส่งออก) รองรับทั้งองค์กร"
+      subtitle="ค่าตั้งต้นของ 5 บทบาท × 13 โมดูล × 7 การกระทำ (ดู · สร้าง · แก้ไข · ลบ · อนุมัติ · ซิงก์ · ส่งออก) — บทบาท myProject ปรับทับรายบทบาทได้ที่ทะเบียนระบบ"
       badge="สิทธิ์ RBAC 5 บทบาท"
       badgeTone="violet"
     >
       <div actions class="flex flex-wrap items-center justify-end gap-2 min-w-0 max-w-full">
+        <a ejs-button cssClass="e-flat e-small" routerLink="/admin/master-data" [queryParams]="{ tab: 'roles' }">บทบาท myProject →</a>
         <button
           ejs-button
           cssClass="e-outline e-small"

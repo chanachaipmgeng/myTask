@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import {
   EffectivePersonPermissionsSnapshot,
@@ -62,6 +64,7 @@ const ACCESS_ROLES: readonly AccessRole[] = ['admin', 'executive', 'manager', 'l
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ButtonModule,
+    RouterLink,
     PageHeadComponent,
     PageWorkspaceComponent,
     SectionCardComponent,
@@ -166,7 +169,7 @@ export class AdminMasterDataPage {
     { id: 'types', label: 'ประเภทใบงาน (Type)', count: this.types().length },
     { id: 'statuses', label: 'สถานะ (Status)', count: this.statuses().length },
     { id: 'priorities', label: 'ความสำคัญ (Priority)', count: this.priorities().length },
-    { id: 'roles', label: 'บทบาท (Role 13×7)', count: this.roles().length },
+    { id: 'roles', label: 'บทบาท myProject (Role)', count: this.roles().length },
   ]);
 
   protected readonly activeTabTitle = computed(() => {
@@ -180,7 +183,7 @@ export class AdminMasterDataPage {
       case 'priorities':
         return 'ทะเบียนระดับความสำคัญ (Priorities)';
       case 'roles':
-        return 'ทะเบียนบทบาทและสิทธิ์รายโมดูล (Roles & RBAC)';
+        return 'บทบาทจาก myProject และสิทธิ์เฉพาะบทบาท';
     }
   });
 
@@ -386,8 +389,15 @@ export class AdminMasterDataPage {
   protected readonly priorityGridOptions: SfGridOptions = listGridOptions({ id: 'master-priorities-grid-v2', pageSize: 15, search: false });
   protected readonly roleGridOptions: SfGridOptions = listGridOptions({ id: 'master-roles-grid-v3', pageSize: 15, search: false });
 
+  private readonly route = inject(ActivatedRoute);
+
   constructor() {
     void this.scorecard.whenReady().then(() => this.reload());
+    // Deep link, e.g. /admin/master-data?tab=roles from the 5-role matrix on /admin.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = params.get('tab');
+      if (tab) this.setTab(tab);
+    });
   }
 
   protected setTab(id: string): void {
