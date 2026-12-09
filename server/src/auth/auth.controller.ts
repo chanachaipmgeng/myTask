@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Post, Query, Req, Res } from '@nestjs/common';
 import { Response } from 'express';
-import { randomToken, timingSafeEqualStr } from '../common/crypto';
+import { timingSafeEqualStr } from '../common/crypto';
 import { APP_CONFIG, AppConfig } from '../config';
 import { listPeople } from '../data/people.repo';
 import { Db } from '../db/db.service';
@@ -41,7 +41,6 @@ export class AuthController {
 
   private ssoProviders() {
     return {
-      gitlab: Boolean(this.config.gitlab.url && this.config.gitlab.clientId),
       oidc: this.config.oidc.enabled ? { label: this.config.oidc.displayName } : null,
     };
   }
@@ -121,40 +120,6 @@ export class AuthController {
         access: p.access ?? 'member',
       })),
     };
-  }
-
-  @Public()
-  @Get('gitlab')
-  startGitlab(@Res() res: Response): void {
-    const state = randomToken(16);
-    res.cookie('oauth_state', state, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: this.config.production,
-      path: '/',
-      maxAge: 600_000,
-    });
-    res.redirect(this.auth.gitlabAuthorizeUrl(state));
-  }
-
-  @Public()
-  @Get('gitlab/callback')
-  async gitlabCallback(
-    @Query('code') code: string | undefined,
-    @Query('state') state: string | undefined,
-    @Req() req: AuthedRequest,
-    @Res() res: Response,
-  ): Promise<void> {
-    const cookies = req.cookies as Record<string, string> | undefined;
-    const expected = cookies?.['oauth_state'];
-    res.clearCookie('oauth_state', { path: '/' });
-    if (!code || !state || !expected || !timingSafeEqualStr(state, expected)) {
-      res.status(400).send('Invalid OAuth state');
-      return;
-    }
-    const profile = await this.auth.exchangeGitlabCode(code);
-    await this.auth.loginWithGitlabProfile(profile, res);
-    res.redirect(`${this.config.appUrl}/me`);
   }
 
   @Public()

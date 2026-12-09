@@ -104,9 +104,8 @@ export interface AppConfig {
   dbPoolMax: number;
   /** pg `ssl` option: false, or TLS settings (see readDbSsl). */
   dbSsl: DbSslConfig;
-  /** Public URL of the web app, used for OAuth redirects. */
+  /** Public URL of the web app, used for the sign-in redirects. */
   appUrl: string;
-  oauthCallbackUrl: string;
   corsOrigins: string[];
   allowedIntegrationHosts: string[];
   sessionDays: number;
@@ -124,12 +123,9 @@ export interface AppConfig {
   aiCoreApiKey: string;
   gitlab: {
     url: string;
-    clientId: string;
-    clientSecret: string;
     apiToken: string;
     webhookSecret: string;
     projectIds: string[];
-    bootstrapAdmins: string[];
   };
   openproject: {
     url: string;
@@ -194,7 +190,6 @@ export const SECRET_ENV_NAMES = [
   'DATABASE_MIGRATION_URL',
   'REDIS_URL',
   'OIDC_CLIENT_SECRET',
-  'GITLAB_OAUTH_CLIENT_SECRET',
   'GITLAB_API_TOKEN',
   'GITLAB_WEBHOOK_SECRET',
   'OPENPROJECT_API_TOKEN',
@@ -265,7 +260,6 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
     dbPoolMax: Math.min(100, Math.max(2, Number(env['DB_POOL_MAX'] ?? 15) || 15)),
     dbSsl: readDbSsl(env, production),
     appUrl: trimSlash(env['APP_URL'] ?? 'http://127.0.0.1:4200'),
-    oauthCallbackUrl: trimSlash(env['OAUTH_CALLBACK_URL'] ?? ''),
     corsOrigins: list(env['CORS_ORIGINS']).map(trimSlash),
     allowedIntegrationHosts: list(env['ALLOWED_INTEGRATION_HOSTS']).map((h) => h.toLowerCase()),
     sessionDays: Number(env['SESSION_DAYS'] ?? 7),
@@ -278,12 +272,9 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
     aiCoreApiKey: (env['AI_CORE_API_KEY'] ?? '').trim(),
     gitlab: {
       url: trimSlash(env['GITLAB_URL'] ?? ''),
-      clientId: env['GITLAB_OAUTH_CLIENT_ID'] ?? '',
-      clientSecret: env['GITLAB_OAUTH_CLIENT_SECRET'] ?? '',
       apiToken: (env['GITLAB_API_TOKEN'] ?? '').trim(),
       webhookSecret: (env['GITLAB_WEBHOOK_SECRET'] ?? '').trim(),
       projectIds: list(env['GITLAB_PROJECT_IDS']),
-      bootstrapAdmins: list(env['BOOTSTRAP_ADMIN_GITLAB_USERNAMES']).map((name) => name.toLowerCase()),
     },
     openproject: {
       url: trimSlash(env['OPENPROJECT_URL'] ?? ''),

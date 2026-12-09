@@ -334,7 +334,7 @@ export interface BootstrapResponse {
     myPermissions?: MyPermissionsBootstrapDto | null;
     devLoginEnabled?: boolean;
     /** Sign-in options the server offers (only sent before login). */
-    ssoProviders?: { gitlab: boolean; oidc: { label: string } | null };
+    ssoProviders?: { oidc: { label: string } | null };
   };
 }
 
