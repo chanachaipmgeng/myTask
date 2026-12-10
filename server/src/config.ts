@@ -149,6 +149,14 @@ export interface AppConfig {
     webhookUrl: string;
     defaultChannel: string;
   };
+  /** HRPlus (company HR system): public-holiday calendar sync. */
+  hrplus: {
+    url: string;
+    /** Bearer token for the HRPlus API. Empty disables sync. */
+    token: string;
+    /** Cron for the scheduled holiday sync. Empty disables it. */
+    holidayCron: string;
+  };
   /** Corporate SSO via OpenID Connect (Microsoft Entra ID or any OIDC issuer). */
   oidc: {
     enabled: boolean;
@@ -197,6 +205,7 @@ export const SECRET_ENV_NAMES = [
   'GEMINI_API_KEY',
   'AI_CORE_API_KEY',
   'METRICS_TOKEN',
+  'HRPLUS_TOKEN',
 ] as const;
 
 /** Returns a copy of `env` with every `<SECRET>_FILE` read into `<SECRET>`. Fails fast on unreadable files. */
@@ -285,6 +294,11 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
       timeoutMs: positiveInt(env['OPENPROJECT_TIMEOUT_MS'], 15_000),
       pageTimeoutMs: positiveInt(env['OPENPROJECT_PAGE_TIMEOUT_MS'], 45_000),
       pageRetries: nonNegativeInt(env['OPENPROJECT_PAGE_RETRIES'], 6),
+    },
+    hrplus: {
+      url: trimSlash(env['HRPLUS_URL'] ?? 'https://hrplus.myhr.co.th') || 'https://hrplus.myhr.co.th',
+      token: (env['HRPLUS_TOKEN'] ?? '').trim(),
+      holidayCron: (env['HRPLUS_HOLIDAY_SYNC_CRON'] ?? '0 4 1 * *').trim(),
     },
     teams: {
       webhookUrl: (env['TEAMS_WEBHOOK_URL'] ?? '').trim(),

@@ -1,0 +1,231 @@
+:host {
+  display: block;
+  --hol-off: #f43f5e;
+  --hol-off-bg: rgba(244, 63, 94, 0.16);
+  --hol-manual: #8b5cf6;
+  --hol-manual-bg: rgba(139, 92, 246, 0.18);
+  --hol-weekend: var(--muted, #64748b);
+}
+
+.holiday-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.holiday-notice {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-nested, 14px);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.1);
+  font-size: 13px;
+
+  &--ok {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.1);
+  }
+}
+
+.holiday-year {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+
+  @media (max-width: 1280px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (max-width: 960px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.holiday-month {
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.25));
+  border-radius: var(--radius-nested, 14px);
+  padding: 12px;
+  background: var(--card, transparent);
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  &__count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--hol-off);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    text-align: center;
+  }
+
+  &__list {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 8px 0 0;
+    border-top: 1px dashed var(--line, rgba(148, 163, 184, 0.25));
+    display: grid;
+    gap: 2px;
+
+    li.is-inactive {
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+
+    button {
+      all: unset;
+      box-sizing: border-box;
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      padding: 3px 6px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--color-bg-subtle, rgba(148, 163, 184, 0.12));
+      }
+    }
+  }
+
+  &__date {
+    min-width: 20px;
+    font-weight: 700;
+    color: var(--hol-off);
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.holiday-dow {
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  padding: 2px 0;
+
+  &--weekend {
+    color: var(--hol-off);
+    opacity: 0.75;
+  }
+}
+
+.holiday-day {
+  all: unset;
+  box-sizing: border-box;
+  height: 30px;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color var(--dur-fast, 120ms) var(--ease-crisp, ease);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-bg-subtle, rgba(148, 163, 184, 0.14));
+  }
+
+  &--weekend {
+    color: var(--hol-weekend);
+    opacity: 0.7;
+  }
+
+  &--today {
+    box-shadow: inset 0 0 0 1.5px var(--primary, #2746b3);
+    font-weight: 700;
+  }
+
+  &--off {
+    background: var(--hol-off-bg);
+    color: var(--hol-off);
+    font-weight: 700;
+    opacity: 1;
+  }
+
+  &--off.holiday-day--manual {
+    background: var(--hol-manual-bg);
+    color: var(--hol-manual);
+  }
+
+  &--inactive {
+    text-decoration: line-through;
+    color: var(--muted, #64748b);
+    background: rgba(148, 163, 184, 0.12);
+  }
+}
+
+.holiday-tag {
+  font-size: 10.5px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill, 999px);
+  color: var(--hol-manual);
+  background: var(--hol-manual-bg);
+}
+
+.holiday-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.holiday-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  display: inline-block;
+
+  &--off {
+    background: var(--hol-off-bg);
+    box-shadow: inset 0 0 0 1px var(--hol-off);
+  }
+  &--manual {
+    background: var(--hol-manual-bg);
+    box-shadow: inset 0 0 0 1px var(--hol-manual);
+  }
+  &--inactive {
+    background: rgba(148, 163, 184, 0.2);
+  }
+  &--today {
+    box-shadow: inset 0 0 0 1.5px var(--primary, #2746b3);
+  }
+}
+
+.holiday-form {
+  display: grid;
+  gap: 12px;
+}
+
+.holiday-dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
