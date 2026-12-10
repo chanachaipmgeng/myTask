@@ -201,10 +201,21 @@
 
   <app-section-card
     [title]="isMine() ? 'วันลาของฉัน' : 'วันลาของทีม'"
-    subtitle="ข้อมูลวันลาและวันหยุดที่ใช้คำนวณลดโควตาสัปดาห์ (Net Quota) อัตโนมัติ"
+    subtitle="วันลาและวันหยุดบริษัทลดโควตาของสัปดาห์นั้น (Net Quota) อัตโนมัติ · ลาตรงวันหยุดหรือเสาร์-อาทิตย์ไม่หักซ้ำ"
     [badge]="scopedLeaves().length + ' รายการ'"
     [badgeTone]="scopedLeaves().length > 0 ? 'info' : 'secondary'"
   >
+    @if (upcomingHolidays().length > 0) {
+      <div class="schedule-holiday-strip">
+        <span class="schedule-holiday-strip__title">วันหยุดบริษัทที่จะถึง</span>
+        @for (h of upcomingHolidays(); track h.date) {
+          <span class="schedule-holiday-chip" [title]="h.name">
+            <span class="tabular-nums font-semibold">{{ h.dateLabel }}</span>
+            <span class="schedule-holiday-chip__name">{{ h.name }}</span>
+          </span>
+        }
+      </div>
+    }
     @if (scopedLeaves().length === 0) {
       <app-sf-message
         content="ยังไม่มีประวัติวันลาในรอบนี้ — เมื่อมีการบันทึกวันลา ระบบจะคำนวณลดโควตาสัปดาห์ (Net Quota) ให้อัตโนมัติ"
@@ -229,7 +240,7 @@
                 <span class="text-xs text-[color:var(--text-muted)]">{{ leave.reason }}</span>
               }
             </div>
-            <span class="text-xs font-semibold tabular-nums">หัก {{ leave.deductMd }} MD</span>
+            <span class="text-xs font-semibold tabular-nums">{{ leave.dayLabel }}</span>
           </div>
         }
       </div>

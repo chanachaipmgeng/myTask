@@ -35,6 +35,7 @@ import { ScoreLedgerService } from './scoring/score-ledger.service';
 import { TeamsAlertsService } from './integrations/teams/teams-alerts.service';
 import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
 import { HrPlusHolidaysService } from './integrations/hrplus/hrplus-holidays.service';
+import { HolidayCalendarService } from './calendar/holiday-calendar.service';
 
 @Module({
   imports: [DbModule, ScheduleModule.forRoot(), AuthModule],
@@ -72,6 +73,7 @@ import { HrPlusHolidaysService } from './integrations/hrplus/hrplus-holidays.ser
     RubricApprovalService,
     RetentionService,
     HrPlusHolidaysService,
+    HolidayCalendarService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

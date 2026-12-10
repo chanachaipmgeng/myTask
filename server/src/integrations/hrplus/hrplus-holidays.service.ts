@@ -8,6 +8,7 @@ import {
   parseHrPlusHolidays,
 } from '../../../../shared/domain/holidays';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
+import { HolidayCalendarService } from '../../calendar/holiday-calendar.service';
 import { applyHrPlusHolidays } from '../../data/holidays.repo';
 import { Db } from '../../db/db.service';
 
@@ -29,6 +30,7 @@ export class HrPlusHolidaysService implements OnModuleInit {
     private readonly db: Db,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly schedulerRegistry: SchedulerRegistry,
+    private readonly calendar: HolidayCalendarService,
   ) {}
 
   get configured(): boolean {
@@ -73,6 +75,7 @@ export class HrPlusHolidaysService implements OnModuleInit {
     const incoming = await this.fetchHolidays(range.start, range.end);
     const result = await this.db.tx((tx) => applyHrPlusHolidays(tx, range, incoming, actorId));
     await this.db.audit(actorId, 'holidays.sync_hrplus', 'public_holidays', result);
+    await this.calendar.reload();
     return result;
   }
 

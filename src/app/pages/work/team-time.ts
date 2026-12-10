@@ -12,6 +12,7 @@ import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { mondayOfWeek, shiftIsoDay } from '../../core/work-views';
 import { todayInBangkok } from '../../core/workflow';
+import { leaveDayFraction, leaveTypeLabel } from '../../../../shared/domain/leaves';
 import { KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent } from '../../shared/ui';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 
@@ -147,7 +148,50 @@ export class TeamTimePage {
     }
   }
 
+  /** Company holiday name by date. */
+  private readonly holidayByDate = computed(
+    () => new Map(this.scorecard.holidays().map((h) => [h.date, h.name] as const)),
+  );
+
+  /** Leave per person and date: share of the day off (0–1) and its label. */
+  private readonly leaveByKey = computed(() => {
+    const map = new Map<string, { fraction: number; label: string }>();
+    for (const leave of this.scorecard.leaves()) {
+      const key = `${leave.userId}|${String(leave.leaveDate).slice(0, 10)}`;
+      const fraction = Math.min(1, (map.get(key)?.fraction ?? 0) + leaveDayFraction(leave.deductMd));
+      map.set(key, { fraction, label: leaveTypeLabel(leave.leaveType) });
+    }
+    return map;
+  });
+
+  protected holidayName(date: string): string | null {
+    return this.holidayByDate().get(date) ?? null;
+  }
+
+  /** Hours expected that day: none on a holiday, less on (half-)leave. */
+  protected targetFor(personId: string, date: string, target: number): number {
+    if (this.holidayByDate().has(date)) return 0;
+    const leave = this.leaveByKey().get(`${personId}|${date}`);
+    return leave ? Math.max(0, target * (1 - leave.fraction)) : target;
+  }
+
+  /** "หยุด" / "ลา" / "ลาครึ่งวัน" for a day with no hours expected (or fewer), else ''. */
+  protected dayOffLabel(personId: string, date: string): string {
+    if (this.holidayByDate().has(date)) return 'หยุด';
+    const leave = this.leaveByKey().get(`${personId}|${date}`);
+    if (!leave) return '';
+    return leave.fraction >= 1 ? 'ลา' : 'ลาครึ่งวัน';
+  }
+
+  protected dayOffTitle(personId: string, date: string): string {
+    const holiday = this.holidayByDate().get(date);
+    if (holiday) return `วันหยุดบริษัท: ${holiday}`;
+    const leave = this.leaveByKey().get(`${personId}|${date}`);
+    return leave ? `${leave.label}${leave.fraction < 1 ? ' (ครึ่งวัน)' : ''}` : '';
+  }
+
   protected cellClass(hours: number, target: number): string {
+    if (target <= 0) return hours > 0 ? 'cell cell--ok' : 'cell cell--off';
     if (hours <= 0) return 'cell cell--empty';
     if (hours + 0.01 < target) return 'cell cell--warn';
     return 'cell cell--ok';

@@ -11,6 +11,7 @@ import {
 import { slugifyTeamName, teamLabelForId } from './op-team-staging';
 import { evaluatePolicySla, PolicySlaEvaluation } from './policy-sla';
 import { todayInBangkok, workflowStatusOf } from './workflow';
+import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
 import { sizeDisplayLabel } from './size-suggest';
 import { displayDate } from './date-display';
 
@@ -760,10 +761,14 @@ function formatMd(value: number): string {
 }
 
 /**
- * Adds working days (Monday-Friday) to a YYYY-MM-DD date string using pure UTC calendar math.
- * Saturdays and Sundays are skipped.
+ * Adds working days to a YYYY-MM-DD date string using pure UTC calendar math.
+ * Saturdays, Sundays and company holidays are skipped.
  */
-export function addWorkingDays(startDateStr: string | null | undefined, daysToAdd: number): string {
+export function addWorkingDays(
+  startDateStr: string | null | undefined,
+  daysToAdd: number,
+  holidays: HolidaySet = publicHolidays(),
+): string {
   const baseStr = (startDateStr ? String(startDateStr).slice(0, 10) : todayInBangkok());
   const date = parseDay(baseStr);
   if (!date) {
@@ -776,8 +781,7 @@ export function addWorkingDays(startDateStr: string | null | undefined, daysToAd
   let added = 0;
   while (added < steps) {
     date.setUTCDate(date.getUTCDate() + 1);
-    const day = date.getUTCDay();
-    if (day !== 0 && day !== 6) {
+    if (isWorkingDay(date.toISOString().slice(0, 10), holidays)) {
       added++;
     }
   }

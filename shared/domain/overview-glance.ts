@@ -3,6 +3,8 @@ import { evaluatePolicySla } from './policy-sla';
 import { WEEKLY_QUOTA, roundMd } from './scoring';
 import { mondayOfWeek, resolveProjectKey, shiftIsoDay } from './work-views';
 import { todayInBangkok, workflowStatusOf } from './workflow';
+import { isWorkingDay } from './work-calendar';
+import { leaveDayFraction } from './leaves';
 
 /**
  * Glance model for /cockpit.
@@ -313,7 +315,7 @@ function packCounts(done: number, moving: number, waiting: number): StanceCounts
 
 /**
  * ภาระงานเป็น man-day จริง: actual MD ของใบที่ปิดในแต่ละวัน
- * เทียบโควตาสุทธิรายวันทำการ (โควตาสัปดาห์ ÷ 5 หักวันลา)
+ * เทียบโควตาสุทธิรายวันทำการ (โควตาสัปดาห์ ÷ 5 หักวันลา · วันหยุดบริษัทนับ 0)
  * ไม่สร้างอนุกรมชั่วโมง
  */
 export function buildTeamPulse(
@@ -337,14 +339,11 @@ export function buildTeamPulse(
     const day = String(leave.leaveDate ?? '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
     const key = `${leave.userId}|${day}`;
-    leaveByKey.set(key, (leaveByKey.get(key) ?? 0) + (Number(leave.deductMd) || 0));
+    leaveByKey.set(key, (leaveByKey.get(key) ?? 0) + leaveDayFraction(leave.deductMd));
   }
 
   const dayCapacity = (iso: string): number => {
-    const parsed = Date.parse(`${iso}T00:00:00Z`);
-    if (Number.isNaN(parsed)) return 0;
-    const weekday = new Date(parsed).getUTCDay();
-    if (weekday === 0 || weekday === 6) return 0;
+    if (!isWorkingDay(iso)) return 0;
     let sum = 0;
     for (const person of people) {
       const base = WEEKLY_QUOTA[person.level] ?? 0;
