@@ -1,3 +1,4 @@
+import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
 import {
   AccessRole,
   BUG_CAUSES,
@@ -156,8 +157,15 @@ export function todayInBangkok(now = new Date()): string {
   }).format(now);
 }
 
-/** Mon-Fri days from today (exclusive) up to due (inclusive). Negative when overdue. Null without a due date. */
-export function workingDaysBetween(today: string, dueOn: string | null | undefined): number | null {
+/**
+ * Working days (Mon–Fri, not a company holiday) from today (exclusive) up to due (inclusive).
+ * Negative when overdue. Null without a due date.
+ */
+export function workingDaysBetween(
+  today: string,
+  dueOn: string | null | undefined,
+  holidays: HolidaySet = publicHolidays(),
+): number | null {
   if (!dueOn) {
     return null;
   }
@@ -170,8 +178,7 @@ export function workingDaysBetween(today: string, dueOn: string | null | undefin
   let days = 0;
   for (let t = start; t !== end; ) {
     t += step * 86_400_000;
-    const weekday = new Date(t).getUTCDay();
-    if (weekday !== 0 && weekday !== 6) {
+    if (isWorkingDay(new Date(t).toISOString().slice(0, 10), holidays)) {
       days += step;
     }
   }

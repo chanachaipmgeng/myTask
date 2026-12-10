@@ -10,6 +10,7 @@ import {
   TrackCode,
 } from '../../../shared/domain/models';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
+import { normalizeLeaveType } from '../../../shared/domain/leaves';
 import { Queryable } from '../db/db.service';
 
 export async function listTrackConfigs(db: Queryable): Promise<TrackConfig[]> {
@@ -60,7 +61,7 @@ export async function getLeave(db: Queryable, id: string): Promise<EmployeeLeave
     id: r.id,
     userId: r.user_id,
     leaveDate: toIsoDateOnly(r.leave_date),
-    leaveType: r.leave_type as EmployeeLeave['leaveType'],
+    leaveType: normalizeLeaveType(r.leave_type) ?? 'VACATION',
     deductMd: Number(r.deduct_md),
     reason: r.reason ?? undefined,
   };
@@ -84,25 +85,38 @@ export async function listLeaves(db: Queryable, userId?: string): Promise<Employ
     id: r.id,
     userId: r.user_id,
     leaveDate: toIsoDateOnly(r.leave_date),
-    leaveType: r.leave_type as EmployeeLeave['leaveType'],
+    leaveType: normalizeLeaveType(r.leave_type) ?? 'VACATION',
     deductMd: Number(r.deduct_md),
     reason: r.reason ?? undefined,
   }));
 }
 
+/**
+ * Saves a leave. An existing id is updated in place; otherwise the row is keyed by person + date
+ * (one leave per person per day), so saving the same day again replaces it instead of failing.
+ * Returns the stored row (its id may be the existing one for that day).
+ */
 export async function upsertLeave(db: Queryable, leave: EmployeeLeave): Promise<EmployeeLeave> {
-  await db.query(
+  const params = [leave.id, leave.userId, leave.leaveDate, leave.leaveType, leave.deductMd, leave.reason ?? null];
+  const updated = await db.query<{ id: string }>(
+    `UPDATE employee_leaves
+        SET user_id = $2, leave_date = $3::date, leave_type = $4, deduct_md = $5, reason = $6
+      WHERE id = $1
+      RETURNING id`,
+    params,
+  );
+  if (updated.length > 0) return leave;
+  const rows = await db.query<{ id: string }>(
     `INSERT INTO employee_leaves (id, user_id, leave_date, leave_type, deduct_md, reason)
      VALUES ($1, $2, $3::date, $4, $5, $6)
-     ON CONFLICT (id) DO UPDATE SET
-       user_id = EXCLUDED.user_id,
-       leave_date = EXCLUDED.leave_date,
+     ON CONFLICT (user_id, leave_date) DO UPDATE SET
        leave_type = EXCLUDED.leave_type,
        deduct_md = EXCLUDED.deduct_md,
-       reason = EXCLUDED.reason`,
-    [leave.id, leave.userId, leave.leaveDate, leave.leaveType, leave.deductMd, leave.reason ?? null],
+       reason = EXCLUDED.reason
+     RETURNING id`,
+    params,
   );
-  return leave;
+  return { ...leave, id: rows[0]?.id ?? leave.id };
 }
 
 export async function deleteLeave(db: Queryable, id: string): Promise<boolean> {

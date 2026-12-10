@@ -15,6 +15,7 @@ import {
 } from '../data/project-memberships.repo';
 import { getSettings } from '../data/settings.repo';
 import { getVisibilityConfig } from '../data/visibility.repo';
+import { listHolidays } from '../data/holidays.repo';
 import { listWorkItemsDelta, listWorkItemsForWorkspace } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
 
@@ -86,6 +87,7 @@ export class BootstrapController {
         teams: [],
         disputes: [],
         leaves: [],
+        holidays: [],
         stageLogs: [],
         allocations: [],
         rubrics: [],
@@ -116,6 +118,7 @@ export class BootstrapController {
       masterData,
       myMembershipCtx,
       myEffective,
+      holidays,
     ] = await Promise.all([
       listPeople(this.db),
       getSettings(this.db),
@@ -130,6 +133,7 @@ export class BootstrapController {
       getMasterRegistrySnapshot(this.db, { activeOnly: true }),
       getPersonMembershipContext(this.db, authUser.person.id),
       resolvePersonEffectivePermissions(this.db, authUser.person.id, null),
+      listHolidays(this.db, { activeOnly: true }),
     ]);
 
     const opBaseUrl = this.config.openproject.url;
@@ -189,6 +193,8 @@ export class BootstrapController {
       teams,
       disputes: scopedDisputes,
       leaves: scopedLeaves,
+      /** Company holidays (active): the web app uses them for working-day math. */
+      holidays: holidays.map((h) => ({ date: h.date, name: h.nameTh })),
       stageLogs: scopedStageLogs,
       allocations: scopedAllocations,
       rubrics,

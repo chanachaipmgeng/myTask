@@ -288,6 +288,39 @@
   color: #ffffff !important;
 }
 
+.schedule-holiday-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.schedule-holiday-strip__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #e11d48;
+  margin-right: 4px;
+}
+
+.schedule-holiday-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  max-width: 280px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid rgba(244, 63, 94, 0.3);
+  background: rgba(244, 63, 94, 0.1);
+}
+
+.schedule-holiday-chip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .schedule-leave-list {
   display: flex;
   flex-direction: column;
