@@ -314,6 +314,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin/feedback/admin-feedback').then((m) => m.AdminFeedbackPage),
   },
   {
+    path: 'admin/holidays',
+    canActivate: [requireRoles('admin')],
+    loadComponent: () => import('./pages/admin/holidays/admin-holidays').then((m) => m.AdminHolidaysPage),
+  },
+  {
     path: 'admin/rubrics',
     canActivate: [requireRoles('admin')],
     loadComponent: () => import('./pages/admin/rubrics/admin-rubrics').then((m) => m.AdminRubricsPage),

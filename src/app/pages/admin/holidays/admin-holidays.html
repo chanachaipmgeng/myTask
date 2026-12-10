@@ -1,0 +1,248 @@
+<app-page-workspace asideMode="none">
+  <app-page-head
+    head
+    breadcrumb="ตั้งค่าระบบ > ปฏิทินวันหยุด"
+    title="ปฏิทินวันหยุด"
+    description="วันหยุดบริษัทจาก HRPlus และวันหยุดที่เพิ่มเอง ใช้ดูวันทำงานจริงของทีม"
+    [badge]="'ปี ' + (year() + 543)"
+  >
+    <div actions class="holiday-actions">
+      <app-sf-dropdown
+        width="190px"
+        [items]="yearItems()"
+        [value]="'' + year()"
+        (valueChange)="setYear($event)"
+      />
+      <button
+        ejs-button
+        cssClass="e-info"
+        type="button"
+        iconCss="e-icons e-refresh"
+        [disabled]="syncing() || !hrplusConfigured()"
+        [title]="hrplusConfigured() ? 'ดึงวันหยุดปีที่เลือกจาก HRPlus' : 'ตั้งค่า HRPLUS_TOKEN ก่อน'"
+        (click)="sync()"
+      >
+        {{ syncing() ? 'กำลังซิงก์…' : 'ซิงก์จาก HRPlus' }}
+      </button>
+      <button ejs-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
+        เพิ่มวันหยุด
+      </button>
+    </div>
+  </app-page-head>
+
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="วันหยุดทั้งปี"
+      [value]="stats().active"
+      [hint]="'ปี ' + year() + ' ที่เปิดใช้งาน'"
+      iconCss="e-icons e-day"
+      accent="default"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ตรงวันทำงาน"
+      [value]="stats().weekday"
+      hint="ไม่นับวันที่ตรงเสาร์-อาทิตย์"
+      iconCss="e-icons e-clock"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="จาก HRPlus"
+      [value]="stats().hrplus"
+      hint="ซิงก์อัตโนมัติวันที่ 1 ทุกเดือน"
+      iconCss="e-icons e-refresh"
+      accent="teal"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="เพิ่มเอง / แก้เอง"
+      [value]="stats().local"
+      hint="ซิงก์จะไม่เขียนทับรายการเหล่านี้"
+      iconCss="e-icons e-edit"
+      accent="violet"
+      layout="icon-start"
+    />
+  </div>
+
+  <div tabs class="flex flex-wrap items-center justify-between gap-2">
+    <app-filter-chips [options]="viewChips()" [value]="view()" (valueChange)="setView($event)"></app-filter-chips>
+    @if (stats().next; as next) {
+      <span class="fine">
+        วันหยุดถัดไป: <strong>{{ formatDate(next.date) }}</strong> · {{ next.nameTh }}
+      </span>
+    }
+  </div>
+
+  <div notices>
+    @if (!loading() && !hrplusConfigured()) {
+      <p class="holiday-notice">
+        ยังไม่ได้ตั้งค่า <code>HRPLUS_TOKEN</code> บนเซิร์ฟเวอร์ จึงซิงก์จาก HRPlus ไม่ได้ เพิ่มวันหยุดเองได้ตามปกติ
+      </p>
+    }
+    @if (lastSync()) {
+      <p class="holiday-notice holiday-notice--ok">{{ lastSync() }}</p>
+    }
+  </div>
+
+  <app-section-card
+    main
+    [title]="view() === 'calendar' ? 'ปฏิทินปี ' + year() : 'รายการวันหยุดปี ' + year()"
+    [subtitle]="view() === 'calendar' ? 'คลิกวันหยุดเพื่อแก้ไข หรือคลิกวันว่างเพื่อเพิ่มวันหยุด' : 'คลิกแถวเพื่อแก้ไข'"
+    [badge]="yearHolidays().length + ' วัน'"
+    badgeTone="info"
+    [loading]="loading()"
+  >
+    @if (view() === 'calendar') {
+      <div class="holiday-year pb-16">
+        @for (month of months(); track month.key) {
+          <section class="holiday-month">
+            <header class="holiday-month__head">
+              <span>{{ month.label }}</span>
+              @if (month.holidays.length) {
+                <span class="holiday-month__count tabular-nums">{{ month.holidays.length }} วัน</span>
+              }
+            </header>
+            <div class="holiday-month__grid">
+              @for (w of weekdays; track $index) {
+                <span class="holiday-dow" [class.holiday-dow--weekend]="$index === 0 || $index === 6">{{ w }}</span>
+              }
+              @for (cell of month.cells; track $index) {
+                @if (cell.inMonth) {
+                  <button
+                    type="button"
+                    class="holiday-day tabular-nums"
+                    [class.holiday-day--weekend]="cell.weekend"
+                    [class.holiday-day--today]="cell.today"
+                    [class.holiday-day--off]="cell.holiday && cell.holiday.active"
+                    [class.holiday-day--inactive]="cell.holiday && !cell.holiday.active"
+                    [class.holiday-day--manual]="cell.holiday?.source === 'manual'"
+                    [title]="dayTitle(cell)"
+                    [attr.aria-label]="cell.date + (cell.holiday ? ' ' + cell.holiday.nameTh : '')"
+                    (click)="onDayClick(cell)"
+                  >
+                    {{ cell.day }}
+                  </button>
+                } @else {
+                  <span></span>
+                }
+              }
+            </div>
+            @if (month.holidays.length) {
+              <ul class="holiday-month__list">
+                @for (h of month.holidays; track h.date) {
+                  <li [class.is-inactive]="!h.active">
+                    <button type="button" (click)="openEdit(h)">
+                      <span class="holiday-month__date tabular-nums">{{ +h.date.slice(8) }}</span>
+                      <span class="holiday-month__name">{{ h.nameTh }}</span>
+                      @if (h.source === 'manual') {
+                        <span class="holiday-tag">เพิ่มเอง</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </div>
+      <div class="holiday-legend fine">
+        <span><i class="holiday-swatch holiday-swatch--off"></i>วันหยุด (HRPlus)</span>
+        <span><i class="holiday-swatch holiday-swatch--manual"></i>วันหยุดเพิ่มเอง</span>
+        <span><i class="holiday-swatch holiday-swatch--inactive"></i>ปิดใช้</span>
+        <span><i class="holiday-swatch holiday-swatch--today"></i>วันนี้</span>
+      </div>
+    } @else {
+      @if (!loading() && gridRows().length === 0) {
+        <p class="fine m-0">ยังไม่มีวันหยุดในปีนี้ กด「ซิงก์จาก HRPlus」หรือ「เพิ่มวันหยุด」</p>
+      } @else {
+        <div class="pb-16">
+          <app-sf-grid
+            [data]="gridRows()"
+            [columns]="columns"
+            [options]="gridOptions"
+            (rowSelected)="onRowSelected($event)"
+          />
+        </div>
+      }
+    }
+  </app-section-card>
+</app-page-workspace>
+
+<app-sf-dialog
+  id="holidayEditDialog"
+  [header]="editingDate() ? 'แก้ไขวันหยุด' : 'เพิ่มวันหยุด'"
+  width="520px"
+  [visible]="dialogOpen()"
+  (closed)="closeDialog()"
+>
+  <div class="form-grid holiday-form">
+    <app-form-field label="วันที่" [hint]="editingDate() ? 'เปลี่ยนวันที่ไม่ได้ ให้ลบแล้วเพิ่มใหม่' : ''">
+      <app-sf-datepicker
+        [value]="form().date"
+        [disabled]="!!editingDate()"
+        (valueChange)="patchForm({ date: $event })"
+      />
+    </app-form-field>
+    <app-form-field label="ชื่อวันหยุด (ไทย)">
+      <app-sf-textbox
+        [value]="form().nameTh"
+        placeholder="เช่น วันสงกรานต์"
+        (valueInput)="patchForm({ nameTh: $event })"
+        (valueChange)="patchForm({ nameTh: $event })"
+      />
+    </app-form-field>
+    <app-form-field label="ชื่อภาษาอังกฤษ">
+      <app-sf-textbox
+        [value]="form().nameEn"
+        placeholder="Songkran Festival Day"
+        (valueInput)="patchForm({ nameEn: $event })"
+        (valueChange)="patchForm({ nameEn: $event })"
+      />
+    </app-form-field>
+    <app-form-field label="หมายเหตุ">
+      <app-sf-textbox
+        [value]="form().note"
+        [multiline]="true"
+        [rows]="2"
+        (valueInput)="patchForm({ note: $event })"
+        (valueChange)="patchForm({ note: $event })"
+      />
+    </app-form-field>
+    <app-sf-checkbox
+      label="ใช้งานวันหยุดนี้"
+      [checked]="form().active"
+      (checkedChange)="patchForm({ active: $event })"
+    />
+    @if (editing(); as h) {
+      <p class="fine m-0">
+        ที่มา: {{ sourceLabel[h.source] }}
+        @if (h.source === 'hrplus') {
+          · แก้ไขแล้วซิงก์ครั้งถัดไปจะไม่เขียนทับ · ถ้าไม่ต้องการวันนี้ให้เอาติ๊ก「ใช้งาน」ออก (ลบแล้วซิงก์จะดึงกลับมา)
+        }
+      </p>
+    }
+  </div>
+  <div sf-dialog-footer class="holiday-dialog-footer">
+    @if (editingDate()) {
+      <button ejs-button cssClass="e-danger e-outline" type="button" [disabled]="saving()" (click)="confirmDelete.open()">
+        ลบ
+      </button>
+    }
+    <span class="flex-1"></span>
+    <button ejs-button cssClass="e-outline" type="button" (click)="closeDialog()">ยกเลิก</button>
+    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving() || !formValid()" (click)="save()">
+      {{ saving() ? 'กำลังบันทึก…' : 'บันทึก' }}
+    </button>
+  </div>
+</app-sf-dialog>
+
+<app-confirm-dialog
+  #confirmDelete
+  dialogId="holidayDeleteConfirm"
+  header="ลบวันหยุด"
+  [message]="'ลบวันหยุด ' + formatDate(editingDate()) + ' ใช่ไหม?' + (editing()?.source === 'hrplus' ? ' วันนี้มาจาก HRPlus ซิงก์ครั้งถัดไปจะดึงกลับมา' : '')"
+  confirmLabel="ลบ"
+  confirmCssClass="e-danger"
+  (confirmed)="remove()"
+/>
