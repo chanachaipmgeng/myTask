@@ -18,8 +18,26 @@ export async function rotateConnectionSecrets(
   key: string,
   prevKeys: readonly string[],
 ): Promise<RotationResult> {
+  return rotateTableSecrets(tx, 'connections', key, prevKeys);
+}
+
+/** Same for the HR data source tokens of /admin/data-integration. */
+export async function rotateDataSourceSecrets(
+  tx: Queryable,
+  key: string,
+  prevKeys: readonly string[],
+): Promise<RotationResult> {
+  return rotateTableSecrets(tx, 'data_sources', key, prevKeys);
+}
+
+async function rotateTableSecrets(
+  tx: Queryable,
+  table: 'connections' | 'data_sources',
+  key: string,
+  prevKeys: readonly string[],
+): Promise<RotationResult> {
   const rows = await tx.query<{ id: string; token_enc: string }>(
-    `SELECT id, token_enc FROM connections WHERE token_enc IS NOT NULL AND token_enc <> '' ORDER BY id FOR UPDATE`,
+    `SELECT id, token_enc FROM ${table} WHERE token_enc IS NOT NULL AND token_enc <> '' ORDER BY id FOR UPDATE`,
   );
   const result: RotationResult = { rotated: [], alreadyCurrent: [], failed: [] };
   for (const row of rows) {
@@ -33,7 +51,7 @@ export async function rotateConnectionSecrets(
     }
     try {
       const plain = decryptSecret(row.token_enc, key, prevKeys);
-      await tx.query('UPDATE connections SET token_enc = $2, updated_at = now() WHERE id = $1', [
+      await tx.query(`UPDATE ${table} SET token_enc = $2, updated_at = now() WHERE id = $1`, [
         row.id,
         encryptSecret(plain, key),
       ]);
