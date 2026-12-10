@@ -6,6 +6,7 @@ import { AnalyticsController } from './api/analytics.controller';
 import { BootstrapController } from './api/bootstrap.controller';
 import { FeedbackController } from './api/feedback.controller';
 import { GovernanceController } from './api/governance.controller';
+import { HolidaysController } from './api/holidays.controller';
 import { OpsController } from './api/ops.controller';
 import { MetricsController } from './api/metrics.controller';
 import { IntegrationsController } from './api/integrations.controller';
@@ -33,6 +34,7 @@ import { RubricApprovalService } from './scoring/rubric-approval.service';
 import { ScoreLedgerService } from './scoring/score-ledger.service';
 import { TeamsAlertsService } from './integrations/teams/teams-alerts.service';
 import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
+import { HrPlusHolidaysService } from './integrations/hrplus/hrplus-holidays.service';
 
 @Module({
   imports: [DbModule, ScheduleModule.forRoot(), AuthModule],
@@ -57,6 +59,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
     GovernanceController,
     OpsController,
     MetricsController,
+    HolidaysController,
   ],
   providers: [
     AiCopilotService,
@@ -68,6 +71,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
     NotificationsService,
     RubricApprovalService,
     RetentionService,
+    HrPlusHolidaysService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

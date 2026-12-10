@@ -28,6 +28,7 @@ import { KpiPeriodType } from './kpi-snapshot';
 import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
 import { FeedbackKind, FeedbackStatus, UserFeedback } from '../../../shared/domain/feedback';
+import { HolidaySyncResult, PublicHoliday } from '../../../shared/domain/holidays';
 import type { AppNotification } from '../../../shared/domain/notifications';
 import type {
   ProjectEditFormResponse,
@@ -1009,6 +1010,43 @@ export class ApiClient {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     });
+  }
+
+  listHolidays(range: { start?: string; end?: string } = {}): Promise<{
+    ok: boolean;
+    holidays: PublicHoliday[];
+    hrplusConfigured: boolean;
+  }> {
+    const qs = new URLSearchParams();
+    if (range.start) qs.set('start', range.start);
+    if (range.end) qs.set('end', range.end);
+    const query = qs.toString();
+    return api(`/api/holidays${query ? `?${query}` : ''}`);
+  }
+
+  createHoliday(body: {
+    date: string;
+    nameTh: string;
+    nameEn?: string;
+    note?: string;
+    active?: boolean;
+  }): Promise<{ ok: boolean; holiday: PublicHoliday }> {
+    return api('/api/holidays', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  updateHoliday(
+    date: string,
+    body: { nameTh?: string; nameEn?: string; note?: string; active?: boolean },
+  ): Promise<{ ok: boolean; holiday: PublicHoliday }> {
+    return api(`/api/holidays/${encodeURIComponent(date)}`, { method: 'PATCH', body: JSON.stringify(body) });
+  }
+
+  deleteHoliday(date: string): Promise<{ ok: boolean }> {
+    return api(`/api/holidays/${encodeURIComponent(date)}`, { method: 'DELETE' });
+  }
+
+  syncHolidaysFromHrPlus(year: number): Promise<{ ok: boolean; result: HolidaySyncResult }> {
+    return api('/api/holidays/sync', { method: 'POST', body: JSON.stringify({ year }) });
   }
 
   devLogin(personId: string): Promise<{ ok: boolean; person?: Person; access?: AccessRole; message?: string }> {
