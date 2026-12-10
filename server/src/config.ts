@@ -156,6 +156,8 @@ export interface AppConfig {
     token: string;
     /** Cron for the scheduled holiday sync. Empty disables it. */
     holidayCron: string;
+    /** Cron for the scheduled leave sync of /admin/data-integration sources. Empty disables it. */
+    leaveCron: string;
   };
   /** Corporate SSO via OpenID Connect (Microsoft Entra ID or any OIDC issuer). */
   oidc: {
@@ -299,6 +301,7 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
       url: trimSlash(env['HRPLUS_URL'] ?? 'https://hrplus.myhr.co.th') || 'https://hrplus.myhr.co.th',
       token: (env['HRPLUS_TOKEN'] ?? '').trim(),
       holidayCron: (env['HRPLUS_HOLIDAY_SYNC_CRON'] ?? '0 4 1 * *').trim(),
+      leaveCron: (env['HRPLUS_LEAVE_SYNC_CRON'] ?? '30 5 * * *').trim(),
     },
     teams: {
       webhookUrl: (env['TEAMS_WEBHOOK_URL'] ?? '').trim(),

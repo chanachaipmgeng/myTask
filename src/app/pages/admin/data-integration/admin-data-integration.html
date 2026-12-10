@@ -1,0 +1,277 @@
+<app-page-workspace asideMode="none">
+  <app-page-head
+    head
+    breadcrumb="ตั้งค่าระบบ > เชื่อมต่อข้อมูล HR"
+    title="เชื่อมต่อข้อมูล HR"
+    description="ใส่ endpoint และ API token ของระบบ HR เพื่อซิงก์วันหยุดบริษัทและวันลาของพนักงาน ใช้หักโควตาและนับวันทำการ"
+  >
+    <div actions class="di-actions">
+      <button ejs-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate('leaves')">
+        เพิ่มแหล่งข้อมูล
+      </button>
+    </div>
+  </app-page-head>
+
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="แหล่งข้อมูล"
+      [value]="stats().sources"
+      [hint]="'พร้อมใช้ ' + stats().active + ' แหล่ง'"
+      iconCss="e-icons e-refresh"
+      accent="default"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ซิงก์ผิดพลาด"
+      [value]="stats().errors"
+      hint="ดูข้อความในการ์ดแต่ละแหล่ง"
+      iconCss="e-icons e-warning"
+      [accent]="stats().errors > 0 ? 'danger' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="จับคู่รหัสพนักงานแล้ว"
+      [value]="stats().mapped"
+      hint="รหัส HR → คนในระบบ"
+      iconCss="e-icons e-user"
+      accent="teal"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="รอจับคู่"
+      [value]="stats().unmatched"
+      hint="วันลายังไม่ลงปฏิทินจนกว่าจะจับคู่"
+      iconCss="e-icons e-people"
+      [accent]="stats().unmatched > 0 ? 'warning' : 'success'"
+      layout="icon-start"
+    />
+  </div>
+
+  <div main class="di-main pb-16">
+    <app-section-card
+      title="แหล่งข้อมูล"
+      subtitle="token เก็บแบบเข้ารหัสบนเซิร์ฟเวอร์ และจะไม่แสดงกลับมาอีก"
+      [badge]="sources().length + ' แหล่ง'"
+      badgeTone="info"
+      [loading]="loading()"
+    >
+      @if (!loading() && sources().length === 0) {
+        <div class="di-empty">
+          <p class="m-0">ยังไม่มีแหล่งข้อมูล เริ่มจากแบบสำเร็จรูปของ HRPlus ได้เลย</p>
+          <div class="di-empty__actions">
+            <button ejs-button cssClass="e-outline e-primary" type="button" (click)="openCreate('leaves')">
+              + วันลาพนักงาน (HRPlus)
+            </button>
+            <button ejs-button cssClass="e-outline e-primary" type="button" (click)="openCreate('holidays')">
+              + วันหยุดบริษัท (HRPlus)
+            </button>
+          </div>
+          @if (envHolidayFallback()) {
+            <p class="fine m-0">ตอนนี้วันหยุดยังซิงก์ด้วย HRPLUS_TOKEN จากไฟล์ .env ถ้าเพิ่มแหล่งวันหยุดที่นี่ ระบบจะใช้แหล่งนี้แทน</p>
+          }
+        </div>
+      }
+
+      <div class="di-sources">
+        @for (s of sources(); track s.id) {
+          <app-section-card variant="nested" [showHead]="false">
+            <div class="di-source">
+              <div class="di-source__head">
+                <div class="di-source__title">
+                  <span class="di-source__name">{{ s.name }}</span>
+                  <app-status-badge [label]="kindTitle(s.kind)" [tone]="kindTone[s.kind]" />
+                  <app-status-badge [label]="statusLabel(s)" [tone]="statusTone(s)" />
+                  @if (s.enabled && s.autoSync) {
+                    <app-status-badge label="ซิงก์อัตโนมัติ" tone="secondary" />
+                  }
+                </div>
+                <div class="di-source__buttons">
+                  <button
+                    ejs-button
+                    cssClass="e-outline e-small"
+                    type="button"
+                    [disabled]="isBusy(s.id) || !s.hasToken"
+                    (click)="test(s)"
+                  >
+                    {{ busyAction(s.id) === 'test' ? 'กำลังทดสอบ…' : 'ทดสอบ' }}
+                  </button>
+                  <button
+                    ejs-button
+                    cssClass="e-info e-small"
+                    type="button"
+                    iconCss="e-icons e-refresh"
+                    [disabled]="isBusy(s.id) || !s.hasToken || !s.enabled"
+                    (click)="sync(s)"
+                  >
+                    {{ busyAction(s.id) === 'sync' ? 'กำลังซิงก์…' : 'ซิงก์ตอนนี้' }}
+                  </button>
+                  <button ejs-button cssClass="e-outline e-small" type="button" iconCss="e-icons e-edit" (click)="openEdit(s)">
+                    แก้ไข
+                  </button>
+                </div>
+              </div>
+              <code class="di-source__endpoint" [title]="s.endpointUrl">{{ s.endpointUrl }}</code>
+              <div class="di-source__meta">
+                <span>token: {{ s.hasToken ? '••••••• (บันทึกแล้ว)' : 'ยังไม่ได้ใส่' }}</span>
+                <span>ซิงก์ล่าสุด: {{ formatWhen(s.lastSyncAt) }}</span>
+              </div>
+              @if (s.lastMessage) {
+                <p class="di-source__message" [class.di-source__message--error]="s.lastStatus === 'error'">
+                  {{ s.lastMessage }}
+                </p>
+              }
+              @if (testResults()[s.id]; as t) {
+                <p class="di-source__test" [class.di-source__test--error]="!t.ok">
+                  {{ t.ok ? '✓' : '✕' }} ทดสอบ: {{ t.message }}
+                </p>
+              }
+            </div>
+          </app-section-card>
+        }
+      </div>
+    </app-section-card>
+
+    <app-section-card
+      title="จับคู่รหัสพนักงาน HR"
+      subtitle="วันลาจาก HR ระบุคนด้วยรหัสพนักงาน เลือกว่ารหัสไหนคือใครในระบบ แล้ววันลาที่ซิงก์ไว้จะลงปฏิทินทันที"
+      [badge]="unmatched().length > 0 ? 'รอจับคู่ ' + unmatched().length : 'ครบแล้ว'"
+      [badgeTone]="unmatched().length > 0 ? 'warning' : 'success'"
+      [loading]="loading()"
+    >
+      @if (employees().length === 0) {
+        <p class="fine m-0">ยังไม่มีรหัสพนักงาน ซิงก์แหล่งวันลาก่อน แล้วรหัสที่พบจะขึ้นที่นี่</p>
+      } @else {
+        <div class="di-map">
+          @for (e of unmatched(); track e.employeeId) {
+            <div class="di-map__row di-map__row--pending">
+              <div class="di-map__code">
+                <span class="tabular-nums font-semibold">{{ e.employeeId }}</span>
+                <span class="fine">{{ e.records }} คำขอลา · ล่าสุด {{ e.lastDate ?? '—' }}</span>
+              </div>
+              <app-sf-dropdown
+                [items]="personItems()"
+                [value]="''"
+                [allowFiltering]="true"
+                placeholder="เลือกพนักงานในระบบ…"
+                [disabled]="mappingBusy() === e.employeeId"
+                (valueChange)="mapEmployee(e.employeeId, $event)"
+              />
+            </div>
+          }
+          @for (e of mapped(); track e.employeeId) {
+            <div class="di-map__row">
+              <div class="di-map__code">
+                <span class="tabular-nums font-semibold">{{ e.employeeId }}</span>
+                <span class="fine">{{ e.records }} คำขอลา</span>
+              </div>
+              <div class="di-map__person">
+                <span>{{ e.personName }}</span>
+                <button
+                  ejs-button
+                  cssClass="e-flat e-small"
+                  type="button"
+                  [disabled]="mappingBusy() === e.employeeId"
+                  (click)="mapEmployee(e.employeeId, null)"
+                >
+                  ยกเลิกจับคู่
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </app-section-card>
+  </div>
+</app-page-workspace>
+
+<app-sf-dialog
+  id="dataSourceDialog"
+  [header]="editingId() ? 'แก้ไขแหล่งข้อมูล' : 'เพิ่มแหล่งข้อมูล'"
+  width="620px"
+  [visible]="dialogOpen()"
+  (closed)="closeDialog()"
+>
+  <div class="di-form">
+    <app-form-field label="ข้อมูลที่จะซิงก์" [hint]="editingId() ? 'เปลี่ยนชนิดไม่ได้ ให้ลบแล้วเพิ่มใหม่' : presetHint()">
+      <app-sf-dropdown
+        [items]="kindItems"
+        [value]="form().kind"
+        [disabled]="!!editingId()"
+        (valueChange)="setKind($event)"
+      />
+    </app-form-field>
+    <app-form-field label="ชื่อ">
+      <app-sf-textbox
+        [value]="form().name"
+        placeholder="เช่น HRPlus · วันลา"
+        (valueInput)="patchForm({ name: $event })"
+        (valueChange)="patchForm({ name: $event })"
+      />
+    </app-form-field>
+    <app-form-field
+      label="Endpoint"
+      [hint]="endpointError() ?? 'ใช้ {start} {end} แทนช่วงวันที่ (YYYY-MM-DD) และ {page} {size} ถ้า API แบ่งหน้า'"
+    >
+      <app-sf-textbox
+        [value]="form().endpointUrl"
+        [options]="{ type: 'url' }"
+        placeholder="https://…/absent/start/{start}/end/{end}?page={page}&size={size}"
+        (valueInput)="patchForm({ endpointUrl: $event })"
+        (valueChange)="patchForm({ endpointUrl: $event })"
+      />
+    </app-form-field>
+    <app-form-field
+      label="API token"
+      [hint]="editing()?.hasToken ? 'มี token บันทึกไว้แล้ว เว้นว่างเพื่อใช้ตัวเดิม' : 'ส่งเป็น Authorization: Bearer <token> ไม่ต้องพิมพ์คำว่า Bearer'"
+    >
+      <app-sf-textbox
+        [value]="form().token"
+        [options]="{ type: 'password' }"
+        [placeholder]="editing()?.hasToken ? '••••••• (ไม่เปลี่ยน)' : 'วาง token ที่นี่'"
+        (valueInput)="patchForm({ token: $event })"
+        (valueChange)="patchForm({ token: $event })"
+      />
+    </app-form-field>
+    @if (editing()?.hasToken && !form().token) {
+      <app-sf-checkbox
+        label="ลบ token ที่บันทึกไว้"
+        [checked]="form().clearToken"
+        (checkedChange)="patchForm({ clearToken: $event })"
+      />
+    }
+    <app-sf-checkbox label="เปิดใช้งาน" [checked]="form().enabled" (checkedChange)="patchForm({ enabled: $event })" />
+    <app-sf-checkbox
+      [label]="form().kind === 'leaves' ? 'ซิงก์อัตโนมัติทุกวัน (05:30)' : 'ซิงก์อัตโนมัติทุกต้นเดือน'"
+      [checked]="form().autoSync"
+      (checkedChange)="patchForm({ autoSync: $event })"
+    />
+  </div>
+  <div sf-dialog-footer class="di-dialog-footer">
+    @if (editingId()) {
+      <button
+        ejs-button
+        cssClass="e-danger e-outline"
+        type="button"
+        [disabled]="saving()"
+        (click)="askDelete(editing()!, confirmDelete)"
+      >
+        ลบ
+      </button>
+    }
+    <span class="flex-1"></span>
+    <button ejs-button cssClass="e-outline" type="button" (click)="closeDialog()">ยกเลิก</button>
+    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving() || !formValid()" (click)="save()">
+      {{ saving() ? 'กำลังบันทึก…' : 'บันทึก' }}
+    </button>
+  </div>
+</app-sf-dialog>
+
+<app-confirm-dialog
+  #confirmDelete
+  dialogId="dataSourceDeleteConfirm"
+  header="ลบแหล่งข้อมูล"
+  [message]="'ลบ「' + deletingName() + '」ใช่ไหม? วันลาที่ซิงก์มาจากแหล่งนี้จะถูกลบออกจากปฏิทินด้วย (วันลาที่แก้เองยังอยู่)'"
+  confirmLabel="ลบ"
+  confirmCssClass="e-danger"
+  (confirmed)="remove()"
+/>

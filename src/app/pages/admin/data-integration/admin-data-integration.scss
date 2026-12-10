@@ -1,0 +1,165 @@
+:host {
+  display: block;
+  --di-muted: #64748b;
+  --di-line: color-mix(in srgb, #94a3b8 28%, transparent);
+  --di-code-bg: color-mix(in srgb, #94a3b8 12%, transparent);
+}
+
+:host-context(.e-dark-mode) {
+  --di-muted: #94a3b8;
+}
+
+.di-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.di-main {
+  display: grid;
+  gap: 16px;
+}
+
+.di-empty {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.di-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.di-sources {
+  display: grid;
+  gap: 12px;
+}
+
+.di-source {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.di-source__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.di-source__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.di-source__name {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.di-source__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.di-source__endpoint {
+  display: block;
+  overflow: hidden;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--di-code-bg);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.di-source__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--di-muted);
+}
+
+.di-source__message,
+.di-source__test {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--di-muted);
+}
+
+.di-source__test {
+  color: #059669;
+}
+
+.di-source__message--error,
+.di-source__test--error {
+  color: #e11d48;
+}
+
+.di-map {
+  display: grid;
+  gap: 0;
+}
+
+.di-map__row {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--di-line);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.di-map__row--pending .di-map__code span:first-child {
+  color: #d97706;
+}
+
+.di-map__code {
+  display: grid;
+  gap: 2px;
+}
+
+.di-map__person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.di-form {
+  display: grid;
+  gap: 12px;
+}
+
+.di-dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.fine {
+  font-size: 12px;
+  color: var(--di-muted);
+}
+
+@media (max-width: 640px) {
+  .di-map__row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

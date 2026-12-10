@@ -298,10 +298,12 @@ export interface EmployeeLeave {
   userId: string;
   leaveDate: string;
   /** See leaves.ts LEAVE_TYPES. Stored rows may still say 'ANNUAL' (= VACATION). */
-  leaveType: 'VACATION' | 'SICK' | 'PERSONAL' | 'TRAINING' | 'PUBLIC_HOLIDAY';
+  leaveType: 'VACATION' | 'SICK' | 'PERSONAL' | 'TRAINING' | 'PUBLIC_HOLIDAY' | 'OTHER';
   /** Share of the day off: 1 = full day, 0.5 = half a day. */
   deductMd: number;
   reason?: string;
+  /** 'manual' = entered here; otherwise the data source id it was synced from. */
+  source?: string;
 }
 
 export type DisputeStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
