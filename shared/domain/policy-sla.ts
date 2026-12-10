@@ -1,4 +1,5 @@
 import { Ticket, TicketType, WorkflowStatus } from './models';
+import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
 
 export const DUE_PRIORITY_KEYS = ['dueDate', 'cfDueDate', 'policyDate', 'planDate'] as const;
 export type DuePriorityKey = (typeof DUE_PRIORITY_KEYS)[number];
@@ -107,18 +108,22 @@ export function normalizeIsoDateOnly(raw: string | Date | null | undefined): str
   return new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
 }
 
-/** Shifts an ISO YYYY-MM-DD date by delta working days (Mon-Fri), skipping weekends. */
-export function shiftWorkingDays(isoDate: string, deltaWorkingDays: number): string {
+/** Shifts an ISO YYYY-MM-DD date by delta working days, skipping weekends and company holidays. */
+export function shiftWorkingDays(
+  isoDate: string,
+  deltaWorkingDays: number,
+  holidays: HolidaySet = publicHolidays(),
+): string {
   const clean = isoDate.slice(0, 10);
   const startMs = Date.parse(`${clean}T00:00:00Z`);
   if (Number.isNaN(startMs)) return clean;
 
   const cur = new Date(startMs);
-  // If starting on Saturday/Sunday and delta === 0, snap forward to Monday for positive/zero or Friday for negative
+  // delta === 0 on a day off (weekend or holiday): snap forward to the next working day
   if (deltaWorkingDays === 0) {
-    const wd = cur.getUTCDay();
-    if (wd === 6) cur.setUTCDate(cur.getUTCDate() + 2);
-    else if (wd === 0) cur.setUTCDate(cur.getUTCDate() + 1);
+    for (let guard = 0; guard < 60 && !isWorkingDay(cur.toISOString().slice(0, 10), holidays); guard++) {
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
     return cur.toISOString().slice(0, 10);
   }
 
@@ -126,8 +131,7 @@ export function shiftWorkingDays(isoDate: string, deltaWorkingDays: number): str
   let remaining = Math.abs(Math.trunc(deltaWorkingDays));
   while (remaining > 0) {
     cur.setUTCDate(cur.getUTCDate() + step);
-    const wd = cur.getUTCDay();
-    if (wd !== 0 && wd !== 6) {
+    if (isWorkingDay(cur.toISOString().slice(0, 10), holidays)) {
       remaining -= 1;
     }
   }

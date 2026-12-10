@@ -53,6 +53,8 @@ import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfScheduleComponent, SfScheduleOptions, SfScheduleResource } from '../../shared/sf/sf-schedule/sf-schedule';
 import { type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
+import { leaveTypeLabel, normalizeLeaveType } from '../../../../shared/domain/leaves';
+import { todayInBangkok } from '../../core/workflow';
 
 interface LoadChartRow {
   personId: string;
@@ -195,29 +197,42 @@ export class SchedulePage {
       .sort((a, b) => b.leaveDate.localeCompare(a.leaveDate))
       .map((leave) => {
         const parsed = parseDay(leave.leaveDate);
-        const typeLabel =
-          leave.leaveType === 'VACATION'
-            ? 'ลาพักร้อน'
-            : leave.leaveType === 'SICK'
-              ? 'ลาป่วย'
-              : leave.leaveType === 'PUBLIC_HOLIDAY'
-                ? 'วันหยุดนักขัตฤกษ์'
-                : leave.leaveType;
+        const type = normalizeLeaveType(leave.leaveType);
+        const typeLabel = leaveTypeLabel(leave.leaveType);
         const typeTone: BadgeTone =
-          leave.leaveType === 'VACATION'
+          type === 'VACATION'
             ? 'info'
-            : leave.leaveType === 'SICK'
+            : type === 'SICK'
               ? 'warning'
-              : 'violet';
+              : type === 'PERSONAL'
+                ? 'teal'
+                : type === 'TRAINING'
+                  ? 'primary'
+                  : 'violet';
+        const dayLabel = leave.deductMd > 0 && leave.deductMd < 1 ? 'ครึ่งวัน' : 'เต็มวัน';
         return {
           ...leave,
           personName: nameById.get(leave.userId) ?? leave.userId,
           dateLabel: parsed ? formatThaiDay(parsed) : leave.leaveDate,
           typeLabel,
           typeTone,
+          dayLabel,
         };
       });
   });
+  /** Company holidays from today on (next 6), shown beside the leave list. */
+  protected readonly upcomingHolidays = computed(() => {
+    const today = todayInBangkok();
+    return this.scorecard
+      .holidays()
+      .filter((h) => h.date >= today)
+      .slice(0, 6)
+      .map((h) => {
+        const parsed = parseDay(h.date);
+        return { ...h, dateLabel: parsed ? formatThaiDay(parsed) : h.date };
+      });
+  });
+
   private readonly board = viewChild<SfScheduleComponent>('board');
   private readonly boardHost = viewChild<ElementRef<HTMLElement>>('boardHost');
   private readonly loadChartDialog = viewChild<SfDialogComponent>('loadChartDialog');

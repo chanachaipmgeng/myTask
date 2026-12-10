@@ -24,6 +24,7 @@ import {
 import { CENTRAL_DESTINATION, routeAlert } from '../../../shared/domain/alert-routing';
 import { EmployeeLeave, TicketAllocation, TicketDispute } from '../../../shared/domain/models';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
+import { LEAVE_TYPES, normalizeLeaveType } from '../../../shared/domain/leaves';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { compareByField, parseListQuery, toListPageResult } from '../common/list-query';
@@ -52,7 +53,6 @@ import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
 const ALLOWED_DISPUTE_FLAGS = new Set(['REQ', 'BLK', 'ENV']);
-const ALLOWED_LEAVE_TYPES = new Set(['ANNUAL', 'SICK', 'PERSONAL', 'TRAINING', 'PUBLIC_HOLIDAY']);
 
 @Controller('api/v2')
 export class V2EnterpriseController {
@@ -496,12 +496,14 @@ export class V2EnterpriseController {
     if (typeof body.leaveDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.leaveDate.trim())) {
       throw new BadRequestException('leaveDate must be YYYY-MM-DD');
     }
-    if (body.leaveType && !ALLOWED_LEAVE_TYPES.has(body.leaveType)) {
-      throw new BadRequestException('Invalid leaveType');
+    const leaveType = body.leaveType ? normalizeLeaveType(body.leaveType) : 'VACATION';
+    if (!leaveType) {
+      throw new BadRequestException(`leaveType must be one of ${LEAVE_TYPES.join(', ')}`);
     }
-    const deductMd = Number(body.deductMd);
-    if (!Number.isFinite(deductMd) || deductMd < 0 || deductMd > 5) {
-      throw new BadRequestException('deductMd must be between 0 and 5');
+    // One row is one day: 1 = full day, 0.5 = half a day. Default a full day.
+    const deductMd = body.deductMd === undefined || body.deductMd === null ? 1 : Number(body.deductMd);
+    if (!Number.isFinite(deductMd) || deductMd < 0 || deductMd > 1) {
+      throw new BadRequestException('deductMd must be between 0 and 1 (a day; 0.5 = half a day)');
     }
     ctx.assertCanAccessPerson(body.userId);
     const requestedId = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : undefined;
@@ -515,7 +517,7 @@ export class V2EnterpriseController {
       id: requestedId ?? `leave-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       userId: body.userId.trim(),
       leaveDate: body.leaveDate.trim(),
-      leaveType: body.leaveType || 'ANNUAL',
+      leaveType,
       deductMd,
       reason: body.reason ? String(body.reason).slice(0, 500) : undefined,
     };

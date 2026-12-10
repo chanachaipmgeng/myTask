@@ -30,6 +30,7 @@ import { todayInBangkok } from '../../../shared/domain/workflow';
 import { alertKindEnabled, collectAlerts } from './alerts';
 import { ApiClient } from './api-client';
 import { planNewWork } from './capacity';
+import { setPublicHolidays } from '../../../shared/domain/work-calendar';
 import { MyGitCommit, MyGitMatch, MyGitSyncResult, MyGitUnmatched } from './mygit-sync';
 import { scorePartNotes } from './kpi-meaning';
 import {
@@ -256,6 +257,8 @@ export class ScorecardService {
     this.api ? [] : [...SEED_STAGE_LOGS],
   );
   private readonly leavesState = signal<EmployeeLeave[]>(this.api ? [] : [...SEED_LEAVES]);
+  /** Active company holidays; mirrored into shared/domain/work-calendar for working-day math. */
+  private readonly holidaysState = signal<{ date: string; name: string }[]>([]);
   private readonly disputesState = signal<TicketDispute[]>(this.api ? [] : [...SEED_DISPUTES]);
   private readonly departmentsState = signal<Department[]>([]);
   private readonly teamsState = signal<Team[]>([]);
@@ -275,6 +278,7 @@ export class ScorecardService {
   readonly allocations = this.allocationsState.asReadonly();
   readonly stageLogs = this.stageLogsState.asReadonly();
   readonly leaves = this.leavesState.asReadonly();
+  readonly holidays = this.holidaysState.asReadonly();
   readonly disputes = this.disputesState.asReadonly();
   readonly apiReady = this.readyState.asReadonly();
   readonly bootstrapState = this.bootstrapStateSig.asReadonly();
@@ -338,9 +342,10 @@ export class ScorecardService {
     return collectAlerts(this.ticketsState(), rules.overrunLimit).filter((alert) => alertKindEnabled(alert.kind, rules));
   });
 
-  readonly workPlan = computed(() =>
-    planNewWork(this.roster(), this.ticketsState(), weeklyQuotas(), this.leavesState()),
-  );
+  readonly workPlan = computed(() => {
+    this.holidaysState(); // recompute when the holiday calendar changes
+    return planNewWork(this.roster(), this.ticketsState(), weeklyQuotas(), this.leavesState());
+  });
 
   private readonly devLoginEnabledState = signal(false);
   readonly devLoginEnabled = this.devLoginEnabledState.asReadonly();
@@ -466,6 +471,7 @@ export class ScorecardService {
       this.teamsState.set((data.teams ?? []).map((item) => ({ ...item })));
       this.disputesState.set((data.disputes ?? []).map((item) => ({ ...item })));
       this.leavesState.set((data.leaves ?? []).map((item) => ({ ...item })));
+      this.setHolidays(data.holidays ?? []);
       this.stageLogsState.set((data.stageLogs ?? []).map((item) => ({ ...item })));
       this.allocationsState.set((data.allocations ?? []).map((item) => ({ ...item })));
       if (Array.isArray(data.rubrics) && data.rubrics.length > 0) {
@@ -1250,6 +1256,13 @@ export class ScorecardService {
       this.notice?.error(err instanceof Error ? err.message : 'บันทึกดาวความพร้อมส่งมอบไม่สำเร็จ');
       return false;
     }
+  }
+
+  /** Replaces the company holiday calendar used for working days, quotas and timesheets. */
+  setHolidays(list: readonly { date: string; name: string }[]): void {
+    const next = list.map((h) => ({ date: h.date, name: h.name }));
+    setPublicHolidays(next);
+    this.holidaysState.set(next);
   }
 
   addEmployeeLeave(leave: Omit<EmployeeLeave, 'id'>): void {

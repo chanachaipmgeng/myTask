@@ -297,7 +297,9 @@ export interface EmployeeLeave {
   id: string;
   userId: string;
   leaveDate: string;
-  leaveType: 'VACATION' | 'SICK' | 'PUBLIC_HOLIDAY';
+  /** See leaves.ts LEAVE_TYPES. Stored rows may still say 'ANNUAL' (= VACATION). */
+  leaveType: 'VACATION' | 'SICK' | 'PERSONAL' | 'TRAINING' | 'PUBLIC_HOLIDAY';
+  /** Share of the day off: 1 = full day, 0.5 = half a day. */
   deductMd: number;
   reason?: string;
 }

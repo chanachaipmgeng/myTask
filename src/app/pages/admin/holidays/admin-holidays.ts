@@ -8,6 +8,7 @@ import {
   isWeekendDate,
 } from '../../../../../shared/domain/holidays';
 import { ApiClient } from '../../../core/api-client';
+import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { SfCheckboxComponent } from '../../../shared/sf/sf-checkbox/sf-checkbox';
 import { SfDatePickerComponent } from '../../../shared/sf/sf-datepicker/sf-datepicker';
@@ -100,6 +101,7 @@ function emptyForm(date = ''): HolidayForm {
 export class AdminHolidaysPage implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly notice = inject(ShellNotice);
+  private readonly scorecard = inject(ScorecardService);
 
   protected readonly weekdays = WEEKDAYS;
   protected readonly sourceLabel = HOLIDAY_SOURCE_LABEL;
@@ -288,6 +290,7 @@ export class AdminHolidaysPage implements OnInit {
         [...list.filter((h) => h.date !== holiday.date), holiday].sort((a, b) => a.date.localeCompare(b.date)),
       );
       this.year.set(Number(holiday.date.slice(0, 4)));
+      this.publishCalendar();
       this.dialogOpen.set(false);
       this.notice.success(editing ? 'บันทึกวันหยุดแล้ว' : `เพิ่มวันหยุด ${formatHolidayDate(holiday.date)} แล้ว`);
     } catch (error) {
@@ -304,6 +307,7 @@ export class AdminHolidaysPage implements OnInit {
     try {
       await this.api.deleteHoliday(date);
       this.holidays.update((list) => list.filter((h) => h.date !== date));
+      this.publishCalendar();
       this.dialogOpen.set(false);
       this.notice.success(`ลบวันหยุด ${formatHolidayDate(date)} แล้ว`);
     } catch (error) {
@@ -338,12 +342,22 @@ export class AdminHolidaysPage implements OnInit {
     }
   }
 
+  /** Working days, quotas and timesheets elsewhere in the app use the new calendar right away. */
+  private publishCalendar(): void {
+    this.scorecard.setHolidays(
+      this.holidays()
+        .filter((h) => h.active)
+        .map((h) => ({ date: h.date, name: h.nameTh })),
+    );
+  }
+
   private async reload(): Promise<void> {
     this.loading.set(true);
     try {
       const result = await this.api.listHolidays();
       this.holidays.set(result.holidays ?? []);
       this.hrplusConfigured.set(Boolean(result.hrplusConfigured));
+      this.publishCalendar();
     } catch (error) {
       this.notice.error(error instanceof Error ? error.message : 'โหลดปฏิทินวันหยุดไม่สำเร็จ');
     } finally {
