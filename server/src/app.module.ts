@@ -7,6 +7,7 @@ import { BootstrapController } from './api/bootstrap.controller';
 import { FeedbackController } from './api/feedback.controller';
 import { GovernanceController } from './api/governance.controller';
 import { HolidaysController } from './api/holidays.controller';
+import { DataSourcesController } from './api/data-sources.controller';
 import { OpsController } from './api/ops.controller';
 import { MetricsController } from './api/metrics.controller';
 import { IntegrationsController } from './api/integrations.controller';
@@ -36,6 +37,7 @@ import { TeamsAlertsService } from './integrations/teams/teams-alerts.service';
 import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
 import { HrPlusHolidaysService } from './integrations/hrplus/hrplus-holidays.service';
 import { HolidayCalendarService } from './calendar/holiday-calendar.service';
+import { DataSourcesService } from './integrations/data-sources/data-sources.service';
 
 @Module({
   imports: [DbModule, ScheduleModule.forRoot(), AuthModule],
@@ -61,6 +63,7 @@ import { HolidayCalendarService } from './calendar/holiday-calendar.service';
     OpsController,
     MetricsController,
     HolidaysController,
+    DataSourcesController,
   ],
   providers: [
     AiCopilotService,
@@ -74,6 +77,7 @@ import { HolidayCalendarService } from './calendar/holiday-calendar.service';
     RetentionService,
     HrPlusHolidaysService,
     HolidayCalendarService,
+    DataSourcesService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

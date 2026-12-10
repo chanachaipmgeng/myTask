@@ -158,6 +158,13 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'adm-rbac', text: 'สิทธิ์ & บทบาท', route: '/admin', iconCss: 'e-icons e-lock', roles: ['admin'] },
       { id: 'adm-master-data', text: 'ทะเบียนระบบ', route: '/admin/master-data', iconCss: 'e-icons e-list-unordered', roles: ['admin'] },
       { id: 'adm-holidays', text: 'ปฏิทินวันหยุด', route: '/admin/holidays', iconCss: 'e-icons e-day', roles: ['admin'] },
+      {
+        id: 'adm-data-integration',
+        text: 'เชื่อมต่อข้อมูล HR',
+        route: '/admin/data-integration',
+        iconCss: 'e-icons e-refresh',
+        roles: ['admin'],
+      },
       { id: 'adm-integrations', text: 'เชื่อมต่อระบบ & Auto-SLA', route: '/integrations', iconCss: 'e-icons e-settings', roles: ['admin'] },
       { id: 'adm-teams', text: 'แจ้งเตือน & AI Briefing', route: '/teams', iconCss: 'e-icons e-comment-show', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'adm-feedback', text: 'ความเห็นผู้ใช้', route: '/admin/feedback', iconCss: 'e-icons e-comment-show', roles: ['admin'] },
@@ -484,6 +491,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/cockpit')) return isMember ? 'ภาพรวมของฉัน' : 'ภาพรวมงาน';
   if (url.startsWith('/admin/feedback')) return 'ความเห็นผู้ใช้';
   if (url.startsWith('/admin/holidays')) return 'ปฏิทินวันหยุด';
+  if (url.startsWith('/admin/data-integration')) return 'เชื่อมต่อข้อมูล HR';
   if (url.startsWith('/admin/master-data')) return 'ทะเบียนระบบ';
   if (url.startsWith('/admin/projects')) return 'จัดการโปรเจกต์';
   if (url.startsWith('/admin/rubrics')) return 'เกณฑ์คะแนน';

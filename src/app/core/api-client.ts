@@ -29,6 +29,14 @@ import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
 import { FeedbackKind, FeedbackStatus, UserFeedback } from '../../../shared/domain/feedback';
 import { HolidaySyncResult, PublicHoliday } from '../../../shared/domain/holidays';
+import {
+  DataSourceInput,
+  DataSourcePreset,
+  DataSourceTestResult,
+  DataSourceView,
+  HrEmployeeMapping,
+  LeaveSyncResult,
+} from '../../../shared/domain/data-sources';
 import type { AppNotification } from '../../../shared/domain/notifications';
 import type {
   ProjectEditFormResponse,
@@ -1049,6 +1057,55 @@ export class ApiClient {
 
   syncHolidaysFromHrPlus(year: number): Promise<{ ok: boolean; result: HolidaySyncResult }> {
     return api('/api/holidays/sync', { method: 'POST', body: JSON.stringify({ year }) });
+  }
+
+  listDataSources(): Promise<{
+    ok: boolean;
+    sources: DataSourceView[];
+    presets: DataSourcePreset[];
+    employees: HrEmployeeMapping[];
+    envHolidayFallback: boolean;
+  }> {
+    return api('/api/data-sources');
+  }
+
+  createDataSource(body: DataSourceInput): Promise<{ ok: boolean; source: DataSourceView }> {
+    return api('/api/data-sources', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  updateDataSource(id: string, body: Partial<DataSourceInput>): Promise<{ ok: boolean; source: DataSourceView }> {
+    return api(`/api/data-sources/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+  }
+
+  deleteDataSource(id: string): Promise<{ ok: boolean }> {
+    return api(`/api/data-sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  testDataSource(id: string): Promise<{ ok: boolean; result: DataSourceTestResult }> {
+    return api(`/api/data-sources/${encodeURIComponent(id)}/test`, { method: 'POST', body: '{}' });
+  }
+
+  syncDataSource(
+    id: string,
+    range?: { start: string; end: string },
+  ): Promise<
+    | { ok: boolean; kind: 'holidays'; result: HolidaySyncResult }
+    | { ok: boolean; kind: 'leaves'; result: LeaveSyncResult }
+  > {
+    return api(`/api/data-sources/${encodeURIComponent(id)}/sync`, {
+      method: 'POST',
+      body: JSON.stringify(range ?? {}),
+    });
+  }
+
+  mapHrEmployee(
+    employeeId: string,
+    personId: string | null,
+  ): Promise<{ ok: boolean; leaveDays: number; employees: HrEmployeeMapping[] }> {
+    return api(`/api/data-sources/employees/${encodeURIComponent(employeeId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ personId }),
+    });
   }
 
   devLogin(personId: string): Promise<{ ok: boolean; person?: Person; access?: AccessRole; message?: string }> {
