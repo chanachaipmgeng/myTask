@@ -1,5 +1,7 @@
 import { EmployeeLeave, Person, Ticket, normalizeTrack, trackDisplayLabel } from './models';
 import { WEEKLY_QUOTA, calculateNetWeeklyQuota, formatMd, roundMd } from './scoring';
+import { weekDeductions } from './leaves';
+import { todayInBangkok } from './workflow';
 
 export const UNPLANNED_RESERVE_MD = 1;
 export const WIP_MAX = 2;
@@ -43,6 +45,8 @@ export function planNewWork(
   tickets: readonly Ticket[],
   quotas: Record<Person['level'], number> = WEEKLY_QUOTA,
   leaves: readonly EmployeeLeave[] = [],
+  /** Any day of the week to plan; the quota counts leave and holidays of that week only. */
+  today: string = todayInBangkok(),
 ): { rows: CapacityRow[]; plans: QueuePlan[] } {
   const openByAssignee = new Map<string, Ticket[]>();
   const queue: Ticket[] = [];
@@ -64,7 +68,7 @@ export function planNewWork(
     else leavesByUser.set(leave.userId, [leave]);
   }
   const rows = people.map((person) =>
-    capacityRow(person, openByAssignee.get(person.id) ?? [], quotas, leavesByUser.get(person.id) ?? []),
+    capacityRow(person, openByAssignee.get(person.id) ?? [], quotas, leavesByUser.get(person.id) ?? [], today),
   );
   const state = new Map<string, LoadState>(
     rows.map((row) => [row.id, { row, freeMd: row.freeMd, openCount: row.openCount, xlCount: row.xlCount }]),
@@ -80,15 +84,12 @@ function capacityRow(
   open: readonly Ticket[],
   quotas: Record<Person['level'], number>,
   personLeaves: readonly EmployeeLeave[] = [],
+  today: string = todayInBangkok(),
 ): CapacityRow {
   const openMd = roundMd(open.reduce((sum, ticket) => sum + ticket.estimateMd, 0));
-  const leaveDays = personLeaves
-    .filter((leave) => leave.leaveType !== 'PUBLIC_HOLIDAY')
-    .reduce((sum, leave) => sum + leave.deductMd, 0);
-  const holidays = personLeaves
-    .filter((leave) => leave.leaveType === 'PUBLIC_HOLIDAY')
-    .reduce((sum, leave) => sum + leave.deductMd, 0);
-  const quota = calculateNetWeeklyQuota(quotas[person.level], leaveDays, holidays);
+  // Only this week's leave and holidays; a leave on a holiday or weekend does not count twice.
+  const { leaveDays, holidayDays } = weekDeductions(personLeaves, today);
+  const quota = calculateNetWeeklyQuota(quotas[person.level], leaveDays, holidayDays);
   const freeMd = roundMd(quota - openMd - UNPLANNED_RESERVE_MD);
   const openCount = open.length;
   const xlCount = open.filter((ticket) => ticket.size === 'XL').length;

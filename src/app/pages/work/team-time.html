@@ -83,7 +83,12 @@
             <tr>
               <th>พนักงาน</th>
               @for (day of matrix.days; track day) {
-                <th>{{ weekdayLabel(day) }}</th>
+                <th [class.th-holiday]="holidayName(day)" [title]="holidayName(day) ?? ''">
+                  {{ weekdayLabel(day) }}
+                  @if (holidayName(day); as name) {
+                    <span class="th-holiday__name">{{ name }}</span>
+                  }
+                </th>
               }
               <th>รวม</th>
             </tr>
@@ -96,11 +101,11 @@
                   <td>
                     <button
                       type="button"
-                      [class]="cellClass(cell.hours, matrix.hoursPerDayTarget)"
+                      [class]="cellClass(cell.hours, targetFor(row.personId, cell.date, matrix.hoursPerDayTarget))"
                       (click)="openCell(row, cell)"
-                      [title]="cell.ticketIds.join(', ') || 'ว่าง — กดเพื่อดูรายละเอียด'"
+                      [title]="dayOffTitle(row.personId, cell.date) || cell.ticketIds.join(', ') || 'ว่าง — กดเพื่อดูรายละเอียด'"
                     >
-                      {{ cell.hours > 0 ? (cell.hours + 'h') : '—' }}
+                      {{ cell.hours > 0 ? (cell.hours + 'h') : (dayOffLabel(row.personId, cell.date) || '—') }}
                       @if (cell.hasGitlabActivity) {
                         <span class="git-dot" title="มีกิจกรรม GitLab"></span>
                       }
@@ -164,6 +169,7 @@
       <app-section-card title="คำอธิบายสัญลักษณ์" variant="nested">
         <p class="legend muted m-0 flex flex-wrap gap-2 text-xs">
           <span><span class="legend-swatch legend-swatch--empty"></span>ว่าง</span>
+          <span><span class="legend-swatch legend-swatch--off"></span>วันหยุด / ลา (ไม่นับขาด)</span>
           <span><span class="legend-swatch legend-swatch--warn"></span>ยังไม่ครบ {{ matrix.hoursPerDayTarget }} ชม.</span>
           <span><span class="legend-swatch legend-swatch--ok"></span>ครบเป้า</span>
           <span>· จุดเขียว = มี push/merge บน GitLab</span>

@@ -325,6 +325,8 @@ export interface BootstrapResponse {
   effectiveAllowedTeams?: string[] | null;
   disputes?: import('./models').TicketDispute[];
   leaves?: import('./models').EmployeeLeave[];
+  /** Active company holidays (working-day math). */
+  holidays?: { date: string; name: string }[];
   stageLogs?: import('./models').TicketStageLog[];
   allocations?: import('./models').TicketAllocation[];
   auth: {

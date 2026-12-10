@@ -18,6 +18,7 @@ import { holidaySyncRange, isIsoDate } from '../../../shared/domain/holidays';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { createHoliday, deleteHoliday, listHolidays, updateHoliday } from '../data/holidays.repo';
 import { Db } from '../db/db.service';
+import { HolidayCalendarService } from '../calendar/holiday-calendar.service';
 import { HrPlusHolidaysService, HrPlusNotConfiguredError } from '../integrations/hrplus/hrplus-holidays.service';
 
 const MAX_NAME = 300;
@@ -42,6 +43,7 @@ export class HolidaysController {
   constructor(
     private readonly db: Db,
     private readonly hrplus: HrPlusHolidaysService,
+    private readonly calendar: HolidayCalendarService,
   ) {}
 
   /** Every signed-in role can read the calendar. */
@@ -79,6 +81,7 @@ export class HolidaysController {
     );
     if (!holiday) throw new ConflictException(`วันที่ ${date} มีวันหยุดอยู่แล้ว`);
     await this.db.audit(actor, 'holidays.create', date, holiday);
+    await this.calendar.reload();
     return { ok: true, holiday };
   }
 
@@ -107,6 +110,7 @@ export class HolidaysController {
     );
     if (!holiday) throw new NotFoundException(`ไม่พบวันหยุดวันที่ ${date}`);
     await this.db.audit(actor, 'holidays.update', date, body);
+    await this.calendar.reload();
     return { ok: true, holiday };
   }
 
@@ -117,6 +121,7 @@ export class HolidaysController {
     const removed = await deleteHoliday(this.db, date);
     if (!removed) throw new NotFoundException(`ไม่พบวันหยุดวันที่ ${date}`);
     await this.db.audit(req.authUser?.person.id ?? null, 'holidays.delete', date, removed);
+    await this.calendar.reload();
     return { ok: true };
   }
 
