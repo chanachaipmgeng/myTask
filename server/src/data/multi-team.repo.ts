@@ -79,6 +79,7 @@ export async function listLeaves(db: Queryable, userId?: string): Promise<Employ
     leave_type: string;
     deduct_md: string | number;
     reason: string | null;
+    source: string | null;
   }>(sql, params);
 
   return rows.map((r) => ({
@@ -88,6 +89,7 @@ export async function listLeaves(db: Queryable, userId?: string): Promise<Employ
     leaveType: normalizeLeaveType(r.leave_type) ?? 'VACATION',
     deductMd: Number(r.deduct_md),
     reason: r.reason ?? undefined,
+    source: r.source ?? 'manual',
   }));
 }
 
@@ -100,7 +102,8 @@ export async function upsertLeave(db: Queryable, leave: EmployeeLeave): Promise<
   const params = [leave.id, leave.userId, leave.leaveDate, leave.leaveType, leave.deductMd, leave.reason ?? null];
   const updated = await db.query<{ id: string }>(
     `UPDATE employee_leaves
-        SET user_id = $2, leave_date = $3::date, leave_type = $4, deduct_md = $5, reason = $6
+        SET user_id = $2, leave_date = $3::date, leave_type = $4, deduct_md = $5, reason = $6,
+            source = 'manual', source_ref = NULL
       WHERE id = $1
       RETURNING id`,
     params,
@@ -112,7 +115,9 @@ export async function upsertLeave(db: Queryable, leave: EmployeeLeave): Promise<
      ON CONFLICT (user_id, leave_date) DO UPDATE SET
        leave_type = EXCLUDED.leave_type,
        deduct_md = EXCLUDED.deduct_md,
-       reason = EXCLUDED.reason
+       reason = EXCLUDED.reason,
+       source = 'manual',
+       source_ref = NULL
      RETURNING id`,
     params,
   );

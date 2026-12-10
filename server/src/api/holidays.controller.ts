@@ -55,7 +55,7 @@ export class HolidaysController {
       end: end ? dateParam(end, 'end') : undefined,
       activeOnly: activeOnly === '1' || activeOnly === 'true',
     });
-    return { ok: true, holidays, hrplusConfigured: this.hrplus.configured };
+    return { ok: true, holidays, hrplusConfigured: await this.hrplus.isConfigured() };
   }
 
   @Post()

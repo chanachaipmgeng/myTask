@@ -1,27 +1,20 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
-import {
-  HolidaySyncResult,
-  HrPlusHoliday,
-  holidaySyncRange,
-  parseHrPlusHolidays,
-} from '../../../../shared/domain/holidays';
+import { HolidaySyncResult, holidaySyncRange } from '../../../../shared/domain/holidays';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
-import { HolidayCalendarService } from '../../calendar/holiday-calendar.service';
-import { applyHrPlusHolidays } from '../../data/holidays.repo';
 import { Db } from '../../db/db.service';
+import { DataSourceNotConfiguredError, DataSourcesService } from '../data-sources/data-sources.service';
 
 const HOLIDAY_SYNC_LOCK = 727301;
-const FETCH_TIMEOUT_MS = 20_000;
 
-export class HrPlusNotConfiguredError extends Error {
-  constructor() {
-    super('ยังไม่ได้ตั้งค่า HRPLUS_TOKEN สำหรับซิงก์วันหยุดจาก HRPlus');
-  }
-}
+/** Kept for callers that catch it: no holiday source is configured. */
+export { DataSourceNotConfiguredError as HrPlusNotConfiguredError };
 
-/** Fetches public holidays from HRPlus and keeps the public_holidays table in step. */
+/**
+ * Keeps public_holidays in step with HR. The endpoint and token come from the holiday data source
+ * on /admin/data-integration, or HRPLUS_URL/HRPLUS_TOKEN when none is set up there.
+ */
 @Injectable()
 export class HrPlusHolidaysService implements OnModuleInit {
   private readonly log = new Logger(HrPlusHolidaysService.name);
@@ -30,15 +23,15 @@ export class HrPlusHolidaysService implements OnModuleInit {
     private readonly db: Db,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly schedulerRegistry: SchedulerRegistry,
-    private readonly calendar: HolidayCalendarService,
+    private readonly dataSources: DataSourcesService,
   ) {}
 
-  get configured(): boolean {
-    return Boolean(this.config.hrplus.token);
+  async isConfigured(): Promise<boolean> {
+    return (await this.dataSources.holidaySource()) !== null;
   }
 
   onModuleInit(): void {
-    if (!jobsEnabled(this.config) || !this.configured) return;
+    if (!jobsEnabled(this.config)) return;
     const expr = this.config.hrplus.holidayCron;
     if (!expr) return;
     try {
@@ -53,34 +46,14 @@ export class HrPlusHolidaysService implements OnModuleInit {
     }
   }
 
-  /** GET {HRPLUS_URL}/plus/employee/public-holiday?start=&end= */
-  async fetchHolidays(start: string, end: string): Promise<HrPlusHoliday[]> {
-    if (!this.configured) throw new HrPlusNotConfiguredError();
-    const url = new URL('/plus/employee/public-holiday', `${this.config.hrplus.url}/`);
-    url.searchParams.set('start', start);
-    url.searchParams.set('end', end);
-    const response = await fetch(url, {
-      headers: { Accept: 'application/json', Authorization: `Bearer ${this.config.hrplus.token}` },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      const hint = response.status === 401 || response.status === 403 ? ' (token หมดอายุหรือไม่มีสิทธิ์)' : '';
-      throw new Error(`HRPlus ตอบกลับ HTTP ${response.status}${hint}`);
-    }
-    return parseHrPlusHolidays(await response.json());
-  }
-
-  /** Fetches [start, end] from HRPlus and applies it in one transaction. */
-  async sync(range: { start: string; end: string }, actorId: string | null): Promise<HolidaySyncResult> {
-    const incoming = await this.fetchHolidays(range.start, range.end);
-    const result = await this.db.tx((tx) => applyHrPlusHolidays(tx, range, incoming, actorId));
-    await this.db.audit(actorId, 'holidays.sync_hrplus', 'public_holidays', result);
-    await this.calendar.reload();
-    return result;
+  /** Fetches [start, end] and applies it in one transaction. */
+  sync(range: { start: string; end: string }, actorId: string | null): Promise<HolidaySyncResult> {
+    return this.dataSources.syncHolidays(range, actorId);
   }
 
   /** Monthly: this year and next year (next year's calendar is usually published late in the year). */
   private async scheduledSync(): Promise<void> {
+    if (!(await this.isConfigured())) return;
     const outcome = await this.db.withAdvisoryLock(HOLIDAY_SYNC_LOCK, async () => {
       const year = new Date().getFullYear();
       for (const y of [year, year + 1]) {

@@ -6,7 +6,7 @@ import { HolidaySet, isWeekend, publicHolidays, weekMonday, weekdaysOfWeek } fro
  * PUBLIC_HOLIDAY is a per-person day off recorded as leave (legacy, or a holiday only some people
  * get). Company-wide holidays live in the holiday calendar instead and are not leave.
  */
-export const LEAVE_TYPES = ['VACATION', 'SICK', 'PERSONAL', 'TRAINING', 'PUBLIC_HOLIDAY'] as const;
+export const LEAVE_TYPES = ['VACATION', 'SICK', 'PERSONAL', 'TRAINING', 'PUBLIC_HOLIDAY', 'OTHER'] as const;
 export type LeaveType = (typeof LEAVE_TYPES)[number];
 
 export const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
@@ -15,6 +15,7 @@ export const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   PERSONAL: 'ลากิจ',
   TRAINING: 'อบรม/สัมมนา',
   PUBLIC_HOLIDAY: 'วันหยุด (รายคน)',
+  OTHER: 'ลาอื่นๆ',
 };
 
 /** Other spellings seen in stored rows and HR systems. */
@@ -27,6 +28,7 @@ const LEAVE_TYPE_ALIASES: Record<string, LeaveType> = {
   TRAINING: 'TRAINING',
   PUBLIC_HOLIDAY: 'PUBLIC_HOLIDAY',
   HOLIDAY: 'PUBLIC_HOLIDAY',
+  OTHER: 'OTHER',
 };
 
 /** Canonical leave type, or null when the value is not one we know. */
