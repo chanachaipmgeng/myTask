@@ -84,12 +84,12 @@
         />
       </app-form-field>
       <div class="flex flex-wrap items-end gap-2 md:col-span-2">
-        <button ejs-button cssClass="e-primary" type="button" [disabled]="!canEdit() || cycleBusy()" (click)="createCycle()">
+        <app-sf-button cssClass="e-primary" type="button" [disabled]="!canEdit() || cycleBusy()" (click)="createCycle()">
           เปิดรอบใหม่
-        </button>
-        <button ejs-button cssClass="e-outline" type="button" [disabled]="cycleBusy()" (click)="reloadCycles()">
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline" type="button" [disabled]="cycleBusy()" (click)="reloadCycles()">
           รีเฟรชรอบ
-        </button>
+        </app-sf-button>
       </div>
     </div>
 
@@ -118,24 +118,22 @@
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-small e-success"
                 type="button"
                 [disabled]="!canEdit() || cycleBusy() || cycle.id === activeCycleId()"
                 (click)="activateCycle(cycle.id)"
               >
                 เปิดเป็นรอบระบบ
-              </button>
-              <button
-                ejs-button
+              </app-sf-button>
+              <app-sf-button
                 cssClass="e-small e-outline e-danger"
                 type="button"
                 [disabled]="!canEdit() || cycleBusy()"
                 (click)="deleteCycle(cycle.id)"
               >
                 ลบ
-              </button>
+              </app-sf-button>
             </div>
           </div>
         </app-section-card>
@@ -188,9 +186,9 @@
         />
       </div>
       @if (hasRosterFilter()) {
-        <button ejs-button cssClass="e-small e-flat" type="button" (click)="clearRosterFilters()">
+        <app-sf-button cssClass="e-small e-flat" type="button" (click)="clearRosterFilters()">
           ล้างกรอง
-        </button>
+        </app-sf-button>
       }
     </div>
 
@@ -329,25 +327,23 @@
             แสดง {{ (rosterCardPage() - 1) * rosterCardPageSize + 1 }} - {{ Math.min(rosterCardPage() * rosterCardPageSize, filteredRoster().length) }} จาก {{ filteredRoster().length }} คน
           </span>
           <div class="flex items-center gap-2">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-outline"
               type="button"
               [disabled]="rosterCardPage() <= 1"
               (click)="setCardPage(rosterCardPage() - 1)"
             >
               « หน้าก่อนหน้า
-            </button>
+            </app-sf-button>
             <span class="text-xs font-semibold px-2">หน้า {{ rosterCardPage() }} / {{ totalCardPages() }}</span>
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-outline"
               type="button"
               [disabled]="rosterCardPage() >= totalCardPages()"
               (click)="setCardPage(rosterCardPage() + 1)"
             >
               หน้าถัดไป »
-            </button>
+            </app-sf-button>
           </div>
         </div>
       }
@@ -365,18 +361,16 @@
       badgeTone="violet"
     >
       <div actions class="flex flex-wrap items-center justify-end gap-2 min-w-0 max-w-full">
-        <a ejs-button cssClass="e-flat e-small" routerLink="/admin/master-data" [queryParams]="{ tab: 'roles' }">บทบาท myProject →</a>
-        <button
-          ejs-button
+        <app-sf-button cssClass="e-flat e-small" routerLink="/admin/master-data" [queryParams]="{ tab: 'roles' }">บทบาท myProject →</app-sf-button>
+        <app-sf-button
           cssClass="e-outline e-small"
           type="button"
           [disabled]="rbacSaving()"
           (click)="loadRbacMatrix()"
         >
           <span class="e-icons e-refresh mr-1"></span> คืนค่าจากเซิร์ฟเวอร์
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-primary e-small"
           type="button"
           [disabled]="!canEdit() || rbacSaving()"
@@ -384,7 +378,7 @@
         >
           <span class="e-icons e-save mr-1"></span>
           {{ rbacSaving() ? 'กำลังบันทึก...' : 'บันทึกเมทริกซ์สิทธิ์' }}
-        </button>
+        </app-sf-button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-[color:var(--line)]">
@@ -526,24 +520,22 @@
                 <!-- Quick Toggle Row -->
                 <td class="p-2 text-center">
                   <div class="inline-flex items-center gap-1.5">
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-outline e-small"
                       type="button"
                       [disabled]="selectedRbacRole() === 'admin' || !canEdit()"
                       (click)="toggleModuleRow(selectedRbacRole(), mod.key, true)"
                     >
                       เปิดหมด
-                    </button>
-                    <button
-                      ejs-button
+                    </app-sf-button>
+                    <app-sf-button
                       cssClass="e-outline e-danger e-small"
                       type="button"
                       [disabled]="selectedRbacRole() === 'admin' || !canEdit()"
                       (click)="toggleModuleRow(selectedRbacRole(), mod.key, false)"
                     >
                       ปิดหมด
-                    </button>
+                    </app-sf-button>
                   </div>
                 </td>
               </tr>
@@ -567,15 +559,14 @@
     badgeTone="secondary"
   >
     <div actions class="flex items-center gap-2">
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-primary e-small"
         type="button"
         [disabled]="!canEdit() || visibilityBusy()"
         (click)="saveTeamMatrix()"
       >
         {{ visibilityBusy() ? 'กำลังบันทึก...' : 'บันทึกเมทริกซ์' }}
-      </button>
+      </app-sf-button>
     </div>
 
     @if (visibilityMessage()) {
@@ -721,7 +712,7 @@
     subtitle="ค่าเริ่มต้นคือสูตรเดิม · ผลรวมแต่ละสายควรเท่ากับ 100%"
   >
     @if (canEdit()) {
-      <button actions ejs-button cssClass="e-outline" type="button" (click)="resetWeights()">คืนค่าเริ่มต้นมาตรฐาน (100%)</button>
+      <app-sf-button actions cssClass="e-outline" type="button" (click)="resetWeights()">คืนค่าเริ่มต้นมาตรฐาน (100%)</app-sf-button>
     }
 
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -789,8 +780,8 @@
           (valueChange)="devLoginTarget.set($event)"
         />
       </app-form-field>
-      <button ejs-button type="button" cssClass="e-outline e-small" [disabled]="!devLoginTarget()" (click)="devLogin(devLoginTarget())">Dev login</button>
-      <button ejs-button type="button" cssClass="e-flat e-small" (click)="logout()">Logout</button>
+      <app-sf-button type="button" cssClass="e-outline e-small" [disabled]="!devLoginTarget()" (click)="devLogin(devLoginTarget())">Dev login</app-sf-button>
+      <app-sf-button type="button" cssClass="e-flat e-small" (click)="logout()">Logout</app-sf-button>
     </div>
     <app-sf-message class="mt-2" [content]="accessBanner()" severity="Info" />
   </app-section-card>
@@ -827,10 +818,10 @@
       subtitle="เซิร์ฟเวอร์บันทึกคะแนนทุกใบพร้อมเวอร์ชันสูตรและเกณฑ์ และคำนวณใหม่อัตโนมัติทุก 5 นาทีเมื่อข้อมูลเปลี่ยน"
     >
       <div actions class="flex flex-wrap items-center gap-2">
-        <button ejs-button cssClass="e-outline e-small e-info" iconCss="e-icons e-refresh" type="button" [disabled]="governanceBusy() !== null" (click)="loadGovernance()">รีเฟรช</button>
-        <button ejs-button cssClass="e-small e-btn-violet" iconCss="e-icons e-repeat" type="button" [disabled]="governanceBusy() !== null" (click)="recomputeScores()">
+        <app-sf-button cssClass="e-outline e-small e-info" iconCss="e-icons e-refresh" type="button" [disabled]="governanceBusy() !== null" (click)="loadGovernance()">รีเฟรช</app-sf-button>
+        <app-sf-button cssClass="e-small e-btn-violet" iconCss="e-icons e-repeat" type="button" [disabled]="governanceBusy() !== null" (click)="recomputeScores()">
           {{ governanceBusy() === 'recompute' ? 'กำลังคำนวณ…' : 'คำนวณใหม่ทันที' }}
-        </button>
+        </app-sf-button>
       </div>
       @if (scoreMeta(); as meta) {
         <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
@@ -874,9 +865,9 @@
       subtitle="ทุกแถวต่อกันด้วย SHA-256 hash chain การตรวจจะคำนวณ hash ใหม่ทั้งหมดเพื่อหาแถวที่ถูกแก้ไข"
     >
       <div actions>
-        <button ejs-button cssClass="e-small e-info" iconCss="e-icons e-check" type="button" [disabled]="governanceBusy() !== null" (click)="verifyAuditChain()">
+        <app-sf-button cssClass="e-small e-info" iconCss="e-icons e-check" type="button" [disabled]="governanceBusy() !== null" (click)="verifyAuditChain()">
           {{ governanceBusy() === 'verify' ? 'กำลังตรวจ…' : 'ตรวจ audit chain' }}
-        </button>
+        </app-sf-button>
       </div>
       @if (auditVerify(); as v) {
         <div class="flex flex-col gap-2 text-sm">
@@ -903,9 +894,9 @@
       subtitle="ระบบลบข้อมูลที่เกินระยะเก็บอัตโนมัติทุกวัน 04:15 ตั้งค่าได้ด้วยตัวแปร RETENTION_* ฝั่งเซิร์ฟเวอร์"
     >
       <div actions>
-        <button ejs-button cssClass="e-small e-danger e-outline" iconCss="e-icons e-trash" type="button" [disabled]="governanceBusy() !== null" (click)="retentionConfirm.open()">
+        <app-sf-button cssClass="e-small e-danger e-outline" iconCss="e-icons e-trash" type="button" [disabled]="governanceBusy() !== null" (click)="retentionConfirm.open()">
           {{ governanceBusy() === 'retention' ? 'กำลังลบ…' : 'ลบข้อมูลที่เกินระยะเก็บตอนนี้' }}
-        </button>
+        </app-sf-button>
       </div>
       <ul class="flex flex-col gap-1 text-sm">
         <li>Audit log 5 ปี (ขั้นต่ำ 1 ปี) · ประวัติคะแนน 5 ปี</li>

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, TeamTimeResponse } from '../../core/api-client';
@@ -19,7 +19,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 @Component({
   selector: 'app-team-time',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, SfMessageComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent],
+  imports: [SfButtonComponent, SfMessageComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent],
   templateUrl: './team-time.html',
   styleUrl: './team-time.scss',
 })

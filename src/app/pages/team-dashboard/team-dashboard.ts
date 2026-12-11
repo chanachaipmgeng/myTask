@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { canCaptureKpi, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
@@ -68,7 +68,7 @@ const LIVE_MODE = 'live';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TicketTypeChartComponent,
-    ButtonModule,
+    SfButtonComponent,
     SfTooltipComponent,
     FilterChipsComponent,
     KpiStatCardComponent,

@@ -43,7 +43,7 @@ import {
   ZoomService,
   ZoomSettingsModel,
 } from '@syncfusion/ej2-angular-charts';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../sf-button/sf-button';
 import { SfTooltipComponent } from '../sf-tooltip/sf-tooltip';
 import { ThemeService } from '../../../core/theme.service';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
@@ -168,7 +168,7 @@ export interface SfChartOptions {
 @Component({
   selector: 'app-sf-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChartModule, ButtonModule, MotionWrapperComponent, SfTooltipComponent],
+  imports: [ChartModule, SfButtonComponent, MotionWrapperComponent, SfTooltipComponent],
   providers: [
     CategoryService,
     DateTimeService,
@@ -203,20 +203,18 @@ export interface SfChartOptions {
       @if (showControls()) {
         <div class="sf-chart-toolbar">
           @if (options().exportable) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-flat"
               iconCss="e-icons e-export"
               type="button"
               (click)="exportPng()"
             >
               PNG
-            </button>
+            </app-sf-button>
           }
           @if (options().fullscreenable) {
             <app-sf-tooltip [content]="fullscreen() ? 'ปิดเต็มจอ' : 'ขยายกราฟ'" position="TopCenter">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-flat sf-chart-icon-btn"
               type="button"
               [attr.aria-label]="fullscreen() ? 'ปิดเต็มจอ' : 'ขยายกราฟ'"
@@ -231,7 +229,7 @@ export interface SfChartOptions {
                   <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
                 </svg>
               }
-            </button>
+            </app-sf-button>
             </app-sf-tooltip>
           }
         </div>

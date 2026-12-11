@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import {
   FEEDBACK_KIND_LABEL,
   FEEDBACK_KINDS,
@@ -17,7 +17,7 @@ import { FormFieldComponent } from '../form-field/form-field';
 @Component({
   selector: 'app-feedback-compose',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, SfDialogComponent, SfTextBoxComponent, FilterChipsComponent, FormFieldComponent],
+  imports: [SfButtonComponent, SfDialogComponent, SfTextBoxComponent, FilterChipsComponent, FormFieldComponent],
   templateUrl: './feedback-compose.html',
 })
 export class FeedbackComposeComponent {

@@ -32,21 +32,20 @@
     }
 
     @if (!useRemote()) {
-      <button
+      <app-sf-button
         actions
-        ejs-button
         type="button"
         [cssClass]="groupByProject() ? 'e-primary e-small' : 'e-outline e-small'"
         (click)="toggleGroupByProject()"
       >
         {{ groupByProject() ? 'จัดกลุ่มโปรเจกต์: เปิด' : 'จัดกลุ่มโปรเจกต์: ปิด' }}
-      </button>
+      </app-sf-button>
     }
 
     <ng-template #workTpl let-data>
-      <button ejs-button cssClass="e-link e-small text-left font-semibold" type="button" (click)="openDetail(data.id, $event)">
+      <app-sf-button cssClass="e-link e-small text-left font-semibold" type="button" (click)="openDetail(data.id, $event)">
         {{ data.workLabel }}
-      </button>
+      </app-sf-button>
     </ng-template>
     <ng-template #projectTpl let-data>
       @if (projectLink(data.opProject || data.projectLabel); as link) {
@@ -95,9 +94,9 @@
       <app-status-badge [value]="data.unplannedLabel" [toneMap]="planToneMap" />
     </ng-template>
     <ng-template #actionTpl let-data>
-      <button ejs-button cssClass="e-small e-outline" type="button" (click)="openDetail(data.id, $event)">
+      <app-sf-button cssClass="e-small e-outline" type="button" (click)="openDetail(data.id, $event)">
         ดูสรุป
-      </button>
+      </app-sf-button>
     </ng-template>
 
     <app-sf-grid
@@ -146,9 +145,9 @@
 
     <app-section-card variant="nested" title="ไปต่อที่มุมมองอื่น">
       <div class="grid grid-cols-1 gap-1.5">
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ด Kanban</a>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work/timeline">เปิดไทม์ไลน์ Gantt</a>
-        <a ejs-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">เปิดตารางคะแนนใบงาน</a>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ด Kanban</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work/timeline">เปิดไทม์ไลน์ Gantt</app-sf-button>
+        <app-sf-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">เปิดตารางคะแนนใบงาน</app-sf-button>
       </div>
     </app-section-card>
   </div>

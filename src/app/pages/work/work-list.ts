@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { projectDetailCommands } from '../../core/project-link';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import {
@@ -72,7 +72,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     PageWorkspaceComponent,
     StatusBadgeComponent,
     SectionCardComponent,
@@ -97,7 +97,7 @@ export class WorkList {
   protected readonly isMine = computed(() => this.hub.scope() === 'mine');
 
   private readonly remotePage = signal(1);
-  private readonly remotePageSize = signal(25);
+  private readonly remotePageSize = signal(15);
   private readonly remoteSort = signal('id');
   private readonly remoteDir = signal<'asc' | 'desc'>('asc');
   private readonly remoteRows = signal<WorkListRow[]>([]);

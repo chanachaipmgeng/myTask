@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { ApiClient, RubricChangeDto } from '../../../core/api-client';
 import { currentSession } from '../../../core/session';
@@ -108,12 +108,11 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
   imports: [
     DecimalPipe,
     FormsModule,
-    ButtonModule,
+    SfButtonComponent,
     SfTooltipComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
     KpiStatCardComponent,
-    RouterLink,
     SectionCardComponent,
     FilterChipsComponent,
     SfGridComponent,

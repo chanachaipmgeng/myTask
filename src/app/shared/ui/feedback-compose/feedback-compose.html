@@ -23,9 +23,9 @@
     </app-form-field>
   </div>
   <div sf-dialog-footer>
-    <button ejs-button cssClass="e-outline" type="button" (click)="close()" [disabled]="sending()">ยกเลิก</button>
-    <button ejs-button cssClass="e-primary" type="button" (click)="submit()" [disabled]="sending()">
+    <app-sf-button cssClass="e-outline" type="button" (click)="close()" [disabled]="sending()">ยกเลิก</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="button" (click)="submit()" [disabled]="sending()">
       {{ sending() ? 'กำลังส่ง…' : 'ส่งความเห็น' }}
-    </button>
+    </app-sf-button>
   </div>
 </app-sf-dialog>

@@ -11,19 +11,19 @@
     description="บริหารจัดการโครงสร้างบริษัท แผนก ฝ่ายย่อย และทีม พร้อมกำหนดหัวหน้าสายงาน (Manager / Lead)"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <a ejs-button cssClass="e-outline e-small" routerLink="/workspace/people">
+      <app-sf-button cssClass="e-outline e-small" routerLink="/workspace/people">
         <span class="e-icons e-people mr-1"></span> ทำเนียบพนักงาน
-      </a>
-      <a ejs-button cssClass="e-outline e-small" routerLink="/admin/projects">
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" routerLink="/admin/projects">
         <span class="e-icons e-folder mr-1"></span> จัดการโปรเจกต์
-      </a>
+      </app-sf-button>
       @if (canEdit()) {
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openAddDeptDialog()">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openAddDeptDialog()">
           <span class="e-icons e-plus mr-1"></span> เพิ่มแผนก
-        </button>
-        <button ejs-button cssClass="e-primary e-small" type="button" (click)="openAddTeamDialog()">
+        </app-sf-button>
+        <app-sf-button cssClass="e-primary e-small" type="button" (click)="openAddTeamDialog()">
           <span class="e-icons e-plus mr-1"></span> เพิ่มทีม
-        </button>
+        </app-sf-button>
       }
     </div>
   </app-page-head>
@@ -84,14 +84,13 @@
       >
         <div actions class="flex items-center gap-2">
           @if (canEdit()) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-outline e-small"
               type="button"
               (click)="openAddTeamDialog(dept.id)"
             >
               <span class="e-icons e-plus mr-1"></span> เพิ่มทีมในแผนกนี้
-            </button>
+            </app-sf-button>
           }
         </div>
 
@@ -115,23 +114,21 @@
                 [stats]="[{ label: 'สมาชิก', value: memberCount + ' คน' }]"
               >
                 <div class="flex items-center gap-1.5">
-                  <a
-                    ejs-button
+                  <app-sf-button
                     cssClass="e-small e-outline"
                     routerLink="/team"
                     [queryParams]="{ teamId: t.id }"
                   >
                     ดูงานทีม
-                  </a>
+                  </app-sf-button>
                   @if (canEdit()) {
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-small e-flat"
                       type="button"
                       (click)="openEditTeamDialog(t)"
                     >
                       แก้ไข
-                    </button>
+                    </app-sf-button>
                   }
                 </div>
               </app-profile-card>
@@ -202,18 +199,17 @@
         />
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-[color:var(--line)]">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="deptDialogOpen.set(false)">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="deptDialogOpen.set(false)">
           ยกเลิก
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-primary e-small"
           type="button"
           [disabled]="deptSaving()"
           (click)="saveDepartment()"
         >
           {{ deptSaving() ? 'กำลังบันทึก...' : 'บันทึกแผนก' }}
-        </button>
+        </app-sf-button>
       </div>
     </div>
   </app-sf-dialog>
@@ -262,18 +258,17 @@
         />
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-[color:var(--line)]">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="teamDialogOpen.set(false)">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="teamDialogOpen.set(false)">
           ยกเลิก
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-primary e-small"
           type="button"
           [disabled]="teamSaving()"
           (click)="saveTeam()"
         >
           {{ teamSaving() ? 'กำลังบันทึก...' : 'บันทึกทีม' }}
-        </button>
+        </app-sf-button>
       </div>
     </div>
   </app-sf-dialog>

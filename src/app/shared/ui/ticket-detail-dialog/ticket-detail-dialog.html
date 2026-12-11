@@ -23,14 +23,13 @@
           <h2 class="ticket-drawer__title m-0">กำลังโหลด…</h2>
         </div>
         <app-sf-tooltip content="ปิด" position="BottomCenter">
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-flat e-small"
             type="button"
             iconCss="e-icons e-close"
             aria-label="ปิด"
             (click)="onClose()"
-          ></button>
+          ></app-sf-button>
         </app-sf-tooltip>
       </header>
       <div class="ticket-drawer__body">
@@ -43,14 +42,13 @@
           <h2 class="ticket-drawer__title m-0">ไม่พบข้อมูล</h2>
         </div>
         <app-sf-tooltip content="ปิด" position="BottomCenter">
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-flat e-small"
             type="button"
             iconCss="e-icons e-close"
             aria-label="ปิด"
             (click)="onClose()"
-          ></button>
+          ></app-sf-button>
         </app-sf-tooltip>
       </header>
       <div class="ticket-drawer__body">
@@ -88,34 +86,31 @@
         </div>
         <div class="ticket-drawer__actions">
           @if (data()!.opUrl) {
-            <a
-              ejs-button
+            <app-sf-button
               cssClass="e-outline e-small"
               [href]="data()!.opUrl!"
               target="_blank"
               rel="noopener"
-            >myProject</a>
+            >myProject</app-sf-button>
           }
           <app-sf-tooltip content="โหลดใหม่" position="BottomCenter">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-outline e-small"
               type="button"
               iconCss="e-icons e-refresh"
               aria-label="โหลดใหม่"
               [disabled]="loading()"
               (click)="refresh()"
-            ></button>
+            ></app-sf-button>
           </app-sf-tooltip>
           <app-sf-tooltip content="ปิด" position="BottomCenter">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-flat e-small"
               type="button"
               iconCss="e-icons e-close"
               aria-label="ปิด"
               (click)="onClose()"
-            ></button>
+            ></app-sf-button>
           </app-sf-tooltip>
         </div>
       </header>
@@ -173,15 +168,14 @@
                   @if (sizeOffer(); as offer) {
                     <span [title]="sizeOfferReason(t)"><app-status-badge [label]="'ระบบเสนอ ' + offer" tone="violet"></app-status-badge></span>
                     @if (canConfirmSize()) {
-                      <button
-                        ejs-button
+                      <app-sf-button
                         type="button"
                         cssClass="e-small e-success e-outline"
                         [disabled]="confirmingSize()"
                         (click)="confirmSuggestedSize()"
                       >
                         ใช้ขนาด {{ offer }}
-                      </button>
+                      </app-sf-button>
                     }
                   }
                 </span>
@@ -203,15 +197,14 @@
                   @if (estimateOffer(); as offer) {
                     <span [title]="estimateOfferReason(offer, t)"><app-status-badge [label]="'ระบบเสนอ ' + offer.md + ' MD'" tone="violet"></app-status-badge></span>
                     @if (canConfirmSize()) {
-                      <button
-                        ejs-button
+                      <app-sf-button
                         type="button"
                         cssClass="e-small e-success e-outline"
                         [disabled]="confirmingEstimate()"
                         (click)="confirmSuggestedEstimate()"
                       >
                         ใช้ {{ offer.md }} MD
-                      </button>
+                      </app-sf-button>
                     }
                   }
                 </span>
@@ -272,15 +265,14 @@
               <div class="fix-info__head">
                 <h4 class="people-subhead">สาเหตุ · การแก้ไข · ผลทดสอบ (จาก myProject)</h4>
                 @if (t.source === 'openproject' && t.opId) {
-                  <button
-                    ejs-button
+                  <app-sf-button
                     type="button"
                     cssClass="e-outline e-small e-primary"
                     iconCss="e-icons e-edit"
                     (click)="editingOpFieldsFor.set(t.id)"
                   >
                     แก้ไข
-                  </button>
+                  </app-sf-button>
                 }
               </div>
               <div class="field-grid">
@@ -484,8 +476,7 @@
                 [value]="replyComment()"
                 (valueChange)="replyComment.set($event)"
               />
-              <button
-                ejs-button
+              <app-sf-button
                 [isPrimary]="true"
                 type="button"
                 class="mt-2"
@@ -493,7 +484,7 @@
                 (click)="submitComment()"
               >
                 ส่งคอมเมนต์
-              </button>
+              </app-sf-button>
             </div>
           </div>
         </ng-template>
@@ -559,18 +550,16 @@
                     </div>
                     <div class="file-item__actions">
                       @if (att.previewKind && att.previewKind !== 'none') {
-                        <button
-                          ejs-button
+                        <app-sf-button
                           cssClass="e-primary e-outline e-small"
                           type="button"
                           (click)="openPreview(att)"
                         >
                           พรีวิว
-                        </button>
+                        </app-sf-button>
                       }
                       @if (att.downloadProxyUrl || att.downloadUrl) {
-                        <a
-                          ejs-button
+                        <app-sf-button
                           cssClass="e-outline e-small"
                           [href]="att.downloadProxyUrl || att.downloadUrl"
                           [download]="att.fileName"
@@ -578,7 +567,7 @@
                           rel="noopener"
                         >
                           ดาวน์โหลด
-                        </a>
+                        </app-sf-button>
                       }
                     </div>
                   </li>
@@ -602,9 +591,9 @@
                     {{ rel.fromTitle || ('#' + (rel.fromId ?? '?')) }}
                     →
                     @if (relatedTicketId(rel); as relatedId) {
-                      <button ejs-button cssClass="e-link e-small" type="button" (click)="openRelated(relatedId)">
+                      <app-sf-button cssClass="e-link e-small" type="button" (click)="openRelated(relatedId)">
                         {{ rel.toTitle || relatedId }}
-                      </button>
+                      </app-sf-button>
                     } @else {
                       {{ rel.toTitle || ('#' + (rel.toId ?? '?')) }}
                     }
@@ -626,15 +615,14 @@
                   · ใช้ Programmer ก่อน ถ้าว่างใช้ผู้รับผิดชอบ
                 </span>
                 @if (canConfirmSize() && editingOwnersFor() !== t.id) {
-                  <button
-                    ejs-button
+                  <app-sf-button
                     type="button"
                     cssClass="e-outline e-small e-primary"
                     iconCss="e-icons e-edit"
                     (click)="editingOwnersFor.set(t.id)"
                   >
                     เปลี่ยนคน
-                  </button>
+                  </app-sf-button>
                 }
               </div>
               @if (editingOwnersFor() === t.id) {
@@ -796,15 +784,14 @@
                   />
                 </app-form-field>
               </div>
-              <button
-                ejs-button
+              <app-sf-button
                 [isPrimary]="true"
                 type="button"
                 [disabled]="!data()!.writeback"
                 (click)="submitTime()"
               >
                 บันทึกลง myProject
-              </button>
+              </app-sf-button>
             </div>
           </div>
         </ng-template>
@@ -843,17 +830,16 @@
                   </app-form-field>
                 </div>
                 <div class="create-branch-actions">
-                  <button
-                    ejs-button
+                  <app-sf-button
                     cssClass="e-success"
                     type="button"
                     [disabled]="creatingBranch() || !branchGitlabProjectId()"
                     (click)="createBranch()"
                   >
                     {{ creatingBranch() ? 'กำลังสร้าง…' : 'สร้าง branch' }}
-                  </button>
+                  </app-sf-button>
                   @if (createdBranchUrl(); as url) {
-                    <a ejs-button cssClass="e-outline e-small" [href]="url" target="_blank" rel="noopener">เปิด branch ใน mygitplus</a>
+                    <app-sf-button cssClass="e-outline e-small" [href]="url" target="_blank" rel="noopener">เปิด branch ใน mygitplus</app-sf-button>
                   }
                 </div>
               </div>
@@ -877,7 +863,7 @@
                   }
                 </p>
                 @if (mr.webUrl) {
-                  <a ejs-button cssClass="e-outline e-small" [href]="mr.webUrl" target="_blank" rel="noopener">เปิดใน mygitplus</a>
+                  <app-sf-button cssClass="e-outline e-small" [href]="mr.webUrl" target="_blank" rel="noopener">เปิดใน mygitplus</app-sf-button>
                 }
               </div>
             } @empty {
@@ -909,9 +895,9 @@
                         </div>
                       </div>
                       @if (ev.webUrl) {
-                        <a [href]="ev.webUrl" target="_blank" rel="noopener" ejs-button cssClass="e-outline e-small">
+                        <app-sf-button [href]="ev.webUrl" target="_blank" rel="noopener" cssClass="e-outline e-small">
                           เปิดใน Git
-                        </a>
+                        </app-sf-button>
                       }
                     </li>
                   }
@@ -953,13 +939,12 @@
       </div>
       <div class="att-lightbox__actions">
         @if (pv.previewKind === 'image') {
-          <button ejs-button cssClass="e-outline e-small" type="button" (click)="toggleZoom()">
+          <app-sf-button cssClass="e-outline e-small" type="button" (click)="toggleZoom()">
             {{ previewZoom() > 1 ? 'พอดีจอ (100%)' : 'ซูมขยาย (135%)' }}
-          </button>
+          </app-sf-button>
         }
         @if (pv.downloadProxyUrl || pv.downloadUrl) {
-          <a
-            ejs-button
+          <app-sf-button
             cssClass="e-outline e-small"
             [href]="pv.downloadProxyUrl || pv.downloadUrl"
             [download]="pv.fileName"
@@ -967,27 +952,25 @@
             rel="noopener"
           >
             ดาวน์โหลด
-          </a>
+          </app-sf-button>
         }
         @if (pv.previewUrl) {
-          <a
-            ejs-button
+          <app-sf-button
             cssClass="e-outline e-small"
             [href]="pv.previewUrl"
             target="_blank"
             rel="noopener"
           >
             เปิดแท็บใหม่
-          </a>
+          </app-sf-button>
         }
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-flat e-small"
           type="button"
           iconCss="e-icons e-close"
           aria-label="ปิดพรีวิว"
           (click)="closePreview()"
-        ></button>
+        ></app-sf-button>
       </div>
     </div>
 

@@ -19,7 +19,7 @@
 
     <div class="work-hub-topbar__actions">
       @if (canCreateTicket()) {
-        <button ejs-button cssClass="e-success e-small" type="button" (click)="openCreateTicket()">+ สร้างใบงาน</button>
+        <app-sf-button cssClass="e-success e-small" type="button" (click)="openCreateTicket()">+ สร้างใบงาน</app-sf-button>
       }
       @if (showListLens()) {
         <app-sf-textbox
@@ -30,13 +30,13 @@
           (valueChange)="filter.query.set($event)"
         />
         @if (filter.query()) {
-          <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearContext()">ล้าง</button>
+          <app-sf-button cssClass="e-outline e-small" type="button" (click)="clearContext()">ล้าง</app-sf-button>
         }
       }
       @if (!isMine()) {
-        <a ejs-button cssClass="e-outline e-small" routerLink="/quality/tickets">คะแนนใบงาน</a>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/quality/tickets">คะแนนใบงาน</app-sf-button>
       } @else {
-        <a ejs-button cssClass="e-outline e-small" routerLink="/me">ผลงานของฉัน</a>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/me">ผลงานของฉัน</app-sf-button>
       }
     </div>
   </div>

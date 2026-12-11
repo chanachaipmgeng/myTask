@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import type {
   ProjectEditField,
   ProjectEditFormResponse,
@@ -22,7 +22,7 @@ const CORE_KEYS = ['name', 'status', 'statusExplanation', 'description'];
   selector: 'app-project-op-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     SfCheckboxComponent,
     SfDatePickerComponent,

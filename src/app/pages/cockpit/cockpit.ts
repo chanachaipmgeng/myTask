@@ -10,9 +10,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import {
@@ -133,8 +133,7 @@ function round1(value: number): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TicketTypeChartComponent,
-    RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     SfTooltipComponent,
     HeroBandComponent,
     FilterChipsComponent,

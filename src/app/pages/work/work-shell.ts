@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { filter, map, startWith } from 'rxjs';
 import { currentViewer, effectiveRole, openprojectProjectCatalog } from '../../core/admin-settings';
@@ -47,7 +47,7 @@ const MINE_TABS = [
     RouterOutlet,
     RouterLink,
     TabScrollerDirective,
-    ButtonModule,
+    SfButtonComponent,
     SfTextBoxComponent,
     TicketOpCreateDialogComponent,
   ],

@@ -5,20 +5,19 @@
     description="ค้นหา เรียง และแบ่งหน้ารายการโปรเจกต์ · เปิด/ปิดการใช้งาน · กำหนดทีมที่รับผิดชอบ"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-primary e-small"
         [disabled]="!canEdit() || syncing()"
         (click)="syncFromOpenProject()"
       >
         <span class="e-icons e-refresh me-1.5" [class.e-spin]="syncing()"></span>
         {{ syncing() ? 'กำลังซิงก์โปรเจกต์...' : 'ซิงก์โปรเจกต์จาก myProject' }}
-      </button>
+      </app-sf-button>
 
-      <a routerLink="/admin" ejs-button cssClass="e-outline e-small">
+      <app-sf-button routerLink="/admin" cssClass="e-outline e-small">
         <span class="e-icons e-settings me-1"></span>
         ตั้งค่าระบบ
-      </a>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -219,22 +218,20 @@
                     <span>เปิดใช้งาน</span>
                   </div>
                   <div class="project-card__buttons">
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-small e-primary"
                       type="button"
                       (click)="openProjectDetail(project)"
                     >
                       แดชบอร์ด
-                    </button>
-                    <button
-                      ejs-button
+                    </app-sf-button>
+                    <app-sf-button
                       cssClass="e-small e-outline"
                       type="button"
                       (click)="viewTickets(project)"
                     >
                       ดูงาน
-                    </button>
+                    </app-sf-button>
                   </div>
                 </div>
               </div>
@@ -272,14 +269,13 @@
       <ng-template #nameTpl let-data>
         <div class="flex items-center gap-2 py-1">
           <span class="e-icons e-folder text-blue-500"></span>
-          <a
-            ejs-button
+          <app-sf-button
             cssClass="e-link e-small"
             [routerLink]="['/org/projects', data.id || data.identifier]"
             title="ดูแดชบอร์ดสุขภาพและรายละเอียดโปรเจกต์"
           >
             {{ data.name }}
-          </a>
+          </app-sf-button>
         </div>
       </ng-template>
 
@@ -325,24 +321,23 @@
 
       <ng-template #actionsTpl let-data>
         <div class="flex items-center justify-center gap-1.5">
-          <a
+          <app-sf-button
             [routerLink]="['/org/projects', data.id || data.identifier]"
-            ejs-button
+
             cssClass="e-small e-primary"
             title="ดูแดชบอร์ดสุขภาพและรายละเอียดโปรเจกต์"
           >
             <span class="e-icons e-chart me-1"></span>
             แดชบอร์ด
-          </a>
-          <button
-            ejs-button
+          </app-sf-button>
+          <app-sf-button
             cssClass="e-small e-outline"
             title="ดูใบงานทั้งหมดในโปรเจกต์นี้"
             (click)="viewTickets(data)"
           >
             <span class="e-icons e-eye me-1"></span>
             ดูงาน
-          </button>
+          </app-sf-button>
         </div>
       </ng-template>
 

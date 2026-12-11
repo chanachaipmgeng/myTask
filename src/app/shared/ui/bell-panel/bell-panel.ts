@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import type { TicketAlert } from '../../../../../shared/domain/alerts';
 import type { AppNotification, BellScope } from '../../../../../shared/domain/notifications';
 import { NOTIFICATION_KIND_LABEL } from '../../../../../shared/domain/notifications';
@@ -25,7 +25,7 @@ const KIND_CLASS = Object.fromEntries(
 @Component({
   selector: 'app-bell-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, FilterChipsComponent, SectionCardComponent, SfMessageComponent, SfTextBoxComponent],
+  imports: [SfButtonComponent, FilterChipsComponent, SectionCardComponent, SfMessageComponent, SfTextBoxComponent],
   templateUrl: './bell-panel.html',
   styleUrl: './bell-panel.scss',
 })

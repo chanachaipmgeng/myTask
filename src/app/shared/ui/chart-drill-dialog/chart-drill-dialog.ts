@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { ChartDrillLink, ChartDrillRow, ChartDrillService } from '../../../core/chart-drill.service';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
 import { SfDialogComponent } from '../../sf/sf-dialog/sf-dialog';
@@ -9,7 +9,7 @@ import { SfDialogComponent } from '../../sf/sf-dialog/sf-dialog';
 @Component({
   selector: 'app-chart-drill-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfDialogComponent, ButtonModule],
+  imports: [SfDialogComponent, SfButtonComponent],
   styleUrl: './chart-drill-dialog.scss',
   template: `
     <app-sf-dialog
@@ -58,9 +58,9 @@ import { SfDialogComponent } from '../../sf/sf-dialog/sf-dialog';
         }
         @if (d.more; as more) {
           <div class="cdd__foot">
-            <button ejs-button cssClass="e-outline e-small" type="button" (click)="go(more)">
+            <app-sf-button cssClass="e-outline e-small" type="button" (click)="go(more)">
               {{ more.label || 'ดูทั้งหมด' }}
-            </button>
+            </app-sf-button>
           </div>
         }
       }

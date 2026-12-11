@@ -1,24 +1,4 @@
-import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  Input,
-  OnChanges,
-  SimpleChanges,
-  ViewChild,
-  inject,
-} from '@angular/core';
-import {
-  SparklineComponent,
-  SparklineModule,
-  SparklineTooltipService,
-} from '@syncfusion/ej2-angular-charts';
-import {
-  ProgressBarComponent,
-  ProgressBarModule,
-} from '@syncfusion/ej2-angular-progressbar';
+import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { ThemeService } from '../../core/theme.service';
 import {
   MotionGlowTone,
@@ -26,6 +6,7 @@ import {
   MotionWrapperComponent,
 } from '../motion/motion-wrapper';
 import { BentoSpotlightDirective } from '../motion/bento-spotlight.directive';
+import { SfSparklineComponent } from '../sf/sf-sparkline/sf-sparkline';
 import { BadgeTone, badgeToneClass } from '../ui/badge';
 import { CountUpDirective } from '../ui/count-up';
 
@@ -53,26 +34,15 @@ let nextKpiSparkUid = 1;
 @Component({
   selector: 'app-kpi-stat',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ProgressBarModule, SparklineModule, CountUpDirective, MotionWrapperComponent, BentoSpotlightDirective],
-  providers: [SparklineTooltipService],
+  imports: [CountUpDirective, MotionWrapperComponent, BentoSpotlightDirective, SfSparklineComponent],
   templateUrl: './kpi-stat-card.html',
   styleUrl: './kpi-stat-card.scss',
 })
-export class KpiStatCardComponent implements AfterViewInit, OnChanges {
-  private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly destroyRef = inject(DestroyRef);
+export class KpiStatCardComponent {
   protected readonly theme = inject(ThemeService);
   private readonly uid = nextKpiSparkUid++;
-  private destroyed = false;
-  private rafId: number | null = null;
-  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private cachedRawSpark: KpiSparklineData | null | undefined = undefined;
   private cachedSparkPoints: KpiSparklinePoint[] = [];
-
-  @ViewChild(SparklineComponent) private sparkline?: SparklineComponent;
-  @ViewChild(ProgressBarComponent) private progressBar?: ProgressBarComponent;
-  @ViewChild('sparkHost') private sparkHost?: ElementRef<HTMLElement>;
-  @ViewChild('progressHost') private progressHost?: ElementRef<HTMLElement>;
 
   @Input() title = '';
   @Input() value: string | number = '';
@@ -92,23 +62,6 @@ export class KpiStatCardComponent implements AfterViewInit, OnChanges {
   @Input() sparklineId = '';
   @Input() motion: MotionInput = 'scale-glass';
 
-  protected sparkWidth = '100%';
-  protected progressWidth = '100%';
-
-  constructor() {
-    this.destroyRef.onDestroy(() => {
-      this.destroyed = true;
-      if (this.rafId !== null && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
-      if (this.refreshTimer !== null) {
-        clearTimeout(this.refreshTimer);
-        this.refreshTimer = null;
-      }
-    });
-  }
-
   protected mappedGlowTone(): MotionGlowTone {
     switch (this.accent) {
       case 'success':
@@ -125,28 +78,6 @@ export class KpiStatCardComponent implements AfterViewInit, OnChanges {
         return 'primary';
       default:
         return 'none';
-    }
-  }
-
-  ngAfterViewInit(): void {
-    this.scheduleChartRefresh();
-    if (typeof ResizeObserver === 'undefined') {
-      return;
-    }
-    const observer = new ResizeObserver(() => this.scheduleChartRefresh());
-    observer.observe(this.host.nativeElement);
-    this.destroyRef.onDestroy(() => observer.disconnect());
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (
-      changes['sparklineData'] ||
-      changes['sparklineType'] ||
-      changes['accent'] ||
-      changes['trendDirection'] ||
-      changes['progress']
-    ) {
-      this.scheduleChartRefresh();
     }
   }
 
@@ -198,15 +129,6 @@ export class KpiStatCardComponent implements AfterViewInit, OnChanges {
     return this.cachedSparkPoints;
   }
 
-  /** เดือน/ป้ายข้อความต้องใช้ Category ไม่งั้นพิกัด X เป็น NaN */
-  protected sparkValueType(): 'Numeric' | 'Category' {
-    const points = this.sparkPoints();
-    if (points.some((p) => typeof p.x === 'string')) {
-      return 'Category';
-    }
-    return 'Numeric';
-  }
-
   protected hasSparkline(): boolean {
     return this.sparkPoints().length > 0;
   }
@@ -221,59 +143,5 @@ export class KpiStatCardComponent implements AfterViewInit, OnChanges {
       .replace(/^-|-$/g, '')
       .slice(0, 20);
     return `kpi-spark-${slug || 'stat'}-${this.uid}`;
-  }
-
-  private scheduleChartRefresh(): void {
-    if (this.destroyed) return;
-    if (this.rafId !== null && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.rafId);
-    }
-    if (this.refreshTimer !== null) {
-      clearTimeout(this.refreshTimer);
-      this.refreshTimer = null;
-    }
-    this.rafId = requestAnimationFrame(() => {
-      this.rafId = null;
-      if (this.destroyed) return;
-      this.refreshSparkline();
-      this.refreshProgress();
-      this.refreshTimer = setTimeout(() => {
-        this.refreshTimer = null;
-        if (this.destroyed) return;
-        this.refreshSparkline();
-        this.refreshProgress();
-      }, 90);
-    });
-  }
-
-  private refreshSparkline(): void {
-    if (this.destroyed || !this.hasSparkline()) {
-      return;
-    }
-    const host = this.sparkHost?.nativeElement;
-    const spark = this.sparkline;
-    if (!host || !spark || spark.isDestroyed) {
-      return;
-    }
-    const width = Math.max(80, Math.floor(host.clientWidth));
-    this.sparkWidth = `${width}px`;
-    spark.width = this.sparkWidth;
-    spark.height = '44px';
-    spark.refresh();
-  }
-
-  private refreshProgress(): void {
-    if (this.destroyed || this.progress === null || this.progress === undefined) {
-      return;
-    }
-    const host = this.progressHost?.nativeElement;
-    const bar = this.progressBar;
-    if (!host || !bar || bar.isDestroyed) {
-      return;
-    }
-    const width = Math.max(80, Math.floor(host.clientWidth));
-    this.progressWidth = `${width}px`;
-    bar.width = this.progressWidth;
-    bar.refresh();
   }
 }

@@ -12,12 +12,12 @@
     [badge]="view().trackLabel + ' · ' + view().level"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">
+      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">
         บอร์ดงานของฉัน
-      </a>
-      <a ejs-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
+      </app-sf-button>
+      <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
         ตารางคะแนน
-      </a>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -94,9 +94,9 @@
         [badge]="topTodoItems().length + ' รายการ'"
         badgeTone="warning"
       >
-        <button actions ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('open')">
+        <app-sf-button actions cssClass="e-flat e-small" type="button" (click)="setActiveTab('open')">
           ดูทั้งหมด ({{ view().openWork.length }})
-        </button>
+        </app-sf-button>
 
         @if (topTodoItems().length === 0) {
           <div class="me-empty-state">
@@ -121,15 +121,14 @@
                     </div>
                   </div>
                   <div class="me-todo-row__right">
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-outline e-small"
                       type="button"
                       [title]="'ดู Checklist ส่งมอบ'"
                       (click)="toggleAgendaChecklist(item.id, $event)"
                     >
                       {{ checklistProgress(item) }}
-                    </button>
+                    </app-sf-button>
                     <span class="me-priority-pill" [attr.data-level]="item.priorityLevel">
                       <span class="me-priority-pill__dot"></span>
                       <span>{{ item.priorityText }}</span>
@@ -224,9 +223,9 @@
         title="ไทม์ไลน์กิจกรรมล่าสุด"
         subtitle="ความเคลื่อนไหวใบงาน สัญญาณความเสี่ยง และผลคะแนนที่ปิดล่าสุด"
       >
-        <button actions ejs-button cssClass="e-flat e-small" type="button" (click)="setActiveTab('closed')">
+        <app-sf-button actions cssClass="e-flat e-small" type="button" (click)="setActiveTab('closed')">
           ประวัติทั้งหมด
-        </button>
+        </app-sf-button>
 
         @if (activityFeed().length === 0) {
           <div class="me-empty-state">
@@ -278,8 +277,8 @@
           } @else {
             <ng-template #openActionsTpl let-data>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button ejs-button cssClass="e-primary e-small" type="button" (click)="openTicket(data.id, $event)">รายละเอียด</button>
-                <a ejs-button cssClass="e-outline e-small" [routerLink]="['/quality/disputes']" [queryParams]="{ ticketId: data.id }">ขอทบทวน</a>
+                <app-sf-button cssClass="e-primary e-small" type="button" (click)="openTicket(data.id, $event)">รายละเอียด</app-sf-button>
+                <app-sf-button cssClass="e-outline e-small" [routerLink]="['/quality/disputes']" [queryParams]="{ ticketId: data.id }">ขอทบทวน</app-sf-button>
               </div>
             </ng-template>
             <app-sf-grid
@@ -345,16 +344,15 @@
       glowTone="ai"
     >
       <div actions class="flex flex-wrap items-center gap-1.5">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-btn-violet e-small"
           iconCss="e-icons e-comment-show"
           type="button"
           (click)="openAiCopilot()"
         >
           AI Copilot
-        </button>
-        <a ejs-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</a>
+        </app-sf-button>
+        <app-sf-button cssClass="e-flat e-small" routerLink="/quality/ols">วิเคราะห์เต็ม</app-sf-button>
       </div>
 
       <div class="me-coach-insights">
@@ -407,25 +405,24 @@
           <div class="me-coach-reply__head">
             <strong>{{ reply.headline }}</strong>
             <app-sf-tooltip content="ปิดคำตอบ" position="BottomCenter">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-flat e-small"
                 type="button"
                 iconCss="e-icons e-close"
                 aria-label="ปิดคำตอบ"
                 (click)="clearCoachReply()"
-              ></button>
+              ></app-sf-button>
             </app-sf-tooltip>
           </div>
           <p class="me-coach-reply__detail">{{ reply.detail }}</p>
           <div class="me-coach-reply__actions">
             @if (reply.ticketId) {
-              <button ejs-button cssClass="e-primary e-small" type="button" (click)="openTicket(reply.ticketId)">
+              <app-sf-button cssClass="e-primary e-small" type="button" (click)="openTicket(reply.ticketId)">
                 เปิดใบงาน {{ reply.ticketId }}
-              </button>
+              </app-sf-button>
             }
             @if (reply.route) {
-              <a ejs-button cssClass="e-outline e-small" [routerLink]="reply.route">{{ reply.routeLabel || 'เปิดดู' }}</a>
+              <app-sf-button cssClass="e-outline e-small" [routerLink]="reply.route">{{ reply.routeLabel || 'เปิดดู' }}</app-sf-button>
             }
           </div>
         </div>
@@ -434,7 +431,7 @@
       <div class="me-coach-bottom">
         <div class="me-coach-chips">
           @for (prompt of quickPrompts; track prompt) {
-            <button ejs-button cssClass="e-outline e-small" type="button" (click)="runQuickPrompt(prompt)">{{ prompt }}</button>
+            <app-sf-button cssClass="e-outline e-small" type="button" (click)="runQuickPrompt(prompt)">{{ prompt }}</app-sf-button>
           }
         </div>
 
@@ -448,9 +445,9 @@
             (input)="onCoachInput($event)"
           />
           <app-sf-tooltip content="ส่งคำถาม" position="TopCenter">
-            <button ejs-button cssClass="e-btn-violet e-small" type="submit" aria-label="ส่งคำถาม">
+            <app-sf-button cssClass="e-btn-violet e-small" type="submit" aria-label="ส่งคำถาม">
               <span class="e-icons e-send"></span>
-            </button>
+            </app-sf-button>
           </app-sf-tooltip>
         </form>
       </div>
@@ -458,10 +455,10 @@
 
     <app-section-card variant="nested" title="ทางลัดของฉัน">
       <div class="grid grid-cols-2 gap-1.5">
-        <a ejs-button cssClass="e-outline e-small" routerLink="/schedule">ปฏิทิน &amp; วันลา</a>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/mygit" [queryParams]="{ scope: 'mine' }">Git &amp; MR</a>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</a>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/me/privacy">ความเป็นส่วนตัว</a>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/schedule">ปฏิทิน &amp; วันลา</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" [queryParams]="{ scope: 'mine' }">Git &amp; MR</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/me/privacy">ความเป็นส่วนตัว</app-sf-button>
       </div>
     </app-section-card>
   </div>

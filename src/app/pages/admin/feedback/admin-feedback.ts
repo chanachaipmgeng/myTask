@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import {
   FEEDBACK_KIND_LABEL,
   FEEDBACK_STATUS_LABEL,
@@ -50,7 +50,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   selector: 'app-admin-feedback',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,

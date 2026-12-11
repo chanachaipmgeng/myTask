@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { ApiClient } from '../../../core/api-client';
 import { ShellNotice } from '../../../core/shell-notice';
 import {
@@ -41,7 +41,7 @@ function sameValue(a: OpEditableFieldValue | undefined, b: OpEditableFieldValue 
   selector: 'app-ticket-op-fields-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     SfCheckboxComponent,
     SfDatePickerComponent,

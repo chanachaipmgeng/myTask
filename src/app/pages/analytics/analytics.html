@@ -8,8 +8,7 @@
       <span class="e-badge e-badge-violet e-badge-pill">
         Engine: {{ report().engine === 'python' ? 'Python 3 Statistical Engine' : 'TypeScript Domain Engine' }}
       </span>
-      <button
-        ejs-button
+      <app-sf-button
         id="run-python-analytics"
         cssClass="e-btn-violet e-small"
         iconCss="e-icons e-play"
@@ -18,8 +17,8 @@
         (click)="runPythonNow()"
       >
         รันวิเคราะห์ด้วย Python ตอนนี้
-      </button>
-      <a ejs-button cssClass="e-outline e-btn-teal e-small" routerLink="/integrations">ตั้งค่าการซิงก์</a>
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-btn-teal e-small" routerLink="/integrations">ตั้งค่าการซิงก์</app-sf-button>
     </div>
   </app-page-head>
 
@@ -85,7 +84,7 @@
             ตรวจสอบความครบถ้วนของข้อมูลระหว่าง OpenProject และ GitLab MR เช่น ใบงานที่อยู่ขั้นรีวิว/ปิดแล้วแต่ไม่มีลิงก์ MR,
             ใบงานที่ยังไม่ล็อกวันส่งครั้งแรก (firstDueOn) และใบงานที่มีอัตราส่วนเวลาจริงเป็น Outlier (Z-Score &ge; 1.8)
           </p>
-          <a ejs-button cssClass="e-outline e-small" routerLink="/mygit">ซิงก์ GitLab MR</a>
+          <app-sf-button cssClass="e-outline e-small" routerLink="/mygit">ซิงก์ GitLab MR</app-sf-button>
         </div>
         <ng-template #hygieneAssigneeTpl let-data>
           <app-person-avatar
@@ -112,8 +111,8 @@
             จำนวน WIP ของผู้รับ และประวัติการตีกลับ (Reopen)
           </p>
           <div class="flex flex-wrap gap-2">
-            <a ejs-button cssClass="e-outline e-small" routerLink="/teams">ส่งแจ้งเตือนเข้า Teams</a>
-            <a ejs-button cssClass="e-primary e-small" routerLink="/work/board">ไปที่กระดานงาน</a>
+            <app-sf-button cssClass="e-outline e-small" routerLink="/teams">ส่งแจ้งเตือนเข้า Teams</app-sf-button>
+            <app-sf-button cssClass="e-primary e-small" routerLink="/work/board">ไปที่กระดานงาน</app-sf-button>
           </div>
         </div>
         <app-filter-chips

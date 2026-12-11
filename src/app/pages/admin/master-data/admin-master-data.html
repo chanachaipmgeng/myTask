@@ -7,8 +7,7 @@
   >
     @if (canEdit()) {
       <div actions class="flex flex-wrap items-center gap-2">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-info e-small"
           type="button"
           iconCss="e-icons e-refresh"
@@ -16,9 +15,8 @@
           (click)="syncFromMyProject()"
         >
           {{ syncing() ? 'กำลังซิงก์จาก myProject…' : 'ซิงก์ทะเบียนจาก myProject' }}
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-btn-teal e-small"
           type="button"
           iconCss="e-icons e-people"
@@ -26,25 +24,23 @@
           (click)="syncAllProjectsMemberships()"
         >
           {{ syncingMemberships() ? 'กำลังซิงก์สมาชิกทุกโปรเจกต์…' : 'ซิงก์สมาชิกทุกโปรเจกต์' }}
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-btn-violet e-outline e-small"
           type="button"
           iconCss="e-icons e-eye"
           (click)="openInspectModal()"
         >
           ตรวจสิทธิ์รายบุคคล
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-success e-small"
           type="button"
           [disabled]="saving() || loading()"
           (click)="openCreateModal()"
         >
           + เพิ่มรายการใหม่
-        </button>
+        </app-sf-button>
       </div>
     }
   </app-page-head>
@@ -126,62 +122,62 @@
 
     <ng-template #groupActionsTpl let-row>
       <div class="flex items-center justify-center gap-1">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openMembersModal(row)">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openMembersModal(row)">
           สมาชิก
-        </button>
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('groups', row)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('groups', row)">
           แก้ไข
-        </button>
-        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('groups', row)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('groups', row)">
           ลบ
-        </button>
+        </app-sf-button>
       </div>
     </ng-template>
 
     <ng-template #typeActionsTpl let-row>
       <div class="flex items-center justify-center gap-1">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('types', row)">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('types', row)">
           แก้ไข
-        </button>
-        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('types', row)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('types', row)">
           ลบ
-        </button>
+        </app-sf-button>
       </div>
     </ng-template>
 
     <ng-template #statusActionsTpl let-row>
       <div class="flex items-center justify-center gap-1">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('statuses', row)">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('statuses', row)">
           แก้ไข
-        </button>
-        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('statuses', row)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('statuses', row)">
           ลบ
-        </button>
+        </app-sf-button>
       </div>
     </ng-template>
 
     <ng-template #priorityActionsTpl let-row>
       <div class="flex items-center justify-center gap-1">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('priorities', row)">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('priorities', row)">
           แก้ไข
-        </button>
-        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('priorities', row)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('priorities', row)">
           ลบ
-        </button>
+        </app-sf-button>
       </div>
     </ng-template>
 
     <ng-template #roleActionsTpl let-row>
       <div class="flex items-center justify-center gap-1">
-        <button ejs-button cssClass="e-outline e-info e-small" type="button" (click)="openRolePermissionsModal(row)">
+        <app-sf-button cssClass="e-outline e-info e-small" type="button" (click)="openRolePermissionsModal(row)">
           สิทธิ์ 13×7
-        </button>
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditModal('roles', row)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('roles', row)">
           แก้ไข
-        </button>
-        <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('roles', row)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('roles', row)">
           ลบ
-        </button>
+        </app-sf-button>
       </div>
     </ng-template>
 
@@ -216,7 +212,7 @@
     } @else {
       <div class="flex flex-wrap items-center gap-2 mb-3 text-xs text-muted">
         <span>บทบาทจาก myProject: ตั้งสิทธิ์พื้นฐาน (base access) ของแต่ละบทบาท และปรับสิทธิ์รายโมดูลเฉพาะบทบาทนั้นทับค่าตั้งต้น</span>
-        <a ejs-button cssClass="e-flat e-small" routerLink="/admin" [queryParams]="{ tab: 'rbac' }">ค่าตั้งต้น: เมทริกซ์ 5 บทบาท →</a>
+        <app-sf-button cssClass="e-flat e-small" routerLink="/admin" [queryParams]="{ tab: 'rbac' }">ค่าตั้งต้น: เมทริกซ์ 5 บทบาท →</app-sf-button>
       </div>
       @if (canEdit()) {
         <app-access-from-roles-panel [refreshKey]="accessRefreshKey()" />
@@ -237,6 +233,7 @@
   [header]="editModalTitle()"
   [visible]="editModalOpen()"
   width="560px"
+  [fullscreenOnMobile]="true"
   (closed)="closeEditModal()"
 >
   <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -317,10 +314,10 @@
   </div>
 
   <div sf-dialog-footer class="flex gap-2 justify-end">
-    <button ejs-button cssClass="e-outline" type="button" (click)="closeEditModal()">ยกเลิก</button>
-    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveEditModal()">
+    <app-sf-button cssClass="e-outline" type="button" (click)="closeEditModal()">ยกเลิก</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveEditModal()">
       {{ saving() ? 'กำลังบันทึก…' : 'บันทึก' }}
-    </button>
+    </app-sf-button>
   </div>
 </app-sf-dialog>
 
@@ -342,10 +339,10 @@
     />
   </label>
   <div sf-dialog-footer class="flex gap-2 justify-end">
-    <button ejs-button cssClass="e-outline" type="button" (click)="membersModalOpen.set(false)">ยกเลิก</button>
-    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveGroupMembers()">
+    <app-sf-button cssClass="e-outline" type="button" (click)="membersModalOpen.set(false)">ยกเลิก</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveGroupMembers()">
       บันทึกสมาชิก
-    </button>
+    </app-sf-button>
   </div>
 </app-sf-dialog>
 
@@ -355,6 +352,7 @@
   [header]="'ตั้งสิทธิ์ 13 โมดูล × 7 การกระทำ: ' + (permTargetRole()?.name ?? '')"
   [visible]="permModalOpen()"
   width="880px"
+  [fullscreenOnMobile]="true"
   (closed)="permModalOpen.set(false)"
 >
   @if (permTargetRole(); as role) {
@@ -363,9 +361,9 @@
         <span>ระดับสิทธิ์ฐาน:</span>
         <app-status-badge [label]="role.baseAccess" [tone]="baseAccessToneMap[role.baseAccess] || 'secondary'" />
       </div>
-      <button ejs-button cssClass="e-outline e-warning e-small" type="button" [disabled]="saving()" (click)="resetRolePermissions()">
+      <app-sf-button cssClass="e-outline e-warning e-small" type="button" [disabled]="saving()" (click)="resetRolePermissions()">
         รีเซ็ตกลับตามระดับสิทธิ์ฐาน
-      </button>
+      </app-sf-button>
     </div>
   }
 
@@ -408,10 +406,10 @@
   }
 
   <div sf-dialog-footer class="flex gap-2 justify-end">
-    <button ejs-button cssClass="e-outline" type="button" (click)="permModalOpen.set(false)">ปิด</button>
-    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving() || permLoading()" (click)="saveRolePermissions()">
+    <app-sf-button cssClass="e-outline" type="button" (click)="permModalOpen.set(false)">ปิด</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="button" [disabled]="saving() || permLoading()" (click)="saveRolePermissions()">
       บันทึกสิทธิ์เฉพาะ Role
-    </button>
+    </app-sf-button>
   </div>
 </app-sf-dialog>
 
@@ -431,6 +429,7 @@
   header="ตรวจสอบสิทธิ์ที่มีผลจริง (Effective RBAC Inspector)"
   [visible]="inspectModalOpen()"
   width="900px"
+  [fullscreenOnMobile]="true"
   (closed)="inspectModalOpen.set(false)"
 >
   <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
@@ -531,6 +530,6 @@
   }
 
   <div sf-dialog-footer class="flex gap-2 justify-end">
-    <button ejs-button cssClass="e-outline" type="button" (click)="inspectModalOpen.set(false)">ปิด</button>
+    <app-sf-button cssClass="e-outline" type="button" (click)="inspectModalOpen.set(false)">ปิด</app-sf-button>
   </div>
 </app-sf-dialog>

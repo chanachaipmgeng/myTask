@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
 import { extractTicketIdFromText } from '../../../../shared/domain/gitlab-mr';
 import {
@@ -109,7 +109,7 @@ const TABS: TabItem[] = [
     TabScrollerDirective,
     SlicePipe,
     RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
     KpiStatCardComponent,

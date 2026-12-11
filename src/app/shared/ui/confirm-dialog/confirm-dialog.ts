@@ -6,13 +6,13 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { SfDialogComponent } from '../../sf/sf-dialog/sf-dialog';
 
 @Component({
   selector: 'app-confirm-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfDialogComponent, ButtonModule],
+  imports: [SfDialogComponent, SfButtonComponent],
   templateUrl: './confirm-dialog.html',
   styleUrl: './confirm-dialog.scss',
 })

@@ -7,8 +7,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { Router } from '@angular/router';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import { listOrgTeamOptions } from '../../../../../shared/domain/workspace-scope';
 import { canEditAdmin } from '../../../core/admin-settings';
@@ -53,8 +53,7 @@ const DEFAULT_PAGE_SIZE = 12;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     FilterChipsComponent,
     PageHeadComponent,
     PageWorkspaceComponent,

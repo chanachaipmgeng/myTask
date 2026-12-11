@@ -7,18 +7,18 @@
     periodBadge="v2026.4"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <button ejs-button cssClass="e-success e-small" iconCss="e-icons e-plus" (click)="openCreateDrawer('SIZING')">
+      <app-sf-button cssClass="e-success e-small" iconCss="e-icons e-plus" (click)="openCreateDrawer('SIZING')">
         เพิ่มเกณฑ์ Rubric
-      </button>
-      <button ejs-button cssClass="e-btn-violet e-small" iconCss="e-icons e-chart" (click)="openSimulator()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-btn-violet e-small" iconCss="e-icons e-chart" (click)="openSimulator()">
         จำลองผลคะแนน (Dry-Run Simulator)
-      </button>
-      <a routerLink="/admin" ejs-button cssClass="e-outline e-small" iconCss="e-icons e-home">
+      </app-sf-button>
+      <app-sf-button routerLink="/admin" cssClass="e-outline e-small" iconCss="e-icons e-home">
         สิทธิ์ &amp; โควตา
-      </a>
-      <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="loadRubrics(); loadChanges()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="loadRubrics(); loadChanges()">
         รีเฟรชข้อมูล
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -88,14 +88,14 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                   @if (c.status === 'pending' && c.proposedBy !== selfId()) {
-                    <button ejs-button cssClass="e-success e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'approve')">อนุมัติ</button>
+                    <app-sf-button cssClass="e-success e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'approve')">อนุมัติ</app-sf-button>
                   }
                   @if (c.proposedBy !== selfId()) {
-                    <button ejs-button cssClass="e-danger e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'reject')">ปฏิเสธ</button>
+                    <app-sf-button cssClass="e-danger e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'reject')">ปฏิเสธ</app-sf-button>
                   }
                   @if (c.status === 'pending' && c.proposedBy === selfId()) {
                     <span class="text-xs opacity-75 self-center">รอผู้ดูแลคนอื่นอนุมัติ</span>
-                    <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'cancel')">ยกเลิกคำขอ</button>
+                    <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'cancel')">ยกเลิกคำขอ</app-sf-button>
                   }
                 </div>
               </div>
@@ -139,14 +139,13 @@
       />
     </div>
     @if (selectedTrack() !== 'ALL') {
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-flat e-small text-muted"
         iconCss="e-icons e-close"
         (click)="selectTrack('ALL')"
       >
         ล้างตัวกรอง (ดูทั้งหมด)
-      </button>
+      </app-sf-button>
     }
   </div>
 
@@ -176,8 +175,7 @@
               <p class="m-0 text-xs text-muted leading-relaxed">ยังไม่มีตัวอย่างใบงาน — กด「ตั้งเกณฑ์」เพื่อเพิ่ม</p>
             }
           }
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-outline e-small"
             class="self-start mt-auto"
             iconCss="e-icons e-edit"
@@ -185,7 +183,7 @@
             (click)="openCreateDrawer('SIZING', selectedTrack(), g.size)"
           >
             ตั้งเกณฑ์
-          </button>
+          </app-sf-button>
         </app-section-card>
       }
     </div>
@@ -198,14 +196,13 @@
       subtitle="คลิกปุ่ม «แก้ไข» หรือดับเบิลคลิกเพื่อเปิด Drawer ปรับแต่งพารามิเตอร์อย่างละเอียด"
     >
       <div actions class="flex items-center gap-2">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-primary e-small"
           iconCss="e-icons e-plus"
           (click)="openCreateDrawer('SIZING')"
         >
           เพิ่มเกณฑ์
-        </button>
+        </app-sf-button>
       </div>
 
       <div class="overflow-x-auto w-full">
@@ -245,14 +242,13 @@
           </h3>
         </div>
         <app-sf-tooltip content="ปิด" position="BottomCenter">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-flat e-small text-muted"
           iconCss="e-icons e-close"
           type="button"
           aria-label="ปิด"
           (click)="closeDrawer()"
-        ></button>
+        ></app-sf-button>
         </app-sf-tooltip>
       </header>
 
@@ -455,14 +451,13 @@
                           </span>
                         }
                       </div>
-                      <button
-                        ejs-button
+                      <app-sf-button
                         cssClass="e-flat e-small e-danger"
                         iconCss="e-icons e-trash"
                         type="button"
                         [attr.aria-label]="'ลบตัวอย่าง ' + ex.title"
                         (click)="removeExample($index)"
-                      ></button>
+                      ></app-sf-button>
                     </li>
                   }
                 </ul>
@@ -492,9 +487,9 @@
                     (keydown.enter)="addExample()"
                   />
                 </div>
-                <button ejs-button cssClass="e-success e-small" iconCss="e-icons e-plus" type="button" (click)="addExample()">
+                <app-sf-button cssClass="e-success e-small" iconCss="e-icons e-plus" type="button" (click)="addExample()">
                   เพิ่มตัวอย่าง
-                </button>
+                </app-sf-button>
               </div>
               <div class="flex flex-col gap-1">
                 <label class="font-medium text-muted" for="rubric-keywords">คำสำคัญในชื่อใบงาน (คั่นด้วยจุลภาค)</label>
@@ -620,11 +615,10 @@
 
       <!-- Drawer Footer -->
       <footer class="p-4 border-t border-[color:var(--line)] flex items-center justify-end gap-2 bg-slate-500/5">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="closeDrawer()">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="closeDrawer()">
           ยกเลิก
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-primary e-small"
           iconCss="e-icons e-check"
           type="button"
@@ -632,7 +626,7 @@
           (click)="saveRubricFromDrawer()"
         >
           {{ drawerSaving() ? 'กำลังบันทึก...' : 'บันทึกเกณฑ์นี้' }}
-        </button>
+        </app-sf-button>
       </footer>
     </aside>
   }
@@ -824,15 +818,14 @@
       <div class="flex flex-col gap-2 p-3.5 rounded-xl border border-[color:var(--line)] bg-slate-500/5">
         <div class="flex items-center justify-between">
           <span class="font-bold text-xs text-[color:var(--text)]">ผลกระทบจำลอง (Simulation Impact Analysis)</span>
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-small e-outline"
             iconCss="e-icons e-refresh"
             type="button"
             (click)="runSimulation()"
           >
             คำนวณใหม่
-          </button>
+          </app-sf-button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-1">
@@ -883,9 +876,8 @@
     </div>
 
     <div sf-dialog-footer class="flex items-center justify-end gap-2">
-      <button ejs-button cssClass="e-outline e-small" type="button" (click)="closeSimulator()">ยกเลิก</button>
-      <button
-        ejs-button
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="closeSimulator()">ยกเลิก</app-sf-button>
+      <app-sf-button
         cssClass="e-primary e-small"
         iconCss="e-icons e-check"
         type="button"
@@ -893,6 +885,6 @@
         (click)="commitSimulatedRubric()"
       >
         {{ simSaving() ? 'กำลังบันทึก...' : 'บันทึกเกณฑ์นี้ลงระบบ' }}
-      </button>
+      </app-sf-button>
     </div>
   </app-sf-dialog>

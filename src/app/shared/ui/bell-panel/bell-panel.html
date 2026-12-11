@@ -4,9 +4,9 @@
       <app-filter-chips [options]="scopeOptions()" [value]="bell.scope()" (valueChange)="onScope($event)" />
     }
     @if (bell.unreadTotal() > 0) {
-      <button ejs-button cssClass="e-flat e-small" type="button" class="bell-panel__mark-all" (click)="markAll()">
+      <app-sf-button cssClass="e-flat e-small" type="button" class="bell-panel__mark-all" (click)="markAll()">
         อ่านทั้งหมด
-      </button>
+      </app-sf-button>
     }
   </div>
 
@@ -72,22 +72,22 @@
             <p class="m-0 text-sm">{{ alert.message }}</p>
             <div class="mt-2 bell-panel__actions">
               @if (alert.ticketId) {
-                <button ejs-button cssClass="e-primary e-small" type="button" (click)="openAlert(alert)">
+                <app-sf-button cssClass="e-primary e-small" type="button" (click)="openAlert(alert)">
                   ดูรายละเอียด
-                </button>
+                </app-sf-button>
               }
               @if (!bell.isAlertRead(alert.id)) {
-                <button ejs-button cssClass="e-flat e-small" type="button" (click)="markAlert(alert)">
+                <app-sf-button cssClass="e-flat e-small" type="button" (click)="markAlert(alert)">
                   อ่านแล้ว
-                </button>
+                </app-sf-button>
               }
             </div>
           </app-section-card>
         }
         @if (filteredAlerts().length > visibleAlerts().length) {
-          <button ejs-button cssClass="e-outline e-small" type="button" (click)="showMore()">
+          <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMore()">
             แสดงเพิ่มอีก 50 รายการ (เหลืออีก {{ filteredAlerts().length - visibleAlerts().length }})
-          </button>
+          </app-sf-button>
         }
       }
     }

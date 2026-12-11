@@ -19,18 +19,18 @@
     badgeTone="info"
   >
     @if (isMine()) {
-      <a actions ejs-button cssClass="e-outline e-small" [routerLink]="boardLink()">เปิดบอร์ดของฉัน</a>
+      <app-sf-button actions cssClass="e-outline e-small" [routerLink]="boardLink()">เปิดบอร์ดของฉัน</app-sf-button>
     } @else {
-      <a actions ejs-button cssClass="e-outline e-small" routerLink="/work/queue">เปิดคิวงานใหม่</a>
+      <app-sf-button actions cssClass="e-outline e-small" routerLink="/work/queue">เปิดคิวงานใหม่</app-sf-button>
     }
 
     @if (rows().length === 0) {
       <p class="fine">{{ isMine() ? 'ยังไม่มีงานรอจัดที่มอบหมายให้คุณ' : 'ไม่มีงานรอจัดตามตัวกรองปัจจุบัน' }}</p>
     } @else {
       <ng-template #idTpl let-data>
-        <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.id)">
+        <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.id)">
           {{ data.id }}
-        </button>
+        </app-sf-button>
       </ng-template>
       <app-sf-grid
         [data]="rows()"

@@ -4,18 +4,18 @@
     description="เชื่อมระบบภายนอก: OpenProject (myProject), GitLab (mygit MR) และ Microsoft Teams Webhook"
   >
     <div actions class="flex flex-wrap gap-2">
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="reload()">
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="reload()">
         รีเฟรช
-      </button>
-      <button ejs-button cssClass="e-primary e-small" type="button" [disabled]="loading() || saving()" (click)="syncNow()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-primary e-small" type="button" [disabled]="loading() || saving()" (click)="syncNow()">
         ซิงก์ myProject
-      </button>
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="discoverOpenProject()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="discoverOpenProject()">
         ดึงโปรเจกต์/สถานะ myProject
-      </button>
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="discoverGitLabProjects()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="discoverGitLabProjects()">
         ดึงรายชื่อ Repo GitLab
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -66,9 +66,9 @@
           subtitle="กำหนด URL, API Token และจำนวนชั่วโมงโฟกัสต่อ 1 Man-day"
         >
           @if (canEdit()) {
-            <button actions ejs-button cssClass="e-success" type="button" [disabled]="saving()" (click)="save()">
+            <app-sf-button actions cssClass="e-success" type="button" [disabled]="saving()" (click)="save()">
               บันทึกการตั้งค่า OpenProject
-            </button>
+            </app-sf-button>
           }
           <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="field">
@@ -133,12 +133,12 @@
                 }
               </span>
               @if (canEdit() && projectCatalog().length) {
-                <button ejs-button cssClass="e-outline e-small" type="button" (click)="useActiveProjectsFromCatalog()">
+                <app-sf-button cssClass="e-outline e-small" type="button" (click)="useActiveProjectsFromCatalog()">
                   ใช้ทุกโปรเจกต์ active จาก catalog ({{ projectCatalog().length }})
-                </button>
-                <button ejs-button cssClass="e-flat e-small" type="button" (click)="clearSyncProjects()">
+                </app-sf-button>
+                <app-sf-button cssClass="e-flat e-small" type="button" (click)="clearSyncProjects()">
                   ล้างรายการ (ซิงก์ทุกโปรเจกต์)
-                </button>
+                </app-sf-button>
               }
             </div>
             <label class="field md:col-span-2">
@@ -167,8 +167,7 @@
           subtitle="อ่านอย่างเดียว — เทียบ Users / Groups / Types / Status / Custom Fields / Enumerations กับ API จริง"
         >
           <div actions class="flex flex-wrap gap-2">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-outline e-info e-small"
               type="button"
               iconCss="e-icons e-search"
@@ -176,7 +175,7 @@
               (click)="runSyncAudit()"
             >
               {{ auditLoading() ? 'กำลังตรวจ…' : 'ตรวจซิงก์สด' }}
-            </button>
+            </app-sf-button>
           </div>
           @if (syncAudit(); as audit) {
             <div class="flex flex-col gap-3 text-sm">
@@ -316,7 +315,7 @@
                   {{ item.key }} → {{ item.value }}
                   @if (canEdit()) {
                     <app-sf-tooltip content="ลบคู่สถานะ" position="TopCenter">
-                      <button ejs-button cssClass="e-flat e-small" type="button" aria-label="ลบคู่สถานะ" (click)="removeStatusMapping(item.key)">×</button>
+                      <app-sf-button cssClass="e-flat e-small" type="button" aria-label="ลบคู่สถานะ" (click)="removeStatusMapping(item.key)">×</app-sf-button>
                     </app-sf-tooltip>
                   }
                 </span>
@@ -332,7 +331,7 @@
                   <span>Workflow ในระบบ</span>
                   <app-sf-dropdown [items]="workflowOptions" [value]="newStatusValue()" (valueChange)="newStatusValue.set($event)" />
                 </label>
-                <button ejs-button cssClass="e-outline" type="button" (click)="addStatusMapping()">+ เพิ่มคู่สถานะ</button>
+                <app-sf-button cssClass="e-outline" type="button" (click)="addStatusMapping()">+ เพิ่มคู่สถานะ</app-sf-button>
               </div>
             }
             <app-sf-textbox
@@ -351,8 +350,7 @@
             subtitle="แมปชนิด Work Package และจับคู่ผู้ใช้ OpenProject กับคนในระบบ"
           >
             <div actions>
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-outline e-primary e-small"
                 type="button"
                 iconCss="e-icons e-user"
@@ -360,7 +358,7 @@
                 (click)="syncUsersNow()"
               >
                 ซิงค์รายชื่อพนักงานจาก MyProject
-              </button>
+              </app-sf-button>
             </div>
             <app-sf-textbox
               [multiline]="true"
@@ -380,7 +378,7 @@
                 <span>ผู้ใช้ OpenProject ที่ยังไม่จับคู่</span>
                 <app-sf-dropdown [items]="unmappedOptions()" [value]="mapOpUserId()" (valueChange)="onOpUser($event)" [disabled]="!canEdit()" />
               </label>
-              <button ejs-button cssClass="e-primary" type="button" [disabled]="!canEdit() || saving()" (click)="mapUser()">จับคู่</button>
+              <app-sf-button cssClass="e-primary" type="button" [disabled]="!canEdit() || saving()" (click)="mapUser()">จับคู่</app-sf-button>
             </div>
           </app-section-card>
         </div>
@@ -396,8 +394,7 @@
         >
           @if (canEdit()) {
             <div actions class="flex flex-wrap gap-2 items-center">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-btn-teal e-small"
                 type="button"
                 iconCss="e-icons e-search"
@@ -405,35 +402,32 @@
                 (click)="discoverCustomFieldsNow()"
               >
                 สแกนจับคู่ฟิลด์จาก myProject อัตโนมัติ
-              </button>
-              <button
-                ejs-button
+              </app-sf-button>
+              <app-sf-button
                 cssClass="e-outline e-small"
                 type="button"
                 [disabled]="saving()"
                 (click)="applyMyHrDefaultSlaFields()"
               >
                 ค่ามาตรฐาน myProject SLA
-              </button>
+              </app-sf-button>
               @if (discoveredFields().length > 0) {
-                <button
-                  ejs-button
+                <app-sf-button
                   cssClass="e-flat e-small"
                   type="button"
                   (click)="useManualFieldInput.set(!useManualFieldInput())"
                 >
                   {{ useManualFieldInput() ? 'เลือกจากรายการสแกน (' + discoveredFields().length + ')' : 'พิมพ์รหัสเอง' }}
-                </button>
+                </app-sf-button>
               }
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-success e-small"
                 type="button"
                 [disabled]="saving()"
                 (click)="save()"
               >
                 บันทึกฟิลด์
-              </button>
+              </app-sf-button>
             </div>
           }
 
@@ -511,33 +505,30 @@
         >
           @if (canEdit()) {
             <div actions class="flex flex-wrap gap-2 items-center">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-outline e-info e-small"
                 type="button"
                 [disabled]="saving() || reapplyingAutoSla() || !autoSlaEnabled()"
                 (click)="reapplyAutoSlaNow()"
               >
                 {{ reapplyingAutoSla() ? 'กำลังคำนวณ SLA ใหม่…' : 'คำนวณ Auto-SLA ใหม่ (ใบที่ Auto-fill)' }}
-              </button>
-              <button
-                ejs-button
+              </app-sf-button>
+              <app-sf-button
                 cssClass="e-outline e-small"
                 type="button"
                 [disabled]="saving() || reapplyingAutoSla()"
                 (click)="resetAutoSlaDefaults()"
               >
                 คืนค่าเริ่มต้น
-              </button>
-              <button
-                ejs-button
+              </app-sf-button>
+              <app-sf-button
                 cssClass="e-success e-small"
                 type="button"
                 [disabled]="saving() || reapplyingAutoSla()"
                 (click)="save()"
               >
                 บันทึกกฎ Auto-SLA
-              </button>
+              </app-sf-button>
             </div>
           }
 
@@ -580,15 +571,14 @@
                 <span class="text-xs opacity-75">เลือก Priority จาก myProject แล้วกำหนดวันตาม Type (Policy = วันรับเรื่อง + X วันทำการ · Alert = ก่อน Policy Y วันทำการ)</span>
               </div>
               @if (canEdit()) {
-                <button
-                  ejs-button
+                <app-sf-button
                   cssClass="e-outline e-small"
                   type="button"
                   [disabled]="saving() || !autoSlaEnabled()"
                   (click)="applyStarterPriorityRules()"
                 >
                   เติมชุดตัวอย่าง
-                </button>
+                </app-sf-button>
               }
             </div>
 
@@ -643,15 +633,14 @@
                   <span class="text-xs opacity-75">
                     ตัวอย่างคำนวณ: {{ previewRuleDates(newRulePolicyDays(), newRuleAlertLeadDays()) }}
                   </span>
-                  <button
-                    ejs-button
+                  <app-sf-button
                     cssClass="e-primary e-small"
                     type="button"
                     [disabled]="!autoSlaEnabled() || !newRulePriority()"
                     (click)="addOrUpdatePriorityTypeRule()"
                   >
                     + เพิ่ม / อัปเดตกฎ
-                  </button>
+                  </app-sf-button>
                 </div>
               </div>
             }
@@ -706,15 +695,14 @@
                           <div class="md:col-span-1 flex justify-end">
                             @if (canEdit()) {
                               <app-sf-tooltip content="ลบกฎ Priority+Type นี้" position="TopCenter">
-                                <button
-                                  ejs-button
+                                <app-sf-button
                                   cssClass="e-flat e-danger e-small"
                                   type="button"
                                   aria-label="ลบกฎ"
                                   (click)="removePriorityTypeRule(rule.priority, rule.opType)"
                                 >
                                   ×
-                                </button>
+                                </app-sf-button>
                               </app-sf-tooltip>
                             }
                           </div>
@@ -780,10 +768,10 @@
         >
           <div actions class="flex flex-wrap gap-2">
             @if (canEdit()) {
-              <button ejs-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveGitLabConfig()">บันทึก GitLab</button>
+              <app-sf-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveGitLabConfig()">บันทึก GitLab</app-sf-button>
             }
-            <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="syncGitLabNow()">ซิงก์ MR ตอนนี้</button>
-            <button ejs-button cssClass="e-outline" type="button" [disabled]="saving()" (click)="discoverGitLabProjects()">ดึงรายชื่อ Repo</button>
+            <app-sf-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="syncGitLabNow()">ซิงก์ MR ตอนนี้</app-sf-button>
+            <app-sf-button cssClass="e-outline" type="button" [disabled]="saving()" (click)="discoverGitLabProjects()">ดึงรายชื่อ Repo</app-sf-button>
           </div>
           <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="field">
@@ -831,9 +819,9 @@
         >
           <div actions class="flex flex-wrap gap-2">
             @if (canEdit()) {
-              <button ejs-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveTeamsConfig()">บันทึก Teams Webhook</button>
+              <app-sf-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveTeamsConfig()">บันทึก Teams Webhook</app-sf-button>
             }
-            <a ejs-button cssClass="e-outline" routerLink="/teams">ไปหน้าแจ้งเตือน &amp; ส่งข้อความ</a>
+            <app-sf-button cssClass="e-outline" routerLink="/teams">ไปหน้าแจ้งเตือน &amp; ส่งข้อความ</app-sf-button>
           </div>
           <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="field">
@@ -895,15 +883,14 @@
                 </div>
                 <span class="text-[11px] text-muted">ซิงก์ Work Packages, สมาชิก และสถานะจาก myProject</span>
               </div>
-              <button
-                ejs-button
+              <app-sf-button
                 [cssClass]="syncSources().openproject ? 'e-danger e-small' : 'e-success e-small'"
                 type="button"
                 [disabled]="!canEdit()"
                 (click)="toggleSyncSource('openproject', !syncSources().openproject)"
               >
                 {{ syncSources().openproject ? 'ระงับซิงก์' : 'เปิดซิงก์' }}
-              </button>
+              </app-sf-button>
             </div>
 
             <!-- GitLab Sync Toggle -->
@@ -918,15 +905,14 @@
                 </div>
                 <span class="text-[11px] text-muted">ซิงก์ MR, กิ่งโค้ด (Branches) และ CI/CD จาก mygit</span>
               </div>
-              <button
-                ejs-button
+              <app-sf-button
                 [cssClass]="syncSources().gitlab ? 'e-danger e-small' : 'e-success e-small'"
                 type="button"
                 [disabled]="!canEdit()"
                 (click)="toggleSyncSource('gitlab', !syncSources().gitlab)"
               >
                 {{ syncSources().gitlab ? 'ระงับซิงก์' : 'เปิดซิงก์' }}
-              </button>
+              </app-sf-button>
             </div>
           </div>
         </app-section-card>
@@ -975,23 +961,21 @@
                         <td class="p-2.5 text-muted font-mono">{{ item.deletedAt | dateTime }}</td>
                         <td class="p-2.5 text-muted">{{ item.reason || '—' }}</td>
                         <td class="p-2.5 text-right flex items-center justify-end gap-1.5">
-                          <button
-                            ejs-button
+                          <app-sf-button
                             cssClass="e-small e-outline"
                             type="button"
                             (click)="restoreArchivedTicket(item.id)"
                           >
                             กู้คืน
-                          </button>
+                          </app-sf-button>
                           @if (canEdit()) {
-                            <button
-                              ejs-button
+                            <app-sf-button
                               cssClass="e-small e-danger"
                               type="button"
                               (click)="openPurgeDialog(item)"
                             >
                               ลบถาวร
-                            </button>
+                            </app-sf-button>
                           }
                         </td>
                       </tr>
@@ -1029,14 +1013,13 @@
                         <td class="p-2.5 text-muted">{{ b.deletedBy || 'System' }}</td>
                         <td class="p-2.5 text-muted font-mono">{{ b.deletedAt | dateTime }}</td>
                         <td class="p-2.5 text-right">
-                          <button
-                            ejs-button
+                          <app-sf-button
                             cssClass="e-small e-outline"
                             type="button"
                             (click)="unblockEntity(b.externalId)"
                           >
                             ปลดบล็อก
-                          </button>
+                          </app-sf-button>
                         </td>
                       </tr>
                     }

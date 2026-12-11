@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { type StageAgingStage, computeHandoffSlaSummary, stageAgingTickets } from '../../../../shared/domain/multi-team';
 import { workflowStatusOf } from '../../../../shared/domain/workflow';
 import { CHART_DRILL_ROW_CAP, ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
@@ -43,7 +43,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   selector: 'app-work-handoff',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     KpiStatCardComponent,
     PageWorkspaceComponent,
     SectionCardComponent,

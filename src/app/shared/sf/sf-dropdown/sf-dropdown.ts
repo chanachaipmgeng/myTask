@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, input, output } from '@angular/core';
 import { ChangeEventArgs, DropDownListModule, FieldSettingsModel } from '@syncfusion/ej2-angular-dropdowns';
 
 export interface SfDropdownOptions {
@@ -11,16 +12,18 @@ export interface SfDropdownOptions {
   popupHeight?: string;
   popupWidth?: string;
   cssClass?: string;
+  /** Merged into `fields.groupBy`. Existing `[fields]` stay in place when this is unset. */
+  groupBy?: string;
 }
 
 @Component({
   selector: 'app-sf-dropdown',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DropDownListModule],
+  imports: [NgTemplateOutlet, DropDownListModule],
   template: `
     <ejs-dropdownlist
       [dataSource]="items()"
-      [fields]="fields()"
+      [fields]="resolvedFields()"
       [value]="value()"
       [enabled]="!disabled()"
       [placeholder]="options().placeholder ?? placeholder()"
@@ -33,7 +36,13 @@ export interface SfDropdownOptions {
       [popupWidth]="options().popupWidth ?? popupWidth()"
       [cssClass]="options().cssClass ?? cssClass()"
       (change)="onChange($event)"
-    ></ejs-dropdownlist>
+    >
+      @if (itemTemplate(); as tpl) {
+        <ng-template #itemTemplate let-data>
+          <ng-container *ngTemplateOutlet="tpl; context: { $implicit: data }"></ng-container>
+        </ng-template>
+      }
+    </ejs-dropdownlist>
   `,
   styles: `
     :host {
@@ -54,7 +63,18 @@ export class SfDropdownComponent {
   readonly width = input<string>('100%');
   readonly popupWidth = input<string>('100%');
   readonly cssClass = input<string>('');
+  /** Group header field. Unset leaves the current flat list. */
+  readonly groupBy = input<string | undefined>(undefined);
+  /** Custom row. Pass an `ng-template` ref. Unset keeps the default item text. */
+  readonly itemTemplate = input<TemplateRef<{ $implicit: unknown }> | null>(null);
   readonly options = input<SfDropdownOptions>({});
+
+  protected readonly resolvedFields = computed<FieldSettingsModel>(() => {
+    const base = this.fields();
+    const groupBy = this.options().groupBy ?? this.groupBy();
+    if (!groupBy) return base;
+    return { ...base, groupBy };
+  });
 
   readonly valueChange = output<string>();
   readonly rawChange = output<ChangeEventArgs>();

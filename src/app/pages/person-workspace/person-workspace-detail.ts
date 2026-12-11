@@ -3,7 +3,7 @@ import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import { GitBranchItem, PersonGitSummary } from '../../../../shared/domain/git-branch';
 import {
@@ -64,7 +64,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
   imports: [
     TabScrollerDirective,
     SlicePipe,
-    ButtonModule,
+    SfButtonComponent,
     SfDropdownComponent,
     SfHeatmapComponent,
     SfProgressComponent,

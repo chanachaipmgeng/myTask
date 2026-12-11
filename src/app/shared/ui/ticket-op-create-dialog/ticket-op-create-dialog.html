@@ -1,4 +1,4 @@
-<app-sf-dialog #dialog header="สร้างใบงานใหม่บน myProject" width="720px" [isModal]="true">
+<app-sf-dialog #dialog header="สร้างใบงานใหม่บน myProject" width="720px" [isModal]="true" [fullscreenOnMobile]="true">
   <div class="opc">
     @if (form(); as f) {
       @if (f.ok && !f.writeback) {
@@ -115,15 +115,14 @@
         <section class="opc__group">
           <div class="opc__group-head">
             <h5>วันที่ & SLA</h5>
-            <button
-              ejs-button
+            <app-sf-button
               type="button"
               cssClass="e-outline e-small e-btn-violet"
               title="คำนวณ Receipt / Policy / Alert / วันครบกำหนด ตามกฎ Auto-SLA ของประเภทและความสำคัญ"
               (click)="applyAutoSla()"
             >
               Auto วันที่ SLA
-            </button>
+            </app-sf-button>
           </div>
           <div class="opc__grid">
             @for (key of dateKeys(); track key) {
@@ -206,12 +205,11 @@
     @if (checkedOk()) {
       <span class="opc__ok">myProject ตรวจผ่าน</span>
     }
-    <button ejs-button type="button" cssClass="e-flat" [disabled]="busy() === 'create'" (click)="close()">ยกเลิก</button>
-    <button ejs-button type="button" cssClass="e-info e-outline" [disabled]="!canSubmit()" (click)="check()">
+    <app-sf-button type="button" cssClass="e-flat" [disabled]="busy() === 'create'" (click)="close()">ยกเลิก</app-sf-button>
+    <app-sf-button type="button" cssClass="e-info e-outline" [disabled]="!canSubmit()" (click)="check()">
       {{ busy() === 'check' ? 'กำลังตรวจ…' : 'ตรวจกับ myProject' }}
-    </button>
-    <button
-      ejs-button
+    </app-sf-button>
+    <app-sf-button
       type="button"
       cssClass="e-success"
       [disabled]="!canSubmit() || !form()?.writeback"
@@ -219,7 +217,7 @@
       (click)="askCreate()"
     >
       {{ busy() === 'create' ? 'กำลังสร้าง…' : 'สร้างใบงานบน myProject' }}
-    </button>
+    </app-sf-button>
   </div>
 
   <app-confirm-dialog

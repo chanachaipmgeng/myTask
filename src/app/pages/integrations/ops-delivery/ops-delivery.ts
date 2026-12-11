@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import {
   ApiClient,
   OutboxFilter,
@@ -64,7 +64,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   selector: 'app-ops-delivery',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     FilterChipsComponent,
     KpiStatCardComponent,

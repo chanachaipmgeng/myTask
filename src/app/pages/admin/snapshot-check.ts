@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { Router } from '@angular/router';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { previousMonthKey } from '../../../../shared/domain/kpi-snapshot';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
 import { ApiClient } from '../../core/api-client';
@@ -27,8 +27,7 @@ import {
   selector: 'app-snapshot-check',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
     PersonAvatarComponent,

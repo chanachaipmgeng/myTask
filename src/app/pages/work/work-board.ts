@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { DragEventArgs, SwimlaneSettingsModel } from '@syncfusion/ej2-kanban';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { buildDeliveryTimeline, toDeliveryTimelineModels } from '../../core/delivery-timeline';
@@ -81,8 +80,7 @@ const MAX_CARDS_PER_COLUMN = 50;
   selector: 'app-work-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     FilterChipsComponent,
     FormFieldComponent,

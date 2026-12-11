@@ -35,7 +35,7 @@
         [value]="summaryTab()"
         (valueChange)="setSummaryTab($event)"
       ></app-filter-chips>
-      <a ejs-button cssClass="e-link e-small" routerLink="/work/list">เปิดตารางรายการทั้งหมด</a>
+      <app-sf-button cssClass="e-link e-small" routerLink="/work/list">เปิดตารางรายการทั้งหมด</app-sf-button>
     </div>
   </div>
 
@@ -64,11 +64,11 @@
           @if (projectTotalPages() > 1) {
             <div actions class="inline-flex items-center gap-1.5">
               <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
-                <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="projectPage() <= 1" (click)="setProjectPage(projectPage() - 1)">«</button>
+                <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="projectPage() <= 1" (click)="setProjectPage(projectPage() - 1)">«</app-sf-button>
               </app-sf-tooltip>
               <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ projectPage() }} / {{ projectTotalPages() }}</span>
               <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
-                <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="projectPage() >= projectTotalPages()" (click)="setProjectPage(projectPage() + 1)">»</button>
+                <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="projectPage() >= projectTotalPages()" (click)="setProjectPage(projectPage() + 1)">»</app-sf-button>
               </app-sf-tooltip>
             </div>
           }
@@ -105,18 +105,18 @@
                         }
                       </h4>
                       @if (projectRoute(project.projectKey); as link) {
-                        <a ejs-button cssClass="e-link e-small" [routerLink]="link">รายละเอียดโปรเจกต์</a>
+                        <app-sf-button cssClass="e-link e-small" [routerLink]="link">รายละเอียดโปรเจกต์</app-sf-button>
                       } @else {
-                        <a ejs-button cssClass="e-link e-small" routerLink="/work/list">ดูทั้งหมด</a>
+                        <app-sf-button cssClass="e-link e-small" routerLink="/work/list">ดูทั้งหมด</app-sf-button>
                       }
                     </div>
                     <ul class="stuck-list">
                       @for (item of project.items; track item.id) {
                         <li class="stuck-list__item">
-                          <button ejs-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">
+                          <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">
                             <span class="stuck-list__id">{{ item.id }}</span>
                             <span class="stuck-list__title">{{ item.title }}</span>
-                          </button>
+                          </app-sf-button>
                           <span class="stuck-list__meta">
                             <app-status-badge [value]="item.status" [toneMap]="workflowStatusToneMap"></app-status-badge>
                             <app-person-avatar [name]="item.assignee" [showName]="true" size="xs" />
@@ -185,11 +185,11 @@
       @if (healthTotalPages() > 1) {
         <div actions class="inline-flex items-center gap-1.5">
           <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
-            <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="healthPage() <= 1" (click)="setHealthPage(healthPage() - 1)">«</button>
+            <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="healthPage() <= 1" (click)="setHealthPage(healthPage() - 1)">«</app-sf-button>
           </app-sf-tooltip>
           <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ healthPage() }} / {{ healthTotalPages() }}</span>
           <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
-            <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="healthPage() >= healthTotalPages()" (click)="setHealthPage(healthPage() + 1)">»</button>
+            <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="healthPage() >= healthTotalPages()" (click)="setHealthPage(healthPage() + 1)">»</app-sf-button>
           </app-sf-tooltip>
         </div>
       }
@@ -236,7 +236,7 @@
                 }
               </div>
               @if (projectRoute(row.projectKey); as link) {
-                <a ejs-button cssClass="e-link e-small" class="health-card__link" [routerLink]="link">รายละเอียด</a>
+                <app-sf-button cssClass="e-link e-small" class="health-card__link" [routerLink]="link">รายละเอียด</app-sf-button>
               }
             </app-section-card>
           }
@@ -276,10 +276,10 @@
 
     <app-section-card variant="nested" title="ทางลัดมุมมองงาน">
       <div class="grid grid-cols-2 gap-1.5">
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">บอร์ด Kanban</a>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work/timeline">ไทม์ไลน์ Gantt</a>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work/list">รายการทั้งหมด</a>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work/backlog">งานรอจัด</a>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">บอร์ด Kanban</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work/timeline">ไทม์ไลน์ Gantt</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work/list">รายการทั้งหมด</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work/backlog">งานรอจัด</app-sf-button>
       </div>
     </app-section-card>
   </div>

@@ -10,8 +10,7 @@
     description="ดูว่าใครเปิดดูคะแนนของคุณ และดาวน์โหลดข้อมูลทั้งหมดที่ระบบเก็บเกี่ยวกับคุณ"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-primary e-small"
         iconCss="e-icons e-download"
         type="button"
@@ -19,7 +18,7 @@
         (click)="exportMyData()"
       >
         {{ exporting() ? 'กำลังเตรียมไฟล์…' : 'ดาวน์โหลดข้อมูลของฉัน (JSON)' }}
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -66,9 +65,9 @@
           [tone]="rows().length ? 'info' : 'success'"
         ></app-status-badge>
       }
-      <button ejs-button cssClass="e-outline e-small e-info" iconCss="e-icons e-refresh" type="button" [disabled]="loading()" (click)="load()">
+      <app-sf-button cssClass="e-outline e-small e-info" iconCss="e-icons e-refresh" type="button" [disabled]="loading()" (click)="load()">
         รีเฟรช
-      </button>
+      </app-sf-button>
     </div>
 
     @if (loadError(); as err) {

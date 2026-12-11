@@ -1,8 +1,8 @@
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-angular-inputs';
 import { map } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
@@ -77,13 +77,12 @@ interface OlsSummaryInfo {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TicketTypeChartComponent,
-    ButtonModule,
+    SfButtonComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
     SpeechToTextModule,
-    RouterLink,
     SectionCardComponent,
     SfChartComponent,
     SfDonutChartComponent,

@@ -21,7 +21,7 @@
       </span>
     }
     @if (canSaveDefaults()) {
-      <a actions ejs-button cssClass="e-outline e-small" routerLink="/integrations" [queryParams]="{ section: 'teams' }">ตั้งค่า Webhook &amp; ช่องทีม</a>
+      <app-sf-button actions cssClass="e-outline e-small" routerLink="/integrations" [queryParams]="{ section: 'teams' }">ตั้งค่า Webhook &amp; ช่องทีม</app-sf-button>
     }
   </app-page-head>
 
@@ -83,25 +83,23 @@
             [value]="briefingPeriod()"
             (valueChange)="setBriefingPeriod($event)"
           />
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-btn-violet e-small"
             type="button"
             [disabled]="briefingLoading()"
             (click)="runAiBriefing(false)"
           >
             {{ briefingLoading() ? 'กำลังสรุป…' : 'สร้างสรุปด้วย AI' }}
-          </button>
+          </app-sf-button>
           @if (canSendLive()) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-success e-small"
               type="button"
               [disabled]="briefingLoading()"
               (click)="runAiBriefing(true)"
             >
               ส่ง Briefing เข้า Teams
-            </button>
+            </app-sf-button>
           }
         </div>
 
@@ -201,8 +199,7 @@
           ค่าที่บันทึกไว้ใช้กับการแจ้งเตือนอัตโนมัติและสรุปรายวัน · เกณฑ์เกิน estimate ตั้งที่หน้าตั้งค่า
         </p>
         @if (canSaveDefaults()) {
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-outline w-full"
             type="button"
             id="teams-save-defaults"
@@ -210,15 +207,14 @@
             (click)="saveDefaults()"
           >
             {{ defaultsDirty() ? 'บันทึกเป็นค่าระบบ' : 'ตรงกับค่าระบบแล้ว' }}
-          </button>
+          </app-sf-button>
         }
         <div class="flex flex-col gap-2 pt-2 border-t border-[color:var(--line)]">
-          <button ejs-button [isPrimary]="true" cssClass="w-full" type="button" id="teams-test" (click)="testSend()">
+          <app-sf-button [isPrimary]="true" cssClass="w-full" type="button" id="teams-test" (click)="testSend()">
             จำลองร่างข้อความ (ไม่ส่งจริง)
-          </button>
+          </app-sf-button>
           @if (canSendLive()) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-success w-full"
               type="button"
               id="teams-send-webhook"
@@ -226,7 +222,7 @@
               (click)="sendWebhook()"
             >
               ส่งเข้า Teams จริง (Webhook)
-            </button>
+            </app-sf-button>
           } @else if (canSend()) {
             <p class="m-0 text-xs text-muted">ยังไม่ได้เปิด Webhook — ใช้ปุ่มจำลองร่างเป็นทางหลัก</p>
           }

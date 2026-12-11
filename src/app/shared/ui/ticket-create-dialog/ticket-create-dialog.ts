@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import {
   GitBranchItem,
   cleanBranchToTicketTitle,
@@ -32,7 +32,7 @@ import { FormFieldComponent } from '../form-field/form-field';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     SfDialogComponent,
     SfTextBoxComponent,
     SfDropdownComponent,

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import { ApiClient, TeamsAlertRoutes } from '../../../core/api-client';
 import { canEditAdmin } from '../../../core/admin-settings';
 import { ShellNotice } from '../../../core/shell-notice';
@@ -14,7 +14,7 @@ import { SectionCardComponent, StatusBadgeComponent } from '../../../shared/ui';
 @Component({
   selector: 'app-teams-routing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, SectionCardComponent, StatusBadgeComponent, SfDropdownComponent, SfTextBoxComponent],
+  imports: [SfButtonComponent, SectionCardComponent, StatusBadgeComponent, SfDropdownComponent, SfTextBoxComponent],
   templateUrl: './teams-routing.html',
 })
 export class TeamsRoutingComponent {

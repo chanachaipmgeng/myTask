@@ -43,9 +43,9 @@
           </label>
           @if (canEdit()) {
             <div class="flex gap-2 flex-wrap pb-1">
-              <button ejs-button cssClass="e-success e-small" type="button" [disabled]="busy() || !hasDraft(team.id)" (click)="saveTeam(team.id)">บันทึก</button>
+              <app-sf-button cssClass="e-success e-small" type="button" [disabled]="busy() || !hasDraft(team.id)" (click)="saveTeam(team.id)">บันทึก</app-sf-button>
               @if (team.hasWebhook) {
-                <button ejs-button cssClass="e-danger e-outline e-small" type="button" [disabled]="busy()" (click)="clearWebhook(team.id)">ลบ webhook</button>
+                <app-sf-button cssClass="e-danger e-outline e-small" type="button" [disabled]="busy()" (click)="clearWebhook(team.id)">ลบ webhook</app-sf-button>
               }
             </div>
           }
@@ -66,7 +66,7 @@
             <span aria-hidden="true">→</span>
             <app-status-badge [label]="teamName()(r.teamId)" tone="primary" />
             @if (canEdit()) {
-              <button ejs-button cssClass="e-danger e-outline e-small" type="button" [disabled]="busy()" (click)="removeRoute(r.projectId)">ลบ</button>
+              <app-sf-button cssClass="e-danger e-outline e-small" type="button" [disabled]="busy()" (click)="removeRoute(r.projectId)">ลบ</app-sf-button>
             }
           </li>
         }
@@ -88,7 +88,7 @@
           <span>ส่งแจ้งเตือนไปทีม</span>
           <app-sf-dropdown [items]="teamOptions()" [value]="newTeamId()" (valueChange)="newTeamId.set($event)" placeholder="เลือกทีม" />
         </label>
-        <button ejs-button cssClass="e-primary e-small" type="button" [disabled]="busy() || !newProjectId() || !newTeamId()" (click)="addRoute()">ผูกโปรเจกต์</button>
+        <app-sf-button cssClass="e-primary e-small" type="button" [disabled]="busy() || !newProjectId() || !newTeamId()" (click)="addRoute()">ผูกโปรเจกต์</app-sf-button>
       </div>
     }
   }

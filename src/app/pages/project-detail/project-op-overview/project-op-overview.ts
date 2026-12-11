@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import type { ProjectOverviewResponse } from '../../../../../shared/domain/project-overview';
 import { ApiClient } from '../../../core/api-client';
 import { SectionCardComponent } from '../../../shared/ui/section-card/section-card';
@@ -17,7 +17,7 @@ const VERSION_STATUS: Record<string, { label: string; tone: BadgeTone }> = {
 @Component({
   selector: 'app-project-op-overview',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SectionCardComponent, StatusBadgeComponent, ButtonModule, ProjectOpEditorComponent],
+  imports: [SectionCardComponent, StatusBadgeComponent, SfButtonComponent, ProjectOpEditorComponent],
   templateUrl: './project-op-overview.html',
   styleUrl: './project-op-overview.scss',
 })

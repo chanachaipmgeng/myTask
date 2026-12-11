@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { AccessLogEntryDto, ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -28,7 +28,7 @@ const SOURCE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-my-privacy',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, SfGridComponent, StatusBadgeComponent],
+  imports: [SfButtonComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, SfGridComponent, StatusBadgeComponent],
   templateUrl: './my-privacy.html',
 })
 export class MyPrivacyPage {

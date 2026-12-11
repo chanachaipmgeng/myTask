@@ -5,7 +5,7 @@
     @if (!r.ok) {
       <p class="ope__muted">{{ r.message || 'โหลดฟอร์มไม่สำเร็จ' }}</p>
       <div class="ope__bar">
-        <button ejs-button type="button" cssClass="e-flat e-small" (click)="closed.emit()">ปิด</button>
+        <app-sf-button type="button" cssClass="e-flat e-small" (click)="closed.emit()">ปิด</app-sf-button>
       </div>
     } @else {
       @if (!r.writeback) {
@@ -125,13 +125,12 @@
             ยังไม่มีการแก้ไข
           }
         </span>
-        <button ejs-button type="button" cssClass="e-flat e-small" (click)="closed.emit()">ปิด</button>
-        <button ejs-button type="button" cssClass="e-flat e-small" [disabled]="changedKeys().length === 0 || busy() !== null" (click)="reset()">ล้างที่แก้</button>
-        <button ejs-button type="button" cssClass="e-info e-outline e-small" [disabled]="changedKeys().length === 0 || busy() !== null" (click)="check()">
+        <app-sf-button type="button" cssClass="e-flat e-small" (click)="closed.emit()">ปิด</app-sf-button>
+        <app-sf-button type="button" cssClass="e-flat e-small" [disabled]="changedKeys().length === 0 || busy() !== null" (click)="reset()">ล้างที่แก้</app-sf-button>
+        <app-sf-button type="button" cssClass="e-info e-outline e-small" [disabled]="changedKeys().length === 0 || busy() !== null" (click)="check()">
           {{ busy() === 'check' ? 'กำลังตรวจ…' : 'ตรวจกับ myProject' }}
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           type="button"
           cssClass="e-primary e-small"
           [disabled]="changedKeys().length === 0 || busy() !== null || !r.writeback"
@@ -139,7 +138,7 @@
           (click)="askSave()"
         >
           {{ busy() === 'save' ? 'กำลังบันทึก…' : 'บันทึกลง myProject' }}
-        </button>
+        </app-sf-button>
       </div>
     }
   }

@@ -13,22 +13,21 @@
       [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
     >
       <div actions class="flex flex-wrap items-center gap-2">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-outline e-small"
           iconCss="e-icons e-chevron-left"
           type="button"
           (click)="clearSelectedPerson()"
         >
           การ์ดทุกคน
-        </button>
+        </app-sf-button>
         <app-sf-dropdown
           [items]="personSwitcherOptions()"
           [value]="person.id"
           [options]="{ allowFiltering: true, filterBarPlaceholder: 'พิมพ์ชื่อเพื่อสลับคน...', width: '250px' }"
           (valueChange)="selectPerson($event)"
         />
-        <button ejs-button cssClass="e-primary e-small" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</button>
+        <app-sf-button cssClass="e-primary e-small" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</app-sf-button>
       </div>
     </app-page-head>
 
@@ -122,9 +121,9 @@
           />
           <p class="person-ws__hint">ใบที่ตรงชิป {{ openWorkRows().length }} ใบ · เปิดทั้งหมด {{ openTickets().length }} ใบ · กดเพื่อไปฮับงานพร้อมตัวกรองคนนี้</p>
           <div class="flex flex-wrap gap-2">
-            <button ejs-button cssClass="e-primary" type="button" (click)="openWorkList()">ไปรายการงาน</button>
-            <a ejs-button cssClass="e-outline" routerLink="/work/board" queryParamsHandling="preserve">บอร์ดทีม</a>
-            <a ejs-button cssClass="e-outline" routerLink="/work/queue" queryParamsHandling="preserve">คิวจ่ายงาน</a>
+            <app-sf-button cssClass="e-primary" type="button" (click)="openWorkList()">ไปรายการงาน</app-sf-button>
+            <app-sf-button cssClass="e-outline" routerLink="/work/board" queryParamsHandling="preserve">บอร์ดทีม</app-sf-button>
+            <app-sf-button cssClass="e-outline" routerLink="/work/queue" queryParamsHandling="preserve">คิวจ่ายงาน</app-sf-button>
           </div>
           @if (openWorkRows().length === 0) {
             <p class="person-ws__empty m-0 mt-3">ไม่มีใบงานที่ตรงกับชิปสถานะ</p>
@@ -145,11 +144,11 @@
         <app-section-card title="คะแนนใบงาน" subtitle="ใบงานของคนนี้ทั้งหมด">
           <p class="person-ws__hint">ปิดแล้ว {{ closedTickets().length }} ใบ · เปิด {{ openTickets().length }} ใบ</p>
           <div class="flex flex-wrap gap-2">
-            <a ejs-button cssClass="e-primary" routerLink="/quality/tickets" queryParamsHandling="preserve">เปิดตารางใบงาน</a>
-            <button ejs-button cssClass="e-outline" type="button" (click)="openFullProfile()">แดชบอร์ดคะแนนเต็ม</button>
-            <button ejs-button cssClass="e-info e-outline" type="button" (click)="jumpToGitForScore()">
+            <app-sf-button cssClass="e-primary" routerLink="/quality/tickets" queryParamsHandling="preserve">เปิดตารางใบงาน</app-sf-button>
+            <app-sf-button cssClass="e-outline" type="button" (click)="openFullProfile()">แดชบอร์ดคะแนนเต็ม</app-sf-button>
+            <app-sf-button cssClass="e-info e-outline" type="button" (click)="jumpToGitForScore()">
               ดูกิจกรรม Git ในช่วงคะแนน
-            </button>
+            </app-sf-button>
           </div>
         </app-section-card>
       }
@@ -160,9 +159,9 @@
           subtitle="เปิดหน้าเต็มเพื่อดูกราฟและรายละเอียดทั้งหมด"
         >
           <div class="flex flex-wrap gap-2">
-            <button ejs-button cssClass="e-primary" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</button>
+            <app-sf-button cssClass="e-primary" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</app-sf-button>
             @if (activeTab() === 'schedule') {
-              <a ejs-button cssClass="e-outline" routerLink="/schedule" queryParamsHandling="preserve">ปฏิทินทีม</a>
+              <app-sf-button cssClass="e-outline" routerLink="/schedule" queryParamsHandling="preserve">ปฏิทินทีม</app-sf-button>
             }
           </div>
         </app-section-card>
@@ -202,9 +201,9 @@
         >
           @if (gitActivityDays() < 365) {
             <div class="mb-3">
-              <button ejs-button cssClass="e-info e-outline e-small" type="button" (click)="loadFullYearGitActivity()">
+              <app-sf-button cssClass="e-info e-outline e-small" type="button" (click)="loadFullYearGitActivity()">
                 โหลดทั้งปี (365 วัน)
-              </button>
+              </app-sf-button>
             </div>
           }
           @if (loadingGitActivity()) {
@@ -269,19 +268,18 @@
                   </div>
                   <div class="git-feed__actions">
                     @if (ev.ticketId) {
-                      <button
-                        ejs-button
+                      <app-sf-button
                         cssClass="e-success e-outline e-small"
                         type="button"
                         (click)="openTicket(ev.ticketId, $event)"
                       >
                         {{ ev.ticketId }}
-                      </button>
+                      </app-sf-button>
                     }
                     @if (ev.webUrl) {
-                      <a [href]="ev.webUrl" target="_blank" rel="noopener" ejs-button cssClass="e-outline e-small">
+                      <app-sf-button [href]="ev.webUrl" target="_blank" rel="noopener" cssClass="e-outline e-small">
                         เปิดใน Git
-                      </a>
+                      </app-sf-button>
                     }
                   </div>
                 </li>
@@ -315,14 +313,13 @@
                       <span class="e-icons e-timeline-work-week text-blue-500"></span>
                       <span class="font-mono text-xs font-bold text-[color:var(--text-high)] break-all">{{ b.branchName }}</span>
                       @if (b.ticketId) {
-                        <button
-                          ejs-button
+                        <app-sf-button
                           cssClass="e-success e-outline e-small"
                           type="button"
                           (click)="openTicket(b.ticketId, $event)"
                         >
                           ผูกกับ {{ b.ticketId }}
-                        </button>
+                        </app-sf-button>
                       } @else {
                         <app-status-badge label="ยังไม่มีใบงาน" tone="warning" />
                       }
@@ -347,25 +344,24 @@
 
                   <div class="flex items-center gap-2">
                     @if (!b.ticketId) {
-                      <button
-                        ejs-button
+                      <app-sf-button
                         cssClass="e-primary e-small"
                         type="button"
                         (click)="onCreateTicketFromBranch(b)"
                       >
                         <span class="e-icons e-plus me-1"></span> สร้างใบงาน
-                      </button>
+                      </app-sf-button>
                     }
                     @if (b.webUrl) {
-                      <a
+                      <app-sf-button
                         [href]="b.webUrl"
                         target="_blank"
                         rel="noopener"
-                        ejs-button
+
                         cssClass="e-outline e-small"
                       >
                         เปิดใน Git
-                      </a>
+                      </app-sf-button>
                     }
                   </div>
                 </div>
@@ -420,7 +416,7 @@
   </app-page-workspace>
 } @else {
   <app-section-card title="ไม่พบพนักงาน" subtitle="รหัสใน URL อาจไม่อยู่ในสิทธิ์หรือยังไม่ซิงก์">
-    <button ejs-button cssClass="e-primary" type="button" (click)="clearSelectedPerson()">กลับรายชื่อ</button>
+    <app-sf-button cssClass="e-primary" type="button" (click)="clearSelectedPerson()">กลับรายชื่อ</app-sf-button>
   </app-section-card>
 }
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ActivatedRoute } from '@angular/router';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
 import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -37,8 +37,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   selector: 'app-mygit',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,

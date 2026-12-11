@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import {
   DATA_SOURCE_KIND_LABEL,
   DataSourceKind,
@@ -54,7 +54,7 @@ function formatWhen(iso: string | null): string {
   selector: 'app-admin-data-integration',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     FormFieldComponent,
     KpiStatCardComponent,

@@ -14,13 +14,13 @@
   >
     <div actions class="flex flex-wrap gap-2">
       @if (isMine()) {
-        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
+        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
           อัปเดตเวลาในตารางใบงานของฉัน
-        </a>
+        </app-sf-button>
       }
-      <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-play" (click)="rerunAudit()">
+      <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-play" (click)="rerunAudit()">
         รันตรวจสอบใหม่
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -109,9 +109,9 @@
         badgeTone="info"
       >
         <ng-template #ticketIdTpl let-data>
-          <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
+          <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
             {{ data.ticketId }}
-          </button>
+          </app-sf-button>
         </ng-template>
         <ng-template #assigneeTpl let-data>
           <app-person-avatar [name]="data.assignee" [showName]="true" size="xs" />

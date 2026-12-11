@@ -155,8 +155,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="org-team-card__hint">คลิกเพื่อดูพนักงานในทีม</p>
               @if (canOpenTeamWorkspace()) {
-                <button
-                  ejs-button
+                <app-sf-button
                   cssClass="e-outline e-small"
                   iconCss="e-icons e-grid-view"
                   type="button"
@@ -164,7 +163,7 @@
                   (keydown.enter)="$event.stopPropagation()"
                 >
                   เปิด Workspace ทีม
-                </button>
+                </app-sf-button>
               }
             </div>
           </div>
@@ -187,14 +186,13 @@
   </app-section-card>
 } @else if (viewMode() === 'table') {
   <ng-template #actionsTpl let-data>
-    <button
-      ejs-button
+    <app-sf-button
       cssClass="e-primary e-small"
       type="button"
       (click)="selectPerson(data.id)"
     >
       เปิด Workspace
-    </button>
+    </app-sf-button>
   </ng-template>
   <app-sf-grid
     [data]="directoryTableRows()"
@@ -226,24 +224,22 @@
         แสดง {{ pagedPersonCards().length }} จาก {{ personCards().length }} คน · หน้า {{ cardPage() }} / {{ totalCardPages() }}
       </p>
       <div class="flex flex-wrap gap-2">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-outline e-small"
           type="button"
           [disabled]="cardPage() <= 1"
           (click)="setCardPage(cardPage() - 1)"
         >
           ก่อนหน้า
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           cssClass="e-outline e-small"
           type="button"
           [disabled]="cardPage() >= totalCardPages()"
           (click)="setCardPage(cardPage() + 1)"
         >
           ถัดไป
-        </button>
+        </app-sf-button>
       </div>
     </div>
   }

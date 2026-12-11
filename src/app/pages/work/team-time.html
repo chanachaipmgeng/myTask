@@ -6,18 +6,18 @@
 >
   <app-page-head head [title]="title()" [description]="description()">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
         « สัปดาห์ก่อน
-      </button>
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading() || isCurrentWeek()" (click)="goToCurrentWeek()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading() || isCurrentWeek()" (click)="goToCurrentWeek()">
         สัปดาห์นี้
-      </button>
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(1)">
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(1)">
         สัปดาห์ถัดไป »
-      </button>
-      <button ejs-button cssClass="e-outline e-small e-btn-teal" type="button" [disabled]="loading()" (click)="reload()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small e-btn-teal" type="button" [disabled]="loading()" (click)="reload()">
         {{ loading() ? 'กำลังโหลด…' : 'รีเฟรช' }}
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -147,7 +147,7 @@
           <ul class="ticket-list">
             @for (id of sel.ticketIds; track id) {
               <li>
-                <button ejs-button cssClass="e-link" type="button" (click)="openTicket(id)">{{ id }}</button>
+                <app-sf-button cssClass="e-link" type="button" (click)="openTicket(id)">{{ id }}</app-sf-button>
               </li>
             }
           </ul>

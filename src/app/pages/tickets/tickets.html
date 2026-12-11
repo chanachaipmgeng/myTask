@@ -30,29 +30,29 @@
           </span>
         }
       }
-      <button ejs-button cssClass="e-outline e-small" iconCss="e-icons e-settings" type="button" (click)="toggleToolsAside()">
+      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-settings" type="button" (click)="toggleToolsAside()">
         {{ toolsAsideCollapsed() ? 'เปิดสูตร & นำเข้า' : 'ซ่อนสูตร & นำเข้า' }}
-      </button>
+      </app-sf-button>
       @if (useRemote()) {
-        <button ejs-button cssClass="e-outline e-btn-teal e-small" iconCss="e-icons e-export" type="button" (click)="exportFromServer()">
+        <app-sf-button cssClass="e-outline e-btn-teal e-small" iconCss="e-icons e-export" type="button" (click)="exportFromServer()">
           ส่งออก CSV
-        </button>
+        </app-sf-button>
       }
       @if (isMine()) {
-        <a ejs-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/quality/ols">
+        <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/quality/ols">
           วิเคราะห์รายคน
-        </a>
-        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">
           บอร์ดงาน
-        </a>
-        <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-edit" routerLink="/quality/disputes">
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-edit" routerLink="/quality/disputes">
           ขอทบทวน
-        </a>
+        </app-sf-button>
       } @else {
-        <button ejs-button cssClass="e-success e-small" iconCss="e-icons e-plus" type="button" (click)="openAddTicketDialog()">
+        <app-sf-button cssClass="e-success e-small" iconCss="e-icons e-plus" type="button" (click)="openAddTicketDialog()">
           เพิ่มใบงาน
-        </button>
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work">เปิดหน้าจัดการงาน</a>
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work">เปิดหน้าจัดการงาน</app-sf-button>
       }
     </div>
   </app-page-head>
@@ -112,17 +112,17 @@
         (หรืออ่านไฟล์ตัวอย่างในเครื่องเมื่อออฟไลน์) และไม่เขียนคะแนนกลับ.
       </p>
       <div class="form-actions flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
-        <button ejs-button type="button" (click)="downloadSample('csv')">ดาวน์โหลดตัวอย่าง CSV</button>
-        <button ejs-button type="button" (click)="downloadSample('json')">ดาวน์โหลดตัวอย่าง JSON</button>
+        <app-sf-button type="button" (click)="downloadSample('csv')">ดาวน์โหลดตัวอย่าง CSV</app-sf-button>
+        <app-sf-button type="button" (click)="downloadSample('json')">ดาวน์โหลดตัวอย่าง JSON</app-sf-button>
         <app-sf-uploader
           id="ticket-import"
           allowedExtensions=".csv,.json"
           [options]="{ autoUpload: false, multiple: false }"
           (selected)="onImport($event)"
         />
-        <button ejs-button [isPrimary]="true" type="button" (click)="syncMyProject()">
+        <app-sf-button [isPrimary]="true" type="button" (click)="syncMyProject()">
           ซิงก์ myProject / ตัวอย่าง
-        </button>
+        </app-sf-button>
       </div>
     </div>
   </ng-template>
@@ -188,21 +188,21 @@
     }
 
     <ng-template #idTpl let-data>
-      <button ejs-button cssClass="e-link e-small" type="button" (click)="openTicketDetail(data.id)">
+      <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicketDetail(data.id)">
         {{ data.id }}
-      </button>
+      </app-sf-button>
     </ng-template>
     <ng-template #wfStatusTpl let-data>
       <app-status-badge [value]="data.workflowStatus" [toneMap]="workflowStatusToneMap"></app-status-badge>
     </ng-template>
     <ng-template #manageTpl let-data>
       <div class="flex flex-wrap items-center gap-1.5">
-        <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-edit" type="button" (click)="openSelfUpdate(data.id)">
+        <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-edit" type="button" (click)="openSelfUpdate(data.id)">
           อัปเดตงาน
-        </button>
-        <button ejs-button cssClass="e-outline e-small" iconCss="e-icons e-warning" type="button" (click)="goToDispute(data.id)">
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-warning" type="button" (click)="goToDispute(data.id)">
           ขอทบทวนคะแนน
-        </button>
+        </app-sf-button>
       </div>
     </ng-template>
     <ng-template #trackTpl let-data>
@@ -290,15 +290,14 @@
         title="เพิ่มใบงาน &amp; จำลองคะแนน"
         subtitle="เปิดฟอร์ม 4 คอลัมน์เต็มหน้าต่างเพื่อทดลองคำนวณคะแนน"
       >
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-success w-full"
           iconCss="e-icons e-plus"
           type="button"
           (click)="openAddTicketDialog()"
         >
           + เพิ่มใบงานใหม่ / จำลองคะแนน
-        </button>
+        </app-sf-button>
       </app-section-card>
     }
     <app-sf-accordion
@@ -313,7 +312,7 @@
     #addTicketDialog
     header="เพิ่มใบงานใหม่ / จำลองคำนวณคะแนนใบงาน"
     [visible]="false"
-    [options]="{ width: '780px', isModal: true, showCloseIcon: true, animationEffect: 'Fade' }"
+    [options]="{ width: '780px', isModal: true, showCloseIcon: true, animationEffect: 'Fade', fullscreenOnMobile: true }"
     (closed)="closeAddTicketDialog()"
   >
     <form class="ticket-form p-1" (submit)="$event.preventDefault(); add()">
@@ -413,8 +412,8 @@
           }
         </div>
         <div class="flex flex-wrap gap-2">
-          <button ejs-button cssClass="e-flat" type="button" (click)="closeAddTicketDialog()">ยกเลิก</button>
-          <button ejs-button [isPrimary]="true" iconCss="e-icons e-check" type="submit">เพิ่มใบงาน</button>
+          <app-sf-button cssClass="e-flat" type="button" (click)="closeAddTicketDialog()">ยกเลิก</app-sf-button>
+          <app-sf-button [isPrimary]="true" iconCss="e-icons e-check" type="submit">เพิ่มใบงาน</app-sf-button>
         </div>
       </div>
     </form>
@@ -424,7 +423,7 @@
     #selfUpdateDialog
     [header]="'อัปเดตใบงาน · ' + (editingTicketId() || '')"
     [visible]="false"
-    [options]="{ width: '560px', isModal: true, showCloseIcon: true, animationEffect: 'Fade' }"
+    [options]="{ width: '560px', isModal: true, showCloseIcon: true, animationEffect: 'Fade', fullscreenOnMobile: true }"
     (closed)="closeSelfUpdate()"
   >
     <div class="flex flex-col gap-3 p-1">
@@ -538,23 +537,22 @@
     </div>
     <div sf-dialog-footer class="w-full flex flex-wrap items-center justify-between gap-2">
       @if (editingTicketId(); as tid) {
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-outline e-small"
           iconCss="e-icons e-warning"
           type="button"
           (click)="closeSelfUpdate(); goToDispute(tid)"
         >
           ขอทบทวนคะแนน
-        </button>
+        </app-sf-button>
       } @else {
         <span></span>
       }
       <div class="flex flex-wrap gap-2">
-        <button ejs-button cssClass="e-flat" type="button" (click)="closeSelfUpdate()">ยกเลิก</button>
-        <button ejs-button cssClass="e-primary" iconCss="e-icons e-check" type="button" (click)="saveSelfUpdate()">
+        <app-sf-button cssClass="e-flat" type="button" (click)="closeSelfUpdate()">ยกเลิก</app-sf-button>
+        <app-sf-button cssClass="e-primary" iconCss="e-icons e-check" type="button" (click)="saveSelfUpdate()">
           บันทึกการอัปเดต
-        </button>
+        </app-sf-button>
       </div>
     </div>
   </app-sf-dialog>
