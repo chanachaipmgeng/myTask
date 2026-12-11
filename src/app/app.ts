@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, NgZone, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SfButtonComponent } from './shared/sf/sf-button/sf-button';
@@ -270,6 +270,11 @@ export class App implements AfterViewInit {
   }
   protected closeFilterPopover(): void {
     this.filterPopoverOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onFilterEscape(): void {
+    if (this.filterPopoverOpen()) this.filterPopoverOpen.set(false);
   }
 
   protected readonly filterProfile = computed(() => pageFilterProfile(this.url()));
@@ -692,11 +697,12 @@ export class App implements AfterViewInit {
     });
     const openMd = dash.openWork.reduce((sum, item) => sum + item.estimateMd, 0);
     const freeMd = Math.max(0, quota - openMd - 1).toFixed(1);
+    const loading = this.scorecard.bootstrapState() === 'loading';
     return {
-      indexLabel: dash.indexLabel,
-      passed: dash.index >= dash.target,
-      freeMd,
-      openCount: dash.openCount,
+      indexLabel: loading ? '—' : dash.indexLabel,
+      passed: !loading && dash.index >= dash.target,
+      freeMd: loading ? '—' : freeMd,
+      openCount: loading ? '—' : dash.openCount,
     };
   });
 

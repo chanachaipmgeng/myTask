@@ -94,7 +94,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'wk-list', text: 'รายการใบงาน', route: '/work/list', iconCss: 'e-icons e-table' },
       { id: 'wk-timeline', text: 'ไทม์ไลน์ Gantt', route: '/work/timeline', iconCss: 'e-icons e-timeline-work-week' },
       { id: 'wk-backlog', text: 'งานรอจัด (Backlog)', route: '/work/backlog', iconCss: 'e-icons e-folder' },
-      { id: 'wk-queue', text: 'คิวจ่ายงาน & AI Match', route: '/work/queue', iconCss: 'e-icons e-list-unordered', roles: ['admin', 'lead'] },
+      { id: 'wk-queue', text: 'คิวจ่ายงาน & AI Match', route: '/work/backlog', iconCss: 'e-icons e-list-unordered', roles: ['admin', 'lead'] },
       { id: 'wk-handoff', text: 'งานค้าง & SLA', route: '/work/handoff', iconCss: 'e-icons e-clock', roles: ['admin', 'lead'] },
     ],
   },

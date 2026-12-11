@@ -6,6 +6,7 @@ import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { ApiClient, RubricChangeDto } from '../../../core/api-client';
 import { currentSession } from '../../../core/session';
+import { hoursPerMd } from '../../../core/admin-settings';
 import {
   DEFAULT_RUBRICS,
   RubricCategory,
@@ -131,6 +132,7 @@ export class AdminRubricsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly theme = inject(ThemeService);
+  protected readonly hoursPerMd = hoursPerMd;
 
   protected onEscapeKey(ev: Event): void {
     const openPopup = document.querySelector(

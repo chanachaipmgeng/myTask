@@ -39,6 +39,13 @@
             (valueChange)="goToPerson($event)"
           />
         }
+        <app-sf-button
+          cssClass="e-outline e-small"
+          iconCss="e-icons e-user"
+          [routerLink]="['/workspace/people', personId()]"
+        >
+          พื้นที่ทำงานของคนนี้
+        </app-sf-button>
         @if (isMine()) {
           <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
             ตารางคะแนนใบงานของฉัน

@@ -1,5 +1,12 @@
 <app-page-workspace asideMode="none">
-  <div tabs>
+  <div tabs class="flex flex-col gap-2">
+    @if (!isMine()) {
+      <app-filter-chips
+        [options]="assignOptions"
+        [value]="assignChip()"
+        (valueChange)="setAssignChip($event)"
+      />
+    }
     <app-ticket-browse-bar
       [showStatus]="false"
       [peopleScope]="browse.peopleScope()"
@@ -20,8 +27,6 @@
   >
     @if (isMine()) {
       <app-sf-button actions cssClass="e-outline e-small" [routerLink]="boardLink()">เปิดบอร์ดของฉัน</app-sf-button>
-    } @else {
-      <app-sf-button actions cssClass="e-outline e-small" routerLink="/work/queue">เปิดคิวงานใหม่</app-sf-button>
     }
 
     @if (rows().length === 0) {
@@ -41,4 +46,8 @@
       />
     }
   </app-section-card>
+
+  @if (!isMine() && assignChip() === 'unassigned' && canAssign()) {
+    <app-queue />
+  }
 </app-page-workspace>

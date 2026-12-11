@@ -1,6 +1,6 @@
 <app-page-workspace
   class="reports-stack"
-  asideMode="right"
+  [asideMode]="pageLoading() || periods().length > 0 ? 'right' : 'none'"
   asideWidth="324px"
   persistKey="reports"
   asideTitle="เลือกทีม &amp; รอบแช่แข็ง"

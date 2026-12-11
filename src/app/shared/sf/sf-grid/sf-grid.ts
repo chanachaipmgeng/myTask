@@ -867,7 +867,12 @@ export class SfGridComponent {
     if (this.excelExport()) items.push('ExcelExport');
     if (this.csvExport()) items.push('CsvExport');
     if (this.options().extraToolbar?.length) {
-      items.push(...this.options().extraToolbar!);
+      for (const item of this.options().extraToolbar!) {
+        if (item === 'Edit') items.push({ text: 'แก้ไข', id: `${this.gridId()}_edit`, prefixIcon: 'e-edit' });
+        else if (item === 'Update') items.push({ text: 'บันทึก', id: `${this.gridId()}_update`, prefixIcon: 'e-update' });
+        else if (item === 'Cancel') items.push({ text: 'ยกเลิก', id: `${this.gridId()}_cancel`, prefixIcon: 'e-cancel' });
+        else items.push(item);
+      }
     }
     return items.length ? items : undefined;
   });
@@ -892,6 +897,18 @@ export class SfGridComponent {
     }
     if (itemId.endsWith('_csvexport')) {
       this.exportCsv(`${fileName}.csv`);
+      return;
+    }
+    if (itemId.endsWith('_edit')) {
+      this.gridRef?.startEdit();
+      return;
+    }
+    if (itemId.endsWith('_update')) {
+      this.gridRef?.endEdit();
+      return;
+    }
+    if (itemId.endsWith('_cancel')) {
+      this.gridRef?.closeEdit();
       return;
     }
     this.toolbarAction.emit(args);

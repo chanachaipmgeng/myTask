@@ -104,11 +104,11 @@ export function holidaySyncRange(year: number): { start: string; end: string } {
   return { start: `${year - 1}-12-28`, end: `${year + 1}-01-02` };
 }
 
-/** Thai label for a date, e.g. "พฤ. 1 ม.ค. 2569". */
+/** Holiday date as DD/MM/YYYY with a Gregorian year. */
 export function formatHolidayDate(date: string): string {
   if (!isIsoDate(date)) return date;
-  const d = new Date(`${date}T00:00:00`);
-  return d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year}`;
 }
 
 /** Saturday or Sunday. */

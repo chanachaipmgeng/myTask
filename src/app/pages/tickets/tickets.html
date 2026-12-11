@@ -33,11 +33,6 @@
       <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-settings" type="button" (click)="toggleToolsAside()">
         {{ toolsAsideCollapsed() ? 'เปิดสูตร & นำเข้า' : 'ซ่อนสูตร & นำเข้า' }}
       </app-sf-button>
-      @if (useRemote()) {
-        <app-sf-button cssClass="e-outline e-btn-teal e-small" iconCss="e-icons e-export" type="button" (click)="exportFromServer()">
-          ส่งออก CSV
-        </app-sf-button>
-      }
       @if (isMine()) {
         <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/quality/ols">
           วิเคราะห์รายคน
@@ -61,7 +56,7 @@
     <app-kpi-stat
       [title]="isMine() ? 'ใบงานทั้งหมดของฉัน' : 'ใบงานในรายการ'"
       [value]="myTicketStats().total"
-      [hint]="'เปิด ' + myTicketStats().openCount + ' · ปิด ' + myTicketStats().closedCount"
+      [hint]="'เปิด ' + myTicketStats().openCount + ' · ปิดแล้ว ' + myTicketStats().closedCount + ' ในรอบ 180 วัน' + (useRemote() && remoteClosedCount() > myTicketStats().closedCount ? ' · ปิดย้อนหลังทั้งหมด ' + remoteClosedCount() : '')"
       iconCss="e-icons e-table"
       accent="default"
       layout="icon-start"
@@ -166,6 +161,12 @@
     <app-sf-toolbar
       [items]="isMine() ? [{ template: searchTemplate }, { template: typeTemplate }] : [{ template: searchTemplate }, { template: trackTemplate }, { template: typeTemplate }]"
       [options]="{ id: 'ticket-toolbar', cssClass: 'page-toolbar m-0', overflowMode: 'MultiRow' }"
+    />
+    <app-filter-chips
+      class="mt-2"
+      [options]="listModeOptions"
+      value="score"
+      (valueChange)="onListMode($event)"
     />
     <app-ticket-browse-bar
       class="mt-2"

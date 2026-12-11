@@ -123,7 +123,7 @@
           <div class="flex flex-wrap gap-2">
             <app-sf-button cssClass="e-primary" type="button" (click)="openWorkList()">ไปรายการงาน</app-sf-button>
             <app-sf-button cssClass="e-outline" routerLink="/work/board" queryParamsHandling="preserve">บอร์ดทีม</app-sf-button>
-            <app-sf-button cssClass="e-outline" routerLink="/work/queue" queryParamsHandling="preserve">คิวจ่ายงาน</app-sf-button>
+            <app-sf-button cssClass="e-outline" routerLink="/work/backlog" [queryParams]="{ assign: 'unassigned' }" queryParamsHandling="merge">คิวจ่ายงาน</app-sf-button>
           </div>
           @if (openWorkRows().length === 0) {
             <p class="person-ws__empty m-0 mt-3">ไม่มีใบงานที่ตรงกับชิปสถานะ</p>
@@ -141,15 +141,32 @@
       }
 
       @if (activeTab() === 'tickets') {
-        <app-section-card title="คะแนนใบงาน" subtitle="ใบงานของคนนี้ทั้งหมด">
-          <p class="person-ws__hint">ปิดแล้ว {{ closedTickets().length }} ใบ · เปิด {{ openTickets().length }} ใบ</p>
+        <app-section-card title="คะแนนใบงาน" subtitle="ดัชนีและใบที่ปิดของคนนี้ในรอบ 180 วัน">
+          <p class="person-ws__hint">
+            ดัชนี {{ closedTickets().length > 0 && personRow() ? personRow()!.index.toFixed(1) : '—' }}
+            · แผน {{ closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—' }}
+            · ปิดแล้ว {{ closedTickets().length }} ใบ
+            · เปิด {{ openTickets().length }} ใบ
+          </p>
           <div class="flex flex-wrap gap-2">
             <app-sf-button cssClass="e-primary" routerLink="/quality/tickets" queryParamsHandling="preserve">เปิดตารางใบงาน</app-sf-button>
-            <app-sf-button cssClass="e-outline" type="button" (click)="openFullProfile()">แดชบอร์ดคะแนนเต็ม</app-sf-button>
+            <app-sf-button cssClass="e-outline" type="button" (click)="openFullProfile()">วิเคราะห์รายคน</app-sf-button>
             <app-sf-button cssClass="e-info e-outline" type="button" (click)="jumpToGitForScore()">
               ดูกิจกรรม Git ในช่วงคะแนน
             </app-sf-button>
           </div>
+          @if (closedWorkRows().length === 0) {
+            <p class="person-ws__empty m-0 mt-3">ยังไม่มีใบที่ปิดในรอบ 180 วัน</p>
+          } @else {
+            <div class="mt-3">
+              <app-sf-grid
+                [data]="closedWorkRows()"
+                [columns]="closedWorkColumns"
+                [options]="closedWorkGridOptions"
+                (rowSelected)="onOpenWorkRowSelected($event)"
+              />
+            </div>
+          }
         </app-section-card>
       }
 
@@ -161,13 +178,19 @@
           <div class="flex flex-wrap gap-2">
             <app-sf-button cssClass="e-primary" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</app-sf-button>
             @if (activeTab() === 'schedule') {
-              <app-sf-button cssClass="e-outline" routerLink="/schedule" queryParamsHandling="preserve">ปฏิทินทีม</app-sf-button>
+              <app-sf-button cssClass="e-outline" routerLink="/team/schedule" queryParamsHandling="preserve">เปิดปฏิทินทีม</app-sf-button>
+            }
+            @if (activeTab() === 'analytics') {
+              <app-sf-button cssClass="e-outline" type="button" (click)="openFullProfile()">เปิดวิเคราะห์รายคน</app-sf-button>
             }
           </div>
         </app-section-card>
       }
 
       @if (activeTab() === 'git') {
+        <div class="flex flex-wrap gap-2">
+          <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" queryParamsHandling="preserve">เปิด Git &amp; MR ของทีม</app-sf-button>
+        </div>
         <div class="person-ws__kpi-grid" appStagger [staggerStep]="45">
           <app-kpi-stat
             title="Branch ใช้งาน"

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { ApiClient } from '../../core/api-client';
-import { canEditAdmin, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
+import { canEditAdmin, effectiveRole, hoursPerMd, weeklyQuotas } from '../../core/admin-settings';
 import { Department, Person, Team } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -40,6 +40,7 @@ export class OrgStructurePage implements OnInit {
   protected readonly theme = inject(ThemeService);
 
   protected readonly canEdit = canEditAdmin;
+  protected readonly hoursPerMd = hoursPerMd;
   protected readonly role = effectiveRole;
 
   protected readonly loading = signal(true);
@@ -81,16 +82,15 @@ export class OrgStructurePage implements OnInit {
   protected readonly companyHeadline = computed(() => {
     const company = this.company();
     return [
-      { label: 'ชม./วัน', value: String(company.workHoursPerDay) },
+      { label: 'ชม./วัน', value: String(this.hoursPerMd()) },
       { label: 'วัน/สัปดาห์', value: String(company.workDaysPerWeek || 5) },
       { label: 'คนในระบบ', value: String(this.people().length) },
     ];
   });
 
   protected readonly companyWorkFacts = computed(() => {
-    const company = this.company();
     return [
-      { label: 'ชั่วโมงทำงาน', value: `${company.workHoursPerDay} ชม./MD` },
+      { label: 'ชั่วโมงทำงาน', value: `${this.hoursPerMd()} ชม./MD` },
       { label: 'วันทำงาน', value: 'จันทร์–ศุกร์' },
       { label: 'วันหยุด', value: 'เสาร์–อาทิตย์' },
     ];

@@ -1011,7 +1011,7 @@ export class ScorecardService {
         policyAuto: Boolean(ticket.slaAutoFilled?.policy),
         unassigned: ticket.assigneeId.trim() === '',
         note: ticket.note,
-        closedOnLabel: formatDate(ticket.closedOn),
+        closedOnLabel: ticket.closedOn ? formatDate(ticket.closedOn) : '—',
       };
     });
   }

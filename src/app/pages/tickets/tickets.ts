@@ -135,6 +135,15 @@ type TypeFilter = string;
   providers: [TicketBrowseState],
 })
 export class TicketsPage {
+  protected readonly listModeOptions = [
+    { id: 'open', label: 'งานที่เปิด' },
+    { id: 'score', label: 'คะแนนตอนปิด' },
+  ];
+  protected onListMode(id: string): void {
+    if (id === 'open') {
+      void this.router.navigate(['/work/list'], { queryParamsHandling: 'preserve' });
+    }
+  }
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
@@ -164,7 +173,10 @@ export class TicketsPage {
   );
 
   constructor() {
-    const mine = this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member';
+    const mine =
+      this.route.snapshot.data['scope'] === 'mine' ||
+      effectiveRole() === 'member' ||
+      this.route.snapshot.queryParamMap.get('people') === 'mine';
     this.browse.peopleScope.set(mine ? 'mine' : 'team');
   }
 
@@ -281,11 +293,11 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v10-remote'
-          : 'my-tickets-score-grid-v10'
+          ? 'my-tickets-score-grid-v11-remote'
+          : 'my-tickets-score-grid-v11'
         : this.useRemote()
-          ? 'tickets-score-grid-v10-remote'
-          : 'tickets-score-grid-v10',
+          ? 'tickets-score-grid-v11-remote'
+          : 'tickets-score-grid-v11',
       enablePersistence: true,
       search: false,
       sortSettings: {
@@ -411,7 +423,7 @@ export class TicketsPage {
   private readonly remoteDir = signal<'asc' | 'desc'>('asc');
   private readonly remoteRows = signal<TicketRow[]>([]);
   private readonly remoteTotal = signal(0);
-  private readonly remoteClosedCount = signal(0);
+  protected readonly remoteClosedCount = signal(0);
   private readonly remoteOpenCount = signal(0);
   private remoteLoadSeq = 0;
 
@@ -627,7 +639,7 @@ export class TicketsPage {
     const openCount = this.useRemote()
       ? this.remoteOpenCount()
       : list.length - closedRows.length;
-    const closedCount = this.useRemote() ? this.remoteClosedCount() : closedRows.length;
+    const closedCount = this.statusCounts().done;
     const total = this.useRemote() ? this.remoteTotal() : list.length;
     const avgScore =
       closedRows.length > 0

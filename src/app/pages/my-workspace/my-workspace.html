@@ -18,6 +18,13 @@
       <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
         ตารางคะแนน
       </app-sf-button>
+      <app-sf-button
+        cssClass="e-outline e-small"
+        iconCss="e-icons e-user"
+        [routerLink]="['/workspace/people', selfId()]"
+      >
+        พื้นที่ทำงานของฉัน
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -72,17 +79,6 @@
         (valueChange)="setActiveTab($event)"
       ></app-filter-chips>
     </div>
-    @if (activeTab() === 'open' || activeTab() === 'closed') {
-      <app-ticket-browse-bar
-        [showPeopleScope]="false"
-        [peopleScope]="browse.peopleScope()"
-        [personIds]="browse.personIds()"
-        [status]="browse.status()"
-        [statusCounts]="statusCounts()"
-        (statusChange)="onBrowseStatus($event)"
-      />
-      <p class="fine m-0">ชิปสถานะใช้กับตารางงานของคุณ ดัชนีภาพรวมไม่เปลี่ยน และหน้านี้ไม่สลับเป็นของทีม</p>
-    }
   </div>
 
   <div main class="flex flex-col gap-3 min-w-0">
@@ -94,7 +90,7 @@
         [badge]="topTodoItems().length + ' รายการ'"
         badgeTone="warning"
       >
-        <app-sf-button actions cssClass="e-flat e-small" type="button" (click)="setActiveTab('open')">
+        <app-sf-button actions cssClass="e-flat e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">
           ดูทั้งหมด ({{ view().openWork.length }})
         </app-sf-button>
 
@@ -264,53 +260,35 @@
     } @else if (activeTab() === 'open') {
       <div class="tab-stage-in">
         <app-section-card
-          title="ตารางงานที่กำลังทำของฉัน"
-          subtitle="รายการใบงานที่ยังเปิดอยู่และผู้รับผิดชอบเป็นคุณ"
+          title="งานที่เปิดของฉัน"
+          subtitle="กำหนดส่งใกล้สุด 5 ใบ · รายการเต็มอยู่ที่รายการใบงาน"
           [badge]="openRows().length + ' ใบ'"
           badgeTone="info"
         >
-          @if (openRows().length === 0) {
-            <app-sf-message
-              [content]="view().openWork.length === 0 ? 'ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ' : 'ไม่มีใบงานเปิดที่ตรงกับชิปสถานะ'"
-              severity="Success"
-            />
+          <app-sf-button actions cssClass="e-primary e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">เปิดรายการงานที่เปิด</app-sf-button>
+          @if (topTodoItems().length === 0) {
+            <app-sf-message content="ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ" severity="Success" />
           } @else {
-            <ng-template #openActionsTpl let-data>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <app-sf-button cssClass="e-primary e-small" type="button" (click)="openTicket(data.id, $event)">รายละเอียด</app-sf-button>
-                <app-sf-button cssClass="e-outline e-small" [routerLink]="['/quality/disputes']" [queryParams]="{ ticketId: data.id }">ขอทบทวน</app-sf-button>
-              </div>
-            </ng-template>
-            <app-sf-grid
-              [data]="openRows()"
-              [columns]="openWorkColumns"
-              [options]="openWorkGridOptions"
-              [cellTemplates]="{ actions: openActionsTpl }"
-            />
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">
+              @for (item of topTodoItems(); track item.id) {
+                <li class="flex flex-wrap items-center justify-between gap-2">
+                  <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">{{ item.id }} · {{ item.title }}</app-sf-button>
+                  <span class="text-xs text-muted tabular-nums">{{ item.dueLabel }}</span>
+                </li>
+              }
+            </ul>
           }
         </app-section-card>
       </div>
     } @else if (activeTab() === 'closed') {
       <div class="tab-stage-in">
         <app-section-card
-          title="ประวัติใบงานที่ปิดแล้วของฉัน"
-          subtitle="สรุปผลคะแนนใบงานที่ปิดแล้ว พร้อมผลรวม MD และค่าเฉลี่ยคะแนนท้ายตาราง"
-          [badge]="'ปิดแล้ว ' + closedRows().length + ' ใบ'"
+          title="คะแนนตอนปิดของฉัน"
+          subtitle="คะแนนรายใบดูในตารางคะแนนโหมดของฉัน"
+          [badge]="'ปิดแล้ว ' + closedRows().length + ' ใบในรอบที่โหลด'"
           badgeTone="success"
         >
-          @if (closedRows().length === 0) {
-            <app-sf-message
-              [content]="view().closedWork.length === 0 ? 'ยังไม่มีใบงานที่ปิดแล้ว' : 'ไม่มีใบงานที่ปิดแล้วตรงกับชิปสถานะ'"
-              severity="Info"
-            />
-          } @else {
-            <app-sf-grid
-              [data]="closedRows()"
-              [columns]="closedWorkColumns"
-              [aggregates]="closedWorkAggregates"
-              [options]="closedWorkGridOptions"
-            />
-          }
+          <app-sf-button cssClass="e-primary e-small" routerLink="/quality/tickets" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">เปิดตารางคะแนน</app-sf-button>
         </app-section-card>
       </div>
     } @else {
