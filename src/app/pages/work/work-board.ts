@@ -197,15 +197,18 @@ export class WorkBoard {
     const singlePersonScope =
       this.isMine() || this.browse.peopleScope() === 'mine' || this.browse.personIds().length === 1;
     const totals = this.columnTotals();
-    return WORKFLOW_STATUSES.map((status) => {
+    const chip = this.browse.status();
+    const showDone = chip === 'done' || chip === 'all';
+    return WORKFLOW_STATUSES.filter((status) => status !== 'Done' || showDone).map((status) => {
       const label = PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status;
-      const total = totals.get(status) ?? 0;
-      const capped = total > MAX_CARDS_PER_COLUMN;
+      const total = status === 'Done' ? this.statusCounts().done : (totals.get(status) ?? 0);
+      const capped = (totals.get(status) ?? 0) > MAX_CARDS_PER_COLUMN;
+      const doneLabel = status === 'Done' ? `${label} · ${total.toLocaleString('th-TH')} ใบในรอบ 180 วัน` : label;
       return {
         // คอลัมน์ที่ถูกตัดต้องบอกยอดจริงบนหัวคอลัมน์ ไม่ใช่ให้ตัวนับของ Kanban ขึ้นแค่ 50
-        headerText: capped ? `${label} · แสดง ${MAX_CARDS_PER_COLUMN} จาก ${total.toLocaleString('th-TH')} ใบ` : label,
+        headerText: capped ? `${label} · แสดง ${MAX_CARDS_PER_COLUMN} จาก ${(totals.get(status) ?? 0).toLocaleString('th-TH')} ใบ` : doneLabel,
         keyField: status,
-        showItemCount: !capped,
+        showItemCount: !capped && status !== 'Done',
         showAddButton: false,
         ...(singlePersonScope && (status === 'In Progress' || status === 'Code Review') ? { maxCount: 3 } : {}),
       };
@@ -426,11 +429,15 @@ export class WorkBoard {
     if (doneOnBoard > 0) {
       return '';
     }
-    const closedOutside = this.scorecard.tickets().filter((ticket) => ticket.closed).length;
-    if (closedOutside === 0) {
+    const chip = this.browse.status();
+    if (chip === 'done' || chip === 'all') {
       return '';
     }
-    return `คอลัมน์ Done ว่างในตัวกรองสัปดาห์นี้ · มีใบปิดนอกช่วง ${closedOutside.toLocaleString('th-TH')} ใบ (ดูได้ที่สรุปงานหรือขยายตัวกรอง)`;
+    const done = this.statusCounts().done;
+    if (done === 0) {
+      return '';
+    }
+    return `ชิปเสร็จมี ${done.toLocaleString('th-TH')} ใบในรอบ 180 วัน · เลือกชิปเสร็จหรือทั้งหมดเพื่อดูคอลัมน์ปิดแล้ว`;
   });
 
   protected readonly categoryHint = computed(() =>

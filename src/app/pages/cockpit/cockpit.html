@@ -281,6 +281,11 @@
         badge="Handoff SLA"
         badgeTone="indigo"
       >
+        @if (canOpenHandoff()) {
+          <app-sf-button actions cssClass="e-flat e-small" routerLink="/work/handoff" queryParamsHandling="preserve">
+            งานค้าง &amp; SLA
+          </app-sf-button>
+        }
         <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
         <app-sf-button
           cssClass="e-flat e-small"

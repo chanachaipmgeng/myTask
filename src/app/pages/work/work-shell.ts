@@ -16,7 +16,6 @@ import {
 import { TicketOpCreateDialogComponent } from '../../shared/ui/ticket-op-create-dialog/ticket-op-create-dialog';
 import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
 import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
-import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { listOrgTeamOptions } from '../../../../shared/domain/workspace-scope';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -48,7 +47,6 @@ const MINE_TABS = [
     RouterLink,
     TabScrollerDirective,
     SfButtonComponent,
-    SfTextBoxComponent,
     TicketOpCreateDialogComponent,
   ],
   providers: [WorkHubFilter, TicketBrowseState],

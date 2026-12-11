@@ -138,7 +138,7 @@
       <div class="grid grid-cols-1 gap-1.5">
         <app-sf-button cssClass="e-outline e-small" routerLink="/work/list">รายการใบงาน</app-sf-button>
         @if (!isMine()) {
-          <app-sf-button cssClass="e-outline e-small" routerLink="/work/queue">คิวจ่ายงาน</app-sf-button>
+          <app-sf-button cssClass="e-outline e-small" routerLink="/work/backlog" [queryParams]="{ assign: 'unassigned' }">คิวจ่ายงาน</app-sf-button>
           <app-sf-button cssClass="e-outline e-small" routerLink="/work/handoff">งานค้าง &amp; SLA</app-sf-button>
         }
         <app-sf-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">ตารางคะแนนใบงาน</app-sf-button>

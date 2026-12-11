@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { currentViewer } from '../../core/admin-settings';
+import { canAssignWork, currentViewer } from '../../core/admin-settings';
+import { QueuePage } from '../queue/queue';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -8,7 +10,12 @@ import { listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse'
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workBacklogRows } from '../../core/work-views';
-import { PageWorkspaceComponent, SectionCardComponent, TicketBrowseBarComponent } from '../../shared/ui';
+import {
+  FilterChipsComponent,
+  PageWorkspaceComponent,
+  SectionCardComponent,
+  TicketBrowseBarComponent,
+} from '../../shared/ui';
 import {
   SfGridAggregate,
   SfGridColumn,
@@ -22,10 +29,31 @@ import { WorkHubFilter } from './work-hub-filter';
 @Component({
   selector: 'app-work-backlog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfButtonComponent, PageWorkspaceComponent, SectionCardComponent, TicketBrowseBarComponent, SfGridComponent],
+  imports: [
+    RouterLink,
+    SfButtonComponent,
+    PageWorkspaceComponent,
+    SectionCardComponent,
+    TicketBrowseBarComponent,
+    SfGridComponent,
+    FilterChipsComponent,
+    QueuePage,
+  ],
   templateUrl: './work-backlog.html',
 })
 export class WorkBacklog {
+  private readonly route = inject(ActivatedRoute);
+  protected readonly canAssign = canAssignWork;
+  protected readonly assignChip = signal(
+    this.route.snapshot.queryParamMap.get('assign') === 'unassigned' ? 'unassigned' : 'assigned',
+  );
+  protected readonly assignOptions = [
+    { id: 'unassigned', label: 'ยังไม่มีผู้รับ' },
+    { id: 'assigned', label: 'มีผู้รับแล้ว' },
+  ];
+  protected setAssignChip(id: string): void {
+    if (id === 'unassigned' || id === 'assigned') this.assignChip.set(id);
+  }
   private readonly scorecard = inject(ScorecardService);
   private readonly hub = inject(WorkHubFilter);
   private readonly workspace = inject(WorkspaceFilter);
@@ -73,7 +101,14 @@ export class WorkBacklog {
       this.browseQuery(),
       globalTeam,
     );
-    return workBacklogRows(backlog, people, { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' });
+    const rows = workBacklogRows(backlog, people, { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' });
+    if (this.assignChip() === 'assigned') {
+      return rows.filter((row) => row.assignee !== 'ยังไม่มีผู้รับ');
+    }
+    if (this.assignChip() === 'unassigned') {
+      return rows.filter((row) => row.assignee === 'ยังไม่มีผู้รับ');
+    }
+    return rows;
   });
 
   protected onBrowsePeopleScope(value: string): void {

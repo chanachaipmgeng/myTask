@@ -71,9 +71,7 @@ interface SmartCoachReply {
     FilterChipsComponent,
     SfChartComponent,
     SfDonutChartComponent,
-    SfGridComponent,
     SfMessageComponent,
-    TicketBrowseBarComponent,
     SfTimelineComponent,
   ],
   providers: [TicketBrowseState],
@@ -112,8 +110,8 @@ export class MyWorkspacePage {
 
   protected readonly tabOptions = computed<FilterChipOption[]>(() => [
     { id: 'bento', label: 'ภาพรวม' },
-    { id: 'open', label: 'ตารางงานเปิด', count: this.openRows().length },
-    { id: 'closed', label: 'ประวัติงานปิด', count: this.closedRows().length },
+    { id: 'open', label: 'งานที่เปิด', count: this.openRows().length },
+    { id: 'closed', label: 'คะแนนตอนปิด', count: this.closedRows().length },
     { id: 'trend', label: 'แนวโน้มดัชนี' },
   ]);
 
@@ -328,6 +326,7 @@ export class MyWorkspacePage {
     return personDashboard(person, this.scorecard.tickets(), {
       weights: trackWeights(),
       quota: person ? weeklyQuotas()[person.level] : undefined,
+      serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
     });
   });
 

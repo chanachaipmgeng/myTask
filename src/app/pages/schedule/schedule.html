@@ -6,6 +6,13 @@
       : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่หลุดจากสัปดาห์ที่ commit ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
   >
     <div actions class="flex flex-wrap items-center gap-2">
+      @if (canSwitchScheduleScope()) {
+        <app-filter-chips
+          [options]="scheduleScopeOptions"
+          [value]="scheduleScope()"
+          (valueChange)="setScheduleScope($event)"
+        />
+      }
       @if (!isMine()) {
         <app-form-field label="คน" variant="filter">
           <app-sf-dropdown
@@ -71,7 +78,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mb-1">
         <span class="inline-flex items-center gap-2">
           <span class="schedule-swatch is-slipped"></span>
-          แถบสีส้ม = หลุดจากสัปดาห์ที่ commit · ซ่อนอยู่ {{ boardModel().hidden }} ใบ (ไม่มีผู้รับหรือวันที่)
+          แถบสีส้ม = หลุดจากสัปดาห์ที่ commit · ซ่อนอยู่ {{ boardModel().hidden }} ใบ (ไม่มีผู้รับหรือวันที่) · รายการวันลาอยู่ด้านล่างของหน้านี้
         </span>
       </div>
 

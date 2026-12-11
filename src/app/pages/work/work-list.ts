@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { projectDetailCommands } from '../../core/project-link';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
@@ -27,9 +27,11 @@ import {
 import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
+import { ViewportService } from '../../core/viewport.service';
 import { workListRows, type WorkListRow } from '../../core/work-views';
 import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import {
+  FilterChipsComponent,
   PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
@@ -50,6 +52,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { WorkHubFilter } from './work-hub-filter';
 
 const WORK_LIST_REMOTE_SORT = new Set([
@@ -72,6 +75,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    FilterChipsComponent,
     SfButtonComponent,
     PageWorkspaceComponent,
     StatusBadgeComponent,
@@ -79,13 +83,31 @@ const WORK_LIST_REMOTE_SORT = new Set([
     PersonAvatarComponent,
     SfGridComponent,
     SfMessageComponent,
+    SfTextBoxComponent,
     TicketBrowseBarComponent,
   ],
   templateUrl: './work-list.html',
 })
 export class WorkList {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly listModeOptions = [
+    { id: 'open', label: 'งานที่เปิด' },
+    { id: 'score', label: 'คะแนนตอนปิด' },
+  ];
+  protected onListMode(id: string): void {
+    if (id === 'score') {
+      void this.router.navigate(['/quality/tickets'], { queryParamsHandling: 'preserve' });
+    }
+  }
+
+  constructor() {
+    if (this.route.snapshot.queryParamMap.get('people') === 'mine') {
+      this.browse.setPeopleScope('mine');
+    }
+  }
   private readonly scorecard = inject(ScorecardService);
-  private readonly hub = inject(WorkHubFilter);
+  protected readonly hub = inject(WorkHubFilter);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
@@ -108,18 +130,22 @@ export class WorkList {
     () => Boolean(this.api) && this.scorecard.usingApi(),
   );
 
-  protected readonly columns: SfGridColumn[] = [
-    { field: 'workLabel', headerText: 'ใบงาน', width: 185 },
-    { field: 'projectLabel', headerText: 'โปรเจกต์', width: 115 },
+  private readonly viewport = inject(ViewportService);
+
+  protected readonly columns = computed<SfGridColumn[]>(() => {
+    const mobile = this.viewport.isMobile();
+    return [
+    { field: 'workLabel', headerText: 'ใบงาน', width: mobile ? 148 : 185 },
+    { field: 'projectLabel', headerText: 'โปรเจกต์', width: 115, visible: !mobile },
     { field: 'teamLabel', headerText: 'ทีม', width: 95, visible: false },
     { field: 'type', headerText: 'ประเภท', width: 100, visible: false },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 120 },
-    { field: 'status', headerText: 'สถานะ', width: 105 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 120, visible: !mobile },
+    { field: 'status', headerText: 'สถานะ', width: mobile ? 88 : 105 },
     { field: 'priorityLabel', headerText: 'ความสำคัญ', width: 95, visible: false },
-    { field: 'size', headerText: 'ขนาด', width: 76 },
-    { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: 105 },
+    { field: 'size', headerText: 'ขนาด', width: 76, visible: !mobile },
+    { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: mobile ? 82 : 105 },
     { field: 'policyDateLabel', headerText: 'กำหนดตาม Policy', width: 120, visible: false },
-    { field: 'policySlaLabel', headerText: 'สถานะ SLA', width: 112 },
+    { field: 'policySlaLabel', headerText: 'สถานะ Policy', width: 120, visible: !mobile },
     { field: 'receiptDateLabel', headerText: 'วันรับเรื่อง', width: 105, visible: false },
     { field: 'alertDateLabel', headerText: 'วันเตือน', width: 105, visible: false },
     { field: 'replyDateLabel', headerText: 'วันตอบกลับ', width: 105, visible: false },
@@ -130,22 +156,28 @@ export class WorkList {
       field: 'action',
       headerText: 'จัดการ',
       width: 74,
+      visible: !mobile,
       textAlign: 'Center',
       allowFiltering: false,
       allowSorting: false,
     },
   ];
+  });
 
   protected readonly gridOptions = computed<SfGridOptions>(() =>
     listGridOptions({
-      id: this.isMine()
+      id: this.viewport.isMobile()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v14-remote'
-          : 'my-work-operational-list-grid-v14'
+          ? 'work-operational-list-grid-v16-mobile-remote'
+          : 'work-operational-list-grid-v16-mobile'
+        : this.isMine()
+        ? this.useRemote()
+          ? 'my-work-operational-list-grid-v15-remote'
+          : 'my-work-operational-list-grid-v15'
         : this.useRemote()
-          ? 'work-operational-list-grid-v14-remote'
-          : 'work-operational-list-grid-v14',
-      enablePersistence: true,
+          ? 'work-operational-list-grid-v15-remote'
+          : 'work-operational-list-grid-v15',
+      enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),
       groupColumns: this.useRemote() || !this.groupByProject() ? [] : ['projectLabel'],

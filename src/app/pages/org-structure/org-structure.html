@@ -32,8 +32,8 @@
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="ชั่วโมงต่อ 1 MD"
-      [value]="company().workHoursPerDay"
-      [hint]="'มาตรฐานของ ' + company().name"
+      [value]="hoursPerMd()"
+      hint="ค่ามาตรฐานเดียวกับหน้าตั้งค่าการเชื่อมต่อ"
       iconCss="e-icons e-home"
       accent="default"
       layout="icon-start"

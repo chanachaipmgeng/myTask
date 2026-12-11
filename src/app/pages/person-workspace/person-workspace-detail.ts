@@ -24,6 +24,7 @@ import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { trackDisplayLabel } from '../../core/models';
+import { displayDate } from '../../../../shared/domain/date-display';
 import {
   KpiStatCardComponent,
   PageHeadComponent,
@@ -256,6 +257,36 @@ export class PersonWorkspaceDetailPage {
     csvExport: true,
     exportFileName: 'person-open-work',
   });
+
+  protected readonly closedWorkColumns: SfGridColumn[] = [
+    { field: 'id', headerText: 'ใบงาน', width: 120 },
+    { field: 'title', headerText: 'เรื่อง', width: 220 },
+    { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 110 },
+    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 100, textAlign: 'Right', format: 'N2' },
+    { field: 'workflowStatus', headerText: 'สถานะ', width: 120 },
+  ];
+  protected readonly closedWorkGridOptions: SfGridOptions = listGridOptions({
+    id: 'person-closed-work-grid-v1',
+    height: '280px',
+    pageSize: 12,
+    filtering: 'Excel',
+    columnChooser: true,
+    excelExport: true,
+    csvExport: true,
+    exportFileName: 'person-closed-work',
+  });
+  protected readonly closedWorkRows = computed(() =>
+    this.closedTickets()
+      .slice()
+      .sort((a, b) => (b.closedOn || '').localeCompare(a.closedOn || ''))
+      .map((ticket) => ({
+        id: ticket.id,
+        title: ticket.title || ticket.module,
+        closedOnLabel: displayDate(ticket.closedOn),
+        estimateMd: ticket.estimateMd,
+        workflowStatus: ticket.workflowStatus || 'Done',
+      })),
+  );
 
   protected readonly openWorkRows = computed(() =>
     this.browsedTickets().map((ticket) => ({

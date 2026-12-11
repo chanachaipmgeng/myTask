@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { requireRoles, requireSelfOrManager } from './core/role.guard';
 
 const workChildren = [
@@ -25,8 +26,11 @@ const workChildren = [
   },
   {
     path: 'queue',
-    canActivate: [requireRoles('admin', 'lead')],
-    loadComponent: () => import('./pages/queue/queue').then((m) => m.QueuePage),
+    redirectTo: () =>
+      inject(Router).createUrlTree(['/work/backlog'], {
+        queryParams: { assign: 'unassigned' },
+        queryParamsHandling: 'merge',
+      }),
   },
 ];
 
@@ -266,7 +270,15 @@ export const routes: Routes = [
     canActivate: [requireRoles('admin', 'lead', 'member')],
     loadComponent: () => import('./pages/schedule/schedule').then((m) => m.SchedulePage),
   },
-  { path: 'queue', pathMatch: 'full', redirectTo: 'work/queue' },
+  {
+    path: 'queue',
+    pathMatch: 'full',
+    redirectTo: () =>
+      inject(Router).createUrlTree(['/work/backlog'], {
+        queryParams: { assign: 'unassigned' },
+        queryParamsHandling: 'merge',
+      }),
+  },
   {
     path: 'teams',
     canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],

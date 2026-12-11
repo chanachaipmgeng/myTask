@@ -148,8 +148,8 @@ export class WorkTimeline {
         width: resourceMode ? 220 : 175,
         allowEditing: false,
       },
-      { field: 'StartDate', headerText: 'เริ่ม', width: 92, editType: 'datepickeredit' },
-      { field: 'EndDate', headerText: 'กำหนดส่ง (Due)', width: 100, editType: 'datepickeredit' },
+      { field: 'StartDate', headerText: 'เริ่ม', width: 108, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date' },
+      { field: 'EndDate', headerText: 'กำหนดส่ง', width: 112, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date' },
       { field: 'Duration', headerText: 'วัน', width: 55, allowEditing: false },
     ];
   });

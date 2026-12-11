@@ -13,6 +13,24 @@
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
+    <app-filter-chips
+      [options]="listModeOptions"
+      value="open"
+      (valueChange)="onListMode($event)"
+    />
+    <div class="flex flex-wrap items-center gap-2">
+      <app-sf-textbox
+        placeholder="ค้นหารหัสหรือชื่อใบ..."
+        [value]="hub.query()"
+        width="220px"
+        (valueInput)="hub.query.set($event)"
+        (valueChange)="hub.query.set($event)"
+      />
+      @if (hub.query()) {
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="hub.query.set('')">ล้าง</app-sf-button>
+      }
+    </div>
+
     <app-ticket-browse-bar
       [peopleScope]="browse.peopleScope()"
       [personIds]="browse.personIds()"
@@ -27,7 +45,7 @@
     @if (useRemote() && totalRowCount() > statusCounts().all) {
       <app-sf-message
         severity="Info"
-        [content]="'กำลังแสดงข้อมูลจากฐานข้อมูลทั้งหมด (' + totalRowCount().toLocaleString('th-TH') + ' รายการ รวมงานที่ปิดย้อนหลังเกิน 180 วัน) · ตัวเลขบนชิปสถานะนับเฉพาะรอบ 180 วันล่าสุด'"
+        [content]="'ปิดย้อนหลังทั้งหมด ' + totalRowCount().toLocaleString('th-TH') + ' รายการในตาราง รวมงานที่ปิดเกิน 180 วัน · ชิปปิดแล้วนับเฉพาะรอบ 180 วันล่าสุด'"
       />
     }
 
@@ -85,7 +103,7 @@
       </span>
     </ng-template>
     <ng-template #policySlaTpl let-data>
-      <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone" />
+      <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone" title="สถานะ Policy ของใบ ไม่ใช่จำนวนงานเปิดที่เลยวันส่ง" />
     </ng-template>
     <ng-template #weekTpl let-data>
       <app-status-badge [label]="data.weekOffsetLabel" [tone]="weekTone(data.weekOffsetLabel)" />
@@ -101,7 +119,7 @@
 
     <app-sf-grid
       [data]="gridData()"
-      [columns]="columns"
+      [columns]="columns()"
       [cellTemplates]="{
         workLabel: workTpl,
         projectLabel: projectTpl,
@@ -139,6 +157,7 @@
         <div class="p-2 rounded-lg border border-[color:var(--line)]">
           <div class="text-muted">ปิดแล้ว</div>
           <div class="text-sm font-bold">{{ statusCounts().done }}</div>
+          <div class="text-muted">รอบ 180 วัน</div>
         </div>
       </div>
     </app-section-card>

@@ -153,7 +153,7 @@
   <!-- Track-Specific Sizing Guidelines (Bento Cards) -->
   <app-section-card
     title="คู่มือเทียบขนาดงาน 6 สายงาน"
-    [subtitle]="'หลักการ 6 Focus Hours/MD · แสดงตัวอย่างงานจริงสำหรับสาย: ' + (selectedTrack() === 'ALL' ? 'ทุกสายงาน (มาตรฐานกลาง)' : selectedTrack())"
+    [subtitle]="'หลักการ ' + hoursPerMd() + ' Focus Hours/MD · ค่าเดียวกับหน้าตั้งค่าการเชื่อมต่อ · แสดงตัวอย่างงานจริงสำหรับสาย: ' + (selectedTrack() === 'ALL' ? 'ทุกสายงาน (มาตรฐานกลาง)' : selectedTrack())"
   >
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-3">
       @for (g of sizingGuidelines; track g.size) {

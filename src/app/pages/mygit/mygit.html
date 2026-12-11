@@ -79,6 +79,14 @@
     />
   </div>
 
+  @if (canSwitchGitScope()) {
+    <app-filter-chips
+      [options]="gitScopeOptions"
+      [value]="gitScope()"
+      (valueChange)="setGitScope($event)"
+    />
+  }
+
   <app-filter-chips
     tabs
     [options]="inboxChipOptions()"
