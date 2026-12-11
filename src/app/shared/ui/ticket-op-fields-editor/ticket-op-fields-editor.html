@@ -1,7 +1,7 @@
 <div class="opf">
   <div class="opf__head">
     <strong>{{ heading() }}</strong>
-    <button ejs-button type="button" cssClass="e-flat e-small" iconCss="e-icons e-close" (click)="closed.emit()">ปิด</button>
+    <app-sf-button type="button" cssClass="e-flat e-small" iconCss="e-icons e-close" (click)="closed.emit()">ปิด</app-sf-button>
   </div>
 
   @if (loading()) {
@@ -22,15 +22,14 @@
           <div class="opf__group-head">
             <h5>{{ g.label }}</h5>
             @if (g.id === 'sla' && hasSla() && !readOnly()) {
-              <button
-                ejs-button
+              <app-sf-button
                 type="button"
                 cssClass="e-outline e-small e-btn-violet"
                 title="คำนวณ Policy / Alert จาก Receipt Date และ Reply จากวันส่ง QA ตามกฎ Auto-SLA"
                 (click)="applyAutoSla()"
               >
                 Auto วันที่ SLA
-              </button>
+              </app-sf-button>
             }
           </div>
           <div class="opf__grid">
@@ -236,20 +235,18 @@
             ยังไม่มีการแก้ไข
           }
         </span>
-        <button ejs-button type="button" cssClass="e-flat e-small" [disabled]="changedCount() === 0 || busy() !== null" (click)="reset()">
+        <app-sf-button type="button" cssClass="e-flat e-small" [disabled]="changedCount() === 0 || busy() !== null" (click)="reset()">
           ล้างที่แก้
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           type="button"
           cssClass="e-info e-outline e-small"
           [disabled]="changedCount() === 0 || busy() !== null"
           (click)="check()"
         >
           {{ busy() === 'check' ? 'กำลังตรวจ…' : 'ตรวจกับ myProject' }}
-        </button>
-        <button
-          ejs-button
+        </app-sf-button>
+        <app-sf-button
           type="button"
           cssClass="e-primary e-small"
           [disabled]="changedCount() === 0 || busy() !== null || !res()?.writeback || typeReqLoading() || typeReqMissing().length > 0"
@@ -257,7 +254,7 @@
           (click)="askSave()"
         >
           {{ busy() === 'save' ? 'กำลังบันทึก…' : 'บันทึกลง myProject' }}
-        </button>
+        </app-sf-button>
       </div>
     }
   }

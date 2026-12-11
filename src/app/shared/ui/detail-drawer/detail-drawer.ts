@@ -5,14 +5,14 @@ import {
   input,
   output,
 } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
 
 @Component({
   selector: 'app-detail-drawer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, SfTooltipComponent],
+  imports: [SfButtonComponent, SfTooltipComponent],
   template: `
     @if (open()) {
       <!-- Backdrop -->
@@ -45,14 +45,13 @@ import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
           <div class="flex items-center gap-2">
             <ng-content select="[headerActions]" />
             <app-sf-tooltip content="ปิด" position="BottomCenter">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-flat e-round e-small"
                 iconCss="e-icons e-close"
                 type="button"
                 aria-label="ปิด"
                 (click)="close.emit()"
-              ></button>
+              ></app-sf-button>
             </app-sf-tooltip>
           </div>
         </div>

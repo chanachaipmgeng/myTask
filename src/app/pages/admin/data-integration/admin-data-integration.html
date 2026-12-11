@@ -6,9 +6,9 @@
     description="ใส่ endpoint และ API token ของระบบ HR เพื่อซิงก์วันหยุดบริษัทและวันลาของพนักงาน ใช้หักโควตาและนับวันทำการ"
   >
     <div actions class="di-actions">
-      <button ejs-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate('leaves')">
+      <app-sf-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate('leaves')">
         เพิ่มแหล่งข้อมูล
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -59,12 +59,12 @@
         <div class="di-empty">
           <p class="m-0">ยังไม่มีแหล่งข้อมูล เริ่มจากแบบสำเร็จรูปของ HRPlus ได้เลย</p>
           <div class="di-empty__actions">
-            <button ejs-button cssClass="e-outline e-primary" type="button" (click)="openCreate('leaves')">
+            <app-sf-button cssClass="e-outline e-primary" type="button" (click)="openCreate('leaves')">
               + วันลาพนักงาน (HRPlus)
-            </button>
-            <button ejs-button cssClass="e-outline e-primary" type="button" (click)="openCreate('holidays')">
+            </app-sf-button>
+            <app-sf-button cssClass="e-outline e-primary" type="button" (click)="openCreate('holidays')">
               + วันหยุดบริษัท (HRPlus)
-            </button>
+            </app-sf-button>
           </div>
           @if (envHolidayFallback()) {
             <p class="fine m-0">ตอนนี้วันหยุดยังซิงก์ด้วย HRPLUS_TOKEN จากไฟล์ .env ถ้าเพิ่มแหล่งวันหยุดที่นี่ ระบบจะใช้แหล่งนี้แทน</p>
@@ -86,17 +86,15 @@
                   }
                 </div>
                 <div class="di-source__buttons">
-                  <button
-                    ejs-button
+                  <app-sf-button
                     cssClass="e-outline e-small"
                     type="button"
                     [disabled]="isBusy(s.id) || !s.hasToken"
                     (click)="test(s)"
                   >
                     {{ busyAction(s.id) === 'test' ? 'กำลังทดสอบ…' : 'ทดสอบ' }}
-                  </button>
-                  <button
-                    ejs-button
+                  </app-sf-button>
+                  <app-sf-button
                     cssClass="e-info e-small"
                     type="button"
                     iconCss="e-icons e-refresh"
@@ -104,10 +102,10 @@
                     (click)="sync(s)"
                   >
                     {{ busyAction(s.id) === 'sync' ? 'กำลังซิงก์…' : 'ซิงก์ตอนนี้' }}
-                  </button>
-                  <button ejs-button cssClass="e-outline e-small" type="button" iconCss="e-icons e-edit" (click)="openEdit(s)">
+                  </app-sf-button>
+                  <app-sf-button cssClass="e-outline e-small" type="button" iconCss="e-icons e-edit" (click)="openEdit(s)">
                     แก้ไข
-                  </button>
+                  </app-sf-button>
                 </div>
               </div>
               <code class="di-source__endpoint" [title]="s.endpointUrl">{{ s.endpointUrl }}</code>
@@ -166,15 +164,14 @@
               </div>
               <div class="di-map__person">
                 <span>{{ e.personName }}</span>
-                <button
-                  ejs-button
+                <app-sf-button
                   cssClass="e-flat e-small"
                   type="button"
                   [disabled]="mappingBusy() === e.employeeId"
                   (click)="mapEmployee(e.employeeId, null)"
                 >
                   ยกเลิกจับคู่
-                </button>
+                </app-sf-button>
               </div>
             </div>
           }
@@ -248,21 +245,20 @@
   </div>
   <div sf-dialog-footer class="di-dialog-footer">
     @if (editingId()) {
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-danger e-outline"
         type="button"
         [disabled]="saving()"
         (click)="askDelete(editing()!, confirmDelete)"
       >
         ลบ
-      </button>
+      </app-sf-button>
     }
     <span class="flex-1"></span>
-    <button ejs-button cssClass="e-outline" type="button" (click)="closeDialog()">ยกเลิก</button>
-    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving() || !formValid()" (click)="save()">
+    <app-sf-button cssClass="e-outline" type="button" (click)="closeDialog()">ยกเลิก</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="button" [disabled]="saving() || !formValid()" (click)="save()">
       {{ saving() ? 'กำลังบันทึก…' : 'บันทึก' }}
-    </button>
+    </app-sf-button>
   </div>
 </app-sf-dialog>
 

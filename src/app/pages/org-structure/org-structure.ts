@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { ApiClient } from '../../core/api-client';
 import { canEditAdmin, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { Department, Person, Team } from '../../core/models';
@@ -22,8 +21,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
   selector: 'app-org-structure',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
-    RouterLink,
+    SfButtonComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
     KpiStatCardComponent,

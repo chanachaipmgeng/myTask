@@ -66,14 +66,13 @@
               }
             </div>
             <app-sf-tooltip [content]="'เปิด ' + row.label" position="LeftCenter">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-flat e-small"
               type="button"
               iconCss="e-icons e-chevron-right"
               [attr.aria-label]="'เปิด ' + row.label"
               (click)="open(row.route)"
-            ></button>
+            ></app-sf-button>
             </app-sf-tooltip>
           </div>
         </li>
@@ -82,15 +81,14 @@
   </app-section-card>
 
   <app-section-card title="สถานะใบงาน" subtitle="แยกกำลังทำและกำลังตรวจจากใบงานทั้งหมด · กดที่กราฟเพื่อดูใบงาน" variant="nested">
-    <button
+    <app-sf-button
       actions
-      ejs-button
       cssClass="e-outline e-small"
       type="button"
       (click)="open('/work/board')"
     >
       บอร์ด
-    </button>
+    </app-sf-button>
     <div
       class="task-status"
       [attr.data-done]="glance().taskStatus.done"

@@ -136,12 +136,12 @@
 
     <app-section-card variant="nested" title="ทางลัด">
       <div class="grid grid-cols-1 gap-1.5">
-        <a ejs-button cssClass="e-outline e-small" routerLink="/work/list">รายการใบงาน</a>
+        <app-sf-button cssClass="e-outline e-small" routerLink="/work/list">รายการใบงาน</app-sf-button>
         @if (!isMine()) {
-          <a ejs-button cssClass="e-outline e-small" routerLink="/work/queue">คิวจ่ายงาน</a>
-          <a ejs-button cssClass="e-outline e-small" routerLink="/work/handoff">งานค้าง &amp; SLA</a>
+          <app-sf-button cssClass="e-outline e-small" routerLink="/work/queue">คิวจ่ายงาน</app-sf-button>
+          <app-sf-button cssClass="e-outline e-small" routerLink="/work/handoff">งานค้าง &amp; SLA</app-sf-button>
         }
-        <a ejs-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">ตารางคะแนนใบงาน</a>
+        <app-sf-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">ตารางคะแนนใบงาน</app-sf-button>
       </div>
     </app-section-card>
   </div>
@@ -152,7 +152,7 @@
   id="board-edit-dialog"
   header="แก้ไขรายละเอียดใบงานบนกระดาน"
   [visible]="false"
-  [options]="{ width: '680px', isModal: true, showCloseIcon: true, animationEffect: 'Fade' }"
+  [options]="{ width: '680px', isModal: true, showCloseIcon: true, animationEffect: 'Fade', fullscreenOnMobile: true }"
   (closed)="onEditDialogClosed()"
 >
   @if (selected(); as ticket) {
@@ -164,15 +164,14 @@
             สถานะ: {{ ticket.workflowStatus }} · เริ่ม: {{ ticket.actualStartOn || '—' }} · Reopen: {{ ticket.reopenCount }}
           </p>
         </div>
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-small e-outline e-primary self-start sm:self-center"
           iconCss="e-icons e-search"
           type="button"
           (click)="openTicket360(ticket.id)"
         >
           ดูรายละเอียด 360°
-        </button>
+        </app-sf-button>
       </div>
 
       <div class="md:col-span-2">
@@ -258,9 +257,9 @@
                 severity="Error"
                 [content]="'สถานะพักงาน (By MD Mandate): กำหนดส่งเดิม ' + (ticket.originalFirstDueOn || '—') + ' (เลื่อนชดเชยแล้ว +' + (ticket.pausedDays || 0) + ' วัน)'"
               />
-              <button ejs-button cssClass="e-small e-outline e-success" type="button" (click)="resumePaused(ticket.id)">
+              <app-sf-button cssClass="e-small e-outline e-success" type="button" (click)="resumePaused(ticket.id)">
                 ปลดพักงาน (Resume)
-              </button>
+              </app-sf-button>
             </div>
           }
 
@@ -325,8 +324,8 @@
     </form>
   }
   <div sf-dialog-footer>
-    <button ejs-button cssClass="e-outline" type="button" (click)="closeEditDialog()">ยกเลิก</button>
-    <button ejs-button cssClass="e-primary" type="submit" form="board-edit-form">บันทึกฟิลด์</button>
+    <app-sf-button cssClass="e-outline" type="button" (click)="closeEditDialog()">ยกเลิก</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="submit" form="board-edit-form">บันทึกฟิลด์</app-sf-button>
   </div>
 </app-sf-dialog>
 

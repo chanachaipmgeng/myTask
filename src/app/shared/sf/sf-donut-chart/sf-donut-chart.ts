@@ -23,7 +23,7 @@ import {
   PieSeriesService,
   TooltipSettingsModel,
 } from '@syncfusion/ej2-angular-charts';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../sf-button/sf-button';
 import { ThemeService } from '../../../core/theme.service';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
 import { prismChartPalette } from '../../ui/palette';
@@ -55,7 +55,7 @@ export interface SfDonutChartOptions {
 @Component({
   selector: 'app-sf-donut-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccumulationChartModule, ButtonModule, MotionWrapperComponent],
+  imports: [AccumulationChartModule, SfButtonComponent, MotionWrapperComponent],
   providers: [
     PieSeriesService,
     AccumulationLegendService,
@@ -71,8 +71,7 @@ export interface SfDonutChartOptions {
     >
     <div #hostBox class="sf-donut-wrap">
       @if (options().exportable) {
-        <button
-          ejs-button
+        <app-sf-button
           class="sf-donut-export"
           cssClass="e-small e-flat"
           iconCss="e-icons e-export"
@@ -80,7 +79,7 @@ export interface SfDonutChartOptions {
           (click)="exportPng()"
         >
           PNG
-        </button>
+        </app-sf-button>
       }
       <ejs-accumulationchart
         #donutRef

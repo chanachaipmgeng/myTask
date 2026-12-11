@@ -54,21 +54,16 @@
         }
 
         @if (hasSparkline()) {
-          <div #sparkHost class="kpi-stat__spark">
-            <ejs-sparkline
+          <div class="kpi-stat__spark">
+            <app-sf-sparkline
               [id]="resolvedSparkId()"
-              [dataSource]="sparkPoints()"
+              [data]="sparkPoints()"
               [type]="sparklineType"
-              [valueType]="sparkValueType()"
-              xName="x"
-              yName="y"
               height="44px"
-              [width]="sparkWidth"
-              [theme]="theme.sfTheme()"
               [fill]="sparkFill()"
               [lineWidth]="2"
-              [tooltipSettings]="{ visible: true, format: '${x} : ${y}' }"
-            ></ejs-sparkline>
+              [tooltip]="true"
+            />
           </div>
         }
 

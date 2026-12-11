@@ -1,7 +1,7 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, NgZone, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from './shared/sf/sf-button/sf-button';
 import { AppBarModule, SidebarComponent, SidebarModule } from '@syncfusion/ej2-angular-navigations';
 import { ToastComponent, ToastModule } from '@syncfusion/ej2-angular-notifications';
 import { filter, map, startWith } from 'rxjs';
@@ -82,7 +82,7 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
     SidebarModule,
     AppBarModule,
     ToastModule,
-    ButtonModule,
+    SfButtonComponent,
     FilterChipsComponent,
     PersonAvatarComponent,
     SectionCardComponent,

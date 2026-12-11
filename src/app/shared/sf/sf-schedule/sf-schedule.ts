@@ -49,6 +49,13 @@ export interface SfScheduleOptions {
   firstDayOfWeek?: number;
   rowAutoHeight?: boolean;
   readonly?: boolean;
+  /**
+   * Syncfusion's own default is true. Leave unset so /schedule stays as it is today.
+   * That page sets `readonly: true`, which still blocks moving events.
+   */
+  allowDragAndDrop?: boolean;
+  /** Syncfusion's own default is true. Leave unset to keep the current schedule. */
+  allowResizing?: boolean;
   showQuickInfo?: boolean;
   group?: GroupModel;
   motion?: MotionInput;
@@ -81,6 +88,8 @@ export interface SfScheduleOptions {
         [firstDayOfWeek]="options().firstDayOfWeek ?? 1"
         [rowAutoHeight]="options().rowAutoHeight ?? true"
         [readonly]="options().readonly ?? true"
+        [allowDragAndDrop]="options().allowDragAndDrop ?? true"
+        [allowResizing]="options().allowResizing ?? true"
         [showQuickInfo]="options().showQuickInfo ?? true"
         [group]="resources().length > 0 ? (options().group ?? { resources: [] }) : { resources: [] }"
         [eventSettings]="eventSettings()"

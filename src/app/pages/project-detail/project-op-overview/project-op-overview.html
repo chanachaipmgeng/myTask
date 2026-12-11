@@ -4,12 +4,12 @@
 >
   <div actions class="opov__actions">
     @if (res()?.canEdit && res()?.ok && !editing()) {
-      <button ejs-button type="button" cssClass="e-primary e-outline e-small" iconCss="e-icons e-edit" (click)="editing.set(true)">แก้ไข</button>
+      <app-sf-button type="button" cssClass="e-primary e-outline e-small" iconCss="e-icons e-edit" (click)="editing.set(true)">แก้ไข</app-sf-button>
     }
     @if (res()?.opUrl; as url) {
       <a class="e-btn e-outline e-small e-primary" [href]="url" target="_blank" rel="noopener">เปิดใน myProject</a>
     }
-    <button ejs-button type="button" cssClass="e-flat e-small" iconCss="e-icons e-refresh" title="โหลดใหม่" (click)="load()"></button>
+    <app-sf-button type="button" cssClass="e-flat e-small" iconCss="e-icons e-refresh" title="โหลดใหม่" (click)="load()"></app-sf-button>
   </div>
 
   @if (editing()) {

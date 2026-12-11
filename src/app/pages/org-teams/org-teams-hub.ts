@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { listTeamWorkspaceCards } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { Person } from '../../core/models';
@@ -13,7 +13,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 @Component({
   selector: 'app-org-teams-hub',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, PageHeadComponent, PersonAvatarComponent, SectionCardComponent, SfTextBoxComponent],
+  imports: [SfButtonComponent, PageHeadComponent, PersonAvatarComponent, SectionCardComponent, SfTextBoxComponent],
   templateUrl: './org-teams-hub.html',
   styleUrl: './org-teams-hub.scss',
 })

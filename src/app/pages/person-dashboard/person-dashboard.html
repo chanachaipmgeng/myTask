@@ -1,9 +1,9 @@
 @if (!view().found) {
   <section class="page">
     <app-section-card title="ไม่พบพนักงานนี้">
-      <button ejs-button cssClass="e-outline" type="button" (click)="back()">
+      <app-sf-button cssClass="e-outline" type="button" (click)="back()">
         {{ isMine() ? 'กลับหน้าผลงานของฉัน' : 'กลับรายชื่อพนักงาน' }}
-      </button>
+      </app-sf-button>
     </app-section-card>
   </section>
 } @else {
@@ -40,27 +40,25 @@
           />
         }
         @if (isMine()) {
-          <a ejs-button cssClass="e-primary e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
+          <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
             ตารางคะแนนใบงานของฉัน
-          </a>
-          <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-clock" routerLink="/quality/time-audit">
+          </app-sf-button>
+          <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-clock" routerLink="/quality/time-audit">
             เช็กเวลา 3 ทาง
-          </a>
+          </app-sf-button>
         }
         @if (canManagePerson()) {
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-primary e-small"
             iconCss="e-icons e-settings"
             type="button"
             (click)="openManageDialog()"
           >
             จัดการข้อมูล &amp; สิทธิ์
-          </button>
+          </app-sf-button>
         }
         @if (prevPerson(); as prev) {
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-outline e-small"
             iconCss="e-icons e-chevron-left"
             type="button"
@@ -68,11 +66,10 @@
             (click)="goToPerson(prev.id)"
           >
             {{ prev.nickname }}
-          </button>
+          </app-sf-button>
         }
         @if (nextPerson(); as next) {
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-outline e-small"
             iconCss="e-icons e-chevron-right"
             iconPosition="Right"
@@ -81,11 +78,11 @@
             (click)="goToPerson(next.id)"
           >
             {{ next.nickname }}
-          </button>
+          </app-sf-button>
         }
-        <button ejs-button cssClass="e-outline e-small" iconCss="e-icons e-arrow-left" type="button" (click)="back()">
+        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-arrow-left" type="button" (click)="back()">
           {{ isMine() ? 'กลับหน้างานของฉัน' : 'กลับรายชื่อพนักงาน' }}
-        </button>
+        </app-sf-button>
       </div>
     </app-page-head>
 
@@ -411,42 +408,38 @@
         }
 
         <div class="flex flex-wrap gap-1.5 mb-2">
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-small e-outline"
             type="button"
             [disabled]="aiLoading()"
             (click)="askAi('สรุปประเด็นสำคัญสำหรับคุย 1-on-1 สิ้นเดือนนี้')"
           >
             💬 สรุป 1-on-1
-          </button>
-          <button
-            ejs-button
+          </app-sf-button>
+          <app-sf-button
             cssClass="e-small e-outline"
             type="button"
             [disabled]="aiLoading()"
             (click)="askAi('วิเคราะห์สาเหตุที่ทำให้โดน Reopen และจุดบกพร่องที่ต้องปรับปรุง')"
           >
             ⚠️ สาเหตุ Reopen
-          </button>
-          <button
-            ejs-button
+          </app-sf-button>
+          <app-sf-button
             cssClass="e-small e-outline"
             type="button"
             [disabled]="aiLoading()"
             (click)="askAi('แนะนำแนวทางการพัฒนาคะแนนและการตรวจโค้ด (Peer Review)')"
           >
             🎯 พัฒนาคะแนน
-          </button>
-          <button
-            ejs-button
+          </app-sf-button>
+          <app-sf-button
             cssClass="e-small e-outline"
             type="button"
             [disabled]="aiLoading()"
             (click)="askAi('ไฮไลต์ผลงานเด่นและจุดแข็งที่ควรชื่นชม')"
           >
             🌟 จุดแข็งเด่น
-          </button>
+          </app-sf-button>
         </div>
 
         <div class="flex flex-col gap-2 speech-prompt-row speech-prompt-row--stack">
@@ -471,8 +464,7 @@
               (transcriptChanged)="onAiSpeechTranscript($event)"
               (onError)="onAiSpeechError($event)"
             ></button>
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-primary e-small flex-1"
               type="button"
               [disabled]="aiLoading() || !aiInputText().trim()"
@@ -483,9 +475,9 @@
               } @else {
                 <span class="e-icons e-comment-show mr-1"></span> ถาม AI
               }
-            </button>
+            </app-sf-button>
             @if (aiResponse()) {
-              <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearAi()">ล้าง</button>
+              <app-sf-button cssClass="e-outline e-small" type="button" (click)="clearAi()">ล้าง</app-sf-button>
             }
           </div>
         </div>
@@ -549,9 +541,9 @@
                     {{ info.source === 'manual' ? 'ตั้งเองโดยแอดมิน' : 'จะกลายเป็นตั้งเองเมื่อบันทึก' }} ·
                     ตาม myProject จะได้ {{ accessLabel[info.derivedAccess] }}
                     ({{ info.fromRole ?? 'ไม่มี role' }})
-                    <button ejs-button cssClass="e-flat e-info e-small" type="button" (click)="useMyProjectAccess()">
+                    <app-sf-button cssClass="e-flat e-info e-small" type="button" (click)="useMyProjectAccess()">
                       ใช้ตาม myProject
-                    </button>
+                    </app-sf-button>
                   }
                 </p>
               }
@@ -671,16 +663,15 @@
       </div>
 
       <div sf-dialog-footer class="flex items-center justify-end gap-2">
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="closeManageDialog()">ยกเลิก</button>
-        <button
-          ejs-button
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="closeManageDialog()">ยกเลิก</app-sf-button>
+        <app-sf-button
           cssClass="e-primary e-small"
           type="button"
           [disabled]="manageSaving()"
           (click)="saveManagePerson()"
         >
           {{ manageSaving() ? 'กำลังบันทึก...' : 'บันทึกข้อมูล' }}
-        </button>
+        </app-sf-button>
       </div>
     </app-sf-dialog>
 }

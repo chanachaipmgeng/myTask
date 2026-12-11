@@ -17,7 +17,7 @@
         (valueChange)="query.set($event)"
       />
       @if (workspace.teamId()) {
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="clearTeam()">ล้างทีมที่เลือก</button>
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="clearTeam()">ล้างทีมที่เลือก</app-sf-button>
       }
     </div>
   </app-page-head>

@@ -1,9 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { canOpenPersonWorkspace } from '../../core/person-nav';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
 import { trackWeights, weeklyQuotas } from '../../core/admin-settings';
 import { buildPeopleRoster } from '../../core/people-roster';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -34,13 +32,14 @@ import {
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
+
 @Component({
   selector: 'app-people-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SfButtonComponent,
     DecimalPipe,
-    ButtonModule,
-    RouterLink,
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,

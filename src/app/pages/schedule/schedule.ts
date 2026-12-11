@@ -10,8 +10,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ActivatedRoute } from '@angular/router';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import {
   ActionEventArgs,
@@ -122,8 +122,7 @@ const COLORS = [
   selector: 'app-schedule',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
-    RouterLink,
+    SfButtonComponent,
     PageHeadComponent,
     PersonAvatarComponent,
     LivePulseComponent,
@@ -244,6 +243,8 @@ export class SchedulePage {
     id: 'team-schedule',
     cssClass: 'team-schedule',
     readonly: true,
+    allowDragAndDrop: false,
+    allowResizing: false,
     currentView: 'TimelineMonth',
     views: ['Day', 'Week', 'WorkWeek', 'TimelineWeek', 'TimelineMonth', 'Agenda'],
     firstDayOfWeek: 1,

@@ -50,9 +50,9 @@
           >
             @if (planTotalPages() > 1) {
               <div actions class="inline-flex items-center gap-1.5">
-                <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="planPage() <= 1" (click)="setPlanPage(planPage() - 1)">« ก่อนหน้า</button>
+                <app-sf-button cssClass="e-small e-outline" type="button" [disabled]="planPage() <= 1" (click)="setPlanPage(planPage() - 1)">« ก่อนหน้า</app-sf-button>
                 <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ planPage() }} / {{ planTotalPages() }}</span>
-                <button ejs-button cssClass="e-small e-outline" type="button" [disabled]="planPage() >= planTotalPages()" (click)="setPlanPage(planPage() + 1)">ถัดไป »</button>
+                <app-sf-button cssClass="e-small e-outline" type="button" [disabled]="planPage() >= planTotalPages()" (click)="setPlanPage(planPage() + 1)">ถัดไป »</app-sf-button>
               </div>
             }
 
@@ -66,9 +66,9 @@
                   >
                     <div class="flex flex-col gap-1 min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <button ejs-button cssClass="e-link e-small font-bold p-0" type="button" (click)="openTicket(item.ticket.id)">
+                        <app-sf-button cssClass="e-link e-small font-bold p-0" type="button" (click)="openTicket(item.ticket.id)">
                           {{ item.ticket.id }}
-                        </button>
+                        </app-sf-button>
                         <app-status-badge [label]="sizeLabel(item.ticket) + ' · ' + item.ticket.estimateMd + ' MD'" tone="info" />
                         <app-status-badge
                           [label]="item.ticket.track === 'RD' || item.ticket.track === 'RND' ? 'R&D' : item.ticket.track"
@@ -85,18 +85,16 @@
                       <p class="m-0 text-xs text-muted leading-relaxed">{{ item.text }}</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                      <button
-                        ejs-button
+                      <app-sf-button
                         cssClass="e-outline e-btn-violet e-small"
                         type="button"
                         [disabled]="loadingAiFor() === item.ticket.id"
                         (click)="loadAiRecommendations(item)"
                       >
                         {{ loadingAiFor() === item.ticket.id ? 'กำลังวิเคราะห์…' : '✨ AI แนะนำคน' }}
-                      </button>
+                      </app-sf-button>
                       @if (item.personId) {
-                        <button
-                          ejs-button
+                        <app-sf-button
                           [isPrimary]="true"
                           cssClass="e-small"
                           type="button"
@@ -105,9 +103,8 @@
                           (click)="accept(item)"
                         >
                           รับข้อเสนอ
-                        </button>
-                        <button
-                          ejs-button
+                        </app-sf-button>
+                        <app-sf-button
                           cssClass="e-outline e-warning e-small"
                           type="button"
                           title="จ่ายงานแทรกพร้อมสั่ง Auto-Shift เลื่อนวันส่งงานเดิมทันที"
@@ -115,7 +112,7 @@
                           (click)="acceptAsMdDirect(item)"
                         >
                           ⚡ งานด่วน MD
-                        </button>
+                        </app-sf-button>
                       }
                     </div>
                   </div>
@@ -123,14 +120,13 @@
                     <div class="mt-2.5 pt-2.5 border-t border-violet-500/20 flex flex-col gap-2">
                       <div class="flex items-center justify-between gap-2 text-xs">
                         <span class="font-semibold text-violet-400">✨ AI Skill Matching — Top {{ recs.length }} ผู้รับผิดชอบที่เหมาะสม</span>
-                        <button
-                          ejs-button
+                        <app-sf-button
                           cssClass="e-flat e-small"
                           type="button"
                           (click)="closeAiRecommendations(item.ticket.id)"
                         >
                           ซ่อน
-                        </button>
+                        </app-sf-button>
                       </div>
                       @if (recs.length === 0) {
                         <p class="m-0 text-xs text-muted">ไม่พบรายชื่อพนักงานที่เหมาะสมในขอบเขตทีมนี้</p>
@@ -152,15 +148,14 @@
                                 <span class="text-[11px] text-muted tabular-nums">
                                   Skill {{ rec.breakdown.skillScore }} · Cap {{ rec.breakdown.capacityScore }} · WIP {{ rec.breakdown.wipScore }}
                                 </span>
-                                <button
-                                  ejs-button
+                                <app-sf-button
                                   cssClass="e-success e-small"
                                   type="button"
                                   [disabled]="!canAssign() || accepting()"
                                   (click)="assignRecommended(item, rec)"
                                 >
                                   จ่ายให้คนนี้
-                                </button>
+                                </app-sf-button>
                               </div>
                             </div>
                           }
@@ -179,7 +174,7 @@
                     "
                     severity="Info"
                   />
-                  <a ejs-button cssClass="e-primary e-small mt-2" routerLink="/work/backlog">เปิดงานรอจัด</a>
+                  <app-sf-button cssClass="e-primary e-small mt-2" routerLink="/work/backlog">เปิดงานรอจัด</app-sf-button>
                 } @else {
                   <app-sf-message content="ไม่มีข้อเสนอจ่ายงานค้างในคิวตอนนี้" severity="Success" />
                 }

@@ -18,10 +18,10 @@
       <h2 class="shell-boot-card__title">ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้</h2>
       <p class="shell-boot-card__sub">{{ bootstrapError() || 'กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง' }}</p>
       <div class="shell-boot-card__actions">
-        <button ejs-button cssClass="e-primary" type="button" (click)="retryBootstrap()">
+        <app-sf-button cssClass="e-primary" type="button" (click)="retryBootstrap()">
           ลองเชื่อมต่อใหม่
-        </button>
-        <a ejs-button cssClass="e-outline" routerLink="/login">ไปหน้าเข้าสู่ระบบ</a>
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline" routerLink="/login">ไปหน้าเข้าสู่ระบบ</app-sf-button>
       </div>
     </div>
   </div>
@@ -422,15 +422,14 @@
                   </div>
                 }
                 <div class="search-panel-actions">
-                  <button
-                    ejs-button
+                  <app-sf-button
                     cssClass="e-small e-outline"
                     type="button"
                     [disabled]="liveSearching()"
                     (click)="searchLiveMyProject()"
                   >
                     {{ liveSearching() ? 'กำลังค้นหา…' : 'ค้นหาสดใน myProject' }}
-                  </button>
+                  </app-sf-button>
                 </div>
               </div>
             }
@@ -673,23 +672,21 @@
                   }
                   <div class="filter-popover__footer">
                     @if (orgOn('cycle') && workspaceFilter.systemCycle(); as sys) {
-                      <button
-                        ejs-button
+                      <app-sf-button
                         cssClass="e-small e-outline"
                         type="button"
                         (click)="applySystemCycle()"
                       >
                         ใช้รอบระบบ · {{ sys.label }}
-                      </button>
+                      </app-sf-button>
                     }
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-small e-primary"
                       type="button"
                       (click)="closeFilterPopover()"
                     >
                       เสร็จสิ้น
-                    </button>
+                    </app-sf-button>
                   </div>
                 </div>
               }
@@ -702,9 +699,9 @@
               {{ workspaceFilter.filterSummary() }}
             </span>
             @if (workspaceFilter.hasActiveFilter()) {
-              <button ejs-button cssClass="e-small e-flat" type="button" (click)="clearWorkspaceFilter()">
+              <app-sf-button cssClass="e-small e-flat" type="button" (click)="clearWorkspaceFilter()">
                 ล้าง
-              </button>
+              </app-sf-button>
             }
           </div>
         </div>
@@ -780,14 +777,13 @@
         <p class="shell-alert-panel__meta m-0">{{ alertsTitle() }}</p>
       </div>
       <app-sf-tooltip content="ปิด" position="BottomCenter">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-flat e-small"
           type="button"
           iconCss="e-icons e-close"
           aria-label="ปิด"
           (click)="closeAlerts()"
-        ></button>
+        ></app-sf-button>
       </app-sf-tooltip>
     </header>
 
@@ -796,12 +792,12 @@
     </div>
 
     <footer class="shell-alert-panel__foot">
-      <button ejs-button cssClass="e-outline" type="button" (click)="goToTicketScores()">
+      <app-sf-button cssClass="e-outline" type="button" (click)="goToTicketScores()">
         ดูตารางคะแนน
-      </button>
-      <button ejs-button cssClass="e-primary" type="button" (click)="goToTicketBoard()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-primary" type="button" (click)="goToTicketBoard()">
         เปิดกระดานงาน (Board)
-      </button>
+      </app-sf-button>
     </footer>
   </div>
 </ejs-sidebar>

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { EmployeeLeave, Person, Ticket } from '../../../core/models';
 import { ThemeService } from '../../../core/theme.service';
@@ -30,7 +30,7 @@ const SLICE_COLOR: Record<TaskSliceId, { light: string; dark: string }> = {
 @Component({
   selector: 'app-overview-glance',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, SfTooltipComponent, SectionCardComponent, FilterChipsComponent, SfDonutChartComponent, SfChartComponent],
+  imports: [SfButtonComponent, SfTooltipComponent, SectionCardComponent, FilterChipsComponent, SfDonutChartComponent, SfChartComponent],
   templateUrl: './overview-glance.html',
   styleUrl: './overview-glance.scss',
 })

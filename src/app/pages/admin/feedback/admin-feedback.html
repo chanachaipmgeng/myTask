@@ -107,11 +107,11 @@
   <div footer class="flex flex-wrap gap-2">
     @if (selected(); as row) {
       @if (canOpenRoute(row.route)) {
-        <button ejs-button cssClass="e-outline e-small" type="button" (click)="openRoute(row.route)">เปิดหน้านี้</button>
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openRoute(row.route)">เปิดหน้านี้</app-sf-button>
       }
-      <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="saving() || row.status === 'new'" (click)="setStatus('new')">ใหม่</button>
-      <button ejs-button cssClass="e-info e-small" type="button" [disabled]="saving() || row.status === 'read'" (click)="setStatus('read')">อ่านแล้ว</button>
-      <button ejs-button cssClass="e-success e-small" type="button" [disabled]="saving() || row.status === 'closed'" (click)="setStatus('closed')">ปิดแล้ว</button>
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="saving() || row.status === 'new'" (click)="setStatus('new')">ใหม่</app-sf-button>
+      <app-sf-button cssClass="e-info e-small" type="button" [disabled]="saving() || row.status === 'read'" (click)="setStatus('read')">อ่านแล้ว</app-sf-button>
+      <app-sf-button cssClass="e-success e-small" type="button" [disabled]="saving() || row.status === 'closed'" (click)="setStatus('closed')">ปิดแล้ว</app-sf-button>
     }
   </div>
 </app-detail-drawer>

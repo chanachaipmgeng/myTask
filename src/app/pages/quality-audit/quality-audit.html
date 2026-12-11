@@ -14,8 +14,8 @@
     [periodBadge]="periodBadge()"
   >
     <div actions class="flex flex-wrap gap-2">
-      <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ดงาน</a>
-      <a ejs-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</a>
+      <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ดงาน</app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</app-sf-button>
     </div>
   </app-page-head>
 
@@ -98,9 +98,9 @@
         </p>
 
         <ng-template #dodTicketTpl let-data>
-          <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
+          <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
             {{ data.ticketId }}
-          </button>
+          </app-sf-button>
         </ng-template>
         <ng-template #dodMrTpl let-data>
           <span class="font-mono text-xs text-blue-600 dark:text-blue-400 underline">{{ data.mrLink }}</span>
@@ -138,13 +138,12 @@
         </ng-template>
         <ng-template #dodActionTpl let-data>
           @if (!data.isComplete && (role() === 'admin' || role() === 'lead')) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-outline e-danger"
               (click)="rejectToDev(data.ticketId, data.devName)"
             >
               ตีกลับ Dev
-            </button>
+            </app-sf-button>
           } @else {
             <span class="text-xs text-muted">พร้อมตรวจ</span>
           }
@@ -190,9 +189,9 @@
         </app-section-card>
 
         <ng-template #reopenTicketTpl let-data>
-          <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
+          <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
             {{ data.ticketId }}
-          </button>
+          </app-sf-button>
         </ng-template>
         <ng-template #reopenCountTpl let-data>
           <span class="font-bold text-rose-600">{{ data.reopenCount }} ครั้ง</span>

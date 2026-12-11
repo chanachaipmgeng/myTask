@@ -16,8 +16,7 @@
   >
     <div actions class="flex flex-wrap items-center gap-2">
       @if (!isMine() && canSyncApi()) {
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-btn-teal e-small"
           type="button"
           [disabled]="syncingBranches()"
@@ -25,13 +24,13 @@
         >
           <span class="e-icons e-refresh me-1.5" [class.e-spin]="syncingBranches()"></span>
           {{ syncingBranches() ? 'กำลังซิงก์...' : 'ซิงก์ Branch จาก mygitplus' }}
-        </button>
+        </app-sf-button>
       }
 
       @if (isMine()) {
-        <a ejs-button cssClass="e-outline e-btn-violet e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
+        <app-sf-button cssClass="e-outline e-btn-violet e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
           แนบลิงก์ MR ในตารางใบงานของฉัน
-        </a>
+        </app-sf-button>
       }
       @if (!isMine() && gitlabInfo(); as info) {
         <span
@@ -114,9 +113,9 @@
         <div class="flex items-center gap-1.5 font-mono text-xs font-semibold py-1">
           <span class="e-icons e-timeline-work-week text-amber-500"></span>
           @if (data.webUrl) {
-            <a ejs-button cssClass="e-link e-small" [href]="data.webUrl" target="_blank" rel="noopener">
+            <app-sf-button cssClass="e-link e-small" [href]="data.webUrl" target="_blank" rel="noopener">
               {{ data.branchName }}
-            </a>
+            </app-sf-button>
           } @else {
             <span>{{ data.branchName }}</span>
           }
@@ -124,15 +123,14 @@
       </ng-template>
 
       <ng-template #branchActionTpl let-data>
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-success e-small"
           type="button"
           (click)="onCreateTicketFromBranch(data)"
         >
           <span class="e-icons e-plus me-1"></span>
           สร้างใบงาน
-        </button>
+        </app-sf-button>
       </ng-template>
 
       @if (unmatchedBranches().length === 0) {
@@ -171,15 +169,15 @@
           [checked]="assignedToMe()"
           (checkedChange)="onAssignedFilter($event)"
         />
-        <button ejs-button cssClass="e-outline e-small" type="button" [disabled]="loadingOpenMrs()" (click)="loadOpenMrs()">
+        <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loadingOpenMrs()" (click)="loadOpenMrs()">
           {{ loadingOpenMrs() ? 'กำลังโหลด…' : 'รีเฟรชคิว' }}
-        </button>
+        </app-sf-button>
       </div>
       <ng-template #mrTicketTpl let-data>
         @if (data.ticketId) {
-          <button ejs-button cssClass="e-link e-small" type="button" (click)="openTicket(data.ticketId)">
+          <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(data.ticketId)">
             {{ data.ticketId }}
-          </button>
+          </app-sf-button>
         } @else {
           —
         }
@@ -192,7 +190,7 @@
       </ng-template>
       <ng-template #mrUrlTpl let-data>
         @if (data.webUrl) {
-          <a ejs-button cssClass="e-outline e-small" [href]="data.webUrl" target="_blank" rel="noopener">เปิด MR</a>
+          <app-sf-button cssClass="e-outline e-small" [href]="data.webUrl" target="_blank" rel="noopener">เปิด MR</app-sf-button>
         }
       </ng-template>
       <app-sf-grid
@@ -264,8 +262,7 @@
       >
         <div class="flex flex-col gap-2">
           @if (canSyncApi()) {
-            <button
-              ejs-button
+            <app-sf-button
               [isPrimary]="true"
               cssClass="w-full"
               type="button"
@@ -274,18 +271,17 @@
               (click)="syncFromGitLabApi()"
             >
               ซิงก์ MR จาก GitLab API
-            </button>
+            </app-sf-button>
           }
           @if (!isUsingApi()) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-outline w-full"
               type="button"
               id="mygit-sync"
               (click)="sync()"
             >
               ซิงก์จากไฟล์ตัวอย่าง
-            </button>
+            </app-sf-button>
           }
           @if (!synced()) {
             <app-sf-message

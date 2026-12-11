@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { currentViewer } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -23,7 +22,7 @@ import { WorkHubFilter } from './work-hub-filter';
 @Component({
   selector: 'app-work-backlog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, RouterLink, PageWorkspaceComponent, SectionCardComponent, TicketBrowseBarComponent, SfGridComponent],
+  imports: [SfButtonComponent, PageWorkspaceComponent, SectionCardComponent, TicketBrowseBarComponent, SfGridComponent],
   templateUrl: './work-backlog.html',
 })
 export class WorkBacklog {

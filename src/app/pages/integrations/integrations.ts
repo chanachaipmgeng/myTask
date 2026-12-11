@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import {
   ApiClient,
@@ -160,8 +160,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
   selector: 'app-integrations',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
-    RouterLink,
+    SfButtonComponent,
     SfTooltipComponent,
     FilterChipsComponent,
     DateTimePipe,

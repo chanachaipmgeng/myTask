@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { projectDetailCommands } from '../../../core/project-link';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SidebarModule, type EventArgs as SidebarEventArgs } from '@syncfusion/ej2-angular-navigations';
@@ -54,7 +54,7 @@ import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket
   selector: 'app-ticket-detail-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     SidebarModule,
     FormFieldComponent,
     PersonAvatarComponent,

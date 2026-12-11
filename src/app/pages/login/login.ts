@@ -12,7 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole, setViewer, setWorkspaceMode } from '../../core/admin-settings';
 import { ApiClient } from '../../core/api-client';
@@ -85,7 +85,7 @@ const FLOW_STAGES: readonly FlowStageMeta[] = [
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     SfTooltipComponent,
     EcosystemHubComponent,
     BentoSpotlightDirective,

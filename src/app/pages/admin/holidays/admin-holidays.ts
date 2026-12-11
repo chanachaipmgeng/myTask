@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import {
   HOLIDAY_SOURCE_LABEL,
   PublicHoliday,
@@ -80,7 +80,7 @@ function emptyForm(date = ''): HolidayForm {
   selector: 'app-admin-holidays',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     FilterChipsComponent,
     FormFieldComponent,

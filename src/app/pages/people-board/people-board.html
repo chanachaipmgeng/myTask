@@ -5,10 +5,10 @@
     [description]="'เปรียบเทียบดัชนีรายคน · เป้า ' + target + ' · จัดการลูกทีมแบบ Workspace ที่ «ทีม»'"
   >
     <div actions class="flex flex-wrap gap-3 items-end">
-      <a ejs-button cssClass="e-primary e-small" routerLink="/workspace/people" queryParamsHandling="preserve">
+      <app-sf-button cssClass="e-primary e-small" routerLink="/workspace/people" queryParamsHandling="preserve">
         เปิด Workspace คน
-      </a>
-      <a ejs-button cssClass="e-outline e-small" routerLink="/org/teams" queryParamsHandling="preserve">ทีมการ์ด</a>
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" routerLink="/org/teams" queryParamsHandling="preserve">ทีมการ์ด</app-sf-button>
       <app-form-field label="ค้นหาชื่อ" variant="filter">
         <app-sf-textbox
           placeholder="ชื่อหรือบทบาท"

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-angular-inputs';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, AiDisputeCopilotResponse } from '../../core/api-client';
@@ -54,7 +54,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    ButtonModule,
+    SfButtonComponent,
     SpeechToTextModule,
     PageHeadComponent,
     SectionCardComponent,

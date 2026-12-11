@@ -13,8 +13,7 @@
     actionsLayout="row"
     ariaLabel="หัวข้อภาพรวม"
   >
-    <button
-      ejs-button
+    <app-sf-button
       cssClass="e-outline e-small"
       iconCss="e-icons e-video"
       [class.is-active]="isTvMode()"
@@ -22,51 +21,47 @@
       (click)="toggleTvMode()"
     >
       {{ isTvMode() ? 'ออกจากทีวี' : 'ทีวี' }}
-    </button>
-    <button
-      ejs-button
+    </app-sf-button>
+    <app-sf-button
       cssClass="e-outline e-small"
       iconCss="e-icons e-expand"
       type="button"
       (click)="toggleFullscreen()"
     >
       {{ isFullscreen() ? 'ย่อ' : 'เต็มจอ' }}
-    </button>
-    <button
-      ejs-button
+    </app-sf-button>
+    <app-sf-button
       cssClass="e-outline e-small"
       iconCss="e-icons e-table"
       type="button"
       (click)="drillToWork()"
     >
       งาน
-    </button>
-    <button
-      ejs-button
+    </app-sf-button>
+    <app-sf-button
       cssClass="e-outline e-small"
       iconCss="e-icons e-list-unordered"
       type="button"
       (click)="drillToTickets()"
     >
       ใบงาน
-    </button>
+    </app-sf-button>
     @if (isMine()) {
-      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-user" routerLink="/me">
+      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-user" routerLink="/me">
         งานฉัน
-      </a>
+      </app-sf-button>
     } @else {
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-outline e-small"
         iconCss="e-icons e-people"
         type="button"
         (click)="drillToPeople()"
       >
         คน
-      </button>
-      <a ejs-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/team">
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/team">
         ทีม
-      </a>
+      </app-sf-button>
     }
   </app-hero-band>
 
@@ -101,8 +96,7 @@
           />
           <div class="tier2-view-toggle flex items-center">
             <app-sf-tooltip content="กราฟรวม" position="TopCenter">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small"
               [class.e-primary]="viewMode() === 'combo'"
               [class.e-outline]="viewMode() !== 'combo'"
@@ -111,11 +105,10 @@
               (click)="viewMode.set('combo')"
             >
               <span class="e-icons e-chart"></span>
-            </button>
+            </app-sf-button>
             </app-sf-tooltip>
             <app-sf-tooltip content="กราฟแยก" position="TopCenter">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small"
               [class.e-primary]="viewMode() === 'split'"
               [class.e-outline]="viewMode() !== 'split'"
@@ -124,18 +117,17 @@
               (click)="viewMode.set('split')"
             >
               <span class="e-icons e-grid-view"></span>
-            </button>
+            </app-sf-button>
             </app-sf-tooltip>
           </div>
           <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-flat e-small"
             iconCss="e-icons e-expand"
             type="button"
             aria-label="ขยายเต็มจอ"
             (click)="openMaximize('combo')"
-          ></button>
+          ></app-sf-button>
           </app-sf-tooltip>
         </div>
         <div class="ov-chart-fill">
@@ -161,8 +153,7 @@
           <div actions class="flex flex-wrap items-center gap-2">
             <div class="tier2-view-toggle flex items-center">
               <app-sf-tooltip content="กราฟรวม" position="TopCenter">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-small"
                 [class.e-primary]="viewMode() === 'combo'"
                 [class.e-outline]="viewMode() !== 'combo'"
@@ -171,11 +162,10 @@
                 (click)="viewMode.set('combo')"
               >
                 <span class="e-icons e-chart"></span>
-              </button>
+              </app-sf-button>
               </app-sf-tooltip>
               <app-sf-tooltip content="กราฟแยก" position="TopCenter">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-small"
                 [class.e-primary]="viewMode() === 'split'"
                 [class.e-outline]="viewMode() !== 'split'"
@@ -184,18 +174,17 @@
                 (click)="viewMode.set('split')"
               >
                 <span class="e-icons e-grid-view"></span>
-              </button>
+              </app-sf-button>
               </app-sf-tooltip>
             </div>
             <app-sf-tooltip content="ขยายเต็มจอ" position="TopCenter">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-flat e-small"
               iconCss="e-icons e-expand"
               type="button"
               aria-label="ขยายเต็มจอ"
               (click)="openMaximize('workload')"
-            ></button>
+            ></app-sf-button>
             </app-sf-tooltip>
           </div>
           <div class="ov-chart-fill">
@@ -217,14 +206,13 @@
           [badgeTone]="olsTrend().isPositive ? 'success' : 'danger'"
         >
           <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-flat e-small"
             iconCss="e-icons e-expand"
             type="button"
             aria-label="ขยายเต็มจอ"
             (click)="openMaximize('trend')"
-          ></button>
+          ></app-sf-button>
           </app-sf-tooltip>
           <div class="ov-chart-fill">
             <app-sf-chart
@@ -249,14 +237,13 @@
         badgeTone="info"
       >
         <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-flat e-small"
           iconCss="e-icons e-expand"
           type="button"
           aria-label="ขยายเต็มจอ"
           (click)="openMaximize('quality')"
-        ></button>
+        ></app-sf-button>
         </app-sf-tooltip>
         <div class="cockpit-donut-wrap">
           <div class="cockpit-donut-wrap__chart">
@@ -295,14 +282,13 @@
         badgeTone="indigo"
       >
         <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-flat e-small"
           iconCss="e-icons e-expand"
           type="button"
           aria-label="ขยายเต็มจอ"
           (click)="openMaximize('stage')"
-        ></button>
+        ></app-sf-button>
         </app-sf-tooltip>
         <div class="ov-chart-fill">
           <app-sf-chart
@@ -372,14 +358,13 @@
       badgeTone="danger"
     >
       <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-flat e-small"
         iconCss="e-icons e-expand"
         type="button"
         aria-label="ขยายเต็มจอ"
         (click)="openMaximize('bottlenecks')"
-      ></button>
+      ></app-sf-button>
       </app-sf-tooltip>
       <div class="bottleneck-list">
         @for (item of bottleneckItems(); track item.id) {
@@ -570,8 +555,8 @@
   </div>
 
   <div sf-dialog-footer>
-    <button ejs-button cssClass="e-primary" type="button" (click)="closeMaximize()">
+    <app-sf-button cssClass="e-primary" type="button" (click)="closeMaximize()">
       ปิดหน้าต่าง
-    </button>
+    </app-sf-button>
   </div>
 </app-sf-dialog>

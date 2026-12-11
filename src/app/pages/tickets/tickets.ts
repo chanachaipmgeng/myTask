@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import {
   currentViewer,
@@ -109,8 +109,7 @@ type TypeFilter = string;
   selector: 'app-tickets',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
-    ButtonModule,
+    SfButtonComponent,
     PersonAvatarComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
@@ -288,7 +287,6 @@ export class TicketsPage {
           ? 'tickets-score-grid-v10-remote'
           : 'tickets-score-grid-v10',
       enablePersistence: true,
-      pageSize: 10,
       search: false,
       sortSettings: {
         columns: [
@@ -408,7 +406,7 @@ export class TicketsPage {
 
   /** Remote page state (เมื่อ API ออนไลน์) */
   private readonly remotePage = signal(1);
-  private readonly remotePageSize = signal(10);
+  private readonly remotePageSize = signal(15);
   private readonly remoteSort = signal('id');
   private readonly remoteDir = signal<'asc' | 'desc'>('asc');
   private readonly remoteRows = signal<TicketRow[]>([]);

@@ -1500,6 +1500,22 @@ body:not(.e-dark-mode) .hub-underline-tab {
     margin: 8px auto !important;
   }
 
+  /* fullscreenOnMobile sets this class; the inset rule above must not win. */
+  .e-dlg-container:has(.e-dialog.app-modal-fullscreen) {
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .e-dialog.app-modal.app-modal-fullscreen {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    flex: 1 1 auto;
+  }
+
   .e-dialog .e-dlg-content {
     padding: 12px 14px !important;
     overflow-y: auto !important;

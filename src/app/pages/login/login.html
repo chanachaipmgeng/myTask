@@ -220,8 +220,7 @@
 
         <div class="login-form">
           @if (ssoProviders().oidc; as oidc) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-primary login-sso login-sso--corporate"
               type="button"
               (click)="startCorporateSso()"
@@ -231,7 +230,7 @@
                 <path fill="#00a4ef" d="M2 12.5h9.5V22H2z"/><path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z"/>
               </svg>
               <span>เข้าสู่ระบบด้วย{{ oidc.label }}</span>
-            </button>
+            </app-sf-button>
           }
 
           @if (!ssoProviders().oidc && !canUseDevLogin()) {
@@ -259,7 +258,7 @@
                   />
                 </div>
               </div>
-              <button ejs-button cssClass="e-primary login-submit" type="submit" [disabled]="busy()">
+              <app-sf-button cssClass="e-primary login-submit" type="submit" [disabled]="busy()">
                 @if (busy()) {
                   <span class="e-icons e-spinner e-spin" aria-hidden="true"></span>
                   <span>กำลังเข้าสู่ระบบ…</span>
@@ -267,7 +266,7 @@
                   <span>เข้าสู่ระบบ</span>
                   <span class="e-icons e-chevron-right login-submit__arrow" aria-hidden="true"></span>
                 }
-              </button>
+              </app-sf-button>
               @if (quickLoginChips().length) {
                 <div class="login-demo">
                   <p class="login-demo__label">เลือกบทบาท</p>

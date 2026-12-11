@@ -8,9 +8,9 @@
     <div class="m-4 sm:m-6 p-6 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-center">
       <span class="e-icons e-circle-remove text-3xl text-red-500 mb-2"></span>
       <h3 class="font-bold text-red-800 dark:text-red-300">{{ errorMsg() }}</h3>
-      <a routerLink="/admin/projects" queryParamsHandling="merge" ejs-button cssClass="e-outline e-small mt-4">
+      <app-sf-button routerLink="/admin/projects" queryParamsHandling="merge" cssClass="e-outline e-small mt-4">
         « กลับไปหน้ารวมโปรเจกต์
-      </a>
+      </app-sf-button>
     </div>
   } @else if (project(); as p) {
     <app-page-workspace
@@ -32,18 +32,17 @@
             [tone]="p.active ? 'success' : 'secondary'"
           />
 
-          <a routerLink="/admin/projects" queryParamsHandling="merge" ejs-button cssClass="e-outline e-small">
+          <app-sf-button routerLink="/admin/projects" queryParamsHandling="merge" cssClass="e-outline e-small">
             <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
-          </a>
+          </app-sf-button>
 
-          <button
-            ejs-button
+          <app-sf-button
             cssClass="e-btn-teal e-small"
             type="button"
             (click)="loadProject(p.identifier)"
           >
             <span class="e-icons e-refresh me-1"></span> รีเฟรช
-          </button>
+          </app-sf-button>
         </div>
       </app-page-head>
 
@@ -169,14 +168,13 @@
                     </div>
                   }
                   @if (row.branch) {
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-success e-small"
                       type="button"
                       (click)="onCreateTicketFromBranch(row.branch)"
                     >
                       สร้างใบงาน
-                    </button>
+                    </app-sf-button>
                   }
                 </div>
               }
@@ -312,15 +310,15 @@
       />
 
         <app-section-card title="บอร์ดใบงาน" subtitle="มุมมองอ่านอย่างเดียว · ย้ายสถานะได้ที่หน้าบอร์ดงาน · กดการ์ดเพื่อเปิดใบงาน">
-          <a
+          <app-sf-button
             actions
-            ejs-button
+
             cssClass="e-outline e-small"
             [routerLink]="['/work/board']"
             [queryParams]="{ project: p.identifier }"
           >
             เปิดบอร์ดงาน
-          </a>
+          </app-sf-button>
           <ng-template #pdCardTpl let-data>
             <div class="pd-kcard">
               <span class="pd-kcard__id">{{ data.id }}</span>
@@ -374,8 +372,7 @@
             </div>
 
             @if (canEdit()) {
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-primary"
                 type="button"
                 [disabled]="saving()"
@@ -383,7 +380,7 @@
               >
                 <span class="e-icons e-save me-1.5" [class.e-spin]="saving()"></span>
                 {{ saving() ? 'กำลังบันทึก...' : 'บันทึกการผูก Repo' }}
-              </button>
+              </app-sf-button>
             }
           </div>
         </app-section-card>
@@ -410,15 +407,15 @@
                       </div>
                     </div>
                     @if (repo.webUrl) {
-                      <a
+                      <app-sf-button
                         [href]="repo.webUrl"
                         target="_blank"
                         rel="noopener"
-                        ejs-button
+
                         cssClass="e-outline e-small"
                       >
                         เปิดใน Git
-                      </a>
+                      </app-sf-button>
                     }
                   </div>
                 }
@@ -468,15 +465,15 @@
                             </div>
                           </div>
                           @if (rel.webUrl) {
-                            <a
+                            <app-sf-button
                               [href]="rel.webUrl"
                               target="_blank"
                               rel="noopener"
-                              ejs-button
+
                               cssClass="e-outline e-small"
                             >
                               เปิด
-                            </a>
+                            </app-sf-button>
                           }
                         </li>
                       }
@@ -550,14 +547,13 @@
 
                     <div class="flex items-center gap-2">
                       @if (!b.ticketId) {
-                        <button
-                          ejs-button
+                        <app-sf-button
                           cssClass="e-success e-small"
                           type="button"
                           (click)="onCreateTicketFromBranch(b)"
                         >
                           <span class="e-icons e-plus me-1"></span> สร้างใบงาน
-                        </button>
+                        </app-sf-button>
                       }
                     </div>
                   </div>
@@ -608,8 +604,7 @@
         >
           @if (canManageMemberships()) {
             <div actions class="pd-card-actions">
-              <button
-                ejs-button
+              <app-sf-button
                 cssClass="e-info e-small"
                 iconCss="e-icons e-refresh"
                 type="button"
@@ -617,16 +612,15 @@
                 (click)="syncMembershipsFromMyProject()"
               >
                 {{ syncingMemberships() ? 'กำลังซิงก์จาก myProject…' : 'ซิงก์สมาชิกจาก myProject' }}
-              </button>
-              <button
-                ejs-button
+              </app-sf-button>
+              <app-sf-button
                 cssClass="e-success e-small"
                 type="button"
                 [disabled]="saving()"
                 (click)="openAddMembershipModal()"
               >
                 + เพิ่มสมาชิก / กรุ๊ป
-              </button>
+              </app-sf-button>
             </div>
           }
 
@@ -666,12 +660,12 @@
                   </div>
                   @if (canManageMemberships()) {
                     <div class="pd-member-row__actions">
-                      <button ejs-button cssClass="e-outline e-small" type="button" (click)="openEditMembershipModal(m)">
+                      <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditMembershipModal(m)">
                         แก้ไข
-                      </button>
-                      <button ejs-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDeleteMembership(m)">
+                      </app-sf-button>
+                      <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDeleteMembership(m)">
                         ลบ
-                      </button>
+                      </app-sf-button>
                     </div>
                   }
                 </div>
@@ -804,9 +798,9 @@
               }
             </ul>
             @if (projectMembers().length > 5) {
-              <button ejs-button cssClass="e-flat e-small pd-aside__more" type="button" (click)="selectTab('teams')">
+              <app-sf-button cssClass="e-flat e-small pd-aside__more" type="button" (click)="selectTab('teams')">
                 ดูทั้งหมด {{ projectMembers().length }} คน →
-              </button>
+              </app-sf-button>
             }
           } @else {
             <p class="pd-aside__muted">ยังไม่มีใครได้รับมอบหมายงาน</p>
@@ -814,15 +808,15 @@
         </section>
 
         <div class="pd-aside__actions">
-          <button ejs-button cssClass="e-outline e-small" type="button" (click)="selectTab('tickets')">
+          <app-sf-button cssClass="e-outline e-small" type="button" (click)="selectTab('tickets')">
             ใบงานในโปรเจกต์ ({{ p.stats.totalTickets }})
-          </button>
-          <button ejs-button cssClass="e-outline e-small" type="button" (click)="selectTab('git')">
+          </app-sf-button>
+          <app-sf-button cssClass="e-outline e-small" type="button" (click)="selectTab('git')">
             Git &amp; กิ่งโค้ด
-          </button>
-          <a ejs-button cssClass="e-outline e-small" [routerLink]="['/work/board']" [queryParams]="{ project: p.identifier }">
+          </app-sf-button>
+          <app-sf-button cssClass="e-outline e-small" [routerLink]="['/work/board']" [queryParams]="{ project: p.identifier }">
             เปิดบอร์ดงาน
-          </a>
+          </app-sf-button>
         </div>
       </aside>
     </app-page-workspace>
@@ -884,10 +878,10 @@
         </label>
       </div>
       <div sf-dialog-footer class="flex gap-2 justify-end">
-        <button ejs-button cssClass="e-outline" type="button" (click)="membershipModalOpen.set(false)">ยกเลิก</button>
-        <button ejs-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveMembershipModal()">
+        <app-sf-button cssClass="e-outline" type="button" (click)="membershipModalOpen.set(false)">ยกเลิก</app-sf-button>
+        <app-sf-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveMembershipModal()">
           {{ saving() ? 'กำลังบันทึก…' : 'บันทึกสมาชิก' }}
-        </button>
+        </app-sf-button>
       </div>
     </app-sf-dialog>
 

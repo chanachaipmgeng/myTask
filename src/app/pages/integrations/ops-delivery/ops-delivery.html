@@ -46,19 +46,18 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <app-filter-chips [options]="filterOptions()" [value]="filter()" (valueChange)="setFilter($event)" />
         <div class="flex flex-wrap gap-2">
-          <button ejs-button cssClass="e-info e-outline e-small" type="button" [disabled]="loading()" (click)="refresh()">
+          <app-sf-button cssClass="e-info e-outline e-small" type="button" [disabled]="loading()" (click)="refresh()">
             รีเฟรช
-          </button>
+          </app-sf-button>
           @if (canEdit()) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-warning e-small"
               type="button"
               [disabled]="retryingAll() || (summary()?.outbox?.dead ?? 0) === 0"
               (click)="askRetryAll()"
             >
               ส่งซ้ำทั้งหมดที่ไม่สำเร็จ
-            </button>
+            </app-sf-button>
           }
         </div>
       </div>
@@ -95,15 +94,14 @@
 
 <ng-template #actionTpl let-data>
   @if (canRetry(data)) {
-    <button
-      ejs-button
+    <app-sf-button
       cssClass="e-warning e-outline e-small"
       type="button"
       [disabled]="busyId() !== null"
       (click)="retry(data)"
     >
       ส่งซ้ำ
-    </button>
+    </app-sf-button>
   }
 </ng-template>
 

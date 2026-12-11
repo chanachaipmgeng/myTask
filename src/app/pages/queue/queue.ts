@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { canAssignWork, currentViewer, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { ApiClient, AssigneeRecommendation } from '../../core/api-client';
 import { planNewWork, QueuePlan } from '../../core/capacity';
@@ -37,8 +36,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   selector: 'app-queue',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
-    RouterLink,
+    SfButtonComponent,
     FilterChipsComponent,
     PersonAvatarComponent,
     SectionCardComponent,

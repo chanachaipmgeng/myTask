@@ -99,16 +99,15 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 w-full sm:w-auto min-w-0">
-          <button ejs-button cssClass="e-flat" (click)="cancel()">ยกเลิก</button>
-          <button
-            ejs-button
+          <app-sf-button cssClass="e-flat" (click)="cancel()">ยกเลิก</app-sf-button>
+          <app-sf-button
             cssClass="e-primary max-w-full !whitespace-normal !h-auto py-2 leading-snug"
             iconCss="e-icons e-lock"
             [disabled]="!isConfirmed() || isFreezing()"
             (click)="freezeSnapshot()"
           >
             {{ isFreezing() ? 'กำลังแช่แข็ง...' : 'ยืนยันการแช่แข็งคะแนน (Freeze Snapshot)' }}
-          </button>
+          </app-sf-button>
         </div>
       </div>
     </div>
@@ -126,9 +125,9 @@
         }
       </ul>
       <div class="mt-3 pt-2 border-t border-[color:var(--line)]">
-        <a ejs-button cssClass="e-outline e-small w-full" routerLink="/integrations">
+        <app-sf-button cssClass="e-outline e-small w-full" routerLink="/integrations">
           ไปหน้าตั้งค่า /integrations
-        </a>
+        </app-sf-button>
       </div>
     </app-section-card>
   </div>

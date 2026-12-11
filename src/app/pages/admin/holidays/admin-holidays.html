@@ -13,8 +13,7 @@
         [value]="'' + year()"
         (valueChange)="setYear($event)"
       />
-      <button
-        ejs-button
+      <app-sf-button
         cssClass="e-info"
         type="button"
         iconCss="e-icons e-refresh"
@@ -23,10 +22,10 @@
         (click)="sync()"
       >
         {{ syncing() ? 'กำลังซิงก์…' : 'ซิงก์จาก HRPlus' }}
-      </button>
-      <button ejs-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
+      </app-sf-button>
+      <app-sf-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
         เพิ่มวันหยุด
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -225,15 +224,15 @@
   </div>
   <div sf-dialog-footer class="holiday-dialog-footer">
     @if (editingDate()) {
-      <button ejs-button cssClass="e-danger e-outline" type="button" [disabled]="saving()" (click)="confirmDelete.open()">
+      <app-sf-button cssClass="e-danger e-outline" type="button" [disabled]="saving()" (click)="confirmDelete.open()">
         ลบ
-      </button>
+      </app-sf-button>
     }
     <span class="flex-1"></span>
-    <button ejs-button cssClass="e-outline" type="button" (click)="closeDialog()">ยกเลิก</button>
-    <button ejs-button cssClass="e-primary" type="button" [disabled]="saving() || !formValid()" (click)="save()">
+    <app-sf-button cssClass="e-outline" type="button" (click)="closeDialog()">ยกเลิก</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="button" [disabled]="saving() || !formValid()" (click)="save()">
       {{ saving() ? 'กำลังบันทึก…' : 'บันทึก' }}
-    </button>
+    </app-sf-button>
   </div>
 </app-sf-dialog>
 

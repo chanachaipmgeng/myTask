@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, input, signal } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import { ACCESS_LABEL_TH, AccessPlan } from '../../../../../shared/domain/access-from-roles';
 import type { AccessRole } from '../../../../../shared/domain/models';
 import { ApiClient } from '../../../core/api-client';
@@ -28,7 +28,7 @@ const ACCESS_ORDER: AccessRole[] = ['admin', 'executive', 'manager', 'lead', 'me
 @Component({
   selector: 'app-access-from-roles-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, ConfirmDialogComponent, SfCheckboxComponent, SfGridComponent, SfMessageComponent],
+  imports: [SfButtonComponent, ConfirmDialogComponent, SfCheckboxComponent, SfGridComponent, SfMessageComponent],
   template: `
     <div class="flex flex-col gap-3 mb-4">
       <p class="m-0 text-sm">
@@ -56,18 +56,17 @@ const ACCESS_ORDER: AccessRole[] = ['admin', 'executive', 'manager', 'lead', 'me
             (checkedChange)="setEnabled($event)"
           />
           <div class="flex flex-wrap gap-2">
-            <button ejs-button cssClass="e-info e-outline e-small" type="button" [disabled]="loading()" (click)="load()">
+            <app-sf-button cssClass="e-info e-outline e-small" type="button" [disabled]="loading()" (click)="load()">
               รีเฟรช
-            </button>
-            <button
-              ejs-button
+            </app-sf-button>
+            <app-sf-button
               cssClass="e-primary e-small"
               type="button"
               [disabled]="saving() || activeChanges() === 0"
               (click)="applyDialog?.open()"
             >
               ใช้สิทธิ์ตาม myProject ({{ activeChanges() }} คน)
-            </button>
+            </app-sf-button>
           </div>
         </div>
 

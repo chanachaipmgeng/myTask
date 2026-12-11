@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { filter, map, startWith } from 'rxjs';
 import { listTeamWorkspaceCards } from '../../../../shared/domain/workspace-scope';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -18,7 +18,7 @@ const TEAM_WS_TABS = [
 @Component({
   selector: 'app-team-workspace-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, PageHeadComponent],
+  imports: [RouterOutlet, SfButtonComponent, PageHeadComponent],
   templateUrl: './team-workspace-shell.html',
   styleUrl: './team-workspace-shell.scss',
 })

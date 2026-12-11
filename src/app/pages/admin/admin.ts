@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SCORING_ADMIN_TABS } from '../../core/navigation';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import {
   alertRules,
   canEditAdmin,
@@ -88,13 +88,12 @@ function isAdminSection(id: string): id is AdminSection {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TabScrollerDirective,
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     FilterChipsComponent,
     DateThaiPipe,
     DateTimePipe,
     PageHeadComponent,
-    RouterLink,
     PersonAvatarComponent,
     ProfileCardComponent,
     SectionCardComponent,

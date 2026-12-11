@@ -6,9 +6,9 @@
     description="พนักงานสามารถยื่นขอติดป้ายยกเว้น (BLK, ENV, REQ) และหัวหน้างานสามารถจำลองผลคะแนนก่อนกดอนุมัติ · คลิกแถวเพื่อดูรายละเอียดทางขวา"
   >
     <div actions>
-      <button ejs-button cssClass="e-primary e-small" iconCss="e-icons e-plus" (click)="openCreateDialog()">
+      <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-plus" (click)="openCreateDialog()">
         ยื่นขอทบทวนคะแนนใบงาน
-      </button>
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -66,9 +66,9 @@
           <span class="font-semibold text-blue-600 dark:text-blue-400">{{ data.disputeCode }}</span>
         </ng-template>
         <ng-template #ticketTpl let-data>
-          <button ejs-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
+          <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
             {{ data.ticketId }}
-          </button>
+          </app-sf-button>
         </ng-template>
         <ng-template #flagTpl let-data>
           <app-status-badge [label]="'ขอป้าย ' + data.requestedFlag" tone="warning"></app-status-badge>
@@ -137,15 +137,14 @@
       >
         <div actions>
           @if (selectedDispute()?.ticketId) {
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-outline e-primary"
               iconCss="e-icons e-search"
               type="button"
               (click)="openTicket(selectedDispute()!.ticketId)"
             >
               ดูใบงาน 360°
-            </button>
+            </app-sf-button>
           }
         </div>
         @if (selectedDispute(); as sel) {
@@ -165,15 +164,14 @@
             @if (sel.evidenceUrl) {
               <div>
                 <span class="kpi-note m-0 block mb-1">ลิงก์หลักฐานแนบ</span>
-                <a
-                  ejs-button
+                <app-sf-button
                   cssClass="e-link e-small"
                   [href]="sel.evidenceUrl"
                   target="_blank"
                   rel="noopener"
                 >
                   {{ sel.evidenceUrl }}
-                </a>
+                </app-sf-button>
               </div>
             }
 
@@ -195,15 +193,14 @@
                 <div class="flex flex-col gap-2">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-violet-400">✨ AI Dispute Review Copilot</span>
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-outline e-btn-violet e-small"
                       type="button"
                       [disabled]="aiReviewing()"
                       (click)="analyzeDisputeWithAi(sel)"
                     >
                       {{ aiReviewing() ? 'กำลังสรุปหลักฐาน…' : '✨ AI สรุปหลักฐาน' }}
-                    </button>
+                    </app-sf-button>
                   </div>
 
                   @if (aiReviewResult(); as rev) {
@@ -236,22 +233,20 @@
                   </app-form-field>
 
                   <div class="flex gap-2 mt-1">
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-primary flex-1"
                       iconCss="e-icons e-check"
                       (click)="resolve('APPROVED')"
                     >
                       อนุมัติและคำนวณใหม่
-                    </button>
-                    <button
-                      ejs-button
+                    </app-sf-button>
+                    <app-sf-button
                       cssClass="e-outline e-danger"
                       iconCss="e-icons e-close"
                       (click)="resolve('REJECTED')"
                     >
                       ปฏิเสธคำขอ
-                    </button>
+                    </app-sf-button>
                   </div>
                 </div>
               } @else {
@@ -344,15 +339,14 @@
               (transcriptChanged)="onReasonSpeechTranscript($event)"
               (onError)="onReasonSpeechError($event)"
             ></button>
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-btn-violet e-small"
               type="button"
               [disabled]="aiDrafting() || !newTicketId()"
               (click)="polishReasonWithAi()"
             >
               {{ aiDrafting() ? 'กำลังเรียบเรียง…' : '✨ AI เรียบเรียงเหตุผล & แนะนำรหัส' }}
-            </button>
+            </app-sf-button>
           </div>
           @if (aiDraftSummary(); as note) {
             <div class="rounded-lg border border-violet-500/30 bg-violet-500/10 px-2.5 py-1.5 text-xs text-violet-400">
@@ -371,7 +365,7 @@
       </app-form-field>
     </div>
     <div sf-dialog-footer>
-      <button ejs-button cssClass="e-outline" type="button" (click)="closeCreateDialog()">ยกเลิก</button>
-      <button ejs-button cssClass="e-primary" type="button" (click)="submitNewDispute()">ส่งคำขอ</button>
+      <app-sf-button cssClass="e-outline" type="button" (click)="closeCreateDialog()">ยกเลิก</app-sf-button>
+      <app-sf-button cssClass="e-primary" type="button" (click)="submitNewDispute()">ส่งคำขอ</app-sf-button>
     </div>
   </app-sf-dialog>

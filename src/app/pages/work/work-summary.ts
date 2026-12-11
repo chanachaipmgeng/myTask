@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { projectDetailCommands } from '../../core/project-link';
@@ -57,7 +57,7 @@ import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/tick
     SectionCardComponent,
     TicketBrowseBarComponent,
     PersonAvatarComponent,
-    ButtonModule,
+    SfButtonComponent,
     SfTooltipComponent,
     StatusBadgeComponent,
     SfProgressComponent,

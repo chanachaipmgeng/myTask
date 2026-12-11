@@ -39,7 +39,7 @@ import {
   ToolbarItems,
   ToolbarService,
 } from '@syncfusion/ej2-angular-grids';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../sf-button/sf-button';
 import { ClickEventArgs } from '@syncfusion/ej2-navigations';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
 import { ViewportService } from '../../../core/viewport.service';
@@ -153,7 +153,7 @@ export type SfGridRemoteData<T extends object = object> = {
 };
 
 /** ขนาดหน้ามาตรฐานสำหรับรายการตารางปฏิบัติการ */
-export const LIST_PAGE_SIZES = [12, 25, 50, 100] as const;
+export const LIST_PAGE_SIZES = [10, 15, 25, 50, 100] as const;
 
 /**
  * ตัวเลือกตารางรายการมาตรฐาน: ค้นหา · แบ่งหน้า · เรียง · ปรับคอลัมน์
@@ -162,7 +162,7 @@ export const LIST_PAGE_SIZES = [12, 25, 50, 100] as const;
 export function listGridOptions(overrides: SfGridOptions = {}): SfGridOptions {
   return {
     paging: true,
-    pageSize: 25,
+    pageSize: 15,
     pageSizes: [...LIST_PAGE_SIZES],
     sorting: true,
     search: true,
@@ -179,7 +179,7 @@ let nextGridId = 1;
   imports: [
     CommonModule,
     GridModule,
-    ButtonModule,
+    SfButtonComponent,
     PersonAvatarComponent,
     StatusBadgeComponent,
     MotionWrapperComponent,
@@ -285,15 +285,14 @@ let nextGridId = 1;
               } @else if (col.cellType === 'ticket-link') {
                 <ng-template #template let-rowData>
                   @if (rowData[col.field!]) {
-                    <button
-                      ejs-button
+                    <app-sf-button
                       cssClass="e-link e-small sf-grid-ticket-btn"
                       type="button"
                       (mousedown)="$event.stopPropagation()"
                       (click)="onTicketLink($event, rowData, col)"
                     >
                       {{ rowData[col.field!] }}
-                    </button>
+                    </app-sf-button>
                   } @else {
                     <span class="sf-grid-muted">—</span>
                   }

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { alertRules, canAssignWork, canEditAdmin, setAlertRules } from '../../core/admin-settings';
 import { ApiClient, AiBriefingResponse, TeamsIntegration } from '../../core/api-client';
 import { ShellNotice } from '../../core/shell-notice';
@@ -28,8 +27,7 @@ import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
   selector: 'app-teams',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
-    RouterLink,
+    SfButtonComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,

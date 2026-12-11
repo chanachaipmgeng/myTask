@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal, viewChild } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { currentViewer, effectiveRole, openprojectProjectCatalog } from '../../../core/admin-settings';
 import { ApiClient } from '../../../core/api-client';
 import { ScorecardService } from '../../../core/scorecard.service';
@@ -40,7 +40,7 @@ const DATE_LABELS: Record<DateKey, string> = {
   selector: 'app-ticket-op-create-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonModule,
+    SfButtonComponent,
     ConfirmDialogComponent,
     SfCheckboxComponent,
     SfDatePickerComponent,

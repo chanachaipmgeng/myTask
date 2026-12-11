@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../sf-button/sf-button';
 import { PagerModule } from '@syncfusion/ej2-angular-grids';
 import { ViewportService } from '../../../core/viewport.service';
 import { LIST_PAGE_SIZES } from '../sf-grid/sf-grid';
@@ -14,31 +14,29 @@ let nextPagerId = 1;
 @Component({
   selector: 'app-sf-pager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, PagerModule],
+  imports: [SfButtonComponent, PagerModule],
   template: `
     @if (viewport.isMobile()) {
       <div class="sf-pager-mobile" role="navigation" aria-label="เปลี่ยนหน้า">
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-outline e-small"
           type="button"
           [disabled]="page() <= 1"
           (click)="goPage(page() - 1)"
         >
           « หน้าก่อน
-        </button>
+        </app-sf-button>
         <span class="sf-pager-mobile__info tabular-nums">
           หน้า {{ page() }} / {{ totalPagesCount() }}
         </span>
-        <button
-          ejs-button
+        <app-sf-button
           cssClass="e-outline e-small"
           type="button"
           [disabled]="page() >= totalPagesCount()"
           (click)="goPage(page() + 1)"
         >
           หน้าถัดไป »
-        </button>
+        </app-sf-button>
       </div>
     } @else {
       <ejs-pager
@@ -95,8 +93,10 @@ export class SfPagerComponent {
   protected readonly resolvedPageSizes = computed(() => {
     const raw = this.pageSizes();
     if (raw === false) return false;
-    if (Array.isArray(raw)) return raw;
-    return [...LIST_PAGE_SIZES];
+    const sizes = Array.isArray(raw) ? [...raw] : [...LIST_PAGE_SIZES];
+    const pageSize = this.pageSize();
+    if (!sizes.includes(pageSize)) sizes.push(pageSize);
+    return sizes.sort((a, b) => a - b);
   });
 
   protected goPage(next: number): void {

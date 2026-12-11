@@ -45,27 +45,25 @@
         }
         @if (personId() === 'All' && totalResourcePages() > 1) {
           <div class="inline-flex items-center gap-1.5 ml-2 pl-2 border-l border-[color:var(--border)]">
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-outline"
               type="button"
               [disabled]="resourcePage() <= 1"
               (click)="setResourcePage(resourcePage() - 1)"
             >
               « หน้าก่อน
-            </button>
+            </app-sf-button>
             <span class="text-xs font-semibold px-1 whitespace-nowrap">
               หน้า {{ resourcePage() }} / {{ totalResourcePages() }} ({{ filteredPeopleCount() }} คน)
             </span>
-            <button
-              ejs-button
+            <app-sf-button
               cssClass="e-small e-outline"
               type="button"
               [disabled]="resourcePage() >= totalResourcePages()"
               (click)="setResourcePage(resourcePage() + 1)"
             >
               หน้าถัดไป »
-            </button>
+            </app-sf-button>
           </div>
         }
       </div>
@@ -181,16 +179,15 @@
                 </div>
                 <p class="m-0 text-xs text-muted leading-relaxed">{{ item.Description }}</p>
                 <div class="flex flex-wrap gap-2">
-                  <button
-                    ejs-button
+                  <app-sf-button
                     cssClass="e-primary e-small"
                     type="button"
                     (click)="openTicket(item.TicketId)"
                   >
                     ดูรายละเอียด
-                  </button>
-                  <a ejs-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ด</a>
-                  <a ejs-button cssClass="e-flat e-small" routerLink="/tickets">ดูตารางคะแนน</a>
+                  </app-sf-button>
+                  <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ด</app-sf-button>
+                  <app-sf-button cssClass="e-flat e-small" routerLink="/tickets">ดูตารางคะแนน</app-sf-button>
                 </div>
             </app-section-card>
           }
@@ -280,6 +277,6 @@
     </div>
   }
   <div sf-dialog-footer>
-    <button ejs-button cssClass="e-outline" type="button" (click)="closeLoadChart()">ปิด</button>
+    <app-sf-button cssClass="e-outline" type="button" (click)="closeLoadChart()">ปิด</app-sf-button>
   </div>
 </app-sf-dialog>

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, TemplateRef, ViewChild, computed, inject, input, output } from '@angular/core';
 import { AnimationSettingsModel, BeforeCloseEventArgs, DialogComponent, DialogModule } from '@syncfusion/ej2-angular-popups';
 import { ViewportService } from '../../../core/viewport.service';
 
@@ -13,19 +14,21 @@ export interface SfDialogOptions {
   closeOnEscape?: boolean;
   animationEffect?: 'Fade' | 'Zoom' | 'None';
   cssClass?: string;
+  /** Mobile width becomes 100% instead of the 16px inset. Off by default. */
+  fullscreenOnMobile?: boolean;
 }
 
 @Component({
   selector: 'app-sf-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogModule],
+  imports: [NgTemplateOutlet, DialogModule],
   template: `
     <ejs-dialog
       #dlg
       [id]="id()"
       [header]="resolvedHeader()"
       [width]="resolvedWidth()"
-      [height]="options().height ?? 'auto'"
+      [height]="resolvedHeight()"
       [minHeight]="options().minHeight ?? ''"
       [visible]="visible()"
       [isModal]="options().isModal ?? isModal()"
@@ -45,6 +48,9 @@ export interface SfDialogOptions {
       @if (hasFooter()) {
         <ng-template #footerTemplate>
           <div class="app-modal__footer">
+            @if (activeFooter(); as footerTpl) {
+              <ng-container *ngTemplateOutlet="footerTpl"></ng-container>
+            }
             <ng-content select="[sf-dialog-footer]" />
           </div>
         </ng-template>
@@ -66,6 +72,10 @@ export class SfDialogComponent {
   readonly allowDragging = input<boolean>(false);
   readonly enableResize = input<boolean>(false);
   readonly hasFooter = input<boolean>(true);
+  /** Optional footer. When unset, `[sf-dialog-footer]` is unchanged. */
+  readonly footerTemplate = input<TemplateRef<unknown> | null>(null);
+  /** Cover the mobile viewport. Off keeps the 16px inset from ViewportService. */
+  readonly fullscreenOnMobile = input(false);
   readonly cssClass = input<string>('');
   readonly options = input<SfDialogOptions>({});
 
@@ -74,16 +84,29 @@ export class SfDialogComponent {
 
   protected readonly resolvedHeader = computed(() => this.header() || this.title());
 
+  /** Alias so the `#footerTemplate` ref does not shadow this input inside the dialog template. */
+  protected readonly activeFooter = computed(() => this.footerTemplate());
+
+  protected readonly mobileFullscreen = computed(
+    () => (this.options().fullscreenOnMobile ?? this.fullscreenOnMobile()) && this.viewport.isMobile(),
+  );
+
   protected readonly resolvedWidth = computed(() => {
     if (this.viewport.isMobile()) {
-      return 'calc(100vw - 16px)';
+      return this.mobileFullscreen() ? '100%' : 'calc(100vw - 16px)';
     }
     return this.options().width ?? this.width();
   });
 
+  protected readonly resolvedHeight = computed(() => {
+    if (this.mobileFullscreen()) return '100%';
+    return this.options().height ?? 'auto';
+  });
+
   protected readonly resolvedCssClass = computed(() => {
     const extra = this.options().cssClass ?? this.cssClass();
-    return extra ? `app-modal ${extra}` : 'app-modal';
+    const fullscreen = this.mobileFullscreen() ? 'app-modal-fullscreen' : '';
+    return ['app-modal', extra, fullscreen].filter(Boolean).join(' ');
   });
 
   protected readonly animationSettings = computed<AnimationSettingsModel>(() => ({

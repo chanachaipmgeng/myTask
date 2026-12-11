@@ -10,15 +10,14 @@
   <ng-content></ng-content>
   <div sf-dialog-footer class="confirm-dialog__footer flex justify-end gap-2">
     @if (showCancel) {
-      <button ejs-button [cssClass]="'e-outline'" [content]="cancelLabel" type="button" (click)="onCancel()"></button>
+      <app-sf-button [cssClass]="'e-outline'" [content]="cancelLabel" type="button" (click)="onCancel()"></app-sf-button>
     }
-    <button
-      ejs-button
+    <app-sf-button
       [cssClass]="confirmCssClass"
       [content]="confirmLabel"
       [disabled]="confirmDisabled"
       type="button"
       (click)="onConfirm()"
-    ></button>
+    ></app-sf-button>
   </div>
 </app-sf-dialog>

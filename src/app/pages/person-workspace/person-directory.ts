@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import {
   filterPeopleByWorkspace,
@@ -49,7 +49,7 @@ type DirectoryView = 'people' | 'teams';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TabScrollerDirective,
-    ButtonModule,
+    SfButtonComponent,
     SfDropdownComponent,
     SfTextBoxComponent,
     SfGridComponent,

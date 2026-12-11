@@ -20,9 +20,9 @@
           (valueChange)="setPeriodMode($event)"
         />
       </app-form-field>
-      <button ejs-button cssClass="e-outline e-small" type="button" (click)="drillToWork()">ดูงาน</button>
-      <button ejs-button cssClass="e-outline e-small" type="button" (click)="drillToTickets()">ดูใบงาน</button>
-      <button ejs-button cssClass="e-outline e-small" type="button" (click)="drillToPeople()">ดูคน</button>
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToWork()">ดูงาน</app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToTickets()">ดูใบงาน</app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToPeople()">ดูคน</app-sf-button>
     </div>
   </app-page-head>
 
@@ -84,11 +84,11 @@
         @if (memberTotalPages() > 1) {
           <div actions class="inline-flex items-center gap-1.5">
             <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
-              <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="memberPage() <= 1" (click)="setMemberPage(memberPage() - 1)">«</button>
+              <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="memberPage() <= 1" (click)="setMemberPage(memberPage() - 1)">«</app-sf-button>
             </app-sf-tooltip>
             <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ memberPage() }} / {{ memberTotalPages() }}</span>
             <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
-              <button ejs-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="memberPage() >= memberTotalPages()" (click)="setMemberPage(memberPage() + 1)">»</button>
+              <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="memberPage() >= memberTotalPages()" (click)="setMemberPage(memberPage() + 1)">»</app-sf-button>
             </app-sf-tooltip>
           </div>
         }
@@ -143,9 +143,9 @@
         >
           @if (quotaPoints().length > 16) {
             <div actions>
-              <button ejs-button cssClass="e-outline e-small" type="button" (click)="toggleShowAllQuota()">
+              <app-sf-button cssClass="e-outline e-small" type="button" (click)="toggleShowAllQuota()">
                 {{ showAllQuota() ? 'แสดง Top 16' : 'แสดงทั้งหมด (' + quotaPoints().length + ')' }}
-              </button>
+              </app-sf-button>
             </div>
           }
           <app-sf-chart [series]="quotaSeries()" [primaryXAxis]="quotaCategoryAxis" [primaryYAxis]="quotaAxis" [options]="quotaChartOptions" (pointClick)="onQuotaPointClick($event)" />
@@ -169,9 +169,9 @@
             <app-form-field label="รหัสช่วง" variant="filter">
               <app-sf-textbox [value]="captureKey()" (valueChange)="onCaptureKey($event)" placeholder="2025-10 หรือ 2025-Q3" width="190px" />
             </app-form-field>
-            <button ejs-button [isPrimary]="true" iconCss="e-icons e-save" type="button" [disabled]="capturing()" (click)="captureSnapshot()">
+            <app-sf-button [isPrimary]="true" iconCss="e-icons e-save" type="button" [disabled]="capturing()" (click)="captureSnapshot()">
               จับ snapshot ช่วงนี้
-            </button>
+            </app-sf-button>
             @if (isExistingSnapshot()) {
               <span class="e-badge e-badge-warning e-badge-pill">ช่วงเวลานี้เคยบันทึกแล้ว (จับซ้ำเพื่ออัปเดต)</span>
             }
