@@ -504,6 +504,42 @@ a.ticket-drawer__project--link {
   }
 }
 
+.branch-repo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.branch-repo-row,
+.branch-result-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.branch-repo-warn {
+  margin: 0 0 0.4rem;
+  font-size: 0.8125rem;
+}
+
+.branch-result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.branch-result-error {
+  flex-basis: 100%;
+  color: var(--danger, #e11d48);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
 .create-branch-actions {
   display: flex;
   flex-wrap: wrap;

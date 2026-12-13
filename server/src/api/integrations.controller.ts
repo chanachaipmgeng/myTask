@@ -36,6 +36,11 @@ import {
   CreateTicketFromBranchPayload,
 } from '../../../shared/domain/git-branch';
 import {
+  findCatalogProject,
+  GitRepoRole,
+  projectRepoIds,
+} from '../../../shared/domain/git-repo-mapping';
+import {
   getGitBranchById,
   getPersonGitSummary,
   linkGitBranchToTicket,
@@ -104,6 +109,19 @@ import {
   setSyncSourceEnabled,
 } from '../data/sync-blocklist.repo';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
+
+
+/** Upper bound on repos in one create-branch call (one GitLab request pair per repo). */
+const MAX_BRANCH_REPOS = 10;
+
+interface CreateBranchRepoResult {
+  repoId: string;
+  repoName: string;
+  status: 'created' | 'exists' | 'failed';
+  ref: string;
+  webUrl: string | null;
+  message?: string;
+}
 
 @Controller('api')
 export class IntegrationsController {
@@ -1068,16 +1086,31 @@ export class IntegrationsController {
     @Body()
     body: {
       ticketId?: string;
+      /** One repo (older clients). */
       gitlabProjectId?: string | number;
+      /** Several repos: the same branch is created in each (front end, API, JBoss back end, …). */
+      gitlabProjectIds?: (string | number)[];
       branchName?: string;
+      /** Empty → each repo's own default branch. */
       ref?: string;
+      /** Admin only: create in repos not mapped to the ticket's project. */
+      allowUnmappedRepo?: boolean;
     },
     @Req() req: AuthedRequest,
   ) {
     const ticketId = String(body.ticketId ?? '').trim();
-    const gitlabProjectId = String(body.gitlabProjectId ?? '').trim();
-    if (!ticketId || !gitlabProjectId) {
-      return { ok: false, message: 'ต้องระบุ ticketId และ gitlabProjectId' };
+    const repoIds = [
+      ...new Set(
+        [...(Array.isArray(body.gitlabProjectIds) ? body.gitlabProjectIds : []), body.gitlabProjectId]
+          .map((id) => String(id ?? '').trim())
+          .filter(Boolean),
+      ),
+    ];
+    if (!ticketId || repoIds.length === 0) {
+      return { ok: false, message: 'ต้องระบุ ticketId และ repo อย่างน้อย 1 รายการ' };
+    }
+    if (repoIds.length > MAX_BRANCH_REPOS) {
+      return { ok: false, message: `เลือกได้ไม่เกิน ${MAX_BRANCH_REPOS} repo ต่อครั้ง` };
     }
 
     const ctx = await this.scope.resolve(req.authUser);
@@ -1092,6 +1125,21 @@ export class IntegrationsController {
 
     if (ctx.access === 'member' && ticket.assigneeId !== ctx.selfId) {
       throw new ForbiddenException('สมาชิกสร้าง branch ได้เฉพาะใบงานที่มอบหมายให้ตัวเอง');
+    }
+
+    // Repos must belong to the ticket's project once that project has repos mapped.
+    const settings = await getSettings(this.db);
+    const project = findCatalogProject(settings.openprojectProjectCatalog ?? [], ticket.opProject);
+    const mappedRepoIds = projectRepoIds(project);
+    if (mappedRepoIds.length > 0) {
+      const unmappedRepoIds = repoIds.filter((id) => !mappedRepoIds.includes(id));
+      if (unmappedRepoIds.length > 0 && !(ctx.isAdmin && body.allowUnmappedRepo === true)) {
+        return {
+          ok: false,
+          unmappedRepoIds,
+          message: `repo ${unmappedRepoIds.join(', ')} ไม่ได้ผูกกับโปรเจกต์ ${project?.name ?? ticket.opProject} — ผูก repo ที่หน้าโปรเจกต์ก่อน`,
+        };
+      }
     }
 
     let branchName = String(body.branchName ?? '').trim();
@@ -1123,60 +1171,92 @@ export class IntegrationsController {
       return { ok: false, message: 'ยังไม่ได้ตั้งค่า GitLab — ตั้งค่าที่หน้าเชื่อมต่อระบบก่อนสร้าง branch' };
     }
 
-    try {
-      let ref = String(body.ref ?? '').trim();
-      if (!ref) {
-        try {
-          const project = await gitlab.client.getProject(gitlabProjectId);
-          ref = (project.default_branch || '').trim() || 'main';
-        } catch {
-          ref = 'main';
-        }
+    const requestedRef = String(body.ref ?? '').trim();
+    const results: CreateBranchRepoResult[] = [];
+    for (const repoId of repoIds) {
+      let repoName = repoId;
+      let numericRepoId = Number(repoId) || 0;
+      let ref = requestedRef;
+      let repoWebUrl: string | null = null;
+      try {
+        const repo = await gitlab.client.getProject(repoId);
+        repoName = repo.path_with_namespace || repo.name || repoId;
+        numericRepoId = Number(repo.id) || numericRepoId;
+        repoWebUrl = repo.web_url ?? null;
+        if (!ref) ref = (repo.default_branch || '').trim();
+      } catch {
+        // Fall back to the id and "main" below; createBranch reports a real failure.
+      }
+      if (!ref) ref = 'main';
+
+      const fallbackUrl = repoWebUrl
+        ? `${repoWebUrl.replace(/\/+$/, '')}/-/tree/${encodeURIComponent(branchName)}`
+        : `${gitlab.baseUrl.replace(/\/+$/, '')}/${repoId}/-/tree/${encodeURIComponent(branchName)}`;
+
+      let status: CreateBranchRepoResult['status'];
+      let created: Awaited<ReturnType<typeof gitlab.client.createBranch>> | null = null;
+      let message: string | undefined;
+      try {
+        created = await gitlab.client.createBranch(repoId, { branch: branchName, ref });
+        status = 'created';
+      } catch (err) {
+        message = err instanceof Error ? err.message : String(err);
+        status = /already exists/i.test(message) ? 'exists' : 'failed';
       }
 
-      const created = await gitlab.client.createBranch(gitlabProjectId, {
-        branch: branchName,
+      const webUrl = created?.web_url || fallbackUrl;
+      if (status !== 'failed' && numericRepoId > 0) {
+        await upsertGitBranch(this.db, {
+          projectId: numericRepoId,
+          projectName: repoName,
+          branchName: created?.name || branchName,
+          authorUsername: req.authUser?.person.gitlabUsername ?? req.authUser?.person.id ?? null,
+          personId: req.authUser?.person.id ?? null,
+          ticketId: ticket.id,
+          webUrl,
+          lastCommitSha: created?.commit?.short_id ?? created?.commit?.id ?? null,
+          lastCommitTitle: created?.commit?.title ?? null,
+          lastCommitAt: created ? (created.commit?.created_at ?? new Date().toISOString()) : null,
+          status: created ? (created.merged ? 'merged' : 'active') : undefined,
+        });
+      }
+      results.push({
+        repoId,
+        repoName,
+        status,
         ref,
+        webUrl: status === 'failed' ? null : webUrl,
+        message: status === 'exists' ? 'มี branch ชื่อนี้อยู่แล้ว — ผูกกับใบงานให้แทน' : message,
       });
-
-      const webUrl =
-        created.web_url ||
-        `${gitlab.baseUrl.replace(/\/+$/, '')}/${gitlabProjectId}/-/tree/${encodeURIComponent(branchName)}`;
-
-      await upsertGitBranch(this.db, {
-        projectId: Number(gitlabProjectId) || 0,
-        projectName: String(gitlabProjectId),
-        branchName: created.name || branchName,
-        authorUsername: req.authUser?.person.gitlabUsername ?? req.authUser?.person.id ?? null,
-        personId: req.authUser?.person.id ?? null,
-        ticketId: ticket.id,
-        webUrl,
-        lastCommitSha: created.commit?.short_id ?? created.commit?.id ?? null,
-        lastCommitTitle: created.commit?.title ?? null,
-        lastCommitAt: created.commit?.created_at ?? new Date().toISOString(),
-        status: created.merged ? 'merged' : 'active',
-      });
-
-      await this.db.audit(
-        req.authUser?.person.id ?? null,
-        'gitlab.create_branch_from_ticket',
-        ticket.id,
-        { branchName, gitlabProjectId, ref, source: 'live' },
-      );
-
-      return {
-        ok: true,
-        source: 'live' as const,
-        branchName: created.name || branchName,
-        webUrl,
-        ref,
-      };
-    } catch (err) {
-      return {
-        ok: false,
-        message: err instanceof Error ? err.message : String(err),
-      };
     }
+
+    const succeeded = results.filter((r) => r.status !== 'failed');
+    await this.db.audit(
+      req.authUser?.person.id ?? null,
+      'gitlab.create_branch_from_ticket',
+      ticket.id,
+      {
+        branchName,
+        repos: results.map((r) => ({ repoId: r.repoId, status: r.status, ref: r.ref })),
+        unmappedAllowed: body.allowUnmappedRepo === true && ctx.isAdmin,
+        source: 'live',
+      },
+    );
+
+    const failed = results.filter((r) => r.status === 'failed');
+    return {
+      ok: succeeded.length > 0,
+      partial: succeeded.length > 0 && failed.length > 0,
+      source: 'live' as const,
+      branchName,
+      results,
+      webUrl: succeeded[0]?.webUrl ?? null,
+      ref: succeeded[0]?.ref,
+      message:
+        failed.length > 0
+          ? failed.map((r) => `${r.repoName}: ${r.message ?? 'ไม่สำเร็จ'}`).join(' · ')
+          : undefined,
+    };
   }
 
   @Post('integrations/openproject/create-from-branch')
@@ -1878,6 +1958,7 @@ export class IntegrationsController {
         assignedTeamIds: string[];
         gitRepoIds: string[];
         gitRepoNames: string[];
+        gitRepoRoles: Record<string, GitRepoRole>;
       }[] = [];
 
       const savedSettings = await updateSettingsTransactional(
@@ -1901,6 +1982,7 @@ export class IntegrationsController {
                 assignedTeamIds: existing?.assignedTeamIds ?? [],
                 gitRepoIds: existing?.gitRepoIds ?? [],
                 gitRepoNames: existing?.gitRepoNames ?? [],
+                gitRepoRoles: existing?.gitRepoRoles ?? {},
               };
             });
           for (const prev of existingList) {
@@ -1913,6 +1995,7 @@ export class IntegrationsController {
                 assignedTeamIds: prev.assignedTeamIds ?? [],
                 gitRepoIds: prev.gitRepoIds ?? [],
                 gitRepoNames: prev.gitRepoNames ?? [],
+                gitRepoRoles: prev.gitRepoRoles ?? {},
               });
             }
           }

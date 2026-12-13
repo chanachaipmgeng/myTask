@@ -12,6 +12,7 @@ import {
   GitBranchItem,
   cleanBranchToTicketTitle,
 } from '../../../../../shared/domain/git-branch';
+import { guessProjectForRepo } from '../../../../../shared/domain/git-repo-mapping';
 import {
   masterPriorities,
   masterTypes,
@@ -54,6 +55,8 @@ export class TicketCreateDialogComponent {
   protected readonly branch = signal<GitBranchItem | null>(null);
   protected readonly subject = signal('');
   protected readonly selectedProject = signal('');
+  /** How the project was picked from the branch's repo; shown under the project field. */
+  protected readonly projectHint = signal<{ tone: 'ok' | 'warn'; text: string } | null>(null);
   protected readonly selectedAssignee = signal('');
   protected readonly selectedType = signal<number>(1);
   protected readonly selectedPriorityId = signal<number>(8);
@@ -196,16 +199,35 @@ export class TicketCreateDialogComponent {
     this.effortEstimate.set(null);
     this.subject.set(cleanBranchToTicketTitle(branch.branchName));
 
-    // Guess default project: find in catalog by branch's projectName or take first active
-    const catalog = openprojectProjectCatalog().filter((p) => p.active !== false);
-    const matchedProj = catalog.find(
-      (p) =>
-        p.identifier.toLowerCase() === branch.projectName.toLowerCase() ||
-        branch.projectName.toLowerCase().includes(p.identifier.toLowerCase()),
-    );
-    this.selectedProject.set(
-      matchedProj?.identifier || catalog[0]?.identifier || '',
-    );
+    // The repo → project mapping decides; a name match is a fallback; otherwise the person picks.
+    const guess = guessProjectForRepo(openprojectProjectCatalog(), branch.projectId, branch.projectName);
+    const label = (p: { name?: string; identifier: string }) => p.name || p.identifier;
+    switch (guess.kind) {
+      case 'mapped':
+        this.selectedProject.set(guess.project.identifier || String(guess.project.id));
+        this.projectHint.set({ tone: 'ok', text: `repo ${branch.projectName} ผูกกับโปรเจกต์นี้ไว้แล้ว` });
+        break;
+      case 'ambiguous':
+        this.selectedProject.set('');
+        this.projectHint.set({
+          tone: 'warn',
+          text: `repo ${branch.projectName} ผูกกับหลายโปรเจกต์ (${guess.projects.map(label).join(', ')}) — เลือกโปรเจกต์ของงานนี้`,
+        });
+        break;
+      case 'name':
+        this.selectedProject.set(guess.project.identifier || String(guess.project.id));
+        this.projectHint.set({
+          tone: 'warn',
+          text: `เดาจากชื่อ repo — ตรวจให้แน่ใจ และผูก repo ${branch.projectName} ที่หน้าโปรเจกต์ (แท็บ Git) เพื่อให้เลือกถูกทุกครั้ง`,
+        });
+        break;
+      default:
+        this.selectedProject.set('');
+        this.projectHint.set({
+          tone: 'warn',
+          text: `repo ${branch.projectName} ยังไม่ผูกกับโปรเจกต์ใด — เลือกโปรเจกต์เอง แล้วผูก repo ที่หน้าโปรเจกต์ (แท็บ Git)`,
+        });
+    }
 
     // Default assignee to branch's personId or fallback to current viewer
     this.selectedAssignee.set(

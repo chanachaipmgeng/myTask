@@ -24,6 +24,7 @@ import {
 } from '../../../shared/domain/git-branch';
 import { GitActivityHeatmapPayload, GitActivityRow } from '../../../shared/domain/gitlab-activity';
 import { ProjectDetail, ProjectGitSummary } from '../../../shared/domain/project-detail';
+import type { GitRepoRole } from '../../../shared/domain/git-repo-mapping';
 import { KpiPeriodType } from './kpi-snapshot';
 import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
@@ -271,6 +272,7 @@ export interface OpenProjectCatalogEntry {
   assignedTeamIds?: string[];
   gitRepoIds?: string[];
   gitRepoNames?: string[];
+  gitRepoRoles?: Record<string, GitRepoRole>;
   activeTicketsCount?: number;
   totalTickets?: number;
   closedTicketsCount?: number;
@@ -1290,6 +1292,7 @@ export class ApiClient {
       assignedTeamIds?: string[];
       gitRepoIds?: string[];
       gitRepoNames?: string[];
+      gitRepoRoles?: Record<string, GitRepoRole>;
     },
   ): Promise<{ ok: boolean; project?: OpenProjectCatalogEntry; message?: string }> {
     return api(`/api/org/projects/${encodeURIComponent(String(id))}`, {
@@ -1415,16 +1418,28 @@ export class ApiClient {
 
   createBranchFromTicket(payload: {
     ticketId: string;
-    gitlabProjectId: string | number;
+    gitlabProjectIds: (string | number)[];
     branchName?: string;
+    /** Empty → each repo's default branch. */
     ref?: string;
+    allowUnmappedRepo?: boolean;
   }): Promise<{
     ok: boolean;
+    partial?: boolean;
     source?: 'live' | 'offline';
     branchName?: string;
     webUrl?: string | null;
     ref?: string;
     message?: string;
+    unmappedRepoIds?: string[];
+    results?: {
+      repoId: string;
+      repoName: string;
+      status: 'created' | 'exists' | 'failed';
+      ref: string;
+      webUrl: string | null;
+      message?: string;
+    }[];
   }> {
     return api('/api/integrations/gitlab/create-branch-from-ticket', {
       method: 'POST',

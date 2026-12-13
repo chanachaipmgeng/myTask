@@ -14,6 +14,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { normalizeGitRepoRoles } from '../../../shared/domain/git-repo-mapping';
 import { AccessRole, Level, Track } from '../../../shared/domain/models';
 import {
   ProjectMembershipPrincipalType,
@@ -984,6 +985,7 @@ export class OrgController {
       assignedTeamIds: project.assignedTeamIds ?? [],
       gitRepoIds: project.gitRepoIds ?? [],
       gitRepoNames: project.gitRepoNames ?? [],
+      gitRepoRoles: project.gitRepoRoles ?? {},
       stats,
     };
 
@@ -1180,6 +1182,7 @@ export class OrgController {
       assignedTeamIds?: string[];
       gitRepoIds?: string[];
       gitRepoNames?: string[];
+      gitRepoRoles?: Record<string, string>;
     },
     @Req() req: AuthedRequest,
   ) {
@@ -1204,6 +1207,10 @@ export class OrgController {
         const nextGitRepoNames = Array.isArray(body.gitRepoNames)
           ? body.gitRepoNames.map(String)
           : (current.gitRepoNames ?? []);
+        const nextGitRepoRoles = normalizeGitRepoRoles(
+          body.gitRepoRoles !== undefined ? body.gitRepoRoles : current.gitRepoRoles,
+          nextGitRepoIds,
+        );
 
         const nextEntry: OpenProjectCatalogEntry = {
           ...current,
@@ -1211,6 +1218,7 @@ export class OrgController {
           assignedTeamIds: nextTeams,
           gitRepoIds: nextGitRepoIds,
           gitRepoNames: nextGitRepoNames,
+          gitRepoRoles: nextGitRepoRoles,
         };
         const nextCatalog = [...catalog];
         nextCatalog[index] = nextEntry;
@@ -1231,6 +1239,7 @@ export class OrgController {
       active: savedProject.active,
       assignedTeamIds: savedProject.assignedTeamIds,
       gitRepoIds: savedProject.gitRepoIds,
+      gitRepoRoles: savedProject.gitRepoRoles,
     });
 
     return { ok: true, project: savedProject };
@@ -1269,6 +1278,7 @@ export class OrgController {
               assignedTeamIds: existing?.assignedTeamIds ?? [],
               gitRepoIds: existing?.gitRepoIds ?? [],
               gitRepoNames: existing?.gitRepoNames ?? [],
+              gitRepoRoles: existing?.gitRepoRoles ?? {},
             };
           });
 

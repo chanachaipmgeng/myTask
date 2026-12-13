@@ -802,19 +802,38 @@
               <div class="create-branch-card">
                 <h4 class="people-subhead">สร้าง branch บน mygit</h4>
                 <p class="muted">
-                  สร้างกิ่งจากใบงานนี้ด้วยชื่อที่จับคู่รหัส OP อัตโนมัติ (เช่น feat/OP-1234-…)
-                  — กลับทิศกับหน้า Git &amp; MR ที่สร้างใบจาก Branch ที่ยังไม่ผูก
+                  สร้างกิ่งชื่อเดียวกันในทุก repo ที่เลือก (เช่น หน้าบ้าน + API) ชื่อมีรหัส OP ให้จับคู่ใบงานอัตโนมัติ (เช่น feat/OP-1234-…)
                 </p>
                 <div class="form-grid">
-                  <app-form-field label="โปรเจกต์ GitLab" class="span-2">
-                    <app-sf-dropdown
-                      [items]="gitlabProjects()"
-                      [value]="branchGitlabProjectId()"
-                      [fields]="{ text: 'text', value: 'value' }"
-                      placeholder="เลือก repo"
-                      [allowFiltering]="true"
-                      (valueChange)="branchGitlabProjectId.set($event)"
-                    />
+                  <app-form-field [label]="'Repo ที่จะสร้าง branch (' + branchRepoIds().length + ')'" class="span-2">
+                    @if (branchReposMapped()) {
+                      <div class="branch-repo-list">
+                        @for (repo of gitlabProjects(); track repo.value) {
+                          <div class="branch-repo-row">
+                            <app-sf-checkbox
+                              [label]="repo.text"
+                              [checked]="isBranchRepoSelected(repo.value)"
+                              (checkedChange)="toggleBranchRepo(repo.value, $event)"
+                            />
+                            @if (repo.roleLabel) {
+                              <app-status-badge [label]="repo.roleLabel" tone="secondary"></app-status-badge>
+                            }
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <p class="muted branch-repo-warn">
+                        โปรเจกต์ของใบงานนี้ยังไม่ได้ผูก repo — เลือกจาก repo ทั้งหมดได้ แต่ควรผูก repo ที่หน้าโปรเจกต์ (แท็บ Git) เพื่อกันเลือกผิด
+                      </p>
+                      <app-sf-multiselect
+                        [items]="gitlabProjects()"
+                        [fields]="{ text: 'text', value: 'value' }"
+                        [value]="branchRepoIds()"
+                        placeholder="เลือก repo (เลือกได้หลายรายการ)"
+                        [options]="{ mode: 'Box', allowFiltering: true }"
+                        (valueChange)="branchRepoIds.set($event)"
+                      />
+                    }
                   </app-form-field>
                   <app-form-field label="ชื่อ branch" class="span-2">
                     <app-sf-textbox
@@ -822,9 +841,10 @@
                       (valueChange)="branchName.set($event)"
                     />
                   </app-form-field>
-                  <app-form-field label="สร้างจาก ref">
+                  <app-form-field label="สร้างจาก ref" class="span-2">
                     <app-sf-textbox
                       [value]="branchRef()"
+                      placeholder="เว้นว่าง = default branch ของแต่ละ repo"
                       (valueChange)="branchRef.set($event)"
                     />
                   </app-form-field>
@@ -833,15 +853,33 @@
                   <app-sf-button
                     cssClass="e-success"
                     type="button"
-                    [disabled]="creatingBranch() || !branchGitlabProjectId()"
+                    [disabled]="creatingBranch() || branchRepoIds().length === 0"
                     (click)="createBranch()"
                   >
-                    {{ creatingBranch() ? 'กำลังสร้าง…' : 'สร้าง branch' }}
+                    {{ creatingBranch() ? 'กำลังสร้าง…' : branchRepoIds().length > 1 ? 'สร้าง branch ' + branchRepoIds().length + ' repo' : 'สร้าง branch' }}
                   </app-sf-button>
-                  @if (createdBranchUrl(); as url) {
+                  @if (branchResults().length <= 1 && createdBranchUrl(); as url) {
                     <app-sf-button cssClass="e-outline e-small" [href]="url" target="_blank" rel="noopener">เปิด branch ใน mygitplus</app-sf-button>
                   }
                 </div>
+                @if (branchResults().length > 1) {
+                  <ul class="branch-result-list">
+                    @for (r of branchResults(); track r.repoId) {
+                      <li class="branch-result-row">
+                        <app-status-badge [label]="branchStatusLabel[r.status]" [tone]="branchStatusTone[r.status]"></app-status-badge>
+                        @if (r.webUrl) {
+                          <a [href]="r.webUrl" target="_blank" rel="noopener">{{ r.repoName }}</a>
+                        } @else {
+                          <span>{{ r.repoName }}</span>
+                        }
+                        <span class="muted">จาก {{ r.ref }}</span>
+                        @if (r.status === 'failed' && r.message) {
+                          <span class="branch-result-error">{{ r.message }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
               </div>
             } @else {
               <p class="muted">

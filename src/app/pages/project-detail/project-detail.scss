@@ -493,3 +493,35 @@
     color: var(--text-high, inherit);
   }
 }
+
+.repo-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.repo-role-list__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.repo-role-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+  border-radius: var(--radius-nested, 14px);
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.repo-role-row__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}

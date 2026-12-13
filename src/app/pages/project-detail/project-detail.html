@@ -358,7 +358,7 @@
         <!-- Repo Mapping Configuration -->
         <app-section-card
           title="ผูก Git Repository"
-          subtitle="เลือก Repository ใน mygitplus ที่เกี่ยวข้องกับโปรเจกต์นี้เพื่อรวบรวมกิจกรรมโค้ดและ CI/CD"
+          subtitle="เลือก Repository ใน mygitplus ที่เกี่ยวข้องกับโปรเจกต์นี้ (ผูกได้หลาย repo เช่น Angular · API · JBoss) แล้วระบุบทบาทของแต่ละ repo"
         >
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
             <div class="flex-1">
@@ -383,6 +383,29 @@
               </app-sf-button>
             }
           </div>
+
+          @if (selectedRepoIds().length > 0) {
+            <div class="repo-role-list">
+              <p class="muted repo-role-list__hint">
+                บทบาทของ repo ใช้ช่วยเลือก repo ตอนสร้าง branch จากใบงาน — repo หนึ่งผูกได้หลายโปรเจกต์ (เช่น ไลบรารีร่วม)
+              </p>
+              @for (repoId of selectedRepoIds(); track repoId) {
+                <div class="repo-role-row">
+                  <span class="repo-role-row__name">{{ repoNameOf(repoId) }}</span>
+                  <app-sf-dropdown
+                    class="repo-role-row__select"
+                    [items]="repoRoleOptions"
+                    [fields]="{ text: 'text', value: 'value' }"
+                    [value]="repoRoles()[repoId] ?? ''"
+                    placeholder="ยังไม่ระบุบทบาท"
+                    [showClearButton]="true"
+                    [disabled]="!canEdit()"
+                    (valueChange)="setRepoRole(repoId, $event)"
+                  />
+                </div>
+              }
+            </div>
+          }
         </app-section-card>
 
         @if (gitSummary(); as git) {
