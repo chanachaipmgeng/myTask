@@ -126,6 +126,8 @@ services:
       dockerfile: docker/Dockerfile.web
       args:
         SYNCFUSION_LICENSE: ${SYNCFUSION_LICENSE:-}
+    # Same tag as the API image so one MANDAY_TAG pins (and rolls back) the whole app.
+    image: manday-web:${MANDAY_TAG:-local}
     container_name: manday-web
     logging: *default-logging
     depends_on:
