@@ -2,12 +2,13 @@
 
 Angular + Syncfusion scoreboard for closed tickets in man-days, with separate Implement / R&D indexes.
 
-**Enterprise v2.4.0:** NestJS API, PostgreSQL 16, OpenProject (myProject) + GitLab (`mygitplus`) sync, MS Teams Webhook/Briefing, AI Copilot, and 7-Hub Enterprise UI. Domain scoring lives in `shared/` so web and server reuse the same rules.
+NestJS API, PostgreSQL 16, Microsoft Entra ID sign-in, OpenProject (myProject) + GitLab (`mygitplus`) + HRPlus (holidays, leave) sync, MS Teams Webhook/Briefing, AI Copilot, and an 8-hub UI with 5 roles. Domain scoring lives in `shared/` so web and server reuse the same rules. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 เอกสาร:
 
-- คู่มือใช้งาน & Docker: [docs/คู่มือ.md](docs/คู่มือ.md)
-- คู่มือหน้าจอตามบทบาท (HTML / PDF): [docs/คู่มือการใช้งานหน้าจอ.md](docs/คู่มือการใช้งานหน้าจอ.md) · [docs/user-manual.html](docs/user-manual.html)
+- คู่มือติดตั้ง · Docker · ซิงก์ · แก้ปัญหา: [docs/คู่มือ.md](docs/คู่มือ.md)
+- คู่มือหน้าจอตามบทบาท + ตารางเมนู/สิทธิ์ (§2.1): [docs/คู่มือการใช้งานหน้าจอ.md](docs/คู่มือการใช้งานหน้าจอ.md) · [docs/user-manual.html](docs/user-manual.html)
+- ขึ้นระบบจริง: [docs/คู่มือ-ขึ้น-production.md](docs/คู่มือ-ขึ้น-production.md) · Secrets: [docs/คู่มือ-secrets.md](docs/คู่มือ-secrets.md) · สำรองและกู้คืน: [docs/คู่มือ-สำรองและกู้คืน.md](docs/คู่มือ-สำรองและกู้คืน.md)
 - เอกสารระบบ: [docs/ระบบ.md](docs/ระบบ.md)
 - แผนงานต่อ: [docs/แผนงาน.md](docs/แผนงาน.md)
 - สำหรับ agent: [AGENTS.md](AGENTS.md)
@@ -29,9 +30,9 @@ Open **http://localhost:8080**
 - API listens on port 3000 inside the network (also published for debugging)
 - Postgres is on host port **5433** · Adminer GUI on **8088**
 
-On **`/login`** choose a test persona (when `AUTH_DEV_LOGIN=true`) or sign in via GitLab OAuth / Entra ID, then open **Integrations (`/integrations`)** to set OpenProject URL/token and **Sync now**.
+On **`/login`** everyone signs in with their Microsoft (Entra ID) account (`OIDC_*` in `.env`; first admin via `OIDC_BOOTSTRAP_ADMIN_EMAILS`). On a developer machine `AUTH_DEV_LOGIN=true` adds a small dev sign-in form with role chips; production forces it off. Then open **Integrations (`/integrations`)** to set the OpenProject URL/token and **Sync now**. Setup details: [docs/คู่มือ.md](docs/คู่มือ.md).
 
-`OPENPROJECT_WRITEBACK` defaults to `false` so assignee is never patched back during early testing.
+`OPENPROJECT_WRITEBACK` defaults to `false`, so nothing is written back to myProject until you turn it on.
 
 ## Local development (without Docker web/API)
 

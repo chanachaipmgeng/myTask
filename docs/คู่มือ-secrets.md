@@ -17,7 +17,7 @@ secret ทุกตัวรับได้ 2 แบบ: ตัวแปรต�
 | HashiCorp Vault | Vault Agent template เขียนไฟล์ |
 | Azure Key Vault | Secrets Store CSI Driver mount เป็นไฟล์ |
 
-ตัวแปรที่รองรับ `_FILE`: `TOKEN_ENC_KEY`, `TOKEN_ENC_KEY_PREV`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `REDIS_URL`, `OIDC_CLIENT_SECRET`, `GITLAB_API_TOKEN`, `GITLAB_WEBHOOK_SECRET`, `OPENPROJECT_API_TOKEN`, `TEAMS_WEBHOOK_URL`, `GEMINI_API_KEY`, `AI_CORE_API_KEY`, `METRICS_TOKEN` (รายการเต็มอยู่ที่ `SECRET_ENV_NAMES` ใน `server/src/config.ts`)
+ตัวแปรที่รองรับ `_FILE`: `TOKEN_ENC_KEY`, `TOKEN_ENC_KEY_PREV`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `REDIS_URL`, `OIDC_CLIENT_SECRET`, `GITLAB_API_TOKEN`, `GITLAB_WEBHOOK_SECRET`, `OPENPROJECT_API_TOKEN`, `TEAMS_WEBHOOK_URL`, `GEMINI_API_KEY`, `AI_CORE_API_KEY`, `METRICS_TOKEN`, `HRPLUS_TOKEN` (รายการเต็มอยู่ที่ `SECRET_ENV_NAMES` ใน `server/src/config.ts`)
 
 ## ใช้กับ Docker Compose
 
@@ -41,7 +41,9 @@ Managed PostgreSQL (Azure, AWS RDS, Cloud SQL) ใช้ CA สาธารณ�
 
 ## หมุนคีย์ `TOKEN_ENC_KEY`
 
-`TOKEN_ENC_KEY` ใช้เข้ารหัส token ของ OpenProject/GitLab/Teams ที่บันทึกจากหน้า Integrations (ตาราง `connections`)
+`TOKEN_ENC_KEY` ใช้เข้ารหัส token ที่บันทึกผ่านหน้าเว็บ: OpenProject/GitLab/Teams จากหน้า Integrations (ตาราง `connections`) และ API token ของแหล่งข้อมูล HR จากหน้า `/admin/data-integration` (ตาราง `data_sources`) — `rotate-keys` เข้ารหัสใหม่ทั้งสองตาราง
+
+`HRPLUS_TOKEN` (token ดึงวันหยุดจาก HRPlus ใน `.env`) ก็เป็น secret: เก็บใน `.env` หรือ `HRPLUS_TOKEN_FILE` ห้าม commit
 
 1. สร้างคีย์ใหม่ (32 ตัวอักษรขึ้นไป) แล้วตั้งเป็น `TOKEN_ENC_KEY` และย้ายคีย์เดิมไปไว้ที่ `TOKEN_ENC_KEY_PREV`
 2. รีสตาร์ต API/worker ระหว่างนี้ระบบยังอ่านค่าเดิมได้ด้วยคีย์เก่า

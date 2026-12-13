@@ -11,7 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-angular-inputs';
-import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, AiDisputeCopilotResponse } from '../../core/api-client';
 import { TicketDispute, VarianceCode } from '../../core/models';
 import { scoreTicket } from '../../core/scoring';
@@ -179,6 +179,8 @@ export class DisputesPage implements OnInit {
   });
 
   protected readonly role = effectiveRole;
+  /** admin · manager · lead — same rule as the server's @Roles('admin', 'lead') via roleSatisfies. */
+  protected readonly canResolve = canAssignWork;
   protected readonly statusFilter = signal<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
   protected readonly disputes = this.scorecard.disputes;
 

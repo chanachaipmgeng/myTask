@@ -339,26 +339,19 @@ async function captureMemberRolePass(browser) {
   });
   const mPage = await mCtx.newPage();
   try {
-    await mPage.goto(withTheme(`${BASE}/login`, 'light'), { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await mPage.waitForTimeout(2500);
-    const chips = mPage.locator('button.login-chip');
-    const count = await chips.count();
-    let clickedLabel = '';
-    for (let i = 0; i < count; i += 1) {
-      const text = (await chips.nth(i).innerText()).trim();
-      if (/Member|สมาชิก/i.test(text)) {
-        clickedLabel = text;
-        await chips.nth(i).click();
-        break;
-      }
-    }
-    if (!clickedLabel) {
-      console.warn('⚠️ ไม่พบปุ่ม Dev Quick Login สำหรับสิทธิ์ Member บน /login — ข้ามการแคปมุม Member');
+    // The /login role chips show at most 3 accounts and may not include a member, so sign in through the dev API.
+    const memberId = process.env.CAPTURE_MEMBER || 'supawadeelmyhrcoth';
+    const res = await mCtx.request.post(`${BASE}/api/auth/dev`, {
+      data: { personId: memberId },
+      headers: { Origin: process.env.CAPTURE_ORIGIN || BASE },
+    });
+    if (!res.ok()) {
+      console.warn(`⚠️ เข้าเป็น member (${memberId}) ไม่ได้: ${res.status()} — ข้ามการแคปมุม Member`);
       return;
     }
-    await mPage.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 45000 });
+    console.log(`✅ Member dev login: ${memberId}`);
+    await mPage.goto(withTheme(`${BASE}/me`, 'light'), { waitUntil: 'domcontentloaded', timeout: 90000 });
     await mPage.waitForTimeout(2500);
-    console.log(`✅ Member Quick Login: "${clickedLabel}" → ${mPage.url()}`);
 
     for (const ms of memberScreens) {
       const dest = join(outputDir, ms.name);

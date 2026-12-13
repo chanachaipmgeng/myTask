@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { canAssignWork, currentViewer } from '../../core/admin-settings';
@@ -54,6 +55,12 @@ export class WorkBacklog {
   protected setAssignChip(id: string): void {
     if (id === 'unassigned' || id === 'assigned') this.assignChip.set(id);
   }
+  // The sidebar's queue item links here with ?assign=unassigned; follow it while the page stays open.
+  private readonly assignFromUrl = this.route.queryParamMap
+    .pipe(takeUntilDestroyed())
+    .subscribe((q) => {
+      this.assignChip.set(q.get('assign') === 'unassigned' ? 'unassigned' : 'assigned');
+    });
   private readonly scorecard = inject(ScorecardService);
   private readonly hub = inject(WorkHubFilter);
   private readonly workspace = inject(WorkspaceFilter);

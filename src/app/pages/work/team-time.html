@@ -70,7 +70,7 @@
     title="ตารางลงเวลารายคน"
     [subtitle]="
       data()
-        ? (displayDate(data()!.from) + ' → ' + displayDate(data()!.to) + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ข้อมูลตัวอย่าง'))
+        ? (displayDate(data()!.from) + ' → ' + displayDate(data()!.to) + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ประมาณจาก MD ของใบที่ปิด (ดึง myProject ไม่ได้)'))
         : (loading() ? 'กำลังโหลด…' : 'ยังไม่มีข้อมูล')
     "
   >

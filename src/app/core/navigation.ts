@@ -94,7 +94,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'wk-list', text: 'รายการใบงาน', route: '/work/list', iconCss: 'e-icons e-table' },
       { id: 'wk-timeline', text: 'ไทม์ไลน์ Gantt', route: '/work/timeline', iconCss: 'e-icons e-timeline-work-week' },
       { id: 'wk-backlog', text: 'งานรอจัด', route: '/work/backlog', iconCss: 'e-icons e-folder' },
-      { id: 'wk-queue', text: 'คิวจ่ายงาน & AI Match', route: '/work/backlog', iconCss: 'e-icons e-list-unordered', roles: ['admin', 'lead'] },
+      { id: 'wk-queue', text: 'คิวจ่ายงาน & AI Match', route: '/work/backlog', queryParams: { assign: 'unassigned' }, iconCss: 'e-icons e-list-unordered', roles: ['admin', 'lead'] },
       { id: 'wk-handoff', text: 'งานค้าง & SLA', route: '/work/handoff', iconCss: 'e-icons e-clock', roles: ['admin', 'lead'] },
     ],
   },
@@ -185,6 +185,7 @@ export function isNavChildActive(child: Pick<SidebarSubItem, 'route' | 'queryPar
   }
   if (child.route === '/mygit' && qs.get('scope') === 'mine') return false;
   if (child.route === '/schedule' && qs.get('scope') === 'team') return false;
+  if (child.route === '/work/backlog' && qs.get('assign') === 'unassigned') return false;
   if (child.route === '/admin' && path === '/admin') return !SCORING_ADMIN_TABS.includes(qs.get('tab') ?? '');
   return (
     path === child.route ||
