@@ -62,6 +62,9 @@
           [options]="{ placeholder: 'เลือกโปรเจกต์...', allowFiltering: true }"
           (valueChange)="selectedProject.set($event)"
         />
+        @if (projectHint(); as hint) {
+          <p class="project-hint" [class.project-hint--warn]="hint.tone === 'warn'">{{ hint.text }}</p>
+        }
       </app-form-field>
 
       <app-form-field label="ประเภทงาน (Type)">

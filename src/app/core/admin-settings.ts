@@ -202,6 +202,7 @@ export interface OpenProjectCatalogEntry {
   assignedTeamIds?: string[];
   gitRepoIds?: string[];
   gitRepoNames?: string[];
+  gitRepoRoles?: Record<string, GitRepoRole>;
   activeTicketsCount?: number;
   totalTickets?: number;
   closedTicketsCount?: number;
@@ -235,6 +236,7 @@ import type {
 } from '../../../shared/domain/master-registry';
 import { hasModulePermission } from '../../../shared/domain/master-registry';
 import type { RbacAction } from '../../../shared/domain/rbac';
+import type { GitRepoRole } from '../../../shared/domain/git-repo-mapping';
 
 export const openprojectProjectCatalog = signal<OpenProjectCatalogEntry[]>([]);
 export const openprojectTypeCatalog = signal<OpenProjectTypeCatalogEntry[]>([]);

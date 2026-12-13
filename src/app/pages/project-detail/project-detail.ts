@@ -67,6 +67,13 @@ import type { ColumnsModel } from '@syncfusion/ej2-angular-kanban';
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
+  GIT_REPO_ROLE_LABELS,
+  GIT_REPO_ROLES,
+  GitRepoRole,
+  isGitRepoRole,
+  normalizeGitRepoRoles,
+} from '../../../../shared/domain/git-repo-mapping';
+import {
   SfGridColumn,
   SfGridComponent,
   SfGridOptions,
@@ -147,6 +154,8 @@ export class ProjectDetailPage {
   readonly gitLoaded = signal(false);
   readonly availableGitRepos = signal<{ id: string; name: string }[]>([]);
   readonly selectedRepoIds = signal<string[]>([]);
+  readonly repoRoles = signal<Record<string, GitRepoRole>>({});
+  readonly repoRoleOptions = GIT_REPO_ROLES.map((role) => ({ text: GIT_REPO_ROLE_LABELS[role], value: role }));
 
   // Phase 2: Project Memberships state
   readonly memberships = signal<ProjectMembership[]>([]);
@@ -722,6 +731,7 @@ export class ProjectDetailPage {
         this.project.set(res.project);
         this.myProjectAccess.set(res.myProjectAccess ?? null);
         this.selectedRepoIds.set(res.project.gitRepoIds || []);
+        this.repoRoles.set({ ...(res.project.gitRepoRoles ?? {}) });
 
         void this.loadProjectTickets(String(res.project.id), seq);
         void this.loadMemberships(String(res.project.id), seq);
@@ -793,6 +803,22 @@ export class ProjectDetailPage {
     }
   }
 
+  repoNameOf(repoId: string): string {
+    const known = this.availableGitRepos().find((r) => r.id === repoId)?.name;
+    if (known) return known;
+    const proj = this.project();
+    const idx = (proj?.gitRepoIds ?? []).indexOf(repoId);
+    return (idx >= 0 ? proj?.gitRepoNames?.[idx] : undefined) || repoId;
+  }
+
+  setRepoRole(repoId: string, value: unknown): void {
+    this.repoRoles.update((roles) => {
+      const kept = new Map(Object.entries(roles).filter(([id]) => id !== repoId));
+      if (isGitRepoRole(value)) kept.set(repoId, value);
+      return Object.fromEntries(kept);
+    });
+  }
+
   async saveGitRepoMapping() {
     const proj = this.project();
     if (!proj) return;
@@ -805,9 +831,11 @@ export class ProjectDetailPage {
         (id) => allRepos.find((r) => r.id === id)?.name || id,
       );
 
+      const selectedRoles = normalizeGitRepoRoles(this.repoRoles(), selectedIds);
       const res = await this.api.updateProject(proj.id, {
         gitRepoIds: selectedIds,
         gitRepoNames: selectedNames,
+        gitRepoRoles: selectedRoles,
       });
 
       if (res.ok) {
@@ -818,6 +846,7 @@ export class ProjectDetailPage {
                 ...p,
                 gitRepoIds: selectedIds,
                 gitRepoNames: selectedNames,
+                gitRepoRoles: selectedRoles,
               }
             : null,
         );

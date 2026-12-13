@@ -1,3 +1,13 @@
 :host {
   display: block;
 }
+
+.project-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--success, #10b981);
+
+  &--warn {
+    color: var(--warning, #d97706);
+  }
+}

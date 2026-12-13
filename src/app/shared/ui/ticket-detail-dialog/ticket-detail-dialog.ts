@@ -27,6 +27,12 @@ import { ViewportService } from '../../../core/viewport.service';
 import { buildDeliveryTimeline, toDeliveryTimelineModels } from '../../../core/delivery-timeline';
 import { suggestBranchNameFromTicket } from '../../../../../shared/domain/git-branch';
 import {
+  findCatalogProject,
+  GIT_REPO_ROLE_LABELS,
+  projectRepoIds,
+  suggestReposForTicket,
+} from '../../../../../shared/domain/git-repo-mapping';
+import {
   GitActivityKind,
   GitActivityRow,
   gitActivityKindLabel,
@@ -38,7 +44,8 @@ import { evaluatePolicySla, PolicySlaEvaluation } from '../../../../../shared/do
 import { todayInBangkok, workflowStatusOf } from '../../../../../shared/domain/workflow';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
 import { SfTimelineComponent } from '../../sf/sf-timeline/sf-timeline';
-import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
+import { SfCheckboxComponent } from '../../sf/sf-checkbox/sf-checkbox';
+import { SfMultiSelectComponent } from '../../sf/sf-multiselect/sf-multiselect';
 import { SfNumberComponent } from '../../sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
@@ -49,6 +56,21 @@ import { FormFieldComponent } from '../form-field/form-field';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
 import { StatusBadgeComponent } from '../status-badge/status-badge';
 import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket-op-fields-editor';
+
+interface BranchRepoOption {
+  text: string;
+  value: string;
+  roleLabel: string | null;
+}
+
+interface BranchRepoResult {
+  repoId: string;
+  repoName: string;
+  status: 'created' | 'exists' | 'failed';
+  ref: string;
+  webUrl: string | null;
+  message?: string;
+}
 
 @Component({
   selector: 'app-ticket-detail-dialog',
@@ -62,7 +84,8 @@ import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket
     SlicePipe,
     DateOnlyPipe,
     SfDatePickerComponent,
-    SfDropdownComponent,
+    SfCheckboxComponent,
+    SfMultiSelectComponent,
     SfNumberComponent,
     SfTabsComponent,
     SfTextBoxComponent,
@@ -202,17 +225,32 @@ export class TicketDetailDialogComponent {
   protected readonly workflowStatusToneMap = workflowStatusToneMap;
   protected readonly displayDate = formatDateOnly;
 
-  protected readonly gitlabProjects = signal<{ text: string; value: string }[]>([]);
-  protected readonly branchGitlabProjectId = signal('');
+  /** Repos offered for the branch: the project's mapped repos, or every repo when none is mapped. */
+  protected readonly gitlabProjects = signal<BranchRepoOption[]>([]);
+  /** True when the ticket's project has repos mapped (the list is limited to them). */
+  protected readonly branchReposMapped = signal(false);
+  protected readonly branchRepoIds = signal<string[]>([]);
   protected readonly branchName = signal('');
-  protected readonly branchRef = signal('main');
+  /** Empty → each repo's own default branch. */
+  protected readonly branchRef = signal('');
   protected readonly creatingBranch = signal(false);
   protected readonly createdBranchUrl = signal<string | null>(null);
+  protected readonly branchResults = signal<BranchRepoResult[]>([]);
   protected readonly ticketGitEvents = signal<GitActivityRow[]>([]);
   protected readonly loadingTicketGit = signal(false);
   private ticketGitLoadedFor = '';
   private loadSeq = 0;
   private static gitlabProjectsCache: { text: string; value: string }[] | null = null;
+  protected readonly branchStatusTone: Record<BranchRepoResult['status'], BadgeTone> = {
+    created: 'success',
+    exists: 'info',
+    failed: 'danger',
+  };
+  protected readonly branchStatusLabel: Record<BranchRepoResult['status'], string> = {
+    created: 'สร้างแล้ว',
+    exists: 'มีอยู่แล้ว · ผูกใบงาน',
+    failed: 'ไม่สำเร็จ',
+  };
 
   protected readonly canCreateBranch = computed(() => {
     const ticket = this.data()?.ticket;
@@ -605,9 +643,9 @@ export class TicketDetailDialogComponent {
       this.notice.warning('ใบงานต้องมีรหัส OpenProject ก่อน', 'สร้าง branch ไม่ได้');
       return;
     }
-    const gitlabProjectId = this.branchGitlabProjectId().trim();
-    if (!gitlabProjectId) {
-      this.notice.warning('เลือกโปรเจกต์ GitLab ก่อน', 'สร้าง branch');
+    const repoIds = this.branchRepoIds();
+    if (repoIds.length === 0) {
+      this.notice.warning('เลือก repo อย่างน้อย 1 รายการ', 'สร้าง branch');
       return;
     }
     const branchName = this.branchName().trim();
@@ -616,23 +654,31 @@ export class TicketDetailDialogComponent {
       return;
     }
     this.creatingBranch.set(true);
+    this.branchResults.set([]);
     try {
       const res = await this.api.createBranchFromTicket({
         ticketId: ticket.id,
-        gitlabProjectId,
+        gitlabProjectIds: repoIds,
         branchName,
         ref: this.branchRef().trim() || undefined,
       });
+      this.branchResults.set(res.results ?? []);
       if (!res.ok) {
         this.notice.error(res.message ?? 'เกิดข้อผิดพลาด', 'สร้าง branch ไม่สำเร็จ');
         return;
       }
       this.createdBranchUrl.set(res.webUrl ?? null);
-      this.notice.success(
-        res.branchName ?? branchName,
-        'สร้าง branch แล้ว',
-      );
-      if (res.webUrl && typeof window !== 'undefined') {
+      const okCount = (res.results ?? []).filter((r) => r.status !== 'failed').length;
+      if (res.partial) {
+        this.notice.warning(res.message ?? '', `สร้าง branch ได้ ${okCount}/${repoIds.length} repo`);
+      } else {
+        this.notice.success(
+          res.branchName ?? branchName,
+          repoIds.length > 1 ? `สร้าง branch แล้ว ${okCount} repo` : 'สร้าง branch แล้ว',
+        );
+      }
+      // One repo: open it straight away; several: the per-repo links below the form.
+      if (repoIds.length === 1 && res.webUrl && typeof window !== 'undefined') {
         window.open(res.webUrl, '_blank', 'noopener');
       }
     } catch (err) {
@@ -759,7 +805,7 @@ export class TicketDetailDialogComponent {
     const ticket = this.data()?.ticket;
     if (!ticket) return;
     if (ticket.opId) {
-      void this.loadGitlabProjects(ticket.opProject);
+      void this.loadGitlabProjects(ticket);
     }
     await this.loadTicketGitActivity(ticket);
   }
@@ -790,10 +836,12 @@ export class TicketDetailDialogComponent {
   private prepareBranchForm(
     ticket: TicketDetailResponse['ticket'] | null | undefined,
   ): void {
+    this.branchResults.set([]);
+    this.createdBranchUrl.set(null);
     if (!ticket?.opId) {
       this.branchName.set('');
-      this.branchGitlabProjectId.set('');
-      this.branchRef.set('main');
+      this.branchRepoIds.set([]);
+      this.branchRef.set('');
       return;
     }
     try {
@@ -807,10 +855,11 @@ export class TicketDetailDialogComponent {
     } catch {
       this.branchName.set(`feat/OP-${ticket.opId}`);
     }
-    this.branchRef.set('main');
+    this.branchRepoIds.set([]);
+    this.branchRef.set('');
   }
 
-  private async loadGitlabProjects(opProject?: string | null): Promise<void> {
+  private async loadGitlabProjects(ticket: NonNullable<TicketDetailResponse['ticket']>): Promise<void> {
     try {
       let all = TicketDetailDialogComponent.gitlabProjectsCache;
       if (!all) {
@@ -821,30 +870,41 @@ export class TicketDetailDialogComponent {
         }));
         TicketDetailDialogComponent.gitlabProjectsCache = all;
       }
-      const preferredIds = this.preferredGitRepoIds(opProject);
-      const preferred = preferredIds.length
-        ? all.filter((p) => preferredIds.includes(p.value))
-        : [];
-      const items = preferred.length > 0 ? preferred : all;
-      this.gitlabProjects.set(items);
-      if (!this.branchGitlabProjectId() && items[0]) {
-        this.branchGitlabProjectId.set(items[0].value);
+      const project = findCatalogProject(openprojectProjectCatalog(), ticket.opProject);
+      const mappedIds = projectRepoIds(project);
+      const roles = project?.gitRepoRoles ?? {};
+      const byId = new Map(all.map((p) => [p.value, p.text]));
+      const mappedNames = project?.gitRepoNames ?? [];
+      if (mappedIds.length > 0) {
+        // Keep mapped repos even when the token cannot list them, so the choice is still visible.
+        const items: BranchRepoOption[] = mappedIds.map((id, idx) => ({
+          value: id,
+          text: byId.get(id) ?? (mappedNames[idx] || id),
+          roleLabel: roles[id] ? GIT_REPO_ROLE_LABELS[roles[id]!] : null,
+        }));
+        this.gitlabProjects.set(items);
+        this.branchReposMapped.set(true);
+        if (this.branchRepoIds().length === 0) {
+          this.branchRepoIds.set(suggestReposForTicket(mappedIds, roles, ticket.track));
+        }
+      } else {
+        this.gitlabProjects.set(all.map((p) => ({ ...p, roleLabel: null })));
+        this.branchReposMapped.set(false);
       }
     } catch {
       this.gitlabProjects.set([]);
+      this.branchReposMapped.set(false);
     }
   }
 
-  private preferredGitRepoIds(opProject?: string | null): string[] {
-    const key = (opProject ?? '').trim().toLowerCase();
-    if (!key) return [];
-    const match = openprojectProjectCatalog().find(
-      (p) =>
-        p.identifier.toLowerCase() === key ||
-        (p.name ?? '').toLowerCase() === key ||
-        String(p.id) === key,
+  protected isBranchRepoSelected(repoId: string): boolean {
+    return this.branchRepoIds().includes(repoId);
+  }
+
+  protected toggleBranchRepo(repoId: string, checked: boolean): void {
+    this.branchRepoIds.update((ids) =>
+      checked ? (ids.includes(repoId) ? ids : [...ids, repoId]) : ids.filter((id) => id !== repoId),
     );
-    return (match?.gitRepoIds ?? []).map(String);
   }
 
   private offlineDetail(id: string): TicketDetailResponse | null {

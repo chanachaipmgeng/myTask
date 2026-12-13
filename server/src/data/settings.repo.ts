@@ -4,6 +4,7 @@ import {
   TrackWeights,
   WEEKLY_QUOTA,
 } from '../../../shared/domain/scoring';
+import { normalizeGitRepoRoles } from '../../../shared/domain/git-repo-mapping';
 import { Level } from '../../../shared/domain/models';
 import { DEFAULT_DIGEST_HOUR, normalizeDigestHour } from '../../../shared/domain/teams-digest';
 import {
@@ -166,7 +167,9 @@ export function mergeSettings(raw: Partial<AppSettings> | null | undefined): App
               assignedTeamIds?: unknown;
               gitRepoIds?: unknown;
               gitRepoNames?: unknown;
+              gitRepoRoles?: unknown;
             };
+            const gitRepoIds = Array.isArray(r.gitRepoIds) ? (r.gitRepoIds as unknown[]).map(String) : [];
             return {
               id: typeof r.id === 'number' ? r.id : 0,
               identifier: r.identifier,
@@ -175,10 +178,11 @@ export function mergeSettings(raw: Partial<AppSettings> | null | undefined): App
               assignedTeamIds: Array.isArray(r.assignedTeamIds)
                 ? (r.assignedTeamIds as unknown[]).map(String)
                 : [],
-              gitRepoIds: Array.isArray(r.gitRepoIds) ? (r.gitRepoIds as unknown[]).map(String) : [],
+              gitRepoIds,
               gitRepoNames: Array.isArray(r.gitRepoNames)
                 ? (r.gitRepoNames as unknown[]).map(String)
                 : [],
+              gitRepoRoles: normalizeGitRepoRoles(r.gitRepoRoles, gitRepoIds),
             };
           })
       : base.openprojectProjectCatalog,

@@ -1,3 +1,4 @@
+import type { GitRepoRole } from './git-repo-mapping';
 import { GitBranchItem } from './git-branch';
 
 export interface ProjectStats {
@@ -40,6 +41,7 @@ export interface ProjectDetail {
   assignedTeamIds: string[];
   gitRepoIds: string[];
   gitRepoNames?: string[];
+  gitRepoRoles?: Record<string, GitRepoRole>;
   description?: string;
   createdAt?: string;
   updatedAt?: string;

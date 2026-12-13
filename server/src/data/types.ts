@@ -1,4 +1,5 @@
 import { AccessRole, Department, Level, Person, Team, Ticket, Track } from '../../../shared/domain/models';
+import type { GitRepoRole } from '../../../shared/domain/git-repo-mapping';
 import { ScorecardCycleSettings } from '../../../shared/domain/scorecard-cycle';
 import { TrackWeights } from '../../../shared/domain/scoring';
 import { todayInBangkok, workingDaysBetween } from '../../../shared/domain/workflow';
@@ -30,6 +31,8 @@ export interface OpenProjectCatalogEntry {
   assignedTeamIds?: string[];
   gitRepoIds?: string[];
   gitRepoNames?: string[];
+  /** Role of each mapped repo, keyed by repo id (front end, API, JBoss back end, …). */
+  gitRepoRoles?: Record<string, GitRepoRole>;
   /** Open / WIP tickets (list API only). */
   activeTicketsCount?: number;
   /** All tickets linked to this project (list API only). */
