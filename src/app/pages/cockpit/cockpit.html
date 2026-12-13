@@ -551,9 +551,63 @@
           </div>
         </div>
       }
+      @case ('stage') {
+        <div class="dialog-chart-wrap">
+          <app-sf-chart
+            [series]="stageSeries()"
+            [primaryXAxis]="horizontalCategoryAxis"
+            [primaryYAxis]="hoursAxis"
+            [options]="stageChartOptions"
+            (pointClick)="onStagePointClick($event)"
+          />
+        </div>
+        @if (!isMine()) {
+          <div class="mt-4 flex justify-end">
+            <app-sf-button cssClass="e-outline e-small" type="button" (click)="openHandoffFromMaximize()">
+              เปิดหน้างานค้าง &amp; SLA
+            </app-sf-button>
+          </div>
+        }
+      }
+      @case ('bottlenecks') {
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-wrap gap-2">
+            @for (group of riskCounts(); track group.label) {
+              <app-status-badge [label]="group.label + ' · ' + group.count + ' ใบ'" [tone]="group.count ? group.tone : 'success'" />
+            }
+          </div>
+          <div class="bottleneck-list">
+            @for (item of bottleneckItems(); track item.id) {
+              @if (item.id !== 'HEALTHY') {
+                <button type="button" class="bottleneck-item is-link" [attr.data-tone]="item.tone" (click)="openBottleneck(item.id, $event)">
+                  <div class="item-tag-row">
+                    <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
+                    <span class="item-id">{{ item.id }}</span>
+                  </div>
+                  <p class="item-desc">{{ item.desc }}</p>
+                </button>
+              } @else {
+                <div class="bottleneck-item" [attr.data-tone]="item.tone">
+                  <div class="item-tag-row">
+                    <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
+                  </div>
+                  <p class="item-desc">{{ item.desc }}</p>
+                </div>
+              }
+            }
+          </div>
+          @if (!isMine()) {
+            <div class="flex justify-end">
+              <app-sf-button cssClass="e-outline e-small" type="button" (click)="openHandoffFromMaximize()">
+                ดูใบงานค้างทั้งหมดใน งานค้าง &amp; SLA
+              </app-sf-button>
+            </div>
+          }
+        </div>
+      }
       @default {
         <div class="p-4">
-          <p>กำลังโหลดข้อมูลการวิเคราะห์เจาะลึก...</p>
+          <p>ไม่มีข้อมูลสำหรับมุมมองนี้</p>
         </div>
       }
     }

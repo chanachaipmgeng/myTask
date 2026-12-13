@@ -664,6 +664,27 @@ export class AdminPage {
     }
   }
 
+  /** Cycle waiting for the user to confirm its deletion. */
+  protected readonly pendingCycleDelete = signal<{ id: string; label: string } | null>(null);
+  protected readonly cycleDeleteMessage = computed(() => {
+    const c = this.pendingCycleDelete();
+    if (!c) return '';
+    const active = c.id === this.activeCycleId() ? ' รอบนี้เป็นรอบระบบอยู่ ตัวกรองที่ใช้รอบนี้จะต้องเลือกใหม่' : '';
+    return `ลบรอบ «${c.label}» ออกจากระบบ? การลบย้อนกลับไม่ได้${active}`;
+  });
+
+  protected askDeleteCycle(cycle: { id: string; label: string }, dialog: { open(): void }): void {
+    if (!this.canEdit()) return;
+    this.pendingCycleDelete.set({ id: cycle.id, label: cycle.label });
+    dialog.open();
+  }
+
+  protected confirmDeleteCycle(): void {
+    const c = this.pendingCycleDelete();
+    this.pendingCycleDelete.set(null);
+    if (c) void this.deleteCycle(c.id);
+  }
+
   protected async deleteCycle(id: string): Promise<void> {
     if (!this.canEdit()) {
       return;

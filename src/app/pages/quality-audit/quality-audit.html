@@ -102,9 +102,6 @@
             {{ data.ticketId }}
           </app-sf-button>
         </ng-template>
-        <ng-template #dodMrTpl let-data>
-          <span class="font-mono text-xs text-blue-600 dark:text-blue-400 underline">{{ data.mrLink }}</span>
-        </ng-template>
         <ng-template #dodUnitTpl let-data>
           <app-status-badge [label]="data.unitTestLabel" [value]="data.unitTestPassed"></app-status-badge>
         </ng-template>
@@ -131,16 +128,16 @@
             label="ความพร้อมส่งมอบ"
             [compact]="true"
             [showLabel]="true"
-            [readOnly]="role() !== 'admin' && role() !== 'lead'"
+            [readOnly]="!canReview()"
             [value]="data.qaReadinessStars"
             (valueChange)="setReadiness(data.ticketId, $event)"
           />
         </ng-template>
         <ng-template #dodActionTpl let-data>
-          @if (!data.isComplete && (role() === 'admin' || role() === 'lead') && selectedAuditId() === data.ticketId) {
+          @if (!data.isComplete && canReview() && selectedAuditId() === data.ticketId) {
             <app-sf-button
               cssClass="e-small e-outline e-danger"
-              (click)="rejectToDev(data.ticketId, data.devName)"
+              (click)="askRejectToDev(data.ticketId, data.devName, rejectConfirm)"
             >
               ตีกลับ Dev
             </app-sf-button>
@@ -159,7 +156,6 @@
           [options]="dodGridOptions"
           [cellTemplates]="{
             ticketId: dodTicketTpl,
-            mrLink: dodMrTpl,
             unitTestLabel: dodUnitTpl,
             ciStatusLabel: dodCiTpl,
             stagingVerified: dodStagingTpl,
@@ -250,4 +246,16 @@
       </ul>
     </app-section-card>
   </div>
+
+  <app-confirm-dialog
+    #rejectConfirm
+    dialogId="qualityAuditRejectConfirm"
+    header="ตีกลับใบงานไปให้ Dev"
+    [message]="rejectMessage()"
+    confirmLabel="ตีกลับ Dev"
+    confirmCssClass="e-danger"
+    width="460px"
+    (confirmed)="confirmRejectToDev()"
+    (cancelled)="pendingReject.set(null)"
+  />
 </app-page-workspace>

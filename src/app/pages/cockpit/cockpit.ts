@@ -558,14 +558,30 @@ export class CockpitPage implements OnInit, OnDestroy {
   // ==========================================
   // Insights / Risk Radar Bottlenecks
   // ==========================================
-  protected readonly bottleneckItems = computed(() => {
-    const tickets = this.scopedTickets();
-    const active = tickets.filter((t) => !t.closed);
+  /** Open tickets in each risk group; the side card shows a few of them, the maximize dialog the counts. */
+  private readonly riskGroups = computed(() => {
+    const active = this.scopedTickets().filter((t) => !t.closed);
     const today = todayInBangkok();
-    const blockers = active.filter((t) => t.blocker || t.isPaused);
-    const slaBreaches = active.filter((t) => evaluatePolicySla(t, today).state === 'breached');
-    const slaAlerts = active.filter((t) => evaluatePolicySla(t, today).state === 'alert-due');
-    const overruns = active.filter((t) => (t.workingDaysLeft ?? 1) < 0 || (t.actualMd > t.estimateMd && t.estimateMd > 0));
+    return {
+      blockers: active.filter((t) => t.blocker || t.isPaused),
+      slaBreaches: active.filter((t) => evaluatePolicySla(t, today).state === 'breached'),
+      slaAlerts: active.filter((t) => evaluatePolicySla(t, today).state === 'alert-due'),
+      overruns: active.filter((t) => (t.workingDaysLeft ?? 1) < 0 || (t.actualMd > t.estimateMd && t.estimateMd > 0)),
+    };
+  });
+
+  protected readonly riskCounts = computed(() => {
+    const g = this.riskGroups();
+    return [
+      { label: 'ติดบล็อก/พักเวลา', count: g.blockers.length, tone: 'danger' as const },
+      { label: 'เลย Policy SLA', count: g.slaBreaches.length, tone: 'danger' as const },
+      { label: 'เตือน Alert SLA', count: g.slaAlerts.length, tone: 'warning' as const },
+      { label: 'เกินแผน / เกินกำหนดส่ง', count: g.overruns.length, tone: 'warning' as const },
+    ];
+  });
+
+  protected readonly bottleneckItems = computed(() => {
+    const { blockers, slaBreaches, slaAlerts, overruns } = this.riskGroups();
 
     const list = [];
     for (const b of blockers.slice(0, 2)) {
@@ -618,7 +634,13 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected openBottleneck(id: string, event: Event): void {
     event.stopPropagation();
     if (!id || id === 'HEALTHY') return;
+    if (this.maximizedCard()) this.closeMaximize();
     this.ticketDetail.open(id);
+  }
+
+  protected openHandoffFromMaximize(): void {
+    this.closeMaximize();
+    void this.workspace.navigateWithFilter(['/work/handoff']);
   }
 
   protected readonly paceHealth = computed(() => {
@@ -854,7 +876,7 @@ export class CockpitPage implements OnInit, OnDestroy {
       case 'stage':
         return 'เจาะลึก: เวลาค้างแต่ละขั้นตอนแยกตามสายงาน';
       case 'bottlenecks':
-        return 'เจาะลึก: งานที่ติดบล็อกและคำแนะนำ'
+        return 'เจาะลึก: งานที่ติดบล็อกและเสี่ยงหลุด SLA';
       default:
         return 'รายละเอียดเจาะลึก';
     }

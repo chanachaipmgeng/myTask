@@ -217,17 +217,10 @@
       [badge]="myTicketsWithMr().length + ' ใบ'"
       badgeTone="info"
     >
-      <ng-template #myMrLinkTpl let-data>
-        <app-status-badge
-          [label]="data.mrLink"
-          [tone]="data.hasMr ? 'success' : 'warning'"
-        ></app-status-badge>
-      </ng-template>
       <app-sf-grid
         [data]="myTicketsWithMr()"
         [columns]="myTicketsMrColumns"
         [options]="myTicketsMrGridOptions"
-        [cellTemplates]="{ mrLink: myMrLinkTpl }"
       />
     </app-section-card>
   }

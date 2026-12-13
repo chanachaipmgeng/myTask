@@ -637,6 +637,7 @@ export class TeamDashboard {
   }
 
   protected async captureSnapshot(): Promise<void> {
+    this.snapshotMessage.set('');
     if (!this.canCapture()) {
       this.snapshotError.set('เฉพาะ admin หรือ lead ที่จับ snapshot ได้');
       return;

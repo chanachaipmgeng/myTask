@@ -130,7 +130,7 @@
                 cssClass="e-small e-outline e-danger"
                 type="button"
                 [disabled]="!canEdit() || cycleBusy()"
-                (click)="deleteCycle(cycle.id)"
+                (click)="askDeleteCycle(cycle, cycleDeleteConfirm)"
               >
                 ลบ
               </app-sf-button>
@@ -920,5 +920,17 @@
     confirmCssClass="e-danger"
     width="460px"
     (confirmed)="runRetention()"
+  />
+
+  <app-confirm-dialog
+    #cycleDeleteConfirm
+    dialogId="adminCycleDeleteConfirm"
+    header="ลบรอบประเมิน"
+    [message]="cycleDeleteMessage()"
+    confirmLabel="ลบรอบ"
+    confirmCssClass="e-danger"
+    width="460px"
+    (confirmed)="confirmDeleteCycle()"
+    (cancelled)="pendingCycleDelete.set(null)"
   />
 </section>

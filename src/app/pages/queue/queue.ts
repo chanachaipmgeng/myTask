@@ -104,6 +104,8 @@ export class QueuePage {
   });
   protected readonly writebackEnabled = signal(false);
   protected readonly pendingAccept = signal<QueuePlan | null>(null);
+  /** True when the pending writeback confirm came from «⚡ งานด่วน MD». */
+  protected readonly pendingIsMdDirect = signal(false);
   protected readonly accepting = signal(false);
   protected readonly planLimit = signal(30);
   protected readonly loadingAiFor = signal<string | null>(null);
@@ -149,6 +151,7 @@ export class QueuePage {
     };
     this.closeAiRecommendations(item.ticket.id);
     if (this.writebackEnabled() && item.ticket.opId) {
+      this.pendingIsMdDirect.set(false);
       this.pendingAccept.set(customPlan);
       this.writebackConfirm?.open();
       return;
@@ -161,7 +164,10 @@ export class QueuePage {
     if (!item) {
       return '';
     }
-    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และ PATCH ผู้รับผิดชอบกลับ myProject (OpenProject) เพราะเปิด OPENPROJECT_WRITEBACK อยู่`;
+    const md = this.pendingIsMdDirect()
+      ? ' เป็นงานด่วน MD และจะพักเวลา/เลื่อนกำหนดส่งงาน In Progress เดิมของคนนี้ด้วย'
+      : '';
+    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และ PATCH ผู้รับผิดชอบกลับ myProject (OpenProject) เพราะเปิด OPENPROJECT_WRITEBACK อยู่${md}`;
   });
 
   protected readonly selfId = computed(
@@ -327,6 +333,7 @@ export class QueuePage {
 
     const needsConfirm = this.writebackEnabled() && typeof item.ticket.opId === 'number';
     if (needsConfirm) {
+      this.pendingIsMdDirect.set(false);
       this.pendingAccept.set(item);
       this.writebackConfirm?.open();
       return;
@@ -340,7 +347,22 @@ export class QueuePage {
       return;
     }
     if (!item.personId) return;
+    const current = this.plan().plans.find((plan) => plan.ticket.id === item.ticket.id);
+    if (!current?.personId || current.personId !== item.personId) {
+      this.notice.warning('โควตาเปลี่ยนแล้ว ใบนี้ยังไม่ถูกย้าย');
+      return;
+    }
+    // Same writeback confirm as «รับข้อเสนอ»: this path also PATCHes the assignee to myProject.
+    if (this.writebackEnabled() && typeof item.ticket.opId === 'number') {
+      this.pendingIsMdDirect.set(true);
+      this.pendingAccept.set(item);
+      this.writebackConfirm?.open();
+      return;
+    }
+    this.runMdDirect(item);
+  }
 
+  private runMdDirect(item: QueuePlan): void {
     this.accepting.set(true);
 
     void (async () => {
@@ -396,14 +418,20 @@ export class QueuePage {
 
   protected confirmWriteback(): void {
     const item = this.pendingAccept();
+    const mdDirect = this.pendingIsMdDirect();
     this.pendingAccept.set(null);
-    if (item) {
+    this.pendingIsMdDirect.set(false);
+    if (!item) return;
+    if (mdDirect) {
+      this.runMdDirect(item);
+    } else {
       void this.runAssign(item);
     }
   }
 
   protected cancelWriteback(): void {
     this.pendingAccept.set(null);
+    this.pendingIsMdDirect.set(false);
   }
 
   private async runAssign(item: QueuePlan): Promise<void> {

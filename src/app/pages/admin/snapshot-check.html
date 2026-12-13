@@ -65,6 +65,9 @@
       }
     </div>
     <p class="m-0 text-sm text-muted">{{ freezeImpactHint() }}</p>
+    @if (isBlocked()) {
+      <app-sf-message severity="Error" [content]="readinessView().hint" />
+    }
     <div class="flex flex-wrap justify-between items-center gap-4 min-w-0">
       <div
         class="min-w-0 max-w-full [&_.e-checkbox-wrapper]:!max-w-full [&_label]:!whitespace-normal [&_label]:!max-w-full [&_.e-label]:!whitespace-normal [&_.e-label]:!leading-snug"
@@ -80,7 +83,7 @@
         <app-sf-button
           cssClass="e-primary max-w-full !whitespace-normal !h-auto py-2 leading-snug"
           iconCss="e-icons e-lock"
-          [disabled]="!isConfirmed() || isFreezing()"
+          [disabled]="isBlocked() || !isConfirmed() || isFreezing()"
           (click)="freezeSnapshot()"
         >
           {{ isFreezing() ? 'กำลังแช่แข็ง...' : 'ยืนยันการแช่แข็งคะแนน' }}
