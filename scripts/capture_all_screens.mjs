@@ -82,9 +82,9 @@ const rawScreens = [
     wait: 2500,
     action: 'open-ticket-drawer',
   },
-  { name: '13-queue.png', url: `${BASE}/work/queue`, wait: 3500 },
+  { name: '13-queue.png', url: `${BASE}/work/backlog?assign=unassigned`, wait: 3500 },
   { name: '13b-work-handoff.png', url: `${BASE}/work/handoff`, wait: 4500 },
-  { name: '13c-work-team-time.png', url: `${BASE}/work/team-time`, wait: 3500 },
+  { name: '13c-work-team-time.png', url: `${BASE}/team/time`, wait: 3500 },
   { name: '14-schedule.png', url: `${BASE}/schedule`, wait: 4500 },
   { name: '15-quality-audit.png', url: `${BASE}/quality/audit`, wait: 4500 },
   { name: '16-quality-tickets.png', url: `${BASE}/quality/tickets`, wait: 4500 },
@@ -111,6 +111,8 @@ const rawScreens = [
   { name: '28-project-detail-git.png', url: `${BASE}/org/projects/${CAPTURE_PROJECT_ID}`, wait: 3500, action: 'project-tab-git' },
   { name: '30-reports.png', url: `${BASE}/reports`, wait: 3500 },
   { name: '31-admin-feedback.png', url: `${BASE}/admin/feedback`, wait: 3500 },
+  { name: '33-admin-holidays.png', url: `${BASE}/admin/holidays`, wait: 3500 },
+  { name: '34-admin-data-integration.png', url: `${BASE}/admin/data-integration`, wait: 3500 },
   { name: '32-me-privacy.png', url: `${BASE}/me/privacy`, wait: 3000 },
 ];
 const screens = rawScreens.map((s) => ({ ...s, url: withTheme(s.url, s.theme || CAPTURE_THEME) }));
@@ -337,26 +339,19 @@ async function captureMemberRolePass(browser) {
   });
   const mPage = await mCtx.newPage();
   try {
-    await mPage.goto(withTheme(`${BASE}/login`, 'light'), { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await mPage.waitForTimeout(2500);
-    const chips = mPage.locator('button.login-chip');
-    const count = await chips.count();
-    let clickedLabel = '';
-    for (let i = 0; i < count; i += 1) {
-      const text = (await chips.nth(i).innerText()).trim();
-      if (/Member|สมาชิก/i.test(text)) {
-        clickedLabel = text;
-        await chips.nth(i).click();
-        break;
-      }
-    }
-    if (!clickedLabel) {
-      console.warn('⚠️ ไม่พบปุ่ม Dev Quick Login สำหรับสิทธิ์ Member บน /login — ข้ามการแคปมุม Member');
+    // The /login role chips show at most 3 accounts and may not include a member, so sign in through the dev API.
+    const memberId = process.env.CAPTURE_MEMBER || 'supawadeelmyhrcoth';
+    const res = await mCtx.request.post(`${BASE}/api/auth/dev`, {
+      data: { personId: memberId },
+      headers: { Origin: process.env.CAPTURE_ORIGIN || BASE },
+    });
+    if (!res.ok()) {
+      console.warn(`⚠️ เข้าเป็น member (${memberId}) ไม่ได้: ${res.status()} — ข้ามการแคปมุม Member`);
       return;
     }
-    await mPage.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 45000 });
+    console.log(`✅ Member dev login: ${memberId}`);
+    await mPage.goto(withTheme(`${BASE}/me`, 'light'), { waitUntil: 'domcontentloaded', timeout: 90000 });
     await mPage.waitForTimeout(2500);
-    console.log(`✅ Member Quick Login: "${clickedLabel}" → ${mPage.url()}`);
 
     for (const ms of memberScreens) {
       const dest = join(outputDir, ms.name);

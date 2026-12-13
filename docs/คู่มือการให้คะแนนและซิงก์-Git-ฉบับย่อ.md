@@ -5,13 +5,7 @@
 > **อ้างอิงสูตรจากโค้ดจริง:** `shared/domain/scoring.ts` · `shared/domain/policy-sla.ts` · `shared/domain/kpi-snapshot.ts` · `server/src/integrations/gitlab/` · `server/src/integrations/openproject/`  
 > **เอกสารคู่กัน:** [คู่มือโฟลว์และสูตรคำนวณฉบับเต็ม](./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md) · [คู่มือแยกตามบทบาท](./คู่มือการใช้งานหน้าจอ.md) · [สารบัญรวม](./คู่มือ.md)
 
-> **มีอะไรใหม่ใน v2.4.0 (เฉพาะส่วนที่กระทบคะแนน / Git)**
-> - **เจ้าของงานหลักที่ได้คะแนน Dev = ฟิลด์ Programmer (`customField42`)** ของ myProject ถ้าไม่มีจึงใช้ Assignee · Assignee ปัจจุบัน (เช่น QA ที่ถือใบช่วงตรวจ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev แทน
-> - **Estimate และประเภท (type) แก้จาก Scorecard ได้ เฉพาะ lead/admin** (drawer ใบงาน → แก้ไข) เพราะกำหนดขนาดงานและหมวดคะแนน · เปลี่ยนประเภทแล้วระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก
-> - **ย้ายใบ myProject บนบอร์ดเขียนสถานะกลับ myProject** (ต้องกดยืนยันใน dialog ก่อน): เข้า「พร้อมตรวจ QA」→ `*Developed` และบันทึก Fair Cutoff ครั้งแรก · 「ปิดแล้ว」→ `*Tested and Implement` ปิดใบและนับคะแนน · member ปิด Done เองไม่ได้
-> - **ตัวอย่างใบงานของแต่ละขนาด** (`params.examples` ในเกณฑ์ `RUB-SIZE-*`, แก้ที่ `/admin/rubrics`) ใช้ช่วยตกลงขนาดงาน — **ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์**
-> - **「+ สร้างใบงาน」จาก Unmatched Branch** (`/org/projects/:id` แท็บ Git) ต้องเปิด `OPENPROJECT_WRITEBACK=true` — ค่าเริ่มต้นเป็น `false` ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างอะไรบน myProject
-> - ทุกการเขียนกลับ myProject ต้องเปิด writeback ก่อน (ค่าเริ่ม `false`) และมี dialog ยืนยันก่อนบันทึกจริง
+> **มีอะไรใหม่:** ดู [CHANGELOG.md](../CHANGELOG.md) · ทุกการเขียนกลับ myProject ต้องเปิด `OPENPROJECT_WRITEBACK=true` ก่อน (ค่าเริ่ม `false`) และมี dialog ยืนยันก่อนบันทึกจริง
 
 ---
 
@@ -60,7 +54,7 @@
 
 ### 1.4 สูตรดัชนีพัฒนาการรายบุคคล (6 สายงาน · เป้ามาตรฐาน `75`) & โควตาสัปดาห์
 
-![สูตรคำนวณคะแนน 100 คะแนนและดัชนี 6 สายงาน](./images/diagrams/06-scoring-and-6track-formula.png)
+![สูตรคำนวณคะแนน 100 คะแนนและดัชนี 6 สายงาน](./images/diagrams/06-scoring-decision-tree.png)
 
 | สายงาน | สูตรคำนวณดัชนีพัฒนาการ (`developmentIndex`, เต็ม 100 · เป้า 75) |
 |---|---|
@@ -76,6 +70,8 @@
   Net Weekly Quota = Base Quota × (5 − leaveDays − publicHolidays) ÷ 5
   Free Weekly MD   = max(0, Net Weekly Quota − Open Estimate MD − 1.0 MD กันสำรองงานด่วน)
   ```
+  - `publicHolidays` = วันหยุดบริษัทที่ตรงวันจันทร์–ศุกร์ในสัปดาห์นั้น จากปฏิทิน **`/admin/holidays`** (ซิงก์จาก HRPlus + แอดมินเพิ่มเอง)
+  - `leaveDays` = วันลาในสัปดาห์นั้น (ซิงก์จาก HR ที่ `/admin/data-integration` + กรอกเอง · วันลาที่ตรงวันหยุดไม่หักซ้ำ)
 
 ---
 
@@ -85,9 +81,9 @@
 |---|---|---|---|
 | **myProject** | `opId` (`OP-xxxxx`) | **Auto** (ซิงก์ OpenProject) | กุญแจหลักเชื่อมใบงาน ↔ GitLab Branch/MR ↔ Score Ledger |
 | **myProject** | `CF42 Programmer` (ถ้าว่างใช้ `Assignee`) | **Auto** (ซิงก์ OpenProject) | **เจ้าของงานหลักที่ได้คะแนน Dev** ของใบ · Assignee ปัจจุบัน (เช่น QA ที่ถือใบ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」ไม่ได้คะแนน Dev |
-| **myProject** | `estimateMd` (`estimatedHours ÷ 6`) | Manual ใน myProject (หรือเทียบจาก Size) · แก้จาก Scorecard ได้ (drawer → แก้ไข) **เฉพาะ lead/admin** | ตัวหารของ **Accuracy**, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ **Free Weekly MD** |
+| **myProject** | `estimateMd` (`estimatedHours ÷ 6`) | Manual ใน myProject (หรือเทียบจาก Size) · แก้จาก Scorecard ได้ (drawer → แก้ไข) **เฉพาะ lead/admin** · ใบเปิดที่ไม่มี Estimate มีป้าย「ระบบเสนอ X MD」ให้ lead/admin กด「ใช้ X MD」(ยังไม่นับคะแนนจนกว่าจะยืนยัน · ไม่เขียนกลับ myProject · ลำดับการเสนอดู [คู่มือโฟลว์ 4.3](./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md)) | ตัวหารของ **Accuracy**, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ **Free Weekly MD** |
 | **myProject** | `actualMd` (`Time Entries ÷ 6`) | Manual ลงเวลาใน myProject / อัปเดตงาน | ตัวตั้งของ **Net Actual MD** (ถ้าเป็น `0` ระบบไม่แต่งคะแนนและขึ้น `รอ Actual MD`) |
-| **myProject** | `size` (`XS/S/M/L/XL`) | Manual หรือ **Auto** เทียบจาก `estimateMd` | กำหนดกรอบ **Tiered Tolerance** (`[0.5,2.0]` ถึง `[0.85,1.3]`) |
+| **myProject** | `size` (`XS/S/M/L/XL`) | Manual หรือ **Auto** เทียบจาก `estimateMd` · ไม่มีทั้งคู่แสดง「ยังไม่ระบุขนาด」และอาจมีป้าย「ระบบเสนอ L」จากคำสำคัญ/ตัวอย่างในเกณฑ์ขนาด (lead/admin กด「ใช้ขนาด L」) | กำหนดกรอบ **Tiered Tolerance** (`[0.5,2.0]` ถึง `[0.85,1.3]`) |
 | **myProject** | `type` / `workCategory` | **Auto** (ซิงก์จาก Type ใน myProject) · เปลี่ยนจาก Scorecard ได้ **เฉพาะ lead/admin** (ระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก) | เลือกจำนวนวัน **Auto-SLA** และแยกสูตร **Spike Time-box** ของสาย `RND` |
 | **myProject** | `dueDate` / `CF46` / `CF185` / `CF45` | Manual ใน myProject หรือ **Auto-SLA** | ใช้กำหนด **`firstDueOn`** แรกเข้า (ล็อกถาวรไม่ให้ซิงก์รอบถัดไปทับ) |
 | **myProject** | `CF43 Receipt` / `CF44 Reply` / `CF163 Alert` | Manual ใน myProject หรือ **Auto** | `CF43` เป็นวันรับงาน, `CF44` เป็น Fair Cutoff fallback, `CF163` แจ้งเตือนก่อนครบกำหนด |
@@ -122,13 +118,13 @@
 
 1. **ขั้นที่ 1 — ซิงก์ใบงาน & เติม Auto-SLA ข้ามวันหยุด (`myProject → myTask`)**:
    - Cron รันทุก `15 นาที` (หรือกดซิงก์มือบน `/integrations`) ดึง Work Packages จาก `myprojectplus.myhr.co.th` (API v3, pagination `offset += 1`)
-   - หากใบงานยังไม่มี `policyDate` / `dueDate` ระบบ **Auto-SLA** จะบวกวันทำการ (ข้ามเสาร์–อาทิตย์) จาก `CF43 Receipt Date` ตามชนิดงาน (`Bug-Investigate/Ops = 2 วัน`, `Bug-Fix/Spike = 3 วัน`, `Feature/CR/TechDebt = 5 วัน`) พร้อมเติม `alertDate` ล่วงหน้า `1 วันทำการ` และติดป้าย **`Auto`** เฉพาะใน Scorecard (**ไม่เขียนทับ myProject**)
+   - หากใบงานยังไม่มี `policyDate` / `dueDate` ระบบ **Auto-SLA** จะบวกวันทำการ (ข้ามเสาร์–อาทิตย์และวันหยุดบริษัทจาก `/admin/holidays`) จาก `CF43 Receipt Date` ตามชนิดงาน (`Bug-Investigate/Ops = 2 วัน`, `Bug-Fix/Spike = 3 วัน`, `Feature/CR/TechDebt = 5 วัน`) พร้อมเติม `alertDate` ล่วงหน้า `1 วันทำการ` และติดป้าย **`Auto`** เฉพาะใน Scorecard (**ไม่เขียนทับ myProject**)
    - ระบบล็อกค่า `first_due_on` ครั้งแรกไว้ถาวร ป้องกันการแก้กำหนดส่งย้อนหลัง
 2. **ขั้นที่ 2 — สร้าง Branch & ซิงก์ GitLab (`mygitplus → myTask`)**:
    - นักพัฒนาตั้งชื่อ Branch ให้มีรหัสใบงาน เช่น **`feat/OP-75001-pnd1k-export`** หรือ **`fix/OP-75055-ot-calc`**
    - ระบบ `GitLabClient` ซิงก์ Branches + Merge Requests จาก Repo ที่ผูกกับโปรเจกต์ไว้ (และแปลงชื่อผู้ใช้ที่มีจุด เช่น `chanachai.o` เป็นตัวเลข `user_id` ด้วย `resolveUserId()` เพื่อป้องกัน HTTP 404)
    - ใช้ Regex **`OP-\d+`** จับคู่ Branch/MR เข้ากับใบงาน `OP-75001` อัตโนมัติ
-   - **กรณีลืมใส่เลขตั๋ว (`Unmatched Branch`)**: Branch จะไปโผล่ที่หน้า **`/mygit`** และแท็บ **Git & กิ่งโค้ด** ใน `/org/projects/:id` ให้กด **สร้างใบงาน myProject ในคลิกเดียว** แล้วผูกกลับให้อัตโนมัติ
+   - **กรณีลืมใส่เลขใบงาน (`Unmatched Branch`)**: Branch จะไปโผล่ที่หน้า **`/mygit`** และแท็บ **Git & กิ่งโค้ด** ใน `/org/projects/:id` ให้กด **สร้างใบงาน myProject ในคลิกเดียว** แล้วผูกกลับให้อัตโนมัติ
    - **(v2.4.0) ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด `OPENPROJECT_WRITEBACK=true`** (ค่าเริ่ม `false`) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)
 3. **ขั้นที่ 3 — เปิด MR → รีวิวโค้ด → Approve → Auto-Sync Merge**:
    - เมื่อเปิด MR บน GitLab และมีเพื่อนร่วมทีมรีวิว/คอมเมนต์ ระบบดึง **`mrLink`**, **`ciStatus`** (`passed`/`failed`), นับ **`reviewRounds`**, และดึงรายชื่อผู้กด Approve จาก endpoint `/approvals` มาเก็บใน **`approvedBy`**

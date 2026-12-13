@@ -164,7 +164,10 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  flex: none;
+  // Shrink to the row when wrapped so long button rows wrap instead of overflowing.
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 
   &:empty {
     display: none;

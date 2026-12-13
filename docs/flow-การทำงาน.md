@@ -241,7 +241,7 @@ sequenceDiagram
 | หัวข้อ · Priority · รายละเอียด (Markdown) · ฟิลด์สาเหตุ/ผลทดสอบ/วันที่ | drawer → **แก้ไข** | ผู้ที่เห็นใบ (member เฉพาะใบตัวเอง) |
 | Estimate · ประเภท (ถามฟิลด์บังคับของประเภทใหม่) | drawer → **แก้ไข** → ข้อมูลหลัก | lead / admin |
 | ย้ายสถานะ | `/work/board` ลากการ์ด → dialog「ย้ายใบงาน myProject?」→ ยืนยัน | admin/lead ทุกขั้น · member ถึง Ready for QA / In QA |
-| ผู้รับ (ใบที่ยังไม่มีผู้รับ) · วันเริ่ม/ครบกำหนด | `/work/queue` · `/work/timeline` | admin / lead |
+| ผู้รับ (ใบที่ยังไม่มีผู้รับ) · วันเริ่ม/ครบกำหนด | `/work/backlog?assign=unassigned` · `/work/timeline` | admin / lead |
 
 สถานะที่เขียนไปเมื่อย้ายการ์ด: งานรอจัด → Open · กำลังทำ → Work in Progress · ตรวจโค้ด → (ไม่มีสถานะคู่ ปฏิเสธ) · พร้อมตรวจ QA → \*Developed · กำลังตรวจ QA → \*Testing in Progress · เปิดซ้ำ → \*Test Failed and Re-Work · ปิดแล้ว → \*Tested and Implement
 
@@ -287,7 +287,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Q["/work/queue งานรอจัด"] --> Pick{Lead/Admin<br/>รับข้อเสนอ}
+  Q["/work/backlog?assign=unassigned งานรอจัด"] --> Pick{Lead/Admin<br/>รับข้อเสนอ}
   Pick -->|assign| Confirm{"มี opId และ<br/>writeback เปิด?"}
   Confirm -->|ใช่| Dialog[Dialog ยืนยัน PATCH]
   Confirm -->|ไม่ / ปิด| Local[อัปเดตใน Scorecard]
@@ -365,7 +365,7 @@ flowchart LR
 | โฟลว์ | หน้าจอหลัก |
 |---|---|
 | งานรายวันของฉัน | `/me` · drawer |
-| มุมมองทีม / แจกงาน | `/work/queue` · `/work/board` · `/work/timeline` |
+| มุมมองทีม / แจกงาน | `/work/backlog?assign=unassigned` · `/work/board` · `/work/timeline` |
 | เวลา & SLA | `/work/team-time` · `/schedule` · `/work/handoff` |
 | คุณภาพ & คะแนน | `/quality/*` · `/tickets/disputes` |
 | Git | `/mygit` · แท็บโค้ดใน Person WS |

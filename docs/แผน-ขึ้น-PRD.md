@@ -70,7 +70,7 @@
 - **「เปลี่ยนผู้รับทำที่ myProject」**: `คู่มือ.md` L651, `คู่มือการใช้งานหน้าจอ.md` L446, L475 (ตอนนี้ทำจาก drawer ได้)
 - **「วันทำการข้ามเสาร์-อาทิตย์」** (ตอนนี้ข้ามวันหยุดบริษัทด้วย): `คู่มือ.md` L755, `คู่มือโฟลว์…` L107, L279, `คู่มือการให้คะแนน…ฉบับย่อ` L125
 - **โหมดจำลอง / `/quality/mockup`**: `คู่มือ.md` L889, `คู่มือโฟลว์…` L65-66, ฉบับละเอียด D8 (L975-979)
-- **[walkthrough.md](./walkthrough.md) ล้าสมัยทั้งไฟล์** (seed, persona, ไฟล์ตัวอย่าง, `/queue`, GitLab OAuth)
+- **`walkthrough.md` ล้าสมัยทั้งไฟล์** (ลบแล้ว 13 ธ.ค.) (seed, persona, ไฟล์ตัวอย่าง, `/queue`, GitLab OAuth)
 - **รูปเสีย**: `คู่มือการให้คะแนน…ฉบับย่อ.md` อ้าง `images/diagrams/06-scoring-and-6track-formula.png` ที่ไม่มีไฟล์
 - **README** ยังเขียน「7-Hub」(ปัจจุบัน 8) · **CHANGELOG** หยุดที่ v2.2.0 (24 พ.ย.) และยังพูดถึงปุ่ม「ดูในมุม Member」ที่เอาออกแล้ว
 
@@ -105,15 +105,20 @@
 6. U9: ตรวจแล้วส่วนใหญ่เป็น false positive (`project-detail` มี `@if/@else` ครบ) → ให้ Phase B ตรวจบนหน้าจอจริง · ~~U10~~ แท็บ Workspace ทีมเปลี่ยนเป็น `.hub-underline-tab` · U11 คงไว้ (ปุ่มหน้า login แต่งตามธีมหน้า) · ~~U12~~ แถวความเสี่ยงใน `/me` กดด้วยคีย์บอร์ดได้
 7. ~~ลบ `OAUTH_CALLBACK_URL`~~ · ลบ import ที่ไม่ได้ใช้ 4 จุด (คำเตือน NG8113)
 
-### Phase B — ตรวจหน้าจอจริงรอบสุดท้าย (~0.5 วัน)
+### Phase B — ตรวจหน้าจอจริงรอบสุดท้าย ✅ ทำแล้ว 13 ธ.ค. 2026
 
-1. อัปเดต `scripts/ux-audit.mjs` และ `scripts/capture_all_screens.mjs`: เอา `/work/queue` ออก · เพิ่ม `/admin/holidays`, `/admin/data-integration`, `/work/backlog?assign=unassigned`, dialog drill-down, editor Programmer, editor โปรเจกต์ใน `/org/projects/:id`
-2. รันบน Docker stack ด้วยข้อมูลจริง: admin + lead + member × 3 ขนาดจอ × 2 ธีม
-3. เกณฑ์ผ่าน: overflow แนวนอน 0 · ปุ่มเล็กกว่า 30px บนมือถือ 0 · console error 0 (ยกเว้น `ResizeObserver loop` ที่รู้แล้ว) · request ล้มเหลว 0 · spinner ค้าง 0
-4. ตรวจด้วยตาเฉพาะหน้าใหม่: ปฏิทินวันหยุดโชว์ใน `/team/schedule`, วันลาจาก HR, heatmap โหมดมืด (ข้อ 21 เดิมที่ยังไม่ได้ดูของจริง)
-5. บันทึกผลต่อท้าย `ตรวจ-UX-2026-12.md` เป็นรอบ「ก่อนขึ้น production」
+ผลอยู่ใน [ตรวจ-UX-2026-12.md](./ตรวจ-UX-2026-12.md) หมวด「รอบก่อนขึ้น production」— 438 ภาพ · console error 0 · request ล้มเหลว 0 · overflow แก้แล้วเหลือ 0
 
-### Phase C — อัปเดตคู่มือ (~1.5 วัน)
+1. ~~อัปเดตสคริปต์~~ `ux-audit.mjs` / `capture_all_screens.mjs` (เอา `/work/queue` ออก · เพิ่มวันหยุด, ข้อมูล HR, งานรอจัดแบบยังไม่มีผู้รับ, drill-down, ฟอร์มแก้โปรเจกต์)
+2. ~~รันบน Docker~~ admin + member × 3 ขนาดจอ × 2 ธีม
+3. ~~แก้ที่พบ~~: ปุ่มหัวหน้าในหน้า `/people/:id` ล้นจอบน Tablet (`hero-band__actions` ย่อไม่ได้) · แถววันหยุดเล็กเกินบนมือถือ
+4. **ค้าง → ย้ายไปเรื่องที่ต้องตัดสินใจ**: ช่อง「คำอธิบายสถานะ」ในฟอร์มแก้โปรเจกต์แสดง HTML ดิบ
+5. **ยังไม่ได้ตรวจ**: สิทธิ์ lead · heatmap Git โหมดมืด · วันหยุดบน `/team/schedule` · editor Programmer ใน drawer — ทำตอนซ้อมบน staging (Phase D)
+
+### Phase C — อัปเดตคู่มือ ✅ ทำแล้ว 13 ธ.ค. 2026
+
+> ผล: ตารางเมนู/สิทธิ์อยู่ที่เดียวใน `คู่มือการใช้งานหน้าจอ.md` §2.1 · 「มีอะไรใหม่」ย้ายไป `CHANGELOG.md` (v3.0.0, v2.4.0, v2.3.0) · แก้คู่มือครบ 10 ไฟล์ + `ระบบ.md` / `flow-การทำงาน.md` · แคปจอใหม่ (ตรวจ 292 ภาพ: ล้นจอ 0 · console error 0 · คำขอล้มเหลว 0) + build HTML/PDF ใหม่ · ระหว่างทางแก้โค้ด 4 จุด: เมนู「คิวจ่ายงาน & AI Match」เปิดชิป「ยังไม่มีผู้รับ」, Manager เห็นปุ่มอนุมัติขอทบทวนคะแนน (ตรงกับ API), ป้ายแหล่งข้อมูล `/team/time` ไม่เขียนว่า「ข้อมูลตัวอย่าง」แล้ว, สคริปต์แคปจอเข้าเป็น member ผ่าน dev API · เลขเวอร์ชัน **v3.0.0** (ตัดสินใจ 13 ธ.ค. 2026)
+
 
 1. **ลดการซ้ำก่อน**: ให้ `คู่มือการใช้งานหน้าจอ.md` เป็นที่เดียวของตารางเมนู/สิทธิ์ 5 ระดับ ที่อื่นลิงก์มา · 「มีอะไรใหม่」ย้ายไป `CHANGELOG.md` ที่เดียว
 2. **`คู่มือ.md`** (ติดตั้ง/ผู้ดูแล): เขียนส่วนล็อกอินใหม่ (Entra เท่านั้น, dev login เฉพาะเครื่องนักพัฒนา) · ลบตารางเส้นทางเก่า L329-364 แทนด้วยลิงก์ · เพิ่มส่วน HRPlus (วันหยุด + วันลา) · เติม env ใน §2.3 · ตัวอย่าง `.env` production ให้ครบ `OIDC_*`, `HRPLUS_*`, `POSTGRES_PASSWORD`, `APP_DATABASE_URL`
@@ -121,7 +126,7 @@
 4. **`คู่มือหน้าจอ-ฉบับละเอียด.md`**: เพิ่มหน้าจอ E17 `/admin/holidays`, E18 `/admin/data-integration` · แก้ E9, C6, C7 (คิว → งานรอจัด), C9, A7/C10 · ลบ D8 · หมายเหตุ dev login ใน `/admin`
 5. **คู่มือโฟลว์ / การให้คะแนนฉบับย่อ**: วันทำการข้ามวันหยุดบริษัท · HRPlus เป็นระบบที่เชื่อม · ตรรกะเสนอ Estimate (`size-suggest.ts`) · ลบ mockup/Dry-Run · แก้รูปเสีย
 6. **`checklist-ทดสอบมือ.md`**: ลบ dev login/GitLab SSO · เพิ่มเคส ซิงก์วันหยุด, ซิงก์วันลา, drill-down, เปลี่ยน Programmer, แก้โปรเจกต์, member ไม่เห็นคะแนนเพื่อนใน `/team`
-7. **`walkthrough.md`**: ลบ (หรือเขียนใหม่เป็น「วันแรกของผู้ใช้」5 ขั้น)
+7. **`walkthrough.md`**: ✅ ลบแล้ว (ล้าสมัยทั้งไฟล์ · ตัดสินใจ 13 ธ.ค. 2026)
 8. **`คู่มือ-secrets.md`** / **`คู่มือ-สำรองและกู้คืน.md`**: ตาม §2.3 · เพิ่มการ rollback แอป (pin image/version; migration เดินหน้าอย่างเดียว → rollback = restore DB)
 9. **README** (8 hub, ไม่มี persona/GitLab OAuth) · **CHANGELOG** ลง v2.3 → v3.0.0 (ตัดสินเลขเวอร์ชัน)
 10. แคปจอใหม่ทั้งชุดหลัง Phase A แล้ว build HTML/PDF ใหม่ (`scripts/build-manual-pdf.mjs`) · ตรวจว่าไม่มีคำ `GitLab SSO`, `work/queue`, `โหมดจำลอง`, `persona` เหลือใน `docs/` (`Select-String`)
@@ -150,5 +155,6 @@
 
 1. ป้ายฟิลด์ myProject ใน drawer (Receipt, Reply, Policy, Test Failed…) — คงภาษาอังกฤษให้ตรง myProject หรือแปลไทย + tooltip ชื่อเดิม
 2. ฟอร์ม dev login ในหน้า `/login` — คงไว้ (ซ่อนเมื่อปิด env, ใช้กับ e2e) หรือลบออกจาก bundle production
-3. เลขเวอร์ชันของการขึ้นครั้งแรก (แนะนำ `v3.0.0`: ล็อกอินเปลี่ยนเป็น Entra-only)
-4. `walkthrough.md` — ลบ หรือเขียนใหม่
+3. ~~เลขเวอร์ชันของการขึ้นครั้งแรก~~ → **v3.0.0** (ล็อกอินเปลี่ยนเป็น Entra-only)
+4. ~~`walkthrough.md` — ลบ หรือเขียนใหม่~~ → ลบแล้ว
+5. ช่อง「คำอธิบายสถานะ」ในฟอร์มแก้โปรเจกต์ myProject เป็น HTML — ใช้ตัวแก้ rich text (`app-sf-*` RichTextEditor) หรือให้แก้ที่ myProject แล้วแสดงแบบอ่านอย่างเดียว
