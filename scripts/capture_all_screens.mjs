@@ -82,9 +82,9 @@ const rawScreens = [
     wait: 2500,
     action: 'open-ticket-drawer',
   },
-  { name: '13-queue.png', url: `${BASE}/work/queue`, wait: 3500 },
+  { name: '13-queue.png', url: `${BASE}/work/backlog?assign=unassigned`, wait: 3500 },
   { name: '13b-work-handoff.png', url: `${BASE}/work/handoff`, wait: 4500 },
-  { name: '13c-work-team-time.png', url: `${BASE}/work/team-time`, wait: 3500 },
+  { name: '13c-work-team-time.png', url: `${BASE}/team/time`, wait: 3500 },
   { name: '14-schedule.png', url: `${BASE}/schedule`, wait: 4500 },
   { name: '15-quality-audit.png', url: `${BASE}/quality/audit`, wait: 4500 },
   { name: '16-quality-tickets.png', url: `${BASE}/quality/tickets`, wait: 4500 },
@@ -111,6 +111,8 @@ const rawScreens = [
   { name: '28-project-detail-git.png', url: `${BASE}/org/projects/${CAPTURE_PROJECT_ID}`, wait: 3500, action: 'project-tab-git' },
   { name: '30-reports.png', url: `${BASE}/reports`, wait: 3500 },
   { name: '31-admin-feedback.png', url: `${BASE}/admin/feedback`, wait: 3500 },
+  { name: '33-admin-holidays.png', url: `${BASE}/admin/holidays`, wait: 3500 },
+  { name: '34-admin-data-integration.png', url: `${BASE}/admin/data-integration`, wait: 3500 },
   { name: '32-me-privacy.png', url: `${BASE}/me/privacy`, wait: 3000 },
 ];
 const screens = rawScreens.map((s) => ({ ...s, url: withTheme(s.url, s.theme || CAPTURE_THEME) }));

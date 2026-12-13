@@ -105,13 +105,15 @@
 6. U9: ตรวจแล้วส่วนใหญ่เป็น false positive (`project-detail` มี `@if/@else` ครบ) → ให้ Phase B ตรวจบนหน้าจอจริง · ~~U10~~ แท็บ Workspace ทีมเปลี่ยนเป็น `.hub-underline-tab` · U11 คงไว้ (ปุ่มหน้า login แต่งตามธีมหน้า) · ~~U12~~ แถวความเสี่ยงใน `/me` กดด้วยคีย์บอร์ดได้
 7. ~~ลบ `OAUTH_CALLBACK_URL`~~ · ลบ import ที่ไม่ได้ใช้ 4 จุด (คำเตือน NG8113)
 
-### Phase B — ตรวจหน้าจอจริงรอบสุดท้าย (~0.5 วัน)
+### Phase B — ตรวจหน้าจอจริงรอบสุดท้าย ✅ ทำแล้ว 13 ธ.ค. 2026
 
-1. อัปเดต `scripts/ux-audit.mjs` และ `scripts/capture_all_screens.mjs`: เอา `/work/queue` ออก · เพิ่ม `/admin/holidays`, `/admin/data-integration`, `/work/backlog?assign=unassigned`, dialog drill-down, editor Programmer, editor โปรเจกต์ใน `/org/projects/:id`
-2. รันบน Docker stack ด้วยข้อมูลจริง: admin + lead + member × 3 ขนาดจอ × 2 ธีม
-3. เกณฑ์ผ่าน: overflow แนวนอน 0 · ปุ่มเล็กกว่า 30px บนมือถือ 0 · console error 0 (ยกเว้น `ResizeObserver loop` ที่รู้แล้ว) · request ล้มเหลว 0 · spinner ค้าง 0
-4. ตรวจด้วยตาเฉพาะหน้าใหม่: ปฏิทินวันหยุดโชว์ใน `/team/schedule`, วันลาจาก HR, heatmap โหมดมืด (ข้อ 21 เดิมที่ยังไม่ได้ดูของจริง)
-5. บันทึกผลต่อท้าย `ตรวจ-UX-2026-12.md` เป็นรอบ「ก่อนขึ้น production」
+ผลอยู่ใน [ตรวจ-UX-2026-12.md](./ตรวจ-UX-2026-12.md) หมวด「รอบก่อนขึ้น production」— 438 ภาพ · console error 0 · request ล้มเหลว 0 · overflow แก้แล้วเหลือ 0
+
+1. ~~อัปเดตสคริปต์~~ `ux-audit.mjs` / `capture_all_screens.mjs` (เอา `/work/queue` ออก · เพิ่มวันหยุด, ข้อมูล HR, งานรอจัดแบบยังไม่มีผู้รับ, drill-down, ฟอร์มแก้โปรเจกต์)
+2. ~~รันบน Docker~~ admin + member × 3 ขนาดจอ × 2 ธีม
+3. ~~แก้ที่พบ~~: ปุ่มหัวหน้าในหน้า `/people/:id` ล้นจอบน Tablet (`hero-band__actions` ย่อไม่ได้) · แถววันหยุดเล็กเกินบนมือถือ
+4. **ค้าง → ย้ายไปเรื่องที่ต้องตัดสินใจ**: ช่อง「คำอธิบายสถานะ」ในฟอร์มแก้โปรเจกต์แสดง HTML ดิบ
+5. **ยังไม่ได้ตรวจ**: สิทธิ์ lead · heatmap Git โหมดมืด · วันหยุดบน `/team/schedule` · editor Programmer ใน drawer — ทำตอนซ้อมบน staging (Phase D)
 
 ### Phase C — อัปเดตคู่มือ (~1.5 วัน)
 
@@ -152,3 +154,4 @@
 2. ฟอร์ม dev login ในหน้า `/login` — คงไว้ (ซ่อนเมื่อปิด env, ใช้กับ e2e) หรือลบออกจาก bundle production
 3. เลขเวอร์ชันของการขึ้นครั้งแรก (แนะนำ `v3.0.0`: ล็อกอินเปลี่ยนเป็น Entra-only)
 4. `walkthrough.md` — ลบ หรือเขียนใหม่
+5. ช่อง「คำอธิบายสถานะ」ในฟอร์มแก้โปรเจกต์ myProject เป็น HTML — ใช้ตัวแก้ rich text (`app-sf-*` RichTextEditor) หรือให้แก้ที่ myProject แล้วแสดงแบบอ่านอย่างเดียว
