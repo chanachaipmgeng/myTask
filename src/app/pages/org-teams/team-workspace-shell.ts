@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { filter, map, startWith } from 'rxjs';
 import { listTeamWorkspaceCards } from '../../../../shared/domain/workspace-scope';
 import { ScorecardService } from '../../core/scorecard.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
+import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 
 const TEAM_WS_TABS = [
   { text: 'คน', path: 'people', icon: 'e-icons e-people', absolute: '' },
@@ -18,7 +19,7 @@ const TEAM_WS_TABS = [
 @Component({
   selector: 'app-team-workspace-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, SfButtonComponent, PageHeadComponent],
+  imports: [RouterOutlet, RouterLink, SfButtonComponent, PageHeadComponent, TabScrollerDirective],
   templateUrl: './team-workspace-shell.html',
   styleUrl: './team-workspace-shell.scss',
 })

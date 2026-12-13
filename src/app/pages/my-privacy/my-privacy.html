@@ -47,8 +47,8 @@
     <app-kpi-stat
       layout="icon-start"
       title="แหล่งข้อมูลบันทึก"
-      [value]="scorecard.usingApi() ? 'API จริง' : 'โหมดจำลอง'"
-      [hint]="scorecard.usingApi() ? 'ส่งออก JSON ได้ทันที' : 'ต้องเชื่อม API เพื่อส่งออก'"
+      [value]="scorecard.usingApi() ? 'เซิร์ฟเวอร์' : 'เชื่อมต่อไม่ได้'"
+      [hint]="scorecard.usingApi() ? 'ส่งออก JSON ได้ทันที' : 'ส่งออกได้เมื่อเชื่อมต่อเซิร์ฟเวอร์ได้'"
       [accent]="scorecard.usingApi() ? 'success' : 'warning'"
     />
   </div>

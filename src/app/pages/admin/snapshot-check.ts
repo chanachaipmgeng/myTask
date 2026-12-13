@@ -194,7 +194,8 @@ export class SnapshotCheckPage {
         }
         this.notice.success(`บันทึกและแช่แข็งคะแนน KPI งวด ${periodKey} แล้ว ${result.count ?? 0} คน`);
       } else {
-        this.notice.info(`โหมดจำลอง: แช่แข็งงวด ${periodKey} ในเครื่องเท่านั้น`);
+        this.notice.error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ยังไม่ได้แช่แข็งคะแนน');
+        return;
       }
       void this.router.navigate(['/team']);
     } catch (err) {

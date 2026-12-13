@@ -3,7 +3,7 @@
     [title]="'ทีม · ' + heading()"
     [description]="
       (card()?.trackSummary || 'Workspace ทีม') +
-      ' · Lead: ' +
+      ' · หัวหน้าทีม: ' +
       (card()?.leadName || '—')
     "
     [metrics]="[
@@ -17,20 +17,20 @@
     </div>
   </app-page-head>
 
-  <nav class="team-ws-tabs flex flex-wrap gap-2" role="tablist" aria-label="แท็บ Workspace ทีม">
+  <nav class="hub-underline-tabs" appTabScroller role="tablist" aria-label="แท็บ Workspace ทีม">
     @for (tab of tabs; track tab.path) {
-      <app-sf-button
+      <a
+        class="hub-underline-tab"
         role="tab"
         [id]="'team-ws-tab-' + tab.path"
-        [iconCss]="tab.icon"
         [routerLink]="tabRouterLink(tab)"
         queryParamsHandling="preserve"
-        routerLinkActive="e-primary"
+        [class.is-active]="activePath() === tab.path"
         [attr.aria-selected]="activePath() === tab.path"
-        [cssClass]="activePath() === tab.path ? 'e-primary' : 'e-flat'"
       >
-        {{ tab.text }}
-      </app-sf-button>
+        <span [class]="tab.icon" aria-hidden="true"></span>
+        <span>{{ tab.text }}</span>
+      </a>
     }
   </nav>
 

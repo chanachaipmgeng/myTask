@@ -72,7 +72,7 @@ export class MyPrivacyPage {
 
   protected async load(): Promise<void> {
     if (!this.scorecard.usingApi()) {
-      this.loadError.set('โหมดจำลองไม่มีบันทึกการเข้าถึงจริง');
+      this.loadError.set('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ จึงยังโหลดบันทึกการเข้าถึงไม่ได้');
       return;
     }
     this.loading.set(true);

@@ -3,7 +3,7 @@
   asideWidth="332px"
   persistKey="mygit"
   asideTitle="ซิงก์ GitLab &amp; สรุปโค้ด"
-  [asideSubtitle]="isUsingApi() ? 'mygitplus API v4' : 'โหมดไฟล์ตัวอย่าง'"
+  [asideSubtitle]="isUsingApi() ? 'mygitplus API v4' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'"
 >
   <app-page-head
     head
@@ -38,7 +38,7 @@
           [class.e-badge-success]="info.configured && info.enabled"
           [class.e-badge-secondary]="!info.configured || !info.enabled"
         >
-          {{ info.configured && info.enabled ? 'GitLab API พร้อมซิงก์' : 'โหมดไฟล์ตัวอย่าง' }}
+          {{ info.configured && info.enabled ? 'GitLab API พร้อมซิงก์' : 'ยังไม่ได้ตั้งค่า GitLab' }}
         </span>
       }
     </div>
@@ -266,7 +266,7 @@
       <app-section-card
         variant="nested"
         title="สั่งซิงก์ Merge Request"
-        [subtitle]="isUsingApi() ? 'ดึง MR, รอบรีวิว และ CI จาก GitLab API v4' : 'โหมดทดสอบจากไฟล์ตัวอย่างในเครื่อง'"
+        [subtitle]="isUsingApi() ? 'ดึง MR, รอบรีวิว และ CI จาก GitLab API v4' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ลองใหม่ภายหลัง'"
       >
         <div class="flex flex-col gap-2">
           @if (canSyncApi()) {
@@ -281,19 +281,9 @@
               ซิงก์ MR จาก GitLab API
             </app-sf-button>
           }
-          @if (!isUsingApi()) {
-            <app-sf-button
-              cssClass="e-outline w-full"
-              type="button"
-              id="mygit-sync"
-              (click)="sync()"
-            >
-              ซิงก์จากไฟล์ตัวอย่าง
-            </app-sf-button>
-          }
-          @if (!synced()) {
+          @if (!synced() && isUsingApi()) {
             <app-sf-message
-              [content]="isUsingApi() ? 'กดเพื่ออัปเดต MR ล่าสุดและจับคู่กับใบงาน' : 'กดเพื่ออ่านไฟล์ตัวอย่างในเครื่อง'"
+              [content]="canSyncApi() ? 'กดเพื่ออัปเดต MR ล่าสุดและจับคู่กับใบงาน' : 'หัวหน้าทีมหรือแอดมินเป็นผู้สั่งซิงก์ MR'"
               severity="Info"
             />
           }

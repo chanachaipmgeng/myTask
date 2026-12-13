@@ -535,7 +535,7 @@ export class MyWorkspacePage {
     ];
     if (backlog > 0) {
       rows.push({
-        label: 'รอเริ่ม (Backlog)',
+        label: 'รอเริ่ม',
         count: backlog,
         pct: Math.round((backlog / total) * 100),
         color: '#64748b',

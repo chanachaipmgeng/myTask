@@ -103,8 +103,8 @@
   <ng-template #importAccTpl>
     <div class="flex flex-col gap-3 p-2">
       <p class="fine m-0">
-        นำเข้าใบที่ปิดแล้วจาก CSV หรือ JSON แล้วคะแนนถูกคิดใหม่จากสูตรเดียวกัน. ปุ่มซิงก์ดึงจาก API
-        (หรืออ่านไฟล์ตัวอย่างในเครื่องเมื่อออฟไลน์) และไม่เขียนคะแนนกลับ.
+        นำเข้าใบที่ปิดแล้วจาก CSV หรือ JSON แล้วคะแนนถูกคิดใหม่จากสูตรเดียวกัน. ปุ่มซิงก์ดึงจาก myProject ผ่านเซิร์ฟเวอร์
+        และไม่เขียนคะแนนกลับ.
       </p>
       <div class="form-actions flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
         <app-sf-button type="button" (click)="downloadSample('csv')">ดาวน์โหลดตัวอย่าง CSV</app-sf-button>
@@ -359,7 +359,7 @@
           <app-sf-number preset="int" [value]="reviewRounds()" (valueChange)="setNumber('reviewRounds', $event)" />
         </label>
         <label class="field">
-          <span>Blocker</span>
+          <span>ติดบล็อก</span>
           <app-sf-dropdown [items]="yesNoOptions" [value]="blocker()" (valueChange)="setChoice('blocker', $event)" />
         </label>
         <label class="field">
@@ -367,7 +367,7 @@
           <app-sf-number preset="int" [value]="reopenCount()" (valueChange)="setNumber('reopenCount', $event)" />
         </label>
         <label class="field">
-          <span>Variance</span>
+          <span>สาเหตุคลาด</span>
           <app-sf-dropdown [items]="varianceOptions" [value]="variance()" (valueChange)="setChoice('variance', $event)" />
         </label>
         <label class="field">

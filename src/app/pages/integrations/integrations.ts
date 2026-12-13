@@ -44,7 +44,6 @@ import {
   PageHeadComponent,
   SectionCardComponent,
   StatusBadgeComponent,
-  WorkspaceAsidebarComponent,
 } from '../../shared/ui';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
@@ -170,7 +169,6 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     SectionCardComponent,
     StatusBadgeComponent,
     LoadingSkeletonComponent,
-    WorkspaceAsidebarComponent,
     SfCheckboxComponent,
     SfDropdownComponent,
     SfGridComponent,

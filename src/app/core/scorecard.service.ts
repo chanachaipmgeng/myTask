@@ -1433,6 +1433,6 @@ export class ScorecardService {
         };
       }
     }
-    return { ok: true, message: `จำลอง Ping ใบงาน ${ticketId} ถึง ${target ?? 'ทีมที่เกี่ยวข้อง'}` };
+    return { ok: false, message: `เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ยังไม่ได้ส่ง Ping ใบงาน ${ticketId}` };
   }
 }

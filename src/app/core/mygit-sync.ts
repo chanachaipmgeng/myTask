@@ -1,11 +1,8 @@
-import { Injectable } from '@angular/core';
-
 /**
- * Local stand-in for mygit. The fixture is a file shipped with this app.
- * There is no repo host. Pull only: scores are never written back.
+ * mygit commit shapes and the parser used by scripts/verify-scores.ts.
+ * Live Git data comes from the GitLab API; scores are never written back.
  * File counts are not read and are not a score.
  */
-export const MYGIT_FIXTURE_PATH = '/fixtures/mygit-commits.json';
 
 export interface MyGitCommit {
   sha: string;
@@ -38,18 +35,6 @@ export interface MyGitUnmatched {
 export interface MyGitSyncResult {
   matched: MyGitMatch[];
   unmatched: MyGitUnmatched[];
-}
-
-@Injectable({ providedIn: 'root' })
-export class MyGitSyncAdapter {
-  async pull(): Promise<MyGitCommit[]> {
-    const response = await fetch(MYGIT_FIXTURE_PATH);
-    if (!response.ok) {
-      throw new Error('อ่านไฟล์ตัวอย่างของ mygit ไม่ได้');
-    }
-    const body: unknown = await response.json();
-    return mapMyGitCommits(body);
-  }
 }
 
 export function mapMyGitCommits(body: unknown): MyGitCommit[] {
