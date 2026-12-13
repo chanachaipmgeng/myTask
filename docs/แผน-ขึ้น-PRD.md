@@ -133,6 +133,9 @@
 
 ### Phase D — Runbook ขึ้น production (เอกสารใหม่ `docs/คู่มือ-ขึ้น-production.md` · ~0.5 วัน + ซ้อม)
 
+> สถานะ 13 ธ.ค. 2026: **runbook เสร็จ** · web ใช้ image `manday-web:${MANDAY_TAG}` แล้ว (ย้อนเวอร์ชันด้วยตัวแปรเดียว) · ซ้อมในเครื่องแล้ว: `config` ของ prod + secrets ถูกต้อง (dev login ปิด, เปิดพอร์ตเฉพาะ web) และ restore drill ผ่าน (9 วินาที) · **ยังต้องทำ:** ซ้อมเต็มบน staging ตาราง §10 ของ runbook (Entra จริง, `manday_app`, ซิงก์ครั้งแรก, rollback) และตรวจรายการค้างข้อ 5
+
+
 1. เตรียมเครื่อง: Docker Compose ≥ 2.24 · `docker-compose.yml` + `docker-compose.prod.yml` + `docker-compose.secrets.yml`
 2. env บังคับ: `APP_URL` (https), `POSTGRES_PASSWORD`, `TOKEN_ENC_KEY` (หรือ `_FILE`), `APP_DATABASE_URL` (role `manday_app` จาก `scripts/db-create-app-role.sql`), `SYNCFUSION_LICENSE`, `OPENPROJECT_*`, `HRPLUS_*`, `TEAMS_WEBHOOK_URL` · ยืนยัน `AUTH_DEV_LOGIN=false`, `OPENPROJECT_WRITEBACK=false`, `DISABLE_AUTO_SEED=true`
 3. ลงทะเบียนแอป Entra ID: redirect URI, scopes, `OIDC_ALLOWED_EMAIL_DOMAINS`
