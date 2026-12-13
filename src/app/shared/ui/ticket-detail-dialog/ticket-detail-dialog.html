@@ -181,7 +181,7 @@
                 </span>
               </div>
               <div class="field-cell">
-                <span class="field-cell__label">Priority</span>
+                <span class="field-cell__label">ความสำคัญ</span>
                 <span class="field-cell__val">
                   @if (t.priority) {
                     <app-status-badge [label]="t.priority" [tone]="priorityTone(t.priority)"></app-status-badge>
@@ -191,7 +191,7 @@
                 </span>
               </div>
               <div class="field-cell">
-                <span class="field-cell__label">Estimate</span>
+                <span class="field-cell__label">ประมาณการ</span>
                 <span class="field-cell__val size-cell">
                   <span [title]="t.estimateSource === 'lead' ? 'Lead ยืนยันค่าที่ระบบเสนอ' : ''">{{ t.estimateMd }} MD</span>
                   @if (estimateOffer(); as offer) {
@@ -210,24 +210,24 @@
                 </span>
               </div>
               <div class="field-cell">
-                <span class="field-cell__label">Actual</span>
+                <span class="field-cell__label">ใช้จริง</span>
                 <span class="field-cell__val">{{ t.actualMd }} MD</span>
               </div>
               <div class="field-cell">
-                <span class="field-cell__label">First Due</span>
-                <span class="field-cell__val">{{ t.firstDueOn || '—' }}</span>
+                <span class="field-cell__label">วันส่งครั้งแรก</span>
+                <span class="field-cell__val">{{ t.firstDueOn ? displayDate(t.firstDueOn) : '—' }}</span>
               </div>
               <div class="field-cell">
-                <span class="field-cell__label">Due</span>
-                <span class="field-cell__val">{{ t.dueOn || '—' }}</span>
+                <span class="field-cell__label">กำหนดส่ง</span>
+                <span class="field-cell__val">{{ t.dueOn ? displayDate(t.dueOn) : '—' }}</span>
               </div>
             </div>
 
             <div class="dod-readonly">
-              <h4 class="people-subhead">หลักฐาน DoD จาก myProject (อ่านอย่างเดียว)</h4>
+              <h4 class="people-subhead">หลักฐานส่งมอบจาก myProject (อ่านอย่างเดียว)</h4>
               <div class="field-grid">
                 <div class="field-cell">
-                  <span class="field-cell__label">Unit Test</span>
+                  <span class="field-cell__label">ชุดทดสอบ</span>
                   <span class="field-cell__val">{{ t.opUnitTest || (t.dodChecklist?.unitTest ? 'ผ่าน' : '—') }}</span>
                 </div>
                 <div class="field-cell">
@@ -368,7 +368,7 @@
                 <div class="sla-cell">
                   <span class="sla-cell__label">Receipt</span>
                   <div class="sla-cell__val">
-                    <span>{{ t.receiptDate || '—' }}</span>
+                    <span>{{ t.receiptDate ? displayDate(t.receiptDate) : '—' }}</span>
                     @if (t.slaAutoFilled?.receipt) {
                       <span class="e-badge e-badge-violet e-badge-pill">Auto</span>
                     }
@@ -377,7 +377,7 @@
                 <div class="sla-cell">
                   <span class="sla-cell__label">Alert</span>
                   <div class="sla-cell__val">
-                    <span>{{ t.alertDate || '—' }}</span>
+                    <span>{{ t.alertDate ? displayDate(t.alertDate) : '—' }}</span>
                     @if (t.slaAutoFilled?.alert) {
                       <span class="e-badge e-badge-violet e-badge-pill">Auto</span>
                     }
@@ -386,7 +386,7 @@
                 <div class="sla-cell">
                   <span class="sla-cell__label">Policy</span>
                   <div class="sla-cell__val">
-                    <span>{{ t.policyDate || '—' }}</span>
+                    <span>{{ t.policyDate ? displayDate(t.policyDate) : '—' }}</span>
                     @if (t.slaAutoFilled?.policy) {
                       <span class="e-badge e-badge-violet e-badge-pill">Auto</span>
                     }
@@ -395,7 +395,7 @@
                 <div class="sla-cell">
                   <span class="sla-cell__label">Reply</span>
                   <div class="sla-cell__val">
-                    <span>{{ t.replyDate || t.devDeliveredOn || '—' }}</span>
+                    <span>{{ t.replyDate || t.devDeliveredOn ? displayDate(t.replyDate || t.devDeliveredOn) : '—' }}</span>
                     @if (t.slaAutoFilled?.reply) {
                       <span class="e-badge e-badge-violet e-badge-pill">Auto</span>
                     }
@@ -743,7 +743,7 @@
               <tbody>
                 @for (entry of data()!.timeEntries ?? []; track entry.id + entry.spentOn) {
                   <tr>
-                    <td>{{ entry.spentOn || '—' }}</td>
+                    <td>{{ entry.spentOn ? displayDate(entry.spentOn) : '—' }}</td>
                     <td>{{ entry.hours }}</td>
                     <td>{{ entry.userTitle || '—' }}</td>
                     <td>{{ entry.comment || '—' }}</td>
@@ -858,7 +858,7 @@
                 <p class="muted">
                   สถานะ {{ mr.state }} · รีวิว {{ mr.reviewRounds }} รอบ · ค้าง {{ mr.unresolvedThreads }} threads
                   @if (mr.commitSpan.commitCount) {
-                    · Commit {{ mr.commitSpan.firstCommitOn | dateThai }} → {{ mr.commitSpan.lastCommitOn | dateThai }}
+                    · Commit {{ mr.commitSpan.firstCommitOn | dateOnly }} → {{ mr.commitSpan.lastCommitOn | dateOnly }}
                     ({{ mr.commitSpan.commitCount }})
                   }
                 </p>

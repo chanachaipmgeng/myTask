@@ -7,13 +7,13 @@
 >
   <app-page-head
     head
-    breadcrumb="แดชบอร์ดทีม > ตรวจสอบความพร้อมก่อนแช่แข็งคะแนน (/admin/snapshot-check)"
+    breadcrumb="แดชบอร์ดทีม > ตรวจสอบความพร้อมก่อนแช่แข็งคะแนน"
     title="ตรวจสอบความพร้อมก่อนปิดงวดคะแนน"
     description="รันเช็คลิสต์อัตโนมัติ 4 ด่านเพื่อยืนยันความถูกต้องของข้อมูลก่อนทำการบันทึกและแช่แข็งคะแนนประจำงวด"
     [periodBadge]="'งวด: ' + periodKey() + ' · ' + gatesPassedLabel()"
   ></app-page-head>
 
-  <div kpi class="pw-kpi-grid-5 items-stretch">
+  <div kpi class="pw-kpi-grid-4 items-stretch">
     <app-kpi-stat
       class="h-full"
       title="ความพร้อมรวม"
@@ -26,19 +26,67 @@
       iconCss="e-icons e-circle-check"
       layout="icon-start"
     ></app-kpi-stat>
-    @for (item of checks(); track item.stage) {
-      <app-kpi-stat
-        class="h-full"
-        [title]="item.shortTitle"
-        [value]="item.shortValue"
-        [hint]="item.fullHint"
-        [badge]="item.status === 'PASS' ? 'ผ่าน' : item.status === 'WARN' ? 'ควรตรวจ' : 'ไม่ผ่าน'"
-        [badgeTone]="item.status === 'PASS' ? 'success' : 'warning'"
-        [accent]="item.status === 'PASS' ? 'success' : 'warning'"
-        [iconCss]="item.status === 'PASS' ? 'e-icons e-check' : 'e-icons e-warning'"
-        layout="icon-start"
-      ></app-kpi-stat>
-    }
+    <app-kpi-stat
+      class="h-full"
+      title="ด่านที่ผ่าน"
+      [value]="checks().filter((item) => item.status === 'PASS').length + ' / ' + checks().length"
+      hint="ด่านที่พร้อมแช่แข็ง"
+      accent="success"
+      iconCss="e-icons e-check"
+      layout="icon-start"
+    ></app-kpi-stat>
+    <app-kpi-stat
+      class="h-full"
+      title="ด่านที่ควรตรวจ"
+      [value]="checks().filter((item) => item.status !== 'PASS').length + ' ด่าน'"
+      hint="แก้ก่อนแช่แข็งถ้ามี"
+      [accent]="checks().some((item) => item.status !== 'PASS') ? 'warning' : 'default'"
+      iconCss="e-icons e-warning"
+      layout="icon-start"
+    ></app-kpi-stat>
+    <app-kpi-stat
+      class="h-full"
+      title="งวดที่จะแช่แข็ง"
+      [value]="periodKey()"
+      hint="ใช้แถบทีมด้านบนเมื่อต้องการดูเฉพาะทีม"
+      accent="info"
+      iconCss="e-icons e-day"
+      layout="icon-start"
+    ></app-kpi-stat>
+  </div>
+
+  <div notices class="flex flex-col gap-2">
+    <div class="flex flex-wrap gap-2">
+      @for (item of checks(); track item.stage) {
+        <app-status-badge
+          [label]="item.shortTitle + ' · ' + item.shortValue"
+          [tone]="item.status === 'PASS' ? 'success' : 'warning'"
+        ></app-status-badge>
+      }
+    </div>
+    <p class="m-0 text-sm text-muted">{{ freezeImpactHint() }}</p>
+    <div class="flex flex-wrap justify-between items-center gap-4 min-w-0">
+      <div
+        class="min-w-0 max-w-full [&_.e-checkbox-wrapper]:!max-w-full [&_label]:!whitespace-normal [&_label]:!max-w-full [&_.e-label]:!whitespace-normal [&_.e-label]:!leading-snug"
+      >
+        <app-sf-checkbox
+          label="ยืนยันว่าได้ตรวจสอบข้อมูลและความถูกต้องครบถ้วนแล้ว"
+          [checked]="isConfirmed()"
+          (checkedChange)="isConfirmed.set($event)"
+        />
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 w-full sm:w-auto min-w-0">
+        <app-sf-button cssClass="e-flat" (click)="cancel()">ยกเลิก</app-sf-button>
+        <app-sf-button
+          cssClass="e-primary max-w-full !whitespace-normal !h-auto py-2 leading-snug"
+          iconCss="e-icons e-lock"
+          [disabled]="!isConfirmed() || isFreezing()"
+          (click)="freezeSnapshot()"
+        >
+          {{ isFreezing() ? 'กำลังแช่แข็ง...' : 'ยืนยันการแช่แข็งคะแนน' }}
+        </app-sf-button>
+      </div>
+    </div>
   </div>
 
   <app-section-card
@@ -85,39 +133,13 @@
       [options]="gridOptions"
     />
 
-    <div class="mt-2 pt-4 border-t border-[color:var(--line)] flex flex-col gap-3">
-      <p class="m-0 text-sm text-muted">{{ freezeImpactHint() }}</p>
-      <div class="flex flex-wrap justify-between items-center gap-4 min-w-0">
-        <div
-          class="min-w-0 max-w-full [&_.e-checkbox-wrapper]:!max-w-full [&_label]:!whitespace-normal [&_label]:!max-w-full [&_.e-label]:!whitespace-normal [&_.e-label]:!leading-snug"
-        >
-          <app-sf-checkbox
-            label="ยืนยันว่าได้ตรวจสอบข้อมูลและความถูกต้องครบถ้วนแล้ว"
-            [checked]="isConfirmed()"
-            (checkedChange)="isConfirmed.set($event)"
-          />
-        </div>
-
-        <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 w-full sm:w-auto min-w-0">
-          <app-sf-button cssClass="e-flat" (click)="cancel()">ยกเลิก</app-sf-button>
-          <app-sf-button
-            cssClass="e-primary max-w-full !whitespace-normal !h-auto py-2 leading-snug"
-            iconCss="e-icons e-lock"
-            [disabled]="!isConfirmed() || isFreezing()"
-            (click)="freezeSnapshot()"
-          >
-            {{ isFreezing() ? 'กำลังแช่แข็ง...' : 'ยืนยันการแช่แข็งคะแนน (Freeze Snapshot)' }}
-          </app-sf-button>
-        </div>
-      </div>
-    </div>
   </app-section-card>
 
   <div aside class="flex flex-col gap-3">
     <app-section-card
       variant="nested"
       title="สุขลักษณะ sync / mapping (ไม่บล็อกแช่แข็ง)"
-      subtitle="เตือนเมื่อ CF track/size หรือ due/estimate ดูไม่ครบ — ไปแก้ที่ /integrations หรือ myProject"
+      subtitle="เตือนเมื่อสายงาน ขนาด วันส่ง หรือประมาณการดูไม่ครบ — ไปแก้ที่หน้าเชื่อมต่อระบบหรือ myProject"
     >
       <ul class="list-disc pl-4 space-y-1.5 text-xs text-muted m-0">
         @for (hint of syncHygieneHints(); track hint) {
@@ -126,7 +148,7 @@
       </ul>
       <div class="mt-3 pt-2 border-t border-[color:var(--line)]">
         <app-sf-button cssClass="e-outline e-small w-full" routerLink="/integrations">
-          ไปหน้าตั้งค่า /integrations
+          ไปหน้าเชื่อมต่อระบบ
         </app-sf-button>
       </div>
     </app-section-card>

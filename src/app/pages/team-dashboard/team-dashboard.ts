@@ -495,7 +495,7 @@ export class TeamDashboard {
     const avgIndex = indexed.length
       ? Math.round((indexed.reduce((sum, member) => sum + member.index, 0) / indexed.length) * 10) / 10
       : 0;
-    const year = Number(todayInBangkok().slice(0, 4)) + 543;
+    const year = Number(todayInBangkok().slice(0, 4));
     return {
       yearLabel: String(year),
       tasks: tickets.length,

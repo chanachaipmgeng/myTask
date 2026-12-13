@@ -27,6 +27,7 @@ import { SIZE_STANDARD_MD } from '../../../shared/domain/scoring';
 import { buildEstimateHistory, sizingBaseMd } from '../../../shared/domain/size-suggest';
 import { mergeTicketDelta } from '../../../shared/domain/ticket-delta';
 import { todayInBangkok } from '../../../shared/domain/workflow';
+import { displayDate } from '../../../shared/domain/date-display';
 import { alertKindEnabled, collectAlerts } from './alerts';
 import { ApiClient } from './api-client';
 import { planNewWork } from './capacity';
@@ -191,14 +192,7 @@ function weekOffsetLabel(offset: number): string {
 }
 
 function formatDate(iso: string | null): string {
-  if (!iso) {
-    return '—';
-  }
-  const [year, month, day] = iso.split('-');
-  if (!year || !month || !day) {
-    return iso;
-  }
-  return `${day}/${month}/${year}`;
+  return displayDate(iso);
 }
 
 function personById(people: readonly Person[]): Map<string, Person> {

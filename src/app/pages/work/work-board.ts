@@ -103,6 +103,7 @@ const MAX_CARDS_PER_COLUMN = 50;
 })
 export class WorkBoard {
   protected readonly Math = Math;
+  protected readonly formatDateOnly = formatDateOnly;
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
   private readonly hub = inject(WorkHubFilter);
@@ -170,9 +171,9 @@ export class WorkBoard {
   protected readonly isMine = computed(() => this.hub.scope() === 'mine');
   protected readonly swimlaneOptions = computed(() => {
     const options = [
-      { text: 'ไม่จัดกลุ่ม Swimlane', value: 'none' },
+      { text: 'ไม่จัดกลุ่มแถว', value: 'none' },
       { text: 'แยกตามผู้รับผิดชอบ', value: 'assignee' },
-      { text: 'แยกตามสายงาน (Track)', value: 'track' },
+      { text: 'แยกตามสายงาน', value: 'track' },
       { text: 'แยกตามโปรเจกต์', value: 'project' },
     ];
     return this.isMine() ? options.filter((option) => option.value !== 'assignee') : options;
@@ -199,14 +200,18 @@ export class WorkBoard {
     const totals = this.columnTotals();
     const chip = this.browse.status();
     const showDone = chip === 'done' || chip === 'all';
-    return WORKFLOW_STATUSES.filter((status) => status !== 'Done' || showDone).map((status) => {
+    const candidates = WORKFLOW_STATUSES.filter((status) => status !== 'Done' || showDone);
+    const withCards = candidates.filter((status) => (totals.get(status) ?? 0) > 0 || (status === 'Done' && showDone));
+    return (withCards.length ? withCards : candidates).map((status) => {
       const label = PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status;
       const total = status === 'Done' ? this.statusCounts().done : (totals.get(status) ?? 0);
       const capped = (totals.get(status) ?? 0) > MAX_CARDS_PER_COLUMN;
-      const doneLabel = status === 'Done' ? `${label} · ${total.toLocaleString('th-TH')} ใบในรอบ 180 วัน` : label;
+      const doneLabel = status === 'Done' ? `${label} · ${total.toLocaleString('th-TH')} ใบ` : label;
       return {
         // คอลัมน์ที่ถูกตัดต้องบอกยอดจริงบนหัวคอลัมน์ ไม่ใช่ให้ตัวนับของ Kanban ขึ้นแค่ 50
-        headerText: capped ? `${label} · แสดง ${MAX_CARDS_PER_COLUMN} จาก ${(totals.get(status) ?? 0).toLocaleString('th-TH')} ใบ` : doneLabel,
+        headerText: capped
+          ? `${label} · ${MAX_CARDS_PER_COLUMN}/${(totals.get(status) ?? 0).toLocaleString('th-TH')}`
+          : doneLabel,
         keyField: status,
         showItemCount: !capped && status !== 'Done',
         showAddButton: false,
@@ -438,6 +443,21 @@ export class WorkBoard {
       return '';
     }
     return `ชิปเสร็จมี ${done.toLocaleString('th-TH')} ใบในรอบ 180 วัน · เลือกชิปเสร็จหรือทั้งหมดเพื่อดูคอลัมน์ปิดแล้ว`;
+  });
+
+  protected readonly boardNotice = computed(() => {
+    const parts = [this.doneOutsideFilterHint(), this.cappedColumnsHint()].filter((part) => !!part);
+    return parts.length ? parts.join(' · ') : null;
+  });
+
+  protected readonly boardWeekNote = computed(() => {
+    const offset = this.hub.weekOffset();
+    const due = this.hub.dueBucket();
+    if (offset === 0 && due === 'all') {
+      return 'บอร์ดแสดงงานทุกสัปดาห์ · สัปดาห์และถังวันใช้กรองเฉพาะหน้ารายการใบงาน';
+    }
+    const week = offset === 0 ? 'สัปดาห์นี้' : offset < 0 ? `ย้อน ${Math.abs(offset)} สัปดาห์` : `ถัดไป ${offset} สัปดาห์`;
+    return `บอร์ดยังแสดงงานทุกสัปดาห์ · ตัวกรอง${week}บนหน้ารายการใช้กับรายการเท่านั้น`;
   });
 
   protected readonly categoryHint = computed(() =>

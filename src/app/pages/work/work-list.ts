@@ -95,6 +95,42 @@ export class WorkList {
     { id: 'open', label: 'งานที่เปิด' },
     { id: 'score', label: 'คะแนนตอนปิด' },
   ];
+  protected readonly weekChipOptions = [
+    { id: '-1', label: 'สัปดาห์ก่อน' },
+    { id: '0', label: 'สัปดาห์นี้' },
+    { id: '1', label: 'สัปดาห์หน้า' },
+  ];
+  protected readonly dueChipOptions = [
+    { id: 'all', label: 'ทุกช่วงวัน' },
+    { id: 'overdue', label: 'เลยกำหนด' },
+    { id: 'today', label: 'วันนี้' },
+    { id: 'tomorrow', label: 'พรุ่งนี้' },
+    { id: 'thisWeek', label: 'ในสัปดาห์' },
+    { id: 'later', label: 'ภายหลัง' },
+  ];
+  protected weekChipValue(): string {
+    const offset = this.hub.weekOffset();
+    return offset === -1 || offset === 0 || offset === 1 ? String(offset) : '0';
+  }
+  protected setWeekChip(value: string): void {
+    const offset = Number(value);
+    if (offset === -1 || offset === 0 || offset === 1) {
+      this.hub.weekOffset.set(offset);
+    }
+  }
+  protected setDueChip(value: string): void {
+    if (
+      value === 'all' ||
+      value === 'overdue' ||
+      value === 'today' ||
+      value === 'tomorrow' ||
+      value === 'thisWeek' ||
+      value === 'later'
+    ) {
+      this.hub.dueBucket.set(value);
+    }
+  }
+
   protected onListMode(id: string): void {
     if (id === 'score') {
       void this.router.navigate(['/quality/tickets'], { queryParamsHandling: 'preserve' });

@@ -30,7 +30,7 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   TicketBrowseBarComponent,
-  formatThaiDate,
+  formatDateOnly,
   prismChartPalette,
   trackHexColor,
   wipLoadHexColor,
@@ -89,7 +89,7 @@ export class WorkSummary {
 
   protected readonly summaryTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'buckets', label: 'งานค้างตามวันส่ง', count: this.openGrouped().totalOpen },
-    { id: 'charts', label: 'กราฟสถานะ · สายงาน · WIP' },
+    { id: 'charts', label: 'กราฟสถานะ · สายงาน · งานค้าง' },
   ]);
 
   protected readonly selfId = computed(
@@ -161,7 +161,7 @@ export class WorkSummary {
         ticket.assigneeId === bar.personId && !ticket.closed && workflowStatusOf(ticket) !== 'Done',
     );
     this.chartDrill.openTickets(`ใบงานเปิดของ ${bar.nickname}`, tickets, {
-      note: `WIP ${bar.openMd} MD`,
+      note: `งานค้าง ${bar.openMd} MD`,
     });
   }
 
@@ -271,7 +271,7 @@ export class WorkSummary {
 
   protected formatDue(iso: string | null): string {
     if (!iso) return 'ไม่มีกำหนดส่ง';
-    return formatThaiDate(iso);
+    return formatDateOnly(iso);
   }
 
   protected projectRoute(key: string): string[] | null {
@@ -342,6 +342,12 @@ export class WorkSummary {
       if (card.id === 'overdue') {
         iconCss = 'e-icons e-warning';
         accent = card.value !== '0' ? 'danger' : 'success';
+        return {
+          ...card,
+          hint: (card.hint || '') + ' · ไม่ใช่สถานะทัน Policy บนรายการใบงาน',
+          iconCss,
+          accent,
+        };
       } else if (card.id === 'dueSoon') {
         iconCss = 'e-icons e-clock';
         accent = 'warning';
@@ -407,7 +413,7 @@ export class WorkSummary {
         dataSource: bars,
         xName: 'nickname',
         yName: 'openMd',
-        name: 'WIP MD',
+        name: 'งานค้าง MD',
         pointColorMapping: 'barColor',
         columnWidth: 0.45,
         cornerRadius: { topLeft: 8, topRight: 8 },

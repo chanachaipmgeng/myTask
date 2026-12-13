@@ -1,4 +1,5 @@
 import { KpiExplanation } from './kpi-meaning';
+import { displayDate, displayMonthLabel } from './date-display';
 import { Person, Ticket, WorkCategory } from './models';
 import { CATEGORY_LABELS, workflowStatusOf } from './workflow';
 import {
@@ -81,8 +82,6 @@ export interface PersonDashboardView {
   openCount: number;
   closedCount: number;
 }
-
-const MONTH_LABELS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
 const IMPLEMENT_FORMULA =
   'สูตร Implement: คะแนนถ่วง 50% + ปิดตามแผน (เพดาน 100) 20% + สัดส่วนความแม่น 15% + คุณภาพจาก rework 15%';
@@ -246,14 +245,7 @@ function weekOffsetLabel(offset: number): string {
 }
 
 function formatDate(iso: string | null): string {
-  if (!iso) {
-    return '—';
-  }
-  const [year, month, day] = iso.split('-');
-  if (!year || !month || !day) {
-    return iso;
-  }
-  return `${day}/${month}/${year}`;
+  return displayDate(iso);
 }
 
 function selfTrend(person: Person, tickets: readonly Ticket[], weights?: TrackWeights): SelfTrendPoint[] {
@@ -379,9 +371,7 @@ function researchKpis(score: ReturnType<typeof scorePerson>): KpiExplanation[] {
 }
 
 function monthLabel(yearMonth: string): string {
-  const [year, month] = yearMonth.split('-');
-  const label = MONTH_LABELS[Number(month) - 1] ?? yearMonth;
-  return `${label} ${Number(year) + 543}`;
+  return displayMonthLabel(yearMonth);
 }
 
 function quarterOf(iso: string): { key: string; label: string; order: number } {
@@ -390,7 +380,7 @@ function quarterOf(iso: string): { key: string; label: string; order: number } {
   const quarter = Math.floor((Number(monthText) - 1) / 3) + 1;
   return {
     key: `${year}-Q${quarter}`,
-    label: `ไตรมาส ${quarter}/${year + 543}`,
+    label: `ไตรมาส ${quarter}/${year}`,
     order: year * 4 + quarter,
   };
 }

@@ -333,7 +333,7 @@ export class AdminMasterDataPage {
 
   protected readonly groupColumns: SfGridColumn[] = [
     { field: 'name', headerText: 'ชื่อกรุ๊ป (Group)', width: 195 },
-    { field: 'opGroupId', headerText: 'OP ID', width: 76, textAlign: 'Right', cellType: 'code' },
+    { field: 'opGroupId', headerText: 'รหัส myProject', width: 76, textAlign: 'Right', cellType: 'code' },
     { field: 'memberCount', headerText: 'สมาชิก', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N0', suffix: ' คน' },
     { field: 'teamLabel', headerText: 'ทีม/แผนกที่ผูก', width: 155 },
     { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 96, cellType: 'badge', toneMap: this.sourceToneMap },
@@ -343,7 +343,7 @@ export class AdminMasterDataPage {
 
   protected readonly typeColumns: SfGridColumn[] = [
     { field: 'name', headerText: 'ประเภทใบงาน (OP Type)', width: 200 },
-    { field: 'opTypeId', headerText: 'OP ID', width: 76, textAlign: 'Right', cellType: 'code' },
+    { field: 'opTypeId', headerText: 'รหัส myProject', width: 76, textAlign: 'Right', cellType: 'code' },
     { field: 'scoringCategory', headerText: 'หมวดคิดคะแนน', width: 130, cellType: 'badge', badgeTone: 'primary' },
     { field: 'trackLabel', headerText: 'สายงาน', width: 88 },
     { field: 'milestoneLabel', headerText: 'ชนิด', width: 108 },
@@ -354,7 +354,7 @@ export class AdminMasterDataPage {
 
   protected readonly statusColumns: SfGridColumn[] = [
     { field: 'name', headerText: 'ชื่อสถานะ (OP Status)', width: 195 },
-    { field: 'opStatusId', headerText: 'OP ID', width: 76, textAlign: 'Right', cellType: 'code' },
+    { field: 'opStatusId', headerText: 'รหัส myProject', width: 76, textAlign: 'Right', cellType: 'code' },
     { field: 'stageBucket', headerText: 'คอลัมน์บอร์ด', width: 128, cellType: 'badge', badgeTone: 'teal' },
     { field: 'flagsLabel', headerText: 'กฎคะแนน / Fair Cutoff', width: 165 },
     { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 96, cellType: 'badge', toneMap: this.sourceToneMap },
@@ -365,7 +365,7 @@ export class AdminMasterDataPage {
   protected readonly priorityColumns: SfGridColumn[] = [
     { field: 'rankOrder', headerText: 'ลำดับ', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'name', headerText: 'ระดับความสำคัญ (Priority)', width: 195 },
-    { field: 'opPriorityId', headerText: 'OP ID', width: 84, textAlign: 'Right', cellType: 'code' },
+    { field: 'opPriorityId', headerText: 'รหัส myProject', width: 84, textAlign: 'Right', cellType: 'code' },
     { field: 'defaultLabel', headerText: 'ค่าเริ่มต้น', width: 105 },
     { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 98, cellType: 'badge', toneMap: this.sourceToneMap },
     { field: 'activeLabel', headerText: 'สถานะ', width: 94, cellType: 'badge', toneMap: this.activeToneMap },

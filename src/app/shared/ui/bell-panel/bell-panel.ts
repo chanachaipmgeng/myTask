@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Output, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Output, ViewChild, computed, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import type { TicketAlert } from '../../../../../shared/domain/alerts';
 import type { AppNotification, BellScope } from '../../../../../shared/domain/notifications';
@@ -9,6 +9,7 @@ import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
 import { formatDateTime } from '../date-format';
 import { FilterChipOption, FilterChipsComponent } from '../filter-chips/filter-chips';
 import { SectionCardComponent } from '../section-card/section-card';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog';
 import { badgeToneClass, type BadgeTone } from '../badge';
 
 const SCOPE_LABEL: Record<BellScope, string> = { mine: 'งานของฉัน', team: 'ทีมที่ดูแล', all: 'ทั้งหมด' };
@@ -25,7 +26,7 @@ const KIND_CLASS = Object.fromEntries(
 @Component({
   selector: 'app-bell-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfButtonComponent, FilterChipsComponent, SectionCardComponent, SfMessageComponent, SfTextBoxComponent],
+  imports: [SfButtonComponent, FilterChipsComponent, SectionCardComponent, SfMessageComponent, SfTextBoxComponent, ConfirmDialogComponent],
   templateUrl: './bell-panel.html',
   styleUrl: './bell-panel.scss',
 })
@@ -59,7 +60,19 @@ export class BellPanelComponent {
     );
   });
 
-  protected readonly visibleAlerts = computed(() => this.filteredAlerts().slice(0, this.renderLimit()));
+  protected readonly groupedAlerts = computed(() => {
+    const groups = new Map<string, TicketAlert[]>();
+    for (const alert of this.filteredAlerts()) {
+      const key = alert.ticketId || alert.id;
+      const list = groups.get(key) ?? [];
+      list.push(alert);
+      groups.set(key, list);
+    }
+    return [...groups.entries()].map(([ticketId, alerts]) => ({ ticketId, alerts }));
+  });
+
+  protected readonly visibleAlerts = computed(() => this.groupedAlerts().slice(0, this.renderLimit()));
+  @ViewChild('markAllDialog') private markAllDialog?: ConfirmDialogComponent;
 
   protected onScope(value: string): void {
     this.renderLimit.set(50);
@@ -91,6 +104,16 @@ export class BellPanelComponent {
   }
 
   protected markAll(): void {
+    this.markAllDialog?.open();
+  }
+
+  protected confirmMarkAll(): void {
     void this.bell.markAllRead();
+  }
+
+  protected markGroup(alerts: TicketAlert[]): void {
+    for (const alert of alerts) {
+      if (!this.bell.isAlertRead(alert.id)) void this.bell.markAlertRead(alert.id);
+    }
   }
 }

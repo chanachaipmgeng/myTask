@@ -32,6 +32,12 @@ function pathOf(url: string): string {
 /** ประกาศตัวกรององค์กรตามเส้นทาง — คนไม่ตามข้ามหน้า */
 export function pageFilterProfile(url: string): PageFilterProfile {
   const path = pathOf(url);
+  if (path === '/admin/snapshot-check' || path.startsWith('/admin/snapshot-check')) {
+    return { org: TEAM, hideBar: false };
+  }
+  if (path === '/admin/projects' || path.startsWith('/admin/projects')) {
+    return { org: TEAM, hideBar: false };
+  }
   if (
     path === '/login' ||
     path === '/org/structure' ||

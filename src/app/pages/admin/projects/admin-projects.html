@@ -361,3 +361,14 @@
     }
   </app-section-card>
 </app-page-workspace>
+
+<app-confirm-dialog
+  #projectConfirm
+  dialogId="adminProjectChangeDialog"
+  header="ยืนยันการเปลี่ยนโปรเจกต์"
+  [message]="projectChangeMessage()"
+  confirmLabel="ยืนยัน"
+  cancelLabel="ยกเลิก"
+  (confirmed)="applyPendingProjectChange()"
+  (cancelled)="cancelPendingProjectChange()"
+></app-confirm-dialog>

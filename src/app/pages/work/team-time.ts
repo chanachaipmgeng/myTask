@@ -13,7 +13,7 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { mondayOfWeek, shiftIsoDay } from '../../core/work-views';
 import { todayInBangkok } from '../../core/workflow';
 import { leaveDayFraction, leaveTypeLabel } from '../../../../shared/domain/leaves';
-import { KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent } from '../../shared/ui';
+import { KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 
 @Component({
@@ -213,7 +213,14 @@ export class TeamTimePage {
 
   protected weekdayLabel(date: string): string {
     const d = new Date(`${date}T12:00:00`);
-    return d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+    const names = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    return `${names[d.getDay()]} ${day}/${month}`;
+  }
+
+  protected displayDate(raw: string): string {
+    return formatDateOnly(raw);
   }
 
   private filterSelf(res: TeamTimeResponse): TeamTimeResponse {

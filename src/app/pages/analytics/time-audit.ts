@@ -68,7 +68,7 @@ export class TimeAuditPage {
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 130, cellType: 'person' },
     { field: 'estimateMd', headerText: 'ประมาณ', width: 84, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
     { field: 'openProjectActualMd', headerText: 'ใช้จริงใน myProject', width: 96, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'gitlabSpanMd', headerText: 'GitLab', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'gitlabSpanMd', headerText: 'ช่วง Git', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
     { field: 'ratio', headerText: 'อัตราส่วน', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
     { field: 'anomalyLabel', headerText: 'ผลตรวจ', width: 132, cellType: 'badge' },
   ];

@@ -68,8 +68,8 @@ export class QueuePage {
     { field: 'quota', headerText: 'โควต้า', width: 95, textAlign: 'Right', format: 'N1', cellType: 'metric' },
     { field: 'openMd', headerText: 'MD ที่เปิดอยู่', width: 120, textAlign: 'Right', format: 'N2', cellType: 'metric' },
     { field: 'freeMd', headerText: 'ว่างหลังกัน 1 MD', width: 145, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
-    { field: 'wipLabel', headerText: 'WIP', width: 85, textAlign: 'Center' },
-    { field: 'xlLabel', headerText: 'XL', width: 75, textAlign: 'Center' },
+    { field: 'wipLabel', headerText: 'งานค้าง', width: 85, textAlign: 'Center' },
+    { field: 'xlLabel', headerText: 'ขนาดใหญ่', width: 90, textAlign: 'Center' },
     { field: 'status', headerText: 'สถานะ', width: 110, cellType: 'badge' },
   ];
   protected readonly capacityGridOptions: SfGridOptions = listGridOptions({

@@ -76,6 +76,7 @@ export {
 export {
   DateTimePipe,
   DateThaiPipe,
+  DateOnlyPipe,
   formatDateTime,
   formatThaiDate,
   formatDateOnly,

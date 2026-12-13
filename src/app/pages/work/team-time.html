@@ -32,8 +32,8 @@
     <app-kpi-stat
       layout="icon-start"
       title="ชั่วโมงรวมสัปดาห์นี้"
-      [value]="summaryStats().totalHours + 'h'"
-      [hint]="weekMonday() + ' → ' + weekFriday()"
+      [value]="summaryStats().totalHours + ' ชม.'"
+      [hint]="displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
       accent="info"
     />
     <app-kpi-stat
@@ -70,7 +70,7 @@
     title="ตารางลงเวลารายคน"
     [subtitle]="
       data()
-        ? (data()!.from + ' → ' + data()!.to + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ออฟไลน์/seed'))
+        ? (displayDate(data()!.from) + ' → ' + displayDate(data()!.to) + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ข้อมูลตัวอย่าง'))
         : (loading() ? 'กำลังโหลด…' : 'ยังไม่มีข้อมูล')
     "
   >
@@ -105,14 +105,14 @@
                       (click)="openCell(row, cell)"
                       [title]="dayOffTitle(row.personId, cell.date) || cell.ticketIds.join(', ') || 'ว่าง — กดเพื่อดูรายละเอียด'"
                     >
-                      {{ cell.hours > 0 ? (cell.hours + 'h') : (dayOffLabel(row.personId, cell.date) || '—') }}
+                      {{ cell.hours > 0 ? (cell.hours + ' ชม.') : (dayOffLabel(row.personId, cell.date) || '—') }}
                       @if (cell.hasGitlabActivity) {
                         <span class="git-dot" title="มีกิจกรรม GitLab"></span>
                       }
                     </button>
                   </td>
                 }
-                <td class="total-cell">{{ row.totalHours }}h</td>
+                <td class="total-cell">{{ row.totalHours }} ชม.</td>
               </tr>
             } @empty {
               <tr>
@@ -125,9 +125,9 @@
               <tr>
                 <td class="person-cell">รวมทีม ({{ matrix.rows.length }} คน)</td>
                 @for (tot of dayTotals(); track $index) {
-                  <td>{{ tot > 0 ? (tot + 'h') : '—' }}</td>
+                  <td>{{ tot > 0 ? (tot + ' ชม.') : '—' }}</td>
                 }
-                <td class="total-cell">{{ summaryStats().totalHours }}h</td>
+                <td class="total-cell">{{ summaryStats().totalHours }} ชม.</td>
               </tr>
             </tfoot>
           }
@@ -140,7 +140,7 @@
     @if (selectedCell(); as sel) {
       <app-section-card
         [title]="'รายละเอียด ' + sel.nickname"
-        [subtitle]="sel.date + ' · ' + sel.hours + ' ชั่วโมง'"
+        [subtitle]="displayDate(sel.date) + ' · ' + sel.hours + ' ชั่วโมง'"
         variant="nested"
       >
         @if (sel.ticketIds.length) {

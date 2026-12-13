@@ -138,7 +138,7 @@ export class MyGitPage {
     { field: 'branchName', headerText: 'ชื่อ Branch', width: 165, cellType: 'code', linkField: 'webUrl' },
     { field: 'projectName', headerText: 'โปรเจกต์ Git', width: 115, cellType: 'badge', badgeTone: 'indigo' },
     { field: 'personName', headerText: 'ผู้สร้าง / Dev', width: 120, cellType: 'person', personIdField: 'personId' },
-    { field: 'lastCommitTitle', headerText: 'Commit ล่าสุด', width: 165 },
+    { field: 'lastCommitTitle', headerText: 'คอมมิตล่าสุด', width: 165 },
     { field: 'lastCommitAt', headerText: 'เวลา Commit', width: 145, cellType: 'datetime' },
   ];
 
@@ -169,7 +169,9 @@ export class MyGitPage {
     const tickets = this.myTicketsWithMr();
     const withMr = tickets.filter((t) => t.hasMr).length;
     const mrPct = tickets.length > 0 ? Math.round((withMr / tickets.length) * 100) : 0;
+    const pending = this.loadingBranches() || this.loadingOpenMrs();
     return {
+      pending,
       openMrs: this.openMrs().length,
       unmatchedBranches: this.unmatchedBranches().length,
       totalBranches: this.branches().length,
@@ -181,10 +183,10 @@ export class MyGitPage {
 
   protected readonly canSyncApi = canAssignWork;
   protected readonly openMrColumns: SfGridColumn[] = [
-    { field: 'title', headerText: 'Merge Request', width: 210, cellType: 'title-sub', subtitleField: 'authorName' },
+    { field: 'title', headerText: 'คำขอรวมโค้ด', width: 210, cellType: 'title-sub', subtitleField: 'authorName' },
     { field: 'ticketId', headerText: 'ใบงาน', width: 95, cellType: 'ticket-link' },
     { field: 'ageHours', headerText: 'ค้าง (ชม.)', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N1' },
-    { field: 'ciStatus', headerText: 'CI', width: 95, cellType: 'badge' },
+    { field: 'ciStatus', headerText: 'สถานะบิลด์', width: 110, cellType: 'badge' },
     { field: 'reviewers', headerText: 'ผู้รีวิว', width: 145 },
     { field: 'webUrl', headerText: 'ลิงก์', width: 95, cellType: 'link', linkLabel: 'เปิด MR' },
   ];
@@ -199,7 +201,7 @@ export class MyGitPage {
     { field: 'id', headerText: 'รหัสใบงาน', width: 120, cellType: 'ticket-link' },
     { field: 'title', headerText: 'ชื่องาน / โมดูล', width: 240 },
     { field: 'status', headerText: 'สถานะงาน', width: 145, cellType: 'badge' },
-    { field: 'mrLink', headerText: 'Merge Request', width: 140, cellType: 'link', linkLabel: 'ดู MR' },
+    { field: 'mrLink', headerText: 'คำขอรวมโค้ด', width: 140, cellType: 'link', linkLabel: 'ดู MR' },
     { field: 'reviewRounds', headerText: 'รอบรีวิว', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'reopenCount', headerText: 'ตีกลับ', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
   ];
@@ -208,7 +210,7 @@ export class MyGitPage {
     height: '240',
   });
   protected readonly matchedColumns: SfGridColumn[] = [
-    { field: 'sha', headerText: 'Commit / MR', width: 125, cellType: 'code' },
+    { field: 'sha', headerText: 'รหัสคอมมิต / MR', width: 125, cellType: 'code' },
     { field: 'ticketId', headerText: 'ใบงาน', width: 125, cellType: 'ticket-link' },
     { field: 'reviewRounds', headerText: 'รอบรีวิว', width: 100, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'reopenCount', headerText: 'ตีกลับ', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
@@ -225,7 +227,7 @@ export class MyGitPage {
     exportFileName: 'mygit-matched',
   });
   protected readonly unmatchedColumns: SfGridColumn[] = [
-    { field: 'sha', headerText: 'Commit / MR', width: 125, cellType: 'code' },
+    { field: 'sha', headerText: 'รหัสคอมมิต / MR', width: 125, cellType: 'code' },
     { field: 'ticketId', headerText: 'รหัสที่อ้าง', width: 135, cellType: 'code' },
     { field: 'mergedAt', headerText: 'เวลา merge', width: 165, cellType: 'datetime' },
     { field: 'message', headerText: 'ข้อความ', width: 320 },

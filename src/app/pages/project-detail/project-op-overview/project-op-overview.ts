@@ -5,6 +5,26 @@ import { ApiClient } from '../../../core/api-client';
 import { SectionCardComponent } from '../../../shared/ui/section-card/section-card';
 import { StatusBadgeComponent } from '../../../shared/ui/status-badge/status-badge';
 import type { BadgeTone } from '../../../shared/ui/badge';
+import { formatDateOnly } from '../../../shared/ui/date-format';
+
+const ATTR_LABEL_TH: Record<string, string> = {
+  'Project Code': 'รหัสโปรเจกต์',
+  'Project Owner Name': 'ชื่อเจ้าของโปรเจกต์',
+  'Project Owner': 'เจ้าของโปรเจกต์',
+  'Project Manager': 'ผู้จัดการโปรเจกต์',
+  Status: 'สถานะ',
+  Description: 'รายละเอียด',
+  Country: 'ประเทศ',
+  'Sales Status': 'สถานะการขาย',
+  'Markets/Industry': 'ตลาด / อุตสาหกรรม',
+  Complexity: 'ความซับซ้อน',
+  'Project Sizing': 'ขนาดโปรเจกต์',
+  'Number of Employee': 'จำนวนพนักงาน',
+  'Purchased Products': 'ผลิตภัณฑ์ที่ซื้อ',
+  'Service Type': 'ประเภทบริการ',
+  'Notes :': 'หมายเหตุ',
+  Notes: 'หมายเหตุ',
+};
 import { ProjectOpEditorComponent } from './project-op-editor';
 
 const VERSION_STATUS: Record<string, { label: string; tone: BadgeTone }> = {
@@ -32,8 +52,16 @@ export class ProjectOpOverviewComponent {
   protected readonly statusOpen = signal(false);
   protected readonly editing = signal(false);
 
-  protected readonly shortAttributes = computed(() => (this.res()?.attributes ?? []).filter((a) => a.kind !== 'markdown'));
-  protected readonly longAttributes = computed(() => (this.res()?.attributes ?? []).filter((a) => a.kind === 'markdown'));
+  protected readonly shortAttributes = computed(() =>
+    (this.res()?.attributes ?? [])
+      .filter((a) => a.kind !== 'markdown')
+      .map((a) => ({ ...a, label: ATTR_LABEL_TH[a.label] ?? a.label })),
+  );
+  protected readonly longAttributes = computed(() =>
+    (this.res()?.attributes ?? [])
+      .filter((a) => a.kind === 'markdown')
+      .map((a) => ({ ...a, label: ATTR_LABEL_TH[a.label] ?? a.label })),
+  );
 
   constructor() {
     effect(() => {
@@ -68,9 +96,7 @@ export class ProjectOpOverviewComponent {
 
   protected dateLabel(iso: string | null | undefined): string {
     if (!iso) return '—';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-    return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatDateOnly(iso);
   }
 
   protected phaseDates(v: { startDate: string | null; endDate: string | null }): string {

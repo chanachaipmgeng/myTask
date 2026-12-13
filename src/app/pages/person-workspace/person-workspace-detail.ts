@@ -1,4 +1,3 @@
-import { SlicePipe } from '@angular/common';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -25,6 +24,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { trackDisplayLabel } from '../../core/models';
 import { displayDate } from '../../../../shared/domain/date-display';
+import { formatDateTime } from '../../shared/ui/date-format';
 import {
   KpiStatCardComponent,
   PageHeadComponent,
@@ -64,7 +64,6 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TabScrollerDirective,
-    SlicePipe,
     SfButtonComponent,
     SfDropdownComponent,
     SfHeatmapComponent,
@@ -166,9 +165,8 @@ export class PersonWorkspaceDetailPage {
     });
     if (!day) return;
     const events = this.gitEvents().filter((ev) => (ev.createdAt ?? '').slice(0, 10) === day.date);
-    const [y, m, d] = day.date.split('-');
     this.chartDrill.open({
-      title: `กิจกรรม Git วันที่ ${d}/${m}/${Number(y) + 543}`,
+      title: `กิจกรรม Git วันที่ ${displayDate(day.date)}`,
       subtitle: `${events.length.toLocaleString('th-TH')} กิจกรรม · กดรายการที่มีใบงานเพื่อเปิดรายละเอียด`,
       emptyText: 'ไม่มีกิจกรรม Git ในวันนี้',
       rows: events.map((ev) => ({
@@ -361,14 +359,8 @@ export class PersonWorkspaceDetailPage {
 
   protected formatActivityTime(raw: string): string {
     if (!raw) return '';
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return raw.slice(0, 16).replace('T', ' ');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mi = String(d.getMinutes()).padStart(2, '0');
-    return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+    const formatted = formatDateTime(raw);
+    return formatted === '—' ? raw : formatted;
   }
 
   protected isHighlightedEvent(row: GitActivityRow): boolean {

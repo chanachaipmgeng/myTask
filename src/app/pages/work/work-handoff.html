@@ -152,18 +152,24 @@
         @for (item of blockerMatrix(); track item.id) {
           <app-section-card variant="nested" [showHead]="false">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-sm font-semibold">{{ item.description }}</div>
-                <p class="fine m-0 mt-1">กำลังรอ {{ item.ticketCount }} ใบ ({{ item.ticketIds.join(', ') }})</p>
-              </div>
+              <div class="text-sm font-semibold min-w-0">{{ item.description }}</div>
               @if (item.canPing && (role() === 'admin' || role() === 'lead')) {
                 <app-sf-button
                   cssClass="e-small e-outline e-warning"
                   iconCss="e-icons e-comment-show"
                   (click)="pingTarget(item.ticketIds[0], item.blockingTeam)"
                 >
-                  Ping Teams
+                  แจ้ง Teams
                 </app-sf-button>
+              }
+            </div>
+            <p class="fine m-0 mt-1">กำลังรอ {{ item.ticketCount }} ใบ</p>
+            <div class="flex flex-wrap gap-1 mt-1.5">
+              @for (id of item.ticketIds.slice(0, 4); track id) {
+                <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(id)">{{ id }}</app-sf-button>
+              }
+              @if (item.ticketIds.length > 4) {
+                <span class="text-xs text-muted self-center">+{{ item.ticketIds.length - 4 }}</span>
               }
             </div>
           </app-section-card>

@@ -268,9 +268,9 @@ export class DisputesPage implements OnInit {
   protected readonly statusChipOptions = computed<FilterChipOption[]>(() => {
     const all = this.scopedDisputes();
     return [
-      { id: 'PENDING', label: 'รออนุมัติ', count: all.filter((d) => d.status === 'PENDING').length },
-      { id: 'APPROVED', label: 'อนุมัติแล้ว', count: all.filter((d) => d.status === 'APPROVED').length },
-      { id: 'REJECTED', label: 'ปฏิเสธ', count: all.filter((d) => d.status === 'REJECTED').length },
+      { id: 'PENDING', label: 'รออนุมัติ', count: all.filter((d) => d.status === 'PENDING').length || undefined },
+      { id: 'APPROVED', label: 'อนุมัติแล้ว', count: all.filter((d) => d.status === 'APPROVED').length || undefined },
+      { id: 'REJECTED', label: 'ปฏิเสธ', count: all.filter((d) => d.status === 'REJECTED').length || undefined },
     ];
   });
 
@@ -324,8 +324,7 @@ export class DisputesPage implements OnInit {
   }
 
   protected openCreateDialog(): void {
-    const firstTicket = this.ticketOptions()[0]?.value ?? '';
-    this.newTicketId.set(firstTicket);
+    this.newTicketId.set('');
     this.newRequestedFlag.set('BLK');
     this.newReason.set('');
     this.newEvidenceUrl.set('');

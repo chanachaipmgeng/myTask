@@ -3,6 +3,7 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ViewChild,
   computed,
   inject,
   signal,
@@ -21,6 +22,7 @@ import {
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import {
+  ConfirmDialogComponent,
   FilterChipOption,
   FilterChipsComponent,
   KpiStatCardComponent,
@@ -29,6 +31,7 @@ import {
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  formatDateOnly,
   totalPages,
 } from '../../../shared/ui';
 import {
@@ -68,6 +71,7 @@ const DEFAULT_PAGE_SIZE = 12;
     SfMultiSelectComponent,
     SfPagerComponent,
     SfTextBoxComponent,
+    ConfirmDialogComponent,
   ],
   templateUrl: './admin-projects.html',
   styleUrl: './admin-projects.scss',
@@ -380,7 +384,53 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
     }
   }
 
-  async onToggleActive(
+  @ViewChild('projectConfirm') private projectConfirm?: ConfirmDialogComponent;
+  protected readonly pendingProjectChange = signal<
+    | { kind: 'active'; project: OpenProjectCatalogEntry; nextActive: boolean }
+    | { kind: 'teams'; project: OpenProjectCatalogEntry; teams: string[] }
+    | null
+  >(null);
+  protected readonly projectChangeMessage = computed(() => {
+    const pending = this.pendingProjectChange();
+    if (!pending) return '';
+    if (pending.kind === 'active') {
+      return `ยืนยัน${pending.nextActive ? 'เปิด' : 'ปิด'}ใช้งานโปรเจกต์ ${pending.project.name}?`;
+    }
+    return `ยืนยันเปลี่ยนทีมของโปรเจกต์ ${pending.project.name}?`;
+  });
+
+  onToggleActive(project: OpenProjectCatalogEntry, nextActive: boolean): void {
+    if (!this.canEdit()) return;
+    this.pendingProjectChange.set({ kind: 'active', project, nextActive });
+    this.projectConfirm?.open();
+  }
+
+  onTeamsChange(project: OpenProjectCatalogEntry, teams: string[]): void {
+    if (!this.canEdit()) return;
+    const current = [...(project.assignedTeamIds || [])].sort().join('|');
+    const next = [...teams].sort().join('|');
+    if (current === next) return;
+    this.pendingProjectChange.set({ kind: 'teams', project, teams });
+    this.projectConfirm?.open();
+  }
+
+  protected cancelPendingProjectChange(): void {
+    this.pendingProjectChange.set(null);
+    void this.loadProjects();
+  }
+
+  protected async applyPendingProjectChange(): Promise<void> {
+    const pending = this.pendingProjectChange();
+    this.pendingProjectChange.set(null);
+    if (!pending) return;
+    if (pending.kind === 'active') {
+      await this.commitToggleActive(pending.project, pending.nextActive);
+      return;
+    }
+    await this.commitTeamsChange(pending.project, pending.teams);
+  }
+
+  async commitToggleActive(
     project: OpenProjectCatalogEntry,
     nextActive: boolean,
   ): Promise<void> {
@@ -407,7 +457,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
     }
   }
 
-  async onTeamsChange(
+  async commitTeamsChange(
     project: OpenProjectCatalogEntry,
     teams: string[],
   ): Promise<void> {
@@ -472,12 +522,6 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
 
   formatDue(iso: string | null | undefined): string {
     if (!iso) return '—';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString('th-TH-u-ca-gregory', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatDateOnly(iso);
   }
 }

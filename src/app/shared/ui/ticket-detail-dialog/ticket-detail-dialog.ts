@@ -43,7 +43,7 @@ import { SfNumberComponent } from '../../sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
-import { DateThaiPipe } from '../date-format';
+import { DateOnlyPipe, formatDateOnly, formatDateTime } from '../date-format';
 import { BadgeTone, toneForPriority, workflowStatusToneMap } from '../badge';
 import { FormFieldComponent } from '../form-field/form-field';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
@@ -60,7 +60,7 @@ import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket
     PersonAvatarComponent,
     StatusBadgeComponent,
     SlicePipe,
-    DateThaiPipe,
+    DateOnlyPipe,
     SfDatePickerComponent,
     SfDropdownComponent,
     SfNumberComponent,
@@ -200,6 +200,7 @@ export class TicketDetailDialogComponent {
   protected readonly logComment = signal('');
   protected readonly replyComment = signal('');
   protected readonly workflowStatusToneMap = workflowStatusToneMap;
+  protected readonly displayDate = formatDateOnly;
 
   protected readonly gitlabProjects = signal<{ text: string; value: string }[]>([]);
   protected readonly branchGitlabProjectId = signal('');
@@ -520,16 +521,8 @@ export class TicketDetailDialogComponent {
 
   protected formatStamp(raw: string | null | undefined): string {
     if (!raw) return '';
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) {
-      return String(raw).slice(0, 16).replace('T', ' ');
-    }
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mi = String(d.getMinutes()).padStart(2, '0');
-    return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+    const formatted = formatDateTime(raw);
+    return formatted === '—' ? '' : formatted;
   }
 
   protected formatFileSize(bytes: number | null | undefined): string {
@@ -669,14 +662,8 @@ export class TicketDetailDialogComponent {
 
   protected formatActivityTime(raw: string): string {
     if (!raw) return '';
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return raw.slice(0, 16).replace('T', ' ');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mi = String(d.getMinutes()).padStart(2, '0');
-    return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+    const formatted = formatDateTime(raw);
+    return formatted === '—' ? raw : formatted;
   }
 
   protected priorityTone(label: string): BadgeTone {
@@ -703,10 +690,7 @@ export class TicketDetailDialogComponent {
 
   protected formatHistoryTime(iso: string | null): string {
     if (!iso) return '—';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime())
-      ? iso
-      : d.toLocaleString('th-TH-u-ca-gregory', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
+    return formatDateTime(iso);
   }
 
   private async load(id: string): Promise<void> {

@@ -136,7 +136,7 @@
   <app-section-card
     main
     title="รายการใบงานและผลคะแนน"
-    subtitle="กรองตามสายงาน ชนิดใบงาน หรือค้นหารหัส/โมดูล พร้อมส่งออกเป็น Excel หรือ CSV"
+    subtitle="กรองตามสายงาน ชนิดใบงาน หรือค้นหารหัส/โมดูล · ส่งออกได้จากแถบตารางเท่านั้น"
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
@@ -253,7 +253,7 @@
       </span>
     </ng-template>
     <ng-template #policySlaTpl let-data>
-      <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone"></app-status-badge>
+      <app-status-badge [label]="data.policySlaLabel === 'ทัน SLA' ? 'ทัน Policy' : data.policySlaLabel" [tone]="data.policySlaTone"></app-status-badge>
     </ng-template>
 
     <app-sf-grid
@@ -383,7 +383,7 @@
           <app-sf-dropdown [items]="yesNoOptions" [value]="unplanned()" (valueChange)="setChoice('unplanned', $event)" />
         </label>
         <label class="field">
-          <span>Spike ใน time-box</span>
+          <span>งานทดลองอยู่ในกรอบเวลา</span>
           <app-sf-dropdown [items]="yesNoOptions" [value]="inTimeBox()" [disabled]="type() !== 'Spike'" (valueChange)="setChoice('inTimeBox', $event)" />
         </label>
         <label class="field">
@@ -407,7 +407,7 @@
             <span>
               <strong>คะแนนจำลอง {{ preview().total }}</strong> = {{ previewNotes() }}
               @if (type() === 'Spike') {
-                <span> · คะแนน Spike {{ preview().spikeScore }}</span>
+                <span> · คะแนนงานทดลอง {{ preview().spikeScore }}</span>
               }
             </span>
           }
@@ -477,7 +477,7 @@
 
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
         <label class="field">
-          <span>ผลลัพธ์ POC (สำหรับงาน Spike/R&D)</span>
+          <span>ผลลัพธ์ POC (สำหรับงานทดลอง/R&D)</span>
           <app-sf-dropdown
             [items]="pocResultOptions()"
             [value]="editPocResult()"
@@ -494,7 +494,7 @@
         </label>
       </div>
 
-      <app-section-card variant="nested" title="แจ้งพักงาน & Self-DoD Pre-check">
+      <app-section-card variant="nested" title="แจ้งพักงานและตรวจหลักฐานส่งมอบ">
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div class="flex flex-col gap-2">
             <app-sf-checkbox
@@ -503,7 +503,7 @@
               (checkedChange)="editIsPaused.set($event)"
             />
             <app-sf-checkbox
-              label="เขียนและรัน Unit Test ผ่านแล้ว"
+              label="เขียนและรันชุดทดสอบผ่านแล้ว"
               [checked]="editUnitTestDone()"
               (checkedChange)="editUnitTestDone.set($event)"
             />

@@ -58,38 +58,50 @@
         <p class="fine m-0 text-center py-4">ไม่พบรายการแจ้งเตือนที่ตรงกับคำค้นหา</p>
       } @else {
         <p class="fine m-0 text-xs shell-alert-panel__count">
-          แสดง {{ visibleAlerts().length }} จาก {{ filteredAlerts().length }} รายการ
+          แสดง {{ visibleAlerts().length }} จาก {{ groupedAlerts().length }} ใบ · รวม {{ filteredAlerts().length }} เหตุ
         </p>
-        @for (alert of visibleAlerts(); track alert.id) {
+        @for (group of visibleAlerts(); track group.ticketId) {
           <app-section-card
             variant="nested"
             class="bell-panel__alert"
-            [class.is-read]="bell.isAlertRead(alert.id)"
-            [title]="alert.ticketId"
-            [badge]="alert.shortLabel"
-            [badgeTone]="alert.kind === 'policy-breach' ? 'danger' : 'warning'"
+            [class.is-read]="group.alerts.every((alert) => bell.isAlertRead(alert.id))"
+            [title]="group.ticketId"
+            [badge]="group.alerts.length + ' เหตุ'"
+            [badgeTone]="group.alerts.some((alert) => alert.kind === 'policy-breach') ? 'danger' : 'warning'"
           >
-            <p class="m-0 text-sm">{{ alert.message }}</p>
+            @for (alert of group.alerts; track alert.id) {
+              <p class="m-0 text-sm">{{ alert.shortLabel }} · {{ alert.message }}</p>
+            }
             <div class="mt-2 bell-panel__actions">
-              @if (alert.ticketId) {
-                <app-sf-button cssClass="e-primary e-small" type="button" (click)="openAlert(alert)">
+              @if (group.alerts[0]?.ticketId) {
+                <app-sf-button cssClass="e-primary e-small" type="button" (click)="openAlert(group.alerts[0])">
                   ดูรายละเอียด
                 </app-sf-button>
               }
-              @if (!bell.isAlertRead(alert.id)) {
-                <app-sf-button cssClass="e-flat e-small" type="button" (click)="markAlert(alert)">
+              @if (group.alerts.some((alert) => !bell.isAlertRead(alert.id))) {
+                <app-sf-button cssClass="e-flat e-small" type="button" (click)="markGroup(group.alerts)">
                   อ่านแล้ว
                 </app-sf-button>
               }
             </div>
           </app-section-card>
         }
-        @if (filteredAlerts().length > visibleAlerts().length) {
+        @if (groupedAlerts().length > visibleAlerts().length) {
           <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMore()">
-            แสดงเพิ่มอีก 50 รายการ (เหลืออีก {{ filteredAlerts().length - visibleAlerts().length }})
+            แสดงเพิ่มอีก 50 ใบ (เหลืออีก {{ groupedAlerts().length - visibleAlerts().length }})
           </app-sf-button>
         }
       }
     }
   </section>
 </div>
+
+<app-confirm-dialog
+  #markAllDialog
+  dialogId="bellMarkAllDialog"
+  header="ทำเครื่องหมายว่าอ่านทั้งหมด?"
+  [message]="'จะทำเครื่องหมายแจ้งเตือนที่ยังไม่อ่าน ' + bell.unreadTotal() + ' รายการ'"
+  confirmLabel="อ่านทั้งหมด"
+  cancelLabel="ยกเลิก"
+  (confirmed)="confirmMarkAll()"
+></app-confirm-dialog>

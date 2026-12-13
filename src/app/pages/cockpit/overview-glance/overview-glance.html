@@ -120,7 +120,7 @@
     </div>
   </app-section-card>
 
-  <app-section-card title="จังหวะทีม" subtitle="ภาระ man-day เทียบโควตาสุทธิ · กดที่กราฟเพื่อดูใบงาน" variant="nested">
+  <app-section-card title="จังหวะทีม" subtitle="ภาระวันทำงานเทียบโควตาสุทธิ · กดที่กราฟเพื่อดูใบงาน" variant="nested">
     <div
       class="pulse"
       [attr.data-effort]="glance().pulse.effortMd"
@@ -153,7 +153,7 @@
           <app-sf-chart
             [series]="pulseSeries()"
             [primaryXAxis]="pulseXAxis()"
-            [primaryYAxis]="pulseYAxis"
+            [primaryYAxis]="pulseYAxis()"
             [options]="pulseChartOptions"
             (pointClick)="onPulsePointClick($event)"
           />

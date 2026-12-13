@@ -157,7 +157,7 @@ export class OpsDeliveryComponent {
     { field: 'source', headerText: 'แหล่ง', width: 100 },
     { field: 'eventLabel', headerText: 'เหตุการณ์', width: 180 },
     { field: 'statusLabel', headerText: 'สถานะ', width: 160, cellType: 'badge', toneMap: STATUS_TONE },
-    { field: 'deliveryId', headerText: 'Delivery ID', width: 260, cellType: 'code' },
+    { field: 'deliveryId', headerText: 'รหัสส่งมอบ', width: 260, cellType: 'code' },
     { field: 'error', headerText: 'ข้อผิดพลาด', width: 260 },
   ];
   protected readonly webhookGridOptions: SfGridOptions = listGridOptions({

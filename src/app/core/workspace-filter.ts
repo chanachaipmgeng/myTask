@@ -262,7 +262,7 @@ export class WorkspaceFilter {
       { text: 'ทุกปี', value: '' },
       ...[...years]
         .sort((a, b) => b - a)
-        .map((y) => ({ text: `พ.ศ. ${y + 543} (${y})`, value: String(y) })),
+        .map((y) => ({ text: `ปี ${y}`, value: String(y) })),
     ];
   });
 
@@ -379,7 +379,7 @@ export class WorkspaceFilter {
     if (cycle) {
       parts.push(cycle.label);
     } else if (has('year') && this.yearCe() != null) {
-      parts.push(`พ.ศ. ${this.yearCe()! + 543}`);
+      parts.push(`ปี ${this.yearCe()}`);
     } else if (has('dates') && (this.fromDate() || this.toDate())) {
       parts.push(`${this.fromDate() || '…'} → ${this.toDate() || '…'}`);
     }

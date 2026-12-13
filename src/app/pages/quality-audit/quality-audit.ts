@@ -89,6 +89,7 @@ export class QualityAuditPage {
   });
   /** สาเหตุที่เลือกจาก Pareto — กรองตาราง reopen */
   protected readonly selectedCause = signal('');
+  protected readonly selectedAuditId = signal('');
   protected readonly selfId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
   );
@@ -199,8 +200,8 @@ export class QualityAuditPage {
     { field: 'devName', headerText: 'ผู้พัฒนา (Dev)', width: 120, cellType: 'person' },
     { field: 'qaName', headerText: 'ผู้ตรวจ QA', width: 130, cellType: 'person', visible: false },
     { field: 'mrLink', headerText: 'ลิงก์ MR', width: 100, cellType: 'link', linkLabel: 'เปิด MR' },
-    { field: 'unitTestLabel', headerText: 'Unit Test', width: 95, cellType: 'badge' },
-    { field: 'ciStatusLabel', headerText: 'CI Pipeline', width: 115, cellType: 'badge', visible: false },
+    { field: 'unitTestLabel', headerText: 'ชุดทดสอบ', width: 95, cellType: 'badge' },
+    { field: 'ciStatusLabel', headerText: 'ท่อบิลด์', width: 115, cellType: 'badge', visible: false },
     { field: 'stagingVerified', headerText: 'ผล Staging', width: 105, cellType: 'boolean', trueLabel: 'ผ่าน', falseLabel: 'รอตรวจ' },
     { field: 'dodStatus', headerText: 'สถานะหลักฐานส่งมอบ', width: 128, cellType: 'badge' },
     { field: 'qaReadinessStars', headerText: 'ความพร้อมส่งมอบ', width: 185 },

@@ -93,10 +93,19 @@ export class OverviewGlanceComponent {
     majorGridLines: { width: 0 as const },
     labelRotation: this.pulseRange() === '7d' ? 0 : -35,
   }));
-  protected readonly pulseYAxis = {
-    minimum: 0,
-    title: 'MD',
-  };
+  protected readonly pulseYAxis = computed(() => {
+    const bars = this.glance().pulse.bars;
+    const values = bars.flatMap((bar) => [bar.capacityMd, bar.effortMd]).filter((n) => Number.isFinite(n) && n >= 0);
+    const sorted = [...values].sort((a, b) => a - b);
+    const typical = sorted.length ? sorted[Math.max(0, Math.ceil(sorted.length * 0.9) - 1)] : 0;
+    const peak = sorted.length ? sorted[sorted.length - 1] : 0;
+    const cap = typical > 0 && peak > typical * 2.5 ? Math.ceil(typical * 1.35) : undefined;
+    return {
+      minimum: 0,
+      title: 'MD',
+      ...(cap ? { maximum: Math.max(cap, 1) } : {}),
+    };
+  });
   protected readonly pulseChartOptions: SfChartOptions = {
     height: '200px',
     legend: { visible: true, position: 'Bottom' },

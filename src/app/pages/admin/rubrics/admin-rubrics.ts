@@ -18,6 +18,7 @@ import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { ThemeService } from '../../../core/theme.service';
 import { PageHeadComponent } from '../../../shared/ui/page-head/page-head';
+import { formatDateOnly, formatDateTime } from '../../../shared/ui/date-format';
 import { PageWorkspaceComponent } from '../../../shared/ui/page-workspace/page-workspace';
 import { SectionCardComponent } from '../../../shared/ui/section-card/section-card';
 import { KpiStatCardComponent } from '../../../shared/kpi-stat-card/kpi-stat-card';
@@ -126,6 +127,8 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
   },
 })
 export class AdminRubricsPage implements OnInit {
+  protected readonly formatDateOnly = formatDateOnly;
+  protected readonly formatDateTime = formatDateTime;
   private readonly api = inject(ApiClient);
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
@@ -881,7 +884,7 @@ export class AdminRubricsPage implements OnInit {
     }
     if (category === 'PERSON_INDEX') {
       const qualityPct = Math.round((params.quality_weight ?? 0.15) * 100);
-      return `DoD: ${Math.round(params.dod_weight * 100)}% | Spike: ${Math.round(params.spike_weight * 100)}% | Outcome: ${Math.round(params.quota_weight * 100)}% | Review: ${qualityPct}% | Target: ${params.target_score} · อ่านอย่างเดียว (แก้ที่โควตา & น้ำหนัก)`;
+      return `หลักฐานส่งมอบ ${Math.round(params.dod_weight * 100)}% · งานทดลอง ${Math.round(params.spike_weight * 100)}% · ผลลัพธ์ ${Math.round(params.quota_weight * 100)}% · รีวิว ${qualityPct}% · เป้า ${params.target_score} · อ่านอย่างเดียว (แก้ที่โควตาและน้ำหนัก)`;
     }
     return '-';
   }

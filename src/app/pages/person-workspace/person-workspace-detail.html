@@ -44,9 +44,9 @@
       <app-kpi-stat
         title="แผนส่งมอบ"
         [value]="closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—'"
-        hint="เทียบสัดส่วนโควต้า"
-        iconCss="e-icons e-check"
-        accent="teal"
+        [hint]="(personRow()?.planRawPct ?? 0) > 100 ? 'เกินโควต้าที่วางไว้' : 'เทียบสัดส่วนโควต้า'"
+        [iconCss]="(personRow()?.planRawPct ?? 0) > 100 ? 'e-icons e-warning' : 'e-icons e-check'"
+        [accent]="(personRow()?.planRawPct ?? 0) > 100 ? 'warning' : 'teal'"
         layout="icon-start"
       ></app-kpi-stat>
       <app-kpi-stat
@@ -360,7 +360,7 @@
                         <span>· <em>{{ b.lastCommitTitle }}</em></span>
                       }
                       @if (b.lastCommitAt) {
-                        <span>· {{ b.lastCommitAt | slice:0:16 }}</span>
+                        <span>· {{ formatActivityTime(b.lastCommitAt) }}</span>
                       }
                     </div>
                   </div>
@@ -399,7 +399,6 @@
       <div class="person-ws__profile-head">
         <app-person-avatar [personId]="person.id" [name]="person.fullName || person.nickname" size="lg" />
         <div class="min-w-0">
-          <h2 class="person-ws__profile-name">{{ person.fullName || person.nickname }}</h2>
           <p class="person-ws__profile-role">{{ person.jobTitle || person.role }} · {{ trackLabel(person) }}</p>
         </div>
       </div>
@@ -410,18 +409,6 @@
         <li><span>ระดับ</span><span>{{ person.level }}</span></li>
       </ul>
       <div class="person-ws__bars">
-        <div>
-          <div class="person-ws__bar-label">
-            <span>ดัชนี vs เป้า</span>
-            <span class="tabular-nums font-semibold">{{ closedTickets().length > 0 && personRow() ? personRow()!.index.toFixed(1) : '—' }} / {{ personRow()?.target ?? 75 }}</span>
-          </div>
-          <app-sf-progress
-            id="pw-index"
-            height="10"
-            [value]="personRow()?.index ?? 0"
-            [options]="{ trackThickness: 10, progressThickness: 10, tone: 'auto' }"
-          />
-        </div>
         <div>
           <div class="person-ws__bar-label">
             <span>โควตาสัปดาห์ (MD)</span>

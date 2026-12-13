@@ -60,7 +60,7 @@
     <app-kpi-stat
       title="หลักฐานส่งมอบ %"
       [value]="dodChecklist().length === 0 ? '—' : kpis().dodEvidencePct + '%'"
-      [hint]="'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบ'"
+      [hint]="'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบ · เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย'"
       [badge]="dodChecklist().length === 0 ? 'ไม่มีงานรอตรวจ' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
       [badgeTone]="dodChecklist().length === 0 ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
       iconCss="e-icons e-check"
@@ -91,7 +91,7 @@
       <div class="pt-4 flex flex-col gap-4">
         <app-sf-message
           severity="Warning"
-          content="ตรวจอัตโนมัติว่ามีลิงก์ MR, Unit Test ผ่าน และผล Staging ครบหรือไม่ — หากไม่ครบ QA กดตีกลับ Dev ได้ทันที"
+          content="ตรวจว่ามีลิงก์ MR, ชุดทดสอบผ่าน และผล Staging ครบหรือไม่ · ใบที่ยังขาดหลักฐานคือคิวที่ต้องตามให้ครบ ไม่ได้แปลว่าระบบคำนวณผิด"
         />
         <p class="fine m-0">
           ดาวความพร้อมส่งมอบเป็นความเห็นของ QA 1–5 ดาว บันทึกบนใบงาน และไม่แทนดัชนีคะแนนที่ระบบคำนวณ
@@ -137,12 +137,16 @@
           />
         </ng-template>
         <ng-template #dodActionTpl let-data>
-          @if (!data.isComplete && (role() === 'admin' || role() === 'lead')) {
+          @if (!data.isComplete && (role() === 'admin' || role() === 'lead') && selectedAuditId() === data.ticketId) {
             <app-sf-button
               cssClass="e-small e-outline e-danger"
               (click)="rejectToDev(data.ticketId, data.devName)"
             >
               ตีกลับ Dev
+            </app-sf-button>
+          } @else if (!data.isComplete) {
+            <app-sf-button cssClass="e-small e-outline" type="button" (click)="selectedAuditId.set(data.ticketId)">
+              เลือกใบนี้
             </app-sf-button>
           } @else {
             <span class="text-xs text-muted">พร้อมตรวจ</span>
@@ -237,10 +241,10 @@
       <app-sf-message severity="Info" [content]="paretoReport().insight" />
     </app-section-card>
 
-    <app-section-card variant="nested" title="เกณฑ์ DoD ก่อนเข้า QA" subtitle="4 หลักฐานมาตรฐานก่อนส่งตรวจ">
+    <app-section-card variant="nested" title="เกณฑ์หลักฐานส่งมอบก่อนเข้า QA" subtitle="4 หลักฐานมาตรฐานก่อนส่งตรวจ">
       <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
         <li><strong class="text-[color:var(--ink)]">MR Link:</strong> แนบลิงก์ Merge Request ครบ</li>
-        <li><strong class="text-[color:var(--ink)]">Unit Test:</strong> ติ๊กยืนยันหรือผ่านอัตโนมัติ</li>
+        <li><strong class="text-[color:var(--ink)]">ชุดทดสอบ:</strong> ติ๊กยืนยันหรือผ่านอัตโนมัติ</li>
         <li><strong class="text-[color:var(--ink)]">CI Pipeline:</strong> สถานะ build/test สีเขียว</li>
         <li><strong class="text-[color:var(--ink)]">Staging Check:</strong> แนบผลทดสอบบน Staging แล้ว</li>
       </ul>

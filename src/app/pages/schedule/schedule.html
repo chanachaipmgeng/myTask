@@ -75,6 +75,17 @@
         }
       </div>
 
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="goScheduleToday()">วันนี้</app-sf-button>
+        <app-filter-chips
+          [nowrap]="true"
+          [options]="scheduleViewOptions"
+          [value]="scheduleView()"
+          (valueChange)="setScheduleView($event)"
+        />
+        <app-sf-button cssClass="e-outline e-small" type="button" (click)="openLoadChart()">กราฟโหลด</app-sf-button>
+      </div>
+
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mb-1">
         <span class="inline-flex items-center gap-2">
           <span class="schedule-swatch is-slipped"></span>

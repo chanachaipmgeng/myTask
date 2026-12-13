@@ -111,7 +111,7 @@ export class OrgStructurePage implements OnInit {
   protected readonly companyScoreFacts = computed(() => [
     { label: 'วันตัดส่งงาน Dev', value: 'เข้า Ready for QA ครั้งแรก' },
     { label: 'หักวันหยุด', value: 'ลา + นักขัตฤกษ์' },
-    { label: 'พักงาน (WIP)', value: 'ไม่นับวันที่ถูกพัก' },
+    { label: 'พักงาน', value: 'ไม่นับวันที่ถูกพัก' },
   ]);
 
   protected readonly leadOptions = computed(() => [

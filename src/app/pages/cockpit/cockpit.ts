@@ -337,7 +337,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly workloadChartSubtitle = computed(() => {
     const gap = this.closedMissingEffort();
     const base =
-      'แกนซ้าย: ภาระงานสะสม (Stacked Column) · แกนขวา: อัตรา On-Time % และดัชนีคะแนน (Line) · ' +
+      'แกนซ้าย: ภาระงานสะสมเป็นแท่งซ้อน · แกนขวา: อัตราส่งตรงเวลาและดัชนีคะแนน · ' +
       this.periodScopeHint();
     if (gap.closed > 0 && gap.missing === gap.closed) {
       return `${base} · ใบปิด ${gap.closed} ใบยังไม่มี Estimate/Actual จึงไม่ขึ้นแท่ง MD`;
@@ -387,7 +387,7 @@ export class CockpitPage implements OnInit, OnDestroy {
         label: 'คุณภาพส่งมอบ',
         value: kpis.firstTimeRightRate,
         unit: '%',
-        hint: `FTR · หลุด Prod ${kpis.defectEscapeCount} ใบ`,
+        hint: `ผ่านรอบแรก · หลุดขึ้นระบบจริง ${kpis.defectEscapeCount} ใบ`,
       },
     ];
   });
@@ -630,20 +630,20 @@ export class CockpitPage implements OnInit, OnDestroy {
         tone: 'warning' as const,
         hint: blocked > 0
           ? `พบงานติดวิกฤต ${blocked} รายการ · ตรวจเรดาร์ด้านล่าง`
-          : `On-time ${kpis.onTimeRate}% · คุณภาพ ${kpis.firstTimeRightRate}% ต่ำกว่าเป้า`,
+          : `ตรงเวลา ${kpis.onTimeRate}% · คุณภาพ ${kpis.firstTimeRightRate}% ต่ำกว่าเป้า`,
       };
     }
     if (kpis.onTimeRate >= 90 && kpis.firstTimeRightRate >= 85 && kpis.mainScore >= INDEX_TARGET) {
       return {
-        label: 'HEALTHY',
+        label: 'ปกติ',
         tone: 'good' as const,
-        hint: `ดัชนี ${kpis.mainScore} · WIP ${kpis.activeWipMd} MD · ปิดแล้ว ${kpis.closedCount} ใบ`,
+        hint: `ดัชนี ${kpis.mainScore} · งานค้าง ${kpis.activeWipMd} MD · ปิดแล้ว ${kpis.closedCount} ใบ`,
       };
     }
     return {
-      label: 'Stable',
+      label: 'คงที่',
       tone: 'info' as const,
-      hint: `ส่งมอบ ${kpis.onTimeRate}% · DoD ${kpis.firstTimeRightRate}% · เป้า On-time 90%`,
+      hint: `ส่งมอบ ${kpis.onTimeRate}% · ผ่านรอบแรก ${kpis.firstTimeRightRate}% · เป้าตรงเวลา 90%`,
     };
   });
 
@@ -657,7 +657,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     labelStyle: { color: 'var(--muted)', fontStyle: 'bold' },
   };
   protected readonly mdAxis = {
-    title: 'Man-day (MD)',
+    title: 'วันทำงาน (MD)',
     majorGridLines: { width: 1, color: 'rgba(148, 163, 184, 0.12)' },
     lineStyle: { width: 0 },
     labelStyle: { color: 'var(--muted)' },
@@ -699,7 +699,7 @@ export class CockpitPage implements OnInit, OnDestroy {
         sizeType: 'Pixel' as const,
         color: 'rgba(34, 197, 94, 0.6)',
         dashArray: '4,4',
-        text: 'เป้า On-Time 90%',
+        text: 'เป้าตรงเวลา 90%',
         horizontalAlignment: 'Start' as const,
         textStyle: { color: '#22c55e', size: '10px', fontWeight: 'bold' },
       },
@@ -712,7 +712,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     labelStyle: { color: 'var(--muted)' },
   };
   protected readonly hoursAxis = {
-    title: 'ชั่วโมง (Hours)',
+    title: 'ชั่วโมง',
     majorGridLines: { width: 1, color: 'rgba(148, 163, 184, 0.12)' },
     lineStyle: { width: 0 },
     labelStyle: { color: 'var(--muted)' },
@@ -742,8 +742,8 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly comboSeries = computed<SfChartSeriesConfig[]>(() => {
     const data = this.comboOverviewData();
     return [
-      { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'plannedMd', name: 'Planned MD (ในแผน)', fill: '#2746b3' },
-      { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'unplannedGeneralMd', name: 'Unplanned ทั่วไป', fill: '#0d9488' },
+      { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'plannedMd', name: 'งานตามแผน', fill: '#2746b3' },
+      { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488' },
       { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'mdMandateMd', name: '⚡ งานสั่งตรงจาก MD', fill: '#f59e0b' },
       { type: 'Line', yAxisName: 'rateAxis', dataSource: data, xName: 'month', yName: 'onTimeRate', name: 'ส่งมอบตรงเวลา (%)', width: 2.5, fill: '#10b981', marker: { visible: true, width: 6, height: 6, fill: '#10b981' } },
       { type: 'Line', yAxisName: 'rateAxis', dataSource: data, xName: 'month', yName: 'avgIndex', name: 'ดัชนีคะแนนจริง', width: 2, dashArray: '4,4', fill: '#7c3aed', marker: { visible: true, width: 5, height: 5, fill: '#7c3aed' } },
@@ -764,8 +764,8 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly workloadSeries = computed<SfChartSeriesConfig[]>(() => {
     const data = this.workloadData();
     return [
-      { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'plannedMd', name: 'Planned (ในแผน)', fill: '#2746b3', opacity: 0.85 },
-      { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'unplannedGeneralMd', name: 'Unplanned ทั่วไป', fill: '#0d9488', opacity: 0.85 },
+      { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'plannedMd', name: 'งานตามแผน', fill: '#2746b3', opacity: 0.85 },
+      { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488', opacity: 0.85 },
       { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'mdMandateMd', name: '⚡ งานสั่งตรงจาก MD', fill: '#f59e0b', opacity: 0.95 },
     ];
   });
@@ -784,7 +784,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     const pts = this.olsTrend().points;
     return [
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'actual', name: 'ดัชนีคะแนนจริง', width: 2.5, fill: '#3b82f6', marker: { visible: true, width: 6, height: 6, fill: '#3b82f6' } },
-      { type: 'Line', dataSource: pts, xName: 'month', yName: 'ols', name: 'เส้นแนวโน้ม OLS', width: 2.2, dashArray: '4,4', fill: '#a855f7' },
+      { type: 'Line', dataSource: pts, xName: 'month', yName: 'ols', name: 'เส้นแนวโน้ม', width: 2.2, dashArray: '4,4', fill: '#a855f7' },
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'target', name: `เป้า ${INDEX_TARGET} จุด`, width: 1.5, dashArray: '2,2', fill: '#ef4444' },
     ];
   });
@@ -806,7 +806,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     innerRadius: '68%',
     radius: '90%',
     centerLabel: `${this.heroKpis().firstTimeRightRate}%`,
-    centerSubLabel: 'FTR',
+    centerSubLabel: 'ผ่านรอบแรก',
     palettes: ['#10b981', '#f59e0b', '#f43f5e'],
     legend: { visible: false },
     enableSmartLabels: false,

@@ -25,6 +25,8 @@ import {
   PageWorkspaceComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  formatDateTime,
+  formatDateOnly,
 } from '../../../shared/ui';
 
 interface SourceForm {
@@ -47,7 +49,7 @@ function formatWhen(iso: string | null): string {
   if (!iso) return 'ยังไม่เคยซิงก์';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+  return formatDateTime(d);
 }
 
 @Component({
@@ -78,6 +80,7 @@ export class AdminDataIntegrationPage implements OnInit {
   protected readonly kindLabel = DATA_SOURCE_KIND_LABEL;
   protected readonly kindTone = KIND_TONE;
   protected readonly formatWhen = formatWhen;
+  protected readonly formatDateOnly = formatDateOnly;
 
   protected readonly loading = signal(true);
   protected readonly sources = signal<DataSourceView[]>([]);

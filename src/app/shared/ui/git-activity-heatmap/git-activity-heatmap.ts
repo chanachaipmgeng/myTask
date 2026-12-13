@@ -16,6 +16,7 @@ import { ChartDrillRequest, ChartDrillRow, ChartDrillService } from '../../../co
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SfHeatmapComponent, SfHeatmapOptions } from '../../sf/sf-heatmap/sf-heatmap';
 import { SectionCardComponent } from '../section-card/section-card';
+import { formatDateOnly, formatDateTime } from '../date-format';
 
 const EMPTY_MESSAGE = 'ยังไม่มีข้อมูลกิจกรรม Git จาก mygitplus';
 
@@ -134,8 +135,8 @@ export class GitActivityHeatmapComponent {
         .filter((day) => day.count > 0)
         .map((day) => ({
           key: day.date,
-          title: `วัน${weekdayLabel(day.date)} ${formatThaiDayMonth(day.date)}`,
-          meta: day.date,
+          title: `วัน${weekdayLabel(day.date)} ${formatDateOnly(day.date)}`,
+          meta: formatDateOnly(day.date),
           value: `${day.count.toLocaleString('th-TH')} กิจกรรม`,
         })),
     };
@@ -168,7 +169,7 @@ export class GitActivityHeatmapComponent {
           gitActivityKindLabel(event.kind),
           event.projectName,
           event.targetLabel && event.targetLabel !== event.detail ? event.targetLabel : '',
-          (event.createdAt ?? '').slice(0, 16).replace('T', ' '),
+          formatDateTime(event.createdAt),
         ]
           .filter(Boolean)
           .join(' · '),

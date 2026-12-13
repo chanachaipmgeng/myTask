@@ -128,9 +128,6 @@
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('groups', row)">
           แก้ไข
         </app-sf-button>
-        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('groups', row)">
-          ลบ
-        </app-sf-button>
       </div>
     </ng-template>
 
@@ -138,9 +135,6 @@
       <div class="flex items-center justify-center gap-1">
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('types', row)">
           แก้ไข
-        </app-sf-button>
-        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('types', row)">
-          ลบ
         </app-sf-button>
       </div>
     </ng-template>
@@ -150,9 +144,6 @@
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('statuses', row)">
           แก้ไข
         </app-sf-button>
-        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('statuses', row)">
-          ลบ
-        </app-sf-button>
       </div>
     </ng-template>
 
@@ -160,9 +151,6 @@
       <div class="flex items-center justify-center gap-1">
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('priorities', row)">
           แก้ไข
-        </app-sf-button>
-        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('priorities', row)">
-          ลบ
         </app-sf-button>
       </div>
     </ng-template>
@@ -174,9 +162,6 @@
         </app-sf-button>
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openEditModal('roles', row)">
           แก้ไข
-        </app-sf-button>
-        <app-sf-button cssClass="e-flat e-danger e-small" type="button" (click)="confirmDelete('roles', row)">
-          ลบ
         </app-sf-button>
       </div>
     </ng-template>
@@ -314,6 +299,15 @@
   </div>
 
   <div sf-dialog-footer class="flex gap-2 justify-end">
+    @if (editId()) {
+      <app-sf-button
+        cssClass="e-outline e-danger mr-auto"
+        type="button"
+        (click)="confirmDelete(editTab(), { id: editId()!, name: formName() })"
+      >
+        ลบรายการนี้
+      </app-sf-button>
+    }
     <app-sf-button cssClass="e-outline" type="button" (click)="closeEditModal()">ยกเลิก</app-sf-button>
     <app-sf-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="saveEditModal()">
       {{ saving() ? 'กำลังบันทึก…' : 'บันทึก' }}

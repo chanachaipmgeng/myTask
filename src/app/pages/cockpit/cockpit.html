@@ -83,11 +83,11 @@
         class="ov-span-full"
         title="ภาพรวมภาระงานและอัตราความสำเร็จ"
         [subtitle]="workloadChartSubtitle() + ' · กดที่กราฟเพื่อดูใบงาน'"
-        badge="Stripline 90%"
+        badge="เส้นเป้า 90%"
         badgeTone="success"
       >
         <div actions class="flex flex-wrap items-center gap-2">
-          <app-status-badge label="MD Mandate" tone="warning" />
+          <app-status-badge label="งานสั่งตรงจาก MD" tone="warning" />
           <app-filter-chips
             [nowrap]="true"
             [options]="periodChipOptions"
@@ -145,9 +145,9 @@
         <!-- Card A (60%): Workload Composition -->
         <app-section-card
           class="ov-span-wide"
-          title="สัดส่วนภาระงาน (Workload Composition)"
-          subtitle="กราฟพื้นที่ซ้อน (Stacked Area) วิเคราะห์สัดส่วน Planned vs Unplanned vs งานสั่งตรงจาก MD · กดที่กราฟเพื่อดูใบงาน"
-          badge="MD Mandate"
+          title="สัดส่วนภาระงาน"
+          subtitle="สัดส่วนงานตามแผน งานนอกแผน และงานสั่งตรงจาก MD · กดที่กราฟเพื่อดูใบงาน"
+          badge="งานสั่งตรงจาก MD"
           badgeTone="warning"
         >
           <div actions class="flex flex-wrap items-center gap-2">
@@ -200,9 +200,9 @@
 
         <app-section-card
           class="ov-span-medium"
-          title="แนวโน้มคะแนน (OLS Trendline)"
-          subtitle="เส้นแนวโน้มทางสถิติ Ordinary Least Squares · กดที่กราฟเพื่อดูใบงาน"
-          [badge]="'Slope: ' + olsTrend().slopeText"
+          title="แนวโน้มคะแนน"
+          subtitle="เส้นแนวโน้มจากคะแนนย้อนหลัง · กดที่กราฟเพื่อดูใบงาน"
+          [badge]="'ความชัน: ' + olsTrend().slopeText"
           [badgeTone]="olsTrend().isPositive ? 'success' : 'danger'"
         >
           <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
@@ -276,9 +276,9 @@
 
       <app-section-card
         class="ov-span-small"
-        title="เวลาค้างแต่ละช่วง (Stage Aging)"
-        subtitle="Dev vs Code Review vs QA Hours · กดที่กราฟเพื่อดูใบงาน"
-        badge="Handoff SLA"
+        title="เวลาค้างแต่ละช่วง"
+        subtitle="ชั่วโมงผู้พัฒนา รอตรวจโค้ด และรอตรวจ QA · กดที่กราฟเพื่อดูใบงาน"
+        badge="ส่งต่องาน"
         badgeTone="indigo"
       >
         @if (canOpenHandoff()) {
@@ -327,7 +327,7 @@
           </div>
         </div>
         <div class="pace-meter">
-          <span>คุณภาพ DoD</span>
+          <span>คุณภาพผ่านรอบแรก</span>
           <strong class="tabular-nums">{{ heroKpis().firstTimeRightRate }}%</strong>
           <div class="pace-track">
             <i [style.width.%]="heroKpis().firstTimeRightRate"></i>
@@ -435,11 +435,11 @@
               <thead>
                 <tr>
                   <th>เดือน</th>
-                  <th>Planned MD</th>
-                  <th>Unplanned ทั่วไป</th>
-                  <th>⚡ MD Mandate</th>
+                  <th>MD ตามแผน</th>
+                  <th>MD นอกแผน</th>
+                  <th>งานสั่งตรงจาก MD</th>
                   <th>รวมสุทธิ</th>
-                  <th>On-Time Rate (%)</th>
+                  <th>ส่งตรงเวลา (%)</th>
                   <th>ดัชนีคะแนน</th>
                 </tr>
               </thead>
@@ -489,11 +489,11 @@
               <thead>
                 <tr>
                   <th>เดือน</th>
-                  <th>Planned MD</th>
-                  <th>Unplanned ทั่วไป</th>
-                  <th>⚡ MD Mandate</th>
+                  <th>MD ตามแผน</th>
+                  <th>MD นอกแผน</th>
+                  <th>งานสั่งตรงจาก MD</th>
                   <th>รวมสุทธิ</th>
-                  <th>สัดส่วน MD Mandate (%)</th>
+                  <th>สัดส่วนงานสั่งตรง (%)</th>
                 </tr>
               </thead>
               <tbody>
@@ -526,7 +526,7 @@
           <div class="bento-callout mt-4">
             <div class="callout-title">สูตรการวิเคราะห์แนวโน้ม:</div>
             <p>
-              Ordinary Least Squares (OLS) $y = mx + c$ ใช้คำนวณทิศทางการพัฒนาความเร็วและความแม่นยำย้อนหลัง 5 เดือน
+              เส้นแนวโน้มใช้คำนวณทิศทางความเร็วและความแม่นยำย้อนหลัง 5 เดือน
               โดยอัตราความชันปัจจุบันอยู่ที่ <strong>{{ olsTrend().slopeText }}</strong>
             </p>
           </div>

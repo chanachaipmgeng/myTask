@@ -156,11 +156,11 @@ export class WorkTimeline {
 
   protected readonly labelSettings = { taskLabel: 'TaskName', rightLabel: 'ResourceInfo' };
   protected readonly timelineSettings = {
-    topTier: { unit: 'Week' as const, format: 'd MMM' },
+    topTier: { unit: 'Week' as const, format: 'dd/MM' },
     bottomTier: { unit: 'Day' as const, count: 1 },
   };
   protected readonly workWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-  protected readonly splitterSettings = { position: '46%' };
+  protected readonly splitterSettings = { position: '32%' };
 
   protected readonly selfId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,

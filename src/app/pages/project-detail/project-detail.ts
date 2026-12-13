@@ -36,6 +36,7 @@ import {
 import { Ticket } from '../../../../shared/domain/models';
 import { resolveProjectKey } from '../../../../shared/domain/work-views';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import { formatDateOnly, formatDateTime } from '../../shared/ui/date-format';
 import { pulseBuckets } from '../../../../shared/domain/overview-glance';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { canModuleAction, effectiveRole, masterGroups, masterRoles } from '../../core/admin-settings';
@@ -550,8 +551,7 @@ export class ProjectDetailPage {
   protected formatActivityWhen(raw: string): string {
     const day = raw.slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return 'ไม่ระบุวันที่';
-    const [year, month, date] = day.split('-');
-    return `${date}/${month}/${year}`;
+    return formatDateOnly(day);
   }
 
   protected assigneeName(id: string): string {
@@ -567,7 +567,7 @@ export class ProjectDetailPage {
         title: t.title || t.note || t.module || t.id,
         status: workflowStatusOf(t),
         assigneeName: peopleMap.get(t.assigneeId)?.nickname || t.assigneeId || 'ยังไม่กำหนด',
-        dueDate: t.dueOn || t.closedOn || '-',
+        dueDate: t.dueOn || t.closedOn || '',
       }));
   });
 
@@ -620,7 +620,7 @@ export class ProjectDetailPage {
     { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 140, cellType: 'person', personIdField: 'assigneeId' },
     { field: 'estimateMd', headerText: 'ประมาณ MD', width: 95, textAlign: 'Right', format: 'N2' },
     { field: 'actualMd', headerText: 'ใช้จริง MD', width: 100, textAlign: 'Right', format: 'N2', visible: false },
-    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 105 },
+    { field: 'dueDate', headerText: 'กำหนดส่ง', width: 105, cellType: 'date' },
   ];
 
   // Unmatched branches in this project
@@ -653,12 +653,7 @@ export class ProjectDetailPage {
 
   protected formatReleaseAt(raw: string): string {
     if (!raw) return '—';
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return raw.slice(0, 16).replace('T', ' ');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    return `${dd}/${mm}/${yyyy}`;
+    return formatDateTime(raw);
   }
 
   // Unique Members working on this project

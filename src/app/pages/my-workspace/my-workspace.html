@@ -30,9 +30,9 @@
 
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
-      title="กำลังทำ (Active WIP)"
+      title="กำลังทำ"
       [value]="activeWipCount()"
-      [trendValue]="activeWipCount() <= 2 ? 'WIP ปกติ' : 'WIP ล้น'"
+      [trendValue]="activeWipCount() <= 2 ? 'งานค้างปกติ' : 'งานค้างล้น'"
       [trendDirection]="activeWipCount() <= 2 ? 'up' : 'down'"
       [hint]="'เปิดค้าง ' + view().openCount + ' ใบ · รวมทั้งหมด ' + totalTaskCount() + ' ใบ'"
       iconCss="e-icons e-clock"

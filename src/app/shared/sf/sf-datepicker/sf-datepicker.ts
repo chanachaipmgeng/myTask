@@ -20,7 +20,7 @@ export interface SfDatePickerOptions {
       [value]="dateValue()"
       [enabled]="!disabled()"
       [placeholder]="options().placeholder ?? placeholder()"
-      [format]="options().format ?? 'yyyy-MM-dd'"
+      [format]="options().format ?? 'dd/MM/yyyy'"
       [min]="options().min ?? undefined"
       [max]="options().max ?? undefined"
       [showTodayButton]="options().showTodayButton ?? true"
@@ -39,7 +39,7 @@ export interface SfDatePickerOptions {
 export class SfDatePickerComponent {
   /** Accepts either ISO string (YYYY-MM-DD) or Date object */
   readonly value = input<string | Date | null | undefined>(null);
-  readonly placeholder = input<string>('YYYY-MM-DD');
+  readonly placeholder = input<string>('วว/ดด/ปปปป');
   readonly disabled = input<boolean>(false);
   readonly width = input<string>('100%');
   readonly cssClass = input<string>('');

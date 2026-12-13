@@ -360,7 +360,11 @@
                 </app-sf-tooltip>
               } @else {
                 <div class="navbar-kbd-pill">
-                  <kbd>⌘</kbd><kbd>K</kbd>
+                  @if (searchShortcutIsMac()) {
+                    <kbd>⌘</kbd><kbd>K</kbd>
+                  } @else {
+                    <kbd>Ctrl</kbd><kbd>K</kbd>
+                  }
                 </div>
               }
             </div>

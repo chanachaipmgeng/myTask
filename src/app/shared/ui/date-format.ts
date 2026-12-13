@@ -1,22 +1,13 @@
 import { Pipe, PipeTransform } from '@angular/core';
-
-const THAI_MONTH_SHORT = [
-  'ม.ค.',
-  'ก.พ.',
-  'มี.ค.',
-  'เม.ย.',
-  'พ.ค.',
-  'มิ.ย.',
-  'ก.ค.',
-  'ส.ค.',
-  'ก.ย.',
-  'ต.ค.',
-  'พ.ย.',
-  'ธ.ค.',
-];
+import {
+  displayDate,
+  displayDateTime,
+  displayMonthLabel,
+} from '../../../../shared/domain/date-display';
 
 /**
  * Parses an ISO string or Date into a Date object safely.
+ * Date-only ISO stays on the local calendar day so display does not shift.
  */
 export function parseDate(raw: string | Date | null | undefined): Date | null {
   if (!raw) return null;
@@ -35,53 +26,29 @@ export function parseDate(raw: string | Date | null | undefined): Date | null {
 }
 
 /**
- * Standard date-time format: DD/MM/YYYY HH:mm (e.g. 23/11/2026 23:00 น.)
+ * Standard date-time format: DD/MM/YYYY HH:mm (e.g. 23/11/2026 23:00)
+ * Angular DatePipe is not used: date-only ISO values shift by timezone, and th-TH
+ * renders Buddhist years unless locale and calendar are pinned in every call.
  */
-export function formatDateTime(raw: string | Date | null | undefined, withUnit = true): string {
-  const d = parseDate(raw);
-  if (!d) return '—';
-
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  const hours = String(d.getHours()).padStart(2, '0');
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-
-  const unit = withUnit ? ' น.' : '';
-  return `${day}/${month}/${year} ${hours}:${minutes}${unit}`;
+export function formatDateTime(raw: string | Date | null | undefined, _withUnit = true): string {
+  return displayDateTime(raw);
 }
 
 /**
- * Standard Thai date format: 23 พ.ย. 2026 [23:00 น.]
+ * Kept for existing callers. Calendar dates use the shared DD/MM/YYYY standard.
  */
 export function formatThaiDate(raw: string | Date | null | undefined, includeTime = false): string {
-  const d = parseDate(raw);
-  if (!d) return '—';
-
-  const day = d.getDate();
-  const month = THAI_MONTH_SHORT[d.getMonth()] ?? '';
-  const year = d.getFullYear();
-
-  if (!includeTime) {
-    return `${day} ${month} ${year}`;
-  }
-
-  const hours = String(d.getHours()).padStart(2, '0');
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-  return `${day} ${month} ${year} ${hours}:${minutes} น.`;
+  return includeTime ? displayDateTime(raw) : displayDate(raw);
 }
 
 /**
  * Standard Date-only format: DD/MM/YYYY (e.g. 23/11/2026)
  */
 export function formatDateOnly(raw: string | Date | null | undefined): string {
-  const d = parseDate(raw);
-  if (!d) return '—';
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+  return displayDate(raw);
 }
+
+export { displayMonthLabel };
 
 @Pipe({
   name: 'dateTime',
@@ -100,5 +67,15 @@ export class DateTimePipe implements PipeTransform {
 export class DateThaiPipe implements PipeTransform {
   transform(value: string | Date | null | undefined, includeTime = false): string {
     return formatThaiDate(value, includeTime);
+  }
+}
+
+@Pipe({
+  name: 'dateOnly',
+  standalone: true,
+})
+export class DateOnlyPipe implements PipeTransform {
+  transform(value: string | Date | null | undefined): string {
+    return formatDateOnly(value);
   }
 }

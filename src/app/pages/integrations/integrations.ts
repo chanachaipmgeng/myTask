@@ -35,6 +35,7 @@ import {
   BadgeTone,
   ConfirmDialogComponent,
   DateTimePipe,
+  formatDateOnly,
   EcosystemHubComponent,
   EcosystemHubNode,
   FilterChipOption,
@@ -189,6 +190,12 @@ export class IntegrationsPage {
   private readonly notice = inject(ShellNotice);
 
   protected readonly intSection = signal<'op-conn' | 'op-audit' | 'op-sla' | 'op-logs' | 'gitlab' | 'teams' | 'ops-delivery' | 'sync-blocklist'>('op-conn');
+  protected readonly editingConnection = signal(false);
+  protected readonly editingGitlab = signal(false);
+  protected readonly editingTeams = signal(false);
+  protected readonly intSectionOptions = computed<FilterChipOption[]>(() =>
+    this.intNavItems().map((item) => ({ id: item.id, label: item.label, count: typeof item.badge === 'number' ? item.badge : undefined })),
+  );
   protected readonly hubNodes = computed<EcosystemHubNode[]>(() => {
     const syncing = this.saving();
     const runs = this.data()?.lastRuns?.length ?? 0;
@@ -356,42 +363,42 @@ export class IntegrationsPage {
     { key: 'replyDate', label: 'Reply Date (วันส่งมอบ/ตอบกลับ)', hint: 'เช่น customField44' },
     { key: 'cfDueDate', label: 'Due Date (Custom Field)', hint: 'เช่น customField46' },
     { key: 'planDate', label: 'Plan Date (วันแผนงาน)', hint: 'เช่น customField45' },
-    { key: 'firstDueOn', label: 'First Due Override', hint: 'เฉพาะกรณีล็อกแยกจาก Due Date' },
+    { key: 'firstDueOn', label: 'วันส่งครั้งแรก', hint: 'เฉพาะกรณีล็อกแยกจากวันกำหนดส่ง' },
   ];
 
   protected readonly customFieldRows: { key: CustomFieldKey; label: string; hint: string }[] = [
     ...this.slaCustomFieldRows,
     { key: 'programmer', label: 'Programmer (ผู้พัฒนาหลัก)', hint: 'เช่น customField42 — ใช้แทน Assignee สำหรับคิดคะแนน Dev' },
-    { key: 'size', label: 'Size', hint: 'XS S M L XL' },
-    { key: 'track', label: 'Track', hint: 'Implement · RD · QA · UXBA · SUP · INFRA' },
-    { key: 'type', label: 'Type', hint: 'Feature / Bug / Spike …' },
-    { key: 'variance', label: 'Variance', hint: 'NONE REQ BLK ENV LEG' },
-    { key: 'unplanned', label: 'Unplanned', hint: 'boolean' },
-    { key: 'storyPoints', label: 'Story points', hint: '1 2 3 5 8 13' },
-    { key: 'discipline', label: 'Discipline', hint: 'FE BE Full-Stack …' },
-    { key: 'workCategory', label: 'Work category', hint: 'Feature / BugInternal …' },
-    { key: 'reviewRounds', label: 'Review rounds', hint: 'integer ≥ 0' },
-    { key: 'blocker', label: 'Blocker', hint: 'boolean' },
-    { key: 'dodPassed', label: 'DoD passed', hint: 'boolean' },
-    { key: 'unitTest', label: 'Unit Test', hint: 'เช่น customField · อ่านอย่างเดียวใน drawer' },
-    { key: 'checkPass', label: 'Check pass / Check score', hint: 'boolean · อ่านอย่างเดียว' },
-    { key: 'inTimeBox', label: 'Spike in time-box', hint: 'boolean' },
-    { key: 'childTicketsSized', label: 'Children sized', hint: 'boolean' },
-    { key: 'mrLink', label: 'MR link', hint: 'URL' },
-    { key: 'bugCause', label: 'Bug cause (หมวดสาเหตุ For Tester)', hint: 'เช่น customField220 · Logic UI API …' },
-    { key: 'bugCauseDetail', label: 'Bug cause detail (For Tester)', hint: 'เช่น customField219' },
+    { key: 'size', label: 'ขนาด', hint: 'XS S M L XL' },
+    { key: 'track', label: 'สายงาน', hint: 'Implement · RD · QA · UXBA · SUP · INFRA' },
+    { key: 'type', label: 'ประเภท', hint: 'งานใหม่ / บั๊ก / งานทดลอง' },
+    { key: 'variance', label: 'ความคลาดเคลื่อน', hint: 'NONE REQ BLK ENV LEG' },
+    { key: 'unplanned', label: 'งานนอกแผน', hint: 'ใช่/ไม่ใช่' },
+    { key: 'storyPoints', label: 'แต้มงาน', hint: '1 2 3 5 8 13' },
+    { key: 'discipline', label: 'สายเทคนิค', hint: 'FE BE Full-Stack …' },
+    { key: 'workCategory', label: 'หมวดงาน', hint: 'งานใหม่ / บั๊กภายใน' },
+    { key: 'reviewRounds', label: 'รอบรีวิว', hint: 'จำนวนเต็มตั้งแต่ 0' },
+    { key: 'blocker', label: 'ติดบล็อก', hint: 'ใช่/ไม่ใช่' },
+    { key: 'dodPassed', label: 'หลักฐานส่งมอบผ่าน', hint: 'ใช่/ไม่ใช่' },
+    { key: 'unitTest', label: 'ชุดทดสอบ', hint: 'เช่น customField · อ่านอย่างเดียวในหน้ารายละเอียด' },
+    { key: 'checkPass', label: 'ผลตรวจ / คะแนนตรวจ', hint: 'ใช่/ไม่ใช่ · อ่านอย่างเดียว' },
+    { key: 'inTimeBox', label: 'งานทดลองอยู่ในกรอบเวลา', hint: 'ใช่/ไม่ใช่' },
+    { key: 'childTicketsSized', label: 'ใบงานลูกมีขนาดแล้ว', hint: 'ใช่/ไม่ใช่' },
+    { key: 'mrLink', label: 'ลิงก์คำขอรวมโค้ด', hint: 'ที่อยู่ลิงก์' },
+    { key: 'bugCause', label: 'หมวดสาเหตุบั๊ก (ผู้ทดสอบ)', hint: 'เช่น customField220 · Logic UI API …' },
+    { key: 'bugCauseDetail', label: 'รายละเอียดสาเหตุบั๊ก (ผู้ทดสอบ)', hint: 'เช่น customField219' },
     { key: 'problemCause', label: 'สาเหตุของปัญหา', hint: 'เช่น customField215' },
     { key: 'problemCauseAlt', label: 'สาเหตุ (ชุดสำรอง)', hint: 'เช่น customField222 · ใช้เมื่อช่องหลักว่าง' },
     { key: 'solution', label: 'แนวทางการแก้ไข', hint: 'เช่น customField217' },
     { key: 'solutionAlt', label: 'การแก้ไข (ชุดสำรอง)', hint: 'เช่น customField223 · ใช้เมื่อช่องหลักว่าง' },
-    { key: 'immediateId', label: 'Immediate ID', hint: 'เช่น customField48' },
-    { key: 'effectFromImmediate', label: 'Effect from immediate', hint: 'boolean · เช่น customField47' },
-    { key: 'pocResult', label: 'PoC result', hint: 'Adopted / Dropped …' },
-    { key: 'weekOffset', label: 'Week offset', hint: '0 1 2+ ถ้าคำนวณไม่ได้' },
-    { key: 'baselineDue', label: 'Baseline Due', hint: 'วันที่ baseline จาก CF' },
-    { key: 'exceptionTag', label: 'Exception Tag', hint: 'เช่น BUG / EXCEPTION' },
-    { key: 'rdWorkTrack', label: 'RD Work Track', hint: 'แนวงาน R&D จาก CF' },
-    { key: 'spikeOutcome', label: 'Spike Outcome', hint: 'ผล Spike / PoC จาก CF' },
+    { key: 'immediateId', label: 'รหัสงานเร่งด่วน', hint: 'เช่น customField48' },
+    { key: 'effectFromImmediate', label: 'ผลกระทบจากงานเร่งด่วน', hint: 'ใช่/ไม่ใช่ · เช่น customField47' },
+    { key: 'pocResult', label: 'ผลทดลอง', hint: 'นำไปใช้ / ยกเลิก' },
+    { key: 'weekOffset', label: 'เลื่อนสัปดาห์', hint: '0 1 2 ขึ้นไป ถ้าคำนวณไม่ได้' },
+    { key: 'baselineDue', label: 'วันกำหนดตั้งต้น', hint: 'วันที่ตั้งต้นจากฟิลด์กำหนดเอง' },
+    { key: 'exceptionTag', label: 'ป้ายข้อยกเว้น', hint: 'เช่น BUG / EXCEPTION' },
+    { key: 'rdWorkTrack', label: 'แนวงานวิจัย', hint: 'แนวงาน R&D จากฟิลด์กำหนดเอง' },
+    { key: 'spikeOutcome', label: 'ผลงานทดลอง', hint: 'ผลงานทดลอง / PoC จากฟิลด์กำหนดเอง' },
     { key: 'estimatedHours', label: 'Estimated Man-hours (ชม. ประมาณการ)', hint: 'เช่น customField190 · ใช้เมื่อ estimatedTime ว่าง' },
     { key: 'actualHours', label: 'Actual Man-hours (ชม. ทำจริง)', hint: 'เช่น customField189 · ใช้เมื่อ spentTime ว่าง' },
     { key: 'testFailedCount', label: 'Test Failed (จำนวนครั้งทดสอบไม่ผ่าน)', hint: 'เช่น customField127 · นับร่วมกับ reopen' },
@@ -513,7 +520,7 @@ export class IntegrationsPage {
     { key: 'Bug-Investigate', label: 'Bug-Investigate (วิเคราะห์บั๊ก)', hint: 'แนะนำ 2 วันทำการ' },
     { key: 'Bug-Fix', label: 'Bug-Fix (แก้บั๊ก)', hint: 'แนะนำ 3 วันทำการ' },
     { key: 'Ops', label: 'Ops / Service Request', hint: 'แนะนำ 2 วันทำการ' },
-    { key: 'Spike', label: 'Spike / R&D PoC', hint: 'แนะนำ 3 วันทำการ' },
+    { key: 'Spike', label: 'งานทดลอง / R&D PoC', hint: 'แนะนำ 3 วันทำการ' },
     { key: 'Feature', label: 'Feature (ฟีเจอร์ใหม่)', hint: 'แนะนำ 5 วันทำการ' },
     { key: 'CR', label: 'CR / Customization', hint: 'แนะนำ 5 วันทำการ' },
     { key: 'TechDebt', label: 'TechDebt / Refactor', hint: 'แนะนำ 5 วันทำการ' },
@@ -558,7 +565,7 @@ export class IntegrationsPage {
     { id: 'teams', header: 'Microsoft Teams' },
   ];
   protected readonly opRunColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'ID', width: 78, cellType: 'code' },
+    { field: 'id', headerText: 'รหัส', width: 78, cellType: 'code' },
     { field: 'status', headerText: 'สถานะ', width: 110, cellType: 'badge' },
     { field: 'started_at', headerText: 'เริ่ม', width: 170, cellType: 'datetime' },
     { field: 'added', headerText: 'เพิ่ม', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N0' },
@@ -566,14 +573,14 @@ export class IntegrationsPage {
     { field: 'unchanged', headerText: 'ไม่เปลี่ยน', width: 100, textAlign: 'Right', cellType: 'metric', format: 'N0' },
   ];
   protected readonly gitlabRunColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'ID', width: 78, cellType: 'code' },
+    { field: 'id', headerText: 'รหัส', width: 78, cellType: 'code' },
     { field: 'status', headerText: 'สถานะ', width: 110, cellType: 'badge' },
     { field: 'started_at', headerText: 'เริ่ม', width: 170, cellType: 'datetime' },
     { field: 'updated', headerText: 'จับคู่ใบงาน', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'unchanged', headerText: 'ไม่ตรงรหัส', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N0' },
   ];
   protected readonly teamsRunColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'ID', width: 78, cellType: 'code' },
+    { field: 'id', headerText: 'รหัส', width: 78, cellType: 'code' },
     { field: 'status', headerText: 'สถานะ', width: 110, cellType: 'badge' },
     { field: 'started_at', headerText: 'เวลาส่ง', width: 170, cellType: 'datetime' },
     { field: 'added', headerText: 'จำนวนข้อความ', width: 130, textAlign: 'Right', cellType: 'metric', format: 'N0' },
@@ -1113,7 +1120,7 @@ export class IntegrationsPage {
     const aLead = Math.max(0, Math.min(30, Math.round(Number(alertLeadDays) || 0)));
     const policy = shiftWorkingDays(sampleReceipt, pDays);
     const alert = shiftWorkingDays(policy, -aLead);
-    return `ตัวอย่าง (รับ 07/12): เตือน ${alert.slice(8, 10)}/${alert.slice(5, 7)} · Policy ${policy.slice(8, 10)}/${policy.slice(5, 7)}`;
+    return `ตัวอย่าง (รับ ${formatDateOnly(sampleReceipt)}): เตือน ${formatDateOnly(alert)} · Policy ${formatDateOnly(policy)}`;
   }
 
   protected async reapplyAutoSlaNow(): Promise<void> {

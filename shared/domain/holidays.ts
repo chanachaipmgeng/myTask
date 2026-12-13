@@ -1,5 +1,7 @@
 /** Company public-holiday calendar (synced from HRPlus, editable by admins). */
 
+import { displayDate } from './date-display';
+
 export type HolidaySource = 'hrplus' | 'manual';
 
 export interface PublicHoliday {
@@ -107,8 +109,7 @@ export function holidaySyncRange(year: number): { start: string; end: string } {
 /** Holiday date as DD/MM/YYYY with a Gregorian year. */
 export function formatHolidayDate(date: string): string {
   if (!isIsoDate(date)) return date;
-  const [year, month, day] = date.split('-');
-  return `${day}/${month}/${year}`;
+  return displayDate(date);
 }
 
 /** Saturday or Sunday. */

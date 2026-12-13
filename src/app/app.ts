@@ -686,11 +686,19 @@ export class App implements AfterViewInit {
   });
 
   /** Compact personal Scorecard pulse card above Sidebar footer */
+  private lastSidebarScore: {
+    indexLabel: string;
+    passed: boolean;
+    freeMd: string;
+    openCount: number | string;
+  } | null = null;
+
   protected readonly sidebarScoreSummary = computed(() => {
     const person = this.currentPerson();
     if (!person) return null;
     const quota = weeklyQuotas()[person.level];
-    const dash = personDashboard(person, this.scorecard.tickets(), {
+    const tickets = this.scorecard.tickets();
+    const dash = personDashboard(person, tickets, {
       weights: trackWeights(),
       quota,
       serverScore: this.scorecard.serverPersonScoreFor(person.id),
@@ -698,12 +706,25 @@ export class App implements AfterViewInit {
     const openMd = dash.openWork.reduce((sum, item) => sum + item.estimateMd, 0);
     const freeMd = Math.max(0, quota - openMd - 1).toFixed(1);
     const loading = this.scorecard.bootstrapState() === 'loading';
-    return {
-      indexLabel: loading ? '—' : dash.indexLabel,
-      passed: !loading && dash.index >= dash.target,
-      freeMd: loading ? '—' : freeMd,
-      openCount: loading ? '—' : dash.openCount,
+    if (tickets.length === 0 && this.lastSidebarScore) {
+      return this.lastSidebarScore;
+    }
+    const pending = loading || tickets.length === 0;
+    const next = {
+      indexLabel: pending ? '—' : dash.indexLabel,
+      passed: !pending && dash.index >= dash.target,
+      freeMd: pending ? '—' : freeMd,
+      openCount: pending ? '—' : dash.openCount,
     };
+    if (!loading && tickets.length > 0) {
+      this.lastSidebarScore = next;
+    }
+    return next;
+  });
+
+  protected readonly searchShortcutIsMac = computed(() => {
+    if (typeof navigator === 'undefined') return false;
+    return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   });
 
   protected readonly contextualTabs = computed<ContextualTab[]>(() =>

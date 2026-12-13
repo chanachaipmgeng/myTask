@@ -21,7 +21,6 @@ import {
   PopupOpenEventArgs,
   ToolbarActionArgs,
 } from '@syncfusion/ej2-angular-schedule';
-import { ItemModel } from '@syncfusion/ej2-navigations';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -31,6 +30,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { Person, Ticket, WorkflowStatus, normalizeTrack, trackDisplayLabel } from '../../core/models';
 import { workflowStatusOf } from '../../core/workflow';
+import { displayMonthLong, displayWeekdayDate } from '../../../../shared/domain/date-display';
 import { resolvePersonTeamId } from '../../core/work-views';
 import {
   BadgeTone,
@@ -267,7 +267,7 @@ export class SchedulePage {
     readonly: true,
     allowDragAndDrop: false,
     allowResizing: false,
-    currentView: 'TimelineMonth',
+    currentView: this.scheduleView() as SfScheduleOptions['currentView'],
     views: ['Day', 'Week', 'WorkWeek', 'TimelineWeek', 'TimelineMonth', 'Agenda'],
     firstDayOfWeek: 1,
     group: this.boardModel().people.length > 0 ? { resources: ['People'] } : {},
@@ -360,6 +360,15 @@ export class SchedulePage {
 
   protected readonly dayFilter = signal<DayFilter>('ALL');
   protected readonly scheduleHeight = signal('640px');
+  protected readonly scheduleView = signal('TimelineMonth');
+  protected readonly scheduleViewOptions: FilterChipOption[] = [
+    { id: 'Day', label: 'วัน' },
+    { id: 'Week', label: 'สัปดาห์' },
+    { id: 'WorkWeek', label: 'วันทำงาน' },
+    { id: 'TimelineWeek', label: 'ไทม์ไลน์สัปดาห์' },
+    { id: 'TimelineMonth', label: 'ไทม์ไลน์เดือน' },
+    { id: 'Agenda', label: 'กำหนดการ' },
+  ];
   protected readonly selectedDay = signal<Date>(
     focusDate(buildTeamSchedule(this.scorecard.people(), this.scorecard.tickets(), 'All', 'All').events),
   );
@@ -548,6 +557,28 @@ export class SchedulePage {
     this.dayFilter.set(value === 'SLIPPED' ? 'SLIPPED' : 'ALL');
   }
 
+  protected setScheduleView(id: string): void {
+    if (
+      id === 'Day' ||
+      id === 'Week' ||
+      id === 'WorkWeek' ||
+      id === 'TimelineWeek' ||
+      id === 'TimelineMonth' ||
+      id === 'Agenda'
+    ) {
+      this.scheduleView.set(id);
+    }
+  }
+
+  protected goScheduleToday(): void {
+    const today = new Date();
+    this.selectedDay.set(today);
+    const board = this.board()?.instance();
+    if (board) {
+      board.selectedDate = today;
+    }
+  }
+
   protected onScheduleCreated(): void {
     this.syncScheduleHeight();
     queueMicrotask(() => {
@@ -591,17 +622,11 @@ export class SchedulePage {
       return;
     }
     const toolbarArgs = args as ToolbarActionArgs;
-    const chartItem: ItemModel = {
-      align: 'Right',
-      overflow: 'Show',
-      showTextOn: 'Both',
-      prefixIcon: 'e-icons e-chart',
-      text: 'กราฟโหลด',
-      tooltipText: 'เปิดกราฟจำนวนใบงานตามคนในเดือนที่โฟกัส',
-      cssClass: 'e-schedule-load-chart',
-      click: () => this.openLoadChart(),
-    };
-    toolbarArgs.items = [...(toolbarArgs.items ?? []), chartItem];
+    toolbarArgs.items = (toolbarArgs.items ?? []).filter((item) => {
+      const css = String(item.cssClass ?? '');
+      const text = String(item.text ?? '');
+      return !css.includes('e-views') && !css.includes('e-schedule-load-chart') && text !== 'กราฟโหลด';
+    });
   }
 
   protected readonly loadChartOpen = signal(false);
@@ -614,6 +639,12 @@ export class SchedulePage {
   protected closeLoadChart(): void {
     this.loadChartDialog()?.close();
     this.loadChartOpen.set(false);
+    queueMicrotask(() => {
+      const host = this.boardHost()?.nativeElement;
+      host?.querySelectorAll('.e-schedule-load-chart.e-active, .e-schedule-load-chart.e-active-view').forEach((el) => {
+        el.classList.remove('e-active', 'e-active-view');
+      });
+    });
   }
 
   /** Load-chart bar click → that person's on-track (series 0) or slipped (series 1) tickets this month. */
@@ -786,7 +817,7 @@ function monthRange(date: Date): { start: Date; endExclusive: Date } {
 }
 
 function formatThaiMonth(date: Date): string {
-  return new Intl.DateTimeFormat('th-TH-u-ca-gregory', { month: 'long', year: 'numeric' }).format(date);
+  return displayMonthLong(date);
 }
 
 function buildTeamSchedule(
@@ -951,12 +982,7 @@ function coversDay(event: ScheduleEvent, day: Date): boolean {
 }
 
 function formatThaiDay(date: Date): string {
-  return date.toLocaleDateString('th-TH-u-ca-gregory', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return displayWeekdayDate(date);
 }
 
 function focusDate(_events: readonly { StartTime: Date; EndTime: Date }[]): Date {

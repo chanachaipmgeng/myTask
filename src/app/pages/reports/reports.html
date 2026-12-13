@@ -77,8 +77,9 @@
       <app-loading-skeleton variant="cards" [rows]="3"></app-loading-skeleton>
     } @else if (periods().length === 0) {
       <app-section-card
+        class="w-full"
         title="ยังไม่มีรอบที่แช่แข็ง"
-        subtitle="ตรวจสอบความพร้อมและจับ snapshot ที่หน้า «ตรวจก่อนล็อกคะแนน» แล้วกลับมาเปิดรายงานนี้"
+        subtitle="ตรวจสอบความพร้อมและล็อกคะแนนที่หน้าตรวจก่อนล็อกคะแนน แล้วกลับมาเปิดรายงานนี้"
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้แช่แข็ง</p>

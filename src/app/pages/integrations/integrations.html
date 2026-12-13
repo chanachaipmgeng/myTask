@@ -47,17 +47,13 @@
       (nodeSelect)="setIntSection($event)"
     ></app-ecosystem-hub>
 
-  <app-workspace-asidebar
-    mode="left-nav"
-    [lockViewport]="false"
-    asideTitle="เชื่อมต่อระบบ"
-    asideSubtitle="OpenProject · GitLab · Teams"
-    asideWidth="228px"
-    chromeOffset="194px"
-    [navItems]="intNavItems()"
-    [activeNavId]="intSection()"
-    (activeNavChange)="setIntSection($event)"
-  >
+  <app-filter-chips
+    [options]="intSectionOptions()"
+    [value]="intSection()"
+    [nowrap]="true"
+    (valueChange)="setIntSection($event)"
+  />
+  <div class="flex flex-col gap-4 min-w-0">
       @if (intSection() === 'op-conn') {
       <div class="tab-stage-in flex flex-col gap-4">
         <app-section-card
@@ -66,10 +62,20 @@
           subtitle="กำหนด URL, API Token และจำนวนชั่วโมงโฟกัสต่อ 1 Man-day"
         >
           @if (canEdit()) {
-            <app-sf-button actions cssClass="e-success" type="button" [disabled]="saving()" (click)="save()">
-              บันทึกการตั้งค่า OpenProject
-            </app-sf-button>
+            <ng-container actions>
+              <app-sf-button cssClass="e-outline e-small" type="button" (click)="editingConnection.set(!editingConnection())">
+                {{ editingConnection() ? 'ซ่อนการเชื่อมต่อ' : 'แก้ไขการเชื่อมต่อ' }}
+              </app-sf-button>
+              @if (editingConnection()) {
+                <app-sf-button cssClass="e-success" type="button" [disabled]="saving()" (click)="save()">
+                  บันทึกการตั้งค่า OpenProject
+                </app-sf-button>
+              }
+            </ng-container>
           }
+          @if (!editingConnection()) {
+            <p class="fine m-0">การตั้งค่าเชื่อมต่อถูกซ่อนไว้ กดแก้ไขการเชื่อมต่อเมื่อต้องการเปลี่ยน URL หรือโทเคน</p>
+          } @else {
           <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="field">
               <span>OpenProject URL</span>
@@ -155,6 +161,7 @@
               </span>
             </label>
           </div>
+          }
         </app-section-card>
       </div>
       }
@@ -768,11 +775,19 @@
         >
           <div actions class="flex flex-wrap gap-2">
             @if (canEdit()) {
-              <app-sf-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveGitLabConfig()">บันทึก GitLab</app-sf-button>
+              <app-sf-button cssClass="e-outline e-small" type="button" (click)="editingGitlab.set(!editingGitlab())">
+                {{ editingGitlab() ? 'ซ่อนการเชื่อมต่อ' : 'แก้ไขการเชื่อมต่อ' }}
+              </app-sf-button>
+              @if (editingGitlab()) {
+                <app-sf-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveGitLabConfig()">บันทึก GitLab</app-sf-button>
+              }
             }
             <app-sf-button cssClass="e-primary" type="button" [disabled]="saving()" (click)="syncGitLabNow()">ซิงก์ MR ตอนนี้</app-sf-button>
             <app-sf-button cssClass="e-outline" type="button" [disabled]="saving()" (click)="discoverGitLabProjects()">ดึงรายชื่อ Repo</app-sf-button>
           </div>
+          @if (!editingGitlab()) {
+            <p class="fine m-0">โทเคน GitLab ถูกซ่อนไว้ กดแก้ไขการเชื่อมต่อเมื่อต้องการเปลี่ยน</p>
+          } @else {
           <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="field">
               <span>GitLab Base URL</span>
@@ -795,6 +810,7 @@
               />
             </div>
           </div>
+          }
         </app-section-card>
 
         <app-section-card
@@ -819,10 +835,18 @@
         >
           <div actions class="flex flex-wrap gap-2">
             @if (canEdit()) {
-              <app-sf-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveTeamsConfig()">บันทึก Teams Webhook</app-sf-button>
+              <app-sf-button cssClass="e-outline e-small" type="button" (click)="editingTeams.set(!editingTeams())">
+                {{ editingTeams() ? 'ซ่อนการเชื่อมต่อ' : 'แก้ไขการเชื่อมต่อ' }}
+              </app-sf-button>
+              @if (editingTeams()) {
+                <app-sf-button cssClass="e-success" type="button" [disabled]="saving()" (click)="saveTeamsConfig()">บันทึก Teams Webhook</app-sf-button>
+              }
             }
             <app-sf-button cssClass="e-outline" routerLink="/teams">ไปหน้าแจ้งเตือน &amp; ส่งข้อความ</app-sf-button>
           </div>
+          @if (!editingTeams()) {
+            <p class="fine m-0">ที่อยู่เว็บฮุกถูกซ่อนไว้ กดแก้ไขการเชื่อมต่อเมื่อต้องการเปลี่ยน</p>
+          } @else {
           <div class="form-grid grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="field">
               <span>ชื่อช่องเริ่มต้น</span>
@@ -841,6 +865,7 @@
               />
             </div>
           </div>
+          }
         </app-section-card>
 
         <app-teams-routing />
@@ -1031,7 +1056,7 @@
         </app-section-card>
       </div>
       }
-  </app-workspace-asidebar>
+  </div>
   }
 
   <app-confirm-dialog

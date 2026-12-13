@@ -1,3 +1,4 @@
+import { displayMonthLabel } from './date-display';
 import { Person, Ticket, Track } from './models';
 import { planNewWork } from './capacity';
 import { INDEX_TARGET, TrackWeights, scorePerson, scoreTicket } from './scoring';
@@ -25,8 +26,6 @@ export interface MdCompositionPoint {
   mdMandateMd: number;
   totalMd: number;
 }
-
-const MONTH_LABELS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
 export function monthlyTrend(
   people: readonly Person[],
@@ -357,10 +356,7 @@ function uniqueNickname(person: Person, used: Map<string, number>): string {
 }
 
 function monthLabel(yearMonth: string): string {
-  const [year, month] = yearMonth.split('-');
-  const index = Number(month) - 1;
-  const label = MONTH_LABELS[index] ?? yearMonth;
-  return `${label} ${Number(year) + 543}`;
+  return displayMonthLabel(yearMonth);
 }
 
 function round1(value: number): number {

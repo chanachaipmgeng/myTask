@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { displayMonthLongName } from '../../../../../shared/domain/date-display';
 import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import {
   HOLIDAY_SOURCE_LABEL,
@@ -126,7 +127,7 @@ export class AdminHolidaysPage implements OnInit {
     for (const h of this.holidays()) years.add(Number(h.date.slice(0, 4)));
     return [...years]
       .sort((a, b) => a - b)
-      .map((y) => ({ text: `${y} (พ.ศ. ${y + 543})`, value: String(y) }));
+      .map((y) => ({ text: `ปี ${y}`, value: String(y) }));
   });
 
   protected readonly viewChips = computed(() => [
@@ -177,7 +178,7 @@ export class AdminHolidaysPage implements OnInit {
           holiday: byDate.get(date) ?? null,
         });
       }
-      const label = first.toLocaleDateString('th-TH', { month: 'long' });
+      const label = displayMonthLongName(m);
       cards.push({
         key: `${year}-${m}`,
         label,

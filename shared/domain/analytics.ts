@@ -231,7 +231,7 @@ export function buildAnalyticsReport(
           assigneeAvatarUrl,
           issueType: 'actual-md-outlier',
           severity: ratio >= 2 ? 'High' : 'Medium',
-          detail: `Actual/Estimate = ${round2(ratio)}x (Z-Score ${round2(z)}) สูงกว่าค่าปกติของขนาด ${ticket.size}`,
+          detail: `ใช้จริงเทียบประมาณการ ${round2(ratio)} เท่า สูงกว่าค่าปกติของขนาด ${ticket.size}`,
           zScore: round2(z),
         });
         ticketsWithIssue.add(ticket.id);
@@ -417,17 +417,17 @@ export function buildAnalyticsReport(
 
     const strengths: string[] = [];
     if (onTimePct >= 85) strengths.push('ส่งมอบตรงสัปดาห์แม่นยำ');
-    if (firstPassPct >= 85) strengths.push('คุณภาพโค้ดและ DoD ผ่านรอบแรกสูง');
-    if (estimationAccuracyPct >= 80) strengths.push('ประเมินขนาดงาน (Estimate) แม่นยำ');
+    if (firstPassPct >= 85) strengths.push('คุณภาพโค้ดและหลักฐานส่งมอบผ่านรอบแรกสูง');
+    if (estimationAccuracyPct >= 80) strengths.push('ประเมินขนาดงานแม่นยำ');
     const strengthNote = strengths.length > 0 ? strengths.join(' · ') : 'รับผิดชอบงานตามแผนสปรินต์';
 
     let coachingFocus = 'รักษาจังหวะการทำงานและแบ่งปันเทคนิคการประเมินงานให้ทีม';
     if (estimationAccuracyPct < 70) {
-      coachingFocus = 'แนะนำให้ซอยใบงานขนาด L/XL เป็นใบย่อยก่อนตั้ง Estimate MD';
+      coachingFocus = 'แนะนำให้ซอยใบงานขนาด L/XL เป็นใบย่อยก่อนตั้งประมาณการ MD';
     } else if (firstPassPct < 75) {
-      coachingFocus = 'ควรทำ Self-checklist ด้าน Boundary/DoD ก่อนเปิด Merge Request';
+      coachingFocus = 'ควรตรวจขอบเขตงานและหลักฐานส่งมอบก่อนเปิดคำขอรวมโค้ด';
     } else if (onTimePct < 75) {
-      coachingFocus = 'ควรแจ้ง Blocker/Variance ตั้งแต่วันที่ 2 ของสัปดาห์เมื่อเริ่มเห็นแนวโน้มเกินแผน';
+      coachingFocus = 'ควรแจ้งงานติดขัดหรือความคลาดเคลื่อนตั้งแต่วันที่ 2 ของสัปดาห์เมื่อเริ่มเห็นแนวโน้มเกินแผน';
     }
 
     return {

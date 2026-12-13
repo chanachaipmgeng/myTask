@@ -48,7 +48,7 @@ describe('user feedback', () => {
   });
 
   it('formats the stored time in Asia/Bangkok', () => {
-    assert.equal(formatFeedbackTime('2026-11-29T05:08:00.000Z'), '29 พ.ย. 2569 12:08 น.');
+    assert.equal(formatFeedbackTime('2026-11-29T05:08:00.000Z'), '29/11/2026 12:08');
     assert.equal(formatFeedbackTime(''), '—');
   });
 });

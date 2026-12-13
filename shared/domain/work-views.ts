@@ -578,7 +578,7 @@ export function workSummaryStats(
     cards: [
       { id: 'open', label: 'เปิดอยู่', value: String(open.length), hint: `${formatMd(openMd)} MD ประมาณ` },
       { id: 'closed', label: 'ปิดแล้ว', value: String(closed.length), hint: `ปิดในรอบ 180 วัน · จาก ${filtered.length} ใบในมุมมอง` },
-      { id: 'overdue', label: 'เกินกำหนดส่ง', value: String(overdue.length), hint: `งานเปิดที่เลยวันส่ง · เทียบวันนี้ ${displayDate(today)}` },
+      { id: 'overdue', label: 'เกินกำหนดส่ง', value: String(overdue.length), hint: `นับใบเปิดที่เลยวันส่ง เทียบวันนี้ ${displayDate(today)} · คนละเกณฑ์กับสถานะ Policy ที่อาจขึ้นว่าทัน SLA` },
       { id: 'unplanned', label: 'นอกแผน', value: String(unplanned.length), hint: 'ใบที่ติดป้ายงานนอกแผน' },
     ],
     statusShare,

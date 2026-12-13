@@ -1,5 +1,7 @@
 /** ความเห็นผู้ใช้สำหรับปรับปรุงระบบ — ไม่เข้าสูตรคะแนนและไม่เกี่ยวกับขอทบทวนคะแนน */
 
+import { displayDateTime } from './date-display';
+
 export const FEEDBACK_KINDS = ['problem', 'suggestion', 'question'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 
@@ -67,19 +69,7 @@ export function normalizeFeedbackRoute(raw: unknown): string | null {
   return isSafeAppRoute(clipped) ? clipped : null;
 }
 
-const BANGKOK_TIME = new Intl.DateTimeFormat('th-TH', {
-  timeZone: 'Asia/Bangkok',
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
 export function formatFeedbackTime(raw: string | null | undefined): string {
   if (!raw) return '—';
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return '—';
-  return `${BANGKOK_TIME.format(date)} น.`;
+  return displayDateTime(raw);
 }

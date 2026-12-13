@@ -18,7 +18,21 @@
       value="open"
       (valueChange)="onListMode($event)"
     />
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 mt-2">
+      <app-filter-chips
+        [options]="weekChipOptions"
+        [value]="weekChipValue()"
+        [nowrap]="true"
+        (valueChange)="setWeekChip($event)"
+      />
+      <app-filter-chips
+        [options]="dueChipOptions"
+        [value]="hub.dueBucket()"
+        [nowrap]="true"
+        (valueChange)="setDueChip($event)"
+      />
+    </div>
+    <div class="flex flex-wrap items-center gap-2 mt-2">
       <app-sf-textbox
         placeholder="ค้นหารหัสหรือชื่อใบ..."
         [value]="hub.query()"
@@ -103,7 +117,7 @@
       </span>
     </ng-template>
     <ng-template #policySlaTpl let-data>
-      <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone" title="สถานะ Policy ของใบ ไม่ใช่จำนวนงานเปิดที่เลยวันส่ง" />
+      <app-status-badge [label]="data.policySlaLabel === 'ทัน SLA' ? 'ทัน Policy' : data.policySlaLabel" [tone]="data.policySlaTone" title="สถานะ Policy ของใบ ไม่ใช่จำนวนงานเปิดที่เลยวันส่ง" />
     </ng-template>
     <ng-template #weekTpl let-data>
       <app-status-badge [label]="data.weekOffsetLabel" [tone]="weekTone(data.weekOffsetLabel)" />

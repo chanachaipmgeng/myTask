@@ -82,9 +82,9 @@
                     {{ c.kind === 'create' ? 'เพิ่มใหม่' : 'แก้ไข' }}
                   </span>
                   @if (c.status === 'approved') {
-                    <span class="e-badge e-badge-pill e-badge-violet">อนุมัติแล้ว · มีผล {{ c.effectiveFrom }}</span>
+                    <span class="e-badge e-badge-pill e-badge-violet">อนุมัติแล้ว · มีผล {{ formatDateOnly(c.effectiveFrom) }}</span>
                   }
-                  <span class="opacity-75">โดย {{ c.proposedByName || c.proposedBy }} · {{ c.proposedAt.slice(0, 16).replace('T', ' ') }}</span>
+                  <span class="opacity-75">โดย {{ c.proposedByName || c.proposedBy }} · {{ formatDateTime(c.proposedAt) }}</span>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   @if (c.status === 'pending' && c.proposedBy !== selfId()) {
@@ -569,7 +569,7 @@
           @if (drawerCategory() === 'PERSON_INDEX') {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div class="flex flex-col gap-1">
-                <label class="font-medium text-muted">DoD Weight (%)</label>
+                <label class="font-medium text-muted">น้ำหนักหลักฐานส่งมอบ (%)</label>
                 <input
                   type="number"
                   class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
@@ -578,7 +578,7 @@
                 />
               </div>
               <div class="flex flex-col gap-1">
-                <label class="font-medium text-muted">Spike Weight (%)</label>
+                <label class="font-medium text-muted">น้ำหนักงานทดลอง (%)</label>
                 <input
                   type="number"
                   class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent font-mono font-bold text-xs"
@@ -774,7 +774,7 @@
           @if (r.category === 'PERSON_INDEX') {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div class="flex flex-col gap-1">
-                <label class="text-muted font-medium">DoD Weight (%)</label>
+                <label class="text-muted font-medium">น้ำหนักหลักฐานส่งมอบ (%)</label>
                 <input
                   type="number"
                   class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"
@@ -783,7 +783,7 @@
                 />
               </div>
               <div class="flex flex-col gap-1">
-                <label class="text-muted font-medium">Spike Weight (%)</label>
+                <label class="text-muted font-medium">น้ำหนักงานทดลอง (%)</label>
                 <input
                   type="number"
                   class="p-1.5 rounded-lg border border-[color:var(--line)] bg-transparent text-xs font-mono font-bold"

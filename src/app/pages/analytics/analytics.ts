@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -26,7 +27,6 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
-import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 
 @Component({
   selector: 'app-analytics',
@@ -43,7 +43,7 @@ import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
     SfChartComponent,
     SfGridComponent,
     SfMessageComponent,
-    SfTabsComponent,
+    NgTemplateOutlet,
   ],
   templateUrl: './analytics.html',
 })
@@ -71,12 +71,18 @@ export class AnalyticsPage {
     lineStyle: { width: 0 },
   };
 
-  protected readonly analyticsTabs = computed<SfTabItem[]>(() => [
-    { id: 'hygiene', header: `1. ข้อมูลซิงก์ & Outliers (${this.report().syncHygiene.issueCount})` },
-    { id: 'risks', header: `2. งานเสี่ยงหลุดแผน (${this.highRiskCount()})` },
-    { id: 'coaching', header: `3. โค้ชรายคน (${this.report().coachingInsights.length})` },
-    { id: 'bottlenecks', header: '4. จุดติดขัดโมดูล' },
+  protected readonly analyticsTab = signal('hygiene');
+  protected readonly analyticsTabOptions = computed<FilterChipOption[]>(() => [
+    { id: 'hygiene', label: 'ข้อมูลซิงก์และค่าผิดปกติ', count: this.report().syncHygiene.issueCount },
+    { id: 'risks', label: 'งานเสี่ยงหลุดแผน', count: this.highRiskCount() },
+    { id: 'coaching', label: 'โค้ชรายคน', count: this.report().coachingInsights.length },
+    { id: 'bottlenecks', label: 'จุดติดขัดโมดูล' },
   ]);
+  protected setAnalyticsTab(id: string): void {
+    if (id === 'hygiene' || id === 'risks' || id === 'coaching' || id === 'bottlenecks') {
+      this.analyticsTab.set(id);
+    }
+  }
 
   protected readonly hygieneColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัส', width: 112, cellType: 'ticket-link' },
@@ -99,6 +105,11 @@ export class AnalyticsPage {
   protected readonly hygieneRows = computed(() =>
     this.report().syncHygiene.issues.map((issue) => ({
       ...issue,
+      detail: String(issue.detail ?? '')
+        .replace(/Actual\/Estimate/g, 'ใช้จริงเทียบประมาณการ')
+        .replace(/\(Z-Score [^)]+\)/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim(),
       issueTypeLabel: AnalyticsPage.ISSUE_TYPE_LABELS[issue.issueType] ?? issue.issueType,
     })),
   );

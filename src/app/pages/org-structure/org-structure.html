@@ -8,7 +8,7 @@
   <app-page-head
     head
     title="โครงสร้างองค์กร &amp; แผนก"
-    description="บริหารจัดการโครงสร้างบริษัท แผนก ฝ่ายย่อย และทีม พร้อมกำหนดหัวหน้าสายงาน (Manager / Lead)"
+    description="บริหารจัดการโครงสร้างบริษัท แผนก ฝ่ายย่อย และทีม พร้อมกำหนดหัวหน้าสายงาน"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <app-sf-button cssClass="e-outline e-small" routerLink="/workspace/people">
@@ -68,7 +68,7 @@
   <div main class="flex flex-col gap-4 min-w-0">
     <div class="flex items-center justify-between">
       <div>
-        <h3 class="font-bold text-base text-[color:var(--text)] m-0">ผังโครงสร้างสายงาน &amp; ทีม (Department &amp; Team Hierarchy)</h3>
+        <h3 class="font-bold text-base text-[color:var(--text)] m-0">ผังโครงสร้างสายงานและทีม</h3>
         <p class="text-xs text-muted m-0">แสดงความเชื่อมโยงระดับแผนก ทีมปฏิบัติการ หัวหน้าทีม และจำนวนสมาชิก</p>
       </div>
     </div>
@@ -78,9 +78,7 @@
       @let deptTeams = getTeamsForDept(dept.id);
       <app-section-card
         [title]="dept.name"
-        [subtitle]="'รหัสแผนก: ' + dept.id + ' · ' + deptTeams.length + ' ทีมปฏิบัติการ'"
-        [badge]="dept.id"
-        badgeTone="primary"
+        [subtitle]="deptTeams.length + ' ทีมปฏิบัติการ'"
       >
         <div actions class="flex items-center gap-2">
           @if (canEdit()) {
@@ -107,10 +105,9 @@
                 variant="card"
                 [personId]="lead?.id"
                 [name]="lead?.nickname || ''"
-                [title]="t.name"
-                [subtitle]="lead ? (lead.nickname + ' · Lead') : 'ยังไม่กำหนด Lead'"
-                [team]="dept.name"
-                [badges]="[{ label: t.id, tone: 'secondary' }]"
+                [title]="t.name === dept.name ? (lead?.nickname || 'ทีมปฏิบัติการ') : t.name"
+                [subtitle]="t.name === dept.name ? 'หัวหน้าทีม' : (lead ? (lead.nickname + ' · หัวหน้าทีม') : 'ยังไม่กำหนดหัวหน้าทีม')"
+                [badges]="[]"
                 [stats]="[{ label: 'สมาชิก', value: memberCount + ' คน' }]"
               >
                 <div class="flex items-center gap-1.5">
@@ -176,14 +173,14 @@
   <!-- Add Department Dialog -->
   <app-sf-dialog
     [visible]="deptDialogOpen()"
-    title="เพิ่ม / แก้ไขแผนก (Department)"
+    title="เพิ่มหรือแก้ไขแผนก"
     width="420px"
     [showCloseIcon]="true"
     (closed)="deptDialogOpen.set(false)"
   >
     <div class="flex flex-col gap-3 py-2 text-xs">
       <div class="flex flex-col gap-1">
-        <label class="font-semibold text-muted">รหัสแผนก (Code เช่น RND, IMP, QA):</label>
+        <label class="font-semibold text-muted">รหัสแผนก เช่น RND, IMP, QA</label>
         <app-sf-textbox
           placeholder="เช่น RND"
           [value]="deptFormId()"
@@ -191,7 +188,7 @@
         />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="font-semibold text-muted">ชื่อแผนก (Department Name):</label>
+        <label class="font-semibold text-muted">ชื่อแผนก</label>
         <app-sf-textbox
           placeholder="เช่น Research & Development"
           [value]="deptFormName()"
@@ -217,14 +214,14 @@
   <!-- Add / Edit Team Dialog -->
   <app-sf-dialog
     [visible]="teamDialogOpen()"
-    title="เพิ่ม / แก้ไขทีมปฏิบัติการ (Team)"
+    title="เพิ่มหรือแก้ไขทีม"
     width="480px"
     [showCloseIcon]="true"
     (closed)="teamDialogOpen.set(false)"
   >
     <div class="flex flex-col gap-3 py-2 text-xs">
       <div class="flex flex-col gap-1">
-        <label class="font-semibold text-muted">รหัสทีม (Team ID เช่น team-backend):</label>
+        <label class="font-semibold text-muted">รหัสทีม เช่น team-backend</label>
         <app-sf-textbox
           placeholder="เช่น team-backend"
           [value]="teamFormId()"
@@ -232,7 +229,7 @@
         />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="font-semibold text-muted">แผนกต้นสังกัด (Department):</label>
+        <label class="font-semibold text-muted">แผนกต้นสังกัด</label>
         <app-sf-dropdown
           [items]="deptOptions()"
           [value]="teamFormDept()"
@@ -241,7 +238,7 @@
         />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="font-semibold text-muted">ชื่อทีม (Team Name):</label>
+        <label class="font-semibold text-muted">ชื่อทีม</label>
         <app-sf-textbox
           placeholder="เช่น Backend Development"
           [value]="teamFormName()"
@@ -249,11 +246,11 @@
         />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="font-semibold text-muted">หัวหน้าทีม (Team Lead):</label>
+        <label class="font-semibold text-muted">หัวหน้าทีม</label>
         <app-sf-dropdown
           [items]="leadOptions()"
           [value]="teamFormLeadId()"
-          [options]="{ width: '100%', popupWidth: '280px', allowFiltering: true, filterBarPlaceholder: 'ค้นหา Lead...' }"
+          [options]="{ width: '100%', popupWidth: '280px', allowFiltering: true, filterBarPlaceholder: 'ค้นหาหัวหน้าทีม' }"
           (valueChange)="teamFormLeadId.set($event)"
         />
       </div>

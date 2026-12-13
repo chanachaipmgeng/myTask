@@ -19,11 +19,11 @@
     />
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <app-status-badge [label]="'Velocity ' + velocityLabel()" [attr.title]="velocityNote() || null" tone="primary"></app-status-badge>
+        <app-status-badge [label]="'ความเร็วปิดงาน ' + velocityLabel()" [attr.title]="velocityNote() || null" tone="primary"></app-status-badge>
         <app-status-badge [label]="'ส่งตรงเวลา ' + report().onTimePct + '%'" [tone]="report().onTimePct >= 80 ? 'success' : 'danger'"></app-status-badge>
-        <app-status-badge [label]="'First-time right ' + report().firstTimePct + '%'" [tone]="report().firstTimePct >= 85 ? 'teal' : 'warning'"></app-status-badge>
+        <app-status-badge [label]="'ผ่านรอบแรก ' + report().firstTimePct + '%'" [tone]="report().firstTimePct >= 85 ? 'teal' : 'warning'"></app-status-badge>
       </div>
-      <app-form-field label="Swimlane" variant="filter">
+      <app-form-field label="จัดกลุ่มแถว" variant="filter">
         <app-sf-dropdown
           [items]="swimlaneOptions()"
           [value]="swimlaneMode()"
@@ -35,11 +35,9 @@
   </div>
 
   <div notices class="flex flex-col gap-2">
-    @if (doneOutsideFilterHint(); as doneHint) {
-      <app-sf-message [content]="doneHint" severity="Info" />
-    }
-    @if (cappedColumnsHint(); as capHint) {
-      <app-sf-message [content]="capHint" severity="Info" />
+    <p class="fine m-0">{{ boardWeekNote() }}</p>
+    @if (boardNotice(); as note) {
+      <app-sf-message [content]="note" severity="Info" />
     }
   </div>
 
@@ -113,7 +111,7 @@
     <app-section-card variant="nested" title="ตัวชี้วัดบอร์ดรอบนี้">
       <div class="grid grid-cols-1 gap-2 text-xs tabular-nums">
         <div class="p-2 rounded-lg border border-[color:var(--line)] flex items-center justify-between">
-          <span class="text-muted">Velocity รวม</span>
+          <span class="text-muted">ความเร็วปิดงาน</span>
           <strong>{{ velocityLabel() }}</strong>
         </div>
         @if (velocityNote()) {
@@ -161,7 +159,7 @@
         <div>
           <p class="app-modal__intro-title">{{ ticket.id }} · {{ ticket.title || ticket.module }}</p>
           <p class="app-modal__intro-meta">
-            สถานะ: {{ ticket.workflowStatus }} · เริ่ม: {{ ticket.actualStartOn || '—' }} · Reopen: {{ ticket.reopenCount }}
+            สถานะ: {{ ticket.workflowStatus }} · เริ่ม: {{ ticket.actualStartOn ? formatDateOnly(ticket.actualStartOn) : '—' }} · Reopen: {{ ticket.reopenCount }}
           </p>
         </div>
         <app-sf-button
@@ -355,7 +353,7 @@
 <app-confirm-dialog
   #mdShiftDialog
   dialogId="boardMdShiftDialog"
-  header="งานสั่งตรงจาก MD: ตรวจพบงานที่ค้างอยู่ในมือ (Active WIP)"
+  header="งานสั่งตรงจาก MD: ตรวจพบงานที่ค้างอยู่ในมือ"
   [message]="mdShiftMessage()"
   [confirmLabel]="mdShiftConfirmLabel()"
   cancelLabel="ทำคู่ขนาน (ไม่พักงานเดิม)"
@@ -374,7 +372,7 @@
         @for (ticket of conflictingWipTickets(); track ticket.id) {
           <li>
             <strong class="text-cyan">{{ ticket.id }}</strong> · {{ ticket.title || ticket.module }}
-            <span class="text-muted">(ส่งเดิม: {{ ticket.firstDueOn || '—' }})</span>
+            <span class="text-muted">(ส่งเดิม: {{ ticket.firstDueOn ? formatDateOnly(ticket.firstDueOn) : '—' }})</span>
           </li>
         }
       </ul>

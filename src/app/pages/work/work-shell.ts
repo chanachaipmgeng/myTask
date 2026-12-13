@@ -14,6 +14,7 @@ import {
   filterWorkTickets,
 } from '../../core/work-views';
 import { TicketOpCreateDialogComponent } from '../../shared/ui/ticket-op-create-dialog/ticket-op-create-dialog';
+import { formatDateOnly } from '../../shared/ui/date-format';
 import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
 import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -301,6 +302,5 @@ function sameIds(left: readonly string[], right: readonly string[]): boolean {
 }
 
 function formatThaiDay(iso: string): string {
-  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
-  return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+  return formatDateOnly(iso.slice(0, 10));
 }

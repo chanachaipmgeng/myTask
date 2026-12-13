@@ -2,11 +2,11 @@
   <app-page-head
     head
     title="ตรวจข้อมูล &amp; ความเสี่ยง"
-    description="ตรวจสอบคุณภาพข้อมูลที่ซิงก์มาจาก OpenProject + GitLab ตรวจจับค่าผิดปกติทางสถิติ (Z-Score Outlier), พยากรณ์ใบงานเสี่ยงหลุดแผน, วิเคราะห์งานค้าง & จุดติดขัดโมดูล และสรุปแนวโน้มพัฒนาการรายบุคคล (OLS Regression)"
+    description="ตรวจคุณภาพข้อมูลที่ซิงก์จาก myProject และ GitLab · หาใบที่ใช้เวลาผิดปกติ · ดูใบเสี่ยงหลุดแผน · วิเคราะห์งานค้างและจุดติดขัดของโมดูล · สรุปแนวโน้มรายคน"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <span class="e-badge e-badge-violet e-badge-pill">
-        Engine: {{ report().engine === 'python' ? 'Python 3 Statistical Engine' : 'TypeScript Domain Engine' }}
+        แหล่งคำนวณ: {{ report().engine === 'python' ? 'วิเคราะห์ด้วย Python' : 'คำนวณในระบบ' }}
       </span>
       <app-sf-button
         id="run-python-analytics"
@@ -27,7 +27,7 @@
     <app-kpi-stat
       title="ความสมบูรณ์ข้อมูล"
       [value]="report().syncHygiene.readinessScore + '%'"
-      hint="Sync Readiness Score"
+      hint="ความพร้อมของข้อมูลที่ซิงก์"
       [badge]="report().syncHygiene.readinessScore >= 80 ? 'พร้อมใช้งาน' : 'ต้องตรวจสอบ'"
       [badgeTone]="report().syncHygiene.readinessScore >= 80 ? 'success' : 'warning'"
       iconCss="e-icons e-refresh"
@@ -50,8 +50,8 @@
     <app-kpi-stat
       title="ค่าผิดปกติทางสถิติ"
       [value]="report().syncHygiene.outlierCount + ' ใบ'"
-      hint="เกณฑ์ |Z-Score| ≥ 1.8"
-      [badge]="report().syncHygiene.outlierCount === 0 ? 'ปกติ' : 'พบ Outliers'"
+      hint="ใบที่ใช้เวลาห่างจากค่าปกติมาก"
+      [badge]="report().syncHygiene.outlierCount === 0 ? 'ปกติ' : 'พบค่าผิดปกติ'"
       [badgeTone]="report().syncHygiene.outlierCount === 0 ? 'success' : 'warning'"
       iconCss="e-icons e-chart"
       [accent]="report().syncHygiene.outlierCount === 0 ? 'success' : 'coral'"
@@ -82,7 +82,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="fine m-0">
             ตรวจสอบความครบถ้วนของข้อมูลระหว่าง OpenProject และ GitLab MR เช่น ใบงานที่อยู่ขั้นรีวิว/ปิดแล้วแต่ไม่มีลิงก์ MR,
-            ใบงานที่ยังไม่ล็อกวันส่งครั้งแรก (firstDueOn) และใบงานที่มีอัตราส่วนเวลาจริงเป็น Outlier (Z-Score &ge; 1.8)
+            ใบงานที่ยังไม่ล็อกวันส่งครั้งแรก และใบงานที่อัตราส่วนเวลาจริงห่างจากค่าปกติมาก
           </p>
           <app-sf-button cssClass="e-outline e-small" routerLink="/mygit">ซิงก์ GitLab MR</app-sf-button>
         </div>
@@ -108,7 +108,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="fine m-0">
             จัดลำดับความเสี่ยงใบงานที่ยังไม่ปิด (Risk Score 0–100) คำนวณจากเวลาจริงเทียบ Estimate, วันทำงานคงเหลือในสัปดาห์,
-            จำนวน WIP ของผู้รับ และประวัติการตีกลับ (Reopen)
+            จำนวนงานค้างของผู้รับ และประวัติการตีกลับ
           </p>
           <div class="flex flex-wrap gap-2">
             <app-sf-button cssClass="e-outline e-small" routerLink="/teams">ส่งแจ้งเตือนเข้า Teams</app-sf-button>
@@ -140,7 +140,7 @@
     <ng-template #coachingTabTpl>
       <div class="flex flex-col gap-3 pt-4">
         <p class="fine m-0">
-          เทียบแนวโน้มรายเดือน (OLS Regression Slope) ของทั้งทีมในตารางเดียว พร้อมจุดแข็งและประเด็นที่หัวหน้าควรใช้คุย
+          เทียบแนวโน้มรายเดือนของทั้งทีมในตารางเดียว พร้อมจุดแข็งและประเด็นที่หัวหน้าควรใช้คุย
           1-on-1 — กดชื่อเพื่อเปิดกราฟและรายละเอียดของคนนั้นในหน้า「วิเคราะห์รายคน」
         </p>
         <ng-template #coachingPersonTpl let-data>
@@ -227,15 +227,19 @@
       </div>
     </ng-template>
 
-    <app-sf-tabs
-      id="analytics-tabs"
-      [tabs]="analyticsTabs()"
-      [tabTemplates]="{
-        hygiene: hygieneTabTpl,
-        risks: risksTabTpl,
-        coaching: coachingTabTpl,
-        bottlenecks: bottlenecksTabTpl
-      }"
+    <app-filter-chips
+      [options]="analyticsTabOptions()"
+      [value]="analyticsTab()"
+      (valueChange)="setAnalyticsTab($event)"
     />
+    @if (analyticsTab() === 'hygiene') {
+      <ng-container *ngTemplateOutlet="hygieneTabTpl" />
+    } @else if (analyticsTab() === 'risks') {
+      <ng-container *ngTemplateOutlet="risksTabTpl" />
+    } @else if (analyticsTab() === 'coaching') {
+      <ng-container *ngTemplateOutlet="coachingTabTpl" />
+    } @else {
+      <ng-container *ngTemplateOutlet="bottlenecksTabTpl" />
+    }
   </app-section-card>
 </app-page-workspace>

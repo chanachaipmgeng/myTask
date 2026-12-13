@@ -47,7 +47,7 @@ import { listOrgTeamOptions, listWorkspaceTrackChipOptions } from '../../../../s
 import {
   AsideNavItem,
   ConfirmDialogComponent,
-  DateThaiPipe,
+  DateOnlyPipe,
   DateTimePipe,
   FilterChipOption,
   FilterChipsComponent,
@@ -91,7 +91,7 @@ function isAdminSection(id: string): id is AdminSection {
     SfButtonComponent,
     ConfirmDialogComponent,
     FilterChipsComponent,
-    DateThaiPipe,
+    DateOnlyPipe,
     DateTimePipe,
     PageHeadComponent,
     PersonAvatarComponent,
@@ -223,7 +223,7 @@ export class AdminPage {
   }
 
   protected readonly auditColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'ID', width: 65, textAlign: 'Right', cellType: 'code' },
+    { field: 'id', headerText: 'รหัส', width: 65, textAlign: 'Right', cellType: 'code' },
     { field: 'actorName', headerText: 'ผู้ดำเนินการ', width: 120, cellType: 'person' },
     { field: 'action', headerText: 'การกระทำ', width: 155, cellType: 'code' },
     { field: 'target', headerText: 'เป้าหมาย', width: 115 },

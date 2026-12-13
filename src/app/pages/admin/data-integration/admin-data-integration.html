@@ -144,7 +144,7 @@
             <div class="di-map__row di-map__row--pending">
               <div class="di-map__code">
                 <span class="tabular-nums font-semibold">{{ e.employeeId }}</span>
-                <span class="fine">{{ e.records }} คำขอลา · ล่าสุด {{ e.lastDate ?? '—' }}</span>
+                <span class="fine">{{ e.records }} คำขอลา · ล่าสุด {{ e.lastDate ? formatDateOnly(e.lastDate) : '—' }}</span>
               </div>
               <app-sf-dropdown
                 [items]="personItems()"

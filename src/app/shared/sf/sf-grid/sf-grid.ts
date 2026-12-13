@@ -767,7 +767,7 @@ export class SfGridComponent {
 
   protected formatDateVal(value: unknown, withTime: boolean): string {
     if (value === null || value === undefined || value === '') return '—';
-    const normalized = value instanceof Date ? value.toISOString() : String(value);
+    const normalized = value instanceof Date ? value : String(value);
     return withTime ? formatDateTime(normalized) : formatDateOnly(normalized);
   }
 

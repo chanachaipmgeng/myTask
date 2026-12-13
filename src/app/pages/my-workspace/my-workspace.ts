@@ -758,7 +758,7 @@ export class MyWorkspacePage {
         this.coachReply.set({
           query: raw,
           headline: 'ยอดเยี่ยม! ตอนนี้ไม่มีใบงานเสี่ยงหรือเลยกำหนด',
-          detail: `คุณถือ WIP ${this.view().openCount} ใบ และทุกใบยังอยู่ในกรอบเวลาปกติ`,
+          detail: `คุณถืองานค้าง ${this.view().openCount} ใบ และทุกใบยังอยู่ในกรอบเวลาปกติ`,
           route: '/work/board',
           routeLabel: 'เปิดบอร์ดงาน',
         });
@@ -850,7 +850,7 @@ function nextDeliveryAction(status: string): string {
     case 'Code Review':
       return 'เร่งรีวิวหรือตอบคอมเมนต์ MR';
     case 'Ready for QA':
-      return 'รอเข้าคิว QA · ตรวจหลักฐาน DoD';
+      return 'รอเข้าคิว QA · ตรวจหลักฐานส่งมอบ';
     case 'In QA':
       return 'ติดตามผลทดสอบ / แก้บั๊กที่ตีกลับ';
     case 'Blocked':

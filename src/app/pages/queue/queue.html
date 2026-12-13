@@ -44,7 +44,7 @@
         <div class="tab-stage-in">
           <app-section-card
             title="ข้อเสนอจ่ายงานตามโควตา"
-            subtitle="จับคู่อัตโนมัติตามโควตาสัปดาห์ (กันนอกแผน 1 MD, WIP ≤ 2, XL ≤ 1) · แบ่งหน้าละ 10 รายการ"
+            subtitle="จับคู่อัตโนมัติตามโควตาสัปดาห์ (กันนอกแผน 1 MD, งานค้างไม่เกิน 2, XL ไม่เกิน 1) · แบ่งหน้าละ 10 รายการ"
             [badge]="allOrderedPlans().length + ' รายการ'"
             badgeTone="secondary"
           >
@@ -146,7 +146,7 @@
                               </div>
                               <div class="flex items-center justify-between gap-1 pt-1">
                                 <span class="text-[11px] text-muted tabular-nums">
-                                  Skill {{ rec.breakdown.skillScore }} · Cap {{ rec.breakdown.capacityScore }} · WIP {{ rec.breakdown.wipScore }}
+                                  ทักษะ {{ rec.breakdown.skillScore }} · ความจุ {{ rec.breakdown.capacityScore }} · งานค้าง {{ rec.breakdown.wipScore }}
                                 </span>
                                 <app-sf-button
                                   cssClass="e-success e-small"
@@ -202,7 +202,7 @@
         <div class="tab-stage-in">
           <app-section-card
             title="คิวสาย R&amp;D"
-            subtitle="ใบงานสาย R&amp;D / Spike ที่รอจัดสรรผู้รับผิดชอบ"
+            subtitle="ใบงานสาย R&amp;D / งานทดลอง ที่รอจัดสรรผู้รับผิดชอบ"
             [badge]="researchQueueBadge()"
             badgeTone="teal"
           >
@@ -243,7 +243,7 @@
               <app-person-avatar [personId]="person.id" [name]="person.personLabel" size="xs" />
               <div class="min-w-0">
                 <div class="text-xs font-bold truncate text-[color:var(--ink)]">{{ person.personLabel }}</div>
-                <div class="text-[11px] text-muted truncate">{{ person.trackLabel }} · WIP {{ person.wipLabel }}</div>
+                <div class="text-[11px] text-muted truncate">{{ person.trackLabel }} · งานค้าง {{ person.wipLabel }}</div>
               </div>
             </div>
             <span class="e-badge e-badge-success e-badge-pill tabular-nums shrink-0">

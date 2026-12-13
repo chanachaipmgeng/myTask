@@ -67,7 +67,7 @@
         />
 
         <app-kpi-stat
-          title="ใบงานคงค้าง (WIP)"
+          title="ใบงานคงค้าง"
           [value]="p.stats.activeWipCount"
           [hint]="'งานที่กำลังดำเนินการในระบบ'"
           iconCss="e-icons e-clock"
@@ -540,7 +540,7 @@
                           <span>· <em>{{ b.lastCommitTitle }}</em></span>
                         }
                         @if (b.lastCommitAt) {
-                          <span>· {{ b.lastCommitAt | slice:0:16 }}</span>
+                          <span>· {{ formatReleaseAt(b.lastCommitAt) }}</span>
                         }
                       </div>
                     </div>
@@ -742,23 +742,10 @@
             </span>
           </li>
           <li><span>ใบงานทั้งหมด</span><span class="tabular-nums">{{ p.stats.totalTickets }} ใบ · ปิด {{ p.stats.closedTicketsCount }}</span></li>
-          <li><span>งานค้าง (WIP)</span><span class="tabular-nums">{{ p.stats.activeWipCount }} ใบ</span></li>
-          <li><span>ติด Block / บั๊ก</span><span class="tabular-nums">{{ p.stats.blockerCount }} / {{ p.stats.defectCount }} ใบ</span></li>
+          <li><span>ติดบล็อก / บั๊ก</span><span class="tabular-nums">{{ p.stats.blockerCount }} / {{ p.stats.defectCount }} ใบ</span></li>
         </ul>
 
         <div class="pd-aside__bars">
-          <div>
-            <div class="pd-aside__bar-label">
-              <span [title]="progressBasisHint()">ความคืบหน้า · {{ p.stats.totalEstimateMd > 0 ? 'ตาม MD' : 'ตามจำนวนใบ' }}</span>
-              <span class="font-semibold">{{ p.stats.progressPercent }}%</span>
-            </div>
-            <app-sf-progress
-              id="pd-progress"
-              height="10"
-              [value]="p.stats.progressPercent"
-              [options]="{ trackThickness: 10, progressThickness: 10, tone: 'auto' }"
-            />
-          </div>
           <div>
             <div class="pd-aside__bar-label">
               <span>MD ใช้จริง / ประมาณการ</span>

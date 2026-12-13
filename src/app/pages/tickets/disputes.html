@@ -366,6 +366,14 @@
     </div>
     <div sf-dialog-footer>
       <app-sf-button cssClass="e-outline" type="button" (click)="closeCreateDialog()">ยกเลิก</app-sf-button>
-      <app-sf-button cssClass="e-primary" type="button" (click)="submitNewDispute()">ส่งคำขอ</app-sf-button>
+      @if (newTicketId()) {
+        <span class="text-xs text-muted self-center mr-auto">ใบที่จะส่ง: {{ newTicketId() }}</span>
+      }
+      <app-sf-button
+        cssClass="e-primary"
+        type="button"
+        [disabled]="!newTicketId() || !newReason().trim()"
+        (click)="submitNewDispute()"
+      >ส่งคำขอ</app-sf-button>
     </div>
   </app-sf-dialog>

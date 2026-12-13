@@ -112,7 +112,7 @@
                 }
               </div>
               <p class="fine m-0">
-                {{ cycle.startOn | dateThai }} → {{ cycle.endOn | dateThai }} · พ.ศ. {{ cycle.yearBe ?? cycle.yearCe + 543 }} ·
+                {{ cycle.startOn | dateOnly }} → {{ cycle.endOn | dateOnly }} · ปี {{ cycle.yearCe }} ·
                 สถานะ {{ cycle.status }} · ทีม
                 {{ cycle.teamIds.length ? cycle.teamIds.join(', ') : 'ทุกทีม' }}
               </p>
@@ -754,8 +754,8 @@
       <app-form-field label="Implement แผน"><app-sf-number preset="percent" [value]="weights().implementPlan" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'implement', part: 'plan' }, $event)" /></app-form-field>
       <app-form-field label="Implement ความแม่น"><app-sf-number preset="percent" [value]="weights().implementAccuracy" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'implement', part: 'accuracy' }, $event)" /></app-form-field>
       <app-form-field label="Implement คุณภาพ"><app-sf-number preset="percent" [value]="weights().implementQuality" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'implement', part: 'quality' }, $event)" /></app-form-field>
-      <app-form-field label="R&amp;D DoD"><app-sf-number preset="percent" [value]="weights().researchDod" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'dod' }, $event)" /></app-form-field>
-      <app-form-field label="R&amp;D Spike"><app-sf-number preset="percent" [value]="weights().researchSpike" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'spike' }, $event)" /></app-form-field>
+      <app-form-field label="หลักฐานส่งมอบ R&amp;D"><app-sf-number preset="percent" [value]="weights().researchDod" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'dod' }, $event)" /></app-form-field>
+      <app-form-field label="งานทดลอง R&amp;D"><app-sf-number preset="percent" [value]="weights().researchSpike" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'spike' }, $event)" /></app-form-field>
       <app-form-field label="R&amp;D รับเข้า"><app-sf-number preset="percent" [value]="weights().researchOutcome" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'outcome' }, $event)" /></app-form-field>
       <app-form-field label="R&amp;D รีวิว"><app-sf-number preset="percent" [value]="weights().researchReview" [disabled]="!canEdit()" [min]="0" [max]="100" (valueChange)="onWeight({ track: 'research', part: 'review' }, $event)" /></app-form-field>
     </div>

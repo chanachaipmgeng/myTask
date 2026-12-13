@@ -208,8 +208,8 @@ export const THAI_AVAILABLE_FORMATS: Record<string, string> = {
   hmv: 'h:mm a v',
   Hmv: 'HH:mm v',
   M: 'L',
-  Md: 'd/M',
-  MEd: 'E d/M',
+  Md: 'dd/MM',
+  MEd: 'E dd/MM',
   MMM: 'LLL',
   MMMd: 'd MMM',
   MMMEd: 'E d MMM',
@@ -217,8 +217,8 @@ export const THAI_AVAILABLE_FORMATS: Record<string, string> = {
   ms: 'mm:ss',
   y: 'y',
   yM: 'M/y',
-  yMd: 'd/M/y',
-  yMEd: 'E d/M/y',
+  yMd: 'dd/MM/yyyy',
+  yMEd: 'E dd/MM/yyyy',
   yMMM: 'MMM y',
   yMMMd: 'd MMM y',
   yMMMEd: 'E d MMM y',
@@ -235,7 +235,7 @@ export function buildThaiCldr(): { main: { th: unknown } } {
   g.months = { format: months, 'stand-alone': months };
   g.days = { format: days, 'stand-alone': days };
   g.dayPeriods = { format: { wide: { am: 'ก่อนเที่ยง', pm: 'หลังเที่ยง' }, abbreviated: { am: 'AM', pm: 'PM' } } };
-  g.dateFormats = { full: 'EEEEที่ d MMMM y', long: 'd MMMM y', medium: 'd MMM y', short: 'd/M/yy' };
+  g.dateFormats = { full: 'EEEEที่ dd/MM/yyyy', long: 'dd/MM/yyyy', medium: 'dd/MM/yyyy', short: 'dd/MM/yyyy' };
   g.timeFormats = { full: 'HH:mm:ss', long: 'HH:mm:ss', medium: 'HH:mm:ss', short: 'HH:mm' };
   g.dateTimeFormats = {
     full: '{1} {0}',

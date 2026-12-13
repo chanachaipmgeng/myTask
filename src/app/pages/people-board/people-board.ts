@@ -92,14 +92,14 @@ export class PeopleBoard {
     { field: 'levelLabel', headerText: 'ระดับ', width: 110 },
     { field: 'trackLabel', headerText: 'สาย', width: 110 },
     { field: 'quota', headerText: 'โควต้า', width: 95, textAlign: 'Right', format: 'N1' },
-    { field: 'openCount', headerText: 'WIP', width: 85, textAlign: 'Right' },
+    { field: 'openCount', headerText: 'งานค้าง', width: 85, textAlign: 'Right' },
     { field: 'closedCount', headerText: 'ปิดแล้ว', width: 105, textAlign: 'Right' },
     { field: 'index', headerText: 'ดัชนี', width: 160 },
     { field: 'planLabel', headerText: 'ปิดตามแผน', width: 200 },
     { field: 'accuracyLabel', headerText: 'ความแม่น', width: 110 },
     { field: 'weighted', headerText: 'คะแนนถ่วง', width: 115, textAlign: 'Right', format: 'N1' },
     { field: 'reworkPct', headerText: 'แก้ซ้ำ %', width: 115, textAlign: 'Right', format: 'N1' },
-    { field: 'sideLabel', headerText: 'นอกแผน / Spike', width: 150 },
+    { field: 'sideLabel', headerText: 'นอกแผน / งานทดลอง', width: 150 },
     { field: 'alertLabel', headerText: 'แจ้งเตือน', width: 160 },
   ];
 
