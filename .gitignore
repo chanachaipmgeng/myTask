@@ -67,3 +67,7 @@ skills-lock.json
 
 # Docker / Vault secret files
 /secrets/
+
+# Database dumps (pg_dump backups contain employee data): never commit
+backups/
+*.dump
