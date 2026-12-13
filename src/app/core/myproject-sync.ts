@@ -1,17 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Ticket } from './models';
-import { mapTicketRecords } from './ticket-file';
 import { ApiClient } from './api-client';
 
 /**
- * Pulls tickets from the Nest OpenProject sync when the API is up.
- * Falls back to the local fixture for offline demos.
+ * Runs the Nest OpenProject sync, then reloads tickets from the API.
+ * A failed sync throws; there is no offline fallback.
  */
-export const MYPROJECT_FIXTURE_PATH = '/fixtures/myproject-tickets.json';
-
 export interface MyProjectPullResult {
   tickets: Ticket[];
-  source: 'api' | 'fixture';
+  source: 'api';
   sync?: { added: number; updated: number; unchanged: number; errors: string[] };
 }
 
@@ -19,35 +16,18 @@ export interface MyProjectPullResult {
 export class MyProjectSyncAdapter {
   private readonly api = inject(ApiClient);
 
-  async pull(peopleIds: readonly string[]): Promise<Ticket[]> {
-    const result = await this.pullDetailed(peopleIds);
-    return result.tickets;
-  }
-
-  async pullDetailed(peopleIds: readonly string[]): Promise<MyProjectPullResult> {
-    try {
-      const sync = await this.api.syncOpenProject();
-      const bootstrap = await this.api.bootstrap();
-      return {
-        tickets: bootstrap.tickets,
-        source: 'api',
-        sync: {
-          added: sync.added,
-          updated: sync.updated,
-          unchanged: sync.unchanged,
-          errors: sync.errors,
-        },
-      };
-    } catch {
-      const response = await fetch(MYPROJECT_FIXTURE_PATH);
-      if (!response.ok) {
-        throw new Error('อ่านไฟล์ตัวอย่างของ myProject ไม่ได้ และซิงก์ myProject ไม่สำเร็จ');
-      }
-      const body: unknown = await response.json();
-      return {
-        tickets: mapTicketRecords(body, peopleIds, false),
-        source: 'fixture',
-      };
-    }
+  async pullDetailed(): Promise<MyProjectPullResult> {
+    const sync = await this.api.syncOpenProject();
+    const bootstrap = await this.api.bootstrap();
+    return {
+      tickets: bootstrap.tickets,
+      source: 'api',
+      sync: {
+        added: sync.added,
+        updated: sync.updated,
+        unchanged: sync.unchanged,
+        errors: sync.errors,
+      },
+    };
   }
 }

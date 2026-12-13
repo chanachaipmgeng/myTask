@@ -21,7 +21,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
-import { BentoSpotlightDirective, RevealDirective, StaggerDirective } from '../../shared/motion';
+import { BentoSpotlightDirective, RevealDirective } from '../../shared/motion';
 import { EcosystemHubComponent } from '../../shared/ui';
 
 type DevRosterAccount = {
@@ -90,7 +90,6 @@ const FLOW_STAGES: readonly FlowStageMeta[] = [
     EcosystemHubComponent,
     BentoSpotlightDirective,
     RevealDirective,
-    StaggerDirective,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',

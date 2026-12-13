@@ -652,8 +652,6 @@
     <app-section-card
       title="กฎแจ้งเตือนใบงานเสี่ยง"
       subtitle="ใกล้ครบกำหนด และเวลาจริงเกินแผน"
-      badge="Alert Rules"
-      badgeTone="warning"
     >
       <div class="flex flex-col gap-3">
         <div class="flex flex-wrap gap-4">
@@ -768,7 +766,7 @@
   <app-section-card
     title="สลับสิทธิ์ทดสอบ"
     subtitle="ล็อกอินเป็นพนักงานคนอื่นเพื่อตรวจมุมมอง — ขึ้นเฉพาะเครื่องที่เปิด AUTH_DEV_LOGIN (production ปิดเสมอ)"
-    badge="Dev"
+    badge="เครื่องนักพัฒนา"
     badgeTone="secondary"
   >
     <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end">
@@ -780,8 +778,8 @@
           (valueChange)="devLoginTarget.set($event)"
         />
       </app-form-field>
-      <app-sf-button type="button" cssClass="e-outline e-small" [disabled]="!devLoginTarget()" (click)="devLogin(devLoginTarget())">Dev login</app-sf-button>
-      <app-sf-button type="button" cssClass="e-flat e-small" (click)="logout()">Logout</app-sf-button>
+      <app-sf-button type="button" cssClass="e-outline e-small" [disabled]="!devLoginTarget()" (click)="devLogin(devLoginTarget())">เข้าเป็นคนนี้</app-sf-button>
+      <app-sf-button type="button" cssClass="e-flat e-small" (click)="logout()">ออกจากระบบ</app-sf-button>
     </div>
     <app-sf-message class="mt-2" [content]="accessBanner()" severity="Info" />
   </app-section-card>
@@ -856,7 +854,7 @@
       } @else if (governanceBusy() === 'meta') {
         <p class="text-sm opacity-75">กำลังโหลด…</p>
       } @else {
-        <p class="text-sm opacity-75">ยังไม่มีข้อมูล (โหมดจำลองหรือเชื่อมต่อเซิร์ฟเวอร์ไม่ได้)</p>
+        <p class="text-sm opacity-75">ยังไม่มีข้อมูล (เชื่อมต่อเซิร์ฟเวอร์ไม่ได้)</p>
       }
     </app-section-card>
 

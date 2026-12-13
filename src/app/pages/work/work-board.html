@@ -64,7 +64,7 @@
               <span class="e-badge e-badge-warning e-badge-pill">MD-DIRECT</span>
             }
             @if (data.isPaused) {
-              <span class="e-badge e-badge-danger e-badge-pill">PAUSED</span>
+              <span class="e-badge e-badge-danger e-badge-pill">พักงาน</span>
             }
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -199,7 +199,7 @@
             (valueChange)="setCategory($event)"
           />
         </app-form-field>
-        <app-form-field label="Story points" hint="แก้ได้เฉพาะ lead/admin">
+        <app-form-field label="แต้มขนาด (Story points)" hint="แก้ได้เฉพาะ lead/admin">
           <app-sf-dropdown
             [items]="storyOptions"
             [value]="storyValue()"

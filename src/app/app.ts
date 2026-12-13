@@ -32,14 +32,12 @@ import {
   PersonAvatarComponent,
   recordFailedAvatar,
 } from './shared/ui/person-avatar/person-avatar';
-import { SectionCardComponent } from './shared/ui/section-card/section-card';
 import { AiAssistantComponent } from './shared/ui/ai-assistant/ai-assistant';
 import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ticket-detail-dialog';
 import { ChartDrillDialogComponent } from './shared/ui/chart-drill-dialog/chart-drill-dialog';
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
-import { SfTextBoxComponent } from './shared/sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
 import { BellPanelComponent } from './shared/ui/bell-panel/bell-panel';
@@ -85,13 +83,11 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
     SfButtonComponent,
     FilterChipsComponent,
     PersonAvatarComponent,
-    SectionCardComponent,
     AiAssistantComponent,
     TicketDetailDialogComponent,
     ChartDrillDialogComponent,
     SfDatePickerComponent,
     SfDropdownComponent,
-    SfTextBoxComponent,
     SfTooltipComponent,
     FeedbackComposeComponent,
     BellPanelComponent,

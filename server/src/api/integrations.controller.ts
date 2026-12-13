@@ -1120,33 +1120,7 @@ export class IntegrationsController {
 
     const gitlab = await this.resolveGitLab();
     if (!gitlab) {
-      const demoUrl = `https://mygitplus.example/-/tree/${encodeURIComponent(branchName)}`;
-      await upsertGitBranch(this.db, {
-        projectId: Number(gitlabProjectId) || 0,
-        projectName: `GitLab ${gitlabProjectId}`,
-        branchName,
-        authorUsername: req.authUser?.person.gitlabUsername ?? req.authUser?.person.id ?? null,
-        personId: req.authUser?.person.id ?? null,
-        ticketId: ticket.id,
-        webUrl: demoUrl,
-        lastCommitSha: null,
-        lastCommitTitle: `branch from ticket ${ticket.id}`,
-        lastCommitAt: new Date().toISOString(),
-        status: 'active',
-      });
-      await this.db.audit(
-        req.authUser?.person.id ?? null,
-        'gitlab.create_branch_from_ticket',
-        ticket.id,
-        { branchName, gitlabProjectId, source: 'offline' },
-      );
-      return {
-        ok: true,
-        source: 'offline' as const,
-        branchName,
-        webUrl: demoUrl,
-        message: 'โหมดออฟไลน์: จำลองสร้าง branch ในฐานข้อมูล (ยังไม่ได้ยิง GitLab)',
-      };
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่า GitLab — ตั้งค่าที่หน้าเชื่อมต่อระบบก่อนสร้าง branch' };
     }
 
     try {

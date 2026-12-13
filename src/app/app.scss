@@ -600,14 +600,6 @@
   text-overflow: ellipsis;
 }
 
-.saas-nav__empty {
-  padding: 16px 10px;
-  font-size: 12px;
-  color: var(--shell-section-label);
-  text-align: center;
-  margin: 0;
-}
-
 // Sidebar Footer Profile
 .sidebar-footer {
   display: flex;
@@ -772,78 +764,6 @@
   gap: 10px;
   min-width: 0;
   flex: 1 1 auto;
-}
-
-.navbar-brand-crumb {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.navbar-page-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--shell-appbar-title);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.navbar-crumb-scope {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-  flex: none;
-
-  &[data-role='admin'] {
-    background: rgba(239, 68, 68, 0.12);
-    color: #ef4444;
-  }
-  &[data-role='lead'] {
-    background: rgba(245, 158, 11, 0.14);
-    color: #d97706;
-  }
-  &[data-role='member'] {
-    background: rgba(46, 79, 200, 0.12);
-    color: #2e4fc8;
-  }
-
-  &.is-borrowed {
-    outline: 1px dashed color-mix(in srgb, currentColor 55%, transparent);
-    outline-offset: 1px;
-  }
-}
-
-.navbar-mode-restore {
-  flex: none;
-  margin: 0;
-  padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, #2746b3 35%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, #2746b3 10%, transparent);
-  color: #2746b3;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.4;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    background: color-mix(in srgb, #2746b3 18%, transparent);
-  }
-}
-
-:host-context(.e-dark-mode),
-:host-context(body.e-dark-mode) {
-  .navbar-mode-restore {
-    border-color: color-mix(in srgb, #93b4ff 40%, transparent);
-    background: color-mix(in srgb, #93b4ff 12%, transparent);
-    color: #c7d7ff;
-  }
 }
 
 .navbar-right {
@@ -1049,8 +969,7 @@
   transition:
     background-color 0.16s ease,
     color 0.16s ease,
-    border-color 0.16s ease,
-    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    border-color 0.16s ease;
 
   svg {
     animation: iconPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
@@ -1059,11 +978,6 @@
   &:hover {
     background: var(--shell-btn-hover-bg);
     color: var(--shell-btn-hover-color);
-    transform: scale(1.06);
-  }
-
-  &:active {
-    transform: scale(0.92);
   }
 }
 
@@ -1094,52 +1008,9 @@
   }
 }
 
-.navbar-avatar-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid var(--shell-btn-border);
-  background: linear-gradient(135deg, #2e4fc8, #6366f1);
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  overflow: hidden;
-
-  .avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
 // -----------------------------------------------------------------------------
 // Compact 1-Row Global Workspace Filter + Floating Popover
 // -----------------------------------------------------------------------------
-.navbar-mode-preview {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  border: 1px solid var(--shell-btn-border);
-  background: var(--shell-btn-bg);
-  color: var(--shell-btn-color);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-
-  &:hover {
-    background: var(--shell-btn-hover-bg);
-    color: var(--shell-btn-hover-color);
-  }
-}
-
 .workspace-filter-bar {
   position: relative;
   z-index: 25;
@@ -1176,32 +1047,10 @@
   gap: 10px;
 }
 
-.filter-mine-btn--block {
-  width: 100%;
-  justify-content: center;
-}
-
 .workspace-filter-field--inline {
   flex-direction: row;
   align-items: center;
   gap: 6px;
-}
-
-.workspace-filter-field--people {
-  width: 240px;
-  max-width: 42vw;
-}
-
-.workspace-person-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px 2px 10px;
-  border-radius: var(--radius-pill, 999px);
-  background: color-mix(in srgb, var(--primary, #2e4fc8) 12%, transparent);
-  color: var(--shell-appbar-title);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .workspace-self-scope-pill {
@@ -1217,35 +1066,6 @@
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.filter-mine-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 9px;
-  border: 1px solid var(--shell-btn-border);
-  background: var(--shell-btn-bg);
-  color: var(--shell-btn-color);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-
-  &:hover {
-    background: var(--shell-btn-hover-bg);
-    color: var(--shell-btn-hover-color);
-  }
-
-  &.is-active {
-    background: #2746b3;
-    border-color: #2746b3;
-    color: #ffffff;
-  }
 }
 
 .workspace-filter-bar__meta {
@@ -1268,18 +1088,6 @@
     white-space: nowrap;
     color: color-mix(in srgb, var(--shell-appbar-title) 64%, transparent);
   }
-}
-
-.workspace-filter-date {
-  height: 34px;
-  width: 100%;
-  padding: 0 10px;
-  border-radius: var(--radius-tile, 10px);
-  border: 1px solid var(--shell-omni-border, #e6ecf8);
-  background: var(--shell-omni-bg, #fff);
-  color: var(--shell-appbar-title);
-  font: inherit;
-  font-size: 12.5px;
 }
 
 .workspace-filter-summary {
@@ -1400,12 +1208,6 @@
   min-width: 0;
 }
 
-.app-modal__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
 .navbar-mobile-search-btn {
   display: none;
 }
@@ -1423,9 +1225,6 @@
     &:focus-within {
       width: 210px;
     }
-  }
-  .navbar-crumb-scope {
-    display: none;
   }
 }
 

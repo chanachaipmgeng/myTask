@@ -28,7 +28,7 @@
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="สถานะ Webhook"
-      [value]="webhookReady() ? 'พร้อมส่ง' : 'โหมดจำลอง'"
+      [value]="webhookReady() ? 'พร้อมส่ง' : 'ยังไม่ได้ตั้งค่า'"
       hint="เชื่อมต่อ Microsoft Teams"
       iconCss="e-icons e-check"
       [accent]="webhookReady() ? 'success' : 'warning'"
@@ -73,7 +73,7 @@
     @if (canSend()) {
       <app-section-card
         title="AI Executive Briefing ส่งเข้า Teams"
-        subtitle="ให้ AI สรุปความคืบหน้า คอขวด SLA และคิวว่างของทีม (ไม่เปิดเผยลำดับคะแนนรายบุคคล) เพื่อตรวจหรือส่งเข้า Teams"
+        subtitle="ให้ AI สรุปความคืบหน้า งานค้าง SLA และคิวว่างของทีม (ไม่เปิดเผยลำดับคะแนนรายบุคคล) เพื่อตรวจหรือส่งเข้า Teams"
         [badge]="briefingResult() ? (briefingResult()!.provider === 'gemini' ? 'Gemini 2.5' : 'Smart Engine') : 'AI Briefing'"
         badgeTone="violet"
       >

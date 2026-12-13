@@ -1032,20 +1032,16 @@ export class TicketsPage {
 
   protected async syncMyProject(): Promise<void> {
     try {
-      const result = await this.myProject.pullDetailed(this.scorecard.people().map((person) => person.id));
-      if (result.source === 'api') {
-        await this.scorecard.reloadFromApi();
-        const parts = [
-          `ซิงก์ myProject แล้ว (+${result.sync?.added ?? 0} อัปเดต ${result.sync?.updated ?? 0})`,
-        ];
-        if (result.sync?.errors?.length) {
-          parts.push(`มี error ${result.sync.errors.length} รายการ`);
-        }
-        this.error.set('');
-        this.message.set(parts.join(' · '));
-        return;
+      const result = await this.myProject.pullDetailed();
+      await this.scorecard.reloadFromApi();
+      const parts = [
+        `ซิงก์ myProject แล้ว (+${result.sync?.added ?? 0} อัปเดต ${result.sync?.updated ?? 0})`,
+      ];
+      if (result.sync?.errors?.length) {
+        parts.push(`มีข้อผิดพลาด ${result.sync.errors.length} รายการ`);
       }
-      this.reportImport(this.scorecard.importTickets(result.tickets), 'ซิงก์จากไฟล์ตัวอย่างในเครื่อง');
+      this.error.set('');
+      this.message.set(parts.join(' · '));
     } catch (error) {
       this.message.set('');
       this.error.set(error instanceof Error ? error.message : 'ซิงก์ไม่สำเร็จ');

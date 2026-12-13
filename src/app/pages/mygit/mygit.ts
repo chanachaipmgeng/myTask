@@ -8,7 +8,7 @@ import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-se
 import { ApiClient, GitLabIntegration, OpenMrItem } from '../../core/api-client';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
-import { MyGitMatch, MyGitSyncAdapter, MyGitUnmatched } from '../../core/mygit-sync';
+import { MyGitMatch, MyGitUnmatched } from '../../core/mygit-sync';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -72,7 +72,6 @@ export class MyGitPage {
       void this.router.navigate(['/mygit'], { queryParams: { scope: 'team' }, queryParamsHandling: 'merge' });
     }
   }
-  private readonly mygit = inject(MyGitSyncAdapter);
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   private readonly notice = inject(ShellNotice);
@@ -405,25 +404,6 @@ export class MyGitPage {
         createdAt: '',
         updatedAt: '',
       }));
-  }
-
-  protected async sync(): Promise<void> {
-    try {
-      const commits = await this.mygit.pull();
-      const result = this.scorecard.applyMyGit(commits);
-      this.matched.set(result.matched);
-      this.unmatched.set(result.unmatched);
-      this.synced.set(true);
-      this.error.set('');
-      const text = 'ซิงก์จากไฟล์ตัวอย่างในเครื่องแล้ว ไม่ได้เขียนคะแนนกลับ';
-      this.message.set(text);
-      this.notice.success(text);
-    } catch (error) {
-      this.message.set('');
-      const text = error instanceof Error ? error.message : 'ซิงก์ไม่สำเร็จ';
-      this.error.set(text);
-      this.notice.error(text);
-    }
   }
 
   protected async syncFromGitLabApi(): Promise<void> {

@@ -628,9 +628,8 @@ export class TicketDetailDialogComponent {
         return;
       }
       this.createdBranchUrl.set(res.webUrl ?? null);
-      const sourceLabel = res.source === 'offline' ? ' (โหมดจำลอง)' : '';
       this.notice.success(
-        `${res.branchName ?? branchName}${sourceLabel}`,
+        res.branchName ?? branchName,
         'สร้าง branch แล้ว',
       );
       if (res.webUrl && typeof window !== 'undefined') {

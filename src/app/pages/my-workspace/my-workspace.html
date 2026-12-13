@@ -363,7 +363,10 @@
           class="me-insight-row"
           [attr.data-tone]="overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
           [class.is-clickable]="myRisks().length > 0"
+          [attr.role]="myRisks().length > 0 ? 'button' : null"
+          [attr.tabindex]="myRisks().length > 0 ? 0 : null"
           (click)="myRisks().length > 0 && openTicket(myRisks()[0].ticketId)"
+          (keydown.enter)="myRisks().length > 0 && openTicket(myRisks()[0].ticketId)"
         >
           <span class="me-insight-row__icon e-icons" [class.e-warning]="overdueOrRiskCount() > 0" [class.e-check]="overdueOrRiskCount() === 0" aria-hidden="true"></span>
           <div class="me-insight-row__text">
