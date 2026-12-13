@@ -68,6 +68,14 @@ describe('git repo ↔ project mapping', () => {
     assert.deepEqual(normalizeGitRepoRoles(null, ['10']), {});
   });
 
+  it('ignores prototype keys even when listed as repo ids', () => {
+    const raw = JSON.parse('{"__proto__": "api", "constructor": "api", "10": "api"}');
+    const roles = normalizeGitRepoRoles(raw, ['__proto__', 'constructor', '10']);
+    assert.deepEqual(roles, { '10': 'api' });
+    assert.equal(Object.getPrototypeOf(roles), Object.prototype);
+    assert.equal(({} as Record<string, unknown>)['polluted'], undefined);
+  });
+
   it('suggests repos to tick for a ticket', () => {
     const roles = catalog[0]!.gitRepoRoles;
     assert.deepEqual(suggestReposForTicket(['10'], roles, 'RND'), ['10']);

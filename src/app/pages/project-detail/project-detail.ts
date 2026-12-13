@@ -813,10 +813,9 @@ export class ProjectDetailPage {
 
   setRepoRole(repoId: string, value: unknown): void {
     this.repoRoles.update((roles) => {
-      const next = { ...roles };
-      if (isGitRepoRole(value)) next[repoId] = value;
-      else delete next[repoId];
-      return next;
+      const kept = new Map(Object.entries(roles).filter(([id]) => id !== repoId));
+      if (isGitRepoRole(value)) kept.set(repoId, value);
+      return Object.fromEntries(kept);
     });
   }
 

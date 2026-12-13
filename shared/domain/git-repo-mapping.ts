@@ -39,20 +39,27 @@ export function isGitRepoRole(value: unknown): value is GitRepoRole {
   return typeof value === 'string' && (GIT_REPO_ROLES as readonly string[]).includes(value);
 }
 
-/** Keeps only known roles for repos that are still mapped to the project. */
+/** GitLab project ids are numeric; anything else (e.g. `__proto__`) is never a repo key. */
+const REPO_ID_PATTERN = /^\d{1,15}$/;
+
+/**
+ * Keeps only known roles for repos that are still mapped to the project. Input comes from
+ * request bodies, so the result is built with Object.fromEntries (own data properties only)
+ * from numeric repo ids, never by assigning to a computed key.
+ */
 export function normalizeGitRepoRoles(
   raw: unknown,
   repoIds: readonly string[],
 ): Record<string, GitRepoRole> {
-  const out: Record<string, GitRepoRole> = {};
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  const allowed = new Set(repoIds.map(String));
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const allowed = new Set(repoIds.map(String).filter((id) => REPO_ID_PATTERN.test(id)));
+  const kept = new Map<string, GitRepoRole>();
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (allowed.has(String(key)) && isGitRepoRole(value)) {
-      out[String(key)] = value;
+    if (allowed.has(key) && isGitRepoRole(value)) {
+      kept.set(key, value);
     }
   }
-  return out;
+  return Object.fromEntries(kept);
 }
 
 /** Finds a catalog project by identifier, name or numeric id (case-insensitive). */
