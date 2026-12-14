@@ -83,7 +83,7 @@
         class="ov-span-full"
         title="ภาพรวมภาระงานและอัตราความสำเร็จ"
         [subtitle]="workloadChartSubtitle() + ' · กดที่กราฟเพื่อดูใบงาน'"
-        badge="เส้นเป้า 90%"
+        [badge]="'เส้นเป้าตรงเวลา ' + onTimeTarget + '%'"
         badgeTone="success"
       >
         <div actions class="flex flex-wrap items-center gap-2">
@@ -151,6 +151,12 @@
           badgeTone="warning"
         >
           <div actions class="flex flex-wrap items-center gap-2">
+            <app-filter-chips
+              [nowrap]="true"
+              [options]="periodChipOptions"
+              [value]="periodFilter()"
+              (valueChange)="setPeriodFilter($event)"
+            />
             <div class="tier2-view-toggle flex items-center">
               <app-sf-tooltip content="กราฟรวม" position="TopCenter">
               <app-sf-button
@@ -526,7 +532,7 @@
           <div class="bento-callout mt-4">
             <div class="callout-title">สูตรการวิเคราะห์แนวโน้ม:</div>
             <p>
-              เส้นแนวโน้มใช้คำนวณทิศทางความเร็วและความแม่นยำย้อนหลัง 5 เดือน
+              เส้นแนวโน้มใช้คำนวณทิศทางความเร็วและความแม่นยำย้อนหลัง {{ olsTrend().points.length }} เดือน
               โดยอัตราความชันปัจจุบันอยู่ที่ <strong>{{ olsTrend().slopeText }}</strong>
             </p>
           </div>
@@ -544,9 +550,9 @@
           <div class="p-4 flex flex-col justify-center">
             <h4 class="text-lg font-bold mb-3">เกณฑ์คุณภาพส่งมอบรอบแรก</h4>
             <ul class="space-y-2 text-sm text-slate-300">
-              <li>• <strong>ผ่านรอบแรก (First-Time Right):</strong> ใบงานที่ผ่าน Code Review & QA ได้ในรอบเดียว การันตี 20 คะแนนรีวิว</li>
-              <li>• <strong>Rework:</strong> มีการแก้ไขโค้ดซ้ำ 2 รอบขึ้นไป หรือมีข้อเสนอแนะด้านความปลอดภัย</li>
-              <li>• <strong>Escape Defect:</strong> บักที่หลุดเข้าสู่สภาพแวดล้อมจริง (Production) มีผลตัดคะแนน Reopen</li>
+              <li>• <strong>ผ่านรอบแรก (FTR):</strong> ใบปิดที่รีวิวไม่เกิน 1 รอบ และไม่เคยถูกเปิดแก้ซ้ำ</li>
+              <li>• <strong>รีวิวซ้ำ (Rework):</strong> รีวิวมากกว่า 1 รอบ หรือถูกเปิดแก้ซ้ำ 1 ครั้ง</li>
+              <li>• <strong>เปิดแก้ซ้ำ (Escape):</strong> ถูกเปิดแก้ซ้ำมากกว่า 1 ครั้ง (งานหลุดไปแล้วต้องกลับมาแก้)</li>
             </ul>
           </div>
         </div>

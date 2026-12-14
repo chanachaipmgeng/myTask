@@ -78,8 +78,8 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     route: '/cockpit',
     children: [
       { id: 'ov-cockpit', text: 'ภาพรวมงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view' },
-      { id: 'ov-ols', text: 'วิเคราะห์รายคน', route: '/quality/ols', iconCss: 'e-icons e-user' },
-      { id: 'ov-report', text: 'ตรวจข้อมูล & ความเสี่ยง', route: '/quality/report', iconCss: 'e-icons e-chart', roles: ['admin', 'lead'] },
+      { id: 'ov-ols', text: 'วิเคราะห์รายคน', route: '/insights/ols', iconCss: 'e-icons e-user' },
+      { id: 'ov-report', text: 'ตรวจข้อมูล & ความเสี่ยง', route: '/insights/report', iconCss: 'e-icons e-chart', roles: ['admin', 'lead'] },
       { id: 'ov-reports', text: 'รายงาน', route: '/reports', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
     ],
   },
@@ -134,6 +134,7 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
     children: [
       { id: 'org-structure', text: 'โครงสร้างองค์กร & แผนก', route: '/org/structure', iconCss: 'e-icons e-organization', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'org-people', text: 'ทำเนียบพนักงาน & ทีม', route: '/workspace/people', iconCss: 'e-icons e-people' },
+      { id: 'org-people-board', text: 'กระดานดัชนีพนักงาน', route: '/people', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'org-projects', text: 'จัดการโปรเจกต์', route: '/admin/projects', iconCss: 'e-icons e-folder', roles: ['admin', 'executive', 'manager'] },
     ],
   },
@@ -264,7 +265,7 @@ export function isManagerOrAdminOnlyPath(path: string): boolean {
     path.startsWith('/work/queue') ||
     path.startsWith('/work/handoff') ||
     path.startsWith('/quality/audit') ||
-    path.startsWith('/quality/report') ||
+    path.startsWith('/insights/report') ||
     path.startsWith('/reports') ||
     path === '/admin' ||
     path.startsWith('/admin/') ||
@@ -273,28 +274,18 @@ export function isManagerOrAdminOnlyPath(path: string): boolean {
   );
 }
 
-export function memberFallbackPathFor(path: string): string | null {
-  if (path.startsWith('/work/handoff') || path.startsWith('/work/queue')) return '/work/board';
-  if (path.startsWith('/quality/audit') || path.startsWith('/quality/report')) {
-    return '/quality/tickets';
-  }
-  if (isManagerOrAdminOnlyPath(path)) return '/cockpit';
-  return null;
-}
-
 export function buildContextualTabs(url: string, role: AccessRole): ContextualTab[] {
   const [rawPath, rawQuery] = url.split('?');
   const path = (rawPath || '/').replace(/\/$/, '') || '/';
   // Work and quality shells already render their own tab bar — avoid a second hub bar.
-  // Exception: /quality/report and /quality/ols belong to ภาพรวม & วิเคราะห์ and use this contextual hub bar.
-  const isOverviewQualityRoute = path.startsWith('/quality/report') || path.startsWith('/quality/ols');
   if (
     path === '/me/privacy' ||
     path === '/work' ||
     path.startsWith('/work/') ||
     path === '/queue' ||
     path.startsWith('/queue/') ||
-    (!isOverviewQualityRoute && (path === '/quality' || path.startsWith('/quality/')))
+    path === '/quality' ||
+    path.startsWith('/quality/')
   ) {
     return [];
   }
@@ -370,8 +361,8 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   if (
     path === '/cockpit' ||
     path.startsWith('/cockpit/') ||
-    path.startsWith('/quality/report') ||
-    path.startsWith('/quality/ols') ||
+    path === '/insights' ||
+    path.startsWith('/insights/') ||
     path === '/reports' ||
     path.startsWith('/reports/') ||
     (path.startsWith('/analytics') && !path.startsWith('/analytics/time-audit'))
@@ -468,13 +459,13 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/quality/tickets') || url.startsWith('/tickets')) {
     return isMember ? 'คะแนนใบงานของฉัน' : 'ตารางคะแนนใบงาน';
   }
-  if (url.startsWith('/quality/ols') || url.startsWith('/insights/ols')) {
+  if (url.startsWith('/insights/ols')) {
     return isMember ? 'วิเคราะห์รายคนของฉัน' : 'วิเคราะห์รายคน';
   }
   if (url.startsWith('/quality/ai') || url.startsWith('/insights/ai') || url.startsWith('/ai')) {
     return isMember ? 'งาน AI & Spike ของฉัน' : 'งาน AI & Spike';
   }
-  if (url.startsWith('/quality/report')) return 'ตรวจข้อมูล & ความเสี่ยง';
+  if (url.startsWith('/insights/report')) return 'ตรวจข้อมูล & ความเสี่ยง';
   if (url.startsWith('/mygit') || url.startsWith('/insights/mygit')) {
     return isMember ? 'Git & MR ของฉัน' : 'Git & MR';
   }
@@ -508,8 +499,8 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/login')) return 'เข้าสู่ระบบ';
   if (url.startsWith('/analytics')) return 'วิเคราะห์ข้อมูล';
   if (url.startsWith('/people/')) return 'โปรไฟล์พนักงาน';
-  if (url.startsWith('/people')) return 'ตารางพนักงาน';
-  if (url.startsWith('/teams')) return 'แจ้งเตือน Teams';
+  if (url.startsWith('/people')) return 'กระดานดัชนีพนักงาน';
+  if (url.startsWith('/teams')) return 'แจ้งเตือน & AI Briefing';
   if (url.startsWith('/integrations')) return 'เชื่อมต่อระบบ';
   if (url.startsWith('/admin')) return 'สิทธิ์ & ตั้งค่า';
   return 'แดชบอร์ดทีม';

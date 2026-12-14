@@ -10,10 +10,10 @@ import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 
 const TEAM_WS_TABS = [
-  { text: 'คน', path: 'people', icon: 'e-icons e-people', absolute: '' },
-  { text: 'งาน', path: 'work', icon: 'e-icons e-timeline-work-week', absolute: '' },
-  { text: 'คะแนน', path: 'tickets', icon: 'e-icons e-table', absolute: '' },
-  { text: 'ภาพรวม', path: 'cockpit', icon: 'e-icons e-grid-view', absolute: '' },
+  { text: 'คน', path: 'people', icon: 'e-icons e-people' },
+  { text: 'งาน', path: 'work', icon: 'e-icons e-timeline-work-week' },
+  { text: 'คะแนน', path: 'tickets', icon: 'e-icons e-table' },
+  { text: 'ภาพรวม', path: 'cockpit', icon: 'e-icons e-grid-view' },
 ] as const;
 
 @Component({
@@ -80,7 +80,7 @@ export class TeamWorkspaceShell {
   }
 
   protected tabRouterLink(tab: (typeof TEAM_WS_TABS)[number]): string | string[] {
-    return tab.absolute || [this.basePath(), tab.path];
+    return [this.basePath(), tab.path];
   }
 
   protected backToHub(): void {

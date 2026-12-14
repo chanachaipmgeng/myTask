@@ -8,8 +8,8 @@
     <div class="m-4 sm:m-6 p-6 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-center">
       <span class="e-icons e-circle-remove text-3xl text-red-500 mb-2"></span>
       <h3 class="font-bold text-red-800 dark:text-red-300">{{ errorMsg() }}</h3>
-      <app-sf-button routerLink="/admin/projects" queryParamsHandling="merge" cssClass="e-outline e-small mt-4">
-        « กลับไปหน้ารวมโปรเจกต์
+      <app-sf-button type="button" cssClass="e-outline e-small mt-4" (click)="goBackFromError()">
+        « {{ canOpenCatalog() ? 'กลับไปหน้ารวมโปรเจกต์' : 'ย้อนกลับ' }}
       </app-sf-button>
     </div>
   } @else if (project(); as p) {
@@ -24,7 +24,7 @@
         head
         [title]="p.name"
         [description]="headDescription(p.identifier, p.active)"
-        breadcrumb="แคตตาล็อกโปรเจกต์"
+        [breadcrumb]="canOpenCatalog() ? 'แคตตาล็อกโปรเจกต์' : 'โปรเจกต์'"
       >
         <div actions class="flex flex-wrap items-center gap-2">
           <app-status-badge
@@ -32,9 +32,11 @@
             [tone]="p.active ? 'success' : 'secondary'"
           />
 
-          <app-sf-button routerLink="/admin/projects" queryParamsHandling="merge" cssClass="e-outline e-small">
-            <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
-          </app-sf-button>
+          @if (canOpenCatalog()) {
+            <app-sf-button routerLink="/admin/projects" queryParamsHandling="merge" cssClass="e-outline e-small">
+              <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
+            </app-sf-button>
+          }
 
           <app-sf-button
             cssClass="e-btn-teal e-small"
@@ -366,6 +368,7 @@
                 [items]="availableGitRepos()"
                 [fields]="{ text: 'name', value: 'id' }"
                 [value]="selectedRepoIds()"
+                [disabled]="!canEdit()"
                 [options]="{ placeholder: 'เลือก Git Repositories ที่เกี่ยวข้อง...', mode: 'Box' }"
                 (valueChange)="selectedRepoIds.set($event)"
               />

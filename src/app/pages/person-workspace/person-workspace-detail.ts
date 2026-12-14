@@ -1,7 +1,7 @@
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import { GitBranchItem, PersonGitSummary } from '../../../../shared/domain/git-branch';
@@ -15,7 +15,10 @@ import {
 } from '../../../../shared/domain/gitlab-activity';
 import { filterPeopleByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { ApiClient } from '../../core/api-client';
+import { trackWeights, weeklyQuotas } from '../../core/admin-settings';
 import { ChartDrillService } from '../../core/chart-drill.service';
+import { personDashboard } from '../../core/person-dashboard';
+import { canOpen } from '../../core/route-access';
 import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -23,7 +26,9 @@ import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { trackDisplayLabel } from '../../core/models';
-import { displayDate } from '../../../../shared/domain/date-display';
+import { todayInBangkok } from '../../core/workflow';
+import { displayDate, displayWeekdayDate } from '../../../../shared/domain/date-display';
+import { leaveTypeLabel } from '../../../../shared/domain/leaves';
 import { formatDateTime } from '../../shared/ui/date-format';
 import {
   KpiStatCardComponent,
@@ -88,6 +93,7 @@ export class PersonWorkspaceDetailPage {
   @ViewChild('createTicketDialog') createTicketDialog?: TicketCreateDialogComponent;
 
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
@@ -304,10 +310,76 @@ export class PersonWorkspaceDetailPage {
     return Math.min(100, (person.plannedMd / Math.max(1, row.quota)) * 100);
   });
 
+  /** Member cannot open the directory (/workspace/people) — they go back to their own page instead. */
+  protected readonly canOpenDirectory = computed(() => canOpen('/workspace/people'));
+  protected readonly canOpenTeamSchedule = computed(() => canOpen('/team/schedule'));
+
   protected clearSelectedPerson(): void {
     this.workspace.setPerson('');
+    if (!this.canOpenDirectory()) {
+      void this.router.navigate(['/me']);
+      return;
+    }
     void this.workspace.navigateWithFilter(['/workspace/people']);
   }
+
+  // ---- แท็บปฏิทิน: วันลา/วันหยุด + ใบที่ครบกำหนด 14 วันข้างหน้า ----
+  private readonly calendarWindow = computed(() => {
+    const today = todayInBangkok();
+    const end = new Date(`${today}T12:00:00Z`);
+    end.setUTCDate(end.getUTCDate() + 14);
+    return { from: today, to: end.toISOString().slice(0, 10) };
+  });
+
+  protected readonly calendarLeaves = computed(() => {
+    const id = this.selectedPersonId();
+    const { from, to } = this.calendarWindow();
+    return this.scorecard
+      .leaves()
+      .filter((leave) => leave.userId === id && leave.leaveDate >= from && leave.leaveDate <= to)
+      .slice()
+      .sort((a, b) => a.leaveDate.localeCompare(b.leaveDate))
+      .map((leave) => ({
+        id: leave.id,
+        dateLabel: displayWeekdayDate(leave.leaveDate),
+        typeLabel: leaveTypeLabel(leave.leaveType),
+        dayLabel: leave.deductMd > 0 && leave.deductMd < 1 ? 'ครึ่งวัน' : 'เต็มวัน',
+      }));
+  });
+
+  protected readonly calendarHolidays = computed(() => {
+    const { from, to } = this.calendarWindow();
+    return this.scorecard
+      .holidays()
+      .filter((h) => h.date >= from && h.date <= to)
+      .map((h) => ({ ...h, dateLabel: displayWeekdayDate(h.date) }));
+  });
+
+  protected readonly calendarDue = computed(() => {
+    const { from, to } = this.calendarWindow();
+    return this.openTickets()
+      .map((ticket) => ({ ticket, due: ticket.dueOn || ticket.firstDueOn || '' }))
+      .filter((row) => row.due && row.due >= from && row.due <= to)
+      .sort((a, b) => a.due.localeCompare(b.due))
+      .map((row) => ({
+        id: row.ticket.id,
+        title: row.ticket.title || row.ticket.module,
+        dueLabel: displayWeekdayDate(row.due),
+        status: row.ticket.workflowStatus || 'In Progress',
+      }));
+  });
+
+  // ---- แท็บวิเคราะห์: ใช้ personDashboard ชุดเดียวกับ /people/:id ----
+  protected readonly analyticsView = computed(() => {
+    const person = this.scorecard.roster().find((item) => item.id === this.selectedPersonId());
+    return personDashboard(person, this.scorecard.tickets(), {
+      weights: trackWeights(),
+      quota: person ? weeklyQuotas()[person.level] : undefined,
+      serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
+    });
+  });
+
+  protected readonly analyticsTrend = computed(() => this.analyticsView().trend.slice(-6));
 
   protected selectPerson(personId: string): void {
     if (!personId) {
@@ -322,6 +394,13 @@ export class PersonWorkspaceDetailPage {
     if (tab !== 'git') {
       this.gitHighlightFrom.set('');
     }
+    // Keep ?tab in the URL so reload / share / back returns to the same tab.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'overview' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** จากแท็บคะแนน → แท็บ Git พร้อมไฮไลต์ช่วง ~30 วัน */
@@ -329,7 +408,7 @@ export class PersonWorkspaceDetailPage {
     const from = new Date();
     from.setUTCDate(from.getUTCDate() - 30);
     this.gitHighlightFrom.set(from.toISOString().slice(0, 10));
-    this.activeTab.set('git');
+    this.setTab('git');
   }
 
   protected activityKindLabel(kind: GitActivityKind): string {

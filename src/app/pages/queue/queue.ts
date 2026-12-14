@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { canAssignWork, currentViewer, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { ApiClient, AssigneeRecommendation } from '../../core/api-client';
@@ -8,7 +8,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
-import { browseAssigneeIds, browseTeamClashes, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
+import { browseAssigneeIds, browseTeamClashes, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workflowStatusOf } from '../../core/workflow';
@@ -21,7 +21,6 @@ import {
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
-  TicketBrowseBarComponent,
   WorkspaceAsidebarComponent,
 } from '../../shared/ui';
 import {
@@ -41,7 +40,6 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     PersonAvatarComponent,
     SectionCardComponent,
     StatusBadgeComponent,
-    TicketBrowseBarComponent,
     ConfirmDialogComponent,
     WorkspaceAsidebarComponent,
     SfGridComponent,
@@ -110,9 +108,17 @@ export class QueuePage {
   protected readonly planLimit = signal(30);
   protected readonly loadingAiFor = signal<string | null>(null);
   protected readonly aiRecsByTicket = signal<Record<string, AssigneeRecommendation[]>>({});
+  /** Set when «AI แนะนำคน» was pressed without a reachable API — shown as a page message, not a silent no-op. */
+  protected readonly aiOffline = signal(false);
 
   protected async loadAiRecommendations(item: QueuePlan): Promise<void> {
-    if (!this.api || this.loadingAiFor() === item.ticket.id) return;
+    if (this.loadingAiFor() === item.ticket.id) return;
+    if (!this.api || !this.scorecard.usingApi()) {
+      this.aiOffline.set(true);
+      this.notice.warning('เชื่อมต่อ API ไม่ได้ — AI แนะนำคนไม่ทำงานในโหมดออฟไลน์');
+      return;
+    }
+    this.aiOffline.set(false);
     this.loadingAiFor.set(item.ticket.id);
     try {
       const res = await this.api.recommendAiAssignees({
@@ -167,7 +173,7 @@ export class QueuePage {
     const md = this.pendingIsMdDirect()
       ? ' เป็นงานด่วน MD และจะพักเวลา/เลื่อนกำหนดส่งงาน In Progress เดิมของคนนี้ด้วย'
       : '';
-    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และ PATCH ผู้รับผิดชอบกลับ myProject (OpenProject) เพราะเปิด OPENPROJECT_WRITEBACK อยู่${md}`;
+    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และเขียนผู้รับผิดชอบกลับ myProject เพราะเปิดการเขียนกลับ (OPENPROJECT_WRITEBACK) อยู่${md}`;
   });
 
   protected readonly selfId = computed(
@@ -177,8 +183,6 @@ export class QueuePage {
   protected readonly browseQuery = computed(() =>
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
-
-  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
 
   /** ชิปคนตัดกำลังคนที่รับงานได้ คิวใบที่ยังไม่มีผู้รับยังเป็นของหน้านี้ */
   private readonly scopedPeople = computed(() => {
@@ -193,15 +197,12 @@ export class QueuePage {
     return this.workspace.applyToPeople(this.scorecard.roster()).filter((person) => allowed.has(person.id));
   });
 
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-    this.planPage.set(1);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-    this.planPage.set(1);
-  }
+  /** The people chips sit in the backlog page's browse bar; changing them restarts the proposal pages. */
+  private readonly resetPageOnBrowse = effect(() => {
+    this.browse.peopleScope();
+    this.browse.personIds();
+    untracked(() => this.planPage.set(1));
+  });
 
   protected readonly plan = computed(() => {
     const people = this.scopedPeople();
@@ -445,7 +446,7 @@ export class QueuePage {
       }
       let text = `รับ ${item.ticket.id} ให้ ${item.personLabel} แล้ว`;
       if (result.writebackError) {
-        text += ` · เขียนกลับ OpenProject ไม่สำเร็จ: ${result.writebackError}`;
+        text += ` · เขียนกลับ myProject ไม่สำเร็จ: ${result.writebackError}`;
         this.notice.warning(text);
         return;
       }

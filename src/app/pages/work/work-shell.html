@@ -6,8 +6,9 @@
           class="hub-underline-tab"
           role="tab"
           [id]="'work-tab-' + tab.path"
-          [routerLink]="[basePath(), tab.path]"
-          queryParamsHandling="preserve"
+          [routerLink]="tabLink(tab.path)"
+          [queryParams]="tabQueryParams(tab.path)"
+          queryParamsHandling="merge"
           [class.is-active]="activePath() === tab.path"
           [attr.aria-selected]="activePath() === tab.path"
         >

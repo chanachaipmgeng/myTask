@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { DragEventArgs, SwimlaneSettingsModel } from '@syncfusion/ej2-kanban';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { canOpen } from '../../core/route-access';
 import { buildDeliveryTimeline, toDeliveryTimelineModels } from '../../core/delivery-timeline';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -169,6 +170,8 @@ export class WorkBoard {
 
   protected readonly fields = { text: 'text', value: 'value' };
   protected readonly isMine = computed(() => this.hub.scope() === 'mine');
+  /** /work/handoff is lead-only; hide the shortcut rather than let the guard bounce the click. */
+  protected readonly canOpenHandoff = computed(() => canOpen('/work/handoff'));
   protected readonly swimlaneOptions = computed(() => {
     const options = [
       { text: 'ไม่จัดกลุ่มแถว', value: 'none' },

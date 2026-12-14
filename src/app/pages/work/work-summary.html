@@ -35,7 +35,7 @@
         [value]="summaryTab()"
         (valueChange)="setSummaryTab($event)"
       ></app-filter-chips>
-      <app-sf-button cssClass="e-link e-small" routerLink="/work/list">เปิดตารางรายการทั้งหมด</app-sf-button>
+      <app-sf-button cssClass="e-link e-small" routerLink="../list">เปิดตารางรายการทั้งหมด</app-sf-button>
     </div>
   </div>
 
@@ -107,7 +107,7 @@
                       @if (projectRoute(project.projectKey); as link) {
                         <app-sf-button cssClass="e-link e-small" [routerLink]="link">รายละเอียดโปรเจกต์</app-sf-button>
                       } @else {
-                        <app-sf-button cssClass="e-link e-small" routerLink="/work/list">ดูทั้งหมด</app-sf-button>
+                        <app-sf-button cssClass="e-link e-small" routerLink="../list">ดูทั้งหมด</app-sf-button>
                       }
                     </div>
                     <ul class="stuck-list">
@@ -276,10 +276,10 @@
 
     <app-section-card variant="nested" title="ทางลัดมุมมองงาน">
       <div class="grid grid-cols-2 gap-1.5">
-        <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">บอร์ด Kanban</app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="/work/timeline">ไทม์ไลน์ Gantt</app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="/work/list">รายการทั้งหมด</app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="/work/backlog">งานรอจัด</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="../board">บอร์ด Kanban</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="../timeline">ไทม์ไลน์ Gantt</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="../list">รายการทั้งหมด</app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" routerLink="../backlog">งานรอจัด</app-sf-button>
       </div>
     </app-section-card>
   </div>

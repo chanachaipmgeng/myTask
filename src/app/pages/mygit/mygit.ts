@@ -181,6 +181,8 @@ export class MyGitPage {
   });
 
   protected readonly canSyncApi = canAssignWork;
+  /** create-from-branch accepts admin/lead/member (a member only for themself); executives are read-only. */
+  protected readonly canCreateFromBranch = computed(() => effectiveRole() !== 'executive');
   protected readonly openMrColumns: SfGridColumn[] = [
     { field: 'title', headerText: 'คำขอรวมโค้ด', width: 210, cellType: 'title-sub', subtitleField: 'authorName' },
     { field: 'ticketId', headerText: 'ใบงาน', width: 95, cellType: 'ticket-link' },
@@ -443,13 +445,13 @@ export class MyGitPage {
         this.error.set(text);
         this.notice.warning(text);
       } else {
-        const text = `ซิงก์จาก GitLab API สำเร็จ · จับคู่ ${result.updated ?? matchedList.length} ใบ · ไม่ตรง ${unmatchedList.length} รายการ`;
+        const text = `ซิงก์จาก GitLab (mygit) สำเร็จ · จับคู่ ${result.updated ?? matchedList.length} ใบ · ไม่ตรง ${unmatchedList.length} รายการ`;
         this.message.set(text);
         this.notice.success(text);
       }
     } catch (err) {
       this.message.set('');
-      const text = err instanceof Error ? err.message : 'ซิงก์ GitLab API ไม่สำเร็จ';
+      const text = err instanceof Error ? err.message : 'ซิงก์ GitLab (mygit) ไม่สำเร็จ';
       this.error.set(text);
       this.notice.error(text);
     } finally {

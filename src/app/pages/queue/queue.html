@@ -1,11 +1,4 @@
 <section class="page flex flex-col gap-2.5">
-  @if (!canAssign()) {
-    <app-sf-message
-      content="บัญชีนี้เป็น member — ดูคิวได้อย่างเดียว รับข้อเสนอได้เฉพาะ admin หรือ lead"
-      severity="Info"
-    />
-  }
-
   <app-workspace-asidebar
     mode="right"
     asideTitle="กำลังคนว่างในสัปดาห์"
@@ -16,19 +9,14 @@
   >
     <!-- LEFT MAIN: Tabbed Queue & Paginated Proposals -->
     <div main class="flex flex-col gap-3 min-w-0">
-      <app-ticket-browse-bar
-        [showStatus]="false"
-        [peopleScope]="browse.peopleScope()"
-        [personIds]="browse.personIds()"
-        [status]="browse.status()"
-        [people]="personOptions()"
-        (peopleScopeChange)="onBrowsePeopleScope($event)"
-        (personIdsChange)="onBrowsePeople($event)"
-      />
+      <!-- People chips live in the backlog page's browse bar above (shared TicketBrowseState). -->
       <p class="fine m-0">
         เลือกชื่อพนักงานเพื่อดูโควตาคงเหลือและกรองงานในคิวตามสายงาน · คิวนี้นับเฉพาะใบเปิดที่ยังไม่มีผู้รับ
         ทุกโปรเจกต์ในสายงานของคนที่เลือก จึงไม่เท่ากับ「งานรอจัด」ที่นับใบ Backlog รวมใบที่มีผู้รับแล้ว
       </p>
+      @if (aiOffline()) {
+        <app-sf-message content="เชื่อมต่อ API ไม่ได้ — AI แนะนำคนไม่ทำงานในโหมดออฟไลน์" severity="Warning" />
+      }
       <div class="flex flex-wrap items-center justify-between gap-2">
         <app-filter-chips
           [options]="queueTabOptions()"
@@ -174,7 +162,12 @@
                     "
                     severity="Info"
                   />
-                  <app-sf-button cssClass="e-primary e-small mt-2" routerLink="/work/backlog">เปิดงานรอจัด</app-sf-button>
+                  <app-sf-button
+                    cssClass="e-primary e-small mt-2"
+                    routerLink="."
+                    [queryParams]="{ assign: null }"
+                    queryParamsHandling="merge"
+                  >ดูงานรอจัดที่มีผู้รับแล้ว</app-sf-button>
                 } @else {
                   <app-sf-message content="ไม่มีข้อเสนอจ่ายงานค้างในคิวตอนนี้" severity="Success" />
                 }
@@ -258,7 +251,7 @@
   <app-confirm-dialog
     #writebackConfirm
     dialogId="queue-writeback-confirm"
-    header="ยืนยันเขียนกลับ OpenProject"
+    header="ยืนยันเขียนกลับ myProject"
     confirmLabel="ยืนยันและเขียนกลับ"
     confirmCssClass="e-primary"
     [message]="writebackMessage()"

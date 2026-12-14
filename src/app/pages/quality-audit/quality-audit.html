@@ -113,7 +113,7 @@
         </ng-template>
         <ng-template #dodStagingTpl let-data>
           <app-status-badge
-            [label]="data.stagingVerified ? 'แนบรูปแล้ว' : 'ยังไม่แนบ'"
+            [label]="data.stagingVerified ? stagingLabels.done : stagingLabels.missing"
             [tone]="data.stagingVerified ? 'success' : 'warning'"
           ></app-status-badge>
         </ng-template>

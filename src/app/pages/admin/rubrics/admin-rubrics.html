@@ -1,7 +1,7 @@
 <app-page-workspace asideMode="none">
   <app-page-head
     head
-    breadcrumb="Admin Hub > ทะเบียนเกณฑ์มาตรฐาน"
+    breadcrumb="คะแนน: เกณฑ์ &amp; รอบประเมิน > ทะเบียนเกณฑ์มาตรฐาน"
     title="ทะเบียนเกณฑ์มาตรฐาน Rubric"
     description="ปรับแต่งเกณฑ์ประเมินขนาดงาน (Sizing), น้ำหนักคะแนนใบงาน (Ticket Score), และสูตรดัชนีชี้วัด (Person Index) แบบไดนามิกโดยไม่ต้องแก้ไขโค้ด"
     periodBadge="v2026.4"
@@ -13,8 +13,8 @@
       <app-sf-button cssClass="e-btn-violet e-small" iconCss="e-icons e-chart" (click)="openSimulator()">
         จำลองผลคะแนน (Dry-Run Simulator)
       </app-sf-button>
-      <app-sf-button routerLink="/admin" cssClass="e-outline e-small" iconCss="e-icons e-home">
-        สิทธิ์ &amp; โควตา
+      <app-sf-button routerLink="/admin" [queryParams]="{ tab: 'scoring' }" cssClass="e-outline e-small" iconCss="e-icons e-home">
+        โควตา &amp; น้ำหนัก
       </app-sf-button>
       <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="loadRubrics(); loadChanges()">
         รีเฟรชข้อมูล
@@ -34,24 +34,24 @@
     />
     <app-kpi-stat
       title="กรอบขนาดงาน"
-      value="5 ระดับ"
-      hint="XS, S, M, L, XL (0.25 - 3.0 MD)"
+      [value]="sizingKpi().value"
+      [hint]="sizingKpi().hint"
       iconCss="e-icons e-grid-view"
       accent="info"
       layout="icon-start"
     />
     <app-kpi-stat
       title="คะแนนใบงานเต็ม"
-      value="100 คะแนน"
-      hint="On-time, Accuracy, Review, Reopen"
+      [value]="ticketScoreKpi().value"
+      [hint]="ticketScoreKpi().hint"
       iconCss="e-icons e-star-filled"
       accent="violet"
       layout="icon-start"
     />
     <app-kpi-stat
       title="เป้าดัชนีผลงาน"
-      value="≥ 75.0"
-      hint="มาตรฐานระดับองค์กร myHR"
+      [value]="'≥ ' + indexTarget.toFixed(1)"
+      hint="เป้าที่ใช้คิดดัชนีรายคน"
       iconCss="e-icons e-arrow-up"
       accent="success"
       layout="icon-start"
@@ -606,7 +606,7 @@
               </div>
             </div>
             <div class="text-[11px] text-muted pt-1">
-              หมายเหตุ: ดัชนีรายคนคิดจากน้ำหนักที่หน้า <strong>สิทธิ์ RBAC &amp; ตั้งค่า → โควตา &amp; น้ำหนัก</strong>
+              หมายเหตุ: ดัชนีรายคนคิดจากน้ำหนักที่หน้า <strong>คะแนน: เกณฑ์ &amp; รอบประเมิน → โควตา &amp; น้ำหนัก</strong>
               ค่าในเกณฑ์นี้เก็บไว้เป็นเอกสารอ้างอิง
             </div>
           }

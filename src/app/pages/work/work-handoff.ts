@@ -3,7 +3,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { type StageAgingStage, computeHandoffSlaSummary, stageAgingTickets } from '../../../../shared/domain/multi-team';
 import { workflowStatusOf } from '../../../../shared/domain/workflow';
 import { CHART_DRILL_ROW_CAP, ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
-import { filterTicketsByWorkspace, listWorkspaceTrackChipOptions } from '../../../../shared/domain/workspace-scope';
+import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -82,13 +82,12 @@ export class WorkHandoffPage {
     this.handoffTab.set(id === 'tickets' ? 'tickets' : 'overview');
   }
 
-  protected readonly trackOptions = computed(() => {
-    const chips = listWorkspaceTrackChipOptions(this.scorecard.people(), this.scorecard.tickets());
-    return chips.map((c) => ({
-      text: c.id === 'All' ? 'สายงาน: ทั้งหมด' : `${c.label} (${c.id})`,
-      value: c.id,
-    }));
-  });
+  /** Who the ping goes to depends on the stage the card waits in (reviewerOrQa is the MR reviewer only in Code Review). */
+  protected pingLabel(status: string): string {
+    if (status === 'Code Review') return 'Ping ผู้ตรวจ MR';
+    if (status === 'Ready for QA' || status === 'In QA') return 'Ping QA';
+    return 'Ping ผู้รับช่วง';
+  }
   protected readonly slaChipOptions: FilterChipOption[] = [
     { id: 'all', label: 'ทั้งหมด' },
     { id: 'over', label: 'เฉพาะที่เกิน SLA' },

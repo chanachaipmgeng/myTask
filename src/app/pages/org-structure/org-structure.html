@@ -14,9 +14,11 @@
       <app-sf-button cssClass="e-outline e-small" routerLink="/workspace/people">
         <span class="e-icons e-people mr-1"></span> ทำเนียบพนักงาน
       </app-sf-button>
-      <app-sf-button cssClass="e-outline e-small" routerLink="/admin/projects">
-        <span class="e-icons e-folder mr-1"></span> จัดการโปรเจกต์
-      </app-sf-button>
+      @if (canOpenProjects()) {
+        <app-sf-button cssClass="e-outline e-small" routerLink="/admin/projects">
+          <span class="e-icons e-folder mr-1"></span> จัดการโปรเจกต์
+        </app-sf-button>
+      }
       @if (canEdit()) {
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openAddDeptDialog()">
           <span class="e-icons e-plus mr-1"></span> เพิ่มแผนก
@@ -83,6 +85,13 @@
         <div actions class="flex items-center gap-2">
           @if (canEdit()) {
             <app-sf-button
+              cssClass="e-flat e-small"
+              type="button"
+              (click)="openEditDeptDialog(dept)"
+            >
+              แก้ไขแผนก
+            </app-sf-button>
+            <app-sf-button
               cssClass="e-outline e-small"
               type="button"
               (click)="openAddTeamDialog(dept.id)"
@@ -113,8 +122,7 @@
                 <div class="flex items-center gap-1.5">
                   <app-sf-button
                     cssClass="e-small e-outline"
-                    routerLink="/team"
-                    [queryParams]="{ teamId: t.id }"
+                    [routerLink]="['/org/teams', t.id, 'work']"
                   >
                     ดูงานทีม
                   </app-sf-button>
@@ -170,10 +178,10 @@
   </div>
 </app-page-workspace>
 
-  <!-- Add Department Dialog -->
+  <!-- Add / Edit Department Dialog -->
   <app-sf-dialog
     [visible]="deptDialogOpen()"
-    title="เพิ่มหรือแก้ไขแผนก"
+    [title]="deptEditing() ? 'แก้ไขแผนก' : 'เพิ่มแผนก'"
     width="420px"
     [showCloseIcon]="true"
     (closed)="deptDialogOpen.set(false)"
@@ -184,6 +192,7 @@
         <app-sf-textbox
           placeholder="เช่น RND"
           [value]="deptFormId()"
+          [disabled]="deptEditing()"
           (valueChange)="deptFormId.set($event)"
         />
       </div>

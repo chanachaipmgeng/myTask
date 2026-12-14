@@ -121,14 +121,6 @@ export const canAssignWork = computed(() => {
 /** Capture KPI snapshots for a period: same gate as assign. */
 export const canCaptureKpi = canAssignWork;
 
-export function toggleViewAsMember(): AccessRole {
-  const current = viewAsRole();
-  if (current === 'member') {
-    return setWorkspaceMode(null);
-  }
-  return setWorkspaceMode('member');
-}
-
 export function setViewer(id: string): SampleViewer {
   if (SAMPLE_VIEWERS.some((viewer) => viewer.id === id)) {
     viewerId.set(id);

@@ -40,6 +40,7 @@ import { formatDateOnly, formatDateTime } from '../../shared/ui/date-format';
 import { pulseBuckets } from '../../../../shared/domain/overview-glance';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { canModuleAction, effectiveRole, masterGroups, masterRoles } from '../../core/admin-settings';
+import { canOpen } from '../../core/route-access';
 import { projectDetailCommands } from '../../core/project-link';
 import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -224,6 +225,20 @@ export class ProjectDetailPage {
 
   protected trackColor(track: string): string {
     return trackHexColor(track, this.theme.isDark());
+  }
+
+  /** Lead / member cannot open the catalog (/admin/projects) — hide links that would bounce. */
+  protected readonly canOpenCatalog = computed(() => canOpen('/admin/projects'));
+
+  /** Error state "back": catalog when allowed, else the previous page (or ภาพรวมงาน). */
+  protected goBackFromError(): void {
+    if (this.canOpenCatalog()) {
+      void this.router.navigate(['/admin/projects'], { queryParamsHandling: 'merge' });
+    } else if (typeof window !== 'undefined' && window.history.length > 1) {
+      window.history.back();
+    } else {
+      void this.router.navigate(['/cockpit']);
+    }
   }
 
   readonly canEdit = computed(() => {

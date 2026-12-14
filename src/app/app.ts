@@ -12,7 +12,6 @@ import {
   openprojectProjectCatalog,
   setWorkspaceMode,
   teamStagingMode,
-  toggleViewAsMember,
   trackWeights,
   viewAsRole,
   weeklyQuotas,
@@ -62,7 +61,6 @@ import {
   isNavChildActive,
   leavesFor,
   matchNavId,
-  memberFallbackPathFor,
   screenTitle,
 } from './core/navigation';
 import { resolvePersonTeamId } from '../../shared/domain/work-views';
@@ -727,8 +725,6 @@ export class App implements AfterViewInit {
     buildContextualTabs(this.url(), this.role()),
   );
 
-  protected readonly canPreviewMember = computed(() => this.trueRole() !== 'member');
-
   /** Path key so shell can restart enter cascade when the route changes. */
   protected readonly navKey = computed(() => this.url().split('?')[0] || '/');
   protected readonly isOnMyHome = computed(() => this.navKey() === '/me');
@@ -781,20 +777,6 @@ export class App implements AfterViewInit {
     return u === '/login' || u.startsWith('/login?') || u.startsWith('/login#');
   });
   protected readonly roleThemeClass = computed(() => `role-layout--${this.role()}`);
-  protected readonly roleDisplayName = computed(() => {
-    const role = this.role();
-    const actual = this.trueRole();
-    if (role === 'member' && actual !== 'member') {
-      return 'พรีวิว Member';
-    }
-    if (role === 'admin') return 'Admin';
-    if (role === 'executive') return 'ผู้บริหาร';
-    if (role === 'manager') return 'ผู้จัดการ';
-    if (role === 'lead') return 'Lead';
-    return 'Member';
-  });
-  /** true เมื่อ Lead/Admin กำลังพรีวิวในมุม Member */
-  protected readonly viewingBorrowedMode = computed(() => this.role() !== this.trueRole());
   private lastAutoModeNoticeKey = '';
   private handlingUnauthorized = false;
 
@@ -971,28 +953,6 @@ export class App implements AfterViewInit {
     void this.workspaceFilter.navigateWithFilter(['/me']);
   }
 
-  protected openLogin(): void {
-    void this.router.navigate(['/login']);
-  }
-
-  /** กลับโหมดตามสิทธิ์จริงโดยไม่เปลี่ยนบัญชีที่ล็อกอิน (คงอยู่หน้าเดิมถ้าเป็นวิวมัชฌิม) */
-  protected restoreTrueWorkspaceMode(): void {
-    const actual = this.trueRole();
-    if (this.role() === actual) {
-      return;
-    }
-    this.lastAutoModeNoticeKey = '';
-    setWorkspaceMode(null);
-    this.keepNavOpen = true;
-    this.notice.success(
-      actual === 'admin'
-        ? 'กลับสู่มุมมอง Admin แล้ว'
-        : actual === 'lead'
-          ? 'กลับสู่มุมมอง Lead แล้ว'
-          : 'กลับสู่มุมมอง Member แล้ว',
-    );
-  }
-
   private applyAutoWorkspaceMode(mode: AccessRole, path: string, message: string): void {
     const prev = this.role();
     if (prev === mode) {
@@ -1005,22 +965,6 @@ export class App implements AfterViewInit {
     }
     this.lastAutoModeNoticeKey = key;
     this.notice.info(message, 'สลับมุมมองเมนู');
-  }
-
-  protected togglePersonaPreview(): void {
-    const path = (this.url().split('?')[0] || '/').replace(/\/$/, '') || '/';
-    const next = toggleViewAsMember();
-    this.keepNavOpen = true;
-    if (next === 'member') {
-      this.notice.info('กำลังพรีวิวในมุมพนักงาน (Member View) บนชุดเมนูเดียวกัน');
-      const fallback = memberFallbackPathFor(path);
-      if (fallback && fallback !== path) {
-        const commands = fallback.split('/').filter(Boolean);
-        void this.workspaceFilter.navigateWithFilter(['/', ...commands]);
-      }
-    } else {
-      this.notice.success(`กลับสู่มุมมอง ${next === 'admin' ? 'Admin' : 'Lead'} แล้ว`);
-    }
   }
 
   protected async retryBootstrap(): Promise<void> {

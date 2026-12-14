@@ -76,7 +76,7 @@ const ACCESS_ORDER: AccessRole[] = ['admin', 'executive', 'manager', 'lead', 'me
           <app-sf-grid [data]="rows()" [columns]="columns" [options]="gridOptions" />
           <p class="m-0 text-xs text-muted">
             คนที่สิทธิ์เปลี่ยนจะถูกออกจากระบบ และเห็นเมนูตามสิทธิ์ใหม่เมื่อเข้าสู่ระบบอีกครั้ง
-            · ไม่อยากให้ใครเปลี่ยน ให้ตั้งสิทธิ์ของคนนั้นเองที่ตั้งค่าระบบ → พนักงาน
+            · ไม่อยากให้ใครเปลี่ยน ให้ตั้งสิทธิ์ของคนนั้นเองที่ สิทธิ์ &amp; บทบาท → สิทธิ์ &amp; พนักงาน
           </p>
         }
       } @else if (loading()) {

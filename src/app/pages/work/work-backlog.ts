@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { canAssignWork, currentViewer } from '../../core/admin-settings';
 import { QueuePage } from '../queue/queue';
@@ -44,6 +44,7 @@ import { WorkHubFilter } from './work-hub-filter';
 })
 export class WorkBacklog {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly canAssign = canAssignWork;
   protected readonly assignChip = signal(
     this.route.snapshot.queryParamMap.get('assign') === 'unassigned' ? 'unassigned' : 'assigned',
@@ -52,8 +53,16 @@ export class WorkBacklog {
     { id: 'unassigned', label: 'ยังไม่มีผู้รับ' },
     { id: 'assigned', label: 'มีผู้รับแล้ว' },
   ];
+  /** Keep the chip in the URL so the shell's «คิวจ่ายงาน» tab, reloads and shared links agree. */
   protected setAssignChip(id: string): void {
-    if (id === 'unassigned' || id === 'assigned') this.assignChip.set(id);
+    if (id !== 'unassigned' && id !== 'assigned') return;
+    this.assignChip.set(id);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { assign: id === 'unassigned' ? 'unassigned' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
   // The sidebar's queue item links here with ?assign=unassigned; follow it while the page stays open.
   private readonly assignFromUrl = this.route.queryParamMap
@@ -95,7 +104,8 @@ export class WorkBacklog {
       : 'ใบ Backlog ทั้งที่มีผู้รับแล้วและยังไม่มีผู้รับ (ไม่รวมใบเปิดซ้ำ ซึ่งนับในชิป「รอเริ่ม」) · คิวจ่ายงานนับเฉพาะใบที่ยังไม่มีผู้รับ';
   });
 
-  protected readonly boardLink = computed(() => '/work/board');
+  /** Sibling of this page inside whichever work shell hosts it (/work or /org/teams/:id/work). */
+  protected readonly boardLink = '../board';
 
   protected readonly rows = computed(() => {
     const people = this.scorecard.people();

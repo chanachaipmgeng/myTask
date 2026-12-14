@@ -63,7 +63,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: TEAM, hideBar: true };
   }
   if (
-    path.startsWith('/quality/report') ||
+    path.startsWith('/insights/report') ||
     path.startsWith('/quality/time-audit') ||
     path.startsWith('/analytics')
   ) {
@@ -76,7 +76,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   ) {
     return { org: PAGE_OWNED, hideBar: false };
   }
-  if (path.startsWith('/quality') || path.startsWith('/tickets')) {
+  if (path.startsWith('/quality') || path.startsWith('/insights/ols') || path.startsWith('/tickets')) {
     return { org: SCORE, hideBar: false };
   }
   if (path.startsWith('/mygit')) {

@@ -15,6 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole, setViewer, setWorkspaceMode } from '../../core/admin-settings';
+import { canOpenRoute } from '../../core/route-access';
 import { ApiClient } from '../../core/api-client';
 import { AccessRole, Person } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -178,10 +179,9 @@ export class LoginPage implements AfterViewInit {
       const found = list.find((p) => !picked.some((x) => x.id === p.id) && pred(p));
       if (found) picked.push(found);
     };
-    pick((p) => p.access === 'admin' && p.id.toLowerCase().includes('chanachai'));
+    // One account per role (admin, lead, member), first in roster order.
     pick((p) => p.access === 'admin');
     pick((p) => p.access === 'lead');
-    pick((p) => p.access === 'member' && p.id.toLowerCase().includes('nakarin'));
     pick((p) => p.access === 'member');
     while (picked.length < 3 && picked.length < list.length) {
       pick(() => true);
@@ -376,7 +376,9 @@ export class LoginPage implements AfterViewInit {
       returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith('/login')
         ? returnUrl
         : '/me';
-    void this.router.navigateByUrl(safeTarget, { replaceUrl: true });
+    // A returnUrl the new role cannot open would only bounce with a warning: start at /me instead.
+    const target = canOpenRoute(safeTarget, access, person.id) ? safeTarget : '/me';
+    void this.router.navigateByUrl(target, { replaceUrl: true });
   }
 
   protected startCorporateSso(): void {
@@ -389,13 +391,13 @@ export class LoginPage implements AfterViewInit {
       const result = await this.api.syncOpenProjectUsers();
       await this.scorecard.reloadFromApi();
       this.notice.success(
-        `ซิงค์พนักงาน MyProject สำเร็จ · ทั้งหมด ${result.total} คน · เพิ่มใหม่ ${result.created} คน · อัปเดต/เชื่อมโยง ${result.linked + result.updated} คน`,
+        `ซิงก์พนักงาน myProject สำเร็จ · ทั้งหมด ${result.total} คน · เพิ่มใหม่ ${result.created} คน · อัปเดต/เชื่อมโยง ${result.linked + result.updated} คน`,
       );
       if (result.errors && result.errors.length) {
         this.notice.warning(result.errors.slice(0, 3).join(' | '));
       }
     } catch (err) {
-      this.notice.error(err instanceof Error ? err.message : 'ซิงค์พนักงานไม่สำเร็จ');
+      this.notice.error(err instanceof Error ? err.message : 'ซิงก์พนักงานไม่สำเร็จ');
     } finally {
       this.busy.set(false);
     }

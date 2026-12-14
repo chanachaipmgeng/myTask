@@ -148,7 +148,7 @@ export class SnapshotCheckPage {
     const tickets = this.scorecard.tickets();
     const hints: string[] = [];
     if (!tickets.length) {
-      hints.push('ยังไม่มีใบงานในระบบ — ตรวจ sync OpenProject / bootstrap');
+      hints.push('ยังไม่มีใบงานในระบบ — ตรวจการซิงก์ myProject / bootstrap');
       return hints;
     }
     const missingEstimate = tickets.filter((t) => !(t.estimateMd > 0)).length;
@@ -176,10 +176,6 @@ export class SnapshotCheckPage {
     }
     return hints;
   });
-
-  protected onConfirmChange(event: { checked?: boolean }): void {
-    this.isConfirmed.set(Boolean(event.checked));
-  }
 
   protected async freezeSnapshot(): Promise<void> {
     if (this.isBlocked()) {

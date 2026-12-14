@@ -88,6 +88,7 @@ export class WorkTimeline {
 
   protected readonly isMine = computed(() => this.hub.scope() === 'mine');
   /** Date edits only on team timeline for admin/lead — personal hub stays read-only. */
+  protected readonly canAssign = canAssignWork;
   protected readonly canEdit = computed(() => canAssignWork() && !this.isMine());
   protected readonly statusMessage = signal('');
   protected readonly errorMessage = signal('');

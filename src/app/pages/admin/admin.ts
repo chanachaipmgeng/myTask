@@ -346,6 +346,12 @@ export class AdminPage {
     listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams()),
   );
 
+  /** Cycle team ids → team names (unknown ids stay as-is). */
+  protected teamNames(ids: readonly string[]): string {
+    const byId = new Map(this.orgTeams().map((t) => [t.id, t.label]));
+    return ids.map((id) => byId.get(id) ?? id).join(', ');
+  }
+
   protected readonly teamSelectOptions = computed(() =>
     this.orgTeams().map((t) => ({ text: t.label, value: t.id })),
   );
@@ -450,6 +456,8 @@ export class AdminPage {
   protected readonly rosterRoleFilterOptions = [
     { text: 'ทุกสิทธิ์ (Role)', value: '' },
     { text: 'Admin (ผู้ดูแลระบบ)', value: 'admin' },
+    { text: 'Executive (ผู้บริหาร)', value: 'executive' },
+    { text: 'Manager (ผู้จัดการ)', value: 'manager' },
     { text: 'Lead (หัวหน้าทีม)', value: 'lead' },
     { text: 'Member (พนักงาน)', value: 'member' },
   ];

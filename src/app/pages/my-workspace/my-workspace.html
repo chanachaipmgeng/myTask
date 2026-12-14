@@ -158,13 +158,20 @@
       >
         <div class="me-overview-grid">
           <div class="me-overview-donut">
-            <app-sf-donut-chart
-              [data]="donutData()"
-              xName="label"
-              yName="count"
-              [options]="donutOptions()"
-              (pointClick)="onOverviewPointClick($event)"
-            />
+            @if (donutData().length > 0) {
+              <app-sf-donut-chart
+                [data]="donutData()"
+                xName="label"
+                yName="count"
+                [options]="donutOptions()"
+                (pointClick)="onOverviewPointClick($event)"
+              />
+            } @else {
+              <div class="me-empty-state">
+                <span class="me-empty-state__icon e-icons e-chart" aria-hidden="true"></span>
+                <p class="me-empty-state__title">ยังไม่มีใบงานในรอบนี้</p>
+              </div>
+            }
           </div>
 
           <ul class="me-overview-legend">
@@ -284,11 +291,26 @@
       <div class="tab-stage-in">
         <app-section-card
           title="คะแนนตอนปิดของฉัน"
-          subtitle="คะแนนรายใบดูในตารางคะแนนโหมดของฉัน"
+          subtitle="ปิดล่าสุด 5 ใบ · รายการเต็มอยู่ในตารางคะแนนโหมดของฉัน"
           [badge]="'ปิดแล้ว ' + closedRows().length + ' ใบในรอบที่โหลด'"
           badgeTone="success"
         >
-          <app-sf-button cssClass="e-primary e-small" routerLink="/quality/tickets" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">เปิดตารางคะแนน</app-sf-button>
+          <app-sf-button actions cssClass="e-primary e-small" routerLink="/quality/tickets" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">เปิดตารางคะแนน</app-sf-button>
+          @if (recentClosed().length === 0) {
+            <app-sf-message content="ยังไม่มีใบงานที่ปิดในรอบนี้" severity="Info" />
+          } @else {
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">
+              @for (item of recentClosed(); track item.id) {
+                <li class="flex flex-wrap items-center justify-between gap-2">
+                  <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">{{ item.id }} · {{ item.title }}</app-sf-button>
+                  <span class="flex items-center gap-2 text-xs text-muted tabular-nums">
+                    <span>ปิด {{ item.closedLabel }}</span>
+                    <strong class="tabular-nums">{{ item.scoreLabel }} คะแนน</strong>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
         </app-section-card>
       </div>
     } @else {
@@ -313,7 +335,7 @@
     }
   </div>
 
-  <!-- Sticky Right Aside: AI Coach + Personal Shortcuts -->
+  <!-- Sticky Right Aside: score coach + quick commands (keyword matching, not AI) + Personal Shortcuts -->
   <div aside class="flex flex-col gap-3">
     <app-section-card
       class="cosmic-border-beam"
@@ -354,7 +376,7 @@
             <span class="me-insight-row__icon e-icons e-chart" aria-hidden="true"></span>
             <div class="me-insight-row__text">
               <strong>พร้อมวิเคราะห์พัฒนาการ</strong>
-              <span>ปิดใบงานเพิ่มเพื่อให้ AI Coach ประเมินจุดแข็งและแนวโน้มรายบุคคล</span>
+              <span>ปิดใบงานเพิ่มเพื่อให้ระบบสรุปจุดแข็งและแนวโน้มรายบุคคล</span>
             </div>
           </div>
         }
@@ -421,12 +443,13 @@
           <input
             type="text"
             class="me-coach-form__input"
-            placeholder="ถาม AI Coach หรือพิมพ์รหัสใบงาน..."
+            placeholder="พิมพ์คำสั่งด่วนหรือรหัสใบงาน..."
+            aria-label="คำสั่งด่วนหรือค้นหาใบงานของฉัน"
             [value]="coachQuery()"
             (input)="onCoachInput($event)"
           />
-          <app-sf-tooltip content="ส่งคำถาม" position="TopCenter">
-            <app-sf-button cssClass="e-btn-violet e-small" type="submit" aria-label="ส่งคำถาม">
+          <app-sf-tooltip content="ค้นหา / ทำตามคำสั่ง" position="TopCenter">
+            <app-sf-button cssClass="e-btn-violet e-small" type="submit" aria-label="ค้นหา / ทำตามคำสั่ง">
               <span class="e-icons e-send"></span>
             </app-sf-button>
           </app-sf-tooltip>

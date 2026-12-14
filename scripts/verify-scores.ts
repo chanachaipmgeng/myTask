@@ -9,7 +9,7 @@ import {
   setPersonLevel,
   setViewer,
   setWeeklyQuota,
-  toggleViewAsMember,
+  setWorkspaceMode,
   weeklyQuotas,
 } from '../src/app/core/admin-settings';
 import { buildAnalyticsReport } from '../src/app/core/analytics';
@@ -855,8 +855,8 @@ assert.equal(parseFrozenPeriodId('live'), null);
 assert.equal(matchNavId('/reports', 'lead'), 'hub-cockpit');
 assert.equal(matchNavId('/reports', 'admin'), 'hub-cockpit');
 assert.equal(screenTitle('/reports', 'member'), 'รายงาน');
-assert.equal(matchNavId('/quality/ols', 'member'), 'hub-cockpit');
-assert.equal(matchNavId('/quality/report', 'lead'), 'hub-cockpit');
+assert.equal(matchNavId('/insights/ols', 'member'), 'hub-cockpit');
+assert.equal(matchNavId('/insights/report', 'lead'), 'hub-cockpit');
 assert.equal(matchNavId('/quality/time-audit', 'member'), 'hub-quality');
 assert.equal(matchNavId('/quality/tickets', 'member'), 'hub-quality');
 assert.equal(matchNavId('/admin/rubrics', 'admin'), 'hub-scoring');
@@ -876,8 +876,8 @@ const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
     .flatMap((section) => section.items)
     .find((item) => item.id === hub)
     ?.children?.map((child) => child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : ''));
-assert.deepEqual(childRoutes('lead', 'hub-cockpit'), ['/cockpit', '/quality/ols', '/quality/report', '/reports']);
-assert.deepEqual(childRoutes('member', 'hub-cockpit'), ['/cockpit', '/quality/ols']);
+assert.deepEqual(childRoutes('lead', 'hub-cockpit'), ['/cockpit', '/insights/ols', '/insights/report', '/reports']);
+assert.deepEqual(childRoutes('member', 'hub-cockpit'), ['/cockpit', '/insights/ols']);
 assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin?tab=scoring', '/admin?tab=cycles', '/admin/snapshot-check']);
 assert.equal(childRoutes('member', 'hub-quality')?.includes('/quality/time-audit'), true);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=cycles'), false);
@@ -887,7 +887,7 @@ assert.equal(isNavChildActive({ route: '/mygit' }, '/mygit?scope=mine'), false);
 assert.equal(isNavChildActive({ route: '/work/board' }, '/work/board/123'), true);
 const adminTabs = buildContextualTabs('/admin?tab=cycles', 'admin');
 assert.equal(adminTabs.find((tab) => tab.active)?.route, '/admin?tab=cycles');
-assert.equal(buildContextualTabs('/quality/ols', 'member').find((tab) => tab.active)?.route, '/quality/ols');
+assert.equal(buildContextualTabs('/insights/ols', 'member').find((tab) => tab.active)?.route, '/insights/ols');
 assert.equal(leavesFor('member').some((leaf) => leaf.route === '/reports'), false);
 assert.equal(leavesFor('lead').some((leaf) => leaf.route === '/reports'), true);
 assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin?tab=cycles'), true);
@@ -1034,9 +1034,9 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
 {
   setViewer('paweena');
   assert.equal(effectiveRole(), 'admin');
-  assert.equal(toggleViewAsMember(), 'member');
+  assert.equal(setWorkspaceMode('member'), 'member');
   assert.equal(effectiveRole(), 'member');
-  assert.equal(toggleViewAsMember(), 'admin');
+  assert.equal(setWorkspaceMode(null), 'admin');
   assert.equal(effectiveRole(), 'admin');
   assert.equal(setPersonAccess('itsara', 'lead'), true);
   assert.equal(setPersonAccess('itsara', 'member'), true);

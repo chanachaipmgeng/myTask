@@ -39,6 +39,9 @@ export interface ParetoCausePoint {
   cumPct: number;
 }
 
+/** One wording for the Staging evidence cell, its filter/export label and the guide. */
+const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยังไม่แนบ' } as const;
+
 @Component({
   selector: 'app-quality-audit',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -206,6 +209,7 @@ export class QualityAuditPage {
     { id: 'reopen', header: `วิเคราะห์สาเหตุ Reopen & Bug Escape (${this.reopenEscapes().length})` },
   ]);
 
+  protected readonly stagingLabels = STAGING_LABELS;
   protected readonly dodColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัสใบงาน', width: 102, textAlign: 'Left', cellType: 'ticket-link' },
     { field: 'devName', headerText: 'ผู้พัฒนา (Dev)', width: 120, cellType: 'person' },
@@ -213,7 +217,7 @@ export class QualityAuditPage {
     { field: 'mrLink', headerText: 'ลิงก์ MR', width: 100, cellType: 'link', linkLabel: 'เปิด MR' },
     { field: 'unitTestLabel', headerText: 'ชุดทดสอบ', width: 95, cellType: 'badge' },
     { field: 'ciStatusLabel', headerText: 'ท่อบิลด์', width: 115, cellType: 'badge', visible: false },
-    { field: 'stagingVerified', headerText: 'ผล Staging', width: 105, cellType: 'boolean', trueLabel: 'ผ่าน', falseLabel: 'รอตรวจ' },
+    { field: 'stagingVerified', headerText: 'ผล Staging', width: 105, cellType: 'boolean', trueLabel: STAGING_LABELS.done, falseLabel: STAGING_LABELS.missing },
     { field: 'dodStatus', headerText: 'สถานะหลักฐานส่งมอบ', width: 128, cellType: 'badge' },
     { field: 'qaReadinessStars', headerText: 'ความพร้อมส่งมอบ', width: 185 },
     { field: 'action', headerText: 'การจัดการ', width: 105, textAlign: 'Center' },

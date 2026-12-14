@@ -4,7 +4,7 @@
     breadcrumb="ตั้งค่าระบบ > ปฏิทินวันหยุด"
     title="ปฏิทินวันหยุด"
     description="วันหยุดบริษัทจาก HRPlus และวันหยุดที่เพิ่มเอง ใช้ดูวันทำงานจริงของทีม"
-    [badge]="'ปี ' + year() + ' (ค.ศ.)'"
+    [badge]="'ปี พ.ศ. ' + yearBe()"
   >
     <div actions class="holiday-actions">
       <app-sf-dropdown
@@ -33,7 +33,7 @@
     <app-kpi-stat
       title="วันหยุดทั้งปี"
       [value]="stats().active"
-      [hint]="'ปี ' + year() + ' ที่เปิดใช้งาน'"
+      [hint]="'ปี พ.ศ. ' + yearBe() + ' ที่เปิดใช้งาน'"
       iconCss="e-icons e-day"
       accent="default"
       layout="icon-start"
@@ -86,7 +86,7 @@
 
   <app-section-card
     main
-    [title]="view() === 'calendar' ? 'ปฏิทินปี ' + year() : 'รายการวันหยุดปี ' + year()"
+    [title]="view() === 'calendar' ? 'ปฏิทินปี พ.ศ. ' + yearBe() : 'รายการวันหยุดปี พ.ศ. ' + yearBe()"
     [subtitle]="view() === 'calendar' ? 'คลิกวันหยุดเพื่อแก้ไข หรือคลิกวันว่างเพื่อเพิ่มวันหยุด' : 'คลิกแถวเพื่อแก้ไข'"
     [badge]="yearHolidays().length + ' วัน'"
     badgeTone="info"

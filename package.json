@@ -10,6 +10,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "verify": "tsx scripts/verify-scores.ts",
+    "lint:terms": "node scripts/check-ui-terms.mjs",
     "e2e": "playwright test",
     "seed:full": "tsx scripts/seed-full-data.ts",
     "docker:up": "docker compose up -d",

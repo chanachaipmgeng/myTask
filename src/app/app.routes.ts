@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { requireRoles, requireSelfOrManager } from './core/role.guard';
+import { ROUTE_ROLES } from './core/route-access';
 
 const workChildren = [
   { path: '', pathMatch: 'full' as const, redirectTo: 'summary' },
@@ -45,12 +46,12 @@ export const routes: Routes = [
   // PDPA self-service — every role, so it sits before the 'me' hub (which is admin/lead/member only)
   {
     path: 'me/privacy',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.everyone)],
     loadComponent: () => import('./pages/my-privacy/my-privacy').then((m) => m.MyPrivacyPage),
   },
   {
     path: 'me',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/hub-shells/mine-shell').then((m) => m.MineShell),
     children: [
       {
@@ -70,7 +71,7 @@ export const routes: Routes = [
       { path: 'tickets', pathMatch: 'full', redirectTo: '/quality/tickets' },
       { path: 'time-audit', pathMatch: 'full', redirectTo: '/quality/time-audit' },
       { path: 'disputes', pathMatch: 'full', redirectTo: '/quality/disputes' },
-      { path: 'analytics', pathMatch: 'full', redirectTo: '/quality/ols' },
+      { path: 'analytics', pathMatch: 'full', redirectTo: '/insights/ols' },
       { path: 'mygit', pathMatch: 'full', redirectTo: '/mygit' },
       { path: 'ai', pathMatch: 'full', redirectTo: '/quality/ai' },
     ],
@@ -79,7 +80,7 @@ export const routes: Routes = [
   // Person Workspace — directory เฉพาะ lead+ · รายคน: member เปิดได้เฉพาะของตัวเอง
   {
     path: 'workspace/people',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.everyone)],
     loadChildren: () =>
       import('./pages/person-workspace/person-workspace.routes').then(
         (m) => m.PERSON_WORKSPACE_ROUTES,
@@ -90,7 +91,7 @@ export const routes: Routes = [
   // Unified Quality, Score & Analytics Hub (ผลงาน & วิเคราะห์)
   {
     path: 'quality',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/hub-shells/quality-shell').then((m) => m.QualityShell),
     children: [
       {
@@ -102,12 +103,8 @@ export const routes: Routes = [
         path: 'tickets',
         loadComponent: () => import('./pages/tickets/tickets').then((m) => m.TicketsPage),
       },
-      {
-        path: 'ols',
-        loadComponent: () =>
-          import('./pages/person-dashboard/person-dashboard').then((m) => m.PersonDashboard),
-        data: { hubOls: true },
-      },
+      // Moved to the ภาพรวม & วิเคราะห์ hub (/insights/*); old links redirect.
+      { path: 'ols', pathMatch: 'full', redirectTo: '/insights/ols' },
       {
         path: 'time-audit',
         loadComponent: () => import('./pages/analytics/time-audit').then((m) => m.TimeAuditPage),
@@ -122,14 +119,10 @@ export const routes: Routes = [
       },
       {
         path: 'audit',
-        canActivate: [requireRoles('admin', 'lead')],
+        canActivate: [requireRoles(...ROUTE_ROLES.leadOnly)],
         loadComponent: () => import('./pages/quality-audit/quality-audit').then((m) => m.QualityAuditPage),
       },
-      {
-        path: 'report',
-        canActivate: [requireRoles('admin', 'lead')],
-        loadComponent: () => import('./pages/analytics/analytics').then((m) => m.AnalyticsPage),
-      },
+      { path: 'report', pathMatch: 'full', redirectTo: '/insights/report' },
       {
         path: 'mockup',
         pathMatch: 'full',
@@ -141,65 +134,76 @@ export const routes: Routes = [
   // กล่องงาน Git & MR (Git Inbox)
   {
     path: 'mygit',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/mygit/mygit').then((m) => m.MyGitPage),
   },
   { path: 'git-inbox', redirectTo: 'mygit', pathMatch: 'full' },
 
   // Legacy redirects → hubs
   { path: 'insights', redirectTo: 'quality', pathMatch: 'full' },
-  { path: 'insights/ols', redirectTo: 'quality/ols', pathMatch: 'full' },
-  { path: 'insights/report', redirectTo: 'quality/report', pathMatch: 'full' },
+  // ภาพรวม & วิเคราะห์ hub pages: the URL now matches the menu group they sit in.
+  {
+    path: 'insights/ols',
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
+    loadComponent: () =>
+      import('./pages/person-dashboard/person-dashboard').then((m) => m.PersonDashboard),
+    data: { hubOls: true },
+  },
+  {
+    path: 'insights/report',
+    canActivate: [requireRoles(...ROUTE_ROLES.leadOnly)],
+    loadComponent: () => import('./pages/analytics/analytics').then((m) => m.AnalyticsPage),
+  },
   { path: 'insights/mygit', redirectTo: 'mygit', pathMatch: 'full' },
   { path: 'insights/ai', redirectTo: 'quality/ai', pathMatch: 'full' },
   { path: 'insights/mockup', redirectTo: 'quality/tickets', pathMatch: 'full' },
   { path: 'analytics/time-audit', redirectTo: 'quality/time-audit', pathMatch: 'full' },
   { path: 'tickets/disputes', redirectTo: 'quality/disputes', pathMatch: 'full' },
-  { path: 'analytics', redirectTo: 'quality/report', pathMatch: 'full' },
+  { path: 'analytics', redirectTo: 'insights/report', pathMatch: 'full' },
   { path: 'ai', redirectTo: 'quality/ai', pathMatch: 'full' },
   { path: 'tickets', redirectTo: 'quality/tickets', pathMatch: 'full' },
 
   {
     path: 'team',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/team-dashboard/team-dashboard').then((m) => m.TeamDashboard),
   },
   {
     path: 'team/time',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/work/team-time').then((m) => m.TeamTimePage),
     data: { scope: 'team' },
   },
   {
     path: 'team/schedule',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/schedule/schedule').then((m) => m.SchedulePage),
     data: { scope: 'team' },
   },
   {
     path: 'cockpit',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/cockpit/cockpit').then((m) => m.CockpitPage),
   },
   {
     path: 'reports',
-    canActivate: [requireRoles('admin', 'lead')],
+    canActivate: [requireRoles(...ROUTE_ROLES.leadOnly)],
     loadComponent: () => import('./pages/reports/reports').then((m) => m.ReportsPage),
   },
   {
     path: 'org/structure',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+    canActivate: [requireRoles(...ROUTE_ROLES.directory)],
     loadComponent: () => import('./pages/org-structure/org-structure').then((m) => m.OrgStructurePage),
   },
   {
     path: 'org/teams',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+    canActivate: [requireRoles(...ROUTE_ROLES.directory)],
     loadComponent: () =>
       import('./pages/org-teams/redirect-org-teams-hub').then((m) => m.RedirectOrgTeamsHub),
   },
   {
     path: 'org/teams/:teamId',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+    canActivate: [requireRoles(...ROUTE_ROLES.directory)],
     loadComponent: () => import('./pages/org-teams/team-workspace-shell').then((m) => m.TeamWorkspaceShell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'people' },
@@ -216,7 +220,7 @@ export const routes: Routes = [
           ...workChildren,
           {
             path: 'handoff',
-            canActivate: [requireRoles('admin', 'lead')],
+            canActivate: [requireRoles(...ROUTE_ROLES.leadOnly)],
             loadComponent: () => import('./pages/work/work-handoff').then((m) => m.WorkHandoffPage),
           },
           {
@@ -238,7 +242,7 @@ export const routes: Routes = [
   },
   {
     path: 'people',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+    canActivate: [requireRoles(...ROUTE_ROLES.directory)],
     loadComponent: () => import('./pages/people-board/people-board').then((m) => m.PeopleBoard),
   },
   {
@@ -248,13 +252,13 @@ export const routes: Routes = [
   },
   {
     path: 'work',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/work/work-shell').then((m) => m.WorkShell),
     children: [
       ...workChildren,
       {
         path: 'handoff',
-        canActivate: [requireRoles('admin', 'lead')],
+        canActivate: [requireRoles(...ROUTE_ROLES.leadOnly)],
         loadComponent: () => import('./pages/work/work-handoff').then((m) => m.WorkHandoffPage),
       },
       {
@@ -267,7 +271,7 @@ export const routes: Routes = [
   { path: 'pipeline', redirectTo: 'work/board', pathMatch: 'full' },
   {
     path: 'schedule',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/schedule/schedule').then((m) => m.SchedulePage),
   },
   {
@@ -281,22 +285,22 @@ export const routes: Routes = [
   },
   {
     path: 'teams',
-    canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+    canActivate: [requireRoles(...ROUTE_ROLES.directory)],
     loadComponent: () => import('./pages/teams/teams').then((m) => m.TeamsPage),
   },
   {
     path: 'integrations',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () => import('./pages/integrations/integrations').then((m) => m.IntegrationsPage),
   },
   {
     path: 'admin',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminPage),
   },
   {
     path: 'admin/master-data',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () =>
       import('./pages/admin/master-data/admin-master-data').then((m) => m.AdminMasterDataPage),
   },
@@ -307,12 +311,12 @@ export const routes: Routes = [
   },
   {
     path: 'admin/projects',
-    canActivate: [requireRoles('admin', 'executive', 'manager')],
+    canActivate: [requireRoles(...ROUTE_ROLES.adminProjects)],
     loadComponent: () => import('./pages/admin/projects/admin-projects').then((m) => m.AdminProjectsComponent),
   },
   {
     path: 'org/projects/:id',
-    canActivate: [requireRoles('admin', 'lead', 'member')],
+    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/project-detail/project-detail').then((m) => m.ProjectDetailPage),
   },
   {
@@ -322,28 +326,28 @@ export const routes: Routes = [
   },
   {
     path: 'admin/feedback',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () => import('./pages/admin/feedback/admin-feedback').then((m) => m.AdminFeedbackPage),
   },
   {
     path: 'admin/holidays',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () => import('./pages/admin/holidays/admin-holidays').then((m) => m.AdminHolidaysPage),
   },
   {
     path: 'admin/data-integration',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () =>
       import('./pages/admin/data-integration/admin-data-integration').then((m) => m.AdminDataIntegrationPage),
   },
   {
     path: 'admin/rubrics',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () => import('./pages/admin/rubrics/admin-rubrics').then((m) => m.AdminRubricsPage),
   },
   {
     path: 'admin/snapshot-check',
-    canActivate: [requireRoles('admin')],
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () => import('./pages/admin/snapshot-check').then((m) => m.SnapshotCheckPage),
   },
   {

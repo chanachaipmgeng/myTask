@@ -20,6 +20,8 @@
         <span class="fine text-xs">
           @if (canEdit()) {
             สิทธิ์ admin/lead แก้ไขวันเริ่ม/วันครบกำหนดของใบที่ยังไม่ปิดได้ (ไม่ทับ firstDueOn)
+          } @else if (canAssign()) {
+            มุมมองของฉันดูได้อย่างเดียว · แก้วันได้ในมุมทีม
           } @else {
             สิทธิ์ member ดูได้อย่างเดียว (แก้ไขวันได้เฉพาะ admin/lead)
           }

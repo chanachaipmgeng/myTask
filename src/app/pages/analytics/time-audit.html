@@ -8,9 +8,9 @@
 >
   <app-page-head
     head
-    [breadcrumb]="isMine() ? 'ภาพรวม & วิเคราะห์ > ตรวจสอบเวลาทำงานของฉัน' : 'ภาพรวม & วิเคราะห์ > ตรวจสอบเวลาทำงาน'"
+    [breadcrumb]="isMine() ? 'คุณภาพ & คะแนน > ตรวจสอบเวลาทำงานของฉัน' : 'คุณภาพ & คะแนน > ตรวจสอบเวลาทำงาน'"
     [title]="isMine() ? 'ตรวจสอบเวลาทำงานของฉัน' : 'ตรวจสอบเวลาทำงาน'"
-    description="เปรียบเทียบเวลาจาก 3 แหล่ง: (1) Estimate MD (2) เวลาที่กรอกใน OpenProject (3) ระยะเวลา Commit จริงบน GitLab"
+    description="เปรียบเทียบเวลาจาก 3 แหล่ง: (1) Estimate MD (2) เวลาที่กรอกใน myProject (3) ระยะเวลา Commit จริงบน GitLab"
   >
     <div actions class="flex flex-wrap gap-2">
       @if (isMine()) {
@@ -19,7 +19,7 @@
         </app-sf-button>
       }
       <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-play" (click)="rerunAudit()">
-        รันตรวจสอบใหม่
+        โหลดข้อมูลล่าสุด &amp; คำนวณใหม่
       </app-sf-button>
     </div>
   </app-page-head>
@@ -36,7 +36,7 @@
     <app-kpi-stat
       title="ลืมลงเวลา Actual"
       [value]="auditStats().missing"
-      hint="ปิดงานแล้วแต่ OpenProject = 0"
+      hint="ปิดงานแล้วแต่ myProject = 0"
       iconCss="e-icons e-clock"
       [accent]="auditStats().missing > 0 ? 'danger' : 'success'"
       layout="icon-start"
@@ -169,7 +169,7 @@
     <app-section-card variant="nested" title="แหล่งเวลา 3 ทาง" subtitle="จับความผิดปกติอัตโนมัติ">
       <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
         <li><strong class="text-[color:var(--ink)]">1. Estimate MD:</strong> ขนาดงานที่ประเมินก่อนเริ่ม</li>
-        <li><strong class="text-[color:var(--ink)]">2. OpenProject Actual:</strong> ชม.ลงเวลาจริง (1 MD = 6 ชม.)</li>
+        <li><strong class="text-[color:var(--ink)]">2. myProject Actual:</strong> ชม.ลงเวลาจริง (1 MD = 6 ชม.)</li>
         <li><strong class="text-[color:var(--ink)]">3. GitLab Span:</strong> ระยะห่างช่วง Commit / MR</li>
       </ul>
     </app-section-card>

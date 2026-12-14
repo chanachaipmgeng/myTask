@@ -6,7 +6,7 @@
     description="ใส่ endpoint และ API token ของระบบ HR เพื่อซิงก์วันหยุดบริษัทและวันลาของพนักงาน ใช้หักโควตาและนับวันทำการ"
   >
     <div actions class="di-actions">
-      <app-sf-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate('leaves')">
+      <app-sf-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
         เพิ่มแหล่งข้อมูล
       </app-sf-button>
     </div>
@@ -194,6 +194,7 @@
         [items]="kindItems"
         [value]="form().kind"
         [disabled]="!!editingId()"
+        [options]="{ placeholder: 'เลือกชนิดข้อมูล...' }"
         (valueChange)="setKind($event)"
       />
     </app-form-field>

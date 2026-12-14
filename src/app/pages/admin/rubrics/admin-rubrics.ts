@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -31,7 +32,7 @@ import {
 } from '../../../shared/sf/sf-grid/sf-grid';
 import { SfDialogComponent } from '../../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../../shared/sf/sf-dropdown/sf-dropdown';
-import { scorePerson, validateTicketScoringParams } from '../../../core/scoring';
+import { INDEX_TARGET, scorePerson, validateTicketScoringParams } from '../../../core/scoring';
 import { trackWeights } from '../../../core/admin-settings';
 import { INDEX_WEIGHTS_SOURCE_LABEL, isReadOnlyRubric } from '../../../../../shared/domain/index-rubric';
 
@@ -155,6 +156,45 @@ export class AdminRubricsPage implements OnInit {
 
   protected readonly rubrics = signal<RubricGridRow[]>([]);
   protected readonly rawRubrics = signal<RubricDefinition[]>([]);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** KPI cards read the active rubrics instead of fixed text. */
+  protected readonly sizingKpi = computed(() => {
+    const sizing = this.rawRubrics().filter((r) => r.is_active && r.category === 'SIZING');
+    const keys = new Set<string>();
+    const mds: number[] = [];
+    for (const r of sizing) {
+      const key = r.rubric_id.split('-').pop() ?? '';
+      if (['XS', 'S', 'M', 'L', 'XL'].includes(key)) keys.add(key);
+      const md = Number((r.params as { base_md?: unknown }).base_md);
+      if (Number.isFinite(md) && md > 0) mds.push(md);
+    }
+    const order = ['XS', 'S', 'M', 'L', 'XL'];
+    const sizes = order.filter((k) => keys.has(k));
+    const range = mds.length ? ` (${Math.min(...mds)} - ${Math.max(...mds)} MD)` : '';
+    return {
+      value: sizes.length ? `${sizes.length} ระดับ` : '—',
+      hint: sizes.length ? sizes.join(', ') + range : 'ยังไม่มีเกณฑ์ขนาดที่เปิดใช้',
+    };
+  });
+
+  protected readonly ticketScoreKpi = computed(() => {
+    const active = this.rawRubrics().filter((r) => r.is_active && r.category === 'TICKET_SCORE');
+    const rubric = active.find((r) => !r.applicable_track || r.applicable_track === 'ALL') ?? active[0];
+    if (!rubric) return { value: '—', hint: 'ยังไม่มีเกณฑ์คะแนนใบงานที่เปิดใช้' };
+    const p = rubric.params as Partial<Record<'ontime_weight' | 'accuracy_weight' | 'review_weight' | 'reopen_weight', number>>;
+    const total = [p.ontime_weight, p.accuracy_weight, p.review_weight, p.reopen_weight].reduce<number>(
+      (sum, v) => sum + (Number(v) || 0),
+      0,
+    );
+    return {
+      value: `${total} คะแนน`,
+      hint: `On-time ${p.ontime_weight ?? 0} · Accuracy ${p.accuracy_weight ?? 0} · Review ${p.review_weight ?? 0} · Reopen ${p.reopen_weight ?? 0}`,
+    };
+  });
+
+  /** The index target the scoring engine actually uses (rubric target_score is reference only). */
+  protected readonly indexTarget = INDEX_TARGET;
   protected readonly loading = signal(true);
 
   // ----- Maker-checker (Enterprise P2 #15) -----
@@ -415,7 +455,7 @@ export class AdminRubricsPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     // Read ?track= query param
-    this.route.queryParamMap.subscribe((params) => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const trackParam = params.get('track');
       if (trackParam) {
         this.selectedTrack.set(trackParam.toUpperCase());
