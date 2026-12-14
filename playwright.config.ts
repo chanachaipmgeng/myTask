@@ -31,7 +31,8 @@ export default defineConfig({
       url: 'http://127.0.0.1:3198/api/health',
       timeout: 120_000,
       reuseExistingServer: false,
-      stdout: 'ignore',
+      // Keep the API log in CI output: without it a failing run cannot say why the API stopped answering.
+      stdout: 'pipe',
       stderr: 'pipe',
     },
     {
