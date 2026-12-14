@@ -40,8 +40,8 @@
     <app-kpi-stat
       layout="icon-start"
       title="ระยะเวลาเก็บประวัติ"
-      value="5 ปี"
-      hint="คะแนนรายใบและประวัติคะแนน"
+      [value]="retentionLabel()"
+      [hint]="retentionFromServer() ? 'ตามที่ตั้งค่าในระบบ · คะแนนรายใบและประวัติคะแนน' : 'ตามนโยบายบริษัท · คะแนนรายใบและประวัติคะแนน'"
       accent="teal"
     />
     <app-kpi-stat
@@ -87,11 +87,35 @@
     <app-section-card title="ข้อมูลที่ระบบเก็บและระยะเวลา" variant="nested">
       <ul class="flex flex-col gap-1.5 text-xs leading-relaxed pl-4 m-0 list-disc">
         <li><strong>โปรไฟล์และใบงาน</strong> ดึงจาก myProject และ GitLab ใช้คำนวณคะแนนผลงาน</li>
-        <li><strong>คะแนนรายใบและประวัติคะแนน</strong> เก็บ 5 ปี ผู้ที่เห็นคือคุณ หัวหน้าในสายงาน และผู้ดูแลระบบ</li>
+        <li>
+          <strong>คะแนนรายใบและประวัติคะแนน</strong>
+          @if (!retentionFromServer()) {
+            เก็บ 5 ปีตามนโยบายบริษัท (ระบบลบข้อมูลที่เกินระยะเก็บให้อัตโนมัติ)
+          } @else if (retentionAutoPurge()) {
+            เก็บ {{ retentionLabel() }} ตามที่ตั้งค่าในระบบ (ระบบลบข้อมูลที่เกินระยะเก็บให้อัตโนมัติ)
+          } @else {
+            ระบบไม่ได้ตั้งให้ลบอัตโนมัติ (เก็บไว้จนกว่าผู้ดูแลระบบจะลบ)
+          }
+          ผู้ที่เห็นคือคุณ หัวหน้าในสายงาน และผู้ดูแลระบบ
+        </li>
         <li><strong>ผู้ช่วย AI</strong> ระบบแทนชื่อของคุณด้วยรหัสก่อนส่งให้ AI ทุกครั้ง</li>
         <li><strong>ไฟล์ที่ดาวน์โหลด</strong> มีโปรไฟล์ ใบงาน คะแนน คะแนนแช่แข็ง คำขอทบทวนคะแนน วันลา และการกระทำของคุณในระบบ</li>
-        <li>ต้องการแก้ไขหรือลบข้อมูล ติดต่อผู้ดูแลระบบหรือ DPO ขององค์กร</li>
       </ul>
+      @if (!retentionFromServer()) {
+        <p class="text-xs m-0 mt-2 opacity-75">ระยะเก็บข้างต้นเป็นข้อความตามนโยบายบริษัท ผู้ดูแลระบบอาจตั้งค่าต่างจากนี้ได้</p>
+      }
+    </app-section-card>
+
+    <app-section-card title="ขอแก้ไข/ลบข้อมูล" variant="nested">
+      <ol class="flex flex-col gap-1.5 text-xs leading-relaxed pl-4 m-0 list-decimal">
+        <li>ดาวน์โหลดข้อมูลของฉัน (ปุ่มด้านบน) เพื่อดูว่าข้อมูลไหนต้องแก้</li>
+        <li>ใบงาน ชั่วโมง และวันลา ซิงก์มาจาก myProject และระบบ HR — แก้ที่ต้นทาง แล้วรอรอบซิงก์ถัดไป</li>
+        <li>คะแนนไม่ถูกต้อง ใช้「ขอทบทวนคะแนน」ที่ใบงานนั้น</li>
+        <li>ขอแก้หรือลบข้อมูลส่วนตัวอื่น ๆ ส่งคำขอถึงผู้ดูแลระบบ ระบุว่าข้อมูลใดและต้องการแก้/ลบอย่างไร หรือติดต่อ DPO ขององค์กร</li>
+      </ol>
+      <app-sf-button cssClass="e-outline e-small mt-3" type="button" (click)="requestChange()">
+        ส่งคำขอถึงผู้ดูแลระบบ
+      </app-sf-button>
     </app-section-card>
   </div>
 </app-page-workspace>

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { previousMonthKey } from '../../../../shared/domain/kpi-snapshot';
+import { snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
 import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import {
+  FormFieldComponent,
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
@@ -17,6 +18,7 @@ import {
 } from '../../shared/ui';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
+import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
   SfGridColumn,
   SfGridComponent,
@@ -38,6 +40,8 @@ import {
     KpiStatCardComponent,
     SfGridComponent,
     SfCheckboxComponent,
+    SfDropdownComponent,
+    FormFieldComponent,
     SfMessageComponent,
   ],
   templateUrl: './snapshot-check.html',
@@ -64,13 +68,29 @@ export class SnapshotCheckPage {
   private readonly notice = inject(ShellNotice);
   private readonly api = inject(ApiClient, { optional: true });
 
-  protected readonly periodKey = signal(todayInBangkok().slice(0, 7));
+  /** Current month, the 6 before it, then the current and previous quarter. */
+  protected readonly periodOptions = snapshotPeriodOptions(todayInBangkok());
+  protected readonly periodItems = this.periodOptions.map((o) => ({ text: o.label, value: o.key }));
+  /** The selected period — the checklist and the freeze both use it. Defaults to the current month. */
+  protected readonly period = signal(this.periodOptions[0]);
+  protected readonly periodKey = computed(() => this.period().key);
+  protected readonly periodLabel = computed(() => this.period().label);
   protected readonly isConfirmed = signal(false);
   protected readonly isFreezing = signal(false);
   /** A failed gate (or a pending score review) blocks the freeze; a warning still allows it. */
   protected readonly isBlocked = computed(() => this.report().readiness === 'blocked');
 
-  protected readonly report = this.scorecard.preflightReport;
+  protected readonly report = computed(() =>
+    this.scorecard.preflightReportFor({ type: this.period().type, key: this.period().key }),
+  );
+
+  protected setPeriod(key: string): void {
+    const next = this.periodOptions.find((o) => o.key === key);
+    if (!next || next.key === this.period().key) return;
+    this.period.set(next);
+    // A new period means a new set of tickets — ask for the check again.
+    this.isConfirmed.set(false);
+  }
   protected readonly readinessScore = computed(() => this.report().overallReadinessScore);
   /** «ผ่าน 3/4 ด่าน» — a WARN gate is not counted as passed, so 75% never reads as "all clear". */
   protected readonly gatesPassedLabel = computed(() => {
@@ -129,18 +149,17 @@ export class SnapshotCheckPage {
   );
   protected readonly previewDiffs = computed(() => this.report().previewDiffs);
 
-  /** ใบปิดที่ยังไม่มี Actual MD — แช่แข็งแล้วด้านความแม่นจะว่าง */
+  /** ใบปิดในงวดที่เลือกที่ยังไม่มี Actual MD — แช่แข็งแล้วด้านความแม่นจะว่าง */
   protected readonly closedWithoutActual = computed(
-    () =>
-      this.scorecard.tickets().filter((ticket) => ticket.closed && !(ticket.actualMd > 0)).length,
+    () => this.report().period?.closedWithoutMdCount ?? 0,
   );
 
   protected readonly freezeImpactHint = computed(() => {
     const missing = this.closedWithoutActual();
     if (missing <= 0) {
-      return 'ใบปิดมี Actual MD ครบในชุดที่โหลด — ดัชนีด้านความแม่นคำนวณได้';
+      return `ใบปิดในงวด ${this.periodKey()} มี Actual MD ครบ — ดัชนีด้านความแม่นคำนวณได้`;
     }
-    return `ใบปิด ${missing.toLocaleString('th-TH')} ใบยังไม่ลงเวลา (Actual MD = 0) — ถ้าแช่แข็งงวดนี้ ดัชนีด้านความแม่นของรอบนั้นจะว่างหรือเป็น 0`;
+    return `ใบปิดในงวด ${this.periodKey()} จำนวน ${missing.toLocaleString('th-TH')} ใบยังไม่ลงเวลา (Actual MD = 0) — ถ้าแช่แข็งงวดนี้ ดัชนีด้านความแม่นของรอบนั้นจะว่างหรือเป็น 0`;
   });
 
   /** เกตเบาๆ: mapping CF / ความครบของ estimate·due — ไม่บล็อก freeze */
@@ -187,8 +206,7 @@ export class SnapshotCheckPage {
       return;
     }
     this.isFreezing.set(true);
-    const periodKey = this.periodKey().trim();
-    const periodType = periodKey.includes('Q') ? 'quarter' : 'month';
+    const { key: periodKey, type: periodType } = this.period();
     try {
       if (this.scorecard.usingApi() && this.api) {
         const result = await this.api.captureKpiSnapshot(periodType, periodKey);

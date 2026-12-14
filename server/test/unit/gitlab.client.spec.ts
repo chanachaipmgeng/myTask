@@ -178,4 +178,18 @@ describe('GitLabClient', () => {
     assert.equal(id, 77);
     assert.equal(calls.some((u) => u.includes('/api/v4/users?search=alice%40myhr.co.th')), true);
   });
+
+  it('remembers an unknown username and asks GitLab once for parallel lookups', async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      calls.push(String(input));
+      return new Response(JSON.stringify([]), { status: 200 });
+    };
+    const client = new GitLabClient('https://gl.miss.example', 'token', fetchImpl);
+    const [a, b] = await Promise.all([client.resolveUserId('ghost.x'), client.resolveUserId('ghost.x')]);
+    assert.equal(a, null);
+    assert.equal(b, null);
+    await assert.rejects(client.getUserEvents('ghost.x'), /GitLab user not found/);
+    assert.equal(calls.length, 1);
+  });
 });

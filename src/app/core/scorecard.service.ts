@@ -53,15 +53,18 @@ import { ScorecardCycle, defaultCycleSettings, normalizeCycleSettings } from '..
 import { TeamVisibilityRule, VisibilityConfig } from '../../../shared/domain/team-visibility';
 import {
   HandoffSlaReport,
+  DisputeApprovalProjection,
   PreflightReport,
   QualityAuditReport,
   ThreeWayTimeReport,
   computeHandoffSlaSummary,
   computeQualityAuditSummary,
   computeThreeWayTimeAudit,
+  projectDisputeApproval,
   runPreflightChecklist,
   simulateDisputeImpact,
 } from '../../../shared/domain/multi-team';
+import type { KpiPeriodType } from '../../../shared/domain/kpi-snapshot';
 import { addWorkingDays, applyGanttDateEdit } from './work-views';
 import {
   INDEX_TARGET,
@@ -300,6 +303,38 @@ export class ScorecardService {
   readonly preflightReport = computed<PreflightReport>(() =>
     runPreflightChecklist(this.roster(), this.ticketsState(), this.disputesState(), this.leavesState()),
   );
+
+  /**
+   * Pre-flight checklist scoped to one freeze period (tickets closed in that month/quarter),
+   * scored with the current weights and rubrics. Reads signals, so call it inside computed().
+   */
+  preflightReportFor(period: { type: KpiPeriodType; key: string }): PreflightReport {
+    return runPreflightChecklist(this.roster(), this.ticketsState(), this.disputesState(), this.leavesState(), {
+      period,
+      weights: trackWeights(),
+      scoreOptions: this.rubricOptions(),
+    });
+  }
+
+  /**
+   * Ticket score and requester index now vs. after approving the dispute, from the formula itself
+   * (current weights + rubrics, tickets loaded in this session). null when the ticket or person is not loaded.
+   */
+  disputeApprovalProjection(dispute: TicketDispute): DisputeApprovalProjection | null {
+    const ticket = this.ticketsState().find((t) => t.id === dispute.ticketId);
+    const person = this.roster().find((p) => p.id === dispute.requesterId);
+    if (!ticket || !person) {
+      return null;
+    }
+    return projectDisputeApproval(
+      ticket,
+      person,
+      this.ticketsState(),
+      { requestedFlag: dispute.requestedFlag, requestedReopenOverride: dispute.requestedReopenOverride },
+      trackWeights(),
+      this.rubricOptions(),
+    );
+  }
 
   readonly mdMandateReport = computed(() => calculateMdMandateShare(this.ticketsState()));
 

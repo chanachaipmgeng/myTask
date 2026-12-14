@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { requireRoles, requireSelfOrManager } from './core/role.guard';
+import { requireRoles } from './core/role.guard';
 import { ROUTE_ROLES } from './core/route-access';
 
 const workChildren: Routes = [
@@ -239,10 +239,14 @@ export const routes: Routes = [
     canActivate: [requireRoles(...ROUTE_ROLES.directory)],
     loadComponent: () => import('./pages/people-board/people-board').then((m) => m.PeopleBoard),
   },
+  // The full per-person profile now lives in the Workspace "วิเคราะห์" tab. Old links keep their query
+  // (teamId, …); /workspace/people/:personId applies the same self-or-manager guard.
   {
     path: 'people/:personId',
-    canActivate: [requireSelfOrManager()],
-    loadComponent: () => import('./pages/person-dashboard/person-dashboard').then((m) => m.PersonDashboard),
+    redirectTo: ({ params, queryParams }) =>
+      inject(Router).createUrlTree(['/workspace/people', params['personId']], {
+        queryParams: { ...queryParams, tab: 'analysis' },
+      }),
   },
   {
     path: 'work',

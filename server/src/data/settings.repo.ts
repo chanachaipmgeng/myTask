@@ -1,8 +1,10 @@
 import {
+  DEFAULT_ON_TIME_TARGET_PCT,
   DEFAULT_TRACK_WEIGHTS,
   FOCUS_HOURS_PER_MD,
   TrackWeights,
   WEEKLY_QUOTA,
+  normalizeOnTimeTargetPct,
 } from '../../../shared/domain/scoring';
 import { normalizeGitRepoRoles } from '../../../shared/domain/git-repo-mapping';
 import { Level } from '../../../shared/domain/models';
@@ -34,6 +36,7 @@ const DEFAULT_ALERTS: AlertRulesSetting = {
   notifyDisputes: true,
   notifyRubricChanges: true,
   notifyQaBounce: true,
+  onTimeTargetPct: DEFAULT_ON_TIME_TARGET_PCT,
 };
 
 /** Fills fields added later; policy switches follow `deadline` in settings saved before they existed. */
@@ -52,6 +55,7 @@ export function mergeAlertRules(raw: Partial<AlertRulesSetting> | null | undefin
     notifyDisputes: r.notifyDisputes !== false,
     notifyRubricChanges: r.notifyRubricChanges !== false,
     notifyQaBounce: r.notifyQaBounce !== false,
+    onTimeTargetPct: normalizeOnTimeTargetPct(r.onTimeTargetPct),
   };
 }
 

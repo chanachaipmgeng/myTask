@@ -813,6 +813,96 @@
           }
         </app-section-card>
 
+        @if (canEdit()) {
+        <app-section-card
+          variant="nested"
+          title="ตรวจชื่อผู้ใช้ GitLab"
+          subtitle="ชื่อที่ไม่มีอยู่จริงใน GitLab ทำให้ระบบต้องถาม GitLab ซ้ำทุกครั้ง — แก้แล้วช่วยให้หน้า Git & ลงเวลาโหลดเร็วขึ้น"
+        >
+          <div actions class="flex flex-wrap gap-2">
+            <app-sf-button cssClass="e-info" type="button" [disabled]="glUserChecking() || glUserFixing()" (click)="runGitLabUsernameCheck()">
+              {{ glUserChecking() ? 'กำลังตรวจ…' : 'ตรวจตอนนี้' }}
+            </app-sf-button>
+          </div>
+
+          @if (glUserError()) {
+            <app-sf-message [content]="glUserError()" severity="Error" />
+          }
+          @if (glUserRejected().length > 0) {
+            <ul class="m-0 pl-5 text-sm">
+              @for (r of glUserRejected(); track r.personId) {
+                <li>
+                  <strong>{{ glUserRejectedName(r.personId) }}</strong>
+                  @if (r.username) { <span class="font-mono"> → {{ r.username }}</span> }
+                  : {{ r.reason }}
+                </li>
+              }
+            </ul>
+          }
+
+          @if (glUserCheck(); as chk) {
+            <div class="kpi-grid-4">
+              <app-kpi-stat title="ถูกต้อง" [value]="chk.counts.ok" [hint]="'จากทั้งหมด ' + chk.counts.total + ' คน'" iconCss="e-icons e-check" accent="success" layout="icon-start" />
+              <app-kpi-stat title="ไม่พบใน GitLab" [value]="chk.counts.notFound" [hint]="'มีชื่อแนะนำ ' + chk.counts.withSuggestion + ' คน'" iconCss="e-icons e-warning" [accent]="chk.counts.notFound > 0 ? 'danger' : 'success'" layout="icon-start" />
+              <app-kpi-stat title="ไม่ได้ตั้ง" [value]="chk.counts.empty" hint="ยังไม่มีชื่อผู้ใช้ GitLab" iconCss="e-icons e-user" accent="warning" layout="icon-start" />
+              <app-kpi-stat title="ตรวจไม่ได้" [value]="chk.counts.error" hint="ติดต่อ GitLab ไม่ได้ ลองใหม่ภายหลัง" iconCss="e-icons e-circle-info" [accent]="chk.counts.error > 0 ? 'coral' : 'default'" layout="icon-start" />
+            </div>
+            <p class="fine m-0">ตรวจเมื่อ {{ chk.checkedAt | dateTime }}</p>
+
+            @if (glUserNotFound().length > 0) {
+              <div class="flex flex-wrap items-center gap-3">
+                <app-sf-checkbox
+                  [label]="'เลือกทั้งหมด (' + glUserNotFound().length + ')'"
+                  [checked]="glUserAllSelected()"
+                  (checkedChange)="selectAllGitLabUsers($event)"
+                />
+                <span class="text-sm text-muted">เลือกแล้ว {{ glUserSelectedRows().length }} คน</span>
+                <span class="flex-1"></span>
+                <app-sf-button
+                  cssClass="e-success e-small"
+                  type="button"
+                  [disabled]="glUserFixing() || glUserSuggestTargets().length === 0"
+                  (click)="openGitLabUserFix('suggest')"
+                >
+                  ใช้ชื่อที่แนะนำ ({{ glUserSuggestTargets().length }})
+                </app-sf-button>
+                <app-sf-button
+                  cssClass="e-danger e-outline e-small"
+                  type="button"
+                  [disabled]="glUserFixing() || glUserSelectedRows().length === 0"
+                  (click)="openGitLabUserFix('clear')"
+                >
+                  ล้างชื่อที่ไม่พบ ({{ glUserSelectedRows().length }})
+                </app-sf-button>
+              </div>
+              <ng-template #glUserSelectTpl let-data>
+                <app-sf-checkbox
+                  [checked]="data.selected"
+                  (checkedChange)="toggleGitLabUserRow(data.personId, $event)"
+                />
+              </ng-template>
+              <ng-template #glUserSuggestTpl let-data>
+                @if (data.suggestion) {
+                  <span class="font-mono text-sm">{{ data.suggestion }}</span>
+                } @else {
+                  <span class="text-muted">ไม่มีชื่อแนะนำ</span>
+                }
+              </ng-template>
+              <app-sf-grid
+                [data]="glUserGridRows()"
+                [columns]="glUserColumns"
+                [options]="glUserGridOptions"
+                [cellTemplates]="{ select: glUserSelectTpl, suggestion: glUserSuggestTpl }"
+              />
+            } @else {
+              <p class="fine m-0">ไม่มีชื่อผู้ใช้ที่ไม่พบใน GitLab</p>
+            }
+          } @else if (!glUserChecking()) {
+            <p class="fine m-0">กด「ตรวจตอนนี้」เพื่อตรวจชื่อผู้ใช้ GitLab ของทุกคนที่ยังใช้งานอยู่ (ใช้เวลาไม่กี่วินาที)</p>
+          }
+        </app-section-card>
+        }
+
         <app-section-card
           variant="nested"
           title="ประวัติซิงก์ GitLab"
@@ -1058,6 +1148,19 @@
       }
   </div>
   }
+
+  <app-confirm-dialog
+    #glUserDialog
+    dialogId="integrationsGitLabUserDialog"
+    [header]="glUserFixMode() === 'suggest' ? 'ใช้ชื่อผู้ใช้ GitLab ที่แนะนำ' : 'ล้างชื่อผู้ใช้ GitLab ที่ไม่พบ'"
+    [message]="glUserConfirmMessage()"
+    [confirmLabel]="(glUserFixMode() === 'suggest' ? 'ใช้ชื่อที่แนะนำ ' : 'ล้างชื่อ ') + glUserConfirmCount() + ' คน'"
+    cancelLabel="ยกเลิก"
+    [confirmCssClass]="glUserFixMode() === 'suggest' ? 'e-success' : 'e-danger'"
+    width="460px"
+    [confirmDisabled]="glUserFixing() || glUserConfirmCount() === 0"
+    (confirmed)="confirmGitLabUserFix()"
+  />
 
   <app-confirm-dialog
     #purgeDialog

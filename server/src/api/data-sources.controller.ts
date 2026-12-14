@@ -29,6 +29,7 @@ import {
   deleteDataSource,
   getDataSource,
   insertDataSource,
+  leaveSyncStatus,
   listDataSources,
   listHrEmployeeMappings,
   setHrEmployeeMapping,
@@ -70,7 +71,10 @@ function validated(body: Partial<DataSourceInput>, requireKind: boolean): Omit<D
   };
 }
 
-/** Admin-only: HR data sources (endpoint + encrypted token), their sync, and HR employee codes. */
+/**
+ * HR data sources (endpoint + encrypted token), their sync, and HR employee codes. Admin-only,
+ * except the read-only leave sync summary that any signed-in role may see.
+ */
 @Controller('api/data-sources')
 export class DataSourcesController {
   constructor(
@@ -90,6 +94,12 @@ export class DataSourcesController {
       employees,
       envHolidayFallback: Boolean(this.config.hrplus.token),
     };
+  }
+
+  /** Any signed-in role: when leave was last synced. Never endpoint URLs, tokens, names or error text. */
+  @Get('leaves/sync-status')
+  async leaveSyncStatus() {
+    return { ok: true, ...(await leaveSyncStatus(this.db)) };
   }
 
   @Post()

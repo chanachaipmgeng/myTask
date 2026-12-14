@@ -1,5 +1,6 @@
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -7,6 +8,7 @@ import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-
 import { map } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { canEditAdmin, currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { managerCanEditPerson } from '../../../../shared/domain/rbac';
 import { AccessRole, Level, Track, Person, Ticket, WorkCategory } from '../../core/models';
 import {
   CHART_DRILL_ROW_CAP,
@@ -20,7 +22,7 @@ import { scoreTicket } from '../../core/scoring';
 import { CATEGORY_LABELS, workflowStatusOf } from '../../core/workflow';
 import { ShellNotice } from '../../core/shell-notice';
 import { accuracyScatterPoints, mdCompositionTrend, scoreWaterfall } from '../../core/dashboard-charts';
-import { personDashboard } from '../../core/person-dashboard';
+import { RECENT_CLOSED_LIMIT, personDashboard } from '../../core/person-dashboard';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -77,6 +79,7 @@ interface OlsSummaryInfo {
   selector: 'app-person-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     TicketTypeChartComponent,
     SfButtonComponent,
     FilterChipsComponent,
@@ -96,6 +99,14 @@ interface OlsSummaryInfo {
   templateUrl: './person-dashboard.html',
 })
 export class PersonDashboard {
+  /**
+   * Embedded mode: rendered inside the person Workspace "วิเคราะห์" tab. The host page owns the head,
+   * person switcher and back link, so this hides its own page head, picker, prev/next and KPI row.
+   */
+  readonly embedded = input(false);
+  /** Person to show when embedded (the Workspace route id). Wins over the route / workspace filter. */
+  readonly forPersonId = input('');
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
@@ -149,10 +160,7 @@ export class PersonDashboard {
     const role = effectiveRole();
     const me = currentSession()?.person.id ?? currentViewer().id;
     const p = this.currentPerson();
-    if (role === 'manager' && p && (p.managerId === me || (p.teamId && this.scorecard.teams().some((t) => t.id === p.teamId && t.leadId === me)))) {
-      return true;
-    }
-    return false;
+    return role === 'manager' && !!p && managerCanEditPerson(me, p, this.scorecard.teams());
   });
 
   protected readonly managerDropdownOptions = computed(() => {
@@ -208,6 +216,10 @@ export class PersonDashboard {
   /** Where "back" leads: the people directory when this role may open it, else the viewer's own page. */
   protected readonly backToDirectory = computed(() => !this.isMine() && canOpen('/workspace/people'));
   protected readonly personId = computed(() => {
+    const forced = this.forPersonId().trim();
+    if (forced) {
+      return forced;
+    }
     const selfId = currentSession()?.person.id ?? currentViewer().id;
     if (this.isMine()) {
       return selfId;
@@ -472,6 +484,8 @@ export class PersonDashboard {
   protected readonly personPickerOptions = computed(() =>
     this.browsablePeople().map((p) => ({ value: p.id, text: `${p.nickname} · ${p.role || p.track}` })),
   );
+
+  protected readonly recentClosedLimit = RECENT_CLOSED_LIMIT;
 
   protected readonly hasQualityActivity = computed(() =>
     this.view().qualityBars.some((b) => b.reviewRounds > 0 || b.reopenCount > 0),
@@ -968,7 +982,8 @@ export class PersonDashboard {
       this.workspace.setPerson(id);
       return;
     }
-    void this.router.navigate(['/people', id]);
+    // The old /people/:id profile now lives in the person Workspace "วิเคราะห์" tab.
+    void this.workspace.navigateWithFilter(['/workspace/people', id], { queryParams: { tab: 'analysis' } });
   }
 
   // Charts are split over two tabs so the page stays short (was ~5,250px desktop / ~8,450px mobile).

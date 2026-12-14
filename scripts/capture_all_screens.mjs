@@ -75,6 +75,11 @@ const rawScreens = [
     url: `${BASE}/workspace/people/${PERSON}`,
     wait: 4500,
   },
+  {
+    name: '11b-person-analysis.png',
+    url: `${BASE}/workspace/people/${PERSON}?tab=analysis`,
+    wait: 5000,
+  },
   { name: '12-work-list.png', url: `${BASE}/work/list`, wait: 3500 },
   {
     name: '12b-ticket-drawer.png',

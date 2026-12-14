@@ -6,6 +6,7 @@ import {
   TicketDispute,
   TicketStageLog,
   TrackCode,
+  VarianceCode,
   normalizeTrack,
   trackDisplayLabel,
 } from './models';
@@ -14,11 +15,14 @@ import {
   DEFAULT_TRACK_WEIGHTS,
   INDEX_TARGET,
   PersonScore,
+  ScoreTicketOptions,
+  TrackWeights,
   roundMd,
   scorePerson,
   scoreTicket,
 } from './scoring';
 import { opinionStarsOrNull } from './opinion-stars';
+import { KpiPeriodType, periodBounds, previousPeriodKey, ticketsClosedInPeriod } from './kpi-snapshot';
 import { workflowStatusOf } from './workflow';
 
 export interface HandoffKpis {
@@ -190,6 +194,27 @@ export interface PreflightReport {
   isReadyToFreeze: boolean;
   checks: PreflightCheckItem[];
   previewDiffs: SnapshotPreviewDiffRow[];
+  /** Set when the checklist was scoped to one freeze period. */
+  period?: PreflightPeriodScope;
+}
+
+export interface PreflightPeriodScope {
+  type: KpiPeriodType;
+  key: string;
+  startOn: string;
+  endOnExclusive: string;
+  /** Period used for the «ดัชนีงวดก่อน» column. */
+  previousKey: string;
+  /** Tickets closed inside the period — the same set the freeze scores. */
+  ticketCount: number;
+  closedWithoutMdCount: number;
+}
+
+export interface PreflightOptions {
+  /** Scope every gate and the preview to tickets closed in this month (YYYY-MM) or quarter (YYYY-Qn). */
+  period?: { type: KpiPeriodType; key: string };
+  weights?: TrackWeights;
+  scoreOptions?: ScoreTicketOptions;
 }
 
 /** Computes Handoff & SLA Report (Screen 21) */
@@ -606,6 +631,68 @@ export function computeThreeWayTimeAudit(
   };
 }
 
+/** What an approved dispute asks to change on the ticket. */
+export interface DisputeChange {
+  requestedFlag: VarianceCode;
+  requestedReopenOverride?: number;
+}
+
+/**
+ * The ticket as it will be stored once the dispute is approved — the same edit the server's
+ * resolve endpoint writes (flag, reopen count, BLK clears the blocker).
+ */
+export function applyDisputeApproval(ticket: Ticket, change: DisputeChange): Ticket {
+  const reopenCount =
+    change.requestedReopenOverride ??
+    (change.requestedFlag === 'REQ' || change.requestedFlag === 'BLK' ? 0 : ticket.reopenCount);
+  return {
+    ...ticket,
+    varianceCode: change.requestedFlag,
+    reopenCount,
+    blocker: change.requestedFlag === 'BLK' ? false : ticket.blocker,
+  };
+}
+
+export interface DisputeApprovalProjection {
+  /** null while the ticket is still open — open tickets have no score yet. */
+  ticketScoreBefore: number | null;
+  ticketScoreAfter: number | null;
+  ticketScoreDiff: number | null;
+  personIndexBefore: number;
+  personIndexAfter: number;
+  personIndexDiff: number;
+}
+
+/**
+ * Ticket score and the person's development index now vs. after approving the dispute.
+ * Runs scoreTicket / scorePerson with the caller's weights and rubric options, so the numbers
+ * are the formula's own output for the tickets passed in (no separate estimate).
+ */
+export function projectDisputeApproval(
+  ticket: Ticket,
+  person: Person,
+  tickets: readonly Ticket[],
+  change: DisputeChange,
+  weights: TrackWeights = DEFAULT_TRACK_WEIGHTS,
+  options?: ScoreTicketOptions,
+): DisputeApprovalProjection {
+  const approved = applyDisputeApproval(ticket, change);
+  const before = scoreTicket(ticket, options).total;
+  const after = scoreTicket(approved, options).total;
+  const withTicket = tickets.some((t) => t.id === ticket.id) ? tickets : [...tickets, ticket];
+  const projectedTickets = withTicket.map((t) => (t.id === ticket.id ? approved : t));
+  const indexBefore = roundMd(scorePerson(person, withTicket, weights, options).developmentIndex);
+  const indexAfter = roundMd(scorePerson(person, projectedTickets, weights, options).developmentIndex);
+  return {
+    ticketScoreBefore: before,
+    ticketScoreAfter: after,
+    ticketScoreDiff: before === null || after === null ? null : roundMd(after - before),
+    personIndexBefore: indexBefore,
+    personIndexAfter: indexAfter,
+    personIndexDiff: roundMd(indexAfter - indexBefore),
+  };
+}
+
 /** Simulates score impact for Ticket Disputes (Screen 24) */
 export function simulateDisputeImpact(
   ticket: Ticket,
@@ -618,12 +705,10 @@ export function simulateDisputeImpact(
   const currentPersonScore = scorePerson(person, allTickets).developmentIndex;
 
   // Clone ticket with requested changes
-  const projectedTicket: Ticket = {
-    ...ticket,
-    varianceCode: requestedFlag,
-    reopenCount: reopenOverride !== undefined ? reopenOverride : (requestedFlag === 'REQ' || requestedFlag === 'BLK' ? 0 : ticket.reopenCount),
-    blocker: requestedFlag === 'BLK' ? false : ticket.blocker,
-  };
+  const projectedTicket = applyDisputeApproval(ticket, {
+    requestedFlag,
+    requestedReopenOverride: reopenOverride,
+  });
 
   const projectedTicketScore = scoreTicket(projectedTicket).total ?? 100;
 
@@ -647,24 +732,50 @@ export function runPreflightChecklist(
   tickets: readonly Ticket[],
   disputes: readonly TicketDispute[] = [],
   leaves: readonly EmployeeLeave[] = [],
+  options: PreflightOptions = {},
 ): PreflightReport {
-  const pendingDisputes = disputes.filter((d) => d.status === 'PENDING');
-  const closedTicketsWithoutMd = tickets.filter((t) => t.closed && t.actualMd <= 0);
-  const unassignedCount = tickets.filter((t) => !t.closed && !t.assigneeId?.trim()).length;
-  const syncedTicketsCount = tickets.filter((t) => t.source === 'openproject' || typeof t.opId === 'number').length;
+  const weights = options.weights ?? DEFAULT_TRACK_WEIGHTS;
+  const scoreOptions = options.scoreOptions;
+  const bounds = options.period ? periodBounds(options.period.type, options.period.key) : null;
+  const previousKey = options.period ? previousPeriodKey(options.period.type, options.period.key) : null;
+  // Period mode: only tickets closed in the period are frozen, so every gate looks at that set.
+  const scoped = bounds ? ticketsClosedInPeriod(tickets, bounds) : tickets;
+  const scopedIds = new Set(scoped.map((t) => t.id));
+  const knownIds = new Set(tickets.map((t) => t.id));
+  const pendingDisputes = disputes.filter(
+    (d) =>
+      d.status === 'PENDING' &&
+      // A dispute on a ticket we cannot see still blocks — safer than freezing past it.
+      (!bounds || scopedIds.has(d.ticketId) || !knownIds.has(d.ticketId)),
+  );
+  const scopedLeaves = bounds
+    ? leaves.filter((l) => l.leaveDate >= bounds.startOn && l.leaveDate < bounds.endOnExclusive)
+    : leaves;
+  const closedTicketsWithoutMd = scoped.filter((t) => t.closed && t.actualMd <= 0);
+  const unassignedCount = bounds
+    ? scoped.filter((t) => !t.assigneeId?.trim()).length
+    : tickets.filter((t) => !t.closed && !t.assigneeId?.trim()).length;
+  const syncedTicketsCount = scoped.filter((t) => t.source === 'openproject' || typeof t.opId === 'number').length;
+  const periodPrefix = options.period ? `งวด ${options.period.key}: ` : '';
 
   const checks: PreflightCheckItem[] = [
     {
       stage: 1,
       name: 'การซิงก์ myProject & ความครบถ้วนใบงาน',
-      status: tickets.length > 0 && unassignedCount === 0 ? 'PASS' : tickets.length > 0 ? 'WARN' : 'FAIL',
+      status: scoped.length > 0 && unassignedCount === 0 ? 'PASS' : scoped.length > 0 ? 'WARN' : 'FAIL',
       summary:
-        tickets.length === 0
-          ? 'ยังไม่มีใบงานในระบบ'
-          : `พบ ${tickets.length} ใบงาน (จาก myProject ${syncedTicketsCount} ใบ · ยังไม่ระบุผู้รับผิดชอบ ${unassignedCount} ใบ)`,
+        scoped.length === 0
+          ? bounds
+            ? `${periodPrefix}ยังไม่มีใบงานที่ปิดในงวดนี้`
+            : 'ยังไม่มีใบงานในระบบ'
+          : bounds
+            ? `${periodPrefix}ใบงานปิดในงวด ${scoped.length} ใบ (จาก myProject ${syncedTicketsCount} ใบ · ยังไม่ระบุผู้รับผิดชอบ ${unassignedCount} ใบ)`
+            : `พบ ${tickets.length} ใบงาน (จาก myProject ${syncedTicketsCount} ใบ · ยังไม่ระบุผู้รับผิดชอบ ${unassignedCount} ใบ)`,
       detail:
         unassignedCount === 0
-          ? 'ใบงานเปิดทั้งหมดมีผู้รับผิดชอบครบถ้วน'
+          ? bounds
+            ? 'ใบงานที่ปิดในงวดมีผู้รับผิดชอบครบถ้วน'
+            : 'ใบงานเปิดทั้งหมดมีผู้รับผิดชอบครบถ้วน'
           : 'แนะนำให้ตรวจสอบใบงานที่ยังไม่มีผู้รับผิดชอบก่อนจับ snapshot',
     },
     {
@@ -678,7 +789,10 @@ export function runPreflightChecklist(
       stage: 3,
       name: 'ใบงานปิดแล้วแต่ลืมลงเวลา (Missing MD)',
       status: closedTicketsWithoutMd.length === 0 ? 'PASS' : 'WARN',
-      summary: closedTicketsWithoutMd.length === 0 ? `ใบงานปิดทั้ง ${tickets.filter(t => t.closed).length} ใบมีเวลาครบ` : `พบ ${closedTicketsWithoutMd.length} ใบงานที่ยังไม่ลงเวลา`,
+      summary:
+        closedTicketsWithoutMd.length === 0
+          ? `${periodPrefix}ใบงานปิดทั้ง ${scoped.filter((t) => t.closed).length} ใบมีเวลาครบ`
+          : `${periodPrefix}พบ ${closedTicketsWithoutMd.length} ใบงานที่ยังไม่ลงเวลา`,
       detail: closedTicketsWithoutMd.length === 0 ? 'ข้อมูล Actual MD ครบถ้วน 100%' : 'ควรระบุ Actual MD ให้ครบก่อนจับ snapshot',
     },
     {
@@ -686,7 +800,7 @@ export function runPreflightChecklist(
       name: 'ความครบถ้วนของโควตาและวันลา',
       status: people.length > 0 ? 'PASS' : 'FAIL',
       summary: `คำนวณปรับลดวันลาของพนักงานทั้ง ${people.length} คนครบแล้ว`,
-      detail: `บันทึกข้อมูลวันลาในงวดแล้ว ${leaves.length} รายการ โควตาสุทธิถูกคำนวณอัตโนมัติ`,
+      detail: `บันทึกข้อมูลวันลาในงวดแล้ว ${scopedLeaves.length} รายการ โควตาสุทธิถูกคำนวณอัตโนมัติ`,
     },
   ];
 
@@ -697,10 +811,17 @@ export function runPreflightChecklist(
   const isReadyToFreeze = failCount === 0 && pendingDisputes.length === 0;
   const readiness: PreflightReadiness = !isReadyToFreeze ? 'blocked' : warnCount > 0 ? 'review' : 'ready';
 
+  const previousScoped =
+    options.period && previousKey
+      ? ticketsClosedInPeriod(tickets, periodBounds(options.period.type, previousKey))
+      : null;
   const previewDiffs: SnapshotPreviewDiffRow[] = people.map((p) => {
-    const liveScore = scorePerson(p, tickets);
+    const liveScore = scorePerson(p, scoped, weights, scoreOptions);
     const curr = roundMd(liveScore.developmentIndex);
-    const prev = INDEX_TARGET;
+    // Period mode compares with the period before; without a period there is no earlier round, so the target stands in.
+    const prev = previousScoped
+      ? roundMd(scorePerson(p, previousScoped, weights, scoreOptions).developmentIndex)
+      : INDEX_TARGET;
     const diff = roundMd(curr - prev);
     const isTargetMet = curr >= INDEX_TARGET;
     return {
@@ -724,5 +845,18 @@ export function runPreflightChecklist(
     isReadyToFreeze,
     checks,
     previewDiffs,
+    ...(options.period && bounds && previousKey
+      ? {
+          period: {
+            type: options.period.type,
+            key: options.period.key,
+            startOn: bounds.startOn,
+            endOnExclusive: bounds.endOnExclusive,
+            previousKey,
+            ticketCount: scoped.length,
+            closedWithoutMdCount: closedTicketsWithoutMd.length,
+          },
+        }
+      : {}),
   };
 }

@@ -122,9 +122,24 @@ import {
   computeHandoffSlaSummary,
   computeQualityAuditSummary,
   computeThreeWayTimeAudit,
+  applyDisputeApproval,
+  projectDisputeApproval,
   runPreflightChecklist,
   simulateDisputeImpact,
 } from '../shared/domain/multi-team';
+import {
+  DEFAULT_ON_TIME_TARGET_PCT,
+  normalizeOnTimeTargetPct,
+  roundMd as roundMdShared,
+} from '../shared/domain/scoring';
+import {
+  periodTypeOfKey,
+  previousPeriodKey,
+  quarterKeyOf,
+  snapshotPeriodOptions,
+  buildPeriodSnapshots as buildPeriodSnapshotsShared,
+} from '../shared/domain/kpi-snapshot';
+import { RECENT_CLOSED_LIMIT } from '../shared/domain/person-dashboard';
 import {
   REFERENCE_BUG_ID,
   REFERENCE_SPIKE_ID,
@@ -1101,6 +1116,128 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
   assert.equal(preflight.checks.length, 4);
   assert.equal(preflight.previewDiffs.length, SEED_PEOPLE.length);
   assert.ok(preflight.overallReadinessScore >= 50);
+  assert.equal(preflight.period, undefined, 'no period → old all-data report');
+
+  // 7.1 On-time target setting
+  assert.equal(DEFAULT_ON_TIME_TARGET_PCT, 90);
+  assert.equal(normalizeOnTimeTargetPct(undefined), 90);
+  assert.equal(normalizeOnTimeTargetPct(85), 85);
+  assert.equal(normalizeOnTimeTargetPct(84.6), 85);
+  assert.equal(normalizeOnTimeTargetPct('95'), 95);
+  assert.equal(normalizeOnTimeTargetPct(49), 90, 'below 50 falls back to default');
+  assert.equal(normalizeOnTimeTargetPct(101), 90, 'above 100 falls back to default');
+  assert.equal(normalizeOnTimeTargetPct(Number.NaN), 90);
+
+  // 7.2 Dispute approval projection = the formula itself, no estimate factor
+  {
+    const owner = SEED_PEOPLE[0];
+    const disputed: Ticket = {
+      ...SEED_TICKETS[0],
+      id: 'VERIFY-DSP-1',
+      assigneeId: owner.id,
+      closed: true,
+      closedOn: '2026-12-03',
+      varianceCode: 'NONE',
+      weekOffset: 2,
+      reopenCount: 2,
+      blocker: true,
+      isSplitEffort: false,
+      pausedDays: 0,
+    };
+    const pool = [...SEED_TICKETS, disputed];
+    const approved = applyDisputeApproval(disputed, { requestedFlag: 'BLK' });
+    assert.equal(approved.varianceCode, 'BLK');
+    assert.equal(approved.reopenCount, 0, 'BLK clears reopen count (same as server resolve)');
+    assert.equal(approved.blocker, false);
+    assert.equal(applyDisputeApproval(disputed, { requestedFlag: 'ENV' }).reopenCount, 2, 'ENV keeps reopen count');
+    assert.equal(applyDisputeApproval(disputed, { requestedFlag: 'ENV', requestedReopenOverride: 1 }).reopenCount, 1);
+
+    const proj = projectDisputeApproval(disputed, owner, pool, { requestedFlag: 'BLK' });
+    assert.equal(proj.ticketScoreBefore, scoreTicket(disputed).total);
+    assert.equal(proj.ticketScoreAfter, scoreTicket(approved).total);
+    assert.ok((proj.ticketScoreAfter ?? 0) > (proj.ticketScoreBefore ?? 0), 'exempt flag lifts the ticket score');
+    assert.equal(proj.ticketScoreDiff, roundMdShared((proj.ticketScoreAfter ?? 0) - (proj.ticketScoreBefore ?? 0)));
+    const idxBefore = roundMdShared(scorePerson(owner, pool).developmentIndex);
+    const idxAfter = roundMdShared(
+      scorePerson(owner, pool.map((t) => (t.id === disputed.id ? approved : t))).developmentIndex,
+    );
+    assert.equal(proj.personIndexBefore, idxBefore);
+    assert.equal(proj.personIndexAfter, idxAfter);
+    assert.equal(proj.personIndexDiff, roundMdShared(idxAfter - idxBefore));
+    // Ticket missing from the list is still counted once.
+    assert.deepEqual(projectDisputeApproval(disputed, owner, SEED_TICKETS, { requestedFlag: 'BLK' }), proj);
+    // Same ticket numbers as the stored simulation the server writes.
+    const stored = simulateDisputeImpact(disputed, owner, pool, 'BLK');
+    assert.equal(stored.scoreBefore, proj.ticketScoreBefore);
+    assert.equal(stored.scoreProjected, proj.ticketScoreAfter);
+    // Open ticket: no score yet.
+    const openProj = projectDisputeApproval({ ...disputed, closed: false }, owner, pool, { requestedFlag: 'BLK' });
+    assert.equal(openProj.ticketScoreBefore, null);
+    assert.equal(openProj.ticketScoreDiff, null);
+  }
+
+  // 7.3 Pre-flight scoped to a freeze period
+  {
+    assert.equal(periodTypeOfKey('2026-12'), 'month');
+    assert.equal(periodTypeOfKey('2026-Q4'), 'quarter');
+    assert.equal(previousPeriodKey('month', '2026-01'), '2025-12');
+    assert.equal(previousPeriodKey('quarter', '2026-Q1'), '2025-Q4');
+    assert.equal(previousPeriodKey('quarter', '2026-Q4'), '2026-Q3');
+    assert.equal(quarterKeyOf('2026-12-14'), '2026-Q4');
+    const periodOpts = snapshotPeriodOptions('2026-12-14');
+    assert.deepEqual(
+      periodOpts.map((o) => o.key),
+      ['2026-12', '2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-Q4', '2026-Q3'],
+    );
+    assert.equal(periodOpts[0].type, 'month', 'current month is the default (first)');
+    assert.ok(periodOpts.every((o) => o.type === periodTypeOfKey(o.key)));
+    assert.deepEqual(
+      snapshotPeriodOptions('2026-02-01').map((o) => o.key).slice(0, 3).concat(snapshotPeriodOptions('2026-02-01').slice(-2).map((o) => o.key)),
+      ['2026-02', '2026-01', '2025-12', '2026-Q1', '2025-Q4'],
+    );
+
+    const owner = SEED_PEOPLE[0];
+    const base: Ticket = { ...SEED_TICKETS[0], assigneeId: owner.id, isSplitEffort: false, actualMd: 1, estimateMd: 1 };
+    const dec: Ticket = { ...base, id: 'VERIFY-PF-DEC', closed: true, closedOn: '2026-12-05' };
+    const decNoMd: Ticket = { ...base, id: 'VERIFY-PF-DEC-0', closed: true, closedOn: '2026-12-08', actualMd: 0 };
+    const nov: Ticket = { ...base, id: 'VERIFY-PF-NOV', closed: true, closedOn: '2026-11-20' };
+    const open: Ticket = { ...base, id: 'VERIFY-PF-OPEN', closed: false, closedOn: null, assigneeId: '' };
+    const pfTickets = [dec, decNoMd, nov, open];
+    const pfDispute = { ...SEED_DISPUTES[0], id: 'VERIFY-PF-D', ticketId: nov.id, status: 'PENDING' as const };
+
+    const decReport = runPreflightChecklist([owner], pfTickets, [pfDispute], [], { period: { type: 'month', key: '2026-12' } });
+    assert.equal(decReport.period?.key, '2026-12');
+    assert.equal(decReport.period?.previousKey, '2026-11');
+    assert.equal(decReport.period?.ticketCount, 2, 'only tickets closed in December');
+    assert.equal(decReport.period?.closedWithoutMdCount, 1);
+    assert.equal(decReport.checks[0].status, 'PASS', 'open unassigned ticket is outside the frozen set');
+    assert.equal(decReport.checks[1].status, 'PASS', 'pending dispute on a November ticket does not block December');
+    assert.equal(decReport.checks[2].status, 'WARN');
+    assert.notEqual(decReport.readiness, 'blocked');
+    const decSnap = buildPeriodSnapshotsShared([owner], pfTickets, 'month', '2026-12')[0];
+    assert.equal(decReport.previewDiffs[0].currentIndex, roundMdShared(decSnap.score.developmentIndex), 'preview = what the freeze stores');
+    const novSnap = buildPeriodSnapshotsShared([owner], pfTickets, 'month', '2026-11')[0];
+    assert.equal(decReport.previewDiffs[0].previousIndex, roundMdShared(novSnap.score.developmentIndex));
+
+    const novReport = runPreflightChecklist([owner], pfTickets, [pfDispute], [], { period: { type: 'month', key: '2026-11' } });
+    assert.equal(novReport.readiness, 'blocked', 'pending dispute on a ticket in the period blocks the freeze');
+    assert.equal(novReport.isReadyToFreeze, false);
+
+    const q4Report = runPreflightChecklist([owner], pfTickets, [], [], { period: { type: 'quarter', key: '2026-Q4' } });
+    assert.equal(q4Report.period?.ticketCount, 3);
+    assert.equal(q4Report.period?.previousKey, '2026-Q3');
+
+    const emptyReport = runPreflightChecklist([owner], pfTickets, [], [], { period: { type: 'month', key: '2026-06' } });
+    assert.equal(emptyReport.checks[0].status, 'FAIL', 'nothing closed in the period → cannot freeze');
+    assert.equal(emptyReport.readiness, 'blocked');
+
+    const unknownDispute = { ...pfDispute, ticketId: 'NOT-LOADED' };
+    const unknownReport = runPreflightChecklist([owner], pfTickets, [unknownDispute], [], { period: { type: 'month', key: '2026-12' } });
+    assert.equal(unknownReport.readiness, 'blocked', 'dispute on an unloaded ticket still blocks');
+  }
+
+  // 7.4 Person dashboard recent-closed slice
+  assert.equal(RECENT_CLOSED_LIMIT, 12);
 
   // 8. MD Mandate & Auto-Shift Workflow Verifications
   // 8.1 addWorkingDays skips weekends

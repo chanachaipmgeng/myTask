@@ -34,6 +34,7 @@ const RULES: RouteRule[] = [
   { path: '/reports', roles: ROUTE_ROLES.leadOnly },
   { path: '/org/projects/:id', roles: ROUTE_ROLES.workspace },
   { path: '/org', roles: ROUTE_ROLES.directory },
+  // Redirects to /workspace/people/:id?tab=analysis — same rule as that page, so old links answer alike.
   { path: '/people/:id', roles: ROUTE_ROLES.everyone, selfOrManager: true },
   { path: '/people', roles: ROUTE_ROLES.directory },
   { path: '/work/handoff', roles: ROUTE_ROLES.leadOnly },

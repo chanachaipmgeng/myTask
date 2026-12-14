@@ -26,6 +26,7 @@ import {
   ProjectGitSummary,
   ProjectStats,
 } from '../../../shared/domain/project-detail';
+import { managerCanEditPerson } from '../../../shared/domain/rbac';
 import { computeEffectiveAllowedTeams, TeamVisibilityRule } from '../../../shared/domain/team-visibility';
 import { filterPeopleByWorkspace } from '../../../shared/domain/workspace-scope';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
@@ -219,6 +220,10 @@ export class OrgController {
       return { ok: false, message: 'ไม่พบพนักงาน' };
     }
     if (callerRole === 'manager') {
+      const callerId = req.authUser?.person.id ?? '';
+      if (!managerCanEditPerson(callerId, existing, await listTeams(this.db))) {
+        return { ok: false, message: 'ผู้จัดการแก้ไขได้เฉพาะพนักงานที่รายงานตรงหรืออยู่ในทีมที่ตนเป็นหัวหน้า' };
+      }
       if (body.access === 'admin' || body.access === 'executive') {
         return { ok: false, message: 'ผู้จัดการไม่สามารถแต่งตั้งสิทธิ์ระดับ Admin หรือ Executive ได้' };
       }

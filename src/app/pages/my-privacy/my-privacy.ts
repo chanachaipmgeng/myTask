@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { AccessLogEntryDto, ApiClient } from '../../core/api-client';
+import { FeedbackLauncher } from '../../core/feedback-launcher';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
@@ -24,6 +25,16 @@ const SOURCE_LABELS: Record<string, string> = {
   'kpi-snapshots': 'คะแนนแช่แข็งรายเดือน/ไตรมาส',
 };
 
+/** Days → Thai years/months/days (1825 → "5 ปี", 400 → "1 ปี 1 เดือน 5 วัน"); 0 means no purge. */
+export function thaiRetentionLabel(days: number): string {
+  if (!Number.isFinite(days) || days <= 0) return 'ไม่ลบอัตโนมัติ';
+  const years = Math.floor(days / 365);
+  const months = Math.floor((days % 365) / 30);
+  const rest = (days % 365) % 30;
+  const parts = [years ? `${years} ปี` : '', months ? `${months} เดือน` : '', rest ? `${rest} วัน` : ''];
+  return parts.filter(Boolean).join(' ');
+}
+
 /** PDPA self-service: who viewed my scores, and a copy of everything the system holds about me. */
 @Component({
   selector: 'app-my-privacy',
@@ -34,6 +45,7 @@ const SOURCE_LABELS: Record<string, string> = {
 export class MyPrivacyPage {
   private readonly api = inject(ApiClient);
   private readonly notice = inject(ShellNotice);
+  private readonly feedback = inject(FeedbackLauncher);
   protected readonly scorecard = inject(ScorecardService);
   protected readonly session = currentSession;
 
@@ -41,6 +53,15 @@ export class MyPrivacyPage {
   protected readonly exporting = signal(false);
   protected readonly loadError = signal<string | null>(null);
   private readonly entries = signal<AccessLogEntryDto[]>([]);
+  /** Score-history retention from the server config; null until loaded (or when offline). */
+  private readonly retentionDays = signal<number | null>(null);
+  /** e.g. "5 ปี"; falls back to the company policy text when the server value is unavailable. */
+  protected readonly retentionLabel = computed(() => {
+    const days = this.retentionDays();
+    return days === null ? '5 ปี' : thaiRetentionLabel(days);
+  });
+  protected readonly retentionFromServer = computed(() => this.retentionDays() !== null);
+  protected readonly retentionAutoPurge = computed(() => (this.retentionDays() ?? 1) > 0);
 
   protected readonly rows = computed<AccessRow[]>(() =>
     this.entries().map((e) => {
@@ -68,6 +89,19 @@ export class MyPrivacyPage {
 
   constructor() {
     void this.load();
+    void this.loadRetention();
+  }
+
+  private async loadRetention(): Promise<void> {
+    if (!this.scorecard.usingApi()) return;
+    try {
+      const res = await this.api.getRetentionPolicy();
+      if (typeof res.retentionDays === 'number' && Number.isFinite(res.retentionDays)) {
+        this.retentionDays.set(res.retentionDays);
+      }
+    } catch {
+      /* keep the policy fallback text */
+    }
   }
 
   protected async load(): Promise<void> {
@@ -84,6 +118,15 @@ export class MyPrivacyPage {
       this.loadError.set(err instanceof Error ? err.message : 'โหลดบันทึกการเข้าถึงไม่สำเร็จ');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Opens the shell feedback dialog so the request reaches the admins' feedback inbox. */
+  protected requestChange(): void {
+    if (this.feedback.open('/me/privacy')) {
+      this.notice.info('ระบุว่าข้อมูลใดที่ต้องการแก้ไขหรือลบ และเหตุผล แล้วกดส่ง', 'ขอแก้ไข/ลบข้อมูล');
+    } else {
+      this.notice.warning('เปิดหน้าต่างส่งคำขอไม่ได้ กรุณาติดต่อผู้ดูแลระบบหรือ DPO โดยตรง', 'ขอแก้ไข/ลบข้อมูล');
     }
   }
 

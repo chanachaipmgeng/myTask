@@ -21,7 +21,9 @@ import {
   PopupOpenEventArgs,
   ToolbarActionArgs,
 } from '@syncfusion/ej2-angular-schedule';
-import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { actualRole, currentViewer, effectiveRole } from '../../core/admin-settings';
+import { ApiClient } from '../../core/api-client';
+import { formatDateTime } from '../../shared/ui/date-format';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -172,6 +174,33 @@ export class SchedulePage {
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(ApiClient);
+
+  /**
+   * Last leave sync from the HR system, read from the non-secret status endpoint that every
+   * signed-in role may call. Admins fall back to the full data-source list on older servers.
+   */
+  protected readonly leaveSyncAt = signal<string | null>(null);
+  /** The most recent leave sync reported an error. */
+  private readonly leaveSyncFailed = signal(false);
+  protected readonly leaveSyncLabel = computed(() => {
+    const at = this.leaveSyncAt();
+    return at ? formatDateTime(at) : '';
+  });
+  /** True when at least one leave in view came from a synced HR source (not typed in by hand). */
+  protected readonly hasSyncedLeaves = computed(() =>
+    this.scorecard.leaves().some((leave) => Boolean(leave.source) && leave.source !== 'manual'),
+  );
+  private leaveSyncRequested = false;
+  /** Tells people leave is filed in the HR system and synced here — this page has no leave form. */
+  protected readonly leaveSourceNote = computed(() => {
+    const sync = this.leaveSyncLabel()
+      ? ` · ซิงก์ล่าสุด ${this.leaveSyncLabel()}${this.leaveSyncFailed() ? ' (รอบล่าสุดไม่สำเร็จ)' : ''}`
+      : this.hasSyncedLeaves()
+        ? ' · มีรายการที่ซิงก์จากระบบ HR แล้ว'
+        : '';
+    return `ยื่นลาในระบบ HR (HRPlus) ตามปกติ — หน้านี้ไม่มีฟอร์มขอลา ระบบจะซิงก์วันลามาแสดงและหักโควตาให้เอง${sync} · ถ้าวันลาไม่ตรงกับระบบ HR ให้แจ้งผู้ดูแลระบบ`;
+  });
   private readonly queryScope = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('scope'))),
     { initialValue: this.route.snapshot.queryParamMap.get('scope') },
@@ -493,6 +522,22 @@ export class SchedulePage {
 
   constructor() {
     effect(() => {
+      if (this.leaveSyncRequested || !this.scorecard.usingApi()) return;
+      this.leaveSyncRequested = true;
+      const isAdmin = actualRole() === 'admin';
+      void this.api
+        .getLeaveSyncStatus()
+        .then((res) => {
+          this.leaveSyncAt.set(res.lastSyncAt ?? null);
+          this.leaveSyncFailed.set(res.lastStatus === 'error');
+        })
+        .catch(() => (isAdmin ? this.loadLeaveSyncFromSources() : undefined))
+        .catch(() => {
+          /* best-effort: the note still explains where leave comes from */
+        });
+    });
+
+    effect(() => {
       const ready = this.scorecard.apiReady();
       const board = this.board()?.instance();
       if (!ready || !board || this.pinned) {
@@ -599,6 +644,17 @@ export class SchedulePage {
   protected onDataBound(): void {
     this.board()?.hideSpinner();
     this.syncViewRange();
+  }
+
+  /** Admin fallback for servers without the leave sync-status endpoint. */
+  private async loadLeaveSyncFromSources(): Promise<void> {
+    const res = await this.api.listDataSources();
+    const latest = (res.sources ?? [])
+      .filter((source) => source.kind === 'leaves' && source.enabled && source.lastSyncAt)
+      .sort((a, b) => a.lastSyncAt!.localeCompare(b.lastSyncAt!))
+      .pop();
+    this.leaveSyncAt.set(latest?.lastSyncAt ?? null);
+    this.leaveSyncFailed.set(latest?.lastStatus === 'error');
   }
 
   private syncViewRange(): void {

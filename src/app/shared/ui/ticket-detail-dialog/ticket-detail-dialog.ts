@@ -362,6 +362,7 @@ export class TicketDetailDialogComponent {
     effect((onCleanup) => {
       const id = this.detail.ticketId();
       if (id) {
+        this.replyComment.set(this.detail.commentDraft(id));
         void this.load(id);
         if (typeof window !== 'undefined') {
           const prevOverflow = document.body.style.overflow;
@@ -615,6 +616,20 @@ export class TicketDetailDialogComponent {
     }
   }
 
+  /** Typing a reply keeps it as this ticket's draft so a page change does not lose it. */
+  protected onReplyInput(text: string): void {
+    const value = text ?? '';
+    this.replyComment.set(value);
+    const id = this.detail.ticketId();
+    if (id) this.detail.setCommentDraft(id, value);
+  }
+
+  /** Keystrokes only update the stored draft (the field keeps its own text until it commits). */
+  protected onReplyDraft(text: string): void {
+    const id = this.detail.ticketId();
+    if (id) this.detail.setCommentDraft(id, text ?? '');
+  }
+
   protected async submitComment(): Promise<void> {
     const id = this.detail.ticketId();
     const comment = this.replyComment().trim();
@@ -631,6 +646,7 @@ export class TicketDetailDialogComponent {
       }
       this.notice.success('โพสต์กลับ myProject สำเร็จ', 'ส่งคอมเมนต์แล้ว');
       this.replyComment.set('');
+      this.detail.setCommentDraft(id, '');
       await this.load(id);
     } catch (err) {
       this.notice.error(err instanceof Error ? err.message : String(err), 'ส่งคอมเมนต์ไม่สำเร็จ');

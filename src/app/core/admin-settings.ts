@@ -1,7 +1,14 @@
 import { computed, signal } from '@angular/core';
 import { SAMPLE_VIEWERS, SampleViewer } from '../data/seed';
 import { AccessRole, Level } from './models';
-import { DEFAULT_TRACK_WEIGHTS, TrackWeights, WEEKLY_QUOTA, roundMd } from './scoring';
+import {
+  DEFAULT_ON_TIME_TARGET_PCT,
+  DEFAULT_TRACK_WEIGHTS,
+  TrackWeights,
+  WEEKLY_QUOTA,
+  normalizeOnTimeTargetPct,
+  roundMd,
+} from './scoring';
 import { currentSession, sessionAccess } from './session';
 
 export interface AlertRules {
@@ -20,6 +27,8 @@ export interface AlertRules {
   notifyDisputes?: boolean;
   notifyRubricChanges?: boolean;
   notifyQaBounce?: boolean;
+  /** On-time delivery target (%) for the overview chart line and badges. Default 90. */
+  onTimeTargetPct?: number;
 }
 
 const LEVELS: readonly Level[] = ['Senior', 'Mid', 'Junior', 'FirstMonth'];
@@ -46,7 +55,14 @@ export const levelOverrides = signal<Record<string, Level>>({});
 export const accessOverrides = signal<Record<string, AccessRole>>({});
 export const viewAsRole = signal<AccessRole | null>(readStoredWorkspaceMode());
 export const trackWeights = signal<TrackWeights>(cloneWeights(DEFAULT_TRACK_WEIGHTS));
-export const alertRules = signal<AlertRules>({ deadline: true, overrun: true, overrunLimit: 1.5 });
+export const alertRules = signal<AlertRules>({
+  deadline: true,
+  overrun: true,
+  overrunLimit: 1.5,
+  onTimeTargetPct: DEFAULT_ON_TIME_TARGET_PCT,
+});
+/** On-time delivery target (%) — stored with the alert rules so it is saved on the server. */
+export const onTimeTargetPct = computed(() => normalizeOnTimeTargetPct(alertRules().onTimeTargetPct));
 export const hoursPerMd = signal(6);
 export const viewerId = signal(SAMPLE_VIEWERS[0].id);
 
@@ -182,6 +198,7 @@ export function setAlertRules(next: AlertRules): boolean {
     notifyDisputes: next.notifyDisputes !== false,
     notifyRubricChanges: next.notifyRubricChanges !== false,
     notifyQaBounce: next.notifyQaBounce !== false,
+    onTimeTargetPct: normalizeOnTimeTargetPct(next.onTimeTargetPct),
   });
   return true;
 }
@@ -319,7 +336,10 @@ export function applyRemoteSettings(settings: {
     trackWeights.set(cloneWeights(settings.trackWeights));
   }
   if (settings.alertRules) {
-    alertRules.set({ ...settings.alertRules });
+    alertRules.set({
+      ...settings.alertRules,
+      onTimeTargetPct: normalizeOnTimeTargetPct(settings.alertRules.onTimeTargetPct),
+    });
   }
   if (settings.levelOverrides) {
     const next: Record<string, Level> = {};

@@ -41,6 +41,7 @@ import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
 import { BellPanelComponent } from './shared/ui/bell-panel/bell-panel';
 import { BellService } from './core/bell';
+import { FeedbackLauncher } from './core/feedback-launcher';
 import { AiAssistantService } from './core/ai-assistant.service';
 import { canOpenPersonWorkspace } from './core/person-nav';
 import { TicketDetailService } from './core/ticket-detail.service';
@@ -455,13 +456,17 @@ export class App implements AfterViewInit {
         : '100vw'
       : '560px',
   );
+  /** The bell counts digest groups with something unread (see BellService.unreadGroups). */
   protected readonly alertsBadge = computed(() => {
-    const n = this.bell.unreadTotal();
+    const n = this.bell.unreadGroups();
     return n > 99 ? '99+' : String(n);
   });
   protected readonly alertsTitle = computed(() => {
-    const n = this.bell.unreadTotal();
-    return n > 0 ? `แจ้งเตือนที่ยังไม่อ่าน ${n} รายการ` : 'แจ้งเตือน — อ่านครบแล้ว';
+    const groups = this.bell.unreadGroups();
+    const items = this.bell.unreadTotal();
+    return groups > 0
+      ? `ยังไม่อ่าน ${groups} กลุ่ม (รวม ${items.toLocaleString('th-TH')} รายการ)`
+      : 'แจ้งเตือน — อ่านครบแล้ว';
   });
   protected readonly usingApi = this.scorecard.usingApi;
   protected readonly bootstrapState = this.scorecard.bootstrapState;
@@ -799,6 +804,8 @@ export class App implements AfterViewInit {
   }
 
   constructor() {
+    // Pages (e.g. /me/privacy) open the shell's feedback dialog through FeedbackLauncher.
+    inject(FeedbackLauncher).bind((route) => this.feedbackCompose?.open(route || '/'));
     registerUnauthorizedHandler(() => this.handleUnauthorized());
     const isNarrowNow = typeof window !== 'undefined' ? window.innerWidth <= 800 : false;
     this.narrow.set(isNarrowNow);

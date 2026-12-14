@@ -8,7 +8,14 @@
     head
     [title]="isMine() ? 'งาน AI & Spike ของฉัน' : 'งาน AI & Spike'"
     description="เฉพาะใบ Spike, AI, myBOX และ AI Agent · ไม่ใช่คะแนนชุดใหม่ · สัดส่วน Spike ใช้สูตร R&amp;D เดิม คือ MD ของใบ Spike ต่อ MD ที่วางไว้"
-  ></app-page-head>
+  >
+    <div actions class="flex flex-wrap items-center gap-2">
+      @if (!forcedMine()) {
+        <app-filter-chips [options]="scopeOptions" [value]="scopeChoice()" (valueChange)="setScope($event)" />
+      }
+      <app-filter-chips [options]="typeOptions()" [value]="typeFilter()" (valueChange)="setType($event)" />
+    </div>
+  </app-page-head>
 
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
@@ -49,7 +56,9 @@
       @if (points().length === 0) {
         <div class="flex flex-col items-center justify-center py-8 min-h-[220px] px-4 text-center gap-2">
           <span class="e-icons e-chart text-3xl opacity-40"></span>
-          <p class="m-0 font-semibold text-sm">ยังไม่มีใบงาน AI หรือ Spike ในมุมมองนี้</p>
+          <p class="m-0 font-semibold text-sm">
+            {{ typeFilter() === 'all' ? 'ยังไม่มีใบงาน AI หรือ Spike ในมุมมองนี้' : 'ยังไม่มีใบงานประเภท ' + typeFilter() + ' ในมุมมองนี้' }}
+          </p>
           <p class="fine m-0 text-xs">เมื่อมีใบงานประเภท AI / Spike กราฟเปรียบเทียบ MD จะแสดงขึ้นอัตโนมัติ</p>
         </div>
       } @else {
