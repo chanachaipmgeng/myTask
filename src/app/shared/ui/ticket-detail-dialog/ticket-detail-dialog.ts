@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -363,7 +364,9 @@ export class TicketDetailDialogComponent {
       const id = this.detail.ticketId();
       if (id) {
         this.replyComment.set(this.detail.commentDraft(id));
-        void this.load(id);
+        // load() reads signals (data, usingApi, …) before its first await; untracked keeps this
+        // effect on ticketId alone, or every loaded response would start another load (a request loop).
+        untracked(() => void this.load(id));
         if (typeof window !== 'undefined') {
           const prevOverflow = document.body.style.overflow;
           document.body.style.overflow = 'hidden';
