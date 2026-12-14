@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { TtlCache } from '../../common/ttl-cache';
 import { AppConfig } from '../../config';
 import { connectionToken, getConnection } from '../../data/settings.repo';
@@ -23,6 +24,35 @@ export function parseGitLabBaseUrl(stored: string): { baseUrl: string; projectId
   return { baseUrl: baseUrl.trim(), projectIds };
 }
 
+/** Saved-token checks, keyed by a hash of the token (never the token itself); 10 min. */
+const savedTokenRejected = new TtlCache<boolean>(10 * 60_000, 20);
+
+/** Test hook: forget earlier saved-token checks. */
+export function clearGitLabTokenChecks(): void {
+  savedTokenRejected.clear();
+}
+
+/**
+ * True only when GitLab answers 401 for this token (revoked, expired or wrong).
+ * Network errors and other statuses count as usable, so an outage does not switch tokens.
+ */
+export async function gitlabTokenRejected(
+  baseUrl: string,
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  try {
+    const res = await fetchImpl(`${baseUrl}/api/v4/personal_access_tokens/self`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8_000),
+      headers: { Accept: 'application/json', 'PRIVATE-TOKEN': token },
+    });
+    return res.status === 401;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Saved settings from /integrations win over .env: an admin who saves a new token there must not
  * keep getting the old (maybe revoked) GITLAB_API_TOKEN. .env fills in whatever was not saved.
@@ -41,9 +71,28 @@ export function pickGitLabSettings(
   };
 }
 
+/**
+ * The saved token, unless GitLab rejects it (401) and .env has a different token: then .env.
+ * The check runs once per 10 minutes per token, and only when there is a .env token to fall back to.
+ */
+export async function usableGitLabToken(
+  baseUrl: string,
+  token: string,
+  tokenSource: 'saved' | 'env' | 'none',
+  envToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const fallback = envToken.trim();
+  if (tokenSource !== 'saved' || !fallback || fallback === token) return token;
+  const key = createHash('sha256').update(`${baseUrl}\n${token}`).digest('hex');
+  const rejected = await savedTokenRejected.getOrSet(key, () => gitlabTokenRejected(baseUrl, token, fetchImpl));
+  return rejected ? fallback : token;
+}
+
 export async function resolveGitLabConnection(
   db: Db,
   config: AppConfig,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<{
   client: GitLabClient;
   projectIds: string[];
@@ -51,13 +100,15 @@ export async function resolveGitLabConnection(
 } | null> {
   const connection = await getConnection(db, 'gitlab');
   const stored = parseGitLabBaseUrl(connection?.base_url ?? '');
-  const { baseUrl, projectIds, token } = pickGitLabSettings(config.gitlab, {
+  const picked = pickGitLabSettings(config.gitlab, {
     ...stored,
     token: connectionToken(connection, config.tokenEncKey, config.tokenEncKeyPrev),
   });
-  if (!baseUrl || !token) {
+  const { baseUrl, projectIds } = picked;
+  if (!baseUrl || !picked.token) {
     return null;
   }
+  const token = await usableGitLabToken(baseUrl, picked.token, picked.tokenSource, config.gitlab.apiToken, fetchImpl);
   return {
     client: new GitLabClient(baseUrl, token),
     projectIds,
