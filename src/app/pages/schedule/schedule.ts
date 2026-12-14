@@ -19,6 +19,7 @@ import {
   EventRenderedArgs,
   NavigatingEventArgs,
   PopupOpenEventArgs,
+  RenderCellEventArgs,
   ToolbarActionArgs,
 } from '@syncfusion/ej2-angular-schedule';
 import { actualRole, currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -275,15 +276,29 @@ export class SchedulePage {
   /** Company holidays from today on (next 6), shown beside the leave list. */
   protected readonly upcomingHolidays = computed(() => {
     const today = todayInBangkok();
+    const todayDate = parseDay(today);
     return this.scorecard
       .holidays()
       .filter((h) => h.date >= today)
       .slice(0, 6)
       .map((h) => {
         const parsed = parseDay(h.date);
-        return { ...h, dateLabel: parsed ? formatThaiDay(parsed) : h.date };
+        const daysAway =
+          parsed && todayDate ? Math.round((parsed.getTime() - todayDate.getTime()) / 86_400_000) : null;
+        return {
+          ...h,
+          day: parsed ? parsed.getDate() : '',
+          weekday: parsed ? THAI_WEEKDAY_SHORT[parsed.getDay()] : '',
+          month: parsed ? `${THAI_MONTH_SHORT[parsed.getMonth()]} ${parsed.getFullYear() + 543}` : h.date,
+          away: daysAway === 0 ? 'วันนี้' : daysAway === 1 ? 'พรุ่งนี้' : daysAway != null ? `อีก ${daysAway} วัน` : '',
+        };
       });
   });
+
+  /** Holiday name by local yyyy-mm-dd, to mark holiday columns on the calendar itself. */
+  private readonly holidayByDate = computed(
+    () => new Map(this.scorecard.holidays().map((h) => [h.date, h.name] as const)),
+  );
 
   private readonly board = viewChild<SfScheduleComponent>('board');
   private readonly boardHost = viewChild<ElementRef<HTMLElement>>('boardHost');
@@ -292,6 +307,12 @@ export class SchedulePage {
   private pinned = false;
   private hostObserver: ResizeObserver | null = null;
 
+  /**
+   * The schedule re-renders whenever an input gets a new object, even an equal one. Keep the views
+   * list and group objects constant, and change only primitives (view, height), so switching view
+   * renders once instead of rebuilding for a "new" group as well.
+   */
+  private readonly hasPeople = computed(() => this.boardModel().people.length > 0);
   protected readonly scheduleOptions = computed<SfScheduleOptions>(() => ({
     id: 'team-schedule',
     cssClass: 'team-schedule',
@@ -299,9 +320,9 @@ export class SchedulePage {
     allowDragAndDrop: false,
     allowResizing: false,
     currentView: this.scheduleView() as SfScheduleOptions['currentView'],
-    views: ['Day', 'Week', 'WorkWeek', 'TimelineWeek', 'TimelineMonth', 'Agenda'],
+    views: SCHEDULE_VIEWS,
     firstDayOfWeek: 1,
-    group: this.boardModel().people.length > 0 ? { resources: ['People'] } : {},
+    group: this.hasPeople() ? GROUP_BY_PEOPLE : NO_GROUP,
     rowAutoHeight: true,
     height: this.scheduleHeight(),
   }));
@@ -617,15 +638,6 @@ export class SchedulePage {
     }
   }
 
-  protected goScheduleToday(): void {
-    const today = new Date();
-    this.selectedDay.set(today);
-    const board = this.board()?.instance();
-    if (board) {
-      board.selectedDate = today;
-    }
-  }
-
   protected onScheduleCreated(): void {
     this.syncScheduleHeight();
     queueMicrotask(() => {
@@ -746,13 +758,41 @@ export class SchedulePage {
     if (!host) {
       return;
     }
+    // While the schedule re-renders its table is briefly gone and the host collapses to its
+    // min-height. Measuring that moment (and refreshing on it) made the calendar redraw itself
+    // in a loop several times a second, so skip it; a height change re-lays out on its own.
+    if (!host.querySelector('.e-table-container')) {
+      return;
+    }
     const next = Math.max(480, Math.floor(host.clientHeight));
     const value = `${next}px`;
     if (this.scheduleHeight() === value) {
       return;
     }
     this.scheduleHeight.set(value);
-    queueMicrotask(() => this.board()?.instance()?.refresh());
+  }
+
+  /** Tints holiday columns and names the holiday on hover (date header and day cells). */
+  protected onRenderCell(args: RenderCellEventArgs): void {
+    if (!args.date || !args.element) {
+      return;
+    }
+    const type = args.elementType;
+    if (type !== 'dateHeader' && type !== 'workCells' && type !== 'monthCells') {
+      return;
+    }
+    const name = this.holidayByDate().get(localDayKey(args.date));
+    if (!name) {
+      return;
+    }
+    args.element.classList.add('is-holiday');
+    args.element.setAttribute('title', `วันหยุด: ${name}`);
+    if (type === 'dateHeader' && !args.element.querySelector('.sched-holiday-tag')) {
+      const tag = document.createElement('span');
+      tag.className = 'sched-holiday-tag';
+      tag.textContent = 'หยุด';
+      args.element.appendChild(tag);
+    }
   }
 
   protected onCalendarChange(event: { value?: Date | null }): void {
@@ -1037,6 +1077,38 @@ function isSameDay(a: Date, b: Date): boolean {
 
 function coversDay(event: ScheduleEvent, day: Date): boolean {
   return event.StartTime <= day && day < event.EndTime;
+}
+
+const SCHEDULE_VIEWS: NonNullable<SfScheduleOptions['views']> = [
+  'Day',
+  'Week',
+  'WorkWeek',
+  'TimelineWeek',
+  'TimelineMonth',
+  'Agenda',
+];
+const GROUP_BY_PEOPLE = { resources: ['People'] };
+const NO_GROUP = {};
+const THAI_WEEKDAY_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const THAI_MONTH_SHORT = [
+  'ม.ค.',
+  'ก.พ.',
+  'มี.ค.',
+  'เม.ย.',
+  'พ.ค.',
+  'มิ.ย.',
+  'ก.ค.',
+  'ส.ค.',
+  'ก.ย.',
+  'ต.ค.',
+  'พ.ย.',
+  'ธ.ค.',
+];
+
+function localDayKey(date: Date): string {
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${m}-${d}`;
 }
 
 function formatThaiDay(date: Date): string {

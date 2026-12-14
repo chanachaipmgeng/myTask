@@ -76,7 +76,6 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 mb-2">
-        <app-sf-button cssClass="e-outline e-small" type="button" (click)="goScheduleToday()">วันนี้</app-sf-button>
         <app-filter-chips
           [nowrap]="true"
           [options]="scheduleViewOptions"
@@ -89,7 +88,9 @@
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mb-1">
         <span class="inline-flex items-center gap-2">
           <span class="schedule-swatch is-slipped"></span>
-          แถบสีส้ม = หลุดจากสัปดาห์ที่ commit · ซ่อนอยู่ {{ boardModel().hidden }} ใบ (ไม่มีผู้รับหรือวันที่) · รายการวันลาอยู่ด้านล่างของหน้านี้
+          แถบสีส้ม = หลุดจากสัปดาห์ที่ commit
+          <span class="schedule-swatch is-holiday"></span>
+          ช่องสีชมพู = วันหยุดบริษัท · ซ่อนอยู่ {{ boardModel().hidden }} ใบ (ไม่มีผู้รับหรือวันที่) · รายการวันลาอยู่ด้านล่างของหน้านี้
         </span>
       </div>
 
@@ -146,6 +147,7 @@
             (eventClick)="onEventClick($event)"
             (popupOpen)="onPopupOpen($event)"
             (eventRendered)="onEventRendered($event)"
+            (renderCell)="onRenderCell($event)"
           />
         </div>
       }
@@ -222,13 +224,19 @@
   >
     <app-sf-message severity="Info" class="schedule-leave-source" [compact]="true" [content]="leaveSourceNote()" />
     @if (upcomingHolidays().length > 0) {
+      <p class="schedule-holiday-title">วันหยุดบริษัทที่จะถึง</p>
       <div class="schedule-holiday-strip">
-        <span class="schedule-holiday-strip__title">วันหยุดบริษัทที่จะถึง</span>
         @for (h of upcomingHolidays(); track h.date) {
-          <span class="schedule-holiday-chip" [title]="h.name">
-            <span class="tabular-nums font-semibold">{{ h.dateLabel }}</span>
-            <span class="schedule-holiday-chip__name">{{ h.name }}</span>
-          </span>
+          <div class="schedule-holiday-chip" [title]="h.name">
+            <span class="schedule-holiday-chip__date" aria-hidden="true">
+              <span class="schedule-holiday-chip__weekday">{{ h.weekday }}</span>
+              <span class="schedule-holiday-chip__day tabular-nums">{{ h.day }}</span>
+            </span>
+            <span class="schedule-holiday-chip__body">
+              <span class="schedule-holiday-chip__name">{{ h.name }}</span>
+              <span class="schedule-holiday-chip__meta tabular-nums">{{ h.weekday }} {{ h.day }} {{ h.month }} · {{ h.away }}</span>
+            </span>
+          </div>
         }
       </div>
     }

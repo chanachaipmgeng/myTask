@@ -1939,7 +1939,7 @@ export class ApiClient {
     return api(`/api/team-time${qs ? `?${qs}` : ''}`);
   }
 
-  getOpenMrs(assignedToMe = false): Promise<{
+  getOpenMrs(assignedToMe = false, teamId?: string): Promise<{
     source: 'live' | 'offline';
     items: OpenMrItem[];
     errors?: string[];
@@ -1947,6 +1947,7 @@ export class ApiClient {
   }> {
     const query = new URLSearchParams();
     if (assignedToMe) query.set('assignedToMe', '1');
+    if (teamId) query.set('teamId', teamId);
     const qs = query.toString();
     return api(`/api/integrations/gitlab/open-mrs${qs ? `?${qs}` : ''}`);
   }

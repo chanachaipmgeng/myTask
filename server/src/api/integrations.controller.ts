@@ -75,7 +75,7 @@ import type {
 } from '../../../shared/domain/gitlab-username';
 import { applyGitLabUsernameFixes, checkGitLabUsernames } from '../integrations/gitlab/gitlab-username';
 import { listGitLabStatuses, missingGitLabUsernames, saveGitLabStatuses } from '../data/gitlab-status.repo';
-import { GitLabLinkStatusItem, gitlabLinkStatus } from '../../../shared/domain/gitlab-username';
+import { GitLabLinkStatusItem, gitlabLinkStatus, mrsInvolving } from '../../../shared/domain/gitlab-username';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import {
   connectionToken,
@@ -745,7 +745,19 @@ export class IntegrationsController {
     @Query('assignedToMe') assignedToMe: string | undefined,
     @Query('includeCi') includeCiRaw: string | undefined,
     @Req() req: AuthedRequest,
+    @Query('teamId') teamIdRaw?: string,
   ) {
+    // Team filter: only MRs written or reviewed by that team's people (checked before any GitLab call).
+    const teamId = teamIdRaw?.trim();
+    let teamUsernames: string[] | null = null;
+    if (teamId) {
+      const ctx = await this.scope.resolve(req.authUser);
+      const ids = new Set(ctx.resolveTeamAssignees(teamId) ?? []);
+      teamUsernames = ctx.visiblePeople
+        .filter((p) => ids.has(p.id))
+        .map((p) => p.gitlabUsername?.trim() ?? '')
+        .filter(Boolean);
+    }
     const resolved = await this.resolveGitLab();
     if (!resolved) {
       return { source: 'offline' as const, items: [], message: 'ยังไม่ได้ตั้งค่า GitLab' };
@@ -859,8 +871,9 @@ export class IntegrationsController {
       errors.push(err instanceof Error ? err.message : String(err));
     }
 
-    items.sort((a, b) => b.ageHours - a.ageHours);
-    return { source: 'live' as const, items, errors };
+    const scoped = teamUsernames ? mrsInvolving(items, teamUsernames) : items;
+    scoped.sort((a, b) => b.ageHours - a.ageHours);
+    return { source: 'live' as const, items: scoped, errors };
   }
 
   @Get('integrations/gitlab/projects')

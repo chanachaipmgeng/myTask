@@ -1335,6 +1335,11 @@ body:not(.e-dark-mode) .hub-underline-tab {
   box-shadow: inset 3px 0 0 #f0b429;
 }
 
+.schedule-swatch.is-holiday {
+  background: rgba(244, 63, 94, 0.18);
+  border: 1px solid rgba(244, 63, 94, 0.45);
+}
+
 .schedule-tip {
   display: grid;
   gap: 4px;
