@@ -1885,10 +1885,12 @@ export class ApiClient {
     });
   }
 
-  getTeamTime(from?: string, to?: string): Promise<TeamTimeResponse> {
+  /** `withGit: false` skips the slow GitLab activity dots (fast first paint). */
+  getTeamTime(from?: string, to?: string, withGit = true): Promise<TeamTimeResponse> {
     const query = new URLSearchParams();
     if (from) query.set('from', from);
     if (to) query.set('to', to);
+    if (!withGit) query.set('git', '0');
     const qs = query.toString();
     return api(`/api/team-time${qs ? `?${qs}` : ''}`);
   }

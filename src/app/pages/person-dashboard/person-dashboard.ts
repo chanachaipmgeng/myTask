@@ -20,7 +20,7 @@ import { scoreTicket } from '../../core/scoring';
 import { CATEGORY_LABELS, workflowStatusOf } from '../../core/workflow';
 import { ShellNotice } from '../../core/shell-notice';
 import { accuracyScatterPoints, mdCompositionTrend, scoreWaterfall } from '../../core/dashboard-charts';
-import { personDashboard } from '../../core/person-dashboard';
+import { RECENT_CLOSED_LIMIT, personDashboard } from '../../core/person-dashboard';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -472,6 +472,8 @@ export class PersonDashboard {
   protected readonly personPickerOptions = computed(() =>
     this.browsablePeople().map((p) => ({ value: p.id, text: `${p.nickname} · ${p.role || p.track}` })),
   );
+
+  protected readonly recentClosedLimit = RECENT_CLOSED_LIMIT;
 
   protected readonly hasQualityActivity = computed(() =>
     this.view().qualityBars.some((b) => b.reviewRounds > 0 || b.reopenCount > 0),

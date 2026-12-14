@@ -143,8 +143,16 @@ export interface MrDiscussionSummary {
 
 export type CiStatus = 'passed' | 'failed' | 'running' | 'canceled' | 'skipped' | 'unknown';
 
-/** username → GitLab user id (null = no such user), shared by every client instance. */
+/** username → GitLab user id, shared by every client instance. */
 const gitlabUserIdCache = new Map<string, number | null>();
+/**
+ * username → time the "no such user" answer expires. Without it every team-time / heatmap request
+ * looked the unknown usernames up again (1–2 GitLab calls each, ~100 people on the live roster).
+ */
+const gitlabUserMissCache = new Map<string, number>();
+const GITLAB_USER_MISS_TTL_MS = 10 * 60_000;
+/** In-flight lookups, so a parallel fan-out asks GitLab once per username. */
+const gitlabUserIdInflight = new Map<string, Promise<number | null>>();
 
 export class GitLabClient {
   constructor(
@@ -341,7 +349,28 @@ export class GitLabClient {
     const key = `${this.baseUrl}|${lower}`;
     const cached = gitlabUserIdCache.get(key);
     if (cached !== undefined) return cached;
+    const missUntil = gitlabUserMissCache.get(key);
+    if (missUntil !== undefined) {
+      if (Date.now() < missUntil) return null;
+      gitlabUserMissCache.delete(key);
+    }
+    const pending = gitlabUserIdInflight.get(key);
+    if (pending) return pending;
+    const lookup = this.lookupUserId(name, lower)
+      .then((id) => {
+        if (id != null) {
+          gitlabUserIdCache.set(key, id);
+        } else {
+          gitlabUserMissCache.set(key, Date.now() + GITLAB_USER_MISS_TTL_MS);
+        }
+        return id;
+      })
+      .finally(() => gitlabUserIdInflight.delete(key));
+    gitlabUserIdInflight.set(key, lookup);
+    return lookup;
+  }
 
+  private async lookupUserId(name: string, lower: string): Promise<number | null> {
     let id: number | null = null;
     if (!name.includes('@')) {
       const users = await this.get<Array<{ id?: number; username?: string }>>(
@@ -385,7 +414,6 @@ export class GitLabClient {
       }
     }
 
-    if (id != null) gitlabUserIdCache.set(key, id);
     return id;
   }
 

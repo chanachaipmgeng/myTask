@@ -14,7 +14,7 @@ import { ActivatedRoute } from '@angular/router';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
-import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { currentViewer, effectiveRole, onTimeTargetPct } from '../../core/admin-settings';
 import {
   FilterChipOption,
   FilterChipsComponent,
@@ -79,9 +79,6 @@ function qualityBucket(ticket: Ticket): QualityBucket {
   if ((ticket.reviewRounds ?? 0) <= 1 && (ticket.reopenCount ?? 0) === 0) return 0;
   return 1;
 }
-
-/** เป้าส่งมอบตรงเวลา (%) ที่ใช้ทั้งเส้นเป้าบนกราฟ ป้าย และคำใบ้ KPI — ยังไม่มีค่าในตั้งค่าระบบ */
-const ON_TIME_TARGET_PCT = 90;
 
 /** ลำดับเดียวกับ series แท่งซ้อนในกราฟภาระงาน (ในแผน / นอกแผน / สั่งตรง MD) — ตรงกับ mdCompositionTrend */
 const WORKLOAD_KINDS = [
@@ -190,7 +187,8 @@ export class CockpitPage implements OnInit, OnDestroy {
     { id: '2M', label: '2 เดือน' },
   ];
   protected readonly viewMode = signal<'combo' | 'split'>('combo');
-  protected readonly onTimeTarget = ON_TIME_TARGET_PCT;
+  /** เป้าส่งมอบตรงเวลา (%) จากตั้งค่าระบบ (/admin?tab=scoring) — ใช้ทั้งเส้นเป้าบนกราฟ ป้าย และคำใบ้ KPI */
+  protected readonly onTimeTarget = onTimeTargetPct;
 
   protected setPeriodFilter(id: string): void {
     if (id === 'ALL' || id === '6M' || id === '3M' || id === '2M') {
@@ -385,7 +383,7 @@ export class CockpitPage implements OnInit, OnDestroy {
         label: 'ส่งมอบตรงเวลา',
         value: kpis.onTimeRate,
         unit: '%',
-        hint: `เป้า ${ON_TIME_TARGET_PCT}% · ${this.periodScopeHint()}`,
+        hint: `เป้า ${this.onTimeTarget()}% · ${this.periodScopeHint()}`,
       },
       {
         label: 'คุณภาพส่งมอบ',
@@ -664,7 +662,7 @@ export class CockpitPage implements OnInit, OnDestroy {
           : `ตรงเวลา ${kpis.onTimeRate}% · คุณภาพ ${kpis.firstTimeRightRate}% ต่ำกว่าเป้า`,
       };
     }
-    if (kpis.onTimeRate >= ON_TIME_TARGET_PCT && kpis.firstTimeRightRate >= 85 && kpis.mainScore >= INDEX_TARGET) {
+    if (kpis.onTimeRate >= this.onTimeTarget() && kpis.firstTimeRightRate >= 85 && kpis.mainScore >= INDEX_TARGET) {
       return {
         label: 'ปกติ',
         tone: 'good' as const,
@@ -674,7 +672,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     return {
       label: 'คงที่',
       tone: 'info' as const,
-      hint: `ส่งมอบ ${kpis.onTimeRate}% · ผ่านรอบแรก ${kpis.firstTimeRightRate}% · เป้าตรงเวลา ${ON_TIME_TARGET_PCT}%`,
+      hint: `ส่งมอบ ${kpis.onTimeRate}% · ผ่านรอบแรก ${kpis.firstTimeRightRate}% · เป้าตรงเวลา ${this.onTimeTarget()}%`,
     };
   });
 
@@ -713,7 +711,7 @@ export class CockpitPage implements OnInit, OnDestroy {
       },
     ],
   };
-  protected readonly rateAxis = {
+  private readonly rateAxis = computed(() => ({
     name: 'rateAxis',
     opposedPosition: true,
     title: 'อัตราความสำเร็จ (%) / คะแนน',
@@ -725,17 +723,17 @@ export class CockpitPage implements OnInit, OnDestroy {
     labelStyle: { color: 'var(--muted)' },
     stripLines: [
       {
-        start: ON_TIME_TARGET_PCT,
+        start: this.onTimeTarget(),
         size: 2,
         sizeType: 'Pixel' as const,
         color: 'rgba(34, 197, 94, 0.6)',
         dashArray: '4,4',
-        text: `เป้าตรงเวลา ${ON_TIME_TARGET_PCT}%`,
+        text: `เป้าตรงเวลา ${this.onTimeTarget()}%`,
         horizontalAlignment: 'Start' as const,
         textStyle: { color: '#22c55e', size: '10px', fontWeight: 'bold' },
       },
     ],
-  };
+  }));
   protected readonly horizontalCategoryAxis = {
     valueType: 'Category' as const,
     majorGridLines: { width: 0 },
@@ -780,17 +778,21 @@ export class CockpitPage implements OnInit, OnDestroy {
       { type: 'Line', yAxisName: 'rateAxis', dataSource: data, xName: 'month', yName: 'avgIndex', name: 'ดัชนีคะแนนจริง', width: 2, dashArray: '4,4', fill: '#7c3aed', marker: { visible: true, width: 5, height: 5, fill: '#7c3aed' } },
     ];
   });
-  protected readonly comboChartOptions: SfChartOptions = {
+  protected readonly comboChartOptions = computed<SfChartOptions>(() => ({
     height: '290px',
     margin: { top: 24, right: 20, bottom: 8, left: 8 },
-    axes: [this.rateAxis],
+    axes: [this.rateAxis()],
     legend: { visible: true, position: 'Bottom', textStyle: { color: 'var(--muted)' } },
     tooltip: { enable: true },
     enableAnimation: true,
     exportable: true,
     exportFileName: 'cockpit-overview-combo',
-  };
-  protected readonly comboMaxOptions: SfChartOptions = { ...this.comboChartOptions, height: '380px', legend: { visible: true, position: 'Top' } };
+  }));
+  protected readonly comboMaxOptions = computed<SfChartOptions>(() => ({
+    ...this.comboChartOptions(),
+    height: '380px',
+    legend: { visible: true, position: 'Top' },
+  }));
 
   protected readonly workloadSeries = computed<SfChartSeriesConfig[]>(() => {
     const data = this.periodWorkloadData();

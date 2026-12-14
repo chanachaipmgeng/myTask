@@ -220,6 +220,7 @@
     [badge]="scopedLeaves().length + ' รายการ'"
     [badgeTone]="scopedLeaves().length > 0 ? 'info' : 'secondary'"
   >
+    <app-sf-message severity="Info" class="schedule-leave-source" [compact]="true" [content]="leaveSourceNote()" />
     @if (upcomingHolidays().length > 0) {
       <div class="schedule-holiday-strip">
         <span class="schedule-holiday-strip__title">วันหยุดบริษัทที่จะถึง</span>
@@ -233,7 +234,7 @@
     }
     @if (scopedLeaves().length === 0) {
       <app-sf-message
-        content="ยังไม่มีประวัติวันลาในรอบนี้ — เมื่อมีการบันทึกวันลา ระบบจะคำนวณลดโควตาสัปดาห์ (Net Quota) ให้อัตโนมัติ"
+        content="ยังไม่มีประวัติวันลาในรอบนี้ — เมื่อวันลาซิงก์มาจากระบบ HR ระบบจะคำนวณลดโควตาสัปดาห์ (Net Quota) ให้อัตโนมัติ"
         severity="Info"
       />
     } @else {

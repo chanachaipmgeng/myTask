@@ -8,6 +8,7 @@ import {
   canEditAdmin,
   currentViewer,
   levelOverrides,
+  onTimeTargetPct,
   setAlertRules,
   setPersonAccess,
   setPersonLevel,
@@ -267,6 +268,7 @@ export class AdminPage {
   protected readonly canEdit = canEditAdmin;
   protected readonly quotas = weeklyQuotas;
   protected readonly rules = alertRules;
+  protected readonly onTimeTarget = onTimeTargetPct;
   protected readonly roster = this.scorecard.roster;
   protected readonly personQuery = signal('');
   protected readonly cycles = this.scorecard.cycles;
@@ -946,6 +948,14 @@ export class AdminPage {
       return;
     }
     setAlertRules({ ...alertRules(), overrunLimit: value });
+    void this.persistSettings();
+  }
+
+  protected onOnTimeTarget(value: number): void {
+    if (!Number.isFinite(value) || value < 50 || value > 100) {
+      return;
+    }
+    setAlertRules({ ...alertRules(), onTimeTargetPct: Math.round(value) });
     void this.persistSettings();
   }
 

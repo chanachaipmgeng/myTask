@@ -25,9 +25,11 @@ export class TimeEntriesController {
     @Query('from') fromRaw: string | undefined,
     @Query('to') toRaw: string | undefined,
     @Req() req: AuthedRequest,
+    @Query('git') gitRaw?: string,
   ) {
-    const ctx = await this.scope.resolve(req.authUser);
-    const settings = await getSettings(this.db);
+    // git=0 → skip the GitLab activity dots (the page asks for them in a second, slower call).
+    const withGit = gitRaw !== '0' && gitRaw !== 'false';
+    const [ctx, settings] = await Promise.all([this.scope.resolve(req.authUser), getSettings(this.db)]);
     const hoursPerMd = settings.hoursPerMd || 6;
     const { from, to } = resolveWeekRange(fromRaw, toRaw);
     const days = enumerateDates(from, to, 62);
@@ -37,7 +39,6 @@ export class TimeEntriesController {
         ? activeVisible.filter((p) => p.id === ctx.selfId)
         : activeVisible;
 
-    const client = await this.syncService.getClient();
     type DayCell = {
       date: string;
       hours: number;
@@ -66,36 +67,37 @@ export class TimeEntriesController {
       rows.filter((r) => r.openprojectUserId != null).map((r) => [r.openprojectUserId!, r]),
     );
 
-    let source: 'live' | 'offline' = 'offline';
     const errors: string[] = [];
 
-    if (client) {
-      source = 'live';
-      try {
-        for await (const entry of client.paginateTimeEntries({ spentFrom: from, spentTo: to })) {
-          const userId = client.userIdFromTimeEntry(entry);
-          const row = userId != null ? byOpUser.get(userId) : undefined;
-          if (!row) continue;
-          const spentOn = (entry.spentOn ?? '').slice(0, 10);
-          const cell = row.days.find((d) => d.date === spentOn);
-          if (!cell) continue;
-          const hours = isoDurationToHours(entry.hours);
-          cell.hours = Math.round((cell.hours + hours) * 100) / 100;
-          const wpId = client.workPackageIdFromTimeEntry(entry);
-          if (wpId != null) {
-            const ticketId = `OP-${wpId}`;
-            if (!cell.ticketIds.includes(ticketId)) {
-              cell.ticketIds.push(ticketId);
+    // myProject hours and GitLab dots fill different fields of the cells → fetch both at once,
+    // instead of waiting for myProject before starting the GitLab fan-out.
+    const loadHours = async (): Promise<'live' | 'offline'> => {
+      const client = await this.syncService.getClient();
+      if (client) {
+        try {
+          for await (const entry of client.paginateTimeEntries({ spentFrom: from, spentTo: to })) {
+            const userId = client.userIdFromTimeEntry(entry);
+            const row = userId != null ? byOpUser.get(userId) : undefined;
+            if (!row) continue;
+            const spentOn = (entry.spentOn ?? '').slice(0, 10);
+            const cell = row.days.find((d) => d.date === spentOn);
+            if (!cell) continue;
+            const hours = isoDurationToHours(entry.hours);
+            cell.hours = Math.round((cell.hours + hours) * 100) / 100;
+            const wpId = client.workPackageIdFromTimeEntry(entry);
+            if (wpId != null) {
+              const ticketId = `OP-${wpId}`;
+              if (!cell.ticketIds.includes(ticketId)) {
+                cell.ticketIds.push(ticketId);
+              }
             }
           }
+          return 'live';
+        } catch (err) {
+          errors.push(err instanceof Error ? err.message : String(err));
         }
-      } catch (err) {
-        errors.push(err instanceof Error ? err.message : String(err));
-        source = 'offline';
       }
-    }
 
-    if (source === 'offline') {
       const tickets = await listWorkItems(this.db);
       for (const ticket of tickets) {
         if (!ticket.assigneeId || !ticket.actualMd) continue;
@@ -111,18 +113,23 @@ export class TimeEntriesController {
           cell.ticketIds.push(ticket.id);
         }
       }
-    }
+      return 'offline';
+    };
 
-    // Optional GitLab activity dots — parallel + TTL cache (ไม่ยิงทีละคนแบบ serial)
-    const gitlab = await resolveGitLabConnection(this.db, this.config);
-    if (gitlab) {
-      const withGit = rows.filter((r) => r.gitlabUsername);
-      await mapPool(withGit, 4, async (row) => {
+    // Optional GitLab activity dots — pool of 8 + 5 min TTL cache. Unknown usernames are
+    // negative-cached in GitLabClient.resolveUserId, so they no longer cost GitLab calls per request.
+    const loadGitDots = async (): Promise<void> => {
+      const gitlab = withGit ? await resolveGitLabConnection(this.db, this.config) : null;
+      if (!gitlab) return;
+      const gitRows = rows.filter((r) => r.gitlabUsername);
+      await mapPool(gitRows, 8, async (row) => {
         const username = row.gitlabUsername!;
-        const cacheKey = `events:${username}:${from}:${to}`;
+        const cacheKey = `events:${username.toLowerCase()}:${from}:${to}`;
         try {
-          const events = await gitlabEventsCache.getOrSet(cacheKey, () =>
-            gitlab.client.getUserEvents(username, { after: from, before: to, perPage: 50 }),
+          const events = await gitlabEventsCache.getOrSet(
+            cacheKey,
+            () => gitlab.client.getUserEvents(username, { after: from, before: to, perPage: 50 }),
+            TEAM_TIME_GIT_TTL_MS,
           );
           for (const event of events) {
             const day = (event.created_at ?? '').slice(0, 10);
@@ -133,7 +140,9 @@ export class TimeEntriesController {
           // ignore per-user event errors
         }
       });
-    }
+    };
+
+    const [source] = await Promise.all([loadHours(), loadGitDots()]);
 
     for (const row of rows) {
       row.totalHours = Math.round(row.days.reduce((sum, d) => sum + d.hours, 0) * 100) / 100;
@@ -260,6 +269,9 @@ export class TimeEntriesController {
     };
   }
 }
+
+/** GitLab activity dots only mark "had activity that day"; a few minutes stale is fine. */
+const TEAM_TIME_GIT_TTL_MS = 5 * 60_000;
 
 function normalizeDate(raw: string | Date | null | undefined): string {
   if (!raw) return '';

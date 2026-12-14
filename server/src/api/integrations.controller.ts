@@ -1667,7 +1667,9 @@ export class IntegrationsController {
 
     let failedCount = 0;
     let notFoundCount = 0;
-    const series = await mapPool(selected.subjects, 4, async (person) => {
+    // Pool of 8 + 5 min cache: an 84-day window for a whole team is ~100 GitLab calls cold;
+    // unknown usernames are negative-cached in GitLabClient.resolveUserId.
+    const series = await mapPool(selected.subjects, 8, async (person) => {
       const username = person.gitlabUsername;
       try {
         const rawEvents = await gitlabEventsCache.getOrSet(
@@ -1678,7 +1680,7 @@ export class IntegrationsController {
               before: window.before,
               perPage: 100,
             }),
-          60_000,
+          5 * 60_000,
         );
         const days = buildContributionDays(mapGitLabActivityEvents(rawEvents), window.days, window.to);
         const total = days.reduce((sum, day) => sum + day.count, 0);

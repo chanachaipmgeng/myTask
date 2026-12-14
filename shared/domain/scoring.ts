@@ -20,6 +20,19 @@ export interface ScoreTicketOptions {
 
 export const FOCUS_HOURS_PER_MD = 6;
 export const INDEX_TARGET = 75;
+/** Default on-time delivery target (%) used by the overview chart line and badges; admins can change it. */
+export const DEFAULT_ON_TIME_TARGET_PCT = 90;
+export const ON_TIME_TARGET_MIN_PCT = 50;
+export const ON_TIME_TARGET_MAX_PCT = 100;
+
+/** Whole percent in [50, 100]; anything else (missing, NaN, out of range) falls back to the default. */
+export function normalizeOnTimeTargetPct(raw: unknown): number {
+  const value = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
+  if (!Number.isFinite(value) || value < ON_TIME_TARGET_MIN_PCT || value > ON_TIME_TARGET_MAX_PCT) {
+    return DEFAULT_ON_TIME_TARGET_PCT;
+  }
+  return Math.round(value);
+}
 export const PLAN_TARGET = 80;
 export const REWORK_TARGET = 0.1;
 export const UNPLANNED_TARGET = 0.25;

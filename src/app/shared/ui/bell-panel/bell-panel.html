@@ -10,97 +10,95 @@
     }
   </div>
 
-  @if (bell.notifications().length > 0) {
-    <section class="bell-panel__section" aria-label="ข้อความถึงฉัน">
-      <h3 class="bell-panel__heading m-0">
-        ข้อความถึงฉัน
-        @if (bell.unreadNotifications() > 0) {
-          <span class="bell-panel__count">ยังไม่อ่าน {{ bell.unreadNotifications() }}</span>
-        }
-      </h3>
-      @for (item of bell.notifications(); track item.id) {
-        <button
-          type="button"
-          class="bell-panel__note"
-          [class.is-unread]="!item.readAt"
-          (click)="openNotification(item)"
-        >
-          <span class="bell-panel__note-top">
-            <span [class]="kindClass[item.kind]">{{ kindLabel[item.kind] }}</span>
-            <span class="bell-panel__time">{{ formatTime(item.createdAt) }}</span>
-          </span>
-          <span class="bell-panel__note-title">{{ item.title }}</span>
-          @if (item.body) {
-            <span class="bell-panel__note-body">{{ item.body }}</span>
-          }
-        </button>
-      }
-    </section>
-  }
+  @if (bell.digest().length === 0) {
+    <app-sf-message content="ไม่มีข้อความหรือใบงานเสี่ยงในขอบเขตนี้" severity="Success" />
+  } @else {
+    <app-sf-textbox
+      placeholder="ค้นหารหัสใบงาน หรือข้อความแจ้งเตือน..."
+      [value]="search()"
+      [clearButton]="true"
+      (valueChange)="onSearch($event)"
+    />
+    <p class="fine m-0 text-xs bell-panel__hint">
+      รวมเป็นกลุ่มตามประเภท — ตัวเลขบนกระดิ่งคือจำนวนกลุ่มที่ยังมีรายการไม่ได้อ่าน
+    </p>
 
-  <section class="bell-panel__section" aria-label="ใบงานเสี่ยง">
-    <h3 class="bell-panel__heading m-0">
-      ใบงานเสี่ยง
-      @if (bell.unreadAlerts() > 0) {
-        <span class="bell-panel__count">ยังไม่อ่าน {{ bell.unreadAlerts() }}</span>
-      }
-    </h3>
-    @if (bell.alerts().length === 0) {
-      <app-sf-message content="ไม่มีใบงานเสี่ยงในขอบเขตนี้" severity="Success" />
-    } @else {
-      <app-sf-textbox
-        placeholder="ค้นหารหัสใบงาน หรือข้อความแจ้งเตือน..."
-        [value]="search()"
-        [clearButton]="true"
-        (valueChange)="onSearch($event)"
-      />
-      @if (filteredAlerts().length === 0) {
-        <p class="fine m-0 text-center py-4">ไม่พบรายการแจ้งเตือนที่ตรงกับคำค้นหา</p>
-      } @else {
-        <p class="fine m-0 text-xs shell-alert-panel__count">
-          แสดง {{ visibleAlerts().length }} จาก {{ groupedAlerts().length }} ใบ · รวม {{ filteredAlerts().length }} เหตุ
-        </p>
-        @for (group of visibleAlerts(); track group.ticketId) {
-          <app-section-card
-            variant="nested"
-            class="bell-panel__alert"
-            [class.is-read]="group.alerts.every((alert) => bell.isAlertRead(alert.id))"
-            [title]="group.ticketId"
-            [badge]="group.alerts.length + ' เหตุ'"
-            [badgeTone]="group.alerts.some((alert) => alert.kind === 'policy-breach') ? 'danger' : 'warning'"
+    @for (group of groups(); track group.key) {
+      <section class="bell-group" [class.is-read]="group.unread === 0" [attr.aria-label]="group.label">
+        <div class="bell-group__head">
+          <button
+            type="button"
+            class="bell-group__toggle"
+            [attr.aria-expanded]="isExpanded(group)"
+            (click)="toggle(group)"
           >
-            @for (alert of group.alerts; track alert.id) {
-              <p class="m-0 text-sm">{{ alert.shortLabel }} · {{ alert.message }}</p>
+            <span class="bell-group__chevron" [class.is-open]="isExpanded(group)" aria-hidden="true">›</span>
+            <span [class]="toneClass(group)">{{ group.label }}</span>
+            <span class="bell-group__counts">
+              @if (group.unread > 0) {
+                <strong>ยังไม่อ่าน {{ group.unread }}</strong> ·
+              }
+              {{ group.source === 'message' ? 'ข้อความ' : 'ใบ' }} {{ group.total }}
+              @if (group.source === 'message' && group.rows.length < group.total) {
+                · {{ group.rows.length }} ใบงาน
+              }
+            </span>
+            @if (group.newest) {
+              <span class="bell-panel__time">{{ formatTime(group.newest) }}</span>
             }
-            <div class="mt-2 bell-panel__actions">
-              @if (group.alerts[0]?.ticketId) {
-                <app-sf-button cssClass="e-primary e-small" type="button" (click)="openAlert(group.alerts[0])">
-                  ดูรายละเอียด
-                </app-sf-button>
-              }
-              @if (group.alerts.some((alert) => !bell.isAlertRead(alert.id))) {
-                <app-sf-button cssClass="e-flat e-small" type="button" (click)="markGroup(group.alerts)">
-                  อ่านแล้ว
-                </app-sf-button>
-              }
-            </div>
-          </app-section-card>
+          </button>
+          @if (group.unread > 0) {
+            <app-sf-button cssClass="e-flat e-small" type="button" (click)="markGroup(group)">
+              อ่านทั้งหมดในกลุ่มนี้
+            </app-sf-button>
+          }
+        </div>
+
+        @if (isExpanded(group)) {
+          <div class="bell-group__rows">
+            @for (row of visibleRows(group); track row.key) {
+              <div class="bell-row" [class.is-unread]="row.unread > 0">
+                <button type="button" class="bell-row__main" (click)="openRow(row)">
+                  <span class="bell-row__top">
+                    <span class="bell-row__title">{{ row.title }}</span>
+                    @if (row.notes.length > 1) {
+                      <span class="bell-panel__count">{{ row.notes.length }} ครั้ง</span>
+                    }
+                    @if (row.time) {
+                      <span class="bell-panel__time">{{ formatTime(row.time) }}</span>
+                    }
+                  </span>
+                  @if (row.detail) {
+                    <span class="bell-row__detail">{{ row.detail }}</span>
+                  }
+                  @if (row.alsoOn.length) {
+                    <span class="bell-panel__count">ใบนี้ยังมี: {{ row.alsoOn.join(' · ') }}</span>
+                  }
+                </button>
+                @if (row.unread > 0) {
+                  <app-sf-button cssClass="e-flat e-small" type="button" (click)="markRow(row)">อ่านแล้ว</app-sf-button>
+                }
+              </div>
+            }
+            @if (group.rows.length > visibleRows(group).length) {
+              <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMore(group)">
+                แสดงเพิ่ม (เหลืออีก {{ group.rows.length - visibleRows(group).length }})
+              </app-sf-button>
+            }
+          </div>
         }
-        @if (groupedAlerts().length > visibleAlerts().length) {
-          <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMore()">
-            แสดงเพิ่มอีก 50 ใบ (เหลืออีก {{ groupedAlerts().length - visibleAlerts().length }})
-          </app-sf-button>
-        }
-      }
+      </section>
+    } @empty {
+      <p class="fine m-0 text-center py-4">ไม่พบรายการแจ้งเตือนที่ตรงกับคำค้นหา</p>
     }
-  </section>
+  }
 </div>
 
 <app-confirm-dialog
   #markAllDialog
   dialogId="bellMarkAllDialog"
   header="ทำเครื่องหมายว่าอ่านทั้งหมด?"
-  [message]="'จะทำเครื่องหมายแจ้งเตือนที่ยังไม่อ่าน ' + bell.unreadTotal() + ' รายการ'"
+  [message]="'จะทำเครื่องหมายแจ้งเตือนที่ยังไม่อ่าน ' + bell.unreadTotal() + ' รายการ (' + bell.unreadGroups() + ' กลุ่ม)'"
   confirmLabel="อ่านทั้งหมด"
   cancelLabel="ยกเลิก"
   (confirmed)="confirmMarkAll()"

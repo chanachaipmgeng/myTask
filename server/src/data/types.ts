@@ -21,6 +21,8 @@ export interface AlertRulesSetting {
   notifyDisputes: boolean;
   notifyRubricChanges: boolean;
   notifyQaBounce: boolean;
+  /** On-time delivery target (%) for the overview chart line and badges (50-100, default 90). */
+  onTimeTargetPct: number;
 }
 
 export interface OpenProjectCatalogEntry {

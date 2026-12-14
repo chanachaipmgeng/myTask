@@ -729,6 +729,20 @@
   </div>
 
   <app-section-card
+    title="เป้าส่งมอบตรงเวลา"
+    subtitle="เส้นเป้าบนกราฟและป้ายในหน้าภาพรวมงาน — ไม่เปลี่ยนคะแนนใบ"
+    badge="%"
+    badgeTone="info"
+  >
+    <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+      <app-form-field label="เป้าส่งตรงเวลา (%)" hint="50–100 · ค่าเริ่มต้น 90">
+        <app-sf-number [value]="onTimeTarget()" [disabled]="!canEdit()" [min]="50" [max]="100" [step]="1" format="n0" (valueChange)="onOnTimeTarget($event)" />
+      </app-form-field>
+      <p class="text-xs opacity-75 m-0">ใช้กับการ์ด「ส่งมอบตรงเวลา」 ป้ายสถานะ และเส้นเป้าบนกราฟในหน้าภาพรวมงาน</p>
+    </div>
+  </app-section-card>
+
+  <app-section-card
     title="น้ำหนักคะแนนแยกสาย"
     subtitle="ค่าเริ่มต้นคือสูตรเดิม · ผลรวมแต่ละสายควรเท่ากับ 100%"
   >

@@ -13,6 +13,9 @@ import {
   scoreTicket,
 } from './scoring';
 
+/** Effort and quality bars look at this many most recent closed tickets. */
+export const RECENT_CLOSED_LIMIT = 12;
+
 export interface SelfTrendPoint {
   month: string;
   index: number;
@@ -162,7 +165,7 @@ function emptyView(): PersonDashboardView {
 }
 
 function effortBars(closed: readonly Ticket[]): EffortBar[] {
-  return closed.slice(0, 12).map((ticket) => ({
+  return closed.slice(0, RECENT_CLOSED_LIMIT).map((ticket) => ({
     id: ticket.id,
     label: ticket.id,
     estimateMd: ticket.estimateMd,
@@ -206,7 +209,7 @@ function categoryShare(closed: readonly Ticket[]): SharePoint[] {
 }
 
 function qualityBars(closed: readonly Ticket[]): QualityBar[] {
-  return closed.slice(0, 12).map((ticket) => ({
+  return closed.slice(0, RECENT_CLOSED_LIMIT).map((ticket) => ({
     id: ticket.id,
     label: ticket.id,
     reviewRounds: ticket.reviewRounds,

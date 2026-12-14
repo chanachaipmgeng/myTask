@@ -47,8 +47,8 @@
     <app-kpi-stat
       class="h-full"
       title="งวดที่จะแช่แข็ง"
-      [value]="periodKey()"
-      hint="ใช้แถบทีมด้านบนเมื่อต้องการดูเฉพาะทีม"
+      [value]="periodLabel()"
+      [hint]="'ใบงานปิดในงวด ' + (report().period?.ticketCount ?? 0) + ' ใบ · ' + periodKey()"
       accent="info"
       iconCss="e-icons e-day"
       layout="icon-start"
@@ -56,6 +56,15 @@
   </div>
 
   <div notices class="flex flex-col gap-2">
+    <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end max-w-2xl">
+      <app-form-field label="งวดที่จะตรวจและแช่แข็ง" hint="ทุกด่านและการแช่แข็งใช้ใบงานที่ปิดในงวดนี้">
+        <app-sf-dropdown
+          [items]="periodItems"
+          [value]="periodKey()"
+          (valueChange)="setPeriod($event)"
+        />
+      </app-form-field>
+    </div>
     <div class="flex flex-wrap gap-2">
       @for (item of checks(); track item.stage) {
         <app-status-badge
@@ -95,7 +104,7 @@
   <app-section-card
     main
     title="เปรียบเทียบดัชนีรายบุคคลก่อนแช่แข็ง"
-    subtitle="เปรียบเทียบดัชนีพัฒนาการงวดก่อนหน้าเทียบกับงวดปัจจุบันที่จะถูกแช่แข็ง"
+    [subtitle]="'ดัชนีงวด ' + periodKey() + ' ที่จะถูกแช่แข็ง เทียบกับงวดก่อนหน้า (' + (report().period?.previousKey ?? '—') + ')'"
   >
     <ng-template #nickTpl let-data>
       <app-person-avatar [name]="data.nickname" [showName]="true" size="xs" />

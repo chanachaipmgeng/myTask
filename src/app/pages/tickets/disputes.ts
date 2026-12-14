@@ -229,6 +229,39 @@ export class DisputesPage implements OnInit {
 
   protected readonly selectedDispute = signal<TicketDispute | null>(null);
 
+  /**
+   * Score card for the selected request. Pending: recomputed now with the real formula
+   * (projectDisputeApproval). Otherwise: the before/after stored when the request was filed.
+   */
+  protected readonly selectedImpact = computed(() => {
+    const sel = this.selectedDispute();
+    if (!sel) return null;
+    const fmt = (v: number | null) => (v === null ? 'ยังไม่มีคะแนน' : (+v).toFixed(1));
+    const signed = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1);
+    const projection = sel.status === 'PENDING' ? this.scorecard.disputeApprovalProjection(sel) : null;
+    if (!projection) {
+      return {
+        title: sel.status === 'PENDING' ? 'คะแนนใบนี้หากอนุมัติ' : 'คะแนนใบนี้ (บันทึกตอนยื่นคำขอ)',
+        value: `${fmt(sel.scoreBefore)} → ${fmt(sel.scoreProjected)}`,
+        hint:
+          `ใบนี้ ${signed(sel.scoreProjected - sel.scoreBefore)} · ค่าที่บันทึกตอนยื่นคำขอ` +
+          (sel.status === 'PENDING' ? ' (ไม่พบใบงานหรือผู้ยื่นในข้อมูลที่โหลด จึงคำนวณใหม่ไม่ได้)' : ''),
+      };
+    }
+    const ticketPart =
+      projection.ticketScoreDiff === null
+        ? 'ใบยังไม่ปิด จึงยังไม่มีคะแนนใบ'
+        : `ใบนี้ ${signed(projection.ticketScoreDiff)}`;
+    return {
+      title: 'คะแนนใบนี้หากอนุมัติ',
+      value: `${fmt(projection.ticketScoreBefore)} → ${fmt(projection.ticketScoreAfter)}`,
+      hint:
+        `${ticketPart} · ดัชนีรายคนของผู้ยื่น ${projection.personIndexBefore.toFixed(1)} → ` +
+        `${projection.personIndexAfter.toFixed(1)} (${signed(projection.personIndexDiff)}) · ` +
+        'คำนวณด้วยสูตรคะแนนจริงจากใบงานที่โหลดอยู่',
+    };
+  });
+
   // Form states for new dispute
   protected showCreateDialog = signal(false);
   protected newTicketId = signal('');

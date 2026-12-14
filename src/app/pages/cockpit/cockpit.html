@@ -83,7 +83,7 @@
         class="ov-span-full"
         title="ภาพรวมภาระงานและอัตราความสำเร็จ"
         [subtitle]="workloadChartSubtitle() + ' · กดที่กราฟเพื่อดูใบงาน'"
-        [badge]="'เส้นเป้าตรงเวลา ' + onTimeTarget + '%'"
+        [badge]="'เส้นเป้าตรงเวลา ' + onTimeTarget() + '%'"
         badgeTone="success"
       >
         <div actions class="flex flex-wrap items-center gap-2">
@@ -135,7 +135,7 @@
             [series]="comboSeries()"
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="mdAxis"
-            [options]="comboChartOptions"
+            [options]="comboChartOptions()"
             (pointClick)="onComboPointClick($event)"
           />
         </div>
@@ -433,7 +433,7 @@
             [series]="comboSeries()"
             [primaryXAxis]="categoryAxis"
             [primaryYAxis]="mdAxis"
-            [options]="comboMaxOptions"
+            [options]="comboMaxOptions()"
             (pointClick)="onComboPointClick($event)"
           />
           <div class="table-responsive mt-4">

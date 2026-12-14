@@ -21,7 +21,9 @@ import {
   PopupOpenEventArgs,
   ToolbarActionArgs,
 } from '@syncfusion/ej2-angular-schedule';
-import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { actualRole, currentViewer, effectiveRole } from '../../core/admin-settings';
+import { ApiClient } from '../../core/api-client';
+import { formatDateTime } from '../../shared/ui/date-format';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -172,6 +174,31 @@ export class SchedulePage {
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(ApiClient);
+
+  /**
+   * Last successful leave sync from the HR system. Only admins can read data-source status
+   * (GET /api/data-sources is admin-only), so it stays null for everyone else.
+   */
+  protected readonly leaveSyncAt = signal<string | null>(null);
+  protected readonly leaveSyncLabel = computed(() => {
+    const at = this.leaveSyncAt();
+    return at ? formatDateTime(at) : '';
+  });
+  /** True when at least one leave in view came from a synced HR source (not typed in by hand). */
+  protected readonly hasSyncedLeaves = computed(() =>
+    this.scorecard.leaves().some((leave) => Boolean(leave.source) && leave.source !== 'manual'),
+  );
+  private leaveSyncRequested = false;
+  /** Tells people leave is filed in the HR system and synced here — this page has no leave form. */
+  protected readonly leaveSourceNote = computed(() => {
+    const sync = this.leaveSyncLabel()
+      ? ` · ซิงก์ล่าสุด ${this.leaveSyncLabel()}`
+      : this.hasSyncedLeaves()
+        ? ' · มีรายการที่ซิงก์จากระบบ HR แล้ว'
+        : '';
+    return `ยื่นลาในระบบ HR (HRPlus) ตามปกติ — หน้านี้ไม่มีฟอร์มขอลา ระบบจะซิงก์วันลามาแสดงและหักโควตาให้เอง${sync} · ถ้าวันลาไม่ตรงกับระบบ HR ให้แจ้งผู้ดูแลระบบ`;
+  });
   private readonly queryScope = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('scope'))),
     { initialValue: this.route.snapshot.queryParamMap.get('scope') },
@@ -492,6 +519,24 @@ export class SchedulePage {
   });
 
   constructor() {
+    effect(() => {
+      if (this.leaveSyncRequested || !this.scorecard.usingApi() || actualRole() !== 'admin') return;
+      this.leaveSyncRequested = true;
+      void this.api
+        .listDataSources()
+        .then((res) => {
+          const latest = (res.sources ?? [])
+            .filter((source) => source.kind === 'leaves' && source.lastSyncAt)
+            .map((source) => source.lastSyncAt!)
+            .sort()
+            .pop();
+          this.leaveSyncAt.set(latest ?? null);
+        })
+        .catch(() => {
+          /* best-effort: the note still explains where leave comes from */
+        });
+    });
+
     effect(() => {
       const ready = this.scorecard.apiReady();
       const board = this.board()?.instance();

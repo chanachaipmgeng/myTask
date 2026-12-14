@@ -4,7 +4,8 @@ import { connectionToken, getConnection } from '../../data/settings.repo';
 import { Db } from '../../db/db.service';
 import { GitLabClient, GitLabUserEvent } from './gitlab.client';
 
-export const gitlabEventsCache = new TtlCache<GitLabUserEvent[]>(60_000);
+/** One entry per person per window (team-time week / heatmap), ~200 people → room for several windows. */
+export const gitlabEventsCache = new TtlCache<GitLabUserEvent[]>(60_000, 2_000);
 
 export function encodeGitLabBaseUrl(baseUrl: string, projectIds: readonly string[]): string {
   if (projectIds.length === 0) {

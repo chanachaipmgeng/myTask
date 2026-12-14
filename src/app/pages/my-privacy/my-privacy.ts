@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { AccessLogEntryDto, ApiClient } from '../../core/api-client';
+import { FeedbackLauncher } from '../../core/feedback-launcher';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
@@ -34,6 +35,7 @@ const SOURCE_LABELS: Record<string, string> = {
 export class MyPrivacyPage {
   private readonly api = inject(ApiClient);
   private readonly notice = inject(ShellNotice);
+  private readonly feedback = inject(FeedbackLauncher);
   protected readonly scorecard = inject(ScorecardService);
   protected readonly session = currentSession;
 
@@ -84,6 +86,15 @@ export class MyPrivacyPage {
       this.loadError.set(err instanceof Error ? err.message : 'โหลดบันทึกการเข้าถึงไม่สำเร็จ');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Opens the shell feedback dialog so the request reaches the admins' feedback inbox. */
+  protected requestChange(): void {
+    if (this.feedback.open('/me/privacy')) {
+      this.notice.info('ระบุว่าข้อมูลใดที่ต้องการแก้ไขหรือลบ และเหตุผล แล้วกดส่ง', 'ขอแก้ไข/ลบข้อมูล');
+    } else {
+      this.notice.warning('เปิดหน้าต่างส่งคำขอไม่ได้ กรุณาติดต่อผู้ดูแลระบบหรือ DPO โดยตรง', 'ขอแก้ไข/ลบข้อมูล');
     }
   }
 

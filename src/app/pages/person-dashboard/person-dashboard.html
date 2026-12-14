@@ -271,7 +271,7 @@
                 <app-sf-message content="ยังไม่มีใบปิดสำหรับคุณภาพส่งมอบ" severity="Info" />
               } @else if (!hasQualityActivity()) {
                 <app-sf-message
-                  [content]="'เยี่ยม! ไม่พบการตีกลับ (Reopen) หรือรอบรีวิวซ้ำใน ' + view().qualityBars.length + ' ใบปิดล่าสุด'"
+                  [content]="'เยี่ยม! ไม่พบการตีกลับ (Reopen) หรือรอบรีวิวซ้ำในใบปิดล่าสุด (ดูย้อนหลังไม่เกิน ' + recentClosedLimit + ' ใบ)'"
                   severity="Success"
                 />
               } @else {

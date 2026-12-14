@@ -1,3 +1,4 @@
+import { displayMonthLabel } from './date-display';
 import { Person, Ticket, Track } from './models';
 import { DEFAULT_TRACK_WEIGHTS, PersonScore, ScoreTicketOptions, TrackWeights, scorePerson } from './scoring';
 
@@ -127,6 +128,52 @@ export function buildPeriodSnapshots(
     ...(scoring?.formulaVersion ? { formulaVersion: scoring.formulaVersion } : {}),
     ...(scoring?.rubricVersion ? { rubricVersion: scoring.rubricVersion } : {}),
   }));
+}
+
+/** 'quarter' for keys like 2026-Q4, otherwise 'month' (2026-12). */
+export function periodTypeOfKey(periodKey: string): KpiPeriodType {
+  return QUARTER_KEY.test(periodKey.trim()) ? 'quarter' : 'month';
+}
+
+/** The month or quarter key just before `periodKey` (2026-01 → 2025-12, 2026-Q1 → 2025-Q4). */
+export function previousPeriodKey(periodType: KpiPeriodType, periodKey: string): string {
+  const { startOn } = periodBounds(periodType, periodKey);
+  return periodType === 'month' ? previousMonthKey(startOn) : previousQuarterKey(startOn);
+}
+
+/** Quarter key that contains `asOf` (YYYY-MM-DD). */
+export function quarterKeyOf(asOf: string): string {
+  const { year, month } = partsFromDate(asOf);
+  return `${year}-Q${Math.ceil(month / 3)}`;
+}
+
+export interface SnapshotPeriodOption {
+  key: string;
+  type: KpiPeriodType;
+  label: string;
+}
+
+/**
+ * Periods offered when freezing scores: the current month, the 6 months before it,
+ * then the current and previous quarter. Keys use the same format the freeze API takes.
+ */
+export function snapshotPeriodOptions(asOf: string): SnapshotPeriodOption[] {
+  const { year, month } = partsFromDate(asOf);
+  const options: SnapshotPeriodOption[] = [];
+  let key = `${year}-${pad2(month)}`;
+  for (let i = 0; i < 7; i += 1) {
+    options.push({
+      key,
+      type: 'month',
+      label: `${displayMonthLabel(key)}${i === 0 ? ' (เดือนนี้)' : ''}`,
+    });
+    key = previousMonthKey(`${key}-01`);
+  }
+  const currentQuarter = quarterKeyOf(asOf);
+  const previousQuarter = previousQuarterKey(asOf);
+  options.push({ key: currentQuarter, type: 'quarter', label: `ไตรมาส ${currentQuarter} (ไตรมาสนี้)` });
+  options.push({ key: previousQuarter, type: 'quarter', label: `ไตรมาส ${previousQuarter}` });
+  return options;
 }
 
 function partsFromDate(asOf: string): { year: number; month: number } {

@@ -461,7 +461,7 @@
           </div>
 
           <div class="navbar-action-group">
-            <span class="appbar-alert-wrap" [class.has-alerts]="bell.unreadTotal() > 0">
+            <span class="appbar-alert-wrap" [class.has-alerts]="bell.unreadGroups() > 0">
               <app-sf-tooltip [content]="alertsTitle()" position="BottomCenter">
               <button
                 type="button"
@@ -476,7 +476,7 @@
                 </svg>
               </button>
               </app-sf-tooltip>
-              @if (bell.unreadTotal() > 0) {
+              @if (bell.unreadGroups() > 0) {
                 <span class="e-badge e-badge-danger e-badge-notification e-badge-overlap">
                   {{ alertsBadge() }}
                 </span>

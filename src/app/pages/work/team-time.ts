@@ -131,21 +131,38 @@ export class TeamTimePage {
     void this.reload();
   }
 
+  /** Bumped per reload so a slow answer for an older week never overwrites a newer one. */
+  private reloadSeq = 0;
+
+  /**
+   * Two calls: hours first without GitLab dots (myProject only, fast), then the same week with the
+   * dots (one GitLab call per person, slow when cold) swapped in when it arrives.
+   */
   protected async reload(): Promise<void> {
+    const seq = ++this.reloadSeq;
+    const from = this.weekMonday();
+    const to = this.weekFriday();
     this.loading.set(true);
+    if (!this.scorecard.usingApi()) {
+      this.rawData.set(this.offlineMatrix());
+      this.loading.set(false);
+      return;
+    }
+    // The GitLab dots are optional: a failure keeps the hours already shown.
+    const withDots = this.api.getTeamTime(from, to, true).catch(() => null);
     try {
-      if (this.scorecard.usingApi()) {
-        const res = await this.api.getTeamTime(this.weekMonday(), this.weekFriday());
-        this.rawData.set(res ?? this.offlineMatrix());
-      } else {
-        this.rawData.set(this.offlineMatrix());
-      }
+      const res = await this.api.getTeamTime(from, to, false);
+      if (seq !== this.reloadSeq) return;
+      this.rawData.set(res ?? this.offlineMatrix());
     } catch (err) {
+      if (seq !== this.reloadSeq) return;
       this.notice.warning(err instanceof Error ? err.message : String(err), 'โหลดเวลาทีมไม่สำเร็จ');
       this.rawData.set(this.offlineMatrix());
     } finally {
-      this.loading.set(false);
+      if (seq === this.reloadSeq) this.loading.set(false);
     }
+    const full = await withDots;
+    if (seq === this.reloadSeq && full) this.rawData.set(full);
   }
 
   /** Company holiday name by date. */
