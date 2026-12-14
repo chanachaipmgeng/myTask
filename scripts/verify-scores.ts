@@ -137,6 +137,7 @@ import {
   previousPeriodKey,
   quarterKeyOf,
   snapshotPeriodOptions,
+  preflightShortValue,
   buildPeriodSnapshots as buildPeriodSnapshotsShared,
 } from '../shared/domain/kpi-snapshot';
 import { RECENT_CLOSED_LIMIT } from '../shared/domain/person-dashboard';
@@ -1117,6 +1118,10 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
   assert.equal(preflight.previewDiffs.length, SEED_PEOPLE.length);
   assert.ok(preflight.overallReadinessScore >= 50);
   assert.equal(preflight.period, undefined, 'no period → old all-data report');
+  assert.equal(preflightShortValue('WARN', 'งวด 2026-12: พบ 172 ใบงานที่ยังไม่ลงเวลา'), '172 รายการ', 'period year is not the count');
+  assert.equal(preflightShortValue('WARN', 'งวด 2026-Q4: พบ 9 ใบงานที่ยังไม่ลงเวลา'), '9 รายการ');
+  assert.equal(preflightShortValue('WARN', 'มีคำขอรออนุมัติ 3 รายการ'), '3 รายการ');
+  assert.equal(preflightShortValue('PASS', 'งวด 2026-12: ใบงานปิดทั้ง 5 ใบมีเวลาครบ'), 'ผ่าน');
 
   // 7.1 On-time target setting
   assert.equal(DEFAULT_ON_TIME_TARGET_PCT, 90);
