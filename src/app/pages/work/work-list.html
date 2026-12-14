@@ -131,6 +131,12 @@
       </app-sf-button>
     </ng-template>
 
+    @if (useRemote() && !remoteReady()) {
+      <div class="work-list-loading py-16 text-center text-sm text-[color:var(--text-muted)]" role="status">
+        <span class="e-icons e-spinner e-spin text-lg block mb-1" aria-hidden="true"></span>
+        กำลังโหลดรายการใบงาน…
+      </div>
+    } @else {
     <app-sf-grid
       [data]="gridData()"
       [columns]="columns()"
@@ -151,6 +157,7 @@
       (rowSelected)="onRowSelected($event)"
       (dataStateChange)="onGridDataStateChange($event)"
     />
+    }
   </app-section-card>
 
   <div aside class="flex flex-col gap-3">

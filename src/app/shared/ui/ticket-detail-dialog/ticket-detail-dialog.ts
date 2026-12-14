@@ -410,8 +410,8 @@ export class TicketDetailDialogComponent {
           });
         }
       } else {
+        // Keep the last ticket while the drawer slides out; load() clears it for another ticket.
         this.closePreview();
-        this.data.set(null);
       }
     });
   }
@@ -419,8 +419,6 @@ export class TicketDetailDialogComponent {
   protected onClose(): void {
     this.closePreview();
     this.detail.close();
-    this.data.set(null);
-    this.ticketGitEvents.set([]);
   }
 
   protected personLabel(id: string | null | undefined): string {
@@ -756,6 +754,8 @@ export class TicketDetailDialogComponent {
 
   private async load(id: string): Promise<void> {
     const seq = ++this.loadSeq;
+    // A different ticket must not show the previous one while it loads.
+    if (this.data()?.ticket?.id !== id) this.data.set(null);
     this.loading.set(true);
     this.createdBranchUrl.set(null);
     this.ticketGitEvents.set([]);

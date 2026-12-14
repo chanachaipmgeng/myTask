@@ -1287,3 +1287,14 @@ ejs-accumulationchart [id*='_Series_'][id*='_Point_'],
 ejs-heatmap [id*='_HeatMapRect_'] {
   cursor: pointer;
 }
+
+// app-sf-grid: until the first draw finishes, the empty row means "still loading", not "no data".
+.sf-grid-host[data-first-render] .e-grid .e-emptyrow td {
+  font-size: 0;
+
+  &::after {
+    content: 'กำลังโหลด…';
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+}
