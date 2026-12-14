@@ -161,6 +161,11 @@ export class WorkList {
   private readonly remoteRows = signal<WorkListRow[]>([]);
   private readonly remoteTotal = signal(0);
   private remoteLoadSeq = 0;
+  /**
+   * False until the first server page is in. Until then the page shows a loading line, not the
+   * grid, which would say "no matching data" for up to a second on every return to this tab.
+   */
+  protected readonly remoteReady = signal(false);
 
   protected readonly useRemote = computed(
     () => Boolean(this.api) && this.scorecard.usingApi(),
@@ -437,6 +442,7 @@ export class WorkList {
     if (workHubRemoteScope(query, globalTeam, this.hub.assigneeIds()).emptySelection) {
       this.remoteRows.set([]);
       this.remoteTotal.set(0);
+      this.remoteReady.set(true);
       return;
     }
     const seq = ++this.remoteLoadSeq;
@@ -475,10 +481,12 @@ export class WorkList {
       this.remoteTotal.set(remote.clientNarrows ? mapped.length : serverTotal);
       if (res.page && res.page > 0) this.remotePage.set(res.page);
       if (res.pageSize && res.pageSize > 0) this.remotePageSize.set(res.pageSize);
+      this.remoteReady.set(true);
     } catch {
       if (seq !== this.remoteLoadSeq) return;
       this.remoteRows.set([]);
       this.remoteTotal.set(0);
+      this.remoteReady.set(true);
     }
   }
 }

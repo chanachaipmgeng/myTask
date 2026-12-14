@@ -35,7 +35,7 @@
       <div class="ticket-drawer__body">
         <p class="muted">กำลังโหลดรายละเอียด…</p>
       </div>
-    } @else if (!loading() && (!data()?.ok || !data()?.ticket)) {
+    } @else if (isOpen() && !loading() && (!data()?.ok || !data()?.ticket)) {
       <header class="ticket-drawer__head">
         <div class="ticket-drawer__titles">
           <p class="ticket-drawer__eyebrow m-0">รายละเอียดใบงาน</p>

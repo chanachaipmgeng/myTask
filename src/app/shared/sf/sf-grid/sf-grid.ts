@@ -8,6 +8,7 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import {
   AggregateRowModel,
@@ -205,7 +206,11 @@ let nextGridId = 1;
       variant="fade-up"
       [refreshKey]="motionRefreshKey()"
     >
-    <div class="sf-grid-host" [attr.data-density]="density()">
+    <div
+      class="sf-grid-host"
+      [attr.data-density]="density()"
+      [attr.data-first-render]="firstDrawDone() ? null : ''"
+    >
       <ejs-grid
         #gridRef
         [id]="gridId()"
@@ -236,6 +241,7 @@ let nextGridId = 1;
         (rowSelected)="rowSelected.emit($event)"
         (rowDataBound)="rowDataBound.emit($event)"
         (actionComplete)="actionComplete.emit($event)"
+        (dataBound)="onDataBound()"
         (dataStateChange)="onDataStateChange($event)"
       >
         <e-columns>
@@ -625,6 +631,17 @@ export class SfGridComponent {
   protected readonly Number = Number;
 
   protected readonly remoteEnabled = computed(() => !!this.options().remote);
+
+  /**
+   * False until the grid draws its rows for the first time. Syncfusion shows its "no matching
+   * data" row while the first draw is still running (up to ~1 s with cell templates), so until
+   * then that row says "กำลังโหลด…" instead (styles/sf/_components.scss).
+   */
+  protected readonly firstDrawDone = signal(false);
+
+  protected onDataBound(): void {
+    if (!this.firstDrawDone()) this.firstDrawDone.set(true);
+  }
 
   protected readonly gridDataSource = computed(() => {
     const raw = this.data();
