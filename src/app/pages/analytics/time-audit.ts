@@ -260,8 +260,13 @@ export class TimeAuditPage {
     });
   }
 
-  protected rerunAudit(): void {
-    this.notice.info('กำลังเรียกเครื่องยนต์ Python Analytics เพื่อคำนวณและตรวจสอบเวลา 3 ทางใหม่...');
-    void this.scorecard.reloadFromApi();
+  protected async rerunAudit(): Promise<void> {
+    this.notice.info('กำลังโหลดข้อมูลล่าสุดแล้วคำนวณเวลา 3 ทางใหม่...');
+    const ok = await this.scorecard.reloadFromApi();
+    if (ok) {
+      this.notice.success('โหลดข้อมูลล่าสุดแล้วคำนวณใหม่เรียบร้อย');
+    } else {
+      this.notice.error('โหลดข้อมูลล่าสุดไม่สำเร็จ — ตัวเลขด้านล่างยังเป็นชุดเดิม');
+    }
   }
 }

@@ -21,7 +21,7 @@ import { ScorecardService, TicketRow } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { BugCause, PocResult, Size, Ticket, TicketType, Track, VarianceCode, WorkflowStatus, normalizeTrack } from '../../core/models';
 import { applyMasterStatusToTicketPatch } from '../../../../shared/domain/master-registry';
-import { canMoveWorkflowByRole } from '../../../../shared/domain/workflow';
+import { canEditBoardPlanning, canMoveWorkflowByRole } from '../../../../shared/domain/workflow';
 import { SIZE_POINTS, SIZE_STANDARD_MD, scoreTicket } from '../../core/scoring';
 import { parseClosedTicketCsv, parseClosedTicketJson } from '../../core/ticket-file';
 import { ShellNotice } from '../../core/shell-notice';
@@ -217,6 +217,7 @@ export class TicketsPage {
   );
 
   protected openAddTicketDialog(): void {
+    this.addError.set('');
     this.addTicketDialog?.open();
   }
 
@@ -415,6 +416,14 @@ export class TicketsPage {
   protected readonly query = signal('');
   protected readonly message = signal('');
   protected readonly error = signal('');
+  /** Validation error shown inside the add-ticket dialog (the page-level error sits behind the modal). */
+  protected readonly addError = signal('');
+  /** Add-ticket dialog: where a new ticket is saved. */
+  protected readonly addTicketSaveHint = computed(() =>
+    this.scorecard.usingApi()
+      ? 'บันทึกลงฐานข้อมูลระบบคะแนนทันที (ไม่สร้างใบงานบน myProject — สร้างบน myProject ใช้ปุ่ม「+ สร้างใบงาน」ในหน้างาน)'
+      : 'ตอนนี้ไม่ได้เชื่อมต่อ API — ใบงานจะอยู่ในเบราว์เซอร์นี้เท่านั้น ใช้ดูคะแนนจำลอง ไม่ถูกบันทึก',
+  );
 
   /** Remote page state (เมื่อ API ออนไลน์) */
   private readonly remotePage = signal(1);
@@ -865,6 +874,22 @@ export class TicketsPage {
     this.closeSelfUpdate();
   }
 
+  /** The viewer is the ticket's assignee (or on their own "mine" page). */
+  protected ownsTicket(assigneeId: string | null | undefined): boolean {
+    return this.isMine() || (!!assigneeId && assigneeId === this.activePersonId());
+  }
+
+  /** อัปเดตงาน: the assignee, or an assigner (admin/manager/lead) who may set priority/Done for the team. */
+  protected canUpdateTicket(assigneeId: string | null | undefined): boolean {
+    return this.ownsTicket(assigneeId) || canEditBoardPlanning(this.role());
+  }
+
+  /** Assignee of the ticket open in the update dialog — the dispute shortcut is only for its owner. */
+  protected readonly editingAssigneeId = computed(() => {
+    const id = this.editingTicketId();
+    return id ? (this.scorecard.tickets().find((t) => t.id === id)?.assigneeId ?? '') : '';
+  });
+
   protected goToDispute(ticketId: string): void {
     void this.router.navigate(['/quality/disputes'], { queryParams: { ticketId } });
   }
@@ -1066,21 +1091,19 @@ export class TicketsPage {
   protected add(): void {
     const moduleName = this.moduleName().trim();
     if (moduleName.length === 0) {
-      this.error.set('ใส่ชื่อโมดูล');
-      this.message.set('');
+      this.addError.set('ใส่ชื่อโมดูล');
       return;
     }
     if (!this.scorecard.people().some((person) => person.id === this.assigneeId())) {
-      this.error.set('เลือกผู้รับผิดชอบ');
-      this.message.set('');
+      this.addError.set('เลือกผู้รับผิดชอบ');
       return;
     }
     const week = Number(this.weekOffset());
     if (week !== 0 && week !== 1 && week !== 2) {
-      this.error.set('เลือกสัปดาห์ที่ commit');
-      this.message.set('');
+      this.addError.set('เลือกสัปดาห์ที่ commit');
       return;
     }
+    this.addError.set('');
     const ticket = this.scorecard.addTicket(this.draft('', moduleName, week));
     this.moduleName.set('');
     this.opTypeChoice.set('');

@@ -11,6 +11,7 @@ import { Ticket, normalizeTrack } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
+import { workflowStageHexColor } from '../../shared/ui/palette';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { AiAssistantService } from '../../core/ai-assistant.service';
@@ -311,6 +312,29 @@ export class MyWorkspacePage {
     this.view().closedWork.filter((row) => this.visibleIds().has(row.id)),
   );
 
+  /** 5 most recently closed tickets with their score, for the «คะแนนตอนปิด» tab. */
+  protected readonly recentClosed = computed(() => {
+    const closedOnById = new Map(
+      this.scorecard
+        .tickets()
+        .filter((ticket) => ticket.assigneeId === this.selfId())
+        .map((ticket) => [ticket.id, ticket.closedOn ?? ''] as const),
+    );
+    return this.closedRows()
+      .map((row) => {
+        const closedOn = closedOnById.get(row.id) ?? '';
+        return {
+          id: row.id,
+          title: row.title,
+          closedOn,
+          closedLabel: closedOn ? formatDateOnly(closedOn) : 'ไม่ระบุวันปิด',
+          scoreLabel: row.score != null ? String(Math.round(row.score)) : '—',
+        };
+      })
+      .sort((a, b) => b.closedOn.localeCompare(a.closedOn))
+      .slice(0, 5);
+  });
+
   protected onBrowseStatus(value: string): void {
     this.browse.setStatus(value);
   }
@@ -527,30 +551,26 @@ export class MyWorkspacePage {
     }
 
     const total = Math.max(1, closed + inProgress + reviewQa + riskOverdue + backlog);
+    const dark = this.theme.isDark();
     const rows = [
-      { label: 'ปิดสมบูรณ์', count: closed, pct: Math.round((closed / total) * 100), color: '#22c55e' },
-      { label: 'กำลังพัฒนา', count: inProgress, pct: Math.round((inProgress / total) * 100), color: '#a855f7' },
-      { label: 'รอตรวจ / QA', count: reviewQa, pct: Math.round((reviewQa / total) * 100), color: '#3b82f6' },
-      { label: 'เสี่ยง / เลยกำหนด', count: riskOverdue, pct: Math.round((riskOverdue / total) * 100), color: '#f43f5e' },
+      { label: 'ปิดสมบูรณ์', count: closed, pct: Math.round((closed / total) * 100), color: workflowStageHexColor('Done', dark) },
+      { label: 'กำลังพัฒนา', count: inProgress, pct: Math.round((inProgress / total) * 100), color: workflowStageHexColor('In Progress', dark) },
+      { label: 'รอตรวจ / QA', count: reviewQa, pct: Math.round((reviewQa / total) * 100), color: workflowStageHexColor('In QA', dark) },
+      { label: 'เสี่ยง / เลยกำหนด', count: riskOverdue, pct: Math.round((riskOverdue / total) * 100), color: workflowStageHexColor('Blocked', dark) },
     ];
     if (backlog > 0) {
       rows.push({
         label: 'รอเริ่ม',
         count: backlog,
         pct: Math.round((backlog / total) * 100),
-        color: '#64748b',
+        color: workflowStageHexColor('Backlog', dark),
       });
     }
     return rows;
   });
 
-  protected readonly donutData = computed(() => {
-    const nonZero = this.overviewSegments().filter((s) => s.count > 0);
-    if (nonZero.length === 0) {
-      return [{ label: 'ยังไม่มีข้อมูล', count: 1, color: '#3154cc' }];
-    }
-    return nonZero;
-  });
+  /** Only real slices — with no tickets the template shows an empty state instead of a fake full ring. */
+  protected readonly donutData = computed(() => this.overviewSegments().filter((s) => s.count > 0));
 
   protected readonly donutOptions = computed<SfDonutChartOptions>(() => ({
     height: '188px',
@@ -591,7 +611,7 @@ export class MyWorkspacePage {
 
   protected onOverviewPointClick(args: ChartPointArgs): void {
     const seg = this.donutData()[chartPointIndex(args)];
-    if (!seg || !('pct' in seg)) return;
+    if (!seg) return;
     const segment = OVERVIEW_SEGMENT_BY_LABEL[seg.label];
     if (!segment) return;
     let tickets: Ticket[];
@@ -741,7 +761,7 @@ export class MyWorkspacePage {
       return;
     }
     if (q.includes('ols') || q.includes('วิเคราะห์')) {
-      void this.router.navigate(['/quality/ols']);
+      void this.router.navigate(['/insights/ols']);
       return;
     }
 
@@ -775,7 +795,7 @@ export class MyWorkspacePage {
         detail: c
           ? `ตรงเวลา ${c.onTimePct}% · แม่นยำ ${c.estimationAccuracyPct}% · รีวิวรอบแรก ${c.firstPassPct}% (Slope ${c.trendSlope})`
           : `ปิดงานไปแล้ว ${this.view().closedCount} ใบในรอบปัจจุบัน`,
-        route: '/quality/ols',
+        route: '/insights/ols',
         routeLabel: 'ดูกราฟวิเคราะห์เต็ม',
       });
       this.coachQuery.set('');

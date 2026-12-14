@@ -40,11 +40,11 @@ export class QualityShell {
     { initialValue: this.router.url },
   );
 
-  /** Routes belonging to ภาพรวม & วิเคราะห์ (/quality/report, /quality/ols) use the top contextual hub bar instead. */
-  protected readonly showTabs = computed(() => {
-    const path = this.url().split('?')[0] ?? '';
-    return !path.startsWith('/quality/report') && !path.startsWith('/quality/ols');
-  });
+  /**
+   * Every child of this shell is a คุณภาพ & คะแนน page, so the tab strip always shows.
+   * (/insights/report and /insights/ols live outside this shell; /quality/report|ols only redirect there.)
+   */
+  protected readonly showTabs = computed(() => true);
 
   protected readonly activePath = computed(() => {
     const path = this.url().split('?')[0] ?? '';
@@ -56,13 +56,11 @@ export class QualityShell {
   });
 
   constructor() {
+    /** Members cannot open the lead-only QA audit tab: send them back to their score table. */
     effect(() => {
       const role = effectiveRole();
       const path = this.url().split('?')[0] ?? '';
-      if (
-        role === 'member' &&
-        (path.startsWith('/quality/audit') || path.startsWith('/quality/report'))
-      ) {
+      if (role === 'member' && path.startsWith('/quality/audit')) {
         void this.router.navigate(['/quality/tickets'], {
           queryParamsHandling: 'preserve',
           replaceUrl: true,

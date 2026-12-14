@@ -25,6 +25,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
+import { canOpen } from '../../core/route-access';
 import {
   FilterChipOption,
   FilterChipsComponent,
@@ -200,11 +201,12 @@ export class PersonDashboard {
   private readonly routePersonId = toSignal(this.route.paramMap.pipe(map((params) => params.get('personId') ?? '')), {
     initialValue: this.route.snapshot.paramMap.get('personId') ?? '',
   });
+  /** A member may only open their own page, so for them every person page is "mine" (no picker / prev-next of others). */
   protected readonly isMine = computed(
-    () =>
-      this.route.snapshot.data['scope'] === 'mine' ||
-      (this.isHubOls && effectiveRole() === 'member'),
+    () => this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member',
   );
+  /** Where "back" leads: the people directory when this role may open it, else the viewer's own page. */
+  protected readonly backToDirectory = computed(() => !this.isMine() && canOpen('/workspace/people'));
   protected readonly personId = computed(() => {
     const selfId = currentSession()?.person.id ?? currentViewer().id;
     if (this.isMine()) {
@@ -459,12 +461,16 @@ export class PersonDashboard {
     });
   });
 
-  protected readonly personPickerOptions = computed(() =>
+  /** One ordering for the picker and the prev/next buttons. */
+  private readonly browsablePeople = computed(() =>
     this.workspace
       .applyToPeople(this.scorecard.people())
       .slice()
-      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
-      .map((p) => ({ value: p.id, text: `${p.nickname} · ${p.role || p.track}` })),
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th')),
+  );
+
+  protected readonly personPickerOptions = computed(() =>
+    this.browsablePeople().map((p) => ({ value: p.id, text: `${p.nickname} · ${p.role || p.track}` })),
   );
 
   protected readonly hasQualityActivity = computed(() =>
@@ -532,7 +538,7 @@ export class PersonDashboard {
 
   protected readonly prevPerson = computed(() => {
     if (this.isMine()) return null;
-    const list = this.workspace.applyToPeople(this.scorecard.people());
+    const list = this.browsablePeople();
     const currId = this.personId();
     const idx = list.findIndex((p) => p.id === currId);
     if (idx > 0) {
@@ -543,7 +549,7 @@ export class PersonDashboard {
 
   protected readonly nextPerson = computed(() => {
     if (this.isMine()) return null;
-    const list = this.workspace.applyToPeople(this.scorecard.people());
+    const list = this.browsablePeople();
     const currId = this.personId();
     const idx = list.findIndex((p) => p.id === currId);
     if (idx >= 0 && idx < list.length - 1) {
@@ -985,6 +991,6 @@ export class PersonDashboard {
   }
 
   protected back(): void {
-    void this.router.navigate([this.isMine() ? '/me' : '/workspace/people']);
+    void this.router.navigate([this.backToDirectory() ? '/workspace/people' : '/me']);
   }
 }

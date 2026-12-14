@@ -4,21 +4,10 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from 
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { filter, map, startWith } from 'rxjs';
-import { currentViewer, effectiveRole, openprojectProjectCatalog } from '../../core/admin-settings';
-import { ScorecardService } from '../../core/scorecard.service';
+import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { currentSession } from '../../core/session';
-import {
-  DueBucket,
-  fridayOfWeek,
-  listWorkProjectOptions,
-  filterWorkTickets,
-} from '../../core/work-views';
 import { TicketOpCreateDialogComponent } from '../../shared/ui/ticket-op-create-dialog/ticket-op-create-dialog';
-import { formatDateOnly } from '../../shared/ui/date-format';
-import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
-import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { listOrgTeamOptions } from '../../../../shared/domain/workspace-scope';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { WorkHubFilter, WorkHubScope } from './work-hub-filter';
 
@@ -28,6 +17,7 @@ const TEAM_TABS = [
   { text: 'รายการใบงาน', path: 'list', icon: 'e-icons e-table' },
   { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
   { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-folder' },
+  // Links to backlog?assign=unassigned (see tabLink): /work/queue is only a redirect.
   { text: 'คิวจ่ายงาน', path: 'queue', icon: 'e-icons e-list-unordered' },
   { text: 'งานค้าง & SLA', path: 'handoff', icon: 'e-icons e-clock' },
 ] as const;
@@ -57,7 +47,6 @@ const MINE_TABS = [
 export class WorkShell {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly filter = inject(WorkHubFilter);
   private readonly browse = inject(TicketBrowseState);
@@ -166,12 +155,6 @@ export class WorkShell {
   protected readonly heading = computed(() =>
     this.isMine() ? 'งานของฉัน' : 'งานทีม',
   );
-  protected readonly subheading = computed(() =>
-    this.isMine()
-      ? 'แสดงใบงานของคุณ — สถานะอยู่ในการ์ดแต่ละแท็บ'
-      : 'ทีมจากแถบบน · คนและสถานะอยู่ในการ์ด · สัปดาห์กับถังวันอยู่แค่หน้ารายการ',
-  );
-
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -181,11 +164,30 @@ export class WorkShell {
     { initialValue: this.router.url },
   );
 
-  protected readonly showListLens = computed(() => (this.url().split('?')[0] ?? '').endsWith('/list'));
+  /** Tab link target: the queue tab is the backlog page filtered to unassigned tickets. */
+  protected tabLink(path: string): string[] {
+    return [this.basePath(), path === 'queue' ? 'backlog' : path];
+  }
+
+  /** `assign` belongs to backlog/queue only: the queue tab sets it, every other tab clears it. */
+  protected tabQueryParams(path: string): Record<string, string | null> {
+    return { assign: path === 'queue' ? 'unassigned' : null };
+  }
+
+  private readonly assignParam = computed(() =>
+    new URLSearchParams(this.url().split('?')[1]?.split('#')[0] ?? '').get('assign'),
+  );
 
   protected readonly activePath = computed(() => {
     const path = this.url().split('?')[0] ?? '';
     const base = this.basePath();
+    if (
+      path.endsWith(`${base}/backlog`) &&
+      this.assignParam() === 'unassigned' &&
+      this.tabs().some((tab) => tab.path === 'queue')
+    ) {
+      return 'queue';
+    }
     const found = this.tabs().find(
       (tab) => path.endsWith(`${base}/${tab.path}`) || path.includes(`${base}/${tab.path}`),
     );
@@ -193,114 +195,8 @@ export class WorkShell {
     if (found) return found.path;
     return path.replace(/\/+$/, '').endsWith(base) ? 'summary' : '';
   });
-
-  protected readonly teamOptions = computed(() => {
-    const rows = listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams());
-    return [{ text: 'ทุกทีม', value: '' }, ...rows.map((row) => ({ text: row.label, value: row.id }))];
-  });
-
-  /** โปรเจกต์จาก catalog (discovery) รวมกับใบที่ผ่านกรองอื่น */
-  protected readonly projectOptions = computed(() => {
-    const people = this.scorecard.people();
-    const base = this.filter.filterOptions(people);
-    const withoutProject = filterWorkTickets(this.scorecard.tickets(), { ...base, opProject: undefined });
-    const fromTickets = listWorkProjectOptions(withoutProject);
-    const catalog = openprojectProjectCatalog();
-    const isAdmin = effectiveRole() === 'admin';
-    const allowedTeams = this.scorecard.effectiveAllowedTeams();
-
-    const catalogMap = new Map<string, (typeof catalog)[number]>();
-    for (const row of catalog) {
-      if (row.identifier) {
-        catalogMap.set(row.identifier, row);
-      }
-    }
-
-    const map = new Map<string, string>();
-    for (const row of catalog) {
-      if (!row.identifier) continue;
-      if (row.active === false) continue;
-      if (!isAdmin && allowedTeams && allowedTeams.length > 0) {
-        const assigned = row.assignedTeamIds ?? [];
-        if (assigned.length > 0 && !assigned.some((t) => allowedTeams.includes(t))) {
-          continue;
-        }
-      }
-      map.set(row.identifier, row.name || row.identifier);
-    }
-    for (const row of fromTickets) {
-      if (row.id) {
-        const catEntry = catalogMap.get(row.id);
-        if (catEntry && catEntry.active === false) continue;
-        if (!isAdmin && allowedTeams && allowedTeams.length > 0 && catEntry) {
-          const assigned = catEntry.assignedTeamIds ?? [];
-          if (assigned.length > 0 && !assigned.some((t) => allowedTeams.includes(t))) {
-            continue;
-          }
-        }
-        if (!map.has(row.id)) {
-          map.set(row.id, row.label);
-        }
-      } else {
-        map.set('__none__', row.label);
-      }
-    }
-    return [
-      { text: 'ทุกโปรเจกต์', value: '' },
-      ...[...map.entries()]
-        .map(([value, text]) => ({ text, value }))
-        .sort((a, b) => a.text.localeCompare(b.text, 'th')),
-    ];
-  });
-
-  protected readonly contextLine = computed(() => {
-    const people = this.scorecard.people();
-    const weekStart = this.filter.weekStartIso();
-    const weekEnd = fridayOfWeek(weekStart);
-    const teamLabel = this.teamOptions().find((row) => row.value === this.filter.teamId())?.text ?? 'ทุกทีม';
-    const projectValue = this.filter.opProject();
-    const projectLabel =
-      this.projectOptions().find((row) => row.value === projectValue)?.text ??
-      (projectValue ? projectValue : 'ทุกโปรเจกต์');
-    const open = filterWorkTickets(
-      this.scorecard.tickets(),
-      this.filter.filterOptions(people, this.showListLens()),
-    ).filter(
-      (t) => !t.closed,
-    ).length;
-    return `${teamLabel} · สัปดาห์ ${formatThaiDay(weekStart)}–${formatThaiDay(weekEnd)} · ${projectLabel} · ใบเปิด ${open}`;
-  });
-
-  protected setWeekChip(value: string): void {
-    const n = Number(value);
-    if (n === -1 || n === 0 || n === 1) {
-      this.filter.weekOffset.set(n);
-    }
-  }
-
-  protected setDueBucketChip(value: string): void {
-    const allowed: DueBucket[] = ['all', 'overdue', 'today', 'tomorrow', 'thisWeek', 'later'];
-    if (allowed.includes(value as DueBucket)) {
-      this.filter.dueBucket.set(value as DueBucket);
-    }
-  }
-
-  protected setQuery(event: { value?: string }): void {
-    this.filter.query.set(event.value ?? '');
-  }
-
-  /** ล้างเฉพาะกรองสัปดาห์/ถังวัน/ค้นหาของ hub — ไม่แตะ Global Filter */
-  protected clearContext(): void {
-    this.filter.query.set('');
-    this.filter.dueBucket.set('all');
-    this.filter.weekOffset.set(0);
-  }
 }
 
 function sameIds(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id, index) => id === right[index]);
-}
-
-function formatThaiDay(iso: string): string {
-  return formatDateOnly(iso.slice(0, 10));
 }

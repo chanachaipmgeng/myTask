@@ -19,7 +19,7 @@
           type="button"
           (click)="clearSelectedPerson()"
         >
-          การ์ดทุกคน
+          {{ canOpenDirectory() ? 'การ์ดทุกคน' : 'กลับหน้าของฉัน' }}
         </app-sf-button>
         <app-sf-dropdown
           [items]="personSwitcherOptions()"
@@ -170,19 +170,89 @@
         </app-section-card>
       }
 
-      @if (activeTab() === 'schedule' || activeTab() === 'analytics') {
-        <app-section-card
-          [title]="activeTab() === 'schedule' ? 'ปฏิทินและเวลาของคนนี้' : 'วิเคราะห์แนวโน้มของคนนี้'"
-          subtitle="เปิดหน้าเต็มเพื่อดูกราฟและรายละเอียดทั้งหมด"
-        >
-          <div class="flex flex-wrap gap-2">
-            <app-sf-button cssClass="e-primary" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</app-sf-button>
-            @if (activeTab() === 'schedule') {
+      @if (activeTab() === 'schedule') {
+        <app-section-card title="ปฏิทิน 14 วันข้างหน้า" subtitle="วันลา วันหยุดบริษัท และใบงานที่ครบกำหนดของคนนี้">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <app-section-card variant="nested" title="วันลา &amp; วันหยุด">
+              <ul class="person-ws__ticket-list">
+                @for (leave of calendarLeaves(); track leave.id) {
+                  <li>
+                    <span>{{ leave.dateLabel }}</span>
+                    <app-status-badge [label]="leave.typeLabel + ' · ' + leave.dayLabel" tone="info" />
+                  </li>
+                }
+                @for (h of calendarHolidays(); track h.date) {
+                  <li>
+                    <span>{{ h.dateLabel }}</span>
+                    <app-status-badge [label]="h.name" tone="violet" />
+                  </li>
+                }
+                @if (calendarLeaves().length === 0 && calendarHolidays().length === 0) {
+                  <li class="person-ws__empty">ไม่มีวันลาหรือวันหยุดใน 14 วันนี้</li>
+                }
+              </ul>
+            </app-section-card>
+            <app-section-card variant="nested" title="ใบงานครบกำหนด" [badge]="calendarDue().length + ' ใบ'" badgeTone="warning">
+              <ul class="person-ws__ticket-list">
+                @for (row of calendarDue(); track row.id) {
+                  <li>
+                    <button type="button" class="person-ws__ticket-open" (click)="openTicket(row.id, $event)">
+                      <span class="person-ws__ticket-id">{{ row.dueLabel }}</span>
+                      <span>{{ row.id }} · {{ row.title }}</span>
+                    </button>
+                    <app-status-badge [value]="row.status" [toneMap]="workflowStatusToneMap" />
+                  </li>
+                } @empty {
+                  <li class="person-ws__empty">ไม่มีใบเปิดที่ครบกำหนดใน 14 วันนี้</li>
+                }
+              </ul>
+            </app-section-card>
+          </div>
+          @if (canOpenTeamSchedule()) {
+            <div class="flex flex-wrap gap-2 mt-3">
               <app-sf-button cssClass="e-outline" routerLink="/team/schedule" queryParamsHandling="preserve">เปิดปฏิทินทีม</app-sf-button>
+            </div>
+          }
+        </app-section-card>
+      }
+
+      @if (activeTab() === 'analytics') {
+        @let view = analyticsView();
+        <app-section-card
+          title="สรุป KPI ของคนนี้"
+          [subtitle]="view.found ? view.trackLabel + ' · เป้า ' + view.target : 'ยังไม่มีข้อมูลคะแนน'"
+        >
+          @if (view.found && closedTickets().length > 0) {
+            <ul class="person-ws__profile-facts">
+              <li><span>ดัชนีพัฒนาการ</span><span class="tabular-nums">{{ view.indexLabel }}</span></li>
+              @for (kpi of view.kpis; track kpi.id) {
+                <li [title]="kpi.meaning"><span>{{ kpi.label }}</span><span class="tabular-nums">{{ kpi.value }}</span></li>
+              }
+            </ul>
+            @if (analyticsTrend().length > 0) {
+              <p class="person-ws__hint mt-3 mb-1">ดัชนีรายเดือน (ล่าสุด {{ analyticsTrend().length }} เดือน)</p>
+              <div class="person-ws__bars">
+                @for (point of analyticsTrend(); track point.month) {
+                  <div>
+                    <div class="person-ws__bar-label">
+                      <span>{{ point.month }}</span>
+                      <span class="tabular-nums">{{ point.index.toFixed(1) }}</span>
+                    </div>
+                    <app-sf-progress
+                      [id]="'pw-trend-' + $index"
+                      height="8"
+                      [value]="point.index"
+                      [options]="{ trackThickness: 8, progressThickness: 8 }"
+                    />
+                  </div>
+                }
+              </div>
             }
-            @if (activeTab() === 'analytics') {
-              <app-sf-button cssClass="e-outline" type="button" (click)="openFullProfile()">เปิดวิเคราะห์รายคน</app-sf-button>
-            }
+          } @else {
+            <p class="person-ws__empty m-0">ยังไม่มีใบที่ปิด จึงยังไม่มีคะแนน</p>
+          }
+          <div class="flex flex-wrap gap-2 mt-3">
+            <app-sf-button cssClass="e-primary e-outline" type="button" (click)="openFullProfile()">เปิดวิเคราะห์เต็ม</app-sf-button>
           </div>
         </app-section-card>
       }
@@ -426,7 +496,9 @@
   </app-page-workspace>
 } @else {
   <app-section-card title="ไม่พบพนักงาน" subtitle="รหัสใน URL อาจไม่อยู่ในสิทธิ์หรือยังไม่ซิงก์">
-    <app-sf-button cssClass="e-primary" type="button" (click)="clearSelectedPerson()">กลับรายชื่อ</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="button" (click)="clearSelectedPerson()">
+      {{ canOpenDirectory() ? 'กลับรายชื่อ' : 'กลับหน้าของฉัน' }}
+    </app-sf-button>
   </app-section-card>
 }
 

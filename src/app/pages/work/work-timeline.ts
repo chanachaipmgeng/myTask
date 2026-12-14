@@ -88,6 +88,7 @@ export class WorkTimeline {
 
   protected readonly isMine = computed(() => this.hub.scope() === 'mine');
   /** Date edits only on team timeline for admin/lead — personal hub stays read-only. */
+  protected readonly canAssign = canAssignWork;
   protected readonly canEdit = computed(() => canAssignWork() && !this.isMine());
   protected readonly statusMessage = signal('');
   protected readonly errorMessage = signal('');
@@ -370,7 +371,7 @@ export class WorkTimeline {
     }
     let text = `บันทึกวันของ ${taskId} แล้ว (ล็อก firstDueOn คงเดิม)`;
     if (result.writebackError) {
-      text += ` · เขียนกลับ OpenProject ไม่สำเร็จ: ${result.writebackError}`;
+      text += ` · เขียนกลับ myProject ไม่สำเร็จ: ${result.writebackError}`;
       this.errorMessage.set(result.writebackError);
       this.statusMessage.set(text);
       this.notice.warning(text);

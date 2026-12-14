@@ -204,8 +204,9 @@ export class TeamsPage {
     }
   }
 
+  /** Everyone who can open this page (executive included, read-only) sees the Webhook status. */
   private async loadTeamsStatus(): Promise<void> {
-    if (!this.api || !this.scorecard.usingApi() || !this.canSend()) {
+    if (!this.api || !this.scorecard.usingApi()) {
       return;
     }
     try {
@@ -233,6 +234,7 @@ export class TeamsPage {
   }
 
   protected testSend(): void {
+    if (!this.canSend()) return;
     try {
       const entries = this.teams.testSend(this.scorecard.tickets());
       this.sentEntries.set(null);

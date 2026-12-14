@@ -125,7 +125,7 @@
                 cssClass="e-small e-outline e-primary"
                 (click)="pingTarget(data.ticketId, data.reviewerOrQa)"
               >
-                Ping MR
+                {{ pingLabel(data.status) }}
               </app-sf-button>
             } @else {
               <span class="text-xs text-muted">—</span>

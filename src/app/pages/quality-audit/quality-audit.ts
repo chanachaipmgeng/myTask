@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { filterTicketsByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
-import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { computeQualityAuditSummary } from '../../core/multi-team';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -28,6 +28,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { SfRatingComponent } from '../../shared/sf/sf-rating/sf-rating';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 
@@ -37,6 +38,9 @@ export interface ParetoCausePoint {
   cumCount: number;
   cumPct: number;
 }
+
+/** One wording for the Staging evidence cell, its filter/export label and the guide. */
+const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยังไม่แนบ' } as const;
 
 @Component({
   selector: 'app-quality-audit',
@@ -55,6 +59,7 @@ export interface ParetoCausePoint {
     SfMessageComponent,
     SfRatingComponent,
     SfTabsComponent,
+    ConfirmDialogComponent,
   ],
   providers: [TicketBrowseState],
   templateUrl: './quality-audit.html',
@@ -79,6 +84,15 @@ export class QualityAuditPage {
   }
 
   protected readonly role = effectiveRole;
+  /** Rate readiness and bounce cards back: the same admin / manager / lead gate the route allows. */
+  protected readonly canReview = canAssignWork;
+  protected readonly pendingReject = signal<{ ticketId: string; devName: string; onMyProject: boolean } | null>(null);
+  protected readonly rejectMessage = computed(() => {
+    const p = this.pendingReject();
+    if (!p) return '';
+    const op = p.onMyProject ? ' สถานะบน myProject จะถูกเปลี่ยนด้วยถ้าเปิดเขียนกลับไว้' : '';
+    return `ตีกลับ ${p.ticketId} ไปให้ ${p.devName} เป็น Reopened และนับ Reopen +1 (มีผลกับคะแนนใบนี้)${op}`;
+  });
   /** ข้อมูลหน้านี้กรองตามช่วงวัน/รอบคะแนนของ Workspace filter (ไม่ใช่เดือนปฏิทิน) — ป้ายต้องบอกช่วงที่ใช้จริง */
   protected readonly periodBadge = computed(() => {
     const cycle = this.workspace.activeCycle();
@@ -195,6 +209,7 @@ export class QualityAuditPage {
     { id: 'reopen', header: `วิเคราะห์สาเหตุ Reopen & Bug Escape (${this.reopenEscapes().length})` },
   ]);
 
+  protected readonly stagingLabels = STAGING_LABELS;
   protected readonly dodColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัสใบงาน', width: 102, textAlign: 'Left', cellType: 'ticket-link' },
     { field: 'devName', headerText: 'ผู้พัฒนา (Dev)', width: 120, cellType: 'person' },
@@ -202,7 +217,7 @@ export class QualityAuditPage {
     { field: 'mrLink', headerText: 'ลิงก์ MR', width: 100, cellType: 'link', linkLabel: 'เปิด MR' },
     { field: 'unitTestLabel', headerText: 'ชุดทดสอบ', width: 95, cellType: 'badge' },
     { field: 'ciStatusLabel', headerText: 'ท่อบิลด์', width: 115, cellType: 'badge', visible: false },
-    { field: 'stagingVerified', headerText: 'ผล Staging', width: 105, cellType: 'boolean', trueLabel: 'ผ่าน', falseLabel: 'รอตรวจ' },
+    { field: 'stagingVerified', headerText: 'ผล Staging', width: 105, cellType: 'boolean', trueLabel: STAGING_LABELS.done, falseLabel: STAGING_LABELS.missing },
     { field: 'dodStatus', headerText: 'สถานะหลักฐานส่งมอบ', width: 128, cellType: 'badge' },
     { field: 'qaReadinessStars', headerText: 'ความพร้อมส่งมอบ', width: 185 },
     { field: 'action', headerText: 'การจัดการ', width: 105, textAlign: 'Center' },
@@ -343,7 +358,24 @@ export class QualityAuditPage {
     }
   }
 
-  protected rejectToDev(ticketId: string, devName: string): void {
+  protected askRejectToDev(ticketId: string, devName: string, dialog: { open(): void }): void {
+    if (!this.canReview()) return;
+    const ticket = this.scorecard.tickets().find((item) => item.id === ticketId);
+    if (!ticket) {
+      this.notice.error(`ไม่พบใบงาน ${ticketId}`);
+      return;
+    }
+    this.pendingReject.set({ ticketId, devName, onMyProject: typeof ticket.opId === 'number' });
+    dialog.open();
+  }
+
+  protected confirmRejectToDev(): void {
+    const p = this.pendingReject();
+    this.pendingReject.set(null);
+    if (p) this.rejectToDev(p.ticketId, p.devName);
+  }
+
+  private rejectToDev(ticketId: string, devName: string): void {
     const ticket = this.scorecard.tickets().find((item) => item.id === ticketId);
     if (!ticket) {
       this.notice.error(`ไม่พบใบงาน ${ticketId}`);
@@ -357,7 +389,10 @@ export class QualityAuditPage {
       reopenCount: (ticket.reopenCount ?? 0) + 1,
       note: `${ticket.note ? ticket.note + ' · ' : ''}ตีกลับจาก QA ไปยัง ${devName}`,
     };
-    this.scorecard.replaceTicket(updated);
+    if (!this.scorecard.replaceTicket(updated)) {
+      this.notice.error(`ตีกลับ ${ticketId} ไม่สำเร็จ`);
+      return;
+    }
     this.notice.warning(`ส่งการ์ด ${ticketId} ตีกลับไปยัง ${devName} เนื่องจากหลักฐานส่งมอบไม่ครบ`);
   }
 }

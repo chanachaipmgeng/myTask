@@ -30,7 +30,8 @@ import {
 } from '../../../shared/ui';
 
 interface SourceForm {
-  kind: DataSourceKind;
+  /** '' = new source whose type the admin has not picked yet (header button). */
+  kind: DataSourceKind | '';
   name: string;
   endpointUrl: string;
   token: string;
@@ -106,9 +107,13 @@ export class AdminDataIntegrationPage implements OnInit {
 
   protected readonly editing = computed(() => this.sources().find((s) => s.id === this.editingId()) ?? null);
   protected readonly endpointError = computed(() => endpointProblem(this.form().endpointUrl));
-  protected readonly formValid = computed(() => this.form().name.trim().length > 0 && !this.endpointError());
-  protected readonly presetHint = computed(
-    () => this.presets().find((p) => p.kind === this.form().kind)?.hint ?? '',
+  protected readonly formValid = computed(
+    () => !!this.form().kind && this.form().name.trim().length > 0 && !this.endpointError(),
+  );
+  protected readonly presetHint = computed(() =>
+    this.form().kind
+      ? (this.presets().find((p) => p.kind === this.form().kind)?.hint ?? '')
+      : 'เลือกชนิดข้อมูลก่อน ระบบจะเติมชื่อและ endpoint ตัวอย่างให้',
   );
 
   protected readonly stats = computed(() => {
@@ -165,7 +170,8 @@ export class AdminDataIntegrationPage implements OnInit {
     return this.busy()[id];
   }
 
-  protected openCreate(kind: DataSourceKind = 'leaves'): void {
+  /** No kind → blank dialog; the admin picks the type in "ข้อมูลที่จะซิงก์". */
+  protected openCreate(kind: DataSourceKind | '' = ''): void {
     this.editingId.set('');
     this.form.set(this.blankForm(kind));
     this.dialogOpen.set(true);
@@ -209,6 +215,7 @@ export class AdminDataIntegrationPage implements OnInit {
   protected async save(): Promise<void> {
     if (!this.formValid() || this.saving()) return;
     const f = this.form();
+    if (!f.kind) return;
     this.saving.set(true);
     try {
       const body = {
@@ -330,8 +337,8 @@ export class AdminDataIntegrationPage implements OnInit {
     });
   }
 
-  private blankForm(kind: DataSourceKind): SourceForm {
-    const preset = this.presets?.().find((p) => p.kind === kind);
+  private blankForm(kind: DataSourceKind | ''): SourceForm {
+    const preset = kind ? this.presets?.().find((p) => p.kind === kind) : undefined;
     return {
       kind,
       name: preset?.name ?? '',

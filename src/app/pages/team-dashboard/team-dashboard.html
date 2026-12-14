@@ -69,7 +69,7 @@
       [value]="activeTeamTab()"
       (valueChange)="setTeamTab($event)"
     ></app-filter-chips>
-    <span class="text-xs text-muted">{{ managedTeamCards().length }} ทีม · {{ teamMembers().length }} สมาชิก</span>
+    <span class="text-xs text-muted">{{ memberTeamCount() }} ทีม · {{ teamMembers().length }} สมาชิก</span>
   </div>
 
   <div main class="flex flex-col gap-3 min-w-0">
@@ -100,7 +100,7 @@
               [personId]="member.id"
               [name]="member.nickname"
               [title]="member.nickname"
-              [subtitle]="member.role + ' · ถือ ' + member.activeTicketsCount + ' ใบ · ' + member.quotaMd + ' MD'"
+              [subtitle]="(member.role ? member.role + ' · ' : '') + 'ถือ ' + member.activeTicketsCount + ' ใบ · ' + member.quotaMd + ' MD'"
               [team]="member.teamName"
               [index]="member.scoreHidden ? null : member.index"
               [indexLabel]="member.scoreHidden ? '' : member.index > 0 ? member.index.toFixed(1) : '—'"
@@ -176,6 +176,11 @@
               <span class="e-badge e-badge-warning e-badge-pill">ช่วงเวลานี้เคยบันทึกแล้ว (จับซ้ำเพื่ออัปเดต)</span>
             }
           </div>
+          @if (snapshotError()) {
+            <app-sf-message class="mt-3 block" severity="Error" [content]="snapshotError()" />
+          } @else if (snapshotMessage()) {
+            <app-sf-message class="mt-3 block" severity="Success" [content]="snapshotMessage()" />
+          }
         </app-section-card>
       }
 
@@ -212,7 +217,7 @@
         [personId]="m.id"
         [name]="m.nickname"
         [title]="m.nickname"
-        [subtitle]="m.fullName + ' · ' + m.role"
+        [subtitle]="m.fullName + (m.role ? ' · ' + m.role : '')"
         [team]="m.teamName"
         [index]="m.scoreHidden ? null : m.index"
         [indexLabel]="m.scoreHidden ? '' : m.index > 0 ? m.index.toFixed(1) : '—'"

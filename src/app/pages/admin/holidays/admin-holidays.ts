@@ -113,6 +113,8 @@ export class AdminHolidaysPage implements OnInit {
   protected readonly hrplusConfigured = signal(false);
   protected readonly holidays = signal<PublicHoliday[]>([]);
   protected readonly year = signal(new Date().getFullYear());
+  /** Display year in พ.ศ. — `year` stays CE for the API and date math. */
+  protected readonly yearBe = computed(() => this.year() + 543);
   protected readonly view = signal<ViewMode>('calendar');
   protected readonly lastSync = signal<string>('');
 
@@ -127,7 +129,7 @@ export class AdminHolidaysPage implements OnInit {
     for (const h of this.holidays()) years.add(Number(h.date.slice(0, 4)));
     return [...years]
       .sort((a, b) => a - b)
-      .map((y) => ({ text: `ปี ${y}`, value: String(y) }));
+      .map((y) => ({ text: `ปี พ.ศ. ${y + 543}`, value: String(y) }));
   });
 
   protected readonly viewChips = computed(() => [

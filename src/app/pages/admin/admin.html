@@ -112,9 +112,9 @@
                 }
               </div>
               <p class="fine m-0">
-                {{ cycle.startOn | dateOnly }} → {{ cycle.endOn | dateOnly }} · ปี {{ cycle.yearCe }} ·
+                {{ cycle.startOn | dateOnly }} → {{ cycle.endOn | dateOnly }} · ปี พ.ศ. {{ cycle.yearCe + 543 }} ·
                 สถานะ {{ cycle.status }} · ทีม
-                {{ cycle.teamIds.length ? cycle.teamIds.join(', ') : 'ทุกทีม' }}
+                {{ cycle.teamIds.length ? teamNames(cycle.teamIds) : 'ทุกทีม' }}
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -130,7 +130,7 @@
                 cssClass="e-small e-outline e-danger"
                 type="button"
                 [disabled]="!canEdit() || cycleBusy()"
-                (click)="deleteCycle(cycle.id)"
+                (click)="askDeleteCycle(cycle, cycleDeleteConfirm)"
               >
                 ลบ
               </app-sf-button>
@@ -146,10 +146,10 @@
   }
 
   @if (adminSection() === 'users') {
-  <div class="tab-stage-in">
+  <div class="tab-stage-in flex flex-col gap-4">
   <app-section-card
     title="จัดการสิทธิ์และระดับเป้า MD ทีม"
-    subtitle="กรองรายแผนก สายงาน หรือระดับสิทธิ์ เพื่อปรับ Access (Admin / Lead / Member) โควตา และขอบเขตทีมที่มองเห็นได้"
+    subtitle="กรองรายแผนก สายงาน หรือระดับสิทธิ์ เพื่อปรับ Access (Admin / Executive / Manager / Lead / Member) โควตา และขอบเขตทีมที่มองเห็นได้"
     [badge]="filteredRoster().length + ' / ' + roster().length + ' คน'"
     badgeTone="danger"
   >
@@ -349,6 +349,29 @@
       }
     }
   </app-section-card>
+
+  @if (devLoginEnabled()) {
+  <app-section-card
+    title="สลับสิทธิ์ทดสอบ"
+    subtitle="ล็อกอินเป็นพนักงานคนอื่นเพื่อตรวจมุมมอง — ขึ้นเฉพาะเครื่องที่เปิด AUTH_DEV_LOGIN (production ปิดเสมอ)"
+    badge="เครื่องนักพัฒนา"
+    badgeTone="secondary"
+  >
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end">
+      <app-form-field label="เข้าสู่ระบบเป็น">
+        <app-sf-dropdown
+          [items]="devLoginOptions()"
+          [value]="devLoginTarget()"
+          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชื่อ...', placeholder: 'เลือกพนักงาน' }"
+          (valueChange)="devLoginTarget.set($event)"
+        />
+      </app-form-field>
+      <app-sf-button type="button" cssClass="e-outline e-small" [disabled]="!devLoginTarget()" (click)="devLogin(devLoginTarget())">เข้าเป็นคนนี้</app-sf-button>
+      <app-sf-button type="button" cssClass="e-flat e-small" (click)="logout()">ออกจากระบบ</app-sf-button>
+    </div>
+    <app-sf-message class="mt-2" [content]="accessBanner()" severity="Info" />
+  </app-section-card>
+  }
   </div>
   }
 
@@ -618,7 +641,7 @@
       </table>
     </div>
     <p class="fine mt-2 text-muted">
-      * หมายเหตุ: ทีมตนเองจะสามารถมองเห็นข้อมูลภายในทีมได้เสมอ สำหรับสมาชิกที่ต้องการสิทธิ์มองเห็นทีมอื่นๆ เพิ่มเติมรายบุคคล สามารถกำหนดได้ในตารางรายชื่อพนักงานด้านบน
+      * หมายเหตุ: ทีมตนเองจะสามารถมองเห็นข้อมูลภายในทีมได้เสมอ สำหรับสมาชิกที่ต้องการสิทธิ์มองเห็นทีมอื่นๆ เพิ่มเติมรายบุคคล สามารถกำหนดได้ในแท็บ「สิทธิ์ &amp; พนักงาน」
     </p>
   </app-section-card>
   </div>
@@ -761,30 +784,6 @@
       น้ำหนักชุดนี้คือค่าที่ใช้คิดดัชนีรายคนจริง — เกณฑ์ <code>RUB-IDX-RD</code> ในหน้าเกณฑ์คะแนนแสดงค่าเดียวกันแบบอ่านอย่างเดียว
     </p>
   </app-section-card>
-
-  @if (devLoginEnabled()) {
-  <app-section-card
-    title="สลับสิทธิ์ทดสอบ"
-    subtitle="ล็อกอินเป็นพนักงานคนอื่นเพื่อตรวจมุมมอง — ขึ้นเฉพาะเครื่องที่เปิด AUTH_DEV_LOGIN (production ปิดเสมอ)"
-    badge="เครื่องนักพัฒนา"
-    badgeTone="secondary"
-  >
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end">
-      <app-form-field label="เข้าสู่ระบบเป็น">
-        <app-sf-dropdown
-          [items]="devLoginOptions()"
-          [value]="devLoginTarget()"
-          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชื่อ...', placeholder: 'เลือกพนักงาน' }"
-          (valueChange)="devLoginTarget.set($event)"
-        />
-      </app-form-field>
-      <app-sf-button type="button" cssClass="e-outline e-small" [disabled]="!devLoginTarget()" (click)="devLogin(devLoginTarget())">เข้าเป็นคนนี้</app-sf-button>
-      <app-sf-button type="button" cssClass="e-flat e-small" (click)="logout()">ออกจากระบบ</app-sf-button>
-    </div>
-    <app-sf-message class="mt-2" [content]="accessBanner()" severity="Info" />
-  </app-section-card>
-  }
-
   </div>
   }
 
@@ -920,5 +919,17 @@
     confirmCssClass="e-danger"
     width="460px"
     (confirmed)="runRetention()"
+  />
+
+  <app-confirm-dialog
+    #cycleDeleteConfirm
+    dialogId="adminCycleDeleteConfirm"
+    header="ลบรอบประเมิน"
+    [message]="cycleDeleteMessage()"
+    confirmLabel="ลบรอบ"
+    confirmCssClass="e-danger"
+    width="460px"
+    (confirmed)="confirmDeleteCycle()"
+    (cancelled)="pendingCycleDelete.set(null)"
   />
 </section>

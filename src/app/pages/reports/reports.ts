@@ -18,11 +18,11 @@ import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
 import { Track } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
+import { ShellNotice } from '../../core/shell-notice';
 import { PersonScore, formatMd, formatPercent } from '../../core/scoring';
 import {
   FilterChipOption,
   FilterChipsComponent,
-  HeroBandMetric,
   KpiStatCardComponent,
   LoadingSkeletonComponent,
   PageHeadComponent,
@@ -66,6 +66,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 export class ReportsPage {
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient, { optional: true });
+  private readonly notice = inject(ShellNotice);
   private readonly cache = new Map<string, SnapshotLike[]>();
   private pullGen = 0;
 
@@ -139,15 +140,6 @@ export class ReportsPage {
     const current = this.scopeSummary();
     if (!this.compareId()) return compareFrozenRounds(current, null);
     return compareFrozenRounds(this.scopeSummary(), this.summaryFor(this.compareRows(), this.teamId()));
-  });
-
-  protected readonly headMetrics = computed<HeroBandMetric[]>(() => {
-    const scope = this.scopeSummary();
-    return [
-      { label: 'ดัชนีเฉลี่ย', value: this.formatIndex(scope.meanDevelopmentIndex), accent: 'primary' },
-      { label: 'ใบที่ปิด', value: scope.closedCount, accent: 'teal' },
-      { label: 'MD ที่ปิด', value: formatMd(scope.closedMd), accent: 'violet' },
-    ];
   });
 
   protected readonly scopeIndexText = computed(() => this.formatIndex(this.scopeSummary().meanDevelopmentIndex));
@@ -247,6 +239,38 @@ export class ReportsPage {
 
   protected formatMdValue(value: number): string {
     return formatMd(value);
+  }
+
+  /** Copy the team table (same columns and values as on screen) as CSV, ready to paste into Excel/Sheets. */
+  protected async copyTeamTableCsv(): Promise<void> {
+    const cell = (value: string | number): string => {
+      const text = String(value);
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const header = ['ทีม', 'คน', 'ใบปิด', 'MD ปิด', 'MD แผน', 'ดัชนีเฉลี่ย', 'แผน %', 'คุณภาพ'];
+    const lines = [header.map(cell).join(',')];
+    for (const team of this.teamTable()) {
+      lines.push(
+        [
+          team.teamName,
+          team.headcount,
+          team.closedCount,
+          this.formatMdValue(team.closedMd),
+          this.formatMdValue(team.plannedMd),
+          this.formatIndex(team.meanDevelopmentIndex),
+          this.formatIndex(team.meanPlanIndexPct),
+          this.formatIndex(team.meanQuality),
+        ]
+          .map(cell)
+          .join(','),
+      );
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\r\n'));
+      this.notice.success(`คัดลอกตาราง ${this.teamTable().length} ทีมเป็น CSV แล้ว`);
+    } catch {
+      this.notice.error('คัดลอกไม่สำเร็จ — เบราว์เซอร์ไม่อนุญาตให้เขียนคลิปบอร์ด');
+    }
   }
 
   private async bootstrap(): Promise<void> {

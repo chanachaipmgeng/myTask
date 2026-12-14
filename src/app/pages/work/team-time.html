@@ -2,7 +2,7 @@
   asideMode="right"
   asideWidth="320px"
   persistKey="team-time"
-  asideLabel="รายละเอียดวัน & สัญลักษณ์"
+  asideTitle="รายละเอียดวัน & สัญลักษณ์"
 >
   <app-page-head head [title]="title()" [description]="description()">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
@@ -31,7 +31,7 @@
     />
     <app-kpi-stat
       layout="icon-start"
-      title="ชั่วโมงรวมสัปดาห์นี้"
+      [title]="isCurrentWeek() ? 'ชั่วโมงรวมสัปดาห์นี้' : 'ชั่วโมงรวมสัปดาห์ที่เลือก'"
       [value]="summaryStats().totalHours + ' ชม.'"
       [hint]="displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
       accent="info"
@@ -54,7 +54,12 @@
 
   <div notices>
     @if (data(); as matrix) {
-      @if (isEmptyWeek() || matrix.rows.length === 0) {
+      @if (matrix.source !== 'live') {
+        <app-sf-message
+          severity="Warning"
+          content="ตัวเลขชุดนี้ไม่ใช่ข้อมูลสด — ดึงเวลาจาก myProject ไม่ได้ จึงประมาณจาก MD ของใบที่ปิด · กดรีเฟรชเมื่อเชื่อมต่อ API ได้"
+        />
+      } @else if (isEmptyWeek() || matrix.rows.length === 0) {
         <app-sf-message
           class="empty-week"
           severity="Info"

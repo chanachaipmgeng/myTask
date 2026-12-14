@@ -15,6 +15,7 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
 } from '../../shared/ui';
+import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
 import {
   SfGridColumn,
@@ -37,6 +38,7 @@ import {
     KpiStatCardComponent,
     SfGridComponent,
     SfCheckboxComponent,
+    SfMessageComponent,
   ],
   templateUrl: './snapshot-check.html',
 })
@@ -65,6 +67,8 @@ export class SnapshotCheckPage {
   protected readonly periodKey = signal(todayInBangkok().slice(0, 7));
   protected readonly isConfirmed = signal(false);
   protected readonly isFreezing = signal(false);
+  /** A failed gate (or a pending score review) blocks the freeze; a warning still allows it. */
+  protected readonly isBlocked = computed(() => this.report().readiness === 'blocked');
 
   protected readonly report = this.scorecard.preflightReport;
   protected readonly readinessScore = computed(() => this.report().overallReadinessScore);
@@ -144,7 +148,7 @@ export class SnapshotCheckPage {
     const tickets = this.scorecard.tickets();
     const hints: string[] = [];
     if (!tickets.length) {
-      hints.push('ยังไม่มีใบงานในระบบ — ตรวจ sync OpenProject / bootstrap');
+      hints.push('ยังไม่มีใบงานในระบบ — ตรวจการซิงก์ myProject / bootstrap');
       return hints;
     }
     const missingEstimate = tickets.filter((t) => !(t.estimateMd > 0)).length;
@@ -173,11 +177,11 @@ export class SnapshotCheckPage {
     return hints;
   });
 
-  protected onConfirmChange(event: { checked?: boolean }): void {
-    this.isConfirmed.set(Boolean(event.checked));
-  }
-
   protected async freezeSnapshot(): Promise<void> {
+    if (this.isBlocked()) {
+      this.notice.warning('ยังแช่แข็งไม่ได้ — มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง แก้ให้ผ่านก่อน');
+      return;
+    }
     if (!this.isConfirmed()) {
       this.notice.warning('กรุณาทำเครื่องหมายยืนยันว่าได้ตรวจสอบข้อมูลครบถ้วนแล้ว');
       return;

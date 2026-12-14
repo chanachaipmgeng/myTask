@@ -26,7 +26,7 @@
     badgeTone="info"
   >
     @if (isMine()) {
-      <app-sf-button actions cssClass="e-outline e-small" [routerLink]="boardLink()">เปิดบอร์ดของฉัน</app-sf-button>
+      <app-sf-button actions cssClass="e-outline e-small" [routerLink]="boardLink">เปิดบอร์ดของฉัน</app-sf-button>
     }
 
     @if (rows().length === 0) {

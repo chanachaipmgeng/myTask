@@ -3,7 +3,7 @@
   asideWidth="332px"
   persistKey="mygit"
   asideTitle="ซิงก์ GitLab &amp; สรุปโค้ด"
-  [asideSubtitle]="isUsingApi() ? 'mygitplus API v4' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'"
+  [asideSubtitle]="isUsingApi() ? 'GitLab (mygit)' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'"
 >
   <app-page-head
     head
@@ -23,7 +23,7 @@
           (click)="syncBranchesFromGitLab()"
         >
           <span class="e-icons e-refresh me-1.5" [class.e-spin]="syncingBranches()"></span>
-          {{ syncingBranches() ? 'กำลังซิงก์...' : 'ซิงก์ Branch จาก mygitplus' }}
+          {{ syncingBranches() ? 'กำลังซิงก์...' : 'ซิงก์ Branch จาก GitLab (mygit)' }}
         </app-sf-button>
       }
 
@@ -38,7 +38,7 @@
           [class.e-badge-success]="info.configured && info.enabled"
           [class.e-badge-secondary]="!info.configured || !info.enabled"
         >
-          {{ info.configured && info.enabled ? 'GitLab API พร้อมซิงก์' : 'ยังไม่ได้ตั้งค่า GitLab' }}
+          {{ info.configured && info.enabled ? 'GitLab (mygit) พร้อมซิงก์' : 'ยังไม่ได้ตั้งค่า GitLab' }}
         </span>
       }
     </div>
@@ -113,7 +113,7 @@
   @if (inboxTab() === 'all' || inboxTab() === 'unmatched') {
     <app-section-card
       title="Branch ที่ยังไม่มีใบงานรองรับ (Unmatched Branches)"
-      subtitle="ตรวจพบ Branch ใน mygitplus ที่ยังไม่มีเลขตั๋ว myProject — กดสร้างใบงานและผูกทันทีใน 1 คลิก"
+      subtitle="ตรวจพบ Branch ใน GitLab (mygit) ที่ยังไม่มีเลขตั๋ว myProject — กดสร้างใบงานและผูกทันทีใน 1 คลิก"
       [badge]="unmatchedBranches().length + ' Branch'"
       [badgeTone]="unmatchedBranches().length > 0 ? 'warning' : 'success'"
     >
@@ -131,14 +131,18 @@
       </ng-template>
 
       <ng-template #branchActionTpl let-data>
-        <app-sf-button
-          cssClass="e-success e-small"
-          type="button"
-          (click)="onCreateTicketFromBranch(data)"
-        >
-          <span class="e-icons e-plus me-1"></span>
-          สร้างใบงาน
-        </app-sf-button>
+        @if (canCreateFromBranch()) {
+          <app-sf-button
+            cssClass="e-success e-small"
+            type="button"
+            (click)="onCreateTicketFromBranch(data)"
+          >
+            <span class="e-icons e-plus me-1"></span>
+            สร้างใบงาน
+          </app-sf-button>
+        } @else {
+          <span class="text-xs text-muted">—</span>
+        }
       </ng-template>
 
       @if (unmatchedBranches().length === 0) {
@@ -165,7 +169,7 @@
       title="คิวรอรีวิว MR"
       [subtitle]="
         openMrSource() === 'live'
-          ? 'MR ที่เปิดค้างจาก mygitplus พร้อมสถานะ CI'
+          ? 'MR ที่เปิดค้างจาก GitLab (mygit) พร้อมสถานะ CI'
           : 'โหมดออฟไลน์ — แสดงจากใบงานที่ยังเปิดและมีลิงก์ MR'
       "
       [badge]="openMrs().length + ' รายการ'"
@@ -217,20 +221,41 @@
       [badge]="myTicketsWithMr().length + ' ใบ'"
       badgeTone="info"
     >
-      <ng-template #myMrLinkTpl let-data>
-        <app-status-badge
-          [label]="data.mrLink"
-          [tone]="data.hasMr ? 'success' : 'warning'"
-        ></app-status-badge>
-      </ng-template>
       <app-sf-grid
         [data]="myTicketsWithMr()"
         [columns]="myTicketsMrColumns"
         [options]="myTicketsMrGridOptions"
-        [cellTemplates]="{ mrLink: myMrLinkTpl }"
       />
     </app-section-card>
   }
+
+    @if (!isMine() && inboxTab() === 'sync' && !synced()) {
+      <app-section-card
+        title="ซิงก์ GitLab &amp; ประวัติ"
+        subtitle="ผลจับคู่ MR กับใบงานจะแสดงหลังสั่งซิงก์ในรอบการใช้งานนี้"
+      >
+        <app-sf-message
+          [content]="
+            !isUsingApi()
+              ? 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ยังซิงก์ MR ไม่ได้'
+              : canSyncApi()
+                ? 'ยังไม่ได้ซิงก์ MR ในรอบนี้ — กดปุ่ม「ซิงก์ MR จาก GitLab (mygit)」เพื่อดูใบงานที่จับคู่ได้และรายการที่จับคู่ไม่ได้'
+                : 'ยังไม่มีผลซิงก์ในรอบนี้ — หัวหน้าทีมหรือแอดมินเป็นผู้สั่งซิงก์ MR'
+          "
+          severity="Info"
+        />
+        @if (canSyncApi() && isUsingApi()) {
+          <app-sf-button
+            cssClass="e-btn-teal e-small mt-2"
+            type="button"
+            [disabled]="syncing()"
+            (click)="syncFromGitLabApi()"
+          >
+            {{ syncing() ? 'กำลังซิงก์...' : 'ซิงก์ MR จาก GitLab (mygit)' }}
+          </app-sf-button>
+        }
+      </app-section-card>
+    }
 
     @if (!isMine() && (inboxTab() === 'all' || inboxTab() === 'sync') && synced()) {
       <app-section-card
@@ -266,7 +291,7 @@
       <app-section-card
         variant="nested"
         title="สั่งซิงก์ Merge Request"
-        [subtitle]="isUsingApi() ? 'ดึง MR, รอบรีวิว และ CI จาก GitLab API v4' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ลองใหม่ภายหลัง'"
+        [subtitle]="isUsingApi() ? 'ดึง MR, รอบรีวิว และ CI จาก GitLab (mygit)' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ลองใหม่ภายหลัง'"
       >
         <div class="flex flex-col gap-2">
           @if (canSyncApi()) {
@@ -278,7 +303,7 @@
               [disabled]="syncing()"
               (click)="syncFromGitLabApi()"
             >
-              ซิงก์ MR จาก GitLab API
+              ซิงก์ MR จาก GitLab (mygit)
             </app-sf-button>
           }
           @if (!synced() && isUsingApi()) {
@@ -294,7 +319,7 @@
     <app-section-card variant="nested" title="แนวทางตั้งชื่อ Branch" subtitle="เพื่อให้จับคู่กับใบงานอัตโนมัติ">
       <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
         <li>ขึ้นต้นหรือระบุเลขตั๋ว เช่น <code class="font-mono">feat/OP-10040-...</code> หรือ <code class="font-mono">fix/10040</code></li>
-        <li>หากพบ Unmatched Branch กด <strong class="text-[color:var(--ink)]">สร้างใบงาน</strong> เพื่อเปิดตั๋ว myProject ได้ใน 1 คลิก</li>
+        <li>หากพบ Branch ที่ยังไม่ผูกใบงาน กด <strong class="text-[color:var(--ink)]">สร้างใบงาน</strong> เพื่อเปิดตั๋ว myProject ได้ใน 1 คลิก</li>
         <li>เปิดรายละเอียดใบงาน (360°) → แท็บ <strong class="text-[color:var(--ink)]">โค้ด &amp; MR</strong> เพื่อสร้าง Branch ตรงจากใบงานได้ทันที</li>
       </ul>
     </app-section-card>

@@ -4,6 +4,7 @@ import { ApiClient } from '../../core/api-client';
 import { canEditAdmin, effectiveRole, hoursPerMd, weeklyQuotas } from '../../core/admin-settings';
 import { Department, Person, Team } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
+import { canOpen } from '../../core/route-access';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import {
@@ -42,6 +43,7 @@ export class OrgStructurePage implements OnInit {
   protected readonly canEdit = canEditAdmin;
   protected readonly hoursPerMd = hoursPerMd;
   protected readonly role = effectiveRole;
+  protected readonly canOpenProjects = computed(() => canOpen('/admin/projects'));
 
   protected readonly loading = signal(true);
   protected readonly departments = signal<Department[]>([]);
@@ -66,6 +68,8 @@ export class OrgStructurePage implements OnInit {
   protected readonly deptFormId = signal('');
   protected readonly deptFormName = signal('');
   protected readonly deptSaving = signal(false);
+  /** Editing keeps the id fixed: the API upserts by id, so changing it would create a new department. */
+  protected readonly deptEditing = signal(false);
 
   // Dialog State: Team
   protected readonly teamDialogOpen = signal(false);
@@ -163,8 +167,16 @@ export class OrgStructurePage implements OnInit {
 
   // --- Department Actions ---
   protected openAddDeptDialog(): void {
+    this.deptEditing.set(false);
     this.deptFormId.set('');
     this.deptFormName.set('');
+    this.deptDialogOpen.set(true);
+  }
+
+  protected openEditDeptDialog(dept: Department): void {
+    this.deptEditing.set(true);
+    this.deptFormId.set(dept.id);
+    this.deptFormName.set(dept.name);
     this.deptDialogOpen.set(true);
   }
 

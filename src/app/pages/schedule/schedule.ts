@@ -181,6 +181,8 @@ export class SchedulePage {
   });
 
   protected readonly isMine = computed(() => {
+    // The menu hides /team/schedule from members; a member who opens it by URL still sees only their own.
+    if (effectiveRole() === 'member') return true;
     const q = this.queryScope();
     if (q === 'team') return false;
     if (q === 'mine') return true;

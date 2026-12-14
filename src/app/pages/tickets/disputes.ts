@@ -49,6 +49,8 @@ import { SfRatingComponent } from '../../shared/sf/sf-rating/sf-rating';
 import { SfSplitterComponent, SfSplitterOptions, SfSplitterPane } from '../../shared/sf/sf-splitter/sf-splitter';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 
+type DisputeStatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
+
 @Component({
   selector: 'app-disputes',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -181,7 +183,11 @@ export class DisputesPage implements OnInit {
   protected readonly role = effectiveRole;
   /** admin · manager · lead — same rule as the server's @Roles('admin', 'lead') via roleSatisfies. */
   protected readonly canResolve = canAssignWork;
-  protected readonly statusFilter = signal<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
+  /** null = not chosen yet: open on รอพิจารณา when something waits, otherwise on ทั้งหมด. */
+  private readonly statusChoice = signal<DisputeStatusFilter | null>(null);
+  protected readonly statusFilter = computed<DisputeStatusFilter>(
+    () => this.statusChoice() ?? (this.disputeStats().pending > 0 ? 'PENDING' : 'ALL'),
+  );
   protected readonly disputes = this.scorecard.disputes;
 
   private readonly activePersonId = computed(
@@ -207,7 +213,8 @@ export class DisputesPage implements OnInit {
 
   protected readonly filteredDisputes = computed(() => {
     const status = this.statusFilter();
-    return this.scopedDisputes().filter((d) => d.status === status);
+    const list = this.scopedDisputes();
+    return status === 'ALL' ? list : list.filter((d) => d.status === status);
   });
 
   protected readonly disputeStats = computed(() => {
@@ -270,7 +277,8 @@ export class DisputesPage implements OnInit {
   protected readonly statusChipOptions = computed<FilterChipOption[]>(() => {
     const all = this.scopedDisputes();
     return [
-      { id: 'PENDING', label: 'รออนุมัติ', count: all.filter((d) => d.status === 'PENDING').length || undefined },
+      { id: 'ALL', label: 'ทั้งหมด', count: all.length || undefined },
+      { id: 'PENDING', label: 'รอพิจารณา', count: all.filter((d) => d.status === 'PENDING').length || undefined },
       { id: 'APPROVED', label: 'อนุมัติแล้ว', count: all.filter((d) => d.status === 'APPROVED').length || undefined },
       { id: 'REJECTED', label: 'ปฏิเสธ', count: all.filter((d) => d.status === 'REJECTED').length || undefined },
     ];
@@ -304,11 +312,9 @@ export class DisputesPage implements OnInit {
   }
 
   protected setStatus(status: string): void {
-    const next = (status === 'APPROVED' || status === 'REJECTED' ? status : 'PENDING') as
-      | 'PENDING'
-      | 'APPROVED'
-      | 'REJECTED';
-    this.statusFilter.set(next);
+    const next: DisputeStatusFilter =
+      status === 'ALL' || status === 'APPROVED' || status === 'REJECTED' ? status : 'PENDING';
+    this.statusChoice.set(next);
     this.selectedDispute.set(null);
   }
 

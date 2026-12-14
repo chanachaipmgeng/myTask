@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { requireRoles, requireSelfOrManager } from '../../core/role.guard';
+import { ROUTE_ROLES } from '../../core/route-access';
 
 /** Lazy children under `/workspace/people` (parent เปิดให้ member เข้าเฉพาะรายคนของตัวเอง). */
 export const PERSON_WORKSPACE_ROUTES: Routes = [
@@ -10,7 +11,7 @@ export const PERSON_WORKSPACE_ROUTES: Routes = [
     children: [
       {
         path: '',
-        canActivate: [requireRoles('admin', 'executive', 'manager', 'lead')],
+        canActivate: [requireRoles(...ROUTE_ROLES.directory)],
         loadComponent: () => import('./person-directory').then((m) => m.PersonDirectoryPage),
       },
       {

@@ -346,6 +346,12 @@ export class AdminPage {
     listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams()),
   );
 
+  /** Cycle team ids → team names (unknown ids stay as-is). */
+  protected teamNames(ids: readonly string[]): string {
+    const byId = new Map(this.orgTeams().map((t) => [t.id, t.label]));
+    return ids.map((id) => byId.get(id) ?? id).join(', ');
+  }
+
   protected readonly teamSelectOptions = computed(() =>
     this.orgTeams().map((t) => ({ text: t.label, value: t.id })),
   );
@@ -450,6 +456,8 @@ export class AdminPage {
   protected readonly rosterRoleFilterOptions = [
     { text: 'ทุกสิทธิ์ (Role)', value: '' },
     { text: 'Admin (ผู้ดูแลระบบ)', value: 'admin' },
+    { text: 'Executive (ผู้บริหาร)', value: 'executive' },
+    { text: 'Manager (ผู้จัดการ)', value: 'manager' },
     { text: 'Lead (หัวหน้าทีม)', value: 'lead' },
     { text: 'Member (พนักงาน)', value: 'member' },
   ];
@@ -662,6 +670,27 @@ export class AdminPage {
     } finally {
       this.cycleBusy.set(false);
     }
+  }
+
+  /** Cycle waiting for the user to confirm its deletion. */
+  protected readonly pendingCycleDelete = signal<{ id: string; label: string } | null>(null);
+  protected readonly cycleDeleteMessage = computed(() => {
+    const c = this.pendingCycleDelete();
+    if (!c) return '';
+    const active = c.id === this.activeCycleId() ? ' รอบนี้เป็นรอบระบบอยู่ ตัวกรองที่ใช้รอบนี้จะต้องเลือกใหม่' : '';
+    return `ลบรอบ «${c.label}» ออกจากระบบ? การลบย้อนกลับไม่ได้${active}`;
+  });
+
+  protected askDeleteCycle(cycle: { id: string; label: string }, dialog: { open(): void }): void {
+    if (!this.canEdit()) return;
+    this.pendingCycleDelete.set({ id: cycle.id, label: cycle.label });
+    dialog.open();
+  }
+
+  protected confirmDeleteCycle(): void {
+    const c = this.pendingCycleDelete();
+    this.pendingCycleDelete.set(null);
+    if (c) void this.deleteCycle(c.id);
   }
 
   protected async deleteCycle(id: string): Promise<void> {

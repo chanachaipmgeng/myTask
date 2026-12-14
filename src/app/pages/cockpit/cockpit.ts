@@ -80,6 +80,9 @@ function qualityBucket(ticket: Ticket): QualityBucket {
   return 1;
 }
 
+/** เป้าส่งมอบตรงเวลา (%) ที่ใช้ทั้งเส้นเป้าบนกราฟ ป้าย และคำใบ้ KPI — ยังไม่มีค่าในตั้งค่าระบบ */
+const ON_TIME_TARGET_PCT = 90;
+
 /** ลำดับเดียวกับ series แท่งซ้อนในกราฟภาระงาน (ในแผน / นอกแผน / สั่งตรง MD) — ตรงกับ mdCompositionTrend */
 const WORKLOAD_KINDS = [
   { kind: 'planned', label: 'งานในแผน' },
@@ -187,6 +190,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     { id: '2M', label: '2 เดือน' },
   ];
   protected readonly viewMode = signal<'combo' | 'split'>('combo');
+  protected readonly onTimeTarget = ON_TIME_TARGET_PCT;
 
   protected setPeriodFilter(id: string): void {
     if (id === 'ALL' || id === '6M' || id === '3M' || id === '2M') {
@@ -381,7 +385,7 @@ export class CockpitPage implements OnInit, OnDestroy {
         label: 'ส่งมอบตรงเวลา',
         value: kpis.onTimeRate,
         unit: '%',
-        hint: `เป้า 90% · ${this.periodScopeHint()}`,
+        hint: `เป้า ${ON_TIME_TARGET_PCT}% · ${this.periodScopeHint()}`,
       },
       {
         label: 'คุณภาพส่งมอบ',
@@ -478,15 +482,20 @@ export class CockpitPage implements OnInit, OnDestroy {
   // ==========================================
   // Chart: Unified Dual-Axis Combo Overview
   // ==========================================
+  /** Index of the first month kept by the period chips (same cut for combo and split views). */
+  private readonly periodStart = computed(() => {
+    const len = this.workloadData().length;
+    const filter = this.periodFilter();
+    const keep = filter === '2M' ? 2 : filter === '3M' ? 3 : filter === '6M' ? 6 : len;
+    return len - Math.min(len, keep);
+  });
+  protected readonly periodWorkloadData = computed(() => this.workloadData().slice(this.periodStart()));
+  protected readonly periodTrendPoints = computed(() => this.olsTrend().points.slice(this.periodStart()));
+
   protected readonly comboOverviewData = computed(() => {
     const workload = this.workloadData();
     const ols = this.olsTrend().points;
-    const filter = this.periodFilter();
-
-    let sliceLen = workload.length;
-    if (filter === '2M') sliceLen = Math.min(workload.length, 2);
-    else if (filter === '3M') sliceLen = Math.min(workload.length, 3);
-    else if (filter === '6M') sliceLen = Math.min(workload.length, 6);
+    const sliceLen = workload.length - this.periodStart();
 
     const rawSlice = workload.slice(workload.length - sliceLen);
     const olsSlice = ols.slice(ols.length - sliceLen);
@@ -558,14 +567,30 @@ export class CockpitPage implements OnInit, OnDestroy {
   // ==========================================
   // Insights / Risk Radar Bottlenecks
   // ==========================================
-  protected readonly bottleneckItems = computed(() => {
-    const tickets = this.scopedTickets();
-    const active = tickets.filter((t) => !t.closed);
+  /** Open tickets in each risk group; the side card shows a few of them, the maximize dialog the counts. */
+  private readonly riskGroups = computed(() => {
+    const active = this.scopedTickets().filter((t) => !t.closed);
     const today = todayInBangkok();
-    const blockers = active.filter((t) => t.blocker || t.isPaused);
-    const slaBreaches = active.filter((t) => evaluatePolicySla(t, today).state === 'breached');
-    const slaAlerts = active.filter((t) => evaluatePolicySla(t, today).state === 'alert-due');
-    const overruns = active.filter((t) => (t.workingDaysLeft ?? 1) < 0 || (t.actualMd > t.estimateMd && t.estimateMd > 0));
+    return {
+      blockers: active.filter((t) => t.blocker || t.isPaused),
+      slaBreaches: active.filter((t) => evaluatePolicySla(t, today).state === 'breached'),
+      slaAlerts: active.filter((t) => evaluatePolicySla(t, today).state === 'alert-due'),
+      overruns: active.filter((t) => (t.workingDaysLeft ?? 1) < 0 || (t.actualMd > t.estimateMd && t.estimateMd > 0)),
+    };
+  });
+
+  protected readonly riskCounts = computed(() => {
+    const g = this.riskGroups();
+    return [
+      { label: 'ติดบล็อก/พักเวลา', count: g.blockers.length, tone: 'danger' as const },
+      { label: 'เลย Policy SLA', count: g.slaBreaches.length, tone: 'danger' as const },
+      { label: 'เตือน Alert SLA', count: g.slaAlerts.length, tone: 'warning' as const },
+      { label: 'เกินแผน / เกินกำหนดส่ง', count: g.overruns.length, tone: 'warning' as const },
+    ];
+  });
+
+  protected readonly bottleneckItems = computed(() => {
+    const { blockers, slaBreaches, slaAlerts, overruns } = this.riskGroups();
 
     const list = [];
     for (const b of blockers.slice(0, 2)) {
@@ -618,7 +643,13 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected openBottleneck(id: string, event: Event): void {
     event.stopPropagation();
     if (!id || id === 'HEALTHY') return;
+    if (this.maximizedCard()) this.closeMaximize();
     this.ticketDetail.open(id);
+  }
+
+  protected openHandoffFromMaximize(): void {
+    this.closeMaximize();
+    void this.workspace.navigateWithFilter(['/work/handoff']);
   }
 
   protected readonly paceHealth = computed(() => {
@@ -633,7 +664,7 @@ export class CockpitPage implements OnInit, OnDestroy {
           : `ตรงเวลา ${kpis.onTimeRate}% · คุณภาพ ${kpis.firstTimeRightRate}% ต่ำกว่าเป้า`,
       };
     }
-    if (kpis.onTimeRate >= 90 && kpis.firstTimeRightRate >= 85 && kpis.mainScore >= INDEX_TARGET) {
+    if (kpis.onTimeRate >= ON_TIME_TARGET_PCT && kpis.firstTimeRightRate >= 85 && kpis.mainScore >= INDEX_TARGET) {
       return {
         label: 'ปกติ',
         tone: 'good' as const,
@@ -643,7 +674,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     return {
       label: 'คงที่',
       tone: 'info' as const,
-      hint: `ส่งมอบ ${kpis.onTimeRate}% · ผ่านรอบแรก ${kpis.firstTimeRightRate}% · เป้าตรงเวลา 90%`,
+      hint: `ส่งมอบ ${kpis.onTimeRate}% · ผ่านรอบแรก ${kpis.firstTimeRightRate}% · เป้าตรงเวลา ${ON_TIME_TARGET_PCT}%`,
     };
   });
 
@@ -694,12 +725,12 @@ export class CockpitPage implements OnInit, OnDestroy {
     labelStyle: { color: 'var(--muted)' },
     stripLines: [
       {
-        start: 90,
+        start: ON_TIME_TARGET_PCT,
         size: 2,
         sizeType: 'Pixel' as const,
         color: 'rgba(34, 197, 94, 0.6)',
         dashArray: '4,4',
-        text: 'เป้าตรงเวลา 90%',
+        text: `เป้าตรงเวลา ${ON_TIME_TARGET_PCT}%`,
         horizontalAlignment: 'Start' as const,
         textStyle: { color: '#22c55e', size: '10px', fontWeight: 'bold' },
       },
@@ -762,7 +793,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly comboMaxOptions: SfChartOptions = { ...this.comboChartOptions, height: '380px', legend: { visible: true, position: 'Top' } };
 
   protected readonly workloadSeries = computed<SfChartSeriesConfig[]>(() => {
-    const data = this.workloadData();
+    const data = this.periodWorkloadData();
     return [
       { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'plannedMd', name: 'งานตามแผน', fill: '#2746b3', opacity: 0.85 },
       { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488', opacity: 0.85 },
@@ -781,7 +812,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly workloadMaxOptions: SfChartOptions = { ...this.workloadChartOptions, height: '380px', legend: { visible: true, position: 'Top' } };
 
   protected readonly trendSeries = computed<SfChartSeriesConfig[]>(() => {
-    const pts = this.olsTrend().points;
+    const pts = this.periodTrendPoints();
     return [
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'actual', name: 'ดัชนีคะแนนจริง', width: 2.5, fill: '#3b82f6', marker: { visible: true, width: 6, height: 6, fill: '#3b82f6' } },
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'ols', name: 'เส้นแนวโน้ม', width: 2.2, dashArray: '4,4', fill: '#a855f7' },
@@ -854,7 +885,7 @@ export class CockpitPage implements OnInit, OnDestroy {
       case 'stage':
         return 'เจาะลึก: เวลาค้างแต่ละขั้นตอนแยกตามสายงาน';
       case 'bottlenecks':
-        return 'เจาะลึก: งานที่ติดบล็อกและคำแนะนำ'
+        return 'เจาะลึก: งานที่ติดบล็อกและเสี่ยงหลุด SLA';
       default:
         return 'รายละเอียดเจาะลึก';
     }
@@ -1001,14 +1032,14 @@ export class CockpitPage implements OnInit, OnDestroy {
   }
 
   protected onWorkloadPointClick(args: ChartPointArgs): void {
-    const index = chartPointIndex(args);
+    const index = this.periodStart() + chartPointIndex(args);
     const row = this.workloadData()[index];
     if (!row) return;
     this.openWorkloadDrill(this.closedMonthKeys()[index] ?? '', row.month, chartSeriesIndex(args));
   }
 
   protected onTrendPointClick(args: ChartPointArgs): void {
-    const index = chartPointIndex(args);
+    const index = this.periodStart() + chartPointIndex(args);
     const point = this.olsTrend().points[index];
     const monthKey = this.closedMonthKeys()[index] ?? '';
     if (!point) return;

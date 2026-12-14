@@ -594,7 +594,7 @@ export class TicketDetailDialogComponent {
     const id = this.detail.ticketId();
     if (!id) return;
     if (!this.data()?.writeback) {
-      this.notice.warning('เปิด OPENPROJECT_WRITEBACK เมื่อตรวจข้อมูลจริงแล้ว', 'Writeback ปิดอยู่');
+      this.notice.warning('ผู้ดูแลระบบต้องเปิดการเขียนกลับ myProject ที่เซิร์ฟเวอร์ก่อน', 'การเขียนกลับยังปิดอยู่');
       return;
     }
     try {
@@ -620,7 +620,7 @@ export class TicketDetailDialogComponent {
     const comment = this.replyComment().trim();
     if (!id || !comment) return;
     if (!this.data()?.writeback) {
-      this.notice.warning('เปิด OPENPROJECT_WRITEBACK เมื่อตรวจข้อมูลจริงแล้ว', 'Writeback ปิดอยู่');
+      this.notice.warning('ผู้ดูแลระบบต้องเปิดการเขียนกลับ myProject ที่เซิร์ฟเวอร์ก่อน', 'การเขียนกลับยังปิดอยู่');
       return;
     }
     try {
@@ -640,7 +640,7 @@ export class TicketDetailDialogComponent {
   protected async createBranch(): Promise<void> {
     const ticket = this.data()?.ticket;
     if (!ticket?.opId) {
-      this.notice.warning('ใบงานต้องมีรหัส OpenProject ก่อน', 'สร้าง branch ไม่ได้');
+      this.notice.warning('ใบงานต้องมีรหัส myProject ก่อน', 'สร้าง branch ไม่ได้');
       return;
     }
     const repoIds = this.branchRepoIds();

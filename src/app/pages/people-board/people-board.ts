@@ -218,10 +218,6 @@ export class PeopleBoard {
     });
   });
 
-  protected setQuery(event: { value?: string | null }): void {
-    this.query.set(event.value ?? '');
-  }
-
   protected openPerson(args: { data?: unknown }): void {
     const id = (args.data as { id?: string } | undefined)?.id;
     if (!id || !canOpenPersonWorkspace(id)) return;

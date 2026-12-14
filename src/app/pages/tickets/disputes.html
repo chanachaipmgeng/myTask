@@ -176,15 +176,15 @@
             }
 
             <app-kpi-stat
-              title="จำลองผลคะแนนหากอนุมัติ"
+              title="คะแนนใบนี้หากอนุมัติ"
               [value]="sel.scoreBefore + ' → ' + sel.scoreProjected"
               accent="info"
               [hint]="
-                'ดัชนีรายคนของผู้ยื่น +' +
-                ((sel.scoreProjected - sel.scoreBefore) * 0.15).toFixed(1) +
-                ' (ใบนี้ +' +
+                'ใบนี้ +' +
                 (sel.scoreProjected - sel.scoreBefore) +
-                ')'
+                ' · ดัชนีรายคนของผู้ยื่นประมาณ +' +
+                ((sel.scoreProjected - sel.scoreBefore) * 0.15).toFixed(1) +
+                ' (ค่าประมาณ ไม่ใช่ผลคำนวณจริง)'
               "
             ></app-kpi-stat>
 

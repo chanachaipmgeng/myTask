@@ -34,7 +34,7 @@
         {{ toolsAsideCollapsed() ? 'เปิดสูตร & นำเข้า' : 'ซ่อนสูตร & นำเข้า' }}
       </app-sf-button>
       @if (isMine()) {
-        <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/quality/ols">
+        <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/insights/ols">
           วิเคราะห์รายคน
         </app-sf-button>
         <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-columns" routerLink="/work/board">
@@ -116,7 +116,7 @@
           (selected)="onImport($event)"
         />
         <app-sf-button [isPrimary]="true" type="button" (click)="syncMyProject()">
-          ซิงก์ myProject / ตัวอย่าง
+          ซิงก์ใบงานจาก myProject
         </app-sf-button>
       </div>
     </div>
@@ -198,12 +198,19 @@
     </ng-template>
     <ng-template #manageTpl let-data>
       <div class="flex flex-wrap items-center gap-1.5">
-        <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-edit" type="button" (click)="openSelfUpdate(data.id)">
-          อัปเดตงาน
-        </app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-warning" type="button" (click)="goToDispute(data.id)">
-          ขอทบทวนคะแนน
-        </app-sf-button>
+        @if (canUpdateTicket(data.assigneeId)) {
+          <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-edit" type="button" (click)="openSelfUpdate(data.id)">
+            อัปเดตงาน
+          </app-sf-button>
+        }
+        @if (ownsTicket(data.assigneeId)) {
+          <app-sf-button cssClass="e-warning e-outline e-small" iconCss="e-icons e-warning" type="button" (click)="goToDispute(data.id)">
+            ขอทบทวนคะแนน
+          </app-sf-button>
+        }
+        @if (!canUpdateTicket(data.assigneeId)) {
+          <span class="text-muted">—</span>
+        }
       </div>
     </ng-template>
     <ng-template #trackTpl let-data>
@@ -311,12 +318,16 @@
 
   <app-sf-dialog
     #addTicketDialog
-    header="เพิ่มใบงานใหม่ / จำลองคำนวณคะแนนใบงาน"
+    header="เพิ่มใบงานในระบบคะแนน & ดูคะแนนจำลอง"
     [visible]="false"
     [options]="{ width: '780px', isModal: true, showCloseIcon: true, animationEffect: 'Fade', fullscreenOnMobile: true }"
     (closed)="closeAddTicketDialog()"
   >
     <form class="ticket-form p-1" (submit)="$event.preventDefault(); add()">
+      <p class="fine m-0 mb-3">{{ addTicketSaveHint() }}</p>
+      @if (addError()) {
+        <app-sf-message class="mb-3 block" [content]="addError()" severity="Error" />
+      }
       <div class="form-grid grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
         <label class="field">
           <span>สาย</span>
@@ -537,12 +548,12 @@
       </label>
     </div>
     <div sf-dialog-footer class="w-full flex flex-wrap items-center justify-between gap-2">
-      @if (editingTicketId(); as tid) {
+      @if (editingTicketId() && ownsTicket(editingAssigneeId())) {
         <app-sf-button
           cssClass="e-outline e-small"
           iconCss="e-icons e-warning"
           type="button"
-          (click)="closeSelfUpdate(); goToDispute(tid)"
+          (click)="goToDispute(editingTicketId()!); closeSelfUpdate()"
         >
           ขอทบทวนคะแนน
         </app-sf-button>

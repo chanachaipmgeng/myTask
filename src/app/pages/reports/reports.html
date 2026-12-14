@@ -96,6 +96,16 @@
         badgeTone="info"
         [loading]="rowsLoading()"
       >
+        <app-sf-button
+          actions
+          cssClass="e-outline e-small"
+          iconCss="e-icons e-copy"
+          type="button"
+          [disabled]="teamTable().length === 0"
+          (click)="copyTeamTableCsv()"
+        >
+          คัดลอกเป็น CSV
+        </app-sf-button>
         <p class="fine tabular-nums" data-testid="reports-scope-index">
           ดัชนีของช่วงที่เลือก {{ scopeIndexText() }}
         </p>
@@ -185,7 +195,13 @@
           ส่วนต่างใบปิด {{ compareClosedDeltaText() }}
         </p>
         @if (!compareId()) {
-          <p class="fine">เลือกรอบเทียบด้านบนเพื่อดูส่วนต่างจากแถวที่แช่แข็งอีกชุด</p>
+          <p class="fine">
+            {{
+              compareOptions().length
+                ? 'เลือกรอบเทียบที่「เทียบกับ」ในแผงเลือกทีมและรอบด้านขวา เพื่อดูส่วนต่างจากแถวที่แช่แข็งอีกชุด'
+                : 'ยังไม่มีรอบชนิดเดียวกันอีกรอบให้เทียบ จึงยังไม่มีส่วนต่าง'
+            }}
+          </p>
         }
         <div class="reports-table-wrap">
           <table class="reports-table">
@@ -251,9 +267,7 @@
               [value]="compareId()"
               (valueChange)="setCompare($event)"
             ></app-filter-chips>
-          } @else if (periods().length === 0) {
-            <p class="fine">ยังไม่มีรอบที่แช่แข็งสำหรับเปรียบเทียบ</p>
-          } @else {
+          } @else if (!pageLoading()) {
             <p class="fine">มีรอบชนิดนี้เพียงรอบเดียว จึงยังเทียบส่วนต่างไม่ได้</p>
           }
         </div>
