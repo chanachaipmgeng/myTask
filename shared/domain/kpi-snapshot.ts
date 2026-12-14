@@ -192,3 +192,14 @@ function isoDate(year: number, month: number, day: number): string {
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
+
+/**
+ * Short badge text for one preflight gate: "ผ่าน", "<n> รายการ" or "ต้องตรวจ".
+ * The summary may start with "งวด 2026-12: ", so that prefix is skipped and the year
+ * is not read as the count.
+ */
+export function preflightShortValue(status: string, summary: string): string {
+  if (status === 'PASS') return 'ผ่าน';
+  const count = summary.replace(/^งวด [^:]+:\s*/, '').match(/\d+/);
+  return count ? `${count[0]} รายการ` : 'ต้องตรวจ';
+}

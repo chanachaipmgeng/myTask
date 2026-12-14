@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
+import { preflightShortValue, snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
 import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -131,13 +131,7 @@ export class SnapshotCheckPage {
 
   protected readonly checks = computed(() =>
     this.report().checks.map((item) => {
-      const numMatch = item.summary.match(/\d+/);
-      const shortValue =
-        item.status === 'PASS'
-          ? 'ผ่าน'
-          : numMatch
-            ? `${numMatch[0]} รายการ`
-            : 'ต้องตรวจ';
+      const shortValue = preflightShortValue(item.status, item.summary);
       const conciseName = SnapshotCheckPage.STAGE_SHORT_NAMES[item.stage] ?? item.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
       return {
         ...item,
