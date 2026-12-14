@@ -7,6 +7,7 @@ import { getSettings } from '../data/settings.repo';
 import { listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
 import { gitlabEventsCache, resolveGitLabConnection } from '../integrations/gitlab/gitlab-resolver';
+import { missingGitLabUsernames } from '../data/gitlab-status.repo';
 import { isoDurationToHours } from '../integrations/openproject/openproject.mapper';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
 
@@ -121,7 +122,8 @@ export class TimeEntriesController {
     const loadGitDots = async (): Promise<void> => {
       const gitlab = withGit ? await resolveGitLabConnection(this.db, this.config) : null;
       if (!gitlab) return;
-      const gitRows = rows.filter((r) => r.gitlabUsername);
+      const missing = await missingGitLabUsernames(this.db);
+      const gitRows = rows.filter((r) => r.gitlabUsername && !missing.has(r.gitlabUsername.trim().toLowerCase()));
       await mapPool(gitRows, 8, async (row) => {
         const username = row.gitlabUsername!;
         const cacheKey = `events:${username.toLowerCase()}:${from}:${to}`;

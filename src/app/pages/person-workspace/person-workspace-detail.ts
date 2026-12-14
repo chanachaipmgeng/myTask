@@ -19,6 +19,7 @@ import { ChartDrillService } from '../../core/chart-drill.service';
 import { canOpen } from '../../core/route-access';
 import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
+import { GITLAB_LINK_LABEL, GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
@@ -121,7 +122,17 @@ export class PersonWorkspaceDetailPage {
     { initialValue: (this.route.snapshot.paramMap.get('personId') ?? '').trim() },
   );
 
+  private readonly gitlabLinks = inject(GitLabLinkStatusService);
+  /** GitLab (mygitplus) link from the last check, for the head badge. */
+  protected readonly gitlabBadge = computed(() => {
+    const item = this.gitlabLinks.statusOf(this.selectedPersonId());
+    if (!item) return null;
+    const meta = GITLAB_LINK_LABEL[item.status];
+    return { ...meta, title: item.username ? `${meta.hint} · ${item.username}` : meta.hint };
+  });
+
   constructor() {
+    void this.gitlabLinks.load();
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const raw = params.get('tab') ?? '';
       const tab = TAB_ALIASES[raw] ?? raw;

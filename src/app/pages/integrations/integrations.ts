@@ -22,6 +22,7 @@ import {
   masterTypes,
 } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
+import { GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketType, WORKFLOW_STATUSES } from '../../core/models';
 import {
@@ -1328,6 +1329,8 @@ export class IntegrationsPage {
     }
   }
 
+  private readonly gitlabLinks = inject(GitLabLinkStatusService);
+
   protected async syncGitLabNow(): Promise<void> {
     this.saving.set(true);
     this.error.set('');
@@ -1341,7 +1344,10 @@ export class IntegrationsPage {
       await this.reload();
       const unmatchedCount = result.unmatched?.length ?? 0;
       const errorsList = result.errors ?? [];
-      this.message.set(`ซิงก์ GitLab MR เสร็จ · จับคู่ได้ ${result.updated ?? 0} ใบ · ไม่ตรง ${unmatchedCount} รายการ`);
+      const pc = result.peopleCheck;
+      const peopleText = pc ? ` · พนักงานซิงก์ Git ได้ ${pc.ok} คน · ไม่พบใน mygitplus ${pc.notFound} คน (ข้าม)` : '';
+      this.message.set(`ซิงก์ GitLab MR เสร็จ · จับคู่ได้ ${result.updated ?? 0} ใบ · ไม่ตรง ${unmatchedCount} รายการ${peopleText}`);
+      void this.gitlabLinks.load(true);
       if (errorsList.length) {
         this.error.set(errorsList.join(' | '));
       }
@@ -1360,6 +1366,7 @@ export class IntegrationsPage {
     try {
       const result = await this.api.checkGitLabUsernames();
       this.glUserCheck.set(result);
+      void this.gitlabLinks.load(true);
       this.glUserSelected.set(new Set());
       this.glUserGridVersion.update((v) => v + 1);
       if (!result.ok && result.message) this.glUserError.set(result.message);

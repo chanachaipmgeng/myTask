@@ -13,6 +13,9 @@
       [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
     >
       <div actions class="flex flex-wrap items-center gap-2">
+        @if (gitlabBadge(); as gl) {
+          <span [title]="gl.title"><app-status-badge [label]="gl.label" [tone]="gl.tone" /></span>
+        }
         <app-sf-button
           cssClass="e-outline e-small"
           iconCss="e-icons e-chevron-left"

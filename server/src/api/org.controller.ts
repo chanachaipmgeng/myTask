@@ -72,6 +72,7 @@ import { getVisibilityConfig, setTeamVisibilityMatrix, setUserAllowedTeams } fro
 import { Db } from '../db/db.service';
 import { mapPool } from '../common/ttl-cache';
 import { GitLabClient } from '../integrations/gitlab/gitlab.client';
+import { resolveGitLabConnection } from '../integrations/gitlab/gitlab-resolver';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
 
 export interface AuditLogDto {
@@ -1476,16 +1477,8 @@ export class OrgController {
     client: GitLabClient;
     baseUrl: string;
   } | null> {
-    const connection = await getConnection(this.db, 'gitlab');
-    const storedBase = (connection?.base_url ?? '').split('#')[0]?.trim() ?? '';
-    const baseUrl = (this.config.gitlab.url || storedBase).replace(/\/+$/, '');
-    const token =
-      this.config.gitlab.apiToken ||
-      connectionToken(connection, this.config.tokenEncKey, this.config.tokenEncKeyPrev);
-    if (!baseUrl || !token) {
-      return null;
-    }
-    return { client: new GitLabClient(baseUrl, token), baseUrl };
+    const resolved = await resolveGitLabConnection(this.db, this.config);
+    return resolved ? { client: resolved.client, baseUrl: resolved.baseUrl } : null;
   }
 }
 
