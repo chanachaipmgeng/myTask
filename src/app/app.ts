@@ -33,7 +33,7 @@ import {
 } from './shared/ui/person-avatar/person-avatar';
 import { AiAssistantComponent } from './shared/ui/ai-assistant/ai-assistant';
 import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ticket-detail-dialog';
-import { ChartDrillDialogComponent } from './shared/ui/chart-drill-dialog/chart-drill-dialog';
+import { ChartDrillDrawerComponent } from './shared/ui/chart-drill-drawer/chart-drill-drawer';
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
 import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
 import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
@@ -84,7 +84,7 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
     PersonAvatarComponent,
     AiAssistantComponent,
     TicketDetailDialogComponent,
-    ChartDrillDialogComponent,
+    ChartDrillDrawerComponent,
     SfDatePickerComponent,
     SfDropdownComponent,
     SfTooltipComponent,

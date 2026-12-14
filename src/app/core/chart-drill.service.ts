@@ -6,7 +6,7 @@ import { PROJECT_STAGE_COLUMNS } from '../../../shared/domain/project-work';
 import { workflowStatusOf } from '../../../shared/domain/workflow';
 import { ScorecardService } from './scorecard.service';
 
-/** A link a drill row or the dialog footer can open. */
+/** A link a drill row or the drawer footer can open. */
 export interface ChartDrillLink {
   label?: string;
   commands: readonly unknown[];
@@ -63,11 +63,14 @@ export function chartSeriesIndex(args: ChartPointArgs | null | undefined): numbe
   return typeof idx === 'number' && idx >= 0 ? idx : -1;
 }
 
-/** Most rows the dialog renders; the rest go behind the «more» link. */
-export const CHART_DRILL_ROW_CAP = 200;
+/**
+ * Most rows a drill list holds (the drawer pages them 20 at a time); the rest go behind the
+ * «more» link.
+ */
+export const CHART_DRILL_ROW_CAP = 1000;
 
 /**
- * Shell-level «what is behind this chart point?» dialog.
+ * Shell-level «what is behind this chart point?» drawer.
  * Every chart in the app opens it the same way: click a slice, bar, point or cell →
  * a list of the tickets (or people, commits, …) it counts → a row opens the ticket drawer or page.
  */
