@@ -7,7 +7,7 @@
 >
   <app-page-head
     head
-    title="แจ้งเตือน Teams"
+    title="แจ้งเตือน &amp; AI Briefing"
     description="ตั้งชื่อช่องและชนิดเหตุ เลือกจำลองร่างข้อความในหน้านี้ หรือส่งเข้า Microsoft Teams จริงผ่าน Incoming Webhook (แสดงเฉพาะเหตุและรหัสใบงาน ไม่ใส่ลำดับคะแนนพนักงาน)"
   >
     @if (teamsInfo(); as info) {
@@ -51,7 +51,7 @@
       layout="icon-start"
     />
     <app-kpi-stat
-      title="เตือนเกิน Estimate 50%"
+      [title]="'เตือนเกิน Estimate ' + overrunLabel()"
       [value]="overrun() ? 'เปิด' : 'ปิด'"
       hint="เมื่อ actual เกินแผนมาก"
       iconCss="e-icons e-warning"
@@ -183,21 +183,26 @@
       <div class="flex flex-col gap-3">
         <label class="field">
           <span>ช่อง Teams</span>
-          <app-sf-textbox [value]="channel()" (valueChange)="teams.channel.set($event)" />
+          <app-sf-textbox [value]="channel()" [disabled]="!canSend()" (valueChange)="teams.channel.set($event)" />
         </label>
         <app-sf-checkbox
           label="สัปดาห์ที่ commit ใกล้หมด"
           [checked]="deadline()"
+          [disabled]="!canSend()"
           (checkedChange)="teams.deadline.set($event)"
         />
         <app-sf-checkbox
           [label]="'actual มีแนวโน้มเกิน estimate มากกว่า ' + overrunLabel()"
           [checked]="overrun()"
+          [disabled]="!canSend()"
           (checkedChange)="teams.overrun.set($event)"
         />
         <p class="m-0 text-xs text-muted">
           ค่าที่บันทึกไว้ใช้กับการแจ้งเตือนอัตโนมัติและสรุปรายวัน · เกณฑ์เกิน estimate ตั้งที่หน้าตั้งค่า
         </p>
+        @if (!canSend()) {
+          <p class="m-0 text-xs text-muted">ดูได้อย่างเดียว — การจำลองและส่งข้อความทำได้เฉพาะผู้ดูแลระบบ ผู้จัดการ และหัวหน้าทีม</p>
+        }
         @if (canSaveDefaults()) {
           <app-sf-button
             cssClass="e-outline w-full"
@@ -210,7 +215,7 @@
           </app-sf-button>
         }
         <div class="flex flex-col gap-2 pt-2 border-t border-[color:var(--line)]">
-          <app-sf-button [isPrimary]="true" cssClass="w-full" type="button" id="teams-test" (click)="testSend()">
+          <app-sf-button [isPrimary]="true" cssClass="w-full" type="button" id="teams-test" [disabled]="!canSend()" (click)="testSend()">
             จำลองร่างข้อความ (ไม่ส่งจริง)
           </app-sf-button>
           @if (canSendLive()) {

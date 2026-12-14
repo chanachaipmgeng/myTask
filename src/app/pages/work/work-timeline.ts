@@ -371,7 +371,7 @@ export class WorkTimeline {
     }
     let text = `บันทึกวันของ ${taskId} แล้ว (ล็อก firstDueOn คงเดิม)`;
     if (result.writebackError) {
-      text += ` · เขียนกลับ OpenProject ไม่สำเร็จ: ${result.writebackError}`;
+      text += ` · เขียนกลับ myProject ไม่สำเร็จ: ${result.writebackError}`;
       this.errorMessage.set(result.writebackError);
       this.statusMessage.set(text);
       this.notice.warning(text);

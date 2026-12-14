@@ -3,7 +3,7 @@ import { Router, Routes } from '@angular/router';
 import { requireRoles, requireSelfOrManager } from './core/role.guard';
 import { ROUTE_ROLES } from './core/route-access';
 
-const workChildren = [
+const workChildren: Routes = [
   { path: '', pathMatch: 'full' as const, redirectTo: 'summary' },
   {
     path: 'summary',
@@ -25,14 +25,8 @@ const workChildren = [
     path: 'list',
     loadComponent: () => import('./pages/work/work-list').then((m) => m.WorkList),
   },
-  {
-    path: 'queue',
-    redirectTo: () =>
-      inject(Router).createUrlTree(['/work/backlog'], {
-        queryParams: { assign: 'unassigned' },
-        queryParamsHandling: 'merge',
-      }),
-  },
+  // Relative so /org/teams/:id/work/queue stays inside the team workspace.
+  { path: 'queue', pathMatch: 'full', redirectTo: 'backlog?assign=unassigned' },
 ];
 
 export const routes: Routes = [

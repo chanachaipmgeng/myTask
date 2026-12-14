@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
-import { canCaptureKpi, effectiveRole } from '../../core/admin-settings';
+import { canCaptureKpi, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
 import {
   type MdCompositionKind,
@@ -54,7 +54,7 @@ import {
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
-import { listTeamWorkspaceCards, type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
+import { type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { trackDisplayLabel, type Person } from '../../core/models';
 import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
@@ -138,19 +138,10 @@ export class TeamDashboard {
       .filter((p) => p.active !== false && resolvePersonTeamId(p) === myTeam);
   });
 
-  protected readonly managedTeamCards = computed(() => {
-    const all = listTeamWorkspaceCards(this.scorecard.people(), this.scorecard.teams());
-    const role = effectiveRole();
-    if (role === 'member') {
-      const myTeam = this.workspace.selfTeamId();
-      return myTeam ? all.filter((card) => card.id === myTeam) : [];
-    }
-    const allowed = this.scorecard.effectiveAllowedTeams();
-    if (allowed === null) {
-      return all;
-    }
-    return all.filter((card) => allowed.includes(card.id));
-  });
+  /** Teams the listed members actually belong to (the count next to the member count). */
+  protected readonly memberTeamCount = computed(
+    () => new Set(this.scopedPeople().map((p) => resolvePersonTeamId(p)).filter(Boolean)).size,
+  );
 
   protected readonly teamMembers = computed(() => {
     const people = this.scopedPeople();
@@ -172,11 +163,11 @@ export class TeamDashboard {
         nickname: p.nickname,
         fullName: p.fullName || p.nickname,
         track: p.track,
-        role: p.jobTitle || p.role || 'Application Developer',
+        role: p.jobTitle || p.role || '',
         teamName: lookupTeamName(resolvePersonTeamId(p), teams),
         index: showScore ? (row?.index ?? 0) : 0,
         scoreHidden: !showScore,
-        quotaMd: row?.quota ?? 3.5,
+        quotaMd: row?.quota ?? weeklyQuotas()[p.level] ?? 0,
         activeTicketsCount: activeTickets.length,
         avatarUrl: p.avatarUrl,
         canOpen,
@@ -526,7 +517,7 @@ export class TeamDashboard {
     if (track && track !== 'All') {
       this.workspace.setTrack(track);
     }
-    void this.workspace.navigateWithFilter(['/tickets']);
+    void this.workspace.navigateWithFilter(['/quality/tickets']);
   }
 
   protected drillToPeople(): void {
@@ -539,7 +530,7 @@ export class TeamDashboard {
     for (const [key, value] of Object.entries(this.workspace.filterQueryParams())) {
       if (value != null && value !== '') queryParams[key] = String(value);
     }
-    return { label: 'ดูในรายการใบงาน', commands: ['/tickets'], queryParams };
+    return { label: 'ดูในรายการใบงาน', commands: ['/quality/tickets'], queryParams };
   }
 
   private personLink(personId: string, nickname: string): ChartDrillLink | undefined {

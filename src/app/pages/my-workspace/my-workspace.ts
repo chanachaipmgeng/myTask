@@ -761,7 +761,7 @@ export class MyWorkspacePage {
       return;
     }
     if (q.includes('ols') || q.includes('วิเคราะห์')) {
-      void this.router.navigate(['/quality/ols']);
+      void this.router.navigate(['/insights/ols']);
       return;
     }
 
@@ -795,7 +795,7 @@ export class MyWorkspacePage {
         detail: c
           ? `ตรงเวลา ${c.onTimePct}% · แม่นยำ ${c.estimationAccuracyPct}% · รีวิวรอบแรก ${c.firstPassPct}% (Slope ${c.trendSlope})`
           : `ปิดงานไปแล้ว ${this.view().closedCount} ใบในรอบปัจจุบัน`,
-        route: '/quality/ols',
+        route: '/insights/ols',
         routeLabel: 'ดูกราฟวิเคราะห์เต็ม',
       });
       this.coachQuery.set('');

@@ -201,7 +201,7 @@ export class IntegrationsPage {
       {
         id: 'op-conn',
         label: 'myProject',
-        sublabel: 'OpenProject API v3',
+        sublabel: 'myProject API v3',
         tone: 'primary',
         side: 'left',
         slot: 0,
@@ -244,7 +244,7 @@ export class IntegrationsPage {
       },
       {
         id: 'op-audit',
-        label: 'แมปสถานะ & คน',
+        label: 'แมปสถานะ & ผู้ใช้',
         sublabel: 'Status · Types · Users',
         tone: 'emerald',
         side: 'right',
@@ -255,7 +255,7 @@ export class IntegrationsPage {
       },
       {
         id: 'op-logs',
-        label: 'ประวัติซิงก์',
+        label: 'ประวัติซิงก์ OP',
         sublabel: 'บันทึกรอบดึงข้อมูล',
         tone: 'amber',
         side: 'right',
@@ -558,7 +558,7 @@ export class IntegrationsPage {
   protected readonly teamsEnabled = signal(true);
 
   protected readonly integrationTabs: SfTabItem[] = [
-    { id: 'op', header: 'OpenProject (myProject)' },
+    { id: 'op', header: 'myProject' },
     { id: 'gitlab', header: 'GitLab (mygit MR)' },
     { id: 'teams', header: 'Microsoft Teams' },
   ];
@@ -699,7 +699,7 @@ export class IntegrationsPage {
       this.message.set(
         info.configured
           ? `เชื่อมต่อได้ · writeback ${info.writeback ? 'เปิด' : 'ปิด'} · staging ${info.teamStaging ?? 'all'}`
-          : 'ยังไม่ได้ตั้ง URL/token ของ OpenProject',
+          : 'ยังไม่ได้ตั้ง URL/token ของ myProject',
       );
     } catch (err) {
       const raw = err instanceof Error ? err.message : '';
@@ -866,14 +866,14 @@ export class IntegrationsPage {
         result.rosterGroupIds && result.rosterGroupIds.length
           ? ` · ในกลุ่ม roster ${result.inGroup ?? 0} คน · เปิด ${result.activated ?? 0} · ปิด ${result.deactivated ?? 0}`
           : '';
-      const text = `ซิงค์พนักงาน MyProject สำเร็จ · ทั้งหมด ${result.total} คน · เพิ่มใหม่ ${result.created} คน · อัปเดต/เชื่อมโยง ${result.linked + result.updated} คน${rosterNote}`;
+      const text = `ซิงก์พนักงาน myProject สำเร็จ · ทั้งหมด ${result.total} คน · เพิ่มใหม่ ${result.created} คน · อัปเดต/เชื่อมโยง ${result.linked + result.updated} คน${rosterNote}`;
       this.message.set(text);
       this.notice.success(text);
       if (result.errors && result.errors.length) {
         this.error.set(result.errors.slice(0, 3).join(' | '));
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'ซิงค์พนักงานไม่สำเร็จ';
+      const msg = err instanceof Error ? err.message : 'ซิงก์พนักงานไม่สำเร็จ';
       this.error.set(msg);
       this.notice.error(msg);
     } finally {
@@ -956,7 +956,7 @@ export class IntegrationsPage {
       this.discoveryHint.set(
         `สแกนพบ Custom Fields ใน myProject ${res.fields.length} รายการ · จับคู่อัตโนมัติ ${suggestedEntries.length} ฟิลด์` +
           (matchedSummary ? ` (${matchedSummary})` : '') +
-          ' — กด «บันทึกการตั้งค่า OpenProject» เพื่อยืนยัน',
+          ' — กด «บันทึกการตั้งค่า myProject» เพื่อยืนยัน',
       );
       this.notice.success(this.discoveryHint(), 'สแกนจับคู่ Custom Fields สำเร็จ');
     } catch (err) {

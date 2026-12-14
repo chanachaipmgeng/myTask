@@ -640,7 +640,7 @@ export class TicketDetailDialogComponent {
   protected async createBranch(): Promise<void> {
     const ticket = this.data()?.ticket;
     if (!ticket?.opId) {
-      this.notice.warning('ใบงานต้องมีรหัส OpenProject ก่อน', 'สร้าง branch ไม่ได้');
+      this.notice.warning('ใบงานต้องมีรหัส myProject ก่อน', 'สร้าง branch ไม่ได้');
       return;
     }
     const repoIds = this.branchRepoIds();
