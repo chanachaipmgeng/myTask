@@ -100,6 +100,15 @@ export async function setPersonOpenProjectUser(
   await db.query('UPDATE people SET openproject_user_id = $2 WHERE id = $1', [personId, openprojectUserId]);
 }
 
+/** Set or clear (null) `people.gitlab_username` only — nothing else on the row changes. */
+export async function setPersonGitLabUsername(
+  db: Queryable,
+  personId: string,
+  gitlabUsername: string | null,
+): Promise<void> {
+  await db.query('UPDATE people SET gitlab_username = $2 WHERE id = $1', [personId, gitlabUsername]);
+}
+
 export async function listDepartments(db: Queryable): Promise<Department[]> {
   const rows = await db.query<DepartmentRow>('SELECT * FROM departments ORDER BY name');
   return rows.map(departmentFromRow);

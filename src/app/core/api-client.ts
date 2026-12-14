@@ -447,6 +447,13 @@ export interface SyncRunDto {
   errors: unknown;
 }
 
+export type {
+  GitLabUsernameCheckResult,
+  GitLabUsernameCheckRow,
+  GitLabUsernameFixItem,
+  GitLabUsernameFixResult,
+} from '../../../shared/domain/gitlab-username';
+
 export interface GitLabIntegration {
   configured: boolean;
   enabled: boolean;
@@ -836,6 +843,18 @@ export class ApiClient {
     errors?: string[];
   }> {
     return api('/api/integrations/gitlab/sync', { method: 'POST', body: '{}' });
+  }
+
+  /** Admin: which stored GitLab usernames do not exist on GitLab (+ suggestions). */
+  checkGitLabUsernames(): Promise<import('../../../shared/domain/gitlab-username').GitLabUsernameCheckResult> {
+    return api('/api/integrations/gitlab/username-check', {}, { timeoutMs: 120_000 });
+  }
+
+  /** Admin: set suggested / clear not-found GitLab usernames (all-or-nothing, audited). */
+  fixGitLabUsernames(
+    items: import('../../../shared/domain/gitlab-username').GitLabUsernameFixItem[],
+  ): Promise<import('../../../shared/domain/gitlab-username').GitLabUsernameFixResult> {
+    return api('/api/integrations/gitlab/username-fix', { method: 'POST', body: JSON.stringify({ items }) }, { timeoutMs: 60_000 });
   }
 
   getSyncBlocklist(): Promise<{
@@ -1523,6 +1542,21 @@ export class ApiClient {
 
   exportMyData(): Promise<Record<string, unknown>> {
     return api('/api/privacy/me/export', {}, { timeoutMs: 60_000 });
+  }
+
+  /** Any signed-in role: configured retention in days (0 = no automatic purge). */
+  getRetentionPolicy(): Promise<{ ok: boolean; retentionDays: number; auditDays: number }> {
+    return api('/api/privacy/retention');
+  }
+
+  /** Any signed-in role: last HR leave sync (no endpoint URLs, tokens or source names). */
+  getLeaveSyncStatus(): Promise<{
+    ok: boolean;
+    lastSyncAt: string | null;
+    sourceCount: number;
+    lastStatus: 'ok' | 'error' | null;
+  }> {
+    return api('/api/data-sources/leaves/sync-status');
   }
 
   runRetention(): Promise<RetentionRunDto> {

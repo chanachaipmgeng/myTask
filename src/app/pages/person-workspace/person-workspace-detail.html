@@ -27,7 +27,6 @@
           [options]="{ allowFiltering: true, filterBarPlaceholder: 'พิมพ์ชื่อเพื่อสลับคน...', width: '250px' }"
           (valueChange)="selectPerson($event)"
         />
-        <app-sf-button cssClass="e-primary e-small" type="button" (click)="openFullProfile()">โปรไฟล์เต็ม</app-sf-button>
       </div>
     </app-page-head>
 
@@ -150,7 +149,7 @@
           </p>
           <div class="flex flex-wrap gap-2">
             <app-sf-button cssClass="e-primary" routerLink="/quality/tickets" queryParamsHandling="preserve">เปิดตารางใบงาน</app-sf-button>
-            <app-sf-button cssClass="e-outline" type="button" (click)="openFullProfile()">วิเคราะห์รายคน</app-sf-button>
+            <app-sf-button cssClass="e-outline" type="button" (click)="openAnalysis()">วิเคราะห์รายคน</app-sf-button>
             <app-sf-button cssClass="e-info e-outline" type="button" (click)="jumpToGitForScore()">
               ดูกิจกรรม Git ในช่วงคะแนน
             </app-sf-button>
@@ -216,45 +215,15 @@
         </app-section-card>
       }
 
-      @if (activeTab() === 'analytics') {
-        @let view = analyticsView();
-        <app-section-card
-          title="สรุป KPI ของคนนี้"
-          [subtitle]="view.found ? view.trackLabel + ' · เป้า ' + view.target : 'ยังไม่มีข้อมูลคะแนน'"
-        >
-          @if (view.found && closedTickets().length > 0) {
-            <ul class="person-ws__profile-facts">
-              <li><span>ดัชนีพัฒนาการ</span><span class="tabular-nums">{{ view.indexLabel }}</span></li>
-              @for (kpi of view.kpis; track kpi.id) {
-                <li [title]="kpi.meaning"><span>{{ kpi.label }}</span><span class="tabular-nums">{{ kpi.value }}</span></li>
-              }
-            </ul>
-            @if (analyticsTrend().length > 0) {
-              <p class="person-ws__hint mt-3 mb-1">ดัชนีรายเดือน (ล่าสุด {{ analyticsTrend().length }} เดือน)</p>
-              <div class="person-ws__bars">
-                @for (point of analyticsTrend(); track point.month) {
-                  <div>
-                    <div class="person-ws__bar-label">
-                      <span>{{ point.month }}</span>
-                      <span class="tabular-nums">{{ point.index.toFixed(1) }}</span>
-                    </div>
-                    <app-sf-progress
-                      [id]="'pw-trend-' + $index"
-                      height="8"
-                      [value]="point.index"
-                      [options]="{ trackThickness: 8, progressThickness: 8 }"
-                    />
-                  </div>
-                }
-              </div>
-            }
-          } @else {
-            <p class="person-ws__empty m-0">ยังไม่มีใบที่ปิด จึงยังไม่มีคะแนน</p>
-          }
-          <div class="flex flex-wrap gap-2 mt-3">
-            <app-sf-button cssClass="e-primary e-outline" type="button" (click)="openFullProfile()">เปิดวิเคราะห์เต็ม</app-sf-button>
-          </div>
-        </app-section-card>
+      @if (activeTab() === 'analysis') {
+        <!-- Full per-person analysis (was /people/:id): charts, ticket lists, KPI rubric, AI Coach, manage dialog. -->
+        @defer (on immediate) {
+          <app-person-dashboard [embedded]="true" [forPersonId]="person.id" />
+        } @loading (minimum 150ms) {
+          <app-section-card title="กำลังโหลดการวิเคราะห์รายคน...">
+            <p class="person-ws__hint m-0">กำลังเตรียมกราฟและตารางของ {{ person.nickname }}</p>
+          </app-section-card>
+        }
       }
 
       @if (activeTab() === 'git') {

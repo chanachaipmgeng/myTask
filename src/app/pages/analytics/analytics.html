@@ -145,7 +145,7 @@
           1-on-1 — กดชื่อเพื่อเปิดกราฟและรายละเอียดของคนนั้นในหน้า「วิเคราะห์รายคน」
         </p>
         <ng-template #coachingPersonTpl let-data>
-          <a class="no-underline" [routerLink]="['/people', data.personId]" [attr.aria-label]="'เปิดวิเคราะห์รายคนของ ' + (data.fullName || data.nickname)">
+          <a class="no-underline" [routerLink]="['/workspace/people', data.personId]" [queryParams]="{ tab: 'analysis' }" [attr.aria-label]="'เปิดวิเคราะห์รายคนของ ' + (data.fullName || data.nickname)">
             <app-person-avatar
               [personId]="data.personId"
               [name]="data.fullName || data.nickname"

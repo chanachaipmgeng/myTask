@@ -15,9 +15,7 @@ import {
 } from '../../../../shared/domain/gitlab-activity';
 import { filterPeopleByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { ApiClient } from '../../core/api-client';
-import { trackWeights, weeklyQuotas } from '../../core/admin-settings';
 import { ChartDrillService } from '../../core/chart-drill.service';
-import { personDashboard } from '../../core/person-dashboard';
 import { canOpen } from '../../core/route-access';
 import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -52,15 +50,19 @@ import {
 import { SfHeatmapComponent, SfHeatmapOptions } from '../../shared/sf/sf-heatmap/sf-heatmap';
 import type { ICellClickEventArgs } from '@syncfusion/ej2-angular-heatmap';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
+import { PersonDashboard } from '../person-dashboard/person-dashboard';
 
-type PersonWsTab = 'overview' | 'work' | 'tickets' | 'schedule' | 'analytics' | 'git';
+type PersonWsTab = 'overview' | 'work' | 'tickets' | 'schedule' | 'analysis' | 'git';
+
+/** Old ?tab= values that still open a tab (bookmarks from before the rename). */
+const TAB_ALIASES: Record<string, PersonWsTab> = { analytics: 'analysis' };
 
 const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
   { id: 'overview', text: 'ภาพรวม', icon: 'e-icons e-home' },
   { id: 'work', text: 'งาน', icon: 'e-icons e-timeline-work-week' },
   { id: 'tickets', text: 'คะแนน', icon: 'e-icons e-table' },
   { id: 'schedule', text: 'ปฏิทิน', icon: 'e-icons e-timeline-today' },
-  { id: 'analytics', text: 'วิเคราะห์', icon: 'e-icons e-chart' },
+  { id: 'analysis', text: 'วิเคราะห์', icon: 'e-icons e-chart' },
   { id: 'git', text: 'Git & โค้ด', icon: 'e-icons e-refresh' },
 ];
 
@@ -73,6 +75,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
     SfDropdownComponent,
     SfHeatmapComponent,
     SfProgressComponent,
+    PersonDashboard,
     SfGridComponent,
     RouterLink,
     PageHeadComponent,
@@ -120,7 +123,8 @@ export class PersonWorkspaceDetailPage {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const tab = params.get('tab');
+      const raw = params.get('tab') ?? '';
+      const tab = TAB_ALIASES[raw] ?? raw;
       if (tab && TABS.some((t) => t.id === tab)) {
         this.activeTab.set(tab as PersonWsTab);
       }
@@ -369,18 +373,6 @@ export class PersonWorkspaceDetailPage {
       }));
   });
 
-  // ---- แท็บวิเคราะห์: ใช้ personDashboard ชุดเดียวกับ /people/:id ----
-  protected readonly analyticsView = computed(() => {
-    const person = this.scorecard.roster().find((item) => item.id === this.selectedPersonId());
-    return personDashboard(person, this.scorecard.tickets(), {
-      weights: trackWeights(),
-      quota: person ? weeklyQuotas()[person.level] : undefined,
-      serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
-    });
-  });
-
-  protected readonly analyticsTrend = computed(() => this.analyticsView().trend.slice(-6));
-
   protected selectPerson(personId: string): void {
     if (!personId) {
       this.clearSelectedPerson();
@@ -472,11 +464,9 @@ export class PersonWorkspaceDetailPage {
     return trackDisplayLabel(person.track);
   }
 
-  protected openFullProfile(): void {
-    const id = this.selectedPersonId();
-    if (id) {
-      void this.workspace.navigateWithFilter(['/people', id]);
-    }
+  /** แท็บวิเคราะห์ = โปรไฟล์เต็ม (เดิม /people/:id) — คือ PersonDashboard แบบ embedded */
+  protected openAnalysis(): void {
+    this.setTab('analysis');
   }
 
   protected async loadPersonBranches(personId: string): Promise<void> {

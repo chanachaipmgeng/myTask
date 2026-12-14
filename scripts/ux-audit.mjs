@@ -69,7 +69,7 @@ const SCREENS = [
   { id: 'workspace-person', path: `/workspace/people/${PERSONAS.admin}` },
   { id: 'workspace-person-git', path: `/workspace/people/${PERSONAS.admin}?tab=git` },
   { id: 'people', path: '/people' },
-  { id: 'people-detail', path: `/people/${PERSONAS.admin}` },
+  { id: 'workspace-person-analysis', path: `/workspace/people/${PERSONAS.admin}?tab=analysis` },
   { id: 'work-summary', path: '/work/summary', personas: ['admin', 'member'] },
   // First point of the first bar/line chart (not a donut, whose centre is the hole): opens the shared drill-down list.
   { id: 'chart-drill', path: '/cockpit', action: 'click', click: '[id^="chart_"][id*="_Series_0_Point_0"]' },

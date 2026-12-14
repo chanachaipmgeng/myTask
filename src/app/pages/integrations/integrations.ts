@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -7,6 +7,9 @@ import {
   ApiClient,
   DiscoveredOpCustomFieldDto,
   GitLabIntegration,
+  GitLabUsernameCheckResult,
+  GitLabUsernameCheckRow,
+  GitLabUsernameFixResult,
   OpenProjectEnumerationCatalogEntry,
   OpenProjectGroupCatalogEntry,
   OpenProjectIntegration,
@@ -40,6 +43,7 @@ import {
   EcosystemHubNode,
   FilterChipOption,
   FilterChipsComponent,
+  KpiStatCardComponent,
   LoadingSkeletonComponent,
   PageHeadComponent,
   SectionCardComponent,
@@ -168,6 +172,7 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
     PageHeadComponent,
     SectionCardComponent,
     StatusBadgeComponent,
+    KpiStatCardComponent,
     LoadingSkeletonComponent,
     SfCheckboxComponent,
     SfDropdownComponent,
@@ -584,6 +589,64 @@ export class IntegrationsPage {
     { field: 'added', headerText: 'จำนวนข้อความ', width: 130, textAlign: 'Right', cellType: 'metric', format: 'N0' },
   ];
   protected readonly runGridOptions: SfGridOptions = listGridOptions({ pageSize: 8 });
+
+  // ── GitLab username check (admin) ─────────────────────────────────────────
+  @ViewChild('glUserDialog') private glUserDialog?: ConfirmDialogComponent;
+  protected readonly glUserCheck = signal<GitLabUsernameCheckResult | null>(null);
+  protected readonly glUserChecking = signal(false);
+  protected readonly glUserFixing = signal(false);
+  protected readonly glUserError = signal('');
+  protected readonly glUserRejected = signal<GitLabUsernameFixResult['rejected']>([]);
+  protected readonly glUserSelected = signal<ReadonlySet<string>>(new Set());
+  /** Bumped on bulk (de)select so the grid redraws its checkboxes; single clicks do not redraw. */
+  private readonly glUserGridVersion = signal(0);
+  protected readonly glUserFixMode = signal<'suggest' | 'clear'>('suggest');
+  protected readonly glUserNotFound = computed<GitLabUsernameCheckRow[]>(() =>
+    (this.glUserCheck()?.rows ?? []).filter((r) => r.status === 'not-found'),
+  );
+  protected readonly glUserGridRows = computed(() => {
+    this.glUserGridVersion();
+    const selected = untracked(this.glUserSelected);
+    return this.glUserNotFound().map((r) => ({
+      ...r,
+      selected: selected.has(r.personId),
+      suggestionText: r.suggestion ?? '',
+      sourceText:
+        r.suggestionSource === 'local-part'
+          ? 'ตัดโดเมนอีเมลออก'
+          : r.suggestionSource === 'search-email'
+            ? 'ค้นด้วยอีเมล'
+            : r.suggestionSource === 'search-name'
+              ? 'ค้นด้วยชื่อ'
+              : '',
+    }));
+  });
+  protected readonly glUserSelectedRows = computed(() => {
+    const selected = this.glUserSelected();
+    return this.glUserNotFound().filter((r) => selected.has(r.personId));
+  });
+  protected readonly glUserSuggestTargets = computed(() => this.glUserSelectedRows().filter((r) => !!r.suggestion));
+  protected readonly glUserAllSelected = computed(() => {
+    const rows = this.glUserNotFound();
+    return rows.length > 0 && this.glUserSelectedRows().length === rows.length;
+  });
+  protected readonly glUserConfirmCount = computed(() =>
+    this.glUserFixMode() === 'suggest' ? this.glUserSuggestTargets().length : this.glUserSelectedRows().length,
+  );
+  protected readonly glUserConfirmMessage = computed(() => {
+    const n = this.glUserConfirmCount();
+    return this.glUserFixMode() === 'suggest'
+      ? `เปลี่ยนชื่อผู้ใช้ GitLab ของ ${n} คน เป็นชื่อที่แนะนำ ระบบจะตรวจกับ GitLab อีกครั้งก่อนบันทึก และบันทึกประวัติการแก้ไว้`
+      : `ล้างชื่อผู้ใช้ GitLab ที่ไม่พบของ ${n} คน (คนเหล่านี้จะไม่มีข้อมูล Git จนกว่าจะตั้งชื่อใหม่ในหน้าบุคลากร) และบันทึกประวัติการแก้ไว้`;
+  });
+  protected readonly glUserColumns: SfGridColumn[] = [
+    { field: 'selected', headerText: 'เลือก', width: 72, textAlign: 'Center', templateKey: 'select', allowSorting: false, allowFiltering: false },
+    { field: 'nickname', headerText: 'ชื่อ', width: 170, cellType: 'person', personIdField: 'personId' },
+    { field: 'username', headerText: 'ชื่อที่ตั้งไว้ (ไม่พบใน GitLab)', width: 230, cellType: 'code' },
+    { field: 'suggestionText', headerText: 'ชื่อที่แนะนำ', width: 170, templateKey: 'suggestion' },
+    { field: 'sourceText', headerText: 'ที่มา', width: 140 },
+  ];
+  protected readonly glUserGridOptions: SfGridOptions = listGridOptions({ pageSize: 10, search: false });
 
   protected readonly fields = { text: 'text', value: 'value' };
   protected readonly workflowHint = WORKFLOW_STATUSES.join(', ');
@@ -1287,6 +1350,77 @@ export class IntegrationsPage {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  protected async runGitLabUsernameCheck(): Promise<void> {
+    if (!this.canEdit() || this.glUserChecking()) return;
+    this.glUserChecking.set(true);
+    this.glUserError.set('');
+    this.glUserRejected.set([]);
+    try {
+      const result = await this.api.checkGitLabUsernames();
+      this.glUserCheck.set(result);
+      this.glUserSelected.set(new Set());
+      this.glUserGridVersion.update((v) => v + 1);
+      if (!result.ok && result.message) this.glUserError.set(result.message);
+    } catch (err) {
+      this.glUserError.set(err instanceof Error ? err.message : 'ตรวจชื่อผู้ใช้ GitLab ไม่สำเร็จ');
+    } finally {
+      this.glUserChecking.set(false);
+    }
+  }
+
+  protected toggleGitLabUserRow(personId: string, checked: boolean): void {
+    const next = new Set(this.glUserSelected());
+    if (checked) next.add(personId);
+    else next.delete(personId);
+    this.glUserSelected.set(next);
+    // Keep the grid row object in step so paging / sorting redraws the right tick.
+    const row = this.glUserGridRows().find((r) => r.personId === personId);
+    if (row) row.selected = checked;
+  }
+
+  protected selectAllGitLabUsers(checked: boolean): void {
+    this.glUserSelected.set(checked ? new Set(this.glUserNotFound().map((r) => r.personId)) : new Set());
+    this.glUserGridVersion.update((v) => v + 1);
+  }
+
+  protected openGitLabUserFix(mode: 'suggest' | 'clear'): void {
+    if (!this.canEdit()) return;
+    this.glUserFixMode.set(mode);
+    if (this.glUserConfirmCount() === 0) return;
+    this.glUserDialog?.open();
+  }
+
+  protected async confirmGitLabUserFix(): Promise<void> {
+    if (this.glUserFixing()) return;
+    const mode = this.glUserFixMode();
+    const items =
+      mode === 'suggest'
+        ? this.glUserSuggestTargets().map((r) => ({ personId: r.personId, username: r.suggestion ?? null }))
+        : this.glUserSelectedRows().map((r) => ({ personId: r.personId, username: null }));
+    if (items.length === 0) return;
+    this.glUserFixing.set(true);
+    this.glUserError.set('');
+    this.glUserRejected.set([]);
+    try {
+      const result = await this.api.fixGitLabUsernames(items);
+      if (!result.ok) {
+        this.glUserRejected.set(result.rejected ?? []);
+        this.glUserError.set(result.message || 'บันทึกไม่สำเร็จ');
+        return;
+      }
+      this.notice.success(result.message || `บันทึกแล้ว ${result.changed} คน`, 'ชื่อผู้ใช้ GitLab');
+      await this.runGitLabUsernameCheck();
+    } catch (err) {
+      this.glUserError.set(err instanceof Error ? err.message : 'บันทึกไม่สำเร็จ');
+    } finally {
+      this.glUserFixing.set(false);
+    }
+  }
+
+  protected glUserRejectedName(personId: string): string {
+    return this.glUserNotFound().find((r) => r.personId === personId)?.nickname ?? personId;
   }
 
   protected async saveTeamsConfig(): Promise<void> {

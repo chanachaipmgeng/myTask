@@ -25,6 +25,16 @@ const SOURCE_LABELS: Record<string, string> = {
   'kpi-snapshots': 'คะแนนแช่แข็งรายเดือน/ไตรมาส',
 };
 
+/** Days → Thai years/months/days (1825 → "5 ปี", 400 → "1 ปี 1 เดือน 5 วัน"); 0 means no purge. */
+export function thaiRetentionLabel(days: number): string {
+  if (!Number.isFinite(days) || days <= 0) return 'ไม่ลบอัตโนมัติ';
+  const years = Math.floor(days / 365);
+  const months = Math.floor((days % 365) / 30);
+  const rest = (days % 365) % 30;
+  const parts = [years ? `${years} ปี` : '', months ? `${months} เดือน` : '', rest ? `${rest} วัน` : ''];
+  return parts.filter(Boolean).join(' ');
+}
+
 /** PDPA self-service: who viewed my scores, and a copy of everything the system holds about me. */
 @Component({
   selector: 'app-my-privacy',
@@ -43,6 +53,15 @@ export class MyPrivacyPage {
   protected readonly exporting = signal(false);
   protected readonly loadError = signal<string | null>(null);
   private readonly entries = signal<AccessLogEntryDto[]>([]);
+  /** Score-history retention from the server config; null until loaded (or when offline). */
+  private readonly retentionDays = signal<number | null>(null);
+  /** e.g. "5 ปี"; falls back to the company policy text when the server value is unavailable. */
+  protected readonly retentionLabel = computed(() => {
+    const days = this.retentionDays();
+    return days === null ? '5 ปี' : thaiRetentionLabel(days);
+  });
+  protected readonly retentionFromServer = computed(() => this.retentionDays() !== null);
+  protected readonly retentionAutoPurge = computed(() => (this.retentionDays() ?? 1) > 0);
 
   protected readonly rows = computed<AccessRow[]>(() =>
     this.entries().map((e) => {
@@ -70,6 +89,19 @@ export class MyPrivacyPage {
 
   constructor() {
     void this.load();
+    void this.loadRetention();
+  }
+
+  private async loadRetention(): Promise<void> {
+    if (!this.scorecard.usingApi()) return;
+    try {
+      const res = await this.api.getRetentionPolicy();
+      if (typeof res.retentionDays === 'number' && Number.isFinite(res.retentionDays)) {
+        this.retentionDays.set(res.retentionDays);
+      }
+    } catch {
+      /* keep the policy fallback text */
+    }
   }
 
   protected async load(): Promise<void> {

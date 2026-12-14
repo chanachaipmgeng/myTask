@@ -60,6 +60,26 @@ export async function listDataSources(db: Queryable, kind?: DataSourceKind): Pro
     : db.query<DataSourceRow>('SELECT * FROM data_sources ORDER BY kind, created_at, id');
 }
 
+/** Non-secret leave-sync summary any signed-in role may read (no names, URLs, tokens or messages). */
+export interface LeaveSyncStatus {
+  /** Most recent sync time across enabled leave sources, or null when never synced. */
+  lastSyncAt: string | null;
+  /** Number of enabled leave sources. */
+  sourceCount: number;
+  /** Status of the most recently synced source; null when nothing has synced yet. */
+  lastStatus: 'ok' | 'error' | null;
+}
+
+export async function leaveSyncStatus(db: Queryable): Promise<LeaveSyncStatus> {
+  const enabled = (await listDataSources(db, 'leaves')).filter((row) => row.enabled);
+  let latest: { at: string; status: 'ok' | 'error' | null } | null = null;
+  for (const row of enabled) {
+    const at = iso(row.last_sync_at);
+    if (at && (!latest || Date.parse(at) > Date.parse(latest.at))) latest = { at, status: row.last_status };
+  }
+  return { lastSyncAt: latest?.at ?? null, sourceCount: enabled.length, lastStatus: latest?.status ?? null };
+}
+
 export async function getDataSource(db: Queryable, id: string): Promise<DataSourceRow | null> {
   const rows = await db.query<DataSourceRow>('SELECT * FROM data_sources WHERE id = $1', [id]);
   return rows[0] ?? null;

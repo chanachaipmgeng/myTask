@@ -321,6 +321,16 @@ export class GovernanceController {
     };
   }
 
+  /**
+   * Retention policy as configured on the server (RETENTION_SCORE_HISTORY_DAYS), for any
+   * signed-in role. Numbers only — 0 means the dataset is kept without automatic purge.
+   */
+  @Get('privacy/retention')
+  retentionPolicy() {
+    const days = this.config.privacy.retentionDays;
+    return { ok: true, retentionDays: days.scoreHistory, auditDays: days.audit };
+  }
+
   @Roles('admin')
   @Post('privacy/retention/run')
   async runRetention(@Req() req: AuthedRequest) {

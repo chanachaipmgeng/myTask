@@ -61,7 +61,19 @@ import type {
 import { timingSafeEqualStr } from '../common/crypto';
 import { stripTrailingSlashes, validateExternalUrl } from '../common/security';
 import { APP_CONFIG, AppConfig } from '../config';
-import { getPerson, listPeople, listUnmappedOpUsers, setPersonOpenProjectUser } from '../data/people.repo';
+import {
+  getPerson,
+  listPeople,
+  listUnmappedOpUsers,
+  setPersonGitLabUsername,
+  setPersonOpenProjectUser,
+} from '../data/people.repo';
+import type {
+  GitLabUsernameCheckResult,
+  GitLabUsernameFixItem,
+  GitLabUsernameFixResult,
+} from '../../../shared/domain/gitlab-username';
+import { applyGitLabUsernameFixes, checkGitLabUsernames } from '../integrations/gitlab/gitlab-username';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import {
   connectionToken,
@@ -459,6 +471,55 @@ export class IntegrationsController {
       hasToken,
       lastRuns: runs,
     };
+  }
+
+  /**
+   * Admin tool: which stored GitLab usernames do not exist on GitLab (each costs GitLab calls on
+   * /mygit and /team/time), with a suggested real username for e-mail / domain-style values.
+   */
+  @Get('integrations/gitlab/username-check')
+  @Roles('admin')
+  async gitlabUsernameCheck(): Promise<GitLabUsernameCheckResult> {
+    const gitlab = await this.resolveGitLab();
+    if (!gitlab) {
+      return {
+        ok: false,
+        message: 'ยังไม่ได้ตั้งค่า GitLab (Base URL / Token)',
+        checkedAt: new Date().toISOString(),
+        counts: { total: 0, ok: 0, notFound: 0, empty: 0, error: 0, withSuggestion: 0 },
+        rows: [],
+      };
+    }
+    const people = await listPeople(this.db, true);
+    return checkGitLabUsernames(people, gitlab.client);
+  }
+
+  /** Admin tool: set suggested / clear not-found GitLab usernames (all-or-nothing, audited). */
+  @Post('integrations/gitlab/username-fix')
+  @Roles('admin')
+  async gitlabUsernameFix(
+    @Body() body: { items?: GitLabUsernameFixItem[] },
+    @Req() req: AuthedRequest,
+  ): Promise<GitLabUsernameFixResult> {
+    const gitlab = await this.resolveGitLab();
+    if (!gitlab) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่า GitLab (Base URL / Token)', changed: 0, changes: [], rejected: [] };
+    }
+    return applyGitLabUsernameFixes(
+      body?.items,
+      gitlab.client,
+      {
+        listPeople: () => listPeople(this.db, false),
+        saveUsernames: (changes) =>
+          this.db.tx(async (tx) => {
+            for (const c of changes) {
+              await setPersonGitLabUsername(tx, c.personId, c.to);
+            }
+          }),
+        audit: (actorId, action, target, detail) => this.db.audit(actorId, action, target, detail),
+      },
+      req.authUser?.person.id ?? null,
+    );
   }
 
   @Put('integrations/gitlab')

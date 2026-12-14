@@ -141,7 +141,17 @@ export interface MrDiscussionSummary {
   noteCount: number;
 }
 
-export type CiStatus = 'passed' | 'failed' | 'running' | 'canceled' | 'skipped' | 'unknown';
+export interface GitLabUserSummary {
+  id: number;
+  username: string;
+  name?: string;
+  state?: string;
+  email?: string;
+  public_email?: string;
+  commit_email?: string;
+}
+
+export type CiStatus ='passed' | 'failed' | 'running' | 'canceled' | 'skipped' | 'unknown';
 
 /** username → GitLab user id, shared by every client instance. */
 const gitlabUserIdCache = new Map<string, number | null>();
@@ -368,6 +378,31 @@ export class GitLabClient {
       .finally(() => gitlabUserIdInflight.delete(key));
     gitlabUserIdInflight.set(key, lookup);
     return lookup;
+  }
+
+  /** Drop cached hits/misses for these usernames (after an admin changes them). */
+  forgetUsers(usernames: readonly (string | null | undefined)[]): void {
+    for (const raw of usernames) {
+      const lower = (raw ?? '').trim().toLowerCase();
+      if (!lower) continue;
+      const key = `${this.baseUrl}|${lower}`;
+      gitlabUserIdCache.delete(key);
+      gitlabUserMissCache.delete(key);
+    }
+  }
+
+  /** First page of `GET /users?search=` (name, username, or e-mail — e-mail only with an admin token). */
+  async searchUsers(term: string, perPage = 20): Promise<GitLabUserSummary[]> {
+    const q = term.trim();
+    if (!q) return [];
+    const query = new URLSearchParams({
+      search: q,
+      per_page: String(Math.min(100, Math.max(1, perPage))),
+    });
+    const rows = await this.get<GitLabUserSummary[]>(`/api/v4/users?${query.toString()}`);
+    return (Array.isArray(rows) ? rows : []).filter(
+      (u) => typeof u?.id === 'number' && typeof u?.username === 'string',
+    );
   }
 
   private async lookupUserId(name: string, lower: string): Promise<number | null> {

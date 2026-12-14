@@ -177,10 +177,12 @@ export class SchedulePage {
   private readonly api = inject(ApiClient);
 
   /**
-   * Last successful leave sync from the HR system. Only admins can read data-source status
-   * (GET /api/data-sources is admin-only), so it stays null for everyone else.
+   * Last leave sync from the HR system, read from the non-secret status endpoint that every
+   * signed-in role may call. Admins fall back to the full data-source list on older servers.
    */
   protected readonly leaveSyncAt = signal<string | null>(null);
+  /** The most recent leave sync reported an error. */
+  private readonly leaveSyncFailed = signal(false);
   protected readonly leaveSyncLabel = computed(() => {
     const at = this.leaveSyncAt();
     return at ? formatDateTime(at) : '';
@@ -193,7 +195,7 @@ export class SchedulePage {
   /** Tells people leave is filed in the HR system and synced here — this page has no leave form. */
   protected readonly leaveSourceNote = computed(() => {
     const sync = this.leaveSyncLabel()
-      ? ` · ซิงก์ล่าสุด ${this.leaveSyncLabel()}`
+      ? ` · ซิงก์ล่าสุด ${this.leaveSyncLabel()}${this.leaveSyncFailed() ? ' (รอบล่าสุดไม่สำเร็จ)' : ''}`
       : this.hasSyncedLeaves()
         ? ' · มีรายการที่ซิงก์จากระบบ HR แล้ว'
         : '';
@@ -520,18 +522,16 @@ export class SchedulePage {
 
   constructor() {
     effect(() => {
-      if (this.leaveSyncRequested || !this.scorecard.usingApi() || actualRole() !== 'admin') return;
+      if (this.leaveSyncRequested || !this.scorecard.usingApi()) return;
       this.leaveSyncRequested = true;
+      const isAdmin = actualRole() === 'admin';
       void this.api
-        .listDataSources()
+        .getLeaveSyncStatus()
         .then((res) => {
-          const latest = (res.sources ?? [])
-            .filter((source) => source.kind === 'leaves' && source.lastSyncAt)
-            .map((source) => source.lastSyncAt!)
-            .sort()
-            .pop();
-          this.leaveSyncAt.set(latest ?? null);
+          this.leaveSyncAt.set(res.lastSyncAt ?? null);
+          this.leaveSyncFailed.set(res.lastStatus === 'error');
         })
+        .catch(() => (isAdmin ? this.loadLeaveSyncFromSources() : undefined))
         .catch(() => {
           /* best-effort: the note still explains where leave comes from */
         });
@@ -644,6 +644,17 @@ export class SchedulePage {
   protected onDataBound(): void {
     this.board()?.hideSpinner();
     this.syncViewRange();
+  }
+
+  /** Admin fallback for servers without the leave sync-status endpoint. */
+  private async loadLeaveSyncFromSources(): Promise<void> {
+    const res = await this.api.listDataSources();
+    const latest = (res.sources ?? [])
+      .filter((source) => source.kind === 'leaves' && source.enabled && source.lastSyncAt)
+      .sort((a, b) => a.lastSyncAt!.localeCompare(b.lastSyncAt!))
+      .pop();
+    this.leaveSyncAt.set(latest?.lastSyncAt ?? null);
+    this.leaveSyncFailed.set(latest?.lastStatus === 'error');
   }
 
   private syncViewRange(): void {

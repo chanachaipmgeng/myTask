@@ -1,5 +1,6 @@
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -78,6 +79,7 @@ interface OlsSummaryInfo {
   selector: 'app-person-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     TicketTypeChartComponent,
     SfButtonComponent,
     FilterChipsComponent,
@@ -97,6 +99,14 @@ interface OlsSummaryInfo {
   templateUrl: './person-dashboard.html',
 })
 export class PersonDashboard {
+  /**
+   * Embedded mode: rendered inside the person Workspace "วิเคราะห์" tab. The host page owns the head,
+   * person switcher and back link, so this hides its own page head, picker, prev/next and KPI row.
+   */
+  readonly embedded = input(false);
+  /** Person to show when embedded (the Workspace route id). Wins over the route / workspace filter. */
+  readonly forPersonId = input('');
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
@@ -206,6 +216,10 @@ export class PersonDashboard {
   /** Where "back" leads: the people directory when this role may open it, else the viewer's own page. */
   protected readonly backToDirectory = computed(() => !this.isMine() && canOpen('/workspace/people'));
   protected readonly personId = computed(() => {
+    const forced = this.forPersonId().trim();
+    if (forced) {
+      return forced;
+    }
     const selfId = currentSession()?.person.id ?? currentViewer().id;
     if (this.isMine()) {
       return selfId;
@@ -968,7 +982,8 @@ export class PersonDashboard {
       this.workspace.setPerson(id);
       return;
     }
-    void this.router.navigate(['/people', id]);
+    // The old /people/:id profile now lives in the person Workspace "วิเคราะห์" tab.
+    void this.workspace.navigateWithFilter(['/workspace/people', id], { queryParams: { tab: 'analysis' } });
   }
 
   // Charts are split over two tabs so the page stays short (was ~5,250px desktop / ~8,450px mobile).
