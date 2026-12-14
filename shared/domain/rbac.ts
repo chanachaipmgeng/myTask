@@ -132,6 +132,20 @@ export function roleSatisfies(
   return false;
 }
 
+/**
+ * A manager may edit a person only in their own line: the person reports to them
+ * (managerId) or sits in a team they lead. Used by the server and the person page.
+ */
+export function managerCanEditPerson(
+  managerId: string,
+  person: { id: string; managerId?: string | null; teamId?: string | null },
+  teams: readonly { id: string; leadId?: string | null }[],
+): boolean {
+  if (!managerId || person.id === managerId) return false;
+  if (person.managerId === managerId) return true;
+  return !!person.teamId && teams.some((team) => team.id === person.teamId && team.leadId === managerId);
+}
+
 export const ROLE_LABELS: Record<AccessRole, { label: string; badgeTone: string; description: string }> = {
   admin: {
     label: 'Admin (ผู้ดูแลระบบสูงสุด)',

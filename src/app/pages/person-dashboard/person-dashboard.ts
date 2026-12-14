@@ -7,6 +7,7 @@ import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-
 import { map } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { canEditAdmin, currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { managerCanEditPerson } from '../../../../shared/domain/rbac';
 import { AccessRole, Level, Track, Person, Ticket, WorkCategory } from '../../core/models';
 import {
   CHART_DRILL_ROW_CAP,
@@ -149,10 +150,7 @@ export class PersonDashboard {
     const role = effectiveRole();
     const me = currentSession()?.person.id ?? currentViewer().id;
     const p = this.currentPerson();
-    if (role === 'manager' && p && (p.managerId === me || (p.teamId && this.scorecard.teams().some((t) => t.id === p.teamId && t.leadId === me)))) {
-      return true;
-    }
-    return false;
+    return role === 'manager' && !!p && managerCanEditPerson(me, p, this.scorecard.teams());
   });
 
   protected readonly managerDropdownOptions = computed(() => {
