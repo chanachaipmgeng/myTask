@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { TtlCache } from '../../common/ttl-cache';
 import { AppConfig } from '../../config';
 import { connectionToken, getConnection } from '../../data/settings.repo';
@@ -24,12 +23,19 @@ export function parseGitLabBaseUrl(stored: string): { baseUrl: string; projectId
   return { baseUrl: baseUrl.trim(), projectIds };
 }
 
-/** Saved-token checks, keyed by a hash of the token (never the token itself); 10 min. */
-const savedTokenRejected = new TtlCache<boolean>(10 * 60_000, 20);
+const TOKEN_CHECK_TTL_MS = 10 * 60_000;
 
-/** Test hook: forget earlier saved-token checks. */
+/** Last saved-token check, in memory only; a different token or URL is checked again. */
+let lastTokenCheck: {
+  baseUrl: string;
+  token: string;
+  expiresAt: number;
+  rejected: Promise<boolean>;
+} | null = null;
+
+/** Test hook: forget the last saved-token check. */
 export function clearGitLabTokenChecks(): void {
-  savedTokenRejected.clear();
+  lastTokenCheck = null;
 }
 
 /**
@@ -73,7 +79,7 @@ export function pickGitLabSettings(
 
 /**
  * The saved token, unless GitLab rejects it (401) and .env has a different token: then .env.
- * The check runs once per 10 minutes per token, and only when there is a .env token to fall back to.
+ * The check runs at most once per 10 minutes for the current saved token, and only when there is a .env token to fall back to.
  */
 export async function usableGitLabToken(
   baseUrl: string,
@@ -84,9 +90,11 @@ export async function usableGitLabToken(
 ): Promise<string> {
   const fallback = envToken.trim();
   if (tokenSource !== 'saved' || !fallback || fallback === token) return token;
-  const key = createHash('sha256').update(`${baseUrl}\n${token}`).digest('hex');
-  const rejected = await savedTokenRejected.getOrSet(key, () => gitlabTokenRejected(baseUrl, token, fetchImpl));
-  return rejected ? fallback : token;
+  const now = Date.now();
+  if (!lastTokenCheck || lastTokenCheck.baseUrl !== baseUrl || lastTokenCheck.token !== token || lastTokenCheck.expiresAt <= now) {
+    lastTokenCheck = { baseUrl, token, expiresAt: now + TOKEN_CHECK_TTL_MS, rejected: gitlabTokenRejected(baseUrl, token, fetchImpl) };
+  }
+  return (await lastTokenCheck.rejected) ? fallback : token;
 }
 
 export async function resolveGitLabConnection(
