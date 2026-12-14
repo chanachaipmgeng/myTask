@@ -13,6 +13,7 @@ import {
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { effectiveRole } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
+import { GITLAB_LINK_LABEL, GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { Person, trackDisplayLabel } from '../../core/models';
 import {
@@ -114,11 +115,18 @@ export class PersonDirectoryPage {
     { field: 'index', headerText: 'ดัชนีพัฒนาการ', width: 140, format: 'N1', cellType: 'progress' },
     { field: 'openCount', headerText: 'งานเปิด', width: 95, textAlign: 'Right', cellType: 'metric' },
     { field: 'closedCount', headerText: 'ปิดแล้ว', width: 95, textAlign: 'Right', cellType: 'metric' },
+    {
+      field: 'gitlabLabel',
+      headerText: 'GitLab',
+      width: 150,
+      cellType: 'badge',
+      toneMap: Object.fromEntries(Object.values(GITLAB_LINK_LABEL).map((v) => [v.label, v.tone])),
+    },
     { field: 'actions', headerText: 'จัดการ', width: 140, allowSorting: false },
   ];
 
   protected readonly directoryGridOptions: SfGridOptions = listGridOptions({
-    id: 'people-directory-grid-v2',
+    id: 'people-directory-grid-v3',
     height: '480',
     search: false,
     pageSize: 15,
@@ -158,7 +166,10 @@ export class PersonDirectoryPage {
     },
   );
 
+  private readonly gitlabLinks = inject(GitLabLinkStatusService);
+
   constructor() {
+    void this.gitlabLinks.load();
     effect(() => {
       const view = this.routeDirectoryView();
       if (this.directoryView() !== view) {
@@ -262,6 +273,7 @@ export class PersonDirectoryPage {
       const index = row?.index ?? 0;
       const target = row?.target ?? 75;
       const trackLabel = trackDisplayLabel(person.track);
+      const gitlab = this.gitlabLinks.statusOf(person.id);
       return {
         person,
         index,
@@ -272,9 +284,11 @@ export class PersonDirectoryPage {
         closedCount,
         trackLabel,
         teamName: lookupTeamName(resolvePersonTeamId(person), teams),
+        gitlab: gitlab ? GITLAB_LINK_LABEL[gitlab.status] : null,
         badges: [
           { label: trackLabel, tone: trackToneMap[person.track] ?? 'info' as const },
           { label: person.level, tone: levelToneMap[person.level] ?? 'secondary' as const },
+          ...(gitlab ? [{ label: GITLAB_LINK_LABEL[gitlab.status].label, tone: GITLAB_LINK_LABEL[gitlab.status].tone }] : []),
         ],
         stats: [
           { label: 'ดัชนี', value: index.toFixed(1) },
@@ -302,6 +316,7 @@ export class PersonDirectoryPage {
       target: card.target,
       openCount: card.openCount,
       closedCount: card.closedCount,
+      gitlabLabel: card.gitlab?.label ?? '—',
     })),
   );
 

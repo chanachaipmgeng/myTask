@@ -74,6 +74,8 @@ import type {
   GitLabUsernameFixResult,
 } from '../../../shared/domain/gitlab-username';
 import { applyGitLabUsernameFixes, checkGitLabUsernames } from '../integrations/gitlab/gitlab-username';
+import { listGitLabStatuses, missingGitLabUsernames, saveGitLabStatuses } from '../data/gitlab-status.repo';
+import { GitLabLinkStatusItem, gitlabLinkStatus } from '../../../shared/domain/gitlab-username';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import {
   connectionToken,
@@ -99,6 +101,7 @@ import {
   encodeGitLabBaseUrl,
   gitlabEventsCache,
   parseGitLabBaseUrl,
+  pickGitLabSettings,
   resolveGitLabConnection,
 } from '../integrations/gitlab/gitlab-resolver';
 
@@ -458,10 +461,12 @@ export class IntegrationsController {
       listSyncRuns(this.db, 'gitlab', 10),
     ]);
     const stored = parseGitLabBaseUrl(connection?.base_url ?? '');
-    const baseUrl = this.config.gitlab.url || stored.baseUrl;
-    const projectIds =
-      this.config.gitlab.projectIds.length > 0 ? this.config.gitlab.projectIds : stored.projectIds;
-    const hasToken = Boolean(this.config.gitlab.apiToken || connection?.token_enc);
+    const picked = pickGitLabSettings(this.config.gitlab, {
+      ...stored,
+      token: connection?.token_enc ? 'saved' : null,
+    });
+    const { baseUrl, projectIds } = picked;
+    const hasToken = picked.tokenSource !== 'none';
     const configured = Boolean(baseUrl && hasToken && projectIds.length > 0);
     return {
       configured,
@@ -469,6 +474,7 @@ export class IntegrationsController {
       baseUrl,
       projectIds,
       hasToken,
+      tokenSource: picked.tokenSource,
       lastRuns: runs,
     };
   }
@@ -491,7 +497,27 @@ export class IntegrationsController {
       };
     }
     const people = await listPeople(this.db, true);
-    return checkGitLabUsernames(people, gitlab.client);
+    const result = await checkGitLabUsernames(people, gitlab.client);
+    await saveGitLabStatuses(this.db, result.rows);
+    return result;
+  }
+
+  /** GitLab link status of every active person, from the last check (no GitLab call). */
+  @Get('people/gitlab-status')
+  @Roles('admin', 'lead', 'member')
+  async gitlabLinkStatuses(): Promise<{ checkedAt: string | null; items: GitLabLinkStatusItem[] }> {
+    const [people, stored] = await Promise.all([listPeople(this.db, true), listGitLabStatuses(this.db)]);
+    const byPerson = new Map(stored.map((r) => [r.person_id, r]));
+    const iso = (v: Date | string) => (v instanceof Date ? v.toISOString() : String(v));
+    let checkedAt: string | null = null;
+    const items = people.map((person) => {
+      const last = byPerson.get(person.id);
+      const status = gitlabLinkStatus(person.gitlabUsername, last);
+      const at = last && status !== 'unchecked' && status !== 'empty' ? iso(last.checked_at) : null;
+      if (at && (!checkedAt || at > checkedAt)) checkedAt = at;
+      return { personId: person.id, username: person.gitlabUsername ?? null, status, checkedAt: at };
+    });
+    return { checkedAt, items };
   }
 
   /** Admin tool: set suggested / clear not-found GitLab usernames (all-or-nothing, audited). */
@@ -689,9 +715,22 @@ export class IntegrationsController {
       updated,
     });
 
+    // Refresh who exists on GitLab, so people pages show it and lookups skip the missing.
+    let peopleCheck: GitLabUsernameCheckResult['counts'] | null = null;
+    if (errors.length === 0) {
+      try {
+        const checked = await checkGitLabUsernames(await listPeople(this.db, true), client);
+        await saveGitLabStatuses(this.db, checked.rows);
+        peopleCheck = checked.counts;
+      } catch {
+        peopleCheck = null;
+      }
+    }
+
     return {
       ok: status === 'success',
       runId,
+      peopleCheck,
       commits: mappedCommits,
       matched,
       unmatched,
@@ -1598,6 +1637,9 @@ export class IntegrationsController {
       return { ...empty, message: 'ยังไม่ได้ผูก GitLab username ของพนักงานคนนี้' };
     }
 
+    if ((await missingGitLabUsernames(this.db)).has(gitlabUsername.toLowerCase())) {
+      return { ...empty, message: `ไม่พบ ${gitlabUsername} ใน mygitplus (ตรวจล่าสุด) จึงข้ามการดึงกิจกรรม Git` };
+    }
     const resolved = await this.resolveGitLab();
     if (!resolved) {
       return { ...empty, message: 'ยังไม่ได้ตั้งค่า GitLab' };
@@ -1674,6 +1716,7 @@ export class IntegrationsController {
     if (scope === 'team' && requestedTeamId && ctx.access !== 'member') {
       ctx.resolveTeamAssignees(requestedTeamId);
     }
+    const missing = await missingGitLabUsernames(this.db);
     const selected = selectGitActivitySubjects({
       scope,
       access: ctx.access,
@@ -1685,7 +1728,8 @@ export class IntegrationsController {
         id: person.id,
         nickname: person.nickname,
         teamId: resolvePersonTeamId(person),
-        gitlabUsername: person.gitlabUsername,
+        // A username last found missing on GitLab counts as unbound: no lookup.
+        gitlabUsername: missing.has((person.gitlabUsername ?? '').trim().toLowerCase()) ? null : person.gitlabUsername,
         active: person.active,
       })),
     });

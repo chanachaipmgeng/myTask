@@ -105,3 +105,27 @@ export function gitlabUsernameCandidate(raw: string | null | undefined): string 
 export function looksLikeEmailOrDomain(raw: string | null | undefined): boolean {
   return gitlabUsernameCandidate(raw) !== null || (raw ?? '').includes('@');
 }
+
+/** What the people pages show about a person's GitLab (mygitplus) link. */
+export type GitLabLinkStatus = 'ok' | 'not-found' | 'empty' | 'unchecked';
+
+/**
+ * Status for display: the last check only counts while the person still has the username
+ * that was checked; a changed username shows as "unchecked" until the next check.
+ */
+export function gitlabLinkStatus(
+  currentUsername: string | null | undefined,
+  last: { username: string; status: 'ok' | 'not-found' } | null | undefined,
+): GitLabLinkStatus {
+  const current = (currentUsername ?? '').trim().toLowerCase();
+  if (!current) return 'empty';
+  if (!last || last.username.trim().toLowerCase() !== current) return 'unchecked';
+  return last.status;
+}
+
+export interface GitLabLinkStatusItem {
+  personId: string;
+  username: string | null;
+  status: GitLabLinkStatus;
+  checkedAt: string | null;
+}

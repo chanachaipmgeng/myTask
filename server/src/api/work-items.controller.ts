@@ -60,6 +60,7 @@ import {
 } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
 import { GitLabClient } from '../integrations/gitlab/gitlab.client';
+import { resolveGitLabConnection } from '../integrations/gitlab/gitlab-resolver';
 import { isoDurationToHours } from '../integrations/openproject/openproject.mapper';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -904,23 +905,8 @@ export class WorkItemsController {
     client: GitLabClient;
     projectIds: string[];
   } | null> {
-    const connection = await getConnection(this.db, 'gitlab');
-    const stored = connection?.base_url ?? '';
-    const [basePart = '', hash = ''] = stored.split('#projects=');
-    const storedProjects = hash
-      .split(',')
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0);
-    const baseUrl = (this.config.gitlab.url || basePart).replace(/\/+$/, '');
-    const projectIds =
-      this.config.gitlab.projectIds.length > 0 ? this.config.gitlab.projectIds : storedProjects;
-    const token =
-      this.config.gitlab.apiToken ||
-      connectionToken(connection, this.config.tokenEncKey, this.config.tokenEncKeyPrev);
-    if (!baseUrl || !token) {
-      return null;
-    }
-    return { client: new GitLabClient(baseUrl, token), projectIds };
+    const resolved = await resolveGitLabConnection(this.db, this.config);
+    return resolved ? { client: resolved.client, projectIds: resolved.projectIds } : null;
   }
 
   @Post()

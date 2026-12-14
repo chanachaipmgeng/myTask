@@ -822,6 +822,8 @@ export class ApiClient {
   syncGitLab(): Promise<{
     ok: boolean;
     message?: string;
+    /** Who exists on GitLab, checked right after the sync (null when skipped). */
+    peopleCheck?: import('../../../shared/domain/gitlab-username').GitLabUsernameCheckResult['counts'] | null;
     matched?: {
       sha: string;
       message: string;
@@ -846,6 +848,14 @@ export class ApiClient {
   }
 
   /** Admin: which stored GitLab usernames do not exist on GitLab (+ suggestions). */
+  /** GitLab link status of every active person, from the last check (no GitLab call). */
+  gitlabLinkStatuses(): Promise<{
+    checkedAt: string | null;
+    items: import('../../../shared/domain/gitlab-username').GitLabLinkStatusItem[];
+  }> {
+    return api('/api/people/gitlab-status');
+  }
+
   checkGitLabUsernames(): Promise<import('../../../shared/domain/gitlab-username').GitLabUsernameCheckResult> {
     return api('/api/integrations/gitlab/username-check', {}, { timeoutMs: 120_000 });
   }
