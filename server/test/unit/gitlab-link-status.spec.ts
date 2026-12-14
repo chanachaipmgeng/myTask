@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { gitlabLinkStatus } from '../../../shared/domain/gitlab-username';
+import { gitlabLinkStatus, mrsInvolving } from '../../../shared/domain/gitlab-username';
 import {
   clearGitLabTokenChecks,
   pickGitLabSettings,
@@ -81,5 +81,24 @@ describe('saved GitLab token fallback', () => {
     assert.equal(await usableGitLabToken(base, 'same', 'saved', 'same', fakeFetch(401, calls)), 'same');
     assert.equal(await usableGitLabToken(base, 'env', 'env', 'env', fakeFetch(401, calls)), 'env');
     assert.deepEqual(calls, []);
+  });
+});
+
+describe('mrsInvolving (team filter for the MR queue)', () => {
+  const mrs = [
+    { iid: 1, author: 'Alice', reviewers: [] as string[] },
+    { iid: 2, author: 'bob', reviewers: ['carol'] },
+    { iid: 3, author: 'dave', reviewers: ['erin'] },
+  ];
+
+  it('keeps MRs written or reviewed by the team, case-insensitively', () => {
+    assert.deepEqual(
+      mrsInvolving(mrs, ['alice', ' CAROL ']).map((mr) => mr.iid),
+      [1, 2],
+    );
+  });
+
+  it('keeps nothing when the team has no GitLab usernames', () => {
+    assert.deepEqual(mrsInvolving(mrs, ['', '  ']), []);
   });
 });

@@ -129,3 +129,18 @@ export interface GitLabLinkStatusItem {
   status: GitLabLinkStatus;
   checkedAt: string | null;
 }
+
+/**
+ * Keeps merge requests that someone in `usernames` wrote or reviews. Used to narrow the MR
+ * review queue to one team; usernames are compared case-insensitively.
+ */
+export function mrsInvolving<T extends { author: string; reviewers: readonly string[] }>(
+  items: readonly T[],
+  usernames: Iterable<string>,
+): T[] {
+  const set = new Set([...usernames].map((u) => u.trim().toLowerCase()).filter(Boolean));
+  return items.filter(
+    (mr) =>
+      set.has(mr.author.trim().toLowerCase()) || mr.reviewers.some((r) => set.has(r.trim().toLowerCase())),
+  );
+}

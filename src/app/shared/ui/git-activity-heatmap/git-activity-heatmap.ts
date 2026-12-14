@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import type { ICellClickEventArgs } from '@syncfusion/ej2-angular-heatmap';
 import {
   ContributionDay,
@@ -40,6 +40,8 @@ export class GitActivityHeatmapComponent {
   readonly scope = input<'self' | 'team'>('self');
   /** แสดงเป็นแถบกะทัดรัด 1 บรรทัดเมื่อไม่มีข้อมูล (เหมาะกับหน้า Bento) */
   readonly compactWhenEmpty = input<boolean>(false);
+  /** Number of activities shown (null while loading), for a count badge on a parent tab. */
+  readonly totalChange = output<number | null>();
 
   protected readonly loading = signal(true);
   protected readonly payload = signal<GitActivityHeatmapPayload | null>(null);
@@ -100,6 +102,9 @@ export class GitActivityHeatmapComponent {
       const scope = this.scope();
       const teamId = scope === 'team' ? this.teamIdForScope() : '';
       void this.load(scope, teamId);
+    });
+    effect(() => {
+      this.totalChange.emit(this.loading() ? null : (this.chart()?.total ?? 0));
     });
   }
 

@@ -298,37 +298,106 @@
   margin-bottom: 12px;
 }
 
-.schedule-holiday-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.schedule-holiday-strip__title {
+.schedule-holiday-title {
+  margin: 0 0 8px;
   font-size: 12px;
   font-weight: 700;
   color: #e11d48;
-  margin-right: 4px;
+}
+
+.schedule-holiday-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
 .schedule-holiday-chip {
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-  max-width: 280px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  border: 1px solid rgba(244, 63, 94, 0.3);
-  background: rgba(244, 63, 94, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--radius-nested, 14px);
+  border: 1px solid rgba(244, 63, 94, 0.22);
+  background: rgba(244, 63, 94, 0.06);
+}
+
+/* Calendar-page tile: weekday over the day number. */
+.schedule-holiday-chip__date {
+  display: flex;
+  flex: 0 0 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.14);
+  color: #e11d48;
+  line-height: 1.05;
+}
+
+.schedule-holiday-chip__weekday {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.schedule-holiday-chip__day {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.schedule-holiday-chip__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .schedule-holiday-chip__name {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink, inherit);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.schedule-holiday-chip__meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+:host-context(.e-dark-mode) .schedule-holiday-chip__date,
+:host-context(.e-dark-mode) .schedule-holiday-title {
+  color: #fb7185;
+}
+
+/* Holiday columns inside the schedule (set in onRenderCell). */
+:host ::ng-deep .team-schedule .e-work-cells.is-holiday,
+:host ::ng-deep .team-schedule .e-month-cells.is-holiday {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+:host ::ng-deep .team-schedule .e-date-header-wrap .is-holiday,
+:host ::ng-deep .team-schedule .e-header-cells.is-holiday {
+  background-color: rgba(244, 63, 94, 0.12) !important;
+  color: #e11d48;
+}
+
+:host ::ng-deep .team-schedule .sched-holiday-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.16);
+  color: #e11d48;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  vertical-align: middle;
 }
 
 .schedule-leave-list {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -89,30 +89,37 @@ export class MyGitPage {
       this.queryScope() === 'mine' ||
       effectiveRole() === 'member',
   );
-  protected readonly inboxTab = signal<'all' | 'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync'>('all');
+  /** One tab shows one list; each tab carries its count (blank while that list is loading). */
+  protected readonly inboxTab = signal<'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync'>('activity');
+  protected readonly activityTotal = signal<number | null>(null);
   protected readonly inboxChipOptions = computed((): FilterChipOption[] => {
     const options: FilterChipOption[] = [
-      { id: 'all', label: 'ทั้งหมด' },
-      { id: 'activity', label: 'กิจกรรม Git' },
+      { id: 'activity', label: 'กิจกรรม Git', count: this.activityTotal(), hint: 'จำนวนกิจกรรม Git ใน 12 สัปดาห์' },
       {
         id: 'unmatched',
         label: 'Branch ยังไม่ผูกใบงาน',
-        count: this.unmatchedBranches().length || null,
+        count: this.loadingBranches() ? null : this.unmatchedBranches().length,
       },
-      { id: 'mrs', label: 'คิวรอรีวิว MR', count: this.openMrs().length || null },
+      { id: 'mrs', label: 'คิวรอรีวิว MR', count: this.loadingOpenMrs() ? null : this.openMrs().length },
     ];
     if (this.isMine()) {
-      options.push({ id: 'tickets', label: 'ใบงานที่ผูก MR ของฉัน' });
+      options.push({ id: 'tickets', label: 'ใบงานที่ผูก MR ของฉัน', count: this.myTicketsWithMr().length });
     } else {
-      options.push({ id: 'sync', label: 'ซิงก์ GitLab & ประวัติ' });
+      options.push({
+        id: 'sync',
+        label: 'ซิงก์ GitLab & ประวัติ',
+        count: this.synced() ? this.matched().length + this.unmatched().length : null,
+      });
     }
     return options;
   });
   protected onInboxTab(id: string): void {
-    if (id === 'all' || id === 'activity' || id === 'mrs' || id === 'unmatched' || id === 'tickets' || id === 'sync') {
+    if (id === 'activity' || id === 'mrs' || id === 'unmatched' || id === 'tickets' || id === 'sync') {
       this.inboxTab.set(id);
     }
   }
+  /** Team-scope lists follow the team filter (default: the signed-in user's team); "All teams" sends none. */
+  private readonly teamFilter = computed(() => (this.isMine() ? '' : this.workspace.teamId()));
   protected readonly activePersonId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
   );
@@ -245,28 +252,33 @@ export class MyGitPage {
   protected readonly error = signal('');
   protected readonly synced = signal(false);
 
-  private lastMineScope: boolean | null = null;
+  private lastMrScope: string | null = null;
 
   constructor() {
-    void this.scorecard.whenReady().then(() => {
-      void this.loadGitLabStatus();
-      void this.loadOpenMrs();
-    });
+    // The MR queue loads from the effect below, once the API is ready and the team filter known.
+    void this.scorecard.whenReady().then(() => void this.loadGitLabStatus());
     effect(() => {
       const mine = this.isMine();
-      if (this.lastMineScope !== mine) {
-        this.lastMineScope = mine;
-        this.assignedToMe.set(mine);
-        if (this.scorecard.apiReady()) {
-          void this.loadOpenMrs();
+      const team = this.teamFilter();
+      const ready = this.scorecard.apiReady();
+      const mrScope = `${mine}|${team}`;
+      if (this.lastMrScope !== mrScope) {
+        const mineChanged = this.lastMrScope === null || this.lastMrScope.split('|')[0] !== String(mine);
+        if (mineChanged) {
+          this.assignedToMe.set(mine);
+        }
+        if (ready) {
+          // Remember the scope only once it was loaded, so a later "API ready" still loads it.
+          this.lastMrScope = mrScope;
+          untracked(() => void this.loadOpenMrs());
         }
       }
-      if (mine && this.inboxTab() === 'sync') {
-        this.inboxTab.set('all');
+      if (mine && untracked(this.inboxTab) === 'sync') {
+        this.inboxTab.set('activity');
       }
       this.workspace.personId();
-      if (this.scorecard.apiReady()) {
-        void this.loadBranches();
+      if (ready) {
+        untracked(() => void this.loadBranches());
       }
     });
   }
@@ -277,6 +289,7 @@ export class MyGitPage {
     try {
       const res = await this.api.getGitBranches({
         personId: this.isMine() ? this.activePersonId() : (this.workspace.personId() || undefined),
+        teamId: this.teamFilter() || undefined,
       });
       this.branches.set(res.branches ?? []);
     } catch {
@@ -342,7 +355,7 @@ export class MyGitPage {
         this.openMrs.set(this.offlineOpenMrs());
         return;
       }
-      const res = await this.api.getOpenMrs(this.assignedToMe());
+      const res = await this.api.getOpenMrs(this.assignedToMe(), this.teamFilter() || undefined);
       this.openMrSource.set(res.source);
       this.openMrs.set(res.items ?? []);
       if (res.message) {

@@ -105,12 +105,16 @@
 
   <div main class="flex flex-col gap-3 min-w-0">
 
-  @if (inboxTab() === 'all' || inboxTab() === 'activity') {
-    <app-git-activity-heatmap [scope]="isMine() ? 'self' : 'team'" [compactWhenEmpty]="true" />
+  @if (inboxTab() === 'activity') {
+    <app-git-activity-heatmap
+      [scope]="isMine() ? 'self' : 'team'"
+      [compactWhenEmpty]="true"
+      (totalChange)="activityTotal.set($event)"
+    />
   }
 
   <!-- Unmatched Branches Guardrail Section -->
-  @if (inboxTab() === 'all' || inboxTab() === 'unmatched') {
+  @if (inboxTab() === 'unmatched') {
     <app-section-card
       title="Branch ที่ยังไม่มีใบงานรองรับ (Unmatched Branches)"
       subtitle="ตรวจพบ Branch ใน GitLab (mygit) ที่ยังไม่มีเลขตั๋ว myProject — กดสร้างใบงานและผูกทันทีใน 1 คลิก"
@@ -164,7 +168,7 @@
     </app-section-card>
   }
 
-  @if (inboxTab() === 'all' || inboxTab() === 'mrs') {
+  @if (inboxTab() === 'mrs') {
     <app-section-card
       title="คิวรอรีวิว MR"
       [subtitle]="
@@ -214,7 +218,7 @@
     </app-section-card>
   }
 
-  @if ((inboxTab() === 'all' || inboxTab() === 'tickets') && isMine()) {
+  @if (inboxTab() === 'tickets' && isMine()) {
     <app-section-card
       title="สถานะลิงก์ Merge Request ในใบงานของฉัน"
       subtitle="ตรวจสอบว่าใบงานที่รับผิดชอบแนบลิงก์ MR ครบถ้วนก่อนส่งตรวจ QA"
@@ -257,7 +261,7 @@
       </app-section-card>
     }
 
-    @if (!isMine() && (inboxTab() === 'all' || inboxTab() === 'sync') && synced()) {
+    @if (!isMine() && inboxTab() === 'sync' && synced()) {
       <app-section-card
         title="ใบงานที่จับคู่ MR ได้"
         subtitle="อัปเดตลิงก์ MR, รอบรีวิว และจำนวน Reopen ลงในใบงานอัตโนมัติ"

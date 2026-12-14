@@ -20,6 +20,7 @@ import {
   GroupModel,
   NavigatingEventArgs,
   PopupOpenEventArgs,
+  RenderCellEventArgs,
   ScheduleComponent,
   ScheduleModule,
   TimelineMonthService,
@@ -101,6 +102,7 @@ export interface SfScheduleOptions {
         (eventRendered)="eventRendered.emit($event)"
         (navigating)="navigating.emit($event)"
         (popupOpen)="popupOpen.emit($event)"
+        (renderCell)="renderCell.emit($event)"
       >
         <e-resources>
           @for (res of resources(); track res.name) {
@@ -156,6 +158,7 @@ export class SfScheduleComponent implements AfterViewInit, OnDestroy {
   readonly eventRendered = output<EventRenderedArgs>();
   readonly navigating = output<NavigatingEventArgs>();
   readonly popupOpen = output<PopupOpenEventArgs>();
+  readonly renderCell = output<RenderCellEventArgs>();
 
   protected handleActionComplete(args: ActionEventArgs): void {
     try {
