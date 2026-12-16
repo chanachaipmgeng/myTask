@@ -33,6 +33,22 @@ export class TicketBrowseState {
     }
   }
 
+  /**
+   * คนที่หน้าภาพรวม (/team, /cockpit) ต้องกรองเพิ่มจากตัวกรองหลัก
+   * null = ไม่กรองเพิ่ม (ของทีม หรือเลือกคนแต่ยังไม่ได้เลือกใคร)
+   */
+  narrowPersonIds(selfId: string): ReadonlySet<string> | null {
+    const scope = this.peopleScope();
+    if (scope === 'mine') {
+      return new Set(selfId ? [selfId] : []);
+    }
+    if (scope === 'people') {
+      const ids = this.personIds();
+      return ids.length ? new Set(ids) : null;
+    }
+    return null;
+  }
+
   snapshot(selfId: string, teamId: string): TicketBrowseQuery {
     return {
       peopleScope: this.peopleScope(),

@@ -1027,10 +1027,10 @@
 
 .workspace-filter-bar__controls {
   display: flex;
+  flex: none;
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px 10px;
-  min-width: 0;
 }
 
 .workspace-filter-bar__desktop {
@@ -1069,8 +1069,11 @@
   white-space: nowrap;
 }
 
+/* ตัวควบคุมไม่หด — ข้อความสรุปเป็นฝ่ายหด (ตัดด้วย …) เมื่อแถบแคบ */
 .workspace-filter-bar__meta {
   display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -1276,11 +1279,6 @@
   /* มือถือ: ชิปคน (app-global-person-filter) ขึ้นแถวบนของตัวเอง · ปุ่มตัวกรอง + สรุปอยู่แถวล่าง */
   .workspace-filter-bar__controls {
     display: contents;
-  }
-
-  .workspace-filter-bar__meta {
-    flex: 1 1 0;
-    justify-content: flex-end;
   }
 
   .workspace-filter-bar__desktop {

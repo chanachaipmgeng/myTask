@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { canCaptureKpi, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
@@ -85,6 +87,7 @@ const LIVE_MODE = 'live';
     SfMessageComponent,
     SfTextBoxComponent,
   ],
+  providers: [TicketBrowseState],
   templateUrl: './team-dashboard.html',
   styleUrl: './team-dashboard.scss',
 })
@@ -93,6 +96,8 @@ export class TeamDashboard {
   private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);
   private readonly workspace = inject(WorkspaceFilter);
+  /** เฉพาะฉัน / ของทีม / เลือกคน บนแถบตัวกรองหลัก */
+  private readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
   protected readonly theme = inject(ThemeService);
@@ -120,14 +125,18 @@ export class TeamDashboard {
     if (effectiveRole() === 'member') {
       return this.memberTeamPeople();
     }
-    return this.workspace.applyToPeople(this.scorecard.people());
+    const people = this.workspace.applyToPeople(this.scorecard.people());
+    const narrow = this.browse.narrowPersonIds(this.workspace.selfPersonId());
+    return narrow ? people.filter((p) => narrow.has(p.id)) : people;
   });
   private readonly scopedTickets = computed(() => {
     if (effectiveRole() === 'member') {
       const ids = new Set(this.memberTeamPeople().map((p) => p.id));
       return this.scorecard.tickets().filter((t) => ids.has(t.assigneeId));
     }
-    return this.workspace.applyToTickets(this.scorecard.tickets(), this.scorecard.people());
+    const tickets = this.workspace.applyToTickets(this.scorecard.tickets(), this.scorecard.people());
+    const narrow = this.browse.narrowPersonIds(this.workspace.selfPersonId());
+    return narrow ? tickets.filter((t) => narrow.has(t.assigneeId)) : tickets;
   });
 
   private readonly memberTeamPeople = computed(() => {
@@ -498,6 +507,9 @@ export class TeamDashboard {
   });
 
   constructor() {
+    if (effectiveRole() !== 'member') {
+      inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
+    }
     void this.scorecard.whenReady().then(() => this.reloadPeriods());
   }
 

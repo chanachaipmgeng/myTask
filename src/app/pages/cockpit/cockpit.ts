@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   OnInit,
@@ -12,6 +13,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { WorkspaceFilter } from '../../core/workspace-filter';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole, onTimeTargetPct } from '../../core/admin-settings';
@@ -145,6 +148,7 @@ function round1(value: number): number {
     SfDialogComponent,
     OverviewGlanceComponent,
   ],
+  providers: [TicketBrowseState],
   templateUrl: './cockpit.html',
   styleUrl: './cockpit.scss',
 })
@@ -155,10 +159,18 @@ export class CockpitPage implements OnInit, OnDestroy {
   private readonly workspace = inject(WorkspaceFilter);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
+  /** เฉพาะฉัน / ของทีม / เลือกคน บนแถบตัวกรองหลัก */
+  private readonly browse = inject(TicketBrowseState);
 
   @ViewChild('cockpitRoot') private cockpitRoot?: ElementRef<HTMLElement>;
 
   constructor() {
+    if (this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member') {
+      this.browse.setPeopleScope('mine');
+    }
+    if (effectiveRole() !== 'member') {
+      inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
+    }
     effect(() => {
       const tv = this.isTvMode();
       if (typeof document !== 'undefined') {
@@ -169,8 +181,20 @@ export class CockpitPage implements OnInit, OnDestroy {
 
   /** True when viewing as Member (or legacy /me/cockpit); false for Lead/Admin team & org cockpit */
   protected readonly isMine = computed(
-    () => this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member',
+    () =>
+      this.route.snapshot.data['scope'] === 'mine' ||
+      effectiveRole() === 'member' ||
+      this.browse.peopleScope() === 'mine',
   );
+
+  /** คนที่เลือกจาก「เลือกคน」บนแถบหลัก — null = ไม่กรองเพิ่ม (ใช้เมื่อไม่ใช่โหมดของฉัน) */
+  private readonly pickedPeople = computed<ReadonlySet<string> | null>(() =>
+    this.isMine() ? null : this.browse.narrowPersonIds(''),
+  );
+  private onlyPicked<T>(rows: readonly T[], idOf: (row: T) => string): readonly T[] {
+    const picked = this.pickedPeople();
+    return picked ? rows.filter((row) => picked.has(idOf(row))) : rows;
+  }
   protected readonly role = effectiveRole;
 
   // Viewport & Presentation States
@@ -205,7 +229,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly scopedTickets = computed<readonly Ticket[]>(() => {
     const filtered = this.workspace.applyToTickets(this.scorecard.tickets(), this.scorecard.people());
     if (!this.isMine()) {
-      return filtered;
+      return this.onlyPicked(filtered, (t) => t.assigneeId);
     }
     const myId = this.activePerson().id;
     return filtered.filter((t) => t.assigneeId === myId);
@@ -228,7 +252,7 @@ export class CockpitPage implements OnInit, OnDestroy {
       this.workspace.activeCycle(),
     );
     if (!this.isMine()) {
-      return filtered;
+      return this.onlyPicked(filtered, (t) => t.assigneeId);
     }
     const myId = this.activePerson().id;
     return filtered.filter((ticket) => ticket.assigneeId === myId);
@@ -237,7 +261,7 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly glancePeople = computed(() => {
     const people = this.workspace.applyToPeople(this.scorecard.people());
     if (!this.isMine()) {
-      return people;
+      return this.onlyPicked(people, (p) => p.id);
     }
     const myId = this.activePerson().id;
     return people.filter((person) => person.id === myId);
@@ -246,6 +270,10 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly glanceScopeLabel = computed(() => {
     if (this.isMine()) {
       return 'งานของฉัน';
+    }
+    const picked = this.pickedPeople();
+    if (picked) {
+      return `${picked.size} คนที่เลือก`;
     }
     const team = this.workspace.teamOptions().find((row) => row.value === this.workspace.teamId());
     return team?.value ? team.text : 'ทุกทีม';
@@ -267,7 +295,7 @@ export class CockpitPage implements OnInit, OnDestroy {
       const myRow = this.scorecard.personRows().find((p) => p.id === this.activePerson().id);
       mainScore = myRow && myRow.index > 0 ? Math.round(myRow.index * 10) / 10 : 0;
     } else {
-      const teamPeople = new Set(this.workspace.applyToPeople(this.scorecard.people()).map((p) => p.id));
+      const teamPeople = new Set(this.glancePeople().map((p) => p.id));
       const scoredRows = this.scorecard
         .personRows()
         .filter((p) => p.index > 0 && teamPeople.has(p.id));
