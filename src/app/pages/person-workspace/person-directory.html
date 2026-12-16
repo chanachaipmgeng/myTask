@@ -98,13 +98,6 @@
         ทีม
       </button>
     </nav>
-    @if (directoryView() === 'people') {
-      <app-filter-chips
-        [options]="trackChipOptions()"
-        [value]="trackFilter()"
-        (valueChange)="setTrackFilter($event)"
-      />
-    }
   </div>
 
   <div main class="flex flex-col gap-3 min-w-0">

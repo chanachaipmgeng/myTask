@@ -14,6 +14,7 @@ import {
   workspacePersonIds,
 } from '../../../shared/domain/workspace-scope';
 import { listWorkProjectOptions, resolvePersonTeamId } from '../../../shared/domain/work-views';
+import { teamLabelForId } from '../../../shared/domain/op-team-staging';
 import { Person, Ticket, trackDisplayLabel } from './models';
 import {
   currentViewer,
@@ -89,7 +90,7 @@ export class WorkspaceFilter {
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
   private writingUrl = false;
-  /** ตั้งทีมเริ่มต้น (ทีมตัวเอง / ค่าที่จำไว้) แล้วหรือยัง — ทำครั้งเดียวต่อการเปิดแอป */
+  /** ตั้งทีมเริ่มต้น (ค่าที่จำไว้ หรือทุกทีม) แล้วหรือยัง — ทำครั้งเดียวต่อการเปิดแอป */
   private defaultTeamApplied = false;
 
   readonly teamId = signal('');
@@ -207,6 +208,17 @@ export class WorkspaceFilter {
     const rows = listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams());
     const allowed = this.scorecard.effectiveAllowedTeams();
     const filteredRows = allowed === null ? rows : rows.filter((r) => allowed.includes(r.id));
+    // ทีมที่มีสิทธิ์แต่ยังไม่มีพนักงาน active (เช่นช่วง staging) ต้องยังเลือกได้ — ไม่งั้นทีมที่เราอยู่หายจาก dropdown
+    if (allowed !== null) {
+      const known = new Set(filteredRows.map((r) => r.id));
+      for (const id of allowed) {
+        const teamId = id?.trim();
+        if (!teamId || teamId === 'unassigned' || known.has(teamId)) continue;
+        known.add(teamId);
+        filteredRows.push({ id: teamId, label: teamLabelForId(teamId, this.scorecard.teams()) });
+      }
+      filteredRows.sort((a, b) => a.label.localeCompare(b.label, 'th'));
+    }
     const selfTeam = this.selfTeamId();
     return [
       { text: allowed === null ? 'ทุกทีมในองค์กร' : 'ทุกทีมในสิทธิ์', value: '' },
@@ -422,7 +434,7 @@ export class WorkspaceFilter {
       untracked(() => this.applyFromParams(q));
     });
 
-    // ค่าเริ่มต้น = ทีมของฉัน (lead/admin) — URL ?teamId= มาก่อน, ถัดมาคือค่าที่ผู้ใช้เลือกไว้ล่าสุด
+    // ค่าเริ่มต้น = ทุกทีมในสิทธิ์ (lead/admin) — URL ?teamId= มาก่อน, ถัดมาคือค่าที่ผู้ใช้เลือกไว้ล่าสุด
     // (รวม「ทุกทีม」) ส่วน member ถูกล็อกเป็นงานของตัวเองใน scope() อยู่แล้ว
     effect(() => {
       if (this.defaultTeamApplied) {
@@ -438,7 +450,6 @@ export class WorkspaceFilter {
         return;
       }
       const selfId = this.selfPersonId();
-      const selfTeam = this.selfTeamId();
       untracked(() => {
         this.defaultTeamApplied = true;
         if (effectiveRole() === 'member' || this.teamId()) {
@@ -453,7 +464,8 @@ export class WorkspaceFilter {
         if (pref === TEAM_PREF_ALL) {
           return;
         }
-        const next = pref && isAllowed(pref) ? pref : isAllowed(selfTeam) ? selfTeam : '';
+        // ไม่มีค่าที่เลือกไว้ = ทุกทีมในสิทธิ์ (ไม่ auto-set เป็นทีมตัวเอง)
+        const next = pref && isAllowed(pref) ? pref : '';
         if (next) {
           this.teamId.set(next);
         }
@@ -672,15 +684,11 @@ export class WorkspaceFilter {
   }
 
   clear(): void {
-    // ล้างตัวกรอง = กลับไปค่าเริ่มต้น「ทีมของฉัน」และลืมค่าที่เลือกไว้
-    const isMember = effectiveRole() === 'member';
-    if (!isMember) {
+    // ล้างตัวกรอง = กลับไปค่าเริ่มต้น「ทุกทีมในสิทธิ์」และลืมค่าที่เลือกไว้
+    if (effectiveRole() !== 'member') {
       writeTeamPref(this.selfPersonId(), null);
     }
-    const selfTeam = this.selfTeamId();
-    const allowed = this.scorecard.effectiveAllowedTeams();
-    const selfAllowed = !!selfTeam && (allowed === null || allowed.includes(selfTeam));
-    this.teamId.set(!isMember && selfAllowed ? selfTeam : '');
+    this.teamId.set('');
     this.opProject.set('');
     this.opType.set('');
     this.track.set('All');

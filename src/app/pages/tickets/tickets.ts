@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
@@ -8,7 +8,6 @@ import {
   masterPriorities,
   masterStatuses,
   masterTypes,
-  openprojectTypeCatalog,
 } from '../../core/admin-settings';
 import {
   ApiClient,
@@ -348,12 +347,6 @@ export class TicketsPage {
   protected readonly trackOptions = listWorkspaceTrackChipOptions()
     .filter((row) => row.id !== 'All')
     .map((row) => ({ text: row.label, value: row.id }));
-  protected readonly trackFilters = computed(() =>
-    listWorkspaceTrackChipOptions(this.scorecard.people(), this.scorecard.tickets()).map((row) => ({
-      text: row.id === 'All' ? 'ทุกสาย' : row.label,
-      value: row.id,
-    })),
-  );
   protected readonly typeOptions = [
     { text: 'Feature', value: 'Feature' },
     { text: 'CR', value: 'CR' },
@@ -363,25 +356,6 @@ export class TicketsPage {
     { text: 'Ops', value: 'Ops' },
     { text: 'TechDebt', value: 'TechDebt' },
   ];
-  protected readonly typeFilters = computed(() => {
-    const seen = new Set<string>();
-    for (const entry of openprojectTypeCatalog()) {
-      const name = entry.name?.trim();
-      if (name) seen.add(name);
-    }
-    for (const row of this.scorecard.ticketRows()) {
-      if (row.displayType) seen.add(row.displayType);
-    }
-    if (seen.size === 0) {
-      for (const opt of this.typeOptions) seen.add(opt.value);
-    }
-    return [
-      { text: 'ทุกชนิด', value: 'All' },
-      ...[...seen]
-        .sort((a, b) => a.localeCompare(b, 'th'))
-        .map((name) => ({ text: name, value: name })),
-    ];
-  });
   protected readonly sizeOptions = this.sizes.map((item) => ({
     text: `${item.size} · ${item.points} points · ${item.md} MD`,
     value: item.size,
@@ -440,15 +414,22 @@ export class TicketsPage {
     () => Boolean(this.api) && this.scorecard.usingApi(),
   );
 
+  /** สาย/ชนิดมาจากแถบตัวกรองหลักเท่านั้น — เปลี่ยนแล้วกลับไปหน้าแรกของรายการ */
   private readonly syncWorkspaceTrack = effect(() => {
     const track = this.isMine() ? 'All' : this.workspace.track();
-    if (this.trackFilter() !== track) {
-      this.trackFilter.set(track);
-    }
     const wsType = this.workspace.opType() || 'All';
-    if (this.typeFilter() !== wsType) {
-      this.typeFilter.set(wsType);
-    }
+    untracked(() => {
+      let changed = false;
+      if (this.trackFilter() !== track) {
+        this.trackFilter.set(track);
+        changed = true;
+      }
+      if (this.typeFilter() !== wsType) {
+        this.typeFilter.set(wsType);
+        changed = true;
+      }
+      if (changed) this.remotePage.set(1);
+    });
   });
 
   private readonly reloadRemote = effect(() => {
@@ -904,20 +885,6 @@ export class TicketsPage {
 
   protected onSearch(value: string): void {
     this.query.set((value ?? '').trim().toLowerCase());
-    this.remotePage.set(1);
-  }
-
-  protected setTrackFilter(raw: string): void {
-    const value = parseWorkspaceTrackFilter(raw);
-    this.trackFilter.set(value);
-    this.workspace.setTrack(value);
-    this.remotePage.set(1);
-  }
-
-  protected setTypeFilter(value: string): void {
-    const v = (value ?? '').trim() || 'All';
-    this.typeFilter.set(v);
-    this.workspace.setType(v === 'All' ? '' : v);
     this.remotePage.set(1);
   }
 
