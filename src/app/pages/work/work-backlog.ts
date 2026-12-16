@@ -7,7 +7,7 @@ import { QueuePage } from '../queue/queue';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
-import { listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
+import { viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workBacklogRows } from '../../core/work-views';
@@ -15,7 +15,6 @@ import {
   FilterChipsComponent,
   PageWorkspaceComponent,
   SectionCardComponent,
-  TicketBrowseBarComponent,
 } from '../../shared/ui';
 import {
   SfGridAggregate,
@@ -35,7 +34,6 @@ import { WorkHubFilter } from './work-hub-filter';
     SfButtonComponent,
     PageWorkspaceComponent,
     SectionCardComponent,
-    TicketBrowseBarComponent,
     SfGridComponent,
     FilterChipsComponent,
     QueuePage,
@@ -84,8 +82,6 @@ export class WorkBacklog {
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
 
-  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
-
   protected readonly isMine = computed(() => this.browse.peopleScope() === 'mine');
 
   protected readonly backlogTitle = computed(() => {
@@ -127,14 +123,6 @@ export class WorkBacklog {
     }
     return rows;
   });
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-  }
 
   protected readonly columns = computed<SfGridColumn[]>(() => [
     { field: 'id', headerText: 'รหัส', width: 102, cellType: 'ticket-link' },

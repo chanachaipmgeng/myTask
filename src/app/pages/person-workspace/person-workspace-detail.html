@@ -114,9 +114,6 @@
       @if (activeTab() === 'work') {
         <app-section-card title="งานของคนนี้" subtitle="คนนี้มาจากหน้ารายคน ชิปสถานะกรองตารางนี้โดยไม่สลับเป็นของทีม">
           <app-ticket-browse-bar
-            [showPeopleScope]="false"
-            [peopleScope]="'mine'"
-            [personIds]="[]"
             [status]="browse.status()"
             [statusCounts]="statusCounts()"
             (statusChange)="onBrowseStatus($event)"

@@ -7,15 +7,6 @@
         (valueChange)="setAssignChip($event)"
       />
     }
-    <app-ticket-browse-bar
-      [showStatus]="false"
-      [peopleScope]="browse.peopleScope()"
-      [personIds]="browse.personIds()"
-      [status]="browse.status()"
-      [people]="personOptions()"
-      (peopleScopeChange)="onBrowsePeopleScope($event)"
-      (personIdsChange)="onBrowsePeople($event)"
-    />
   </div>
 
   <app-section-card

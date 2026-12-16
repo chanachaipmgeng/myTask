@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -9,6 +9,7 @@ import { currentSession } from '../../core/session';
 import { TicketOpCreateDialogComponent } from '../../shared/ui/ticket-op-create-dialog/ticket-op-create-dialog';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { WorkHubFilter, WorkHubScope } from './work-hub-filter';
 
 const TEAM_TABS = [
@@ -63,6 +64,7 @@ export class WorkShell {
     const initialScope: WorkHubScope = initialMine ? 'mine' : 'team';
     this.filter.scope.set(initialScope);
     this.browse.peopleScope.set(initialMine ? 'mine' : 'team');
+    inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     const focusRaw =
       this.route.snapshot.queryParamMap.get('focus') ||
       this.route.snapshot.queryParamMap.get('person') ||

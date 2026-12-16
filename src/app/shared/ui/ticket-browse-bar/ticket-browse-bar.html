@@ -1,47 +1,12 @@
-<section
-  class="ticket-browse-bar"
-  [attr.data-people-scope]="peopleScope()"
-  [attr.data-status]="status()"
-  [attr.data-people-count]="personIds().length"
->
+<section class="ticket-browse-bar" [attr.data-status]="status()">
   <div class="ticket-browse-bar__row">
-    @if (peopleChipsVisible()) {
-      <div aria-label="ขอบเขตคน">
-        <app-filter-chips
-          [options]="peopleScopeOptions"
-          [value]="peopleScope()"
-          (valueChange)="peopleScopeChange.emit($event)"
-        />
-      </div>
-    }
-    @if (showStatus()) {
-      <div class="ticket-browse-bar__status" aria-label="สถานะใบงาน">
-        <app-filter-chips
-          [options]="statusOptions()"
-          [value]="status()"
-          tone="ink"
-          (valueChange)="statusChange.emit($event)"
-        />
-      </div>
-    }
-  </div>
-  @if (showPeoplePicker()) {
-    <div class="ticket-browse-bar__picker">
-      <app-sf-multiselect
-        [items]="people()"
-        [value]="personIds()"
-        placeholder="ว่าง = ทุกคนในทีมปัจจุบัน"
-        [options]="{
-          mode: 'CheckBox',
-          allowFiltering: true,
-          showSelectAll: false,
-          changeOnBlur: false,
-          filterBarPlaceholder: 'ค้นหาชื่อ...',
-          placeholder: 'ว่าง = ทุกคนในทีมปัจจุบัน',
-          width: '100%'
-        }"
-        (valueChange)="personIdsChange.emit($event)"
+    <div class="ticket-browse-bar__status" aria-label="สถานะใบงาน">
+      <app-filter-chips
+        [options]="statusOptions()"
+        [value]="status()"
+        tone="ink"
+        (valueChange)="statusChange.emit($event)"
       />
     </div>
-  }
+  </div>
 </section>

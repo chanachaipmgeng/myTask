@@ -8,7 +8,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
-import { countTicketBrowseStatuses, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
+import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { filterWorkTickets, groupOpenWorkByDueBucket, workSummaryStats } from '../../core/work-views';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
@@ -113,8 +113,6 @@ export class WorkSummary {
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
 
-  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
-
   private readonly browsedTickets = computed(() =>
     workHubBrowsedTickets(
       this.scorecard.tickets(),
@@ -172,14 +170,6 @@ export class WorkSummary {
       workHubBaseOptions(this.hubOptions()),
     ),
   );
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-  }
 
   protected onBrowseStatus(value: string): void {
     this.browse.setStatus(value);

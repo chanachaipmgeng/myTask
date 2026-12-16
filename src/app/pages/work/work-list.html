@@ -46,13 +46,8 @@
     </div>
 
     <app-ticket-browse-bar
-      [peopleScope]="browse.peopleScope()"
-      [personIds]="browse.personIds()"
       [status]="browse.status()"
-      [people]="personOptions()"
       [statusCounts]="statusCounts()"
-      (peopleScopeChange)="onBrowsePeopleScope($event)"
-      (personIdsChange)="onBrowsePeople($event)"
       (statusChange)="onBrowseStatus($event)"
     />
 

@@ -32,6 +32,7 @@ import {
   recordFailedAvatar,
 } from './shared/ui/person-avatar/person-avatar';
 import { AiAssistantComponent } from './shared/ui/ai-assistant/ai-assistant';
+import { GlobalPersonFilterComponent } from './shared/ui/global-person-filter/global-person-filter';
 import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ticket-detail-dialog';
 import { ChartDrillDrawerComponent } from './shared/ui/chart-drill-drawer/chart-drill-drawer';
 import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
@@ -73,6 +74,7 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    GlobalPersonFilterComponent,
     RouterOutlet,
     RouterLink,
     TabScrollerDirective,

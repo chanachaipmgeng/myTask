@@ -557,6 +557,10 @@
               }
             </div>
 
+            @if (role() !== 'member') {
+              <app-global-person-filter />
+            }
+
             @if (filterProfile().org.length) {
             <div class="filter-popover-anchor">
               <button

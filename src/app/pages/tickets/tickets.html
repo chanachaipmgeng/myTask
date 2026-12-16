@@ -158,13 +158,8 @@
     />
     <app-ticket-browse-bar
       class="mt-2"
-      [peopleScope]="browse.peopleScope()"
-      [personIds]="browse.personIds()"
       [status]="browse.status()"
-      [people]="browsePersonOptions()"
       [statusCounts]="useRemote() ? null : statusCounts()"
-      (peopleScopeChange)="onBrowsePeopleScope($event)"
-      (personIdsChange)="onBrowsePeople($event)"
       (statusChange)="onBrowseStatus($event)"
     />
     @if (!useRemote()) {

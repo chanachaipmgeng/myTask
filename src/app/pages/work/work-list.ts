@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -141,6 +142,13 @@ export class WorkList {
     if (this.route.snapshot.queryParamMap.get('people') === 'mine') {
       this.browse.setPeopleScope('mine');
     }
+    // คน/ขอบเขตคนเปลี่ยนจากแถบตัวกรองหลัก → กลับหน้า 1
+    let lastPeopleKey = '';
+    effect(() => {
+      const key = `${this.browse.peopleScope()}|${this.browse.personIds().join(',')}`;
+      if (lastPeopleKey && key !== lastPeopleKey) untracked(() => this.remotePage.set(1));
+      lastPeopleKey = key;
+    });
   }
   private readonly scorecard = inject(ScorecardService);
   protected readonly hub = inject(WorkHubFilter);
@@ -254,15 +262,6 @@ export class WorkList {
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
 
-  protected readonly personOptions = computed(() =>
-    this.scorecard
-      .people()
-      .filter((person) => person.active !== false)
-      .slice()
-      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
-      .map((person) => ({ text: person.nickname, value: person.id })),
-  );
-
   protected readonly localRows = computed(() =>
     workListRows(
       workHubBrowsedTickets(
@@ -335,16 +334,6 @@ export class WorkList {
     this.remoteDir();
     void this.loadRemoteRows();
   });
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-    this.remotePage.set(1);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-    this.remotePage.set(1);
-  }
 
   protected onBrowseStatus(value: string): void {
     this.browse.setStatus(value);

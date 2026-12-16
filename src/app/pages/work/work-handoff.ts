@@ -102,8 +102,6 @@ export class WorkHandoffPage {
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
 
-  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
-
   /** Global ยังเป็นเจ้าของทีม/สาย/งวด — คนกับสถานะใบเป็นของแถบนี้ */
   private readonly baseTickets = computed(() => {
     const scope = this.workspace.scope();
@@ -136,14 +134,6 @@ export class WorkHandoffPage {
   protected readonly report = computed(() =>
     computeHandoffSlaSummary(this.reportTickets(), this.scorecard.stageLogs(), this.scorecard.people()),
   );
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-  }
 
   protected onBrowseStatus(value: string): void {
     this.browse.setStatus(value);

@@ -22,7 +22,7 @@ import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
-import { countTicketBrowseStatuses, listBrowsePersonOptions, viewerTeamId } from '../../core/ticket-browse';
+import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { workGanttTasks } from '../../core/work-views';
 import { buildProjectSlate } from '../../../../shared/domain/project-work';
@@ -184,8 +184,6 @@ export class WorkTimeline {
     ),
   );
 
-  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
-
   /** สเลตโปรเจกต์นับใบที่ปิดด้วย จึงไม่ตามชิปสถานะใบงานหรือถังวัน */
   protected readonly slateTickets = computed(() =>
     workHubPeopleTickets(
@@ -241,14 +239,6 @@ export class WorkTimeline {
       workHubBaseOptions(this.hubOptions()),
     ),
   );
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-  }
 
   protected onBrowseStatus(value: string): void {
     this.browse.setStatus(value);

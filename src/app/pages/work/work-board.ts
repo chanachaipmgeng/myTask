@@ -299,15 +299,6 @@ export class WorkBoard {
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
 
-  protected readonly personOptions = computed(() =>
-    this.scorecard
-      .people()
-      .filter((person) => person.active !== false)
-      .slice()
-      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
-      .map((person) => ({ text: person.nickname, value: person.id })),
-  );
-
   protected readonly visibleTickets = computed(() =>
     workHubBrowsedTickets(
       this.scorecard.tickets(),
@@ -316,14 +307,6 @@ export class WorkBoard {
       this.browseQuery(),
     ),
   );
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-  }
 
   protected onBrowseStatus(value: string): void {
     this.browse.setStatus(value);
