@@ -1048,6 +1048,7 @@
 }
 
 .workspace-filter-field--inline {
+  flex: none;
   flex-direction: row;
   align-items: center;
   gap: 6px;
@@ -1268,7 +1269,18 @@
 
 @media (max-width: 640px) {
   .workspace-filter-bar {
+    flex-wrap: wrap;
     padding: 8px 12px;
+  }
+
+  /* มือถือ: ชิปคน (app-global-person-filter) ขึ้นแถวบนของตัวเอง · ปุ่มตัวกรอง + สรุปอยู่แถวล่าง */
+  .workspace-filter-bar__controls {
+    display: contents;
+  }
+
+  .workspace-filter-bar__meta {
+    flex: 1 1 0;
+    justify-content: flex-end;
   }
 
   .workspace-filter-bar__desktop {

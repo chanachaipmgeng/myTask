@@ -8,13 +8,8 @@
 >
   <div tabs class="flex flex-col gap-2">
     <app-ticket-browse-bar
-      [peopleScope]="browse.peopleScope()"
-      [personIds]="browse.personIds()"
       [status]="browse.status()"
-      [people]="personOptions()"
       [statusCounts]="statusCounts()"
-      (peopleScopeChange)="onBrowsePeopleScope($event)"
-      (personIdsChange)="onBrowsePeople($event)"
       (statusChange)="onBrowseStatus($event)"
     />
     <div class="flex flex-wrap items-center justify-between gap-2">

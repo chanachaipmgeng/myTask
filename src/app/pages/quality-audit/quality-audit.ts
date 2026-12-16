@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { filterTicketsByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
@@ -10,6 +10,7 @@ import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import {
   browseTeamClashes,
   filterTicketsByPeople,
@@ -19,7 +20,7 @@ import {
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
-import { PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, StatusBadgeComponent, TicketBrowseBarComponent } from '../../shared/ui';
+import { PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, StatusBadgeComponent } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
   SfGridColumn,
@@ -51,7 +52,6 @@ const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยั�
     PageWorkspaceComponent,
     SectionCardComponent,
     StatusBadgeComponent,
-    TicketBrowseBarComponent,
     RouterLink,
     KpiStatCardComponent,
     SfChartComponent,
@@ -71,6 +71,7 @@ export class QualityAuditPage {
 
   constructor() {
     this.browse.peopleScope.set(effectiveRole() === 'member' ? 'mine' : 'team');
+    inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
   }
   protected readonly theme = inject(ThemeService);
   private readonly notice = inject(ShellNotice);
@@ -112,8 +113,6 @@ export class QualityAuditPage {
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
 
-  protected readonly personOptions = computed(() => listBrowsePersonOptions(this.scorecard.people()));
-
   /** ชิปคนกรองชุดใบที่ใช้คิดคุณภาพ ชิปสถานะไม่เข้ามาแทนเช็กลิสต์ DoD */
   protected readonly report = computed(() => {
     const scope = this.workspace.scope();
@@ -129,14 +128,6 @@ export class QualityAuditPage {
       : filterTicketsByPeople(base, this.scorecard.people(), query);
     return computeQualityAuditSummary(tickets, this.scorecard.people());
   });
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-  }
   protected readonly kpis = computed(() => this.report().kpis);
   protected readonly dodChecklist = computed(() => this.report().dodChecklist);
   protected readonly allReopenEscapes = computed(() => this.report().reopenEscapes);

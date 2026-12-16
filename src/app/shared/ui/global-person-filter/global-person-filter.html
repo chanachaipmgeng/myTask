@@ -1,0 +1,86 @@
+@if (state()) {
+  <div class="gpf" aria-label="ขอบเขตคน">
+    <app-filter-chips
+      [options]="scopeOptions"
+      [value]="scope()"
+      [nowrap]="true"
+      (valueChange)="setScope($event)"
+    />
+
+    @if (scope() === 'mine' && stackVisible().length) {
+      <span class="gpf__stack" aria-hidden="true">
+        @for (p of stackVisible(); track p.id) {
+          <app-person-avatar [personId]="p.id" [name]="p.nickname" [avatarUrl]="p.avatarUrl" size="xs" [linkToWorkspace]="false" />
+        }
+      </span>
+    }
+
+    @if (scope() === 'people') {
+      <div class="gpf__anchor">
+        <button
+          type="button"
+          class="gpf__trigger"
+          [class.is-open]="pickerOpen()"
+          [attr.aria-expanded]="pickerOpen()"
+          aria-haspopup="dialog"
+          (click)="togglePicker()"
+        >
+          @if (stackVisible().length) {
+            <span class="gpf__stack">
+              @for (p of stackVisible(); track p.id) {
+                <app-person-avatar [personId]="p.id" [name]="p.nickname" [avatarUrl]="p.avatarUrl" size="xs" [linkToWorkspace]="false" />
+              }
+              @if (stackOverflow() > 0) {
+                <span class="gpf__more">+{{ stackOverflow() }}</span>
+              }
+            </span>
+          } @else {
+            <span class="e-icons e-user" aria-hidden="true"></span>
+          }
+          <span class="gpf__label">{{ triggerLabel() }}</span>
+          <span class="e-icons e-chevron-down" aria-hidden="true"></span>
+        </button>
+
+        @if (pickerOpen()) {
+          <div class="gpf__popover" role="dialog" aria-label="เลือกคน">
+            <input
+              class="gpf__search"
+              type="search"
+              placeholder="ค้นหาชื่อหรือตำแหน่ง..."
+              [value]="query()"
+              (input)="onQuery($event)"
+            />
+            <ul class="gpf__list" role="listbox" aria-multiselectable="true">
+              @for (p of filteredCandidates(); track p.id) {
+                <li>
+                  <button
+                    type="button"
+                    role="option"
+                    class="gpf__row"
+                    [class.is-selected]="isSelected(p.id)"
+                    [attr.aria-selected]="isSelected(p.id)"
+                    (click)="togglePerson(p.id)"
+                  >
+                    <app-person-avatar [personId]="p.id" [name]="p.nickname" [avatarUrl]="p.avatarUrl" size="sm" [linkToWorkspace]="false" />
+                    <span class="gpf__who">
+                      <span class="gpf__name">{{ p.nickname }}</span>
+                      <span class="gpf__meta">{{ p.fullName && p.fullName !== p.nickname ? p.fullName + ' · ' : '' }}{{ trackLabel(p) }}</span>
+                    </span>
+                    <span class="gpf__check e-icons" [class.e-check]="isSelected(p.id)" aria-hidden="true"></span>
+                  </button>
+                </li>
+              } @empty {
+                <li class="gpf__empty">ไม่พบพนักงานในทีมที่เลือก</li>
+              }
+            </ul>
+            <div class="gpf__footer">
+              <span class="gpf__count">เลือก {{ selectedIds().length }} คน · ว่าง = ทุกคนในทีม</span>
+              <button type="button" class="gpf__link" [disabled]="!selectedIds().length" (click)="clearPeople()">ล้าง</button>
+              <button type="button" class="gpf__done" (click)="pickerOpen.set(false)">เสร็จสิ้น</button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

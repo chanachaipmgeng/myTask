@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
@@ -27,6 +27,7 @@ import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ViewportService } from '../../core/viewport.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import {
   browseRemoteQuery,
   countTicketBrowseStatuses,
@@ -177,6 +178,14 @@ export class TicketsPage {
       effectiveRole() === 'member' ||
       this.route.snapshot.queryParamMap.get('people') === 'mine';
     this.browse.peopleScope.set(mine ? 'mine' : 'team');
+    inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
+    // คน/ขอบเขตคนเปลี่ยนจากแถบตัวกรองหลัก → กลับหน้า 1
+    let lastPeopleKey = '';
+    effect(() => {
+      const key = `${this.browse.peopleScope()}|${this.browse.personIds().join(',')}`;
+      if (lastPeopleKey && key !== lastPeopleKey) untracked(() => this.remotePage.set(1));
+      lastPeopleKey = key;
+    });
   }
 
   protected readonly browseQuery = computed(() =>
@@ -202,15 +211,6 @@ export class TicketsPage {
   );
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
-
-  protected readonly browsePersonOptions = computed(() =>
-    this.scorecard
-      .people()
-      .filter((person) => person.active !== false)
-      .slice()
-      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
-      .map((person) => ({ text: person.nickname, value: person.id })),
-  );
   protected readonly activePerson = computed(
     () => this.scorecard.roster().find((p) => p.id === this.activePersonId()) ?? null,
   );
@@ -675,16 +675,6 @@ export class TicketsPage {
     } catch (err) {
       this.notice.error(err instanceof Error ? err.message : 'ส่งออกไม่สำเร็จ');
     }
-  }
-
-  protected onBrowsePeopleScope(value: string): void {
-    this.browse.setPeopleScope(value);
-    this.remotePage.set(1);
-  }
-
-  protected onBrowsePeople(ids: string[]): void {
-    this.browse.setPersonIds(ids);
-    this.remotePage.set(1);
   }
 
   protected onBrowseStatus(value: string): void {
