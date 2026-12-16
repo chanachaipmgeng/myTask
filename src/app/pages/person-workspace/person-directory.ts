@@ -182,7 +182,7 @@ export class PersonDirectoryPage {
 
   protected readonly teamCards = computed(() => {
     const all = listTeamWorkspaceCards(this.scorecard.people(), this.scorecard.teams());
-    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allowed = this.workspace.allowedTeams();
     const scoped = allowed === null ? all : all.filter((card) => allowed.includes(card.id));
     const q = this.teamQuery().trim().toLowerCase();
     if (!q) {

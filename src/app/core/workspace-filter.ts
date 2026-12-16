@@ -15,6 +15,9 @@ import {
 } from '../../../shared/domain/workspace-scope';
 import { listWorkProjectOptions, resolvePersonTeamId } from '../../../shared/domain/work-views';
 import { teamLabelForId } from '../../../shared/domain/op-team-staging';
+import { computeEffectiveAllowedTeams } from '../../../shared/domain/team-visibility';
+import { registerTeamScopeProvider } from './api-client';
+import { isAdminAreaPath } from './navigation';
 import { Person, Ticket, trackDisplayLabel } from './models';
 import {
   currentViewer,
@@ -155,6 +158,30 @@ export class WorkspaceFilter {
 
   readonly pageProfile = computed(() => pageFilterProfile(this.navPath()));
 
+  /** อยู่ในเมนูกลุ่มแอดมิน (「องค์กร & ระบบ」) — ที่เดียวที่แอดมินเห็นทุกทีมในองค์กร */
+  readonly isAdminArea = computed(() => isAdminAreaPath(this.navPath()));
+
+  /** ทีมของแอดมินเมื่อมองแบบหัวหน้าทีม: ทีมตัวเอง + Team Matrix + สิทธิ์พิเศษรายคน */
+  private readonly adminHomeTeams = computed<string[] | null>(() => {
+    const selfId = this.selfPersonId();
+    const me = this.scorecard.people().find((p) => p.id === selfId) ?? currentSession()?.person;
+    if (!me) return null;
+    const teams = computeEffectiveAllowedTeams({ ...me, id: me.id, access: 'lead' }, this.scorecard.visibility());
+    return teams && teams.length ? teams : null;
+  });
+
+  /**
+   * ทีมที่หน้านี้แสดงได้ — แอดมินเห็นทั้งองค์กรเฉพาะเมนูกลุ่มแอดมิน หน้าอื่นเห็นแค่ทีมของตัวเอง
+   * (เซิร์ฟเวอร์จำกัดชุดเดียวกันผ่าน header `X-Team-Scope: home` ของคำขออ่าน)
+   */
+  readonly allowedTeams = computed<string[] | null>(() => {
+    const allowed = this.scorecard.effectiveAllowedTeams();
+    if (allowed !== null || effectiveRole() !== 'admin' || this.isAdminArea()) {
+      return allowed;
+    }
+    return this.adminHomeTeams();
+  });
+
   readonly activeCycle = computed<ScorecardCycle | null>(() => {
     const id = this.cycleId();
     if (!id) {
@@ -185,7 +212,7 @@ export class WorkspaceFilter {
       fromDate: has('dates') ? this.fromDate() : '',
       toDate: has('dates') ? this.toDate() : '',
       yearCe: has('year') ? this.yearCe() : null,
-      allowedTeams: this.scorecard.effectiveAllowedTeams(),
+      allowedTeams: this.allowedTeams(),
     };
   });
 
@@ -206,7 +233,7 @@ export class WorkspaceFilter {
 
   readonly teamOptions = computed(() => {
     const rows = listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams());
-    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allowed = this.allowedTeams();
     const filteredRows = allowed === null ? rows : rows.filter((r) => allowed.includes(r.id));
     // ทีมที่มีสิทธิ์แต่ยังไม่มีพนักงาน active (เช่นช่วง staging) ต้องยังเลือกได้ — ไม่งั้นทีมที่เราอยู่หายจาก dropdown
     if (allowed !== null) {
@@ -230,7 +257,7 @@ export class WorkspaceFilter {
   });
 
   readonly personOptions = computed(() => {
-    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allowed = this.allowedTeams();
     const allowedSet = allowed ? new Set(allowed) : null;
     const team = this.teamId();
     const people = this.scorecard
@@ -298,7 +325,7 @@ export class WorkspaceFilter {
     const fromTickets = listWorkProjectOptions(scoped);
     const catalog = openprojectProjectCatalog();
     const isAdmin = effectiveRole() === 'admin';
-    const allowedTeams = this.scorecard.effectiveAllowedTeams();
+    const allowedTeams = this.allowedTeams();
 
     const catalogMap = new Map<string, OpenProjectCatalogEntry>();
     for (const row of catalog) {
@@ -426,6 +453,18 @@ export class WorkspaceFilter {
   });
 
   constructor() {
+    registerTeamScopeProvider(() => !isAdminAreaPath(this.router.url));
+
+    // ทีมที่เลือกค้างไว้จากเมนูแอดมินอาจอยู่นอกขอบเขตหน้าอื่น — กลับเป็น「ทุกทีมในสิทธิ์」
+    effect(() => {
+      const allowed = this.allowedTeams();
+      const team = this.teamId();
+      if (!team || allowed === null || allowed.includes(team) || !this.scorecard.people().length) {
+        return;
+      }
+      untracked(() => this.teamId.set(''));
+    });
+
     effect(() => {
       const q = this.urlQuery();
       if (this.writingUrl) {
@@ -458,7 +497,7 @@ export class WorkspaceFilter {
         if (normalizeParam(this.readQueryFromLocation()['teamId'] as string | undefined)) {
           return;
         }
-        const allowed = this.scorecard.effectiveAllowedTeams();
+        const allowed = this.allowedTeams();
         const isAllowed = (id: string) => !!id && (allowed === null || allowed.includes(id));
         const pref = readTeamPref(selfId);
         if (pref === TEAM_PREF_ALL) {
@@ -548,7 +587,7 @@ export class WorkspaceFilter {
       fromDate: this.fromDate(),
       toDate: this.toDate(),
       yearCe: this.yearCe(),
-      allowedTeams: this.scorecard.effectiveAllowedTeams(),
+      allowedTeams: this.allowedTeams(),
     };
   }
 

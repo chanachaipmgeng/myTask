@@ -18,6 +18,7 @@ import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
 import { Track } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
+import { WorkspaceFilter } from '../../core/workspace-filter';
 import { ShellNotice } from '../../core/shell-notice';
 import { PersonScore, formatMd, formatPercent } from '../../core/scoring';
 import {
@@ -65,6 +66,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 })
 export class ReportsPage {
   private readonly scorecard = inject(ScorecardService);
+  private readonly workspace = inject(WorkspaceFilter);
   private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);
   private readonly cache = new Map<string, SnapshotLike[]>();
@@ -365,7 +367,7 @@ export class ReportsPage {
   private join(rows: readonly SnapshotLike[]): FrozenScoreRow[] {
     const byId = new Map(this.scorecard.people().map((person) => [person.id, person]));
     const teams = this.scorecard.teams();
-    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allowed = this.workspace.allowedTeams();
     const allow = allowed ? new Set(allowed) : null;
     const joined: FrozenScoreRow[] = [];
     for (const row of rows) {

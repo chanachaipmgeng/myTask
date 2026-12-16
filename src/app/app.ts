@@ -151,7 +151,7 @@ export class App implements AfterViewInit {
         menus: [] as NavLeaf[],
       };
     }
-    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allowed = this.workspaceFilter.allowedTeams();
     const allowedSet = allowed ? new Set(allowed) : null;
 
     const people = this.scorecard
@@ -631,7 +631,7 @@ export class App implements AfterViewInit {
   protected readonly sidebarCounts = computed<Record<string, number>>(() => {
     const meId = this.activePersonId();
     const tickets = this.scorecard.tickets();
-    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allowed = this.workspaceFilter.allowedTeams();
     const allowedSet = allowed ? new Set(allowed) : null;
     const allowedPeopleIds = allowedSet
       ? new Set(

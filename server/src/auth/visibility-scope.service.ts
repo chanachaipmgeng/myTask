@@ -56,10 +56,15 @@ export class VisibilityScopeService {
       return { allPeople: people, visibility: vis };
     });
     const access = authUser.access;
-    const isAdmin = access === 'admin';
+    // Admin sees the whole org only in the admin menus; elsewhere the SPA asks for the home scope,
+    // which is the same team set a lead in the admin's team would get.
+    const homeScoped = access === 'admin' && authUser.teamScope === 'home';
+    const isAdmin = access === 'admin' && !homeScoped;
     const isExecutive = access === 'executive';
     const selfId = authUser.person.id;
-    const allowedTeams = computeEffectiveAllowedTeams(authUser.person, visibility);
+    const allowedTeams = homeScoped
+      ? computeEffectiveAllowedTeams({ ...authUser.person, access: 'lead' }, visibility)
+      : computeEffectiveAllowedTeams(authUser.person, visibility);
 
     let visiblePeople: Person[];
     let allowedPersonIds: Set<string> | null;
@@ -73,7 +78,7 @@ export class VisibilityScopeService {
       personIdSet.add(selfId);
 
       // Hybrid Reporting Line: Manager and Lead can see all direct and indirect reportees
-      if (access === 'manager' || access === 'lead') {
+      if (access === 'manager' || access === 'lead' || homeScoped) {
         const subordinates = findSubordinatePersonIds(selfId, allPeople);
         for (const subId of subordinates) {
           personIdSet.add(subId);
