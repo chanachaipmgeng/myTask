@@ -63,6 +63,22 @@ export function registerUnauthorizedHandler(handler: (() => void) | null): void 
   unauthorizedHandler = handler;
 }
 
+/** true = ขออ่านข้อมูลแค่ทีมของตัวเอง (แอดมินนอกเมนูกลุ่มแอดมิน) — เซิร์ฟเวอร์ใช้กับคำขออ่านเท่านั้น */
+let teamScopeProvider: (() => boolean) | null = null;
+
+export function registerTeamScopeProvider(provider: (() => boolean) | null): void {
+  teamScopeProvider = provider;
+}
+
+/** bootstrap ต้องได้ข้อมูลเต็มเสมอ เพราะเมนูกลุ่มแอดมินใช้ชุดเดียวกัน */
+function teamScopeHeaders(path: string, method: string | undefined): Record<string, string> {
+  const verb = (method ?? 'GET').toUpperCase();
+  if (verb !== 'GET' || path.startsWith('/api/bootstrap') || !teamScopeProvider?.()) {
+    return {};
+  }
+  return { 'X-Team-Scope': 'home' };
+}
+
 export interface AuditLogDto {
   id: number;
   actorId: string | null;
@@ -567,12 +583,13 @@ async function api<T>(
 
   const response = await fetch(path, {
     credentials: 'include',
+    ...init,
     headers: {
       Accept: 'application/json',
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init.headers ?? {}),
+      ...teamScopeHeaders(path, init.method),
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
     },
-    ...init,
     signal,
   });
   if (!response.ok) {
@@ -1587,9 +1604,10 @@ export class ApiClient {
 
   /** ดาวน์โหลด CSV จากเซิร์ฟเวอร์ (ฟิลเตอร์เดียวกับ list) */
   async exportWorkItems(params?: ListQueryParams): Promise<Blob> {
-    const res = await fetch(`/api/work-items/export${toListQueryString(params)}`, {
+    const path = `/api/work-items/export${toListQueryString(params)}`;
+    const res = await fetch(path, {
       credentials: 'include',
-      headers: { Accept: 'text/csv' },
+      headers: { Accept: 'text/csv', ...teamScopeHeaders(path, 'GET') },
     });
     if (!res.ok) {
       const text = await res.text();

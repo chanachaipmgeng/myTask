@@ -256,6 +256,27 @@ export const ADMIN_SIDEBAR_SECTION: SidebarSection = {
   items: MANAGEMENT_HUB_ITEMS,
 };
 
+/**
+ * เมนูกลุ่มแอดมิน (「องค์กร & ระบบ」) — ที่เดียวที่แอดมินเห็นข้อมูลทุกทีมในองค์กร
+ * หน้าอื่นแอดมินเห็นเท่าทีมตัวเอง + ทีมที่อนุญาต เหมือนหัวหน้าทีม
+ */
+export function isAdminAreaPath(url: string): boolean {
+  const path = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
+  const roots = new Set<string>(['/org', '/projects']);
+  for (const hub of MANAGEMENT_HUB_ITEMS) {
+    roots.add(hub.route);
+    for (const child of hub.children ?? []) {
+      roots.add(child.route);
+    }
+  }
+  for (const root of roots) {
+    if (path === root || path.startsWith(`${root}/`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function isManagerOrAdminOnlyPath(path: string): boolean {
   return (
     path.startsWith('/org/teams') ||

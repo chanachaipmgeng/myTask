@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,8 +7,6 @@ import { map } from 'rxjs';
 import {
   filterPeopleByWorkspace,
   listTeamWorkspaceCards,
-  listWorkspaceTrackChipOptions,
-  parseWorkspaceTrackFilter,
 } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { effectiveRole } from '../../core/admin-settings';
@@ -135,12 +133,6 @@ export class PersonDirectoryPage {
     exportFileName: 'people-directory',
   });
 
-  protected readonly trackChipOptions = computed(() =>
-    listWorkspaceTrackChipOptions(this.scorecard.people()).map((item) =>
-      item.id === 'All' ? { id: 'All', label: 'ทุกสาย' } : item,
-    ),
-  );
-  protected readonly trackFilter = computed(() => this.workspace.track());
   protected readonly sortOptions = [
     { text: 'เรียงตามชื่อ', value: 'name' },
     { text: 'เรียงตามดัชนี (สูง→ต่ำ)', value: 'index' },
@@ -180,11 +172,17 @@ export class PersonDirectoryPage {
         this.viewMode.set(mode);
       }
     });
+    // สาย/ทีมเลือกจากแถบตัวกรองหลัก — เปลี่ยนแล้วกลับไปหน้าแรกของการ์ด
+    effect(() => {
+      this.workspace.track();
+      this.workspace.teamId();
+      untracked(() => this.cardPage.set(1));
+    });
   }
 
   protected readonly teamCards = computed(() => {
     const all = listTeamWorkspaceCards(this.scorecard.people(), this.scorecard.teams());
-    const allowed = this.scorecard.effectiveAllowedTeams();
+    const allowed = this.workspace.allowedTeams();
     const scoped = allowed === null ? all : all.filter((card) => allowed.includes(card.id));
     const q = this.teamQuery().trim().toLowerCase();
     if (!q) {
@@ -351,11 +349,6 @@ export class PersonDirectoryPage {
 
   protected setQuery(value: string): void {
     this.query.set(value);
-    this.cardPage.set(1);
-  }
-
-  protected setTrackFilter(value: string): void {
-    this.workspace.setTrack(parseWorkspaceTrackFilter(value));
     this.cardPage.set(1);
   }
 

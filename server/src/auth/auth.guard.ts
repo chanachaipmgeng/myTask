@@ -11,7 +11,7 @@ import { Request } from 'express';
 import { AccessRole } from '../../../shared/domain/models';
 import { roleSatisfies } from '../../../shared/domain/rbac';
 import { AuthService } from './auth.service';
-import { AuthUser, SESSION_COOKIE } from './auth.types';
+import { AuthUser, SESSION_COOKIE, TEAM_SCOPE_HEADER } from './auth.types';
 
 export const ROLES_KEY = 'roles';
 export const Roles = (...roles: AccessRole[]) => SetMetadata(ROLES_KEY, roles);
@@ -19,6 +19,15 @@ export const PUBLIC_KEY = 'isPublic';
 export const Public = () => SetMetadata(PUBLIC_KEY, true);
 
 export type AuthedRequest = Request & { authUser?: AuthUser };
+
+/** Reads only: an admin browsing a non-admin page sees their own teams, writes keep full rights. */
+function withTeamScope(user: AuthUser, req: Request): AuthUser {
+  const method = String(req.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return user;
+  const raw = req.headers?.[TEAM_SCOPE_HEADER];
+  const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
+  return value === 'home' ? { ...user, teamScope: 'home' } : user;
+}
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -39,7 +48,7 @@ export class AuthGuard implements CanActivate {
     const token = readSession(req);
     const user = await this.auth.userFromRequest(token);
     if (user) {
-      req.authUser = user;
+      req.authUser = withTeamScope(user, req);
     }
     if (isPublic) {
       return true;

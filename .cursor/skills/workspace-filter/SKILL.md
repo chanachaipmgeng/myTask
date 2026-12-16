@@ -24,6 +24,8 @@ description: >-
 | cycle / from / to / year / statusScope / project / type | ตาม URL |
 
 - `clear()` → `teamId = ''` (ทุกทีม) ไม่คืนทีมตัวเอง
+- `teamOptions` ต้องมีทุกทีมใน `allowedTeams` แม้ยังไม่มีพนักงาน active
+- **แอดมินเห็นทุกทีมเฉพาะเมนูกลุ่มแอดมิน** (`isAdminAreaPath` = hub ใน `MANAGEMENT_HUB_ITEMS` + `/org` `/projects`) — หน้าอื่นใช้ `WorkspaceFilter.allowedTeams()` = ทีมตัวเอง + Matrix + override (คิดแบบ lead) · คำขออ่าน (GET ยกเว้น `/api/bootstrap*`) ส่ง `X-Team-Scope: home` ให้ `VisibilityScopeService` จำกัดชุดเดียวกัน · เขียน (PATCH/POST) คงสิทธิ์แอดมินเต็ม · ห้ามอ่าน `scorecard.effectiveAllowedTeams()` ตรงในหน้า
 - `applyToPeople` / `applyToTickets` อ่านจาก `scope()` + `effectiveAllowedTeams`
 - API bootstrap/list ต้องกรอง visibility ฝั่งเซิร์ฟเวอร์ด้วย (`computeEffectiveAllowedTeams`)
 
@@ -38,6 +40,8 @@ description: >-
 | `/work/handoff` | SLA chips ของหน้า | ฐานรายงานต้องมาจาก `applyToTickets` (ไม่ใช่ handoffReport ทั้ง org ดิบ) · track sync Global |
 | `/schedule` โหมดทีม | คนในหน้า (ไม่เขียน Global) · resource page size / day filter | dropdown ทีมเรียก `workspace.setTeam` · dropdown คนอยู่แค่หน้าปฏิทิน |
 | `/admin/projects` | `filterTeam` ของแคตตาล็อก | ไม่ผูก Global |
+| `/quality/tickets` | ค้นหา + ชิปสถานะ/จัดกลุ่ม | dropdown สาย/ชนิดในหน้า — ใช้แถบหลัก (`team`/`track`/`type`) จุดเดียว |
+| `/workspace/people` | ค้นหา/เรียง/มุมมอง | ชิปสายในหน้า — สายอยู่บนแถบหลัก |
 
 ## Nav ที่เกี่ยวข้อง
 

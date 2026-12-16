@@ -23,6 +23,7 @@ const ANALYTICS: readonly OrgFilterKey[] = ['team', 'track', 'cycle', 'year', 'd
 const TEAM: readonly OrgFilterKey[] = ['team', 'track'];
 const SCORE: readonly OrgFilterKey[] = ['team', 'track', 'cycle', 'year', 'dates', 'status'];
 const PAGE_OWNED: readonly OrgFilterKey[] = ['team', 'track'];
+const TICKET_LIST: readonly OrgFilterKey[] = ['team', 'track', 'type'];
 
 function pathOf(url: string): string {
   const path = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
@@ -69,8 +70,11 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   ) {
     return { org: ANALYTICS, hideBar: false };
   }
+  if (path.startsWith('/quality/tickets')) {
+    // สาย/ชนิดใบงานอยู่บนแถบหลักจุดเดียว — หน้ารายการไม่มี dropdown ซ้ำ
+    return { org: TICKET_LIST, hideBar: false };
+  }
   if (
-    path.startsWith('/quality/tickets') ||
     path.startsWith('/quality/audit') ||
     path.startsWith('/quality/disputes')
   ) {
