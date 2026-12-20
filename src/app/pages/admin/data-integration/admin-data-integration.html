@@ -6,7 +6,7 @@
     description="ใส่ endpoint และ API token ของระบบ HR เพื่อซิงก์วันหยุดบริษัทและวันลาของพนักงาน ใช้หักโควตาและนับวันทำการ"
   >
     <div actions class="di-actions">
-      <app-sf-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
+      <app-sf-button cssClass="e-success e-small" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
         เพิ่มแหล่งข้อมูล
       </app-sf-button>
     </div>
@@ -59,7 +59,7 @@
         <div class="di-empty">
           <p class="m-0">ยังไม่มีแหล่งข้อมูล เริ่มจากแบบสำเร็จรูปของ HRPlus ได้เลย</p>
           <div class="di-empty__actions">
-            <app-sf-button cssClass="e-outline e-primary" type="button" (click)="openCreate('leaves')">
+            <app-sf-button cssClass="e-outline e-primary e-small" type="button" (click)="openCreate('leaves')">
               + วันลาพนักงาน (HRPlus)
             </app-sf-button>
             <app-sf-button cssClass="e-outline e-primary" type="button" (click)="openCreate('holidays')">

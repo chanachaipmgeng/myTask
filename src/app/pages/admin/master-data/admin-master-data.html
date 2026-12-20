@@ -52,6 +52,10 @@
       accent="default"
       iconCss="e-icons e-people"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="เปิดรายการ"
+      [active]="activeTab() === 'groups'"
+      (activate)="setTab('groups')"
     />
     <app-kpi-stat
       title="ประเภทใบงาน (Types)"
@@ -60,6 +64,10 @@
       accent="teal"
       iconCss="e-icons e-folder"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="เปิดรายการ"
+      [active]="activeTab() === 'types'"
+      (activate)="setTab('types')"
     />
     <app-kpi-stat
       title="สถานะ (Statuses)"
@@ -68,6 +76,10 @@
       accent="info"
       iconCss="e-icons e-check-box"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="เปิดรายการ"
+      [active]="activeTab() === 'statuses'"
+      (activate)="setTab('statuses')"
     />
     <app-kpi-stat
       title="ความสำคัญ (Priorities)"
@@ -76,6 +88,10 @@
       accent="warning"
       iconCss="e-icons e-arrow-up"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="เปิดรายการ"
+      [active]="activeTab() === 'priorities'"
+      (activate)="setTab('priorities')"
     />
     <app-kpi-stat
       title="บทบาท (Roles)"
@@ -84,6 +100,10 @@
       accent="violet"
       iconCss="e-icons e-lock"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="เปิดรายการ"
+      [active]="activeTab() === 'roles'"
+      (activate)="setTab('roles')"
     />
   </div>
 
@@ -94,12 +114,7 @@
   </div>
 
   <app-section-card main [title]="activeTabTitle()">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-      <app-filter-chips
-        [options]="tabOptions()"
-        [value]="activeTab()"
-        (valueChange)="setTab($event)"
-      />
+    <div class="flex flex-wrap items-center justify-end gap-3 mb-3">
       <div class="w-full sm:w-64">
         <app-sf-textbox
           placeholder="ค้นหาชื่อ, รหัส, หมวด..."

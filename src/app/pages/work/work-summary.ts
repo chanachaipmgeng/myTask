@@ -333,6 +333,12 @@ export class WorkSummary {
           iconCss,
           accent,
         };
+      } else if (card.id === 'openMd') {
+        iconCss = 'e-icons e-timeline-today';
+        accent = 'violet';
+      } else if (card.id === 'unassigned') {
+        iconCss = 'e-icons e-people';
+        accent = card.value !== '0' ? 'warning' : 'success';
       } else if (card.id === 'dueSoon') {
         iconCss = 'e-icons e-clock';
         accent = 'warning';
@@ -352,13 +358,13 @@ export class WorkSummary {
     const tickets = this.chartTickets();
     const today = workHubBaseOptions(this.hubOptions()).today ?? todayInBangkok();
     const isDone = (ticket: Ticket) => Boolean(ticket.closed) || workflowStatusOf(ticket) === 'Done';
-    if (id === 'open') {
-      this.chartDrill.openTickets('ใบที่เปิดอยู่', tickets.filter((t) => !isDone(t)), {
+    if (id === 'openMd') {
+      this.chartDrill.openTickets('ใบที่ยังเปิด (MD ค้างทำ)', tickets.filter((t) => !isDone(t)), {
         emptyText: 'ไม่มีใบที่เปิดอยู่',
       });
-    } else if (id === 'closed') {
-      this.chartDrill.openTickets('ใบที่ปิดแล้ว', tickets.filter((t) => isDone(t)), {
-        emptyText: 'ยังไม่มีใบที่ปิด',
+    } else if (id === 'unassigned') {
+      this.chartDrill.openTickets('ใบที่ยังไม่มีผู้รับ', tickets.filter((t) => !isDone(t) && !t.assigneeId), {
+        emptyText: 'ทุกใบมีผู้รับแล้ว',
       });
     } else if (id === 'overdue') {
       this.chartDrill.openTickets(

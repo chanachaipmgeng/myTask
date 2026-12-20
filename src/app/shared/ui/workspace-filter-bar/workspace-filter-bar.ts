@@ -186,8 +186,15 @@ export class WorkspaceFilterBarComponent {
     if (this.filterPopoverOpen()) this.filterPopoverOpen.set(false);
   }
 
+  /** Open the popover leftward from the button when its 480px would run past the screen edge. */
+  protected readonly popoverAlignEnd = signal(false);
+
   protected toggleFilterPopover(event?: Event): void {
     event?.stopPropagation();
+    const anchor = (event?.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    if (anchor && typeof window !== 'undefined') {
+      this.popoverAlignEnd.set(anchor.left + Math.min(480, window.innerWidth - 32) > window.innerWidth - 16);
+    }
     this.filterPopoverOpen.update((open) => !open);
   }
   protected closeFilterPopover(): void {

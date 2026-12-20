@@ -576,6 +576,11 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
 
 const workSummary = workSummaryStats(SEED_TICKETS, SEED_PEOPLE);
 assert.ok(workSummary.cards.length === 4);
+assert.deepEqual(
+  workSummary.cards.map((c) => c.id),
+  ['openMd', 'unassigned', 'overdue', 'unplanned'],
+  'summary cards do not repeat the open/done counts of the status chips',
+);
 assert.ok(workSummary.statusShare.length >= 1);
 {
   // Overdue card splits out tickets late by more than 90 days and those already with QA.

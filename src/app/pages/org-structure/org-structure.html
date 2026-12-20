@@ -11,14 +11,6 @@
     description="บริหารจัดการโครงสร้างบริษัท แผนก ฝ่ายย่อย และทีม พร้อมกำหนดหัวหน้าสายงาน"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <app-sf-button cssClass="e-outline e-small" routerLink="/workspace/people">
-        <span class="e-icons e-people mr-1"></span> ทำเนียบพนักงาน
-      </app-sf-button>
-      @if (canOpenProjects()) {
-        <app-sf-button cssClass="e-outline e-small" routerLink="/admin/projects">
-          <span class="e-icons e-folder mr-1"></span> จัดการโปรเจกต์
-        </app-sf-button>
-      }
       @if (canEdit()) {
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openAddDeptDialog()">
           <span class="e-icons e-plus mr-1"></span> เพิ่มแผนก

@@ -33,8 +33,9 @@
       accent="default"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openAuditKpi('ALL')"
+      clickLabel="กรองตาราง"
+      [active]="filterType() === 'ALL'"
+      (activate)="setFilter('ALL')"
     />
     <app-kpi-stat
       title="ลืมลงเวลา Actual"
@@ -44,8 +45,9 @@
       [accent]="auditStats().missing > 0 ? 'danger' : 'success'"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openAuditKpi('MISSING')"
+      clickLabel="กรองตาราง"
+      [active]="filterType() === 'MISSING'"
+      (activate)="setFilter('MISSING')"
     />
     <app-kpi-stat
       title="กำลังทำแต่ไม่มี MR/Commit"
@@ -55,8 +57,9 @@
       [accent]="auditStats().ghost > 0 ? 'warning' : 'success'"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openAuditKpi('GHOST')"
+      clickLabel="กรองตาราง"
+      [active]="filterType() === 'GHOST'"
+      (activate)="setFilter('GHOST')"
     />
     <app-kpi-stat
       title="เกิน 1.5x / เวลาคลาดเคลื่อน"
@@ -66,17 +69,13 @@
       [accent]="auditStats().overrun > 0 ? 'coral' : 'teal'"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openAuditKpi('OVERRUN')"
+      clickLabel="กรองตาราง"
+      [active]="filterType() === 'OVERRUN'"
+      (activate)="setFilter('OVERRUN')"
     />
   </div>
 
-  <div tabs class="flex flex-wrap items-center justify-between gap-2">
-    <app-filter-chips
-      [options]="filterOptions()"
-      [value]="filterType()"
-      (valueChange)="setFilter($event)"
-    ></app-filter-chips>
+  <div tabs class="flex flex-wrap items-center justify-end gap-2">
     <app-filter-chips
       [options]="viewTabOptions()"
       [value]="viewTab()"

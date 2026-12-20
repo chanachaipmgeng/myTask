@@ -66,7 +66,14 @@ export class KpiStatCardComponent {
   /** Makes the card a button (e.g. opens the list of tickets the number counts). */
   @Input() clickable = false;
   @Input() clickLabel = 'ดูรายการ';
+  /** The card is the page's current filter (cards that replace a chip row). Pass null when the card is not a filter. */
+  @Input() active: boolean | null = null;
   @Output() readonly activate = new EventEmitter<void>();
+
+  /** Long text values (「ยังไม่ได้ตั้งค่า」, 「ธ.ค. 2026 (เดือนนี้)」) use a smaller size so they stay on one line. */
+  protected isLongValue(): boolean {
+    return typeof this.value === 'string' && this.value.trim().length > 10;
+  }
 
   protected onActivate(event?: Event): void {
     if (!this.clickable) return;

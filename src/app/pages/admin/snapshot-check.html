@@ -10,7 +10,7 @@
     breadcrumb="คะแนน: เกณฑ์ &amp; รอบประเมิน > ตรวจก่อนล็อกคะแนน"
     title="ตรวจสอบความพร้อมก่อนปิดงวดคะแนน"
     description="รันเช็คลิสต์อัตโนมัติ 4 ด่านเพื่อยืนยันความถูกต้องของข้อมูลก่อนบันทึกและล็อกคะแนนประจำงวด"
-    [periodBadge]="'งวด: ' + periodKey() + ' · ' + gatesPassedLabel()"
+    [periodBadge]="'งวด: ' + periodKey()"
   ></app-page-head>
 
   <div kpi class="pw-kpi-grid-4 items-stretch">
@@ -28,11 +28,11 @@
     ></app-kpi-stat>
     <app-kpi-stat
       class="h-full"
-      title="ด่านที่ผ่าน"
-      [value]="checks().filter((item) => item.status === 'PASS').length + ' / ' + checks().length"
-      hint="ด่านที่พร้อมล็อกคะแนน"
-      accent="success"
-      iconCss="e-icons e-check"
+      title="ใบงานปิดในงวด"
+      [value]="(report().period?.ticketCount ?? 0) + ' ใบ'"
+      hint="ใบงานที่จะถูกล็อกคะแนนเมื่อยืนยันงวดนี้"
+      accent="teal"
+      iconCss="e-icons e-check-box"
       layout="icon-start"
     ></app-kpi-stat>
     <app-kpi-stat
@@ -48,7 +48,7 @@
       class="h-full"
       title="งวดที่จะล็อกคะแนน"
       [value]="periodLabel()"
-      [hint]="'ใบงานปิดในงวด ' + (report().period?.ticketCount ?? 0) + ' ใบ · ' + periodKey()"
+      [hint]="'รหัสงวด ' + periodKey()"
       accent="info"
       iconCss="e-icons e-day"
       layout="icon-start"

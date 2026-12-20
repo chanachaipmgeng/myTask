@@ -14,7 +14,7 @@
         (valueChange)="setYear($event)"
       />
       <app-sf-button
-        cssClass="e-info"
+        cssClass="e-info e-small"
         type="button"
         iconCss="e-icons e-refresh"
         [disabled]="syncing() || !hrplusConfigured()"
@@ -23,7 +23,7 @@
       >
         {{ syncing() ? 'กำลังซิงก์…' : 'ซิงก์จาก HRPlus' }}
       </app-sf-button>
-      <app-sf-button cssClass="e-success" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
+      <app-sf-button cssClass="e-success e-small" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
         เพิ่มวันหยุด
       </app-sf-button>
     </div>

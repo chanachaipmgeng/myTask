@@ -236,6 +236,11 @@
   letter-spacing: 0.03em;
   line-height: 1.4 !important;
   color: var(--muted) !important;
+  /* Syncfusion's card title is one line with an ellipsis: let long Thai titles wrap instead. */
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
 }
 
 .kpi-stat__chips {
@@ -297,6 +302,11 @@
   animation-delay: 0.08s;
 }
 
+.kpi-stat__value.kpi-stat__value--long {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
 .kpi-stat__info {
   margin-left: 4px;
   font-size: 12px;
@@ -314,6 +324,14 @@
 
 .kpi-stat.is-clickable {
   cursor: pointer;
+
+  /* Selected filter card: accent ring instead of a duplicate chip row */
+  &.is-active {
+    border-color: rgb(var(--kpi-rgb, 49, 84, 204));
+    box-shadow:
+      0 0 0 2px rgba(var(--kpi-rgb, 49, 84, 204), 0.35),
+      var(--shadow-card);
+  }
 
   &:hover {
     border-color: color-mix(in srgb, var(--primary) 45%, transparent);

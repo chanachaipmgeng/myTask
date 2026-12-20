@@ -1528,15 +1528,19 @@ body:not(.e-dark-mode) .hub-underline-tab {
     justify-content: flex-end !important;
   }
 
-  // Touch ergonomics for action buttons on mobile
+  // Touch ergonomics for action buttons on mobile (regular buttons were 31px)
   .e-btn.e-small {
     min-height: 36px;
     padding: 5px 12px !important;
   }
+  .e-btn:not(.e-small):not(.e-icon-btn):not(.e-caret) {
+    min-height: 36px;
+  }
 
   // Keep the label centred in the taller touch target (it sat at the top before).
   // Utility-hidden buttons stay hidden.
-  .e-btn.e-small:not(.hidden):not([hidden]) {
+  .e-btn.e-small:not(.hidden):not([hidden]),
+  .e-btn:not(.e-small):not(.e-icon-btn):not(.e-caret):not(.hidden):not([hidden]) {
     display: inline-flex;
     align-items: center;
     justify-content: center;

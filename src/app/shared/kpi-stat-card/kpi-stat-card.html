@@ -8,6 +8,8 @@
     class="e-card kpi-stat"
     appBentoSpotlight
     [class.is-clickable]="clickable"
+    [class.is-active]="active === true"
+    [attr.aria-pressed]="clickable && active !== null ? active : null"
     [attr.data-accent]="accent"
     [attr.data-layout]="layout"
     [attr.role]="clickable ? 'button' : null"
@@ -50,7 +52,7 @@
 
       <div class="e-card-content kpi-stat__body">
         <div class="kpi-stat__value-row">
-          <p class="kpi-value kpi-stat__value">
+          <p class="kpi-value kpi-stat__value" [class.kpi-stat__value--long]="isLongValue()">
             <span [appCountUp]="value" [countUpDelay]="80"></span>
           </p>
         </div>

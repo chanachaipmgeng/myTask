@@ -16,7 +16,6 @@ import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import { listOrgTeamOptions } from '../../../../../shared/domain/workspace-scope';
 import { canEditAdmin } from '../../../core/admin-settings';
-import { canOpen } from '../../../core/route-access';
 import {
   ApiClient,
   ListQueryParams,
@@ -120,7 +119,6 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   });
 
   protected readonly canEdit = canEditAdmin;
-  protected readonly canOpenAdmin = computed(() => canOpen('/admin'));
 
   protected readonly orgTeams = computed(() =>
     listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams()),

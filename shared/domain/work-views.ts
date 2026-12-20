@@ -600,8 +600,19 @@ export function workSummaryStats(
 
   return {
     cards: [
-      { id: 'open', label: 'เปิดอยู่', value: String(open.length), hint: `${formatMd(openMd)} MD ประมาณ` },
-      { id: 'closed', label: 'ปิดแล้ว', value: String(closed.length), hint: `ปิดในรอบ 180 วัน · จาก ${filtered.length} ใบในมุมมอง` },
+      // Open/closed counts already sit on the status chips above the cards — the cards show what the chips do not.
+      {
+        id: 'openMd',
+        label: 'MD ค้างทำ',
+        value: `${Number(openMd.toFixed(1)).toLocaleString('en-US')} MD`,
+        hint: `ประมาณการรวมของ ${open.length} ใบที่ยังเปิด · ปิดแล้ว ${closed.length} ใบในรอบ 180 วัน`,
+      },
+      {
+        id: 'unassigned',
+        label: 'ยังไม่มีผู้รับ',
+        value: String(open.filter((ticket) => !ticket.assigneeId).length),
+        hint: 'ใบที่ยังเปิดและยังไม่ได้มอบหมายให้ใคร',
+      },
       {
         id: 'overdue',
         label: 'เกินกำหนดส่ง',

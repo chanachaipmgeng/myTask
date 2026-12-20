@@ -46,8 +46,6 @@ import { SfTextBoxComponent } from '../../../shared/sf/sf-textbox/sf-textbox';
 import {
   BadgeTone,
   ConfirmDialogComponent,
-  FilterChipOption,
-  FilterChipsComponent,
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
@@ -68,7 +66,6 @@ const ACCESS_ROLES: readonly AccessRole[] = ['admin', 'executive', 'manager', 'l
     PageWorkspaceComponent,
     SectionCardComponent,
     KpiStatCardComponent,
-    FilterChipsComponent,
     StatusBadgeComponent,
     ConfirmDialogComponent,
     SfGridComponent,
@@ -161,14 +158,6 @@ export class AdminMasterDataPage {
       .filter((p) => p.active !== false)
       .map((p) => ({ text: `${p.name} (#${p.id})`, value: String(p.id) }))
       .sort((a, b) => a.text.localeCompare(b.text, 'th')),
-  ]);
-
-  protected readonly tabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'groups', label: 'กรุ๊ป & สมาชิก', count: this.groups().length },
-    { id: 'types', label: 'ประเภทใบงาน (Type)', count: this.types().length },
-    { id: 'statuses', label: 'สถานะ (Status)', count: this.statuses().length },
-    { id: 'priorities', label: 'ความสำคัญ (Priority)', count: this.priorities().length },
-    { id: 'roles', label: 'บทบาท myProject (Role)', count: this.roles().length },
   ]);
 
   protected readonly activeTabTitle = computed(() => {
