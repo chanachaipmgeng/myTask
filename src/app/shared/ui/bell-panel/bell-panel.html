@@ -36,9 +36,11 @@
             <span [class]="toneClass(group)">{{ group.label }}</span>
             <span class="bell-group__counts">
               @if (group.unread > 0) {
-                <strong>ยังไม่อ่าน {{ group.unread }}</strong> ·
+                <strong>ยังไม่อ่าน {{ group.unread }}</strong>
               }
-              {{ group.source === 'message' ? 'ข้อความ' : 'ใบ' }} {{ group.total }}
+              @if (group.unread !== group.total) {
+                {{ group.unread > 0 ? '· ' : '' }}{{ group.source === 'message' ? 'ข้อความ' : 'ใบ' }} {{ group.total }}
+              }
               @if (group.source === 'message' && group.rows.length < group.total) {
                 · {{ group.rows.length }} ใบงาน
               }

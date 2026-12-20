@@ -420,6 +420,16 @@ body:not(.e-dark-mode) .section-card .e-grid .e-headercell {
   box-shadow: inset 4px 0 0 var(--copper);
 }
 
+/* ลิงก์ชื่อยาวในเซลล์ (เช่น「OP-50417 · …」) ตัดด้วย … — ไม่งั้นคลิกแล้วเบราว์เซอร์เลื่อนข้อความหลุดซ้าย */
+.e-grid .e-rowcell .e-btn.e-link {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
 .e-grid .reference-row .e-rowcell {
   background: rgba(var(--primary-rgb), 0.18);
 }
@@ -699,6 +709,11 @@ body.e-light-mode .e-dlg-overlay {
   padding: 12px 18px 16px;
   border-top: 1px solid var(--line);
   background: transparent;
+}
+
+/* ไม่มีปุ่มใน footer (ปุ่มอยู่ในเนื้อหา) — ไม่ต้องเหลือแถบว่างมีเส้นคั่น */
+.e-dialog.app-modal .e-footer-content:has(> .app-modal__footer:empty) {
+  display: none;
 }
 
 .app-modal__footer,

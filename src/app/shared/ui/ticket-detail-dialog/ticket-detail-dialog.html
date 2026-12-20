@@ -326,11 +326,15 @@
 
             @if (data()!.scores; as scores) {
               <div class="score-row">
-                <span>ตรงเวลา {{ scores.week }}</span>
-                <span>แม่นยำ {{ scores.accuracy }}</span>
-                <span>รีวิว {{ scores.review }}</span>
-                <span>Reopen {{ scores.reopen }}</span>
-                <strong>รวม {{ scores.total ?? '—' }}</strong>
+                @if (scores.total == null) {
+                  <span class="text-muted">ยังไม่คิดคะแนน — คิดเมื่อใบงานปิด</span>
+                } @else {
+                  <span>ตรงเวลา {{ scores.week }}</span>
+                  <span>แม่นยำ {{ scores.accuracy }}</span>
+                  <span>รีวิว {{ scores.review }}</span>
+                  <span>Reopen {{ scores.reopen }}</span>
+                  <strong>รวม {{ scores.total }}</strong>
+                }
               </div>
             }
 

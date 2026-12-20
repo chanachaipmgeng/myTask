@@ -101,6 +101,11 @@
   line-height: 1.4;
 }
 
+/* span ติดกันไม่มีช่องว่าง (Angular ตัด whitespace) —「Aswaphongchot· 02/10」 */
+.ticket-drawer__meta span + span {
+  margin-left: 0.3em;
+}
+
 .ticket-drawer__actions {
   display: flex;
   flex-wrap: wrap;
@@ -990,8 +995,16 @@ a.ticket-drawer__project--link {
     border-left: 0 !important;
   }
 
+  /* ปุ่ม myProject/รีเฟรช/ปิด ขึ้นแถวบน — หัวเรื่องได้เต็มความกว้าง ไม่ถูกบีบเป็น 4 บรรทัด */
   .ticket-drawer__head {
     padding: 0.9rem 1rem 0.7rem !important;
+    flex-wrap: wrap;
+  }
+
+  .ticket-drawer__actions {
+    order: -1;
+    width: 100%;
+    justify-content: flex-end;
   }
 
   .ticket-drawer__project {

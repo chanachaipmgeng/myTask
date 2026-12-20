@@ -210,12 +210,19 @@ export class PersonWorkspaceDetailPage {
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));
   });
 
-  protected readonly personSwitcherOptions = computed(() =>
-    this.scopedPeople().map((p) => ({
+  /**
+   * คนที่กำลังดูอยู่ต้องอยู่ในตัวเลือกเสมอ — ถ้าตัวกรองทีมค้างจากหน้าก่อน (เช่น ?teamId ของทีมอื่น)
+   * ดรอปดาวน์จะว่าง「เลือก…」ทั้งที่หัวหน้าแสดงชื่อคนนั้นอยู่
+   */
+  protected readonly personSwitcherOptions = computed(() => {
+    const people = this.scopedPeople();
+    const current = this.selectedPerson();
+    const list = current && !people.some((p) => p.id === current.id) ? [current, ...people] : people;
+    return list.map((p) => ({
       value: p.id,
       text: `${p.nickname} · ${p.jobTitle || p.role} (${trackDisplayLabel(p.track)})`,
-    })),
-  );
+    }));
+  });
 
   protected readonly selectedPersonId = computed(() => this.routePersonId() || '');
 
