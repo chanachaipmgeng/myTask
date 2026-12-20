@@ -4,7 +4,6 @@ import { ApiClient } from '../../core/api-client';
 import { canEditAdmin, effectiveRole, hoursPerMd, weeklyQuotas } from '../../core/admin-settings';
 import { Department, Person, Team } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
-import { canOpen } from '../../core/route-access';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import {
@@ -43,7 +42,6 @@ export class OrgStructurePage implements OnInit {
   protected readonly canEdit = canEditAdmin;
   protected readonly hoursPerMd = hoursPerMd;
   protected readonly role = effectiveRole;
-  protected readonly canOpenProjects = computed(() => canOpen('/admin/projects'));
 
   protected readonly loading = signal(true);
   protected readonly departments = signal<Department[]>([]);

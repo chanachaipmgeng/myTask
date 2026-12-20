@@ -58,7 +58,7 @@
     </button>
 
     @if (filterPopoverOpen()) {
-      <div class="filter-popover" role="dialog" aria-label="ตัวกรอง">
+      <div class="filter-popover" [class.is-align-end]="popoverAlignEnd()" role="dialog" aria-label="ตัวกรอง">
         <div class="filter-popover__primary">
           @if (role() !== 'member' && orgOn('team')) {
             <label class="workspace-filter-field">

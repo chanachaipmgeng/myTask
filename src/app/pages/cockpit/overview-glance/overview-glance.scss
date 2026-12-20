@@ -170,6 +170,11 @@ button.stance-seg {
   flex: 1;
   min-width: 0;
   height: 22px;
+
+  /* Segments are buttons: give them a finger-sized height on phones. */
+  @media (max-width: 640px) {
+    height: 32px;
+  }
   display: flex;
   overflow: hidden;
   border-radius: var(--radius-pill, 999px);

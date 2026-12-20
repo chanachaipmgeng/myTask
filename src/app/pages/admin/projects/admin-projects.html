@@ -14,12 +14,6 @@
         {{ syncing() ? 'กำลังซิงก์โปรเจกต์...' : 'ซิงก์โปรเจกต์จาก myProject' }}
       </app-sf-button>
 
-      @if (canOpenAdmin()) {
-        <app-sf-button routerLink="/admin" cssClass="e-outline e-small">
-          <span class="e-icons e-settings me-1"></span>
-          ตั้งค่าระบบ
-        </app-sf-button>
-      }
     </div>
   </app-page-head>
 

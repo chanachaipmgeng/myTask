@@ -143,20 +143,6 @@ export class TimeAuditPage {
   }
 
   /** KPI card click → the tickets that card counts. */
-  protected openAuditKpi(kind: 'ALL' | 'MISSING' | 'GHOST' | 'OVERRUN'): void {
-    const titles: Record<typeof kind, string> = {
-      ALL: 'ใบงานที่ตรวจสอบ',
-      MISSING: 'ลืมลงเวลา Actual',
-      GHOST: 'กำลังทำแต่ไม่มี MR/Commit',
-      OVERRUN: 'เกิน 1.5x / เวลาคลาดเคลื่อน',
-    };
-    const byId = new Map(this.scopedAllTickets().map((t) => [t.id, t] as const));
-    const tickets = this.rowsOfKind(this.scopedRows(), kind)
-      .map((r) => byId.get(r.ticketId))
-      .filter((t): t is NonNullable<typeof t> => !!t);
-    this.chartDrill.openTickets(titles[kind], tickets, { emptyText: 'ไม่มีใบงานในกลุ่มนี้' });
-  }
-
   protected readonly viewTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'table', label: 'ตาราง 3 มิติ', count: this.filteredRows().length },
     { id: 'scatter', label: 'กราฟ Scatter' },
@@ -182,16 +168,6 @@ export class TimeAuditPage {
     GHOST_PROGRESS: 'warning',
     TIME_MISMATCH: 'warning',
   };
-
-  protected readonly filterOptions = computed<FilterChipOption[]>(() => {
-    const rows = this.scopedRows();
-    return [
-      { id: 'ALL', label: 'ทั้งหมด', count: rows.length },
-      { id: 'MISSING', label: 'ลืมลงเวลา Actual', count: this.rowsOfKind(rows, 'MISSING').length },
-      { id: 'GHOST', label: 'กำลังทำแต่ไม่มี MR/Commit', count: this.rowsOfKind(rows, 'GHOST').length },
-      { id: 'OVERRUN', label: 'เกิน 1.5x / เวลาคลาดเคลื่อน', count: this.rowsOfKind(rows, 'OVERRUN').length },
-    ];
-  });
 
   protected readonly filteredRows = computed(() => this.rowsOfKind(this.scopedRows(), this.filterType()));
 

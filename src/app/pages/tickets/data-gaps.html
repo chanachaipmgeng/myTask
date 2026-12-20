@@ -26,13 +26,14 @@
     <app-kpi-stat
       title="ใบที่ข้อมูลไม่ครบ"
       [value]="summary().withGaps"
-      [hint]="'จาก ' + summary().rows.length.toLocaleString('th-TH') + ' ใบในขอบเขต · ต้องแก้ ' + summary().high.toLocaleString('th-TH') + ' ใบ'"
+      [hint]="'ใบที่มีประเด็นระดับต้องแก้หรือควรตรวจ · ต้องแก้ ' + summary().high.toLocaleString('th-TH') + ' ใบ · ใบที่ขาดแค่ลิงก์ MR ดูได้ในการ์ดใบงานทั้งหมด'"
       iconCss="e-icons e-warning"
       [accent]="summary().high > 0 ? 'danger' : 'success'"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openGapCard('withGaps')"
+      clickLabel="กรองตาราง"
+      [active]="view() === 'gaps'"
+      (activate)="setView('gaps')"
     />
     <app-kpi-stat
       title="ได้คะแนนแล้วแต่ขาดข้อมูล"
@@ -42,8 +43,9 @@
       [accent]="summary().scoredWithGaps > 0 ? 'warning' : 'success'"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openGapCard('scoredWithGaps')"
+      clickLabel="กรองตาราง"
+      [active]="view() === 'scored'"
+      (activate)="setView('scored')"
     />
     <app-kpi-stat
       title="ยังไม่มีคะแนน"
@@ -53,25 +55,26 @@
       accent="info"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openGapCard('unscored')"
+      clickLabel="กรองตาราง"
+      [active]="view() === 'unscored'"
+      (activate)="setView('unscored')"
     />
     <app-kpi-stat
-      title="ไม่ได้ลงเวลาใช้จริง"
-      [value]="summary().byCode['no-actual']"
-      [hint]="'ไม่มีประมาณการ ' + summary().byCode['no-estimate'].toLocaleString('th-TH') + ' ใบ'"
-      iconCss="e-icons e-day"
-      [accent]="summary().byCode['no-actual'] > 0 ? 'coral' : 'teal'"
+      title="ใบงานทั้งหมด"
+      [value]="summary().rows.length"
+      [hint]="'ใบทั้งหมดในขอบเขต · ไม่ได้ลงเวลาใช้จริง ' + summary().byCode['no-actual'].toLocaleString('th-TH') + ' ใบ · ไม่มีประมาณการ ' + summary().byCode['no-estimate'].toLocaleString('th-TH') + ' ใบ (กรองได้จากชิปประเด็นด้านล่าง)'"
+      iconCss="e-icons e-table"
+      accent="default"
       layout="icon-start"
       [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openGapCard('noActual')"
+      clickLabel="กรองตาราง"
+      [active]="view() === 'all'"
+      (activate)="setView('all')"
     />
   </div>
 
   <div tabs class="flex flex-col gap-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <app-filter-chips [options]="viewOptions()" [value]="view()" (valueChange)="setView($event)" />
       @if (!isMember()) {
         <app-filter-chips [options]="peopleOptions" [value]="peopleScope()" (valueChange)="setPeopleScope($event)" />
       }

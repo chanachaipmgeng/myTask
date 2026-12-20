@@ -10,16 +10,6 @@
     title="แจ้งเตือน &amp; AI Briefing"
     description="ตั้งชื่อช่องและชนิดเหตุ เลือกจำลองร่างข้อความในหน้านี้ หรือส่งเข้า Microsoft Teams จริงผ่าน Incoming Webhook (แสดงเฉพาะเหตุและรหัสใบงาน ไม่ใส่ลำดับคะแนนพนักงาน)"
   >
-    @if (teamsInfo(); as info) {
-      <span
-        actions
-        class="e-badge"
-        [class.e-badge-success]="info.configured && info.enabled"
-        [class.e-badge-secondary]="!info.configured || !info.enabled"
-      >
-        {{ info.configured && info.enabled ? 'Webhook พร้อมส่ง' : 'ยังไม่ได้เปิด Webhook' }}
-      </span>
-    }
     @if (canSaveDefaults()) {
       <app-sf-button actions cssClass="e-outline e-small" routerLink="/integrations" [queryParams]="{ section: 'teams' }">ตั้งค่า Webhook &amp; ช่องทีม</app-sf-button>
     }
