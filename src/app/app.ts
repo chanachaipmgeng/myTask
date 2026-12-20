@@ -649,13 +649,11 @@ export class App implements AfterViewInit {
       : null;
 
     let myOpen = 0;
-    let scopeOpen = 0;
     let pendingMr = 0;
 
     for (const t of tickets) {
       if (t.closed) continue;
       const inScope = !allowedPeopleIds || !t.assigneeId || allowedPeopleIds.has(t.assigneeId);
-      if (inScope) scopeOpen++;
       if (t.assigneeId === meId) {
         myOpen++;
       }
@@ -684,7 +682,9 @@ export class App implements AfterViewInit {
     const counts: Record<string, number> = {};
     if (myOpen > 0) counts['hub-home'] = myOpen;
     // งานทีม opens on «ของทีม», so the badge matches that chip rather than every open ticket.
-    const workBadge = this.role() === 'member' ? scopeOpen : teamOpen;
+    // Members see this hub as「งานของฉัน」and land on «เฉพาะฉัน» — count their own open work,
+    // not every open ticket in scope (showed 99+ for a member with 0 tickets).
+    const workBadge = this.role() === 'member' ? myOpen : teamOpen;
     if (workBadge > 0) counts['hub-work'] = workBadge;
     if (pendingMr > 0) counts['hub-git'] = pendingMr;
     return counts;
@@ -694,6 +694,8 @@ export class App implements AfterViewInit {
   private lastSidebarScore: {
     indexLabel: string;
     passed: boolean;
+    /** ยังไม่มีใบปิด — ดัชนียังไม่มีความหมาย ไม่โชว์ 0.0 + 「เร่งสปีด」 */
+    noClosed: boolean;
     freeMd: string;
     openCount: number | string;
   } | null = null;
@@ -715,9 +717,11 @@ export class App implements AfterViewInit {
       return this.lastSidebarScore;
     }
     const pending = loading || tickets.length === 0;
+    const noClosed = !pending && dash.closedCount === 0;
     const next = {
-      indexLabel: pending ? '—' : dash.indexLabel,
+      indexLabel: pending || noClosed ? '—' : dash.indexLabel,
       passed: !pending && dash.index >= dash.target,
+      noClosed,
       freeMd: pending ? '—' : freeMd,
       openCount: pending ? '—' : dash.openCount,
     };

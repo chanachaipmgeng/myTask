@@ -166,9 +166,11 @@
           >
             <div class="sidebar-score-card__top">
               <span class="sidebar-score-card__label">ดัชนีคะแนนฉัน</span>
-              <span class="sidebar-score-card__pill" [class.is-good]="sc.passed">
-                {{ sc.passed ? 'ผ่านเกณฑ์' : 'เร่งสปีด' }}
-              </span>
+              @if (!sc.noClosed) {
+                <span class="sidebar-score-card__pill" [class.is-good]="sc.passed">
+                  {{ sc.passed ? 'ผ่านเกณฑ์' : 'เร่งสปีด' }}
+                </span>
+              }
             </div>
             <div class="sidebar-score-card__metric">
               <span class="sidebar-score-card__val tabular-nums">{{ sc.indexLabel }}</span>

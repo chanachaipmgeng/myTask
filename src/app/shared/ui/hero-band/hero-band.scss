@@ -382,10 +382,19 @@
   text-overflow: ellipsis;
 
   &.is-good {
-    color: #10b981;
+    color: #047857;
   }
   &.is-bad {
-    color: #ef4444;
+    color: #dc2626;
+  }
+}
+
+:host-context(.e-dark-mode) .hero-band__hint {
+  &.is-good {
+    color: #34d399;
+  }
+  &.is-bad {
+    color: #f87171;
   }
 }
 

@@ -1164,8 +1164,9 @@ app-section-card:hover .e-card.section-card,
   margin-bottom: 4px;
   padding-inline: 2px 8px;
 
-  /* Mobile: one swipeable row (with edge fade from .tab-scroller) instead of 3–4 wrapped rows */
-  @media (max-width: 640px) {
+  /* Mobile + tablet: one swipeable row (with edge fade from .tab-scroller) instead of wrapped rows
+     — at 768px the work hub's 7 tabs used to wrap onto a second line */
+  @media (max-width: 1024px) {
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
