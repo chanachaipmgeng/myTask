@@ -348,6 +348,9 @@ export class ScorecardService {
 
   readonly peopleById = computed(() => personById(this.roster()));
 
+  /** Ticket lookup for lists that only carry a ticket id (avatars, chips). */
+  readonly ticketById = computed(() => new Map(this.tickets().map((t) => [t.id, t] as const)));
+
   readonly ticketsByAssignee = computed(() => {
     const map = new Map<string, Ticket[]>();
     for (const ticket of this.ticketsState()) {

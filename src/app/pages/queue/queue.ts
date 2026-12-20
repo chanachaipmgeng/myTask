@@ -86,7 +86,7 @@ export class QueuePage {
     { field: 'module', headerText: 'โมดูล', width: 'auto', minWidth: 120 },
     { field: 'size', headerText: 'ขนาด', width: 80, cellType: 'badge', badgeTone: 'info' },
     { field: 'estimateMd', headerText: 'ประมาณ', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
-    { field: 'assignee', headerText: 'ผู้รับ', width: 150 },
+    { field: 'assignee', headerText: 'ผู้รับ', width: 170, cellType: 'person', personIdField: 'assigneeId' },
   ];
   protected readonly queueGridOptions: SfGridOptions = listGridOptions({
     id: 'queue-unassigned-grid-v3',

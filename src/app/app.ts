@@ -1,5 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, ViewChild, computed, effect, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, NgZone, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SfButtonComponent } from './shared/sf/sf-button/sf-button';
@@ -25,7 +24,6 @@ import { ScorecardService } from './core/scorecard.service';
 import { currentSession, setSessionUser } from './core/session';
 import { ThemeService } from './core/theme.service';
 import { WorkspaceFilter } from './core/workspace-filter';
-import { FilterChipsComponent } from './shared/ui/filter-chips/filter-chips';
 import { TabScrollerDirective } from './shared/motion/tab-scroller.directive';
 import {
   isFailedAvatarKey,
@@ -33,12 +31,10 @@ import {
   recordFailedAvatar,
 } from './shared/ui/person-avatar/person-avatar';
 import { AiAssistantComponent } from './shared/ui/ai-assistant/ai-assistant';
-import { GlobalPersonFilterComponent } from './shared/ui/global-person-filter/global-person-filter';
 import { TicketDetailDialogComponent } from './shared/ui/ticket-detail-dialog/ticket-detail-dialog';
 import { ChartDrillDrawerComponent } from './shared/ui/chart-drill-drawer/chart-drill-drawer';
-import { SfDatePickerComponent } from './shared/sf/sf-datepicker/sf-datepicker';
-import { SfDropdownComponent } from './shared/sf/sf-dropdown/sf-dropdown';
-import { pageFilterProfile, profileHas, type OrgFilterKey } from './core/page-filter-profile';
+import { pageFilterProfile } from './core/page-filter-profile';
+import { WorkspaceFilterBarComponent } from './shared/ui/workspace-filter-bar/workspace-filter-bar';
 import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
 import { BellPanelComponent } from './shared/ui/bell-panel/bell-panel';
@@ -71,12 +67,14 @@ import { resolvePersonTeamId } from '../../shared/domain/work-views';
 /** Workspace-wide filters (WorkspaceFilter) that follow the user from page to page. */
 const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusScope', 'track', 'cycle', 'from', 'to', 'year'] as const;
 
+import { TicketAssigneeComponent } from './shared/ui/ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    NgTemplateOutlet,
-    GlobalPersonFilterComponent,
+    TicketAssigneeComponent,
+    WorkspaceFilterBarComponent,
     RouterOutlet,
     RouterLink,
     TabScrollerDirective,
@@ -84,13 +82,10 @@ const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusSco
     AppBarModule,
     ToastModule,
     SfButtonComponent,
-    FilterChipsComponent,
     PersonAvatarComponent,
     AiAssistantComponent,
     TicketDetailDialogComponent,
     ChartDrillDrawerComponent,
-    SfDatePickerComponent,
-    SfDropdownComponent,
     SfTooltipComponent,
     FeedbackComposeComponent,
     BellPanelComponent,
@@ -230,92 +225,9 @@ export class App implements AfterViewInit {
     this.searchOpen.set(false);
   }
 
-  protected onWorkspaceTeam(value: string): void {
-    this.workspaceFilter.setTeam(value ?? '');
-  }
-
-  protected onWorkspaceProject(value: string): void {
-    this.workspaceFilter.setProject(value ?? '');
-  }
-
-  protected onWorkspaceType(value: string): void {
-    this.workspaceFilter.setType(value ?? '');
-  }
-
-  protected onWorkspaceTrack(value: string): void {
-    this.workspaceFilter.setTrack(value);
-  }
-
-  protected onWorkspaceCycle(value: string): void {
-    this.workspaceFilter.setCycle(value ?? '');
-  }
-
-  protected onWorkspaceYear(value: string): void {
-    this.workspaceFilter.setYear(value ?? '');
-  }
-
-  protected onWorkspaceFrom(iso: string): void {
-    this.workspaceFilter.setFromDate(iso ?? '');
-  }
-
-  protected onWorkspaceTo(iso: string): void {
-    this.workspaceFilter.setToDate(iso ?? '');
-  }
-
-  protected applySystemCycle(): void {
-    this.workspaceFilter.applySystemCycle();
-  }
-
-  protected readonly filterPopoverOpen = signal(false);
-  protected toggleFilterPopover(event?: Event): void {
-    event?.stopPropagation();
-    this.filterPopoverOpen.update((open) => !open);
-  }
-  protected closeFilterPopover(): void {
-    this.filterPopoverOpen.set(false);
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onFilterEscape(): void {
-    if (this.filterPopoverOpen()) this.filterPopoverOpen.set(false);
-  }
-
   protected readonly filterProfile = computed(() => pageFilterProfile(this.url()));
 
-  protected orgOn(key: OrgFilterKey): boolean {
-    return profileHas(this.filterProfile(), key);
-  }
-
   protected readonly showGlobalFilterBar = computed(() => !this.filterProfile().hideBar);
-
-  protected readonly statusScopeOptions: { text: string; value: string }[] = [
-    { text: 'งานเปิดอยู่ (ยังไม่ปิด)', value: 'unclosed' },
-    { text: 'งานที่ปิดแล้ว', value: 'closed' },
-    { text: 'ทุกสถานะ', value: 'all' },
-  ];
-
-  protected onWorkspaceStatusScope(value: string): void {
-    if (value === 'unclosed' || value === 'closed' || value === 'all') {
-      this.workspaceFilter.setStatusScope(value);
-    }
-  }
-
-  protected readonly extraFilterCount = computed(() => {
-    const on = (key: OrgFilterKey) => profileHas(this.filterProfile(), key);
-    let count = 0;
-    if (on('status') && this.workspaceFilter.statusScope() !== 'unclosed') count++;
-    if (on('cycle') && this.workspaceFilter.cycleId()) count++;
-    if (on('year') && this.workspaceFilter.yearCe() != null) count++;
-    if (on('dates') && (this.workspaceFilter.fromDate() || this.workspaceFilter.toDate())) count++;
-    if (on('project') && this.workspaceFilter.opProject()) count++;
-    if (on('type') && this.workspaceFilter.opType()) count++;
-    if (on('track') && this.role() !== 'member' && this.workspaceFilter.track() && this.workspaceFilter.track() !== 'All') count++;
-    return count;
-  });
-
-  protected clearWorkspaceFilter(): void {
-    this.workspaceFilter.clear();
-  }
 
   protected focusGlobalSearch(): void {
     this.searchOpen.set(true);
@@ -861,7 +773,6 @@ export class App implements AfterViewInit {
         this.navOpen.set(false);
       }
       this.keepNavOpen = false;
-      this.filterPopoverOpen.set(false);
       // Smooth scroll back to top and re-trigger friendly route glide animation
       this.routeAnimParity.update((v) => !v);
       if (typeof window !== 'undefined') {

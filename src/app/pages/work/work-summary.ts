@@ -40,7 +40,6 @@ import {
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
-import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { workHubBaseOptions, workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
@@ -60,7 +59,6 @@ import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/tick
     SfButtonComponent,
     SfTooltipComponent,
     StatusBadgeComponent,
-    SfProgressComponent,
     SfChartComponent,
     SfDonutChartComponent,
     SfMessageComponent,
@@ -85,7 +83,7 @@ export class WorkSummary {
   protected readonly projectPageSize = 6;
   protected readonly healthFilter = signal<ProjectHealth | 'all'>('all');
   protected readonly healthPage = signal(1);
-  protected readonly healthPageSize = 6;
+  protected readonly healthPageSize = 8;
 
   protected readonly summaryTabOptions = computed<FilterChipOption[]>(() => [
     // ไม่ใส่ count — จำนวนใบเปิดโชว์แล้วบน KPI「เปิดอยู่」และชิปสถานะ「เปิด」
@@ -267,10 +265,6 @@ export class WorkSummary {
 
   protected projectRoute(key: string): string[] | null {
     return projectDetailCommands(key);
-  }
-
-  protected progressId(key: string): string {
-    return `health-prog-${key.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
   }
 
   protected resolveProjectTitle(projectKey: string, fallback: string): string {

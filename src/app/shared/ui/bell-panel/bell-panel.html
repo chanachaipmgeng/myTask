@@ -62,6 +62,9 @@
               <div class="bell-row" [class.is-unread]="row.unread > 0">
                 <button type="button" class="bell-row__main" (click)="openRow(row)">
                   <span class="bell-row__top">
+                    @if (row.ticketId) {
+                      <app-ticket-assignee class="self-center" [ticketId]="row.ticketId" />
+                    }
                     <span class="bell-row__title">{{ row.title }}</span>
                     @if (row.notes.length > 1) {
                       <span class="bell-panel__count">{{ row.notes.length }} ครั้ง</span>

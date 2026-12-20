@@ -2,36 +2,111 @@
   display: block;
 }
 
-.health-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 12px;
-  margin-top: 12px;
+.health-chips {
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.health-card__count,
-.health-card__due {
-  margin: 0 0 0.45rem;
+.health-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.health-card__people {
+.health-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--health-tone, #94a3b8);
+  border-radius: var(--radius-tile, 10px);
+
+  &[data-health='closed'] {
+    --health-tone: #10b981;
+  }
+
+  &[data-health='overdue'] {
+    --health-tone: #ef4444;
+  }
+
+  &[data-health='moving'] {
+    --health-tone: #2746b3;
+  }
+
+  &[data-health='waiting'] {
+    --health-tone: #f59e0b;
+  }
+}
+
+.health-row__head {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  min-height: 1.75rem;
-  margin-top: 0.55rem;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 
-.health-card__more {
-  font-size: 0.75rem;
+.health-row__title {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.health-row__title {
+  color: var(--primary);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.health-row__bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, #94a3b8 22%, transparent);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--health-tone, #94a3b8);
+  }
+}
+
+.health-row__meta,
+.health-row__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.health-row__people {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.health-row__more {
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-.health-card__link {
-  display: inline-block;
-  margin-top: 0.65rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+.health-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .stuck-buckets {

@@ -104,7 +104,7 @@
           <ng-template #schedEventTpl let-data>
             <div class="sched-task" [class.is-slipped]="data.Slipped" [class.is-paused]="data.IsPaused">
               <div class="sched-task__row">
-                <span class="sched-task__id">{{ data.TicketId }}</span>
+                <span class="sched-task__id"><app-ticket-assignee [assigneeId]="data.OwnerId ?? ''" />{{ data.TicketId }}</span>
                 <span class="sched-task__pct">{{ data.Progress }}%</span>
               </div>
               <div class="sched-task__title">{{ data.Title }}</div>

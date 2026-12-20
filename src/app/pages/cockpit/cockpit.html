@@ -372,7 +372,7 @@
             >
               <div class="item-tag-row">
                 <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
-                <span class="item-id">{{ item.id }}</span>
+                <span class="item-id"><app-ticket-assignee [ticketId]="item.id" />{{ item.id }}</span>
               </div>
               <p class="item-desc">{{ item.desc }}</p>
             </button>
@@ -572,7 +572,7 @@
                 <button type="button" class="bottleneck-item is-link" [attr.data-tone]="item.tone" (click)="openBottleneck(item.id, $event)">
                   <div class="item-tag-row">
                     <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
-                    <span class="item-id">{{ item.id }}</span>
+                    <span class="item-id"><app-ticket-assignee [ticketId]="item.id" />{{ item.id }}</span>
                   </div>
                   <p class="item-desc">{{ item.desc }}</p>
                 </button>

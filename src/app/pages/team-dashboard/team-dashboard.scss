@@ -30,7 +30,9 @@
 }
 
 .team-alert-link {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   width: 100%;
   text-align: left;
   background: transparent;

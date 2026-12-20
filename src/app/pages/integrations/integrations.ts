@@ -161,10 +161,13 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
   };
 }
 
+import { PersonAvatarComponent } from '../../shared/ui/person-avatar/person-avatar';
+
 @Component({
   selector: 'app-integrations',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    PersonAvatarComponent,
     SfButtonComponent,
     SfTooltipComponent,
     FilterChipsComponent,

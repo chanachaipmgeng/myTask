@@ -113,6 +113,7 @@
 }
 
 .pd-risk-row__main {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -386,6 +387,9 @@
 }
 
 .pd-kcard__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.7rem;
   color: var(--text-muted);
 }

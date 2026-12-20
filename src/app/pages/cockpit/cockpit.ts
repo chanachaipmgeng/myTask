@@ -125,11 +125,14 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-cockpit',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketAssigneeComponent,
     TicketTypeChartComponent,
     SfButtonComponent,
     SfTooltipComponent,
@@ -1049,6 +1052,8 @@ export class CockpitPage {
         ticketId: t.id,
         title: t.title || t.note || t.module || t.id,
         meta: `${t.assigneeId ? people.get(t.assigneeId)?.nickname || t.assigneeId : 'ยังไม่มอบหมาย'} · ${t.id}`,
+        personId: t.assigneeId || undefined,
+        personName: t.assigneeId ? people.get(t.assigneeId)?.nickname || t.assigneeId : 'ยังไม่ระบุ',
         value: `${value} / ${max} คะแนน`,
       })),
     });

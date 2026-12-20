@@ -138,6 +138,7 @@
                 <button type="button" class="activity-hit" (click)="ticketDetail.open(tk.id)">
                   <span class="activity-hit__title">{{ tk.title }}</span>
                   <span class="activity-hit__meta">
+                    <app-ticket-assignee [assigneeId]="tk.assigneeId" />
                     <span>#{{ tk.id }}</span>
                     <span>{{ stageLabel(tk.status) }}</span>
                     <span class="tabular-nums">{{ tk.when }}</span>
@@ -259,6 +260,7 @@
               @for (tk of p.stats.agingTickets; track tk.id) {
                 <li>
                   <button type="button" class="pd-risk-row" (click)="ticketDetail.open(tk.id)">
+                    <app-ticket-assignee class="flex-none" [assigneeId]="tk.assigneeId ?? ''" size="sm" />
                     <span class="pd-risk-row__main">
                       <span class="pd-risk-row__title"><b>#{{ tk.id }}</b> {{ tk.subject }}</span>
                       <span class="pd-risk-row__meta">{{ tk.assigneeName }} · {{ tk.status }}</span>
@@ -331,7 +333,7 @@
             <div class="pd-kcard">
               <span class="pd-kcard__id">{{ data.id }}</span>
               <span class="pd-kcard__title">{{ data.title }}</span>
-              <span class="pd-kcard__who">{{ data.assignee }}</span>
+              <span class="pd-kcard__who"><app-ticket-assignee [assigneeId]="data.assigneeId" />{{ data.assignee }}</span>
             </div>
           </ng-template>
           <app-sf-kanban

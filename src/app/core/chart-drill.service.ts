@@ -23,6 +23,9 @@ export interface ChartDrillRow {
   value?: string;
   /** Opens the shared ticket drawer when set. */
   ticketId?: string;
+  /** Assignee avatar on the row (ticket rows). `personName` alone also resolves via the roster. */
+  personId?: string;
+  personName?: string;
   /** Otherwise navigates here. */
   link?: ChartDrillLink;
 }
@@ -123,6 +126,8 @@ export class ChartDrillService {
           ticketId: t.id,
           title: t.title || t.note || t.module || t.id,
           meta: `${who} · ${stage}`,
+          personId: t.assigneeId || undefined,
+          personName: t.assigneeId ? who : 'ยังไม่ระบุ',
           value: `ประมาณ ${Number(t.estimateMd) || 0} · จริง ${Number(t.actualMd) || 0} MD`,
         };
       }),

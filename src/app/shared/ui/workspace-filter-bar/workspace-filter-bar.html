@@ -1,0 +1,197 @@
+<div class="workspace-filter-bar__controls">
+  @if (role() === 'member') {
+    <span class="workspace-self-scope-pill">
+      <app-person-avatar [personId]="selfId()" [name]="selfName()" size="xs"></app-person-avatar>
+      <span>มุมมองของฉัน</span>
+    </span>
+  }
+
+  <div class="workspace-filter-bar__desktop">
+    @if (role() !== 'member' && orgOn('team')) {
+      <label class="workspace-filter-field workspace-filter-field--inline">
+        <span>ทีม</span>
+        <app-sf-dropdown
+          [items]="workspaceFilter.teamOptions()"
+          [value]="workspaceFilter.teamId()"
+          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีม...', placeholder: 'ทุกทีม', width: '215px', popupWidth: '310px', cssClass: 'e-outline' }"
+          (valueChange)="onWorkspaceTeam($event)"
+        />
+      </label>
+    }
+  </div>
+
+  @if (role() !== 'member') {
+    <app-global-person-filter />
+  }
+
+  <div class="workspace-filter-bar__desktop">
+    <ng-container *ngTemplateOutlet="extraFilterFields; context: { inline: true }" />
+    @if (role() !== 'member' && orgOn('track')) {
+      <app-filter-chips
+        class="workspace-filter-track"
+        [options]="workspaceFilter.trackChipOptions()"
+        [value]="workspaceFilter.track()"
+        [nowrap]="true"
+        (valueChange)="onWorkspaceTrack($event)"
+      ></app-filter-chips>
+    }
+    @if (orgOn('cycle') && workspaceFilter.systemCycle(); as sys) {
+      <app-sf-button cssClass="e-small e-flat" type="button" [attr.title]="'ใช้รอบระบบ · ' + sys.label" (click)="applySystemCycle()">ใช้รอบระบบ</app-sf-button>
+    }
+  </div>
+
+  @if (profile().org.length) {
+  <div class="filter-popover-anchor">
+    <button
+      type="button"
+      class="filter-more-btn"
+      [class.is-active]="filterPopoverOpen() || extraFilterCount() > 0"
+      [attr.aria-expanded]="filterPopoverOpen()"
+      (click)="toggleFilterPopover($event)"
+    >
+      <span class="e-icons e-filter" aria-hidden="true"></span>
+      <span class="filter-more-btn__label-full">ตัวกรองเพิ่ม</span>
+      <span class="filter-more-btn__label-compact">ตัวกรอง</span>
+      @if (extraFilterCount() > 0) {
+        <span class="filter-more-btn__badge">{{ extraFilterCount() }}</span>
+      }
+    </button>
+
+    @if (filterPopoverOpen()) {
+      <div class="filter-popover" role="dialog" aria-label="ตัวกรอง">
+        <div class="filter-popover__primary">
+          @if (role() !== 'member' && orgOn('team')) {
+            <label class="workspace-filter-field">
+              <span>ทีม</span>
+              <app-sf-dropdown
+                [items]="workspaceFilter.teamOptions()"
+                [value]="workspaceFilter.teamId()"
+                [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีมจาก myProject...', placeholder: 'ทุกทีม', width: '100%', popupWidth: '300px', cssClass: 'e-outline' }"
+                (valueChange)="onWorkspaceTeam($event)"
+              />
+            </label>
+          }
+        </div>
+        <div class="filter-popover__grid">
+          <ng-container *ngTemplateOutlet="extraFilterFields; context: { inline: false }" />
+        </div>
+        @if (role() !== 'member' && orgOn('track')) {
+          <div class="filter-popover__tracks">
+            <span class="filter-popover__label">สายงาน</span>
+            <app-filter-chips
+              [options]="workspaceFilter.trackChipOptions()"
+              [value]="workspaceFilter.track()"
+              (valueChange)="onWorkspaceTrack($event)"
+            ></app-filter-chips>
+          </div>
+        }
+        <div class="filter-popover__footer">
+          @if (orgOn('cycle') && workspaceFilter.systemCycle(); as sys) {
+            <app-sf-button
+              cssClass="e-small e-outline"
+              type="button"
+              (click)="applySystemCycle()"
+            >
+              ใช้รอบระบบ · {{ sys.label }}
+            </app-sf-button>
+          }
+          <app-sf-button
+            cssClass="e-small e-primary"
+            type="button"
+            (click)="closeFilterPopover()"
+          >
+            เสร็จสิ้น
+          </app-sf-button>
+        </div>
+      </div>
+    }
+  </div>
+  }
+</div>
+
+<div class="workspace-filter-bar__meta">
+  <span class="workspace-filter-summary">
+    {{ workspaceFilter.filterSummary() }}
+  </span>
+  @if (workspaceFilter.hasActiveFilter()) {
+    <app-sf-button cssClass="e-small e-flat" type="button" (click)="clearWorkspaceFilter()">
+      ล้าง
+    </app-sf-button>
+  }
+</div>
+
+<ng-template #extraFilterFields let-inline="inline">
+              @if (orgOn('status')) {
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>สถานะ</span>
+                <app-sf-dropdown
+                  [items]="statusScopeOptions"
+                  [value]="workspaceFilter.statusScope()"
+                  [options]="{ placeholder: 'สถานะงาน', width: inline ? '130px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspaceStatusScope($event)"
+                />
+              </label>
+              }
+              @if (orgOn('cycle')) {
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>รอบประเมิน</span>
+                <app-sf-dropdown
+                  [items]="workspaceFilter.cycleOptions()"
+                  [value]="workspaceFilter.cycleId()"
+                  [options]="{ placeholder: 'รอบระบบ', width: inline ? '170px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspaceCycle($event)"
+                />
+              </label>
+              }
+              @if (orgOn('year')) {
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>ปี</span>
+                <app-sf-dropdown
+                  [items]="workspaceFilter.yearOptions()"
+                  [value]="workspaceFilter.yearCe() == null ? '' : '' + workspaceFilter.yearCe()"
+                  [options]="{ placeholder: 'ทุกปี', width: inline ? '100px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspaceYear($event)"
+                />
+              </label>
+              }
+              @if (orgOn('project')) {
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>โปรเจกต์</span>
+                <app-sf-dropdown
+                  [items]="workspaceFilter.projectOptions()"
+                  [value]="workspaceFilter.opProject()"
+                  [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาโปรเจกต์...', placeholder: 'ทุกโปรเจกต์', width: inline ? '190px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspaceProject($event)"
+                />
+              </label>
+              }
+              @if (orgOn('type')) {
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>ชนิดใบงาน</span>
+                <app-sf-dropdown
+                  [items]="workspaceFilter.typeOptions()"
+                  [value]="workspaceFilter.opType()"
+                  [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชนิดใบงานจาก myProject...', placeholder: 'ทุกชนิดใบงาน', width: inline ? '170px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspaceType($event)"
+                />
+              </label>
+              }
+              @if (orgOn('dates')) {
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>จากวัน</span>
+                <app-sf-datepicker
+                  [value]="workspaceFilter.fromDate()"
+                  [options]="{ format: 'dd/MM/yyyy', placeholder: 'เลือกวันเริ่ม', width: inline ? '132px' : '100%' }"
+                  (valueChange)="onWorkspaceFrom($event)"
+                />
+              </label>
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>ถึงวัน</span>
+                <app-sf-datepicker
+                  [value]="workspaceFilter.toDate()"
+                  [options]="{ format: 'dd/MM/yyyy', placeholder: 'เลือกวันสิ้นสุด', width: inline ? '132px' : '100%' }"
+                  (valueChange)="onWorkspaceTo($event)"
+                />
+              </label>
+              }
+</ng-template>
