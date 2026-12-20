@@ -1047,7 +1047,8 @@
   gap: 10px;
 }
 
-.workspace-filter-field--inline {
+/* คู่คลาสให้ชนะ .workspace-filter-field (ประกาศทีหลัง) — ไม่งั้นป้าย「ทีม」ลอยกลางเหนือดรอปดาวน์ */
+.workspace-filter-field.workspace-filter-field--inline {
   flex: none;
   flex-direction: row;
   align-items: center;

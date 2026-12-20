@@ -415,7 +415,8 @@ body:not(.e-dark-mode) .section-card .e-grid .e-headercell {
   background-color: #0f172a !important;
 }
 
-.e-grid .alert-row .e-rowcell {
+/* แถบเตือนเฉพาะขอบซ้ายของแถว — ไม่ใช่ทุกเซลล์ (เคยขึ้นเส้นส้มทุกคอลัมน์) */
+.e-grid .alert-row .e-rowcell:first-child {
   box-shadow: inset 4px 0 0 var(--copper);
 }
 

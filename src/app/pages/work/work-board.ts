@@ -383,7 +383,7 @@ export class WorkBoard {
       }
     }
     if (capped.length === 0) return null;
-    return `แสดงสูงสุด ${MAX_CARDS_PER_COLUMN} การ์ด/คอลัมน์เพื่อความลื่นไหล (คอลัมน์ที่มีมากกว่า ${MAX_CARDS_PER_COLUMN} ใบ: ${capped.join(', ')}) — ใช้ตัวกรองคนหรือดูครบทั้งหมดได้ที่แท็บ "รายการใบงาน"`;
+    return `แสดง ${MAX_CARDS_PER_COLUMN} การ์ดแรกต่อคอลัมน์ (${capped.join(', ')}) — ดูครบที่แท็บ「รายการใบงาน」`;
   });
 
   protected readonly report = computed(() => pipelineReport(this.visibleTickets(), this.scorecard.people()));
@@ -428,7 +428,7 @@ export class WorkBoard {
     if (done === 0) {
       return '';
     }
-    return `ชิปเสร็จมี ${done.toLocaleString('th-TH')} ใบในรอบ 180 วัน · เลือกชิปเสร็จหรือทั้งหมดเพื่อดูคอลัมน์ปิดแล้ว`;
+    return `เสร็จแล้ว ${done.toLocaleString('th-TH')} ใบ (180 วัน) — กดชิป「เสร็จ」เพื่อดู`;
   });
 
   protected readonly boardNotice = computed(() => {

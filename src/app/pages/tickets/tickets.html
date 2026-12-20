@@ -63,12 +63,12 @@
     />
     <app-kpi-stat
       title="คะแนนเฉลี่ยใบที่ปิด"
-      [value]="myTicketStats().closedCount > 0 ? myTicketStats().avgScore : '—'"
-      [trendValue]="myTicketStats().closedCount > 0 ? (myTicketStats().avgScore >= 75 ? 'ผ่านเป้า' : 'ต่ำกว่า 75') : 'ยังไม่ปิดใบ'"
-      [trendDirection]="myTicketStats().closedCount > 0 ? (myTicketStats().avgScore >= 75 ? 'up' : 'down') : 'flat'"
+      [value]="myTicketStats().scoredCount > 0 ? myTicketStats().avgScore : '—'"
+      [trendValue]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'ผ่านเป้า' : 'ต่ำกว่า 75') : 'ยังไม่ปิดใบ'"
+      [trendDirection]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'up' : 'down') : 'flat'"
       [hint]="useRemote() ? 'เฉพาะหน้านี้ · เป้า ≥ 75' : 'เป้า ≥ 75'"
       iconCss="e-icons e-star-filled"
-      [accent]="myTicketStats().closedCount > 0 ? (myTicketStats().avgScore >= 75 ? 'success' : 'warning') : 'default'"
+      [accent]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'success' : 'warning') : 'default'"
       layout="icon-start"
     />
     <app-kpi-stat
@@ -140,16 +140,10 @@
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
-    <ng-template #searchTemplate>
-      <label class="toolbar-field">
-        <span>ค้นหา</span>
-        <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="190px" [clearButton]="true" [value]="query()" (valueChange)="onSearch($event)" />
-      </label>
-    </ng-template>
-    <app-sf-toolbar
-      [items]="[{ template: searchTemplate }]"
-      [options]="{ id: 'ticket-toolbar', cssClass: 'page-toolbar m-0', overflowMode: 'MultiRow' }"
-    />
+    <label class="toolbar-field ticket-search">
+      <span>ค้นหา</span>
+      <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="220px" [clearButton]="true" [value]="query()" (valueChange)="onSearch($event)" />
+    </label>
     <app-filter-chips
       class="mt-2"
       [options]="listModeOptions"

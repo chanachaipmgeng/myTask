@@ -30,7 +30,7 @@
   </div>
 
   <div notices class="flex flex-col gap-2">
-    <p class="fine m-0">{{ boardWeekNote() }}</p>
+    <p class="fine m-0 hidden sm:block">{{ boardWeekNote() }}</p>
     @if (boardNotice(); as note) {
       <app-sf-message [content]="note" severity="Info" />
     }
