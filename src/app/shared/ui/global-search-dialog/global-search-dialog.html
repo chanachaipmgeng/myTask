@@ -1,0 +1,74 @@
+@if (search.open()) {
+  <div class="gsd__backdrop" (click)="close()"></div>
+  <div class="gsd" role="dialog" aria-modal="true" aria-label="ค้นหาด่วน">
+    <div class="gsd__box">
+      <span class="e-icons e-search gsd__icon" aria-hidden="true"></span>
+      <input
+        #input
+        type="text"
+        class="gsd__input"
+        [placeholder]="placeholder()"
+        aria-label="คำค้นหา"
+        [value]="query()"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+      />
+      <button type="button" class="gsd__close" (click)="close()" aria-label="ปิดการค้นหา">Esc</button>
+    </div>
+    <div class="gsd__modes">
+      <app-filter-chips [options]="modeOptions()" [value]="search.mode()" (valueChange)="setMode($event)" />
+    </div>
+    <div class="gsd__results" role="listbox">
+      @for (group of groups(); track group.label) {
+        <div class="gsd__group">
+          <div class="gsd__label">{{ group.label }}</div>
+          @for (hit of group.hits; track hit.kind + hit.id) {
+            <button
+              type="button"
+              role="option"
+              class="gsd__hit"
+              [class.is-active]="indexOf(hit) === active()"
+              [attr.aria-selected]="indexOf(hit) === active()"
+              (mouseenter)="active.set(indexOf(hit))"
+              (click)="pick(hit)"
+            >
+              @switch (hit.kind) {
+                @case ('ticket') {
+                  <app-ticket-assignee [ticketId]="hit.id" />
+                  <strong class="gsd__id">{{ hit.id }}</strong>
+                }
+                @case ('person') {
+                  <app-person-avatar [personId]="hit.id" [name]="hit.title" [linkToWorkspace]="false" size="xs" />
+                }
+                @case ('project') {
+                  <span class="e-icons e-folder gsd__kind" aria-hidden="true"></span>
+                }
+                @case ('menu') {
+                  <span class="e-icons e-chevron-right gsd__kind" aria-hidden="true"></span>
+                }
+              }
+              <span class="gsd__title">{{ hit.title }}</span>
+              @if ($any(hit).meta) {
+                <span class="gsd__meta">{{ $any(hit).meta }}</span>
+              }
+            </button>
+          }
+        </div>
+      } @empty {
+        <p class="gsd__empty">{{ emptyText() }}</p>
+      }
+      @if (search.mode() === 'live' && query().trim()) {
+        <div class="gsd__live">
+          <button type="button" class="e-btn e-small e-outline e-info" [disabled]="liveSearching()" (click)="runLive()">
+            {{ liveSearching() ? 'กำลังค้นหา…' : 'ค้นหาสดใน myProject' }}
+          </button>
+        </div>
+      }
+    </div>
+    <div class="gsd__foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> เลือก</span>
+      <span><kbd>Enter</kbd> เปิด · ไม่พบจะค้นสดใน myProject</span>
+      <span><kbd>Esc</kbd> ปิด</span>
+    </div>
+  </div>
+}

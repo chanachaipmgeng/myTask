@@ -75,6 +75,7 @@ import type {
 } from '../../../shared/domain/gitlab-username';
 import { applyGitLabUsernameFixes, checkGitLabUsernames } from '../integrations/gitlab/gitlab-username';
 import { listGitLabStatuses, missingGitLabUsernames, saveGitLabStatuses } from '../data/gitlab-status.repo';
+import { gitEventsFromStore, loadStoredGitEvents } from '../integrations/gitlab/gitlab-events-store';
 import { GitLabLinkStatusItem, gitlabLinkStatus, mrsInvolving } from '../../../shared/domain/gitlab-username';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import {
@@ -1719,7 +1720,9 @@ export class IntegrationsController {
     @Query('scope') scopeRaw?: string,
     @Query('teamId') teamIdRaw?: string,
     @Query('days') daysRaw?: string,
+    @Query('refresh') refreshRaw?: string,
   ): Promise<GitActivityHeatmapPayload> {
+    const forceRefresh = refreshRaw === '1' || refreshRaw === 'true';
     const ctx = await this.scope.resolve(req.authUser);
     const scope = scopeRaw === 'team' ? 'team' : 'self';
     const window = gitActivityWindow(Number(daysRaw) || 84);
@@ -1785,21 +1788,28 @@ export class IntegrationsController {
 
     let failedCount = 0;
     let notFoundCount = 0;
-    // Pool of 8 + 5 min cache: an 84-day window for a whole team is ~100 GitLab calls cold;
-    // unknown usernames are negative-cached in GitLabClient.resolveUserId.
+    // Stored copy first (gitlab_user_events, refreshed by the worker and in the background when old);
+    // only people never fetched before cost GitLab calls here. Unknown usernames are negative-cached.
+    const stored = await loadStoredGitEvents(
+      this.db,
+      selected.subjects.map((person) => person.gitlabUsername),
+    );
+    const fetchedTimes: string[] = [];
+    let staleCount = 0;
     const series = await mapPool(selected.subjects, 8, async (person) => {
       const username = person.gitlabUsername;
       try {
-        const rawEvents = await gitlabEventsCache.getOrSet(
-          `heatmap:${username.toLowerCase()}:${window.after}:${window.before}`,
-          () =>
-            resolved.client.getUserEvents(username, {
-              after: window.after,
-              before: window.before,
-              perPage: 100,
-            }),
-          5 * 60_000,
+        const fromStore = await gitEventsFromStore(
+          this.db,
+          resolved.client,
+          username,
+          { after: window.after, before: window.before },
+          stored.get(username.trim().toLowerCase()),
+          { force: forceRefresh },
         );
+        fetchedTimes.push(fromStore.fetchedAt);
+        if (fromStore.stale) staleCount += 1;
+        const rawEvents = fromStore.events;
         const days = buildContributionDays(mapGitLabActivityEvents(rawEvents), window.days, window.to);
         const total = days.reduce((sum, day) => sum + day.count, 0);
         return {
@@ -1859,6 +1869,8 @@ export class IntegrationsController {
       shownCount: selected.subjects.length,
       truncated: selected.truncated,
       series: rows,
+      ...(fetchedTimes.length ? { fetchedAt: fetchedTimes.sort()[0] } : {}),
+      refreshing: staleCount > 0,
     };
   }
 

@@ -116,6 +116,11 @@ export class WorkShell {
       if (this.filter.teamId() !== nextTeam) {
         this.filter.teamId.set(nextTeam);
       }
+      const nextGroup = nextScope === 'mine' ? null : (scoped.groupPersonIds ?? null);
+      const curGroup = this.filter.groupPersonIds();
+      if ((curGroup === null) !== (nextGroup === null) || !sameIds(curGroup ?? [], nextGroup ?? [])) {
+        this.filter.groupPersonIds.set(nextGroup ? [...nextGroup] : null);
+      }
       // Same team allowlist as ภาพรวมงาน / ทีม, so the open counts agree across pages.
       const allowed = nextScope === 'mine' ? null : this.workspace.allowedTeams();
       if (!sameIds(this.filter.allowedTeams() ?? [], allowed ?? []) || (this.filter.allowedTeams() === null) !== (allowed === null)) {

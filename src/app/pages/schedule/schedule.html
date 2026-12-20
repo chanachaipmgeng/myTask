@@ -13,16 +13,6 @@
           (valueChange)="setScheduleScope($event)"
         />
       }
-      @if (!isMine()) {
-        <app-form-field label="คน" variant="filter">
-          <app-sf-dropdown
-            [items]="personOptions()"
-            [value]="personId()"
-            [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชื่อ', placeholder: 'เลือกคน', width: '220px' }"
-            (valueChange)="setPerson($event)"
-          />
-        </app-form-field>
-      }
     </div>
   </app-page-head>
 

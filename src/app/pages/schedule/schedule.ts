@@ -39,7 +39,6 @@ import {
   BadgeTone,
   FilterChipOption,
   FilterChipsComponent,
-  FormFieldComponent,
   LivePulseComponent,
   PageHeadComponent,
   PersonAvatarComponent,
@@ -52,7 +51,6 @@ import {
 import { SfCalendarComponent } from '../../shared/sf/sf-calendar/sf-calendar';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
-import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfScheduleComponent, SfScheduleOptions, SfScheduleResource } from '../../shared/sf/sf-schedule/sf-schedule';
 import { type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
@@ -134,14 +132,12 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
     LivePulseComponent,
     StaggerDirective,
     SectionCardComponent,
-    FormFieldComponent,
     FilterChipsComponent,
     StatusBadgeComponent,
     WorkspaceAsidebarComponent,
     SfCalendarComponent,
     SfChartComponent,
     SfDialogComponent,
-    SfDropdownComponent,
     SfMessageComponent,
     SfScheduleComponent,
   ],

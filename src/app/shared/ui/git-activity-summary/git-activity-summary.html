@@ -1,0 +1,65 @@
+<div class="gas" [class.is-loading]="loading()" aria-live="polite">
+  @if (loading()) {
+    <p class="gas__note">กำลังโหลดกิจกรรม Git…</p>
+  } @else if (message()) {
+    <p class="gas__note">{{ message() }}</p>
+  } @else {
+    <div class="gas__stats">
+      <div class="gas__stat">
+        <span class="gas__num tabular-nums">{{ total().toLocaleString('th-TH') }}</span>
+        <span class="gas__label">กิจกรรม 12 สัปดาห์</span>
+      </div>
+      <div class="gas__stat">
+        <span class="gas__num tabular-nums">{{ thisWeek().toLocaleString('th-TH') }}</span>
+        <span class="gas__label">สัปดาห์นี้</span>
+      </div>
+      <div class="gas__stat">
+        <span class="gas__num tabular-nums">{{ activeCount().toLocaleString('th-TH') }}</span>
+        <span class="gas__label">{{ scope() === 'team' ? 'คนที่มีกิจกรรม' : 'วันที่มีกิจกรรม' }}</span>
+      </div>
+    </div>
+
+    <div class="gas__bars" role="img" [attr.aria-label]="'กิจกรรมรายสัปดาห์ 12 สัปดาห์ รวม ' + total() + ' กิจกรรม'">
+      @for (w of weeks(); track w.week) {
+        <span class="gas__bar" [style.height.%]="w.pct || 2" [class.is-empty]="!w.count" [title]="'สัปดาห์ ' + w.week + ' · ' + w.count + ' กิจกรรม'"></span>
+      }
+    </div>
+
+    @if (scope() === 'team' && topPeople().length) {
+      <p class="gas__head">มีกิจกรรมมากสุด</p>
+      <ul class="gas__people">
+        @for (p of topPeople(); track p.personId) {
+          <li>
+            <a class="gas__person" [routerLink]="['/workspace/people', p.personId]" [queryParams]="{ tab: 'git' }">
+              <app-person-avatar [personId]="p.personId" [name]="p.nickname" size="sm" [linkToWorkspace]="false" />
+              <span class="gas__person-main">
+                <span class="gas__person-name">{{ p.nickname }}</span>
+                <span class="gas__person-bar"><span [style.width.%]="p.pct"></span></span>
+              </span>
+              <span class="gas__person-n tabular-nums">{{ p.total.toLocaleString('th-TH') }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else if (lastDay()) {
+      <p class="gas__note">กิจกรรมล่าสุด {{ lastDay() }}</p>
+    }
+  }
+
+  <div class="gas__foot">
+    <span class="gas__updated">
+      @if (updatedLabel()) {
+        อัปเดตจาก mygitplus {{ updatedLabel() }}
+        @if (payload()?.refreshing) { · กำลังอัปเดตเบื้องหลัง }
+      } @else {
+        ข้อมูลจาก mygitplus
+      }
+    </span>
+    <span class="gas__actions">
+      <app-sf-button cssClass="e-flat e-small" type="button" [disabled]="refreshing() || loading()" (click)="refresh()">
+        <span class="e-icons e-refresh" [class.e-spin]="refreshing()"></span> ดึงล่าสุด
+      </app-sf-button>
+      <app-sf-button cssClass="e-flat e-small" type="button" (click)="openFull.emit()">ดูแผนภาพเต็ม →</app-sf-button>
+    </span>
+  </div>
+</div>

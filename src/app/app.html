@@ -200,14 +200,16 @@
         <div class="sidebar-footer" [attr.data-role]="role()">
           <app-sf-tooltip
             [fill]="true"
-            [content]="!narrow() && collapsed() ? 'พื้นที่ของฉัน' : ''"
+            [content]="!narrow() && collapsed() ? 'บัญชีของฉัน' : ''"
             position="RightCenter"
           >
           <button
             type="button"
             class="sidebar-profile"
-            (click)="openMyWorkspace()"
-            [attr.aria-label]="!narrow() && collapsed() ? 'พื้นที่ของฉัน' : null"
+            (click)="profileMenuOpen.set(true)"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="profileMenuOpen()"
+            [attr.aria-label]="'บัญชีของฉัน: ' + userFullName()"
           >
             <div class="sidebar-profile__avatar">
               @if (userAvatarUrl() && !avatarError()) {
@@ -229,34 +231,6 @@
           </button>
           </app-sf-tooltip>
 
-          @if (narrow() || !collapsed()) {
-            <div class="sidebar-footer__actions">
-              <app-sf-tooltip content="ความเป็นส่วนตัวและสิทธิ์ของฉัน" position="RightCenter">
-                <a
-                  class="sidebar-privacy-btn"
-                  routerLink="/me/privacy"
-                  aria-label="ความเป็นส่วนตัวและสิทธิ์ของฉัน"
-                  (click)="onNavClose()"
-                >
-                  <span class="e-icons e-lock" aria-hidden="true"></span>
-                </a>
-              </app-sf-tooltip>
-              <app-sf-tooltip content="ออกจากระบบ" position="RightCenter">
-              <button
-                type="button"
-                class="sidebar-logout-btn"
-                aria-label="ออกจากระบบ"
-                (click)="logout()"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                  <polyline points="16 17 21 12 16 7"></polyline>
-                  <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-              </button>
-              </app-sf-tooltip>
-            </div>
-          }
         </div>
       </aside>
     </ejs-sidebar>
@@ -327,116 +301,25 @@
           <button
             type="button"
             class="navbar-icon-btn navbar-mobile-search-btn"
-            (click)="toggleMobileSearch()"
+            (click)="openSearch()"
             aria-label="ค้นหาด่วน"
-            [attr.aria-expanded]="mobileSearchOpen()"
           >
             <span class="e-icons e-search" aria-hidden="true"></span>
           </button>
           </app-sf-tooltip>
 
-          <div class="navbar-search-wrap" [class.is-mobile-open]="mobileSearchOpen()">
-            <div class="navbar-search-bar" (click)="focusGlobalSearch()">
-              <app-sf-tooltip content="ค้นหาด่วน" position="BottomCenter">
-                <span class="e-icons e-search navbar-search-icon" aria-hidden="true"></span>
-              </app-sf-tooltip>
-              <input
-                #globalSearchInput
-                type="text"
-                class="navbar-search-input"
-                placeholder="ค้นหาใบงาน, พนักงาน, เมนู..."
-                aria-label="ค้นหาใบงาน พนักงาน โปรเจกต์ หรือเมนู"
-                [value]="globalSearch()"
-                (input)="onGlobalSearch($event)"
-                (keydown.enter)="onGlobalSearchSubmit()"
-                (focus)="searchOpen.set(true)"
-              />
-              @if (globalSearch()) {
-                <app-sf-tooltip content="ล้างคำค้น" position="BottomCenter">
-                  <button type="button" class="navbar-search-clear" (click)="$event.stopPropagation(); clearGlobalSearch($event)" aria-label="ล้างคำค้น">×</button>
-                </app-sf-tooltip>
-              } @else if (mobileSearchOpen()) {
-                <app-sf-tooltip content="ปิดช่องค้นหา" position="BottomCenter">
-                  <button type="button" class="navbar-search-clear" (click)="$event.stopPropagation(); closeSearchPanel()" aria-label="ปิดช่องค้นหา">×</button>
-                </app-sf-tooltip>
-              } @else {
-                <div class="navbar-kbd-pill">
-                  @if (searchShortcutIsMac()) {
-                    <kbd>⌘</kbd><kbd>K</kbd>
-                  } @else {
-                    <kbd>Ctrl</kbd><kbd>K</kbd>
-                  }
-                </div>
-              }
-            </div>
-            @if (searchOpen() && globalSearch().trim()) {
-              <div class="navbar-search-panel" (mousedown)="$event.preventDefault()">
-                @if (instantResults().tickets.length) {
-                  <div class="search-group">
-                    <div class="search-group__label">ใบงานในระบบ</div>
-                    @for (item of instantResults().tickets; track item.id) {
-                      <button type="button" class="search-hit" (click)="openTicketFromSearch(item.id)">
-                        <strong class="inline-flex items-center gap-1"><app-ticket-assignee [ticketId]="item.id" />{{ item.id }}</strong>
-                        <span>{{ item.title }}</span>
-                      </button>
-                    }
-                  </div>
+          <div class="navbar-search-wrap">
+            <button type="button" class="navbar-search-bar navbar-search-trigger" (click)="openSearch()" aria-label="ค้นหาใบงาน พนักงาน โปรเจกต์ หรือเมนู" aria-haspopup="dialog">
+              <span class="e-icons e-search navbar-search-icon" aria-hidden="true"></span>
+              <span class="navbar-search-input navbar-search-placeholder">ค้นหาใบงาน, พนักงาน, เมนู...</span>
+              <span class="navbar-kbd-pill">
+                @if (searchShortcutIsMac()) {
+                  <kbd>⌘</kbd><kbd>K</kbd>
+                } @else {
+                  <kbd>Ctrl</kbd><kbd>K</kbd>
                 }
-                @if (instantResults().people.length) {
-                  <div class="search-group">
-                    <div class="search-group__label">พนักงาน</div>
-                    @for (item of instantResults().people; track item.id) {
-                      <button type="button" class="search-hit" (click)="goPersonFromSearch(item.id)">
-                        <app-person-avatar [personId]="item.id" [name]="item.name" [linkToWorkspace]="false" size="xs"></app-person-avatar>
-                        <span>{{ item.name }}</span>
-                      </button>
-                    }
-                  </div>
-                }
-                @if (instantResults().projects.length) {
-                  <div class="search-group">
-                    <div class="search-group__label">โปรเจกต์</div>
-                    @for (item of instantResults().projects; track item.id) {
-                      <button type="button" class="search-hit" (click)="goProjectFromSearch(item.id)">
-                        <span class="e-icons e-folder text-blue-500 me-1"></span>
-                        <strong>{{ item.name }}</strong>
-                      </button>
-                    }
-                  </div>
-                }
-                @if (instantResults().menus.length) {
-                  <div class="search-group">
-                    <div class="search-group__label">เมนู</div>
-                    @for (item of instantResults().menus; track item.id) {
-                      <button type="button" class="search-hit" (click)="goMenuFromSearch(item.route)">
-                        <span>{{ item.text }}</span>
-                      </button>
-                    }
-                  </div>
-                }
-                @if (liveResults().length) {
-                  <div class="search-group">
-                    <div class="search-group__label">ผลค้นหาสด</div>
-                    @for (item of liveResults(); track item.id + item.from) {
-                      <button type="button" class="search-hit" (click)="openTicketFromSearch(item.id)">
-                        <strong class="inline-flex items-center gap-1"><app-ticket-assignee [ticketId]="item.id" />{{ item.id }}</strong>
-                        <span>{{ item.title }} · {{ item.from === 'live' ? 'myProject' : 'ในระบบ' }}</span>
-                      </button>
-                    }
-                  </div>
-                }
-                <div class="search-panel-actions">
-                  <app-sf-button
-                    cssClass="e-small e-outline"
-                    type="button"
-                    [disabled]="liveSearching()"
-                    (click)="searchLiveMyProject()"
-                  >
-                    {{ liveSearching() ? 'กำลังค้นหา…' : 'ค้นหาสดใน myProject' }}
-                  </app-sf-button>
-                </div>
-              </div>
-            }
+              </span>
+            </button>
           </div>
 
           @if (teamStaging() === 'rd') {
@@ -643,6 +526,21 @@
 
 @defer (when ticketDetail.ticketId(); prefetch on idle) {
   <app-ticket-detail-dialog></app-ticket-detail-dialog>
+}
+
+@if (!isAuthScreen() && hasActiveSession()) {
+  <app-global-search-dialog />
+  <app-profile-menu-dialog
+    [open]="profileMenuOpen()"
+    [name]="userFullName()"
+    [subtitle]="userTrackLevel() || role()"
+    [team]="workspaceFilter.selfTeamLabel() || ''"
+    [avatarUrl]="avatarError() ? null : userAvatarUrl()"
+    [initials]="userAvatarInitials()"
+    (closed)="profileMenuOpen.set(false)"
+    (openWorkspace)="openMyWorkspace(); onNavClose()"
+    (logout)="logout()"
+  />
 }
 
 @defer (when chartDrill.current(); prefetch on idle) {

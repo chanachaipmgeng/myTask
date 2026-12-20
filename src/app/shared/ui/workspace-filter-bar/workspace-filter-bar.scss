@@ -1,4 +1,30 @@
-/* แถบตัวกรองกลาง — host คือ .workspace-filter-bar (กรอบ/ตำแหน่ง/ธีมอยู่ที่ app.scss + styles.scss) */
+/* แถบตัวกรองกลาง — host คือ .workspace-filter-bar (กรอบ/ตำแหน่ง/ธีมอยู่ที่ app.scss + styles.scss)
+ * เดสก์ท็อป: แถวเดียวเสมอ · ตัวกรองเพิ่มอยู่ในแถบถ้าพอที่ ไม่พอ (.is-compact) พับเข้าปุ่ม「ตัวกรอง」
+ * มือถือ ≤640px: ทุกอย่างยกเว้นคนอยู่ในป็อปโอเวอร์ */
+@media (min-width: 641px) {
+  .workspace-filter-bar__controls {
+    flex: 1 1 auto;
+    /* ไม่ซ่อนส่วนเกิน — ป็อปโอเวอร์คน/ตัวกรองยึดกับกล่องนี้ · scrollWidth ยังวัดส่วนที่ล้นได้ */
+    min-width: 0;
+  }
+
+  :host(:not(.is-compact)) .filter-popover-anchor {
+    display: none;
+  }
+
+  :host(.is-compact) .workspace-filter-bar__extras {
+    display: none;
+  }
+
+  .workspace-filter-summary {
+    display: none;
+  }
+
+  .workspace-filter-bar__meta {
+    flex: none;
+  }
+}
+
 .workspace-filter-bar__controls {
   display: flex;
   flex: none;

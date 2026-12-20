@@ -22,7 +22,14 @@
     <div class="kpi-stat__main">
       <div class="e-card-header kpi-stat__header">
         <div class="e-card-header-caption kpi-stat__caption">
-          <div class="e-card-header-title kpi-stat__title">{{ title }}</div>
+          <div class="e-card-header-title kpi-stat__title">
+            {{ title }}
+            @if (trendLabel || hint) {
+              <app-sf-tooltip [content]="trendLabel || hint" position="TopCenter">
+                <span class="kpi-stat__info e-icons e-circle-info" tabindex="0" role="img" [attr.aria-label]="trendLabel || hint"></span>
+              </app-sf-tooltip>
+            }
+          </div>
           @if (badge || trendValue) {
             <div class="kpi-stat__chips">
               @if (badge) {
@@ -79,9 +86,6 @@
           </div>
         }
 
-        @if (trendLabel || hint) {
-          <p class="kpi-stat__hint">{{ trendLabel || hint }}</p>
-        }
         @if (clickable) {
           <span class="kpi-stat__more">{{ clickLabel }} →</span>
         }

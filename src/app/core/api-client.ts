@@ -570,6 +570,9 @@ function extractErrorMessage(rawText: string, status: number, path: string): str
   return trimmed;
 }
 
+/** Recent Git heatmap requests by URL (see getGitActivityHeatmap). */
+const gitHeatmapInflight = new Map<string, { at: number; promise: Promise<GitActivityHeatmapPayload> }>();
+
 async function api<T>(
   path: string,
   init: RequestInit = {},
@@ -1489,12 +1492,25 @@ export class ApiClient {
     scope: 'self' | 'team';
     teamId?: string;
     days?: number;
+    /** Pull fresh data from GitLab now instead of the stored copy. */
+    refresh?: boolean;
   }): Promise<GitActivityHeatmapPayload> {
     const query = new URLSearchParams();
     query.set('scope', params.scope);
     if (params.teamId) query.set('teamId', params.teamId);
     if (params.days != null) query.set('days', String(params.days));
-    return api(`/api/integrations/gitlab/activity-heatmap?${query.toString()}`, {}, { timeoutMs: 90_000 });
+    if (params.refresh) query.set('refresh', '1');
+    const url = `/api/integrations/gitlab/activity-heatmap?${query.toString()}`;
+    // The aside summary and the heatmap tab ask for the same payload at once: share one request.
+    if (!params.refresh) {
+      const hit = gitHeatmapInflight.get(url);
+      if (hit && Date.now() - hit.at < 30_000) return hit.promise;
+    }
+    const promise = api<GitActivityHeatmapPayload>(url, {}, { timeoutMs: 90_000 });
+    const key = url.replace('&refresh=1', '');
+    gitHeatmapInflight.set(key, { at: Date.now(), promise });
+    promise.catch(() => gitHeatmapInflight.delete(key));
+    return promise;
   }
 
   getPersonGitSummary(

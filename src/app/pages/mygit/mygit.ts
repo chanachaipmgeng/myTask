@@ -25,6 +25,7 @@ import {
   TicketCreateDialogComponent,
 } from '../../shared/ui';
 import { GitActivityHeatmapComponent } from '../../shared/ui/git-activity-heatmap/git-activity-heatmap';
+import { GitActivitySummaryComponent } from '../../shared/ui/git-activity-summary/git-activity-summary';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
 import {
   SfGridColumn,
@@ -52,6 +53,7 @@ import { displayDateTime } from '../../../../shared/domain/date-display';
     SfMessageComponent,
     TicketCreateDialogComponent,
     GitActivityHeatmapComponent,
+    GitActivitySummaryComponent,
   ],
   templateUrl: './mygit.html',
 })

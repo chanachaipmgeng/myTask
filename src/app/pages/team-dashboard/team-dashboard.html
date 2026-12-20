@@ -3,7 +3,7 @@
   [lockViewport]="false"
   persistKey="team-dashboard"
   asideTitle="สมาชิก & แจ้งเตือน"
-  [asideSubtitle]="previewMember()?.nickname || 'เลือกสมาชิกเพื่อดูสรุป'"
+  [asideSubtitle]="teamMembers().length + ' คน · กดการ์ดเพื่อเปิดโปรไฟล์'"
   asideWidth="332px"
 >
   <app-page-head
@@ -172,26 +172,6 @@
 
   <!-- RIGHT ASIDE: member list (click = preview card) + open-ticket alerts (shared across tabs) -->
   <div aside class="flex flex-col gap-3">
-    @if (previewMember(); as m) {
-      <app-profile-card
-        variant="panel"
-        [personId]="m.id"
-        [name]="m.nickname"
-        [title]="m.nickname"
-        [subtitle]="m.fullName + (m.role ? ' · ' + m.role : '')"
-        [team]="m.teamName"
-        [index]="m.scoreHidden ? null : m.index"
-        [indexLabel]="m.scoreHidden ? '' : m.index > 0 ? m.index.toFixed(1) : '—'"
-        [stats]="[
-          { label: 'งานถือ', value: '' + m.activeTicketsCount },
-          { label: 'โควตา', value: '' + m.quotaMd + ' MD' }
-        ]"
-        [cta]="m.canOpen ? 'เปิดโปรไฟล์เต็ม →' : ''"
-        [interactive]="m.canOpen"
-        (activate)="openMember(m.id)"
-      />
-    }
-
     <app-section-card variant="nested" title="สมาชิกในทีม" [badge]="teamMembers().length + ' คน'" badgeTone="info">
       @if (teamMembers().length > 8) {
         <app-sf-textbox
@@ -205,25 +185,22 @@
       <ul class="team-member-list" aria-label="สมาชิกในทีม">
         @for (member of filteredMembers(); track member.id) {
           <li>
-            <button
-              type="button"
-              class="team-member-row"
-              [class.is-selected]="previewMember()?.id === member.id"
-              [attr.aria-pressed]="previewMember()?.id === member.id"
-              (click)="selectPreviewMember(member.id)"
-              (dblclick)="member.canOpen && openMember(member.id)"
-            >
-              <app-person-avatar [personId]="member.id" [name]="member.nickname" [avatarUrl]="member.avatarUrl" size="sm" [linkToWorkspace]="false" />
-              <span class="team-member-row__who">
-                <span class="team-member-row__name">{{ member.nickname }}</span>
-                <span class="team-member-row__meta">ถือ {{ member.activeTicketsCount }} ใบ · {{ member.quotaMd }} MD{{ member.role ? ' · ' + member.role : '' }}</span>
-              </span>
-              @if (!member.scoreHidden) {
-                <strong class="team-member-row__index tabular-nums" [class.is-low]="member.index > 0 && member.index < target">
-                  {{ member.index > 0 ? member.index.toFixed(1) : '—' }}
-                </strong>
-              }
-            </button>
+            <app-profile-card
+              variant="panel"
+              [personId]="member.id"
+              [name]="member.nickname"
+              [title]="member.nickname"
+              [subtitle]="member.fullName + (member.role ? ' · ' + member.role : '')"
+              [index]="member.scoreHidden ? null : member.index"
+              [indexLabel]="member.scoreHidden ? '' : member.index > 0 ? member.index.toFixed(1) : '—'"
+              [stats]="[
+                { label: 'งานถือ', value: '' + member.activeTicketsCount },
+                { label: 'โควตา', value: '' + member.quotaMd + ' MD' }
+              ]"
+              [cta]="member.canOpen ? 'เปิดโปรไฟล์เต็ม →' : ''"
+              [interactive]="member.canOpen"
+              (activate)="openMember(member.id)"
+            />
           </li>
         } @empty {
           <li class="text-xs text-muted">ไม่พบรายชื่อสมาชิกในทีมที่เลือก</li>

@@ -38,6 +38,7 @@ import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
 import { HrPlusHolidaysService } from './integrations/hrplus/hrplus-holidays.service';
 import { HolidayCalendarService } from './calendar/holiday-calendar.service';
 import { DataSourcesService } from './integrations/data-sources/data-sources.service';
+import { GitLabEventsSyncService } from './integrations/gitlab/gitlab-events-sync.service';
 
 @Module({
   imports: [DbModule, ScheduleModule.forRoot(), AuthModule],
@@ -78,6 +79,7 @@ import { DataSourcesService } from './integrations/data-sources/data-sources.ser
     HrPlusHolidaysService,
     HolidayCalendarService,
     DataSourcesService,
+    GitLabEventsSyncService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

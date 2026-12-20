@@ -320,31 +320,6 @@
       </div>
     </app-section-card>
 
-    <div class="grid grid-cols-2 gap-2">
-      <app-kpi-stat
-        title="งานค้าง"
-        [value]="dataLoading() ? '…' : heroKpis().activeCount + ' ใบ'"
-        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : heroKpis().activeWipMd + ' MD'"
-        iconCss="e-icons e-folder-open"
-        accent="default"
-        layout="icon-end"
-        [clickable]="!dataLoading()"
-        clickLabel="ดูงานค้าง"
-        (activate)="openHeroActive()"
-      />
-      <app-kpi-stat
-        title="ปิดสำเร็จ"
-        [value]="dataLoading() ? '…' : heroKpis().closedCount + ' ใบ'"
-        [hint]="dataLoading() ? 'กำลังโหลดข้อมูล' : heroKpis().closedTotalMd + ' MD'"
-        iconCss="e-icons e-check"
-        accent="success"
-        layout="icon-end"
-        [clickable]="!dataLoading()"
-        clickLabel="ดูใบที่ปิด"
-        (activate)="openHeroClosed()"
-      />
-    </div>
-
     <app-section-card
       class="ov-side-scroll"
       title="เรดาร์ความเสี่ยง"
