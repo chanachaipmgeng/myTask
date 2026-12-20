@@ -686,7 +686,9 @@ p {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  max-width: 1420px;
+  // Fill the content area like every other page; a cap here left a wide empty strip on large screens.
+  width: 100%;
+  min-width: 0;
   animation: pageFadeSoft 180ms var(--ease-crisp) both;
 }
 
