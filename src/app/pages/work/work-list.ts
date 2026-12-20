@@ -7,7 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { projectDetailCommands } from '../../core/project-link';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
@@ -90,12 +90,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
   templateUrl: './work-list.html',
 })
 export class WorkList {
-  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  protected readonly listModeOptions = [
-    { id: 'open', label: 'งานที่เปิด' },
-    { id: 'score', label: 'คะแนนตอนปิด' },
-  ];
   protected readonly weekChipOptions = [
     { id: '-1', label: 'สัปดาห์ก่อน' },
     { id: '0', label: 'สัปดาห์นี้' },
@@ -129,12 +124,6 @@ export class WorkList {
       value === 'later'
     ) {
       this.hub.dueBucket.set(value);
-    }
-  }
-
-  protected onListMode(id: string): void {
-    if (id === 'score') {
-      void this.router.navigate(['/quality/tickets'], { queryParamsHandling: 'preserve' });
     }
   }
 

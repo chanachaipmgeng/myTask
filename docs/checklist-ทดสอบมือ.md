@@ -258,7 +258,7 @@
 ## จุดที่ควรปรับปรุง (ติดตามเอกสาร)
 
 1. **คู่มือ TOC** — เคยอ้าง `/insights/*` และแท็บ `/me` 6 ชุด; route จริงคือ `/quality/*` และ `/me` ไม่มีแท็บย่อย
-2. **โฟลเดอร์แคป** — คู่มือใช้ `manual-screenshots/` · สคริปต์เดิมเคยเขียน `manual_assets/` → รวมที่ `manual-screenshots/`
+2. **โฟลเดอร์แคป** — คู่มือใช้ `manual-screenshots/` · โฟลเดอร์เก่า `manual_assets/` ลบแล้ว (ธ.ค. 2026) และสคริปต์แคปไม่คัดลอกไปที่นั่นอีก
 3. **หน้าเพิ่งมี / ต้องเน้นตรวจ** — `/admin/holidays`, `/admin/data-integration`, `/work/backlog?assign=unassigned`, dialog เจาะดูจากกราฟ, ฟอร์มแก้โปรเจกต์ myProject ใน `/org/projects/:id`
 4. **Wording UI** — ใช้「ภาพรวมงาน」「ขอทบทวนคะแนน」「ตรวจคุณภาพ QA」「งานรอจัด」「งานค้าง & SLA」「ใบงาน」ตามกติกาใน `AGENTS.md` · ไม่โชว์ DoD Gate บนหัวข้อ
 5. **Capture headless** — ต้องมี session ล็อกอิน (ล็อกอินแบบนักพัฒนา ต้องตั้ง `AUTH_DEV_LOGIN=true`) ไม่งั้นได้แค่หน้า login

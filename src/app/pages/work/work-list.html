@@ -13,27 +13,27 @@
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
-    <app-filter-chips
-      [options]="listModeOptions"
-      value="open"
-      (valueChange)="onListMode($event)"
-    />
-    <div class="flex flex-wrap items-center gap-2 mt-2">
-      <app-filter-chips
+    <!-- 「คะแนนตอนปิด」เป็นอีกหน้า (/quality/tickets) — ใช้ลิงก์แทนชิปที่ดูเหมือนตัวกรอง -->
+    <app-sf-button
+      actions
+      cssClass="e-link e-small"
+      routerLink="/quality/tickets"
+      queryParamsHandling="preserve"
+    >ดูคะแนนตอนปิด →</app-sf-button>
+    <div class="flex flex-wrap items-center gap-2">
+      <app-filter-chips class="!w-auto"
         [options]="weekChipOptions"
         [value]="weekChipValue()"
         [nowrap]="true"
         (valueChange)="setWeekChip($event)"
       />
-      <app-filter-chips
+      <app-filter-chips class="!w-auto"
         [options]="dueChipOptions"
         [value]="hub.dueBucket()"
         [nowrap]="true"
         (valueChange)="setDueChip($event)"
       />
-    </div>
-    <div class="flex flex-wrap items-center gap-2 mt-2">
-      <app-sf-textbox
+      <app-sf-textbox class="!w-[220px] max-w-full"
         placeholder="ค้นหารหัสหรือชื่อใบ..."
         [value]="hub.query()"
         width="220px"

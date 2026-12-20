@@ -88,7 +88,8 @@ export class WorkSummary {
   protected readonly healthPageSize = 6;
 
   protected readonly summaryTabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'buckets', label: 'งานค้างตามวันส่ง', count: this.openGrouped().totalOpen },
+    // ไม่ใส่ count — จำนวนใบเปิดโชว์แล้วบน KPI「เปิดอยู่」และชิปสถานะ「เปิด」
+    { id: 'buckets', label: 'งานค้างตามวันส่ง' },
     { id: 'charts', label: 'กราฟสถานะ · สายงาน · งานค้าง' },
   ]);
 

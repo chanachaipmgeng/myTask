@@ -71,3 +71,7 @@ skills-lock.json
 # Database dumps (pg_dump backups contain employee data): never commit
 backups/
 *.dump
+
+# Python bytecode
+__pycache__/
+*.pyc
