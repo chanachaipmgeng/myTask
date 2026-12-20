@@ -13,7 +13,9 @@ import {
   buildContributionHeatmap,
   gitActivityKindLabel,
 } from '../../../../shared/domain/gitlab-activity';
-import { filterPeopleByWorkspace } from '../../../../shared/domain/workspace-scope';
+import { filterPeopleByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
+import { periodDelivery } from '../../../../shared/domain/period-delivery';
+import { shiftIsoDay } from '../../../../shared/domain/work-views';
 import { ApiClient } from '../../core/api-client';
 import { ChartDrillService } from '../../core/chart-drill.service';
 import { canOpen } from '../../core/route-access';
@@ -239,6 +241,28 @@ export class PersonWorkspaceDetailPage {
   protected readonly personRow = computed(() => {
     const id = this.selectedPersonId();
     return this.scorecard.personRows().find((row) => row.id === id) ?? null;
+  });
+
+  /**
+   * MD closed in the filter period (or the active cycle, else the last 4 weeks) against the weekly
+   * quota over the same working days. personRow().planRawPct compares all-time MD with one week.
+   */
+  protected readonly planDelivery = computed(() => {
+    const person = this.selectedPerson();
+    if (!person) return null;
+    const today = todayInBangkok();
+    const range =
+      resolveWorkspaceDateRange(this.workspace.scope(), this.workspace.activeCycle() ?? this.workspace.systemCycle()) ??
+      { fromDate: shiftIsoDay(today, -27), toDate: today };
+    const fromDate = range.fromDate || shiftIsoDay(today, -27);
+    return periodDelivery(person.id, person.plannedMd, this.scorecard.tickets(), { fromDate, toDate: range.toDate || today }, today);
+  });
+
+  protected readonly planDeliveryHint = computed(() => {
+    const d = this.planDelivery();
+    if (!d) return '';
+    const md = (n: number) => (Math.round(n * 10) / 10).toLocaleString('th-TH');
+    return `${md(d.closedMd)} / ${md(d.quotaMd)} MD · ${displayDate(d.fromDate)}–${displayDate(d.toDate)}`;
   });
 
   protected readonly personTickets = computed(() => {

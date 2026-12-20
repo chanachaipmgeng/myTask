@@ -45,10 +45,11 @@
       ></app-kpi-stat>
       <app-kpi-stat
         title="แผนส่งมอบ"
-        [value]="closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—'"
-        [hint]="(personRow()?.planRawPct ?? 0) > 100 ? 'เกินโควต้าที่วางไว้' : 'เทียบสัดส่วนโควต้า'"
-        [iconCss]="(personRow()?.planRawPct ?? 0) > 100 ? 'e-icons e-warning' : 'e-icons e-check'"
-        [accent]="(personRow()?.planRawPct ?? 0) > 100 ? 'warning' : 'teal'"
+        [value]="planDelivery()?.pct != null ? planDelivery()!.pct!.toFixed(0) + '%' : '—'"
+        [hint]="planDeliveryHint() || 'ยังไม่มีโควต้าในช่วงนี้'"
+        [progress]="planDelivery()?.pct != null ? planDelivery()!.pct! : null"
+        [iconCss]="(planDelivery()?.pct ?? 0) >= 80 ? 'e-icons e-check' : 'e-icons e-warning'"
+        [accent]="planDelivery()?.pct == null ? 'default' : planDelivery()!.pct! >= 80 ? 'teal' : 'warning'"
         layout="icon-start"
       ></app-kpi-stat>
       <app-kpi-stat

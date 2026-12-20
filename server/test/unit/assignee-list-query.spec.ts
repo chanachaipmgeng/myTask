@@ -118,3 +118,16 @@ test('empty person selection is everyone in scope, a set is only those assignees
     ['A'],
   );
 });
+
+test('work views keep only the teams the viewer can see when no team is picked', () => {
+  const people = [person('a', 'rd'), person('b', 'qa'), person('c', 'imp')];
+  const tickets = [ticket('t1', 'a'), ticket('t2', 'b'), ticket('t3', 'c')];
+  const visible = filterWorkTickets(tickets, { people, teamIds: ['rd', 'qa'] }).map((t) => t.id);
+  assert.deepEqual(visible, ['t1', 't2']);
+  // An explicit team wins over the allowlist; an empty allowlist means no limit.
+  assert.deepEqual(filterWorkTickets(tickets, { people, teamId: 'imp', teamIds: ['rd'] }).map((t) => t.id), ['t3']);
+  assert.equal(filterWorkTickets(tickets, { people, teamIds: [] }).length, 3);
+  // Same set as the workspace filter used by ภาพรวมงาน.
+  const workspace = filterTicketsByWorkspace(tickets, people, { allowedTeams: ['rd', 'qa'] } as never).map((t) => t.id);
+  assert.deepEqual(workspace, visible);
+});

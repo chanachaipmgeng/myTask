@@ -122,4 +122,20 @@ describe('core work-package fields', () => {
     assert.equal(hoursToIsoDuration(6), 'PT6H');
     assert.equal(hoursToIsoDuration(0.333), 'PT0.33H');
   });
+  it('hides a password in the description and refuses to save over it', () => {
+    const withSecret = describeEditableFields(
+      { ...wp, description: { raw: 'Server 10.0.0.5\nUser : sa\nPassword : Sec#99' } } as OpWorkPackage,
+      { ...schema, description: { type: 'Formattable', name: 'Description', writable: true } },
+      DEFAULT_OPENPROJECT_MAPPING.customFields,
+    );
+    const desc = withSecret.find((f) => f.key === 'description');
+    assert.equal(desc?.locked, true);
+    assert.equal(desc?.writable, false);
+    assert.ok(!String(desc?.value).includes('Sec#99'));
+    assert.ok(String(desc?.value).includes('User : sa'));
+    const res = buildCustomFieldPatch({ description: 'Password : ••••••' }, withSecret);
+    assert.deepEqual(res.changedKeys, []);
+    assert.match(res.errors[0] ?? '', /myProject เท่านั้น/);
+    assert.equal(withSecret.find((f) => f.key === 'subject')?.locked, undefined);
+  });
 });

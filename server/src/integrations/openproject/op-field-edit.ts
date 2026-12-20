@@ -7,6 +7,20 @@ import type {
 } from '../../../../shared/domain/op-fields';
 import { OP_EDITABLE_FIELDS } from '../../../../shared/domain/op-fields';
 import { customValue, isoDurationToHours, type OpenProjectMapping, type OpWorkPackage, type OpLink } from './openproject.mapper';
+import { hasSecrets, maskSecrets } from './rich-text';
+
+/**
+ * A text value holding a password, token or key is sent masked and the field becomes read-only:
+ * saving the masked text back would overwrite the real value in myProject.
+ */
+function lockSecrets(view: OpEditableFieldView): OpEditableFieldView {
+  if ((view.kind === 'text' || view.kind === 'markdown') && typeof view.value === 'string' && hasSecrets(view.value)) {
+    view.value = maskSecrets(view.value);
+    view.writable = false;
+    view.locked = true;
+  }
+  return view;
+}
 
 /** One property of an OpenProject work-package form schema (`POST /work_packages/:id/form` → `_embedded.schema`). */
 export interface OpSchemaProperty {
@@ -161,7 +175,7 @@ export function describeEditableFields(
             href: o._links?.self?.href ?? `/api/v3/${collection}/${o.id}`,
           }));
       }
-      out.push(view);
+      out.push(lockSecrets(view));
       continue;
     }
     const cfKey = resolveFieldCfKey(def.mappingKeys, customFields, schema);
@@ -191,7 +205,7 @@ export function describeEditableFields(
         .filter((o) => typeof o.id === 'number')
         .map((o) => ({ id: o.id as number, label: String(o.value ?? o.name ?? o.id) }));
     }
-    out.push(view);
+    out.push(lockSecrets(view));
   }
   return out;
 }
@@ -258,6 +272,10 @@ export function buildCustomFieldPatch(
     const field = byKey.get(key as OpEditableFieldKey);
     if (!field) {
       errors.push(`${key}: ไม่มีฟิลด์นี้ในประเภทใบงานนี้`);
+      continue;
+    }
+    if (field.locked) {
+      errors.push(`${field.label}: มีรหัสผ่านหรือข้อมูลลับ แก้ได้บน myProject เท่านั้น`);
       continue;
     }
     if (!field.writable) {
