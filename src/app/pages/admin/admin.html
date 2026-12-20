@@ -11,8 +11,9 @@
     />
   }
 
+  <!-- Scoring sections already have the hub tabs at the top: no second menu on the left. -->
   <app-workspace-asidebar
-    mode="left-nav"
+    [mode]="inScoringHub() ? 'none' : 'left-nav'"
     [lockViewport]="false"
     [asideTitle]="inScoringHub() ? 'คะแนน: เกณฑ์ & รอบประเมิน' : 'ตั้งค่าระบบ'"
     asideSubtitle="เลือกหมวดที่ต้องการจัดการ"

@@ -17,9 +17,8 @@ const TEAM_TABS = [
   { text: 'บอร์ด Kanban', path: 'board', icon: 'e-icons e-columns' },
   { text: 'รายการใบงาน', path: 'list', icon: 'e-icons e-table' },
   { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
+  // The assign queue is the「ยังไม่มีผู้รับ」chip on this page (/work/queue redirects there).
   { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-folder' },
-  // Links to backlog?assign=unassigned (see tabLink): /work/queue is only a redirect.
-  { text: 'คิวจ่ายงาน', path: 'queue', icon: 'e-icons e-list-unordered' },
   { text: 'งานค้าง & SLA', path: 'handoff', icon: 'e-icons e-clock' },
 ] as const;
 
@@ -171,30 +170,18 @@ export class WorkShell {
     { initialValue: this.router.url },
   );
 
-  /** Tab link target: the queue tab is the backlog page filtered to unassigned tickets. */
   protected tabLink(path: string): string[] {
-    return [this.basePath(), path === 'queue' ? 'backlog' : path];
+    return [this.basePath(), path];
   }
 
-  /** `assign` belongs to backlog/queue only: the queue tab sets it, every other tab clears it. */
-  protected tabQueryParams(path: string): Record<string, string | null> {
-    return { assign: path === 'queue' ? 'unassigned' : null };
+  /** `assign` belongs to the backlog page only: every tab click clears it. */
+  protected tabQueryParams(_path: string): Record<string, string | null> {
+    return { assign: null };
   }
-
-  private readonly assignParam = computed(() =>
-    new URLSearchParams(this.url().split('?')[1]?.split('#')[0] ?? '').get('assign'),
-  );
 
   protected readonly activePath = computed(() => {
     const path = this.url().split('?')[0] ?? '';
     const base = this.basePath();
-    if (
-      path.endsWith(`${base}/backlog`) &&
-      this.assignParam() === 'unassigned' &&
-      this.tabs().some((tab) => tab.path === 'queue')
-    ) {
-      return 'queue';
-    }
     const found = this.tabs().find(
       (tab) => path.endsWith(`${base}/${tab.path}`) || path.includes(`${base}/${tab.path}`),
     );

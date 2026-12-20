@@ -5,15 +5,6 @@ import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive
 import { filter, map, startWith } from 'rxjs';
 import { effectiveRole } from '../../core/admin-settings';
 
-const ALL_QUALITY_TABS = [
-  { text: 'ตารางคะแนน', path: 'tickets', icon: 'e-icons e-table', managerOnly: false },
-  { text: 'ขอทบทวนคะแนน', path: 'disputes', icon: 'e-icons e-edit', managerOnly: false },
-  { text: 'ตรวจข้อมูลใบงาน', path: 'data-gaps', icon: 'e-icons e-warning', managerOnly: false },
-  { text: 'ตรวจคุณภาพ QA', path: 'audit', icon: 'e-icons e-check-box', managerOnly: true },
-  { text: 'ตรวจสอบเวลาทำงาน', path: 'time-audit', icon: 'e-icons e-clock', managerOnly: false },
-  { text: 'งาน AI & Spike', path: 'ai', icon: 'e-icons e-chart', managerOnly: false },
-] as const;
-
 @Component({
   selector: 'app-quality-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,11 +18,7 @@ export class QualityShell {
   protected readonly heading = computed(() =>
     effectiveRole() === 'member' ? 'คะแนน & วิเคราะห์ของฉัน' : 'คะแนน & วิเคราะห์',
   );
-  protected readonly tabs = computed(() =>
-    effectiveRole() === 'member'
-      ? ALL_QUALITY_TABS.filter((tab) => !tab.managerOnly)
-      : ALL_QUALITY_TABS,
-  );
+  protected readonly tabs = computed((): { text: string; path: string; icon: string }[] => []);
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -42,19 +29,12 @@ export class QualityShell {
   );
 
   /**
-   * Every child of this shell is a คุณภาพ & คะแนน page, so the tab strip always shows.
-   * (/insights/report and /insights/ols live outside this shell; /quality/report|ols only redirect there.)
+   * Pages under /quality belong to three sidebar hubs (scores, data checks, analysis), so the app bar
+   * draws the tabs of the hub the page is in; this shell draws none.
    */
-  protected readonly showTabs = computed(() => true);
+  protected readonly showTabs = computed(() => false);
 
-  protected readonly activePath = computed(() => {
-    const path = this.url().split('?')[0] ?? '';
-    const list = this.tabs();
-    const found = list.find(
-      (tab) => path === `${this.basePath}/${tab.path}` || path.startsWith(`${this.basePath}/${tab.path}/`),
-    );
-    return found?.path ?? 'tickets';
-  });
+  protected readonly activePath = computed(() => '');
 
   constructor() {
     /** Members cannot open the lead-only QA audit tab: send them back to their score table. */
