@@ -266,6 +266,9 @@ export interface AsideNavItem {
         pointer-events: none;
         border-width: 0;
         box-shadow: none;
+        /* The 0px column still laid out the content one character wide, making pages thousands of px tall. */
+        max-height: 0;
+        visibility: hidden;
       }
     }
 
@@ -652,6 +655,8 @@ export interface AsideNavItem {
         pointer-events: auto;
         border-width: 1px;
         box-shadow: var(--shadow-card);
+        max-height: none;
+        visibility: visible;
       }
 
       .ws-aside--right .ws-aside__panel:not(.is-mobile-expanded) .ws-aside__panel-body {

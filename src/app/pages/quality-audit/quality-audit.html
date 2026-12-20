@@ -59,13 +59,15 @@
 
     <app-kpi-stat
       title="หลักฐานส่งมอบ %"
-      [value]="dodChecklist().length === 0 ? '—' : kpis().dodEvidencePct + '%'"
-      [hint]="'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบ · เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย'"
-      [badge]="dodChecklist().length === 0 ? 'ไม่มีงานรอตรวจ' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
-      [badgeTone]="dodChecklist().length === 0 ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
+      [value]="dodChecklist().length === 0 || noMrData() ? '—' : kpis().dodEvidencePct + '%'"
+      [hint]="noMrData()
+        ? 'ยังไม่มีลิงก์ MR ในใบที่รอตรวจ ' + dodChecklist().length + ' ใบ · ต้องมีข้อมูลจาก GitLab ก่อนจึงจะคิดได้'
+        : 'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบ · เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย'"
+      [badge]="dodChecklist().length === 0 ? 'ไม่มีงานรอตรวจ' : noMrData() ? 'ไม่มีข้อมูล MR' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
+      [badgeTone]="dodChecklist().length === 0 || noMrData() ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
       iconCss="e-icons e-check"
-      [progress]="dodChecklist().length === 0 ? null : kpis().dodEvidencePct"
-      [accent]="dodChecklist().length === 0 ? 'default' : (kpis().dodMissingCount === 0 ? 'violet' : 'coral')"
+      [progress]="dodChecklist().length === 0 || noMrData() ? null : kpis().dodEvidencePct"
+      [accent]="dodChecklist().length === 0 || noMrData() ? 'default' : (kpis().dodMissingCount === 0 ? 'violet' : 'coral')"
       layout="icon-start"
     ></app-kpi-stat>
   </div>
@@ -82,7 +84,9 @@
       <div class="pt-4 flex flex-col gap-4">
         <app-sf-message
           severity="Warning"
-          content="ตรวจว่ามีลิงก์ MR, ชุดทดสอบผ่าน และผล Staging ครบหรือไม่ · ใบที่ยังขาดหลักฐานคือคิวที่ต้องตามให้ครบ ไม่ได้แปลว่าระบบคำนวณผิด"
+          [content]="noMrData()
+            ? 'ยังไม่มีใบไหนมีลิงก์ MR — ระบบยังไม่ได้ข้อมูล MR จาก GitLab ทุกใบจึงขึ้น「ยังไม่มี MR」 · ตรวจการเชื่อม GitLab หรือแนบลิงก์ MR ในใบงานก่อนใช้ตารางนี้ตามหลักฐาน'
+            : 'ตรวจว่ามีลิงก์ MR, ชุดทดสอบผ่าน และผล Staging ครบหรือไม่ · ใบที่ยังขาดหลักฐานคือคิวที่ต้องตามให้ครบ ไม่ได้แปลว่าระบบคำนวณผิด'"
         />
         <p class="fine m-0">
           ดาวความพร้อมส่งมอบเป็นความเห็นของ QA 1–5 ดาว บันทึกบนใบงาน และไม่แทนดัชนีคะแนนที่ระบบคำนวณ

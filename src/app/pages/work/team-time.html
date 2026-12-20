@@ -21,35 +21,44 @@
     </div>
   </app-page-head>
 
-  <div kpi class="pw-kpi-grid-4">
-    <app-kpi-stat
-      layout="icon-start"
-      title="สมาชิก"
-      [value]="summaryStats().memberCount"
-      hint="ในขอบเขตทีมปัจจุบัน"
-      accent="default"
-    />
-    <app-kpi-stat
-      layout="icon-start"
-      [title]="isCurrentWeek() ? 'ชั่วโมงรวมสัปดาห์นี้' : 'ชั่วโมงรวมสัปดาห์ที่เลือก'"
-      [value]="summaryStats().totalHours + ' ชม.'"
-      [hint]="displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
-      accent="info"
-    />
-    <app-kpi-stat
-      layout="icon-start"
-      title="ลงเวลาแล้ว"
-      [value]="summaryStats().loggedPeopleCount"
-      [hint]="'จาก ' + summaryStats().memberCount + ' คน'"
-      [accent]="summaryStats().loggedPeopleCount > 0 ? 'success' : 'warning'"
-    />
-    <app-kpi-stat
-      layout="icon-start"
-      title="วันที่มีกิจกรรม Git"
-      [value]="summaryStats().gitActiveDays"
-      hint="จุดเขียวบนตาราง"
-      accent="teal"
-    />
+  <div kpi>
+    @if (data()?.source === 'live' && isEmptyWeek()) {
+      <app-data-source-notice
+        [title]="'ยังไม่มีใครลงเวลาใน myProject ช่วง ' + displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
+        detail="หน้านี้อ่านเวลาที่ลง (Log Time) ในใบงาน myProject · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน · กดเซลล์ในตารางเพื่อเปิดใบงานแล้วลงเวลา"
+      />
+    } @else {
+      <div class="pw-kpi-grid-4">
+      <app-kpi-stat
+        layout="icon-start"
+        title="สมาชิก"
+        [value]="summaryStats().memberCount"
+        hint="ในขอบเขตทีมปัจจุบัน"
+        accent="default"
+      />
+      <app-kpi-stat
+        layout="icon-start"
+        [title]="isCurrentWeek() ? 'ชั่วโมงรวมสัปดาห์นี้' : 'ชั่วโมงรวมสัปดาห์ที่เลือก'"
+        [value]="summaryStats().totalHours + ' ชม.'"
+        [hint]="displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
+        accent="info"
+      />
+      <app-kpi-stat
+        layout="icon-start"
+        title="ลงเวลาแล้ว"
+        [value]="summaryStats().loggedPeopleCount"
+        [hint]="'จาก ' + summaryStats().memberCount + ' คน'"
+        [accent]="summaryStats().loggedPeopleCount > 0 ? 'success' : 'warning'"
+      />
+      <app-kpi-stat
+        layout="icon-start"
+        title="วันที่มีกิจกรรม Git"
+        [value]="summaryStats().gitActiveDays"
+        hint="จุดเขียวบนตาราง"
+        accent="teal"
+      />
+      </div>
+    }
   </div>
 
   <div notices>
@@ -58,13 +67,6 @@
         <app-sf-message
           severity="Warning"
           content="ตัวเลขชุดนี้ไม่ใช่ข้อมูลสด — ดึงเวลาจาก myProject ไม่ได้ จึงประมาณจาก MD ของใบที่ปิด · กดรีเฟรชเมื่อเชื่อมต่อ API ได้"
-        />
-      } @else if (isEmptyWeek() || matrix.rows.length === 0) {
-        <app-sf-message
-          class="empty-week"
-          severity="Info"
-          variant="Outlined"
-          content="0 ชม. แปลว่ายังไม่ซิงก์เวลาจาก myProject ไม่ใช่ไม่มีงาน — กดเซลล์แล้วเปิดใบงานเพื่อ Log Time หรือรอซิงก์ (เซลล์เทา = ว่าง · ส้ม = ยังไม่ครบเป้า · เขียว = ครบ)"
         />
       }
     }

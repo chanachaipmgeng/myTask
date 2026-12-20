@@ -14,6 +14,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
   BadgeTone,
+  DataSourceNoticeComponent,
   FilterChipOption,
   FilterChipsComponent,
   KpiStatCardComponent,
@@ -32,12 +33,14 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { displayDateTime } from '../../../../shared/domain/date-display';
 
 @Component({
   selector: 'app-mygit',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SfButtonComponent,
+    DataSourceNoticeComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,
@@ -184,6 +187,39 @@ export class MyGitPage {
       withMr,
       totalTickets: tickets.length,
       mrPct,
+    };
+  });
+
+  /**
+   * Nothing from GitLab in this scope: no open MR, no branch and no ticket with an MR link.
+   * Then the four KPIs would all read 0, so the page says why instead.
+   */
+  protected readonly gitNotice = computed(() => {
+    const k = this.gitKpis();
+    if (k.pending || k.openMrs > 0 || k.totalBranches > 0 || k.withMr > 0) return null;
+    const info = this.gitlabInfo();
+    const isAdmin = effectiveRole() === 'admin';
+    const action = isAdmin ? { actionLabel: 'ไปตั้งค่า GitLab', actionRoute: '/integrations' } : { actionLabel: '', actionRoute: '' };
+    if (info && (!info.configured || !info.enabled || !info.hasToken)) {
+      return { tone: 'warning' as const, title: 'ยังไม่ได้เชื่อม GitLab', detail: 'จึงยังไม่มี MR หรือ Branch ให้แสดง', ...action };
+    }
+    const last = info?.lastRuns?.[0];
+    if (last?.status === 'failed') {
+      const when = displayDateTime(last.finished_at ?? last.started_at);
+      return {
+        tone: 'warning' as const,
+        title: 'ซิงก์ GitLab ครั้งล่าสุดไม่สำเร็จ',
+        detail: `${when} · ${(Array.isArray(last.errors) ? String(last.errors[0] ?? '') : '').slice(0, 140)}`,
+        ...action,
+      };
+    }
+    return {
+      tone: 'info' as const,
+      title: 'ยังไม่มีข้อมูล MR หรือ Branch จาก GitLab ในขอบเขตนี้',
+      detail: last
+        ? `ซิงก์ล่าสุด ${displayDateTime(last.finished_at ?? last.started_at)} ได้ข้อมูลใหม่ ${last.added ?? 0} รายการ · ตัวเลขจะขึ้นเมื่อมี MR ในโปรเจกต์ที่ตั้งไว้ (${(info?.projectIds ?? []).length} โปรเจกต์) หรือแนบลิงก์ MR ในใบงาน`
+        : 'ตัวเลขจะขึ้นเมื่อซิงก์ MR จาก GitLab หรือแนบลิงก์ MR ในใบงาน',
+      ...action,
     };
   });
 

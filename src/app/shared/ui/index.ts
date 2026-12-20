@@ -37,6 +37,7 @@ export {
   prefersReducedMotion,
 } from './count-up';
 export { SectionCardComponent, type SectionCardVariant } from './section-card/section-card';
+export { DataSourceNoticeComponent } from './data-source-notice/data-source-notice';
 export { StatusBadgeComponent } from './status-badge/status-badge';
 export { FormFieldComponent } from './form-field/form-field';
 export { FlashMessagesComponent } from './flash-messages/flash-messages';

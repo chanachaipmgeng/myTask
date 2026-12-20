@@ -13,13 +13,13 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { mondayOfWeek, shiftIsoDay } from '../../core/work-views';
 import { todayInBangkok } from '../../core/workflow';
 import { leaveDayFraction, leaveTypeLabel } from '../../../../shared/domain/leaves';
-import { KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
+import { DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 
 @Component({
   selector: 'app-team-time',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfButtonComponent, SfMessageComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent],
+  imports: [SfButtonComponent, SfMessageComponent, DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent],
   templateUrl: './team-time.html',
   styleUrl: './team-time.scss',
 })
