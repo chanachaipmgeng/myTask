@@ -40,10 +40,13 @@ import {
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 
+import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-work-handoff',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketAssigneeComponent,
     SfButtonComponent,
     KpiStatCardComponent,
     PageWorkspaceComponent,
@@ -312,6 +315,8 @@ export class WorkHandoffPage {
         ticketId: ticket.id,
         title: ticket.title || ticket.module || ticket.id,
         meta: `${ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่มอบหมาย'} · ${workflowStatusOf(ticket)}`,
+        personId: ticket.assigneeId || undefined,
+        personName: ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่ระบุ',
         value: `${Math.round(hours * 10) / 10} ชม.`,
       })),
     });

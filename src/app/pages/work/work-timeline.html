@@ -1,3 +1,9 @@
+<ng-template #ganttWhoTpl let-data>
+  @if (data?.taskData?.AssigneeId !== undefined && !data?.hasChildRecords) {
+    <app-ticket-assignee [assigneeId]="data.taskData.AssigneeId" />
+  }
+</ng-template>
+
 <app-page-workspace asideMode="none">
   <div tabs class="flex flex-col gap-2.5">
     <app-ticket-browse-bar

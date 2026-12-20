@@ -121,10 +121,13 @@ const COLORS = [
   '#0e7490',
 ];
 
+import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-schedule',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketAssigneeComponent,
     SfButtonComponent,
     PageHeadComponent,
     PersonAvatarComponent,

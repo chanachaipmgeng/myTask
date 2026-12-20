@@ -22,10 +22,12 @@ const GROUP_TONE: Record<BellDigestGroup['kind'], BadgeTone> = {
 const ROW_STEP = 30;
 
 /** Body of the AppBar bell drawer: a digest grouped by kind, then by ticket (P22-3 part 4). */
+import { TicketAssigneeComponent } from '../ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-bell-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfButtonComponent, FilterChipsComponent, SfMessageComponent, SfTextBoxComponent, ConfirmDialogComponent],
+  imports: [TicketAssigneeComponent, SfButtonComponent, FilterChipsComponent, SfMessageComponent, SfTextBoxComponent, ConfirmDialogComponent],
   templateUrl: './bell-panel.html',
   styleUrl: './bell-panel.scss',
 })

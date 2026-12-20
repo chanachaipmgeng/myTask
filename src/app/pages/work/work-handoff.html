@@ -170,7 +170,7 @@
             <p class="fine m-0 mt-1">กำลังรอ {{ item.ticketCount }} ใบ</p>
             <div class="flex flex-wrap gap-1 mt-1.5">
               @for (id of (expandedBlockers().has(item.id) ? item.ticketIds : item.ticketIds.slice(0, 4)); track id) {
-                <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(id)">{{ id }}</app-sf-button>
+                <span class="inline-flex items-center gap-1"><app-ticket-assignee [ticketId]="id" /><app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(id)">{{ id }}</app-sf-button></span>
               }
               @if (item.ticketIds.length > 4) {
                 <app-sf-button cssClass="e-flat e-small" type="button" (click)="toggleBlockerExpand(item.id)">

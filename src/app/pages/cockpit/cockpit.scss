@@ -915,6 +915,12 @@
     border-left: 3px solid #10b981;
   }
 
+  .item-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   .item-tag-row {
     display: flex;
     align-items: center;

@@ -1,0 +1,217 @@
+/* แถบตัวกรองกลาง — host คือ .workspace-filter-bar (กรอบ/ตำแหน่ง/ธีมอยู่ที่ app.scss + styles.scss) */
+.workspace-filter-bar__controls {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.workspace-filter-bar__desktop {
+  display: contents;
+}
+
+.filter-more-btn__label-compact {
+  display: none;
+}
+
+.filter-popover__primary {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* คู่คลาสให้ชนะ .workspace-filter-field (ประกาศทีหลัง) — ไม่งั้นป้าย「ทีม」ลอยกลางเหนือดรอปดาวน์ */
+.workspace-filter-field.workspace-filter-field--inline {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.workspace-self-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px 0 6px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, #2746b3 12%, transparent);
+  border: 1px solid color-mix(in srgb, #2746b3 28%, transparent);
+  color: var(--shell-appbar-title);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ตัวควบคุมไม่หด — ข้อความสรุปเป็นฝ่ายหด (ตัดด้วย …) เมื่อแถบแคบ */
+.workspace-filter-bar__meta {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workspace-filter-field {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  > span {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--shell-appbar-title) 64%, transparent);
+  }
+}
+
+.workspace-filter-summary {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--shell-appbar-title) 70%, transparent);
+}
+
+.filter-popover-anchor {
+  position: relative;
+}
+
+.filter-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--shell-btn-border);
+  background: var(--shell-btn-bg);
+  color: var(--shell-btn-color);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover,
+  &.is-active {
+    background: var(--shell-btn-hover-bg);
+    color: var(--shell-btn-hover-color);
+    border-color: color-mix(in srgb, #2746b3 40%, transparent);
+  }
+}
+
+.filter-more-btn__badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2746b3;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filter-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 80;
+  width: min(480px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border-glass);
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: var(--shadow-floating);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: dropdownPop 0.18s var(--ease-panel, cubic-bezier(0.32, 0.72, 0, 1)) both;
+}
+
+.filter-popover__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.filter-popover__tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.filter-popover__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--shell-appbar-title) 64%, transparent);
+}
+
+.filter-popover__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--shell-appbar-border);
+}
+
+@media (max-width: 640px) {
+  /* มือถือ: ชิปคน (app-global-person-filter) ขึ้นแถวบนของตัวเอง · ปุ่มตัวกรอง + สรุปอยู่แถวล่าง */
+  .workspace-filter-bar__controls {
+    display: contents;
+  }
+
+  .workspace-filter-bar__desktop {
+    display: none;
+  }
+
+  .filter-more-btn__label-full {
+    display: none;
+  }
+
+  .filter-more-btn__label-compact {
+    display: inline;
+  }
+
+  .filter-popover {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: min(78vh, 640px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .filter-popover__primary {
+    display: flex;
+  }
+
+  .filter-popover__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-popover__footer {
+    flex-wrap: wrap;
+    justify-content: stretch;
+
+    .e-btn {
+      flex: 1 1 auto;
+      min-height: 36px;
+    }
+  }
+}

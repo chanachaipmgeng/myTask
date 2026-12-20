@@ -109,10 +109,13 @@ const TABS: TabItem[] = [
   { id: 'teams', text: 'ทีม & บุคลากร', icon: 'e-icons e-people' },
 ];
 
+import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-project-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketAssigneeComponent,
     ProjectOpOverviewComponent,
     TicketTypeChartComponent,
     TabScrollerDirective,
@@ -301,6 +304,7 @@ export class ProjectDetailPage {
           id: ticket.id,
           title: ticket.title || ticket.note || ticket.module || ticket.id,
           status: workflowStatusOf(ticket),
+          assigneeId: ticket.assigneeId ?? '',
           stamp,
           when: this.formatActivityWhen(stamp),
         };
@@ -388,6 +392,7 @@ export class ProjectDetailPage {
         status: column.status,
         title: item.title,
         assignee: this.assigneeName(item.assigneeId),
+        assigneeId: item.assigneeId ?? '',
       })),
     ),
   );

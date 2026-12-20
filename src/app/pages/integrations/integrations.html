@@ -1072,7 +1072,13 @@
                         <td class="p-2.5 font-mono font-bold">{{ item.id }}</td>
                         <td class="p-2.5 font-medium max-w-xs truncate">{{ item.title }}</td>
                         <td class="p-2.5 text-muted">{{ item.projectKey || '—' }}</td>
-                        <td class="p-2.5 text-muted">{{ item.assigneeName || item.assigneeId || '—' }}</td>
+                        <td class="p-2.5 text-muted">
+                          @if (item.assigneeName || item.assigneeId) {
+                            <app-person-avatar [personId]="item.assigneeId ?? ''" [name]="item.assigneeName || item.assigneeId" size="xs" [showName]="true" />
+                          } @else {
+                            —
+                          }
+                        </td>
                         <td class="p-2.5 text-muted font-mono">{{ item.deletedAt | dateTime }}</td>
                         <td class="p-2.5 text-muted">{{ item.reason || '—' }}</td>
                         <td class="p-2.5 text-right flex items-center justify-end gap-1.5">

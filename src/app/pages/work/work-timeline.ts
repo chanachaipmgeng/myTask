@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   ViewChild,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -41,10 +43,13 @@ import { WorkHubFilter } from './work-hub-filter';
 
 type GanttViewMode = 'project' | 'resource' | 'slate';
 
+import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-work-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketAssigneeComponent,
     RouterLink,
     PageWorkspaceComponent,
     SectionCardComponent,
@@ -132,8 +137,12 @@ export class WorkTimeline {
     baselineEndDate: 'BaselineEndDate',
     resourceInfo: 'ResourceInfo',
   };
+  /** คอลัมน์รูปผู้รับ (มุมโปรเจกต์ — มุมคนจัดกลุ่มตามคนอยู่แล้ว) */
+  private readonly whoTpl = viewChild<TemplateRef<unknown>>('ganttWhoTpl');
+
   protected readonly columns = computed(() => {
     const resourceMode = this.viewMode() === 'resource';
+    const whoTpl = this.whoTpl();
     return [
       {
         field: 'TaskID',
@@ -148,6 +157,14 @@ export class WorkTimeline {
         headerText: resourceMode ? 'ผู้รับ / งาน' : 'ชื่องาน / โครงสร้าง',
         width: resourceMode ? 220 : 175,
         allowEditing: false,
+      },
+      {
+        field: 'AssigneeId',
+        headerText: 'ผู้รับ',
+        width: 64,
+        allowEditing: false,
+        visible: !resourceMode && !!whoTpl,
+        template: whoTpl as unknown as string,
       },
       { field: 'StartDate', headerText: 'เริ่ม', width: 108, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date' },
       { field: 'EndDate', headerText: 'กำหนดส่ง', width: 112, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date' },
@@ -290,6 +307,7 @@ export class WorkTimeline {
         ...task,
         ParentID: safeParentId,
         ResourceInfo: resourceInfo,
+        AssigneeId: resourceInfo[0]?.resourceId ?? '',
       };
     });
   });

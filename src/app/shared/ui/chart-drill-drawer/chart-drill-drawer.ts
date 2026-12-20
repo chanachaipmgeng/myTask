@@ -17,6 +17,7 @@ import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { SfPagerChange, SfPagerComponent } from '../../sf/sf-pager/sf-pager';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
+import { PersonAvatarComponent } from '../person-avatar/person-avatar';
 
 export const CHART_DRILL_PAGE_SIZE = 20;
 
@@ -37,7 +38,7 @@ export function filterChartDrillRows(rows: readonly ChartDrillRow[], query: stri
 @Component({
   selector: 'app-chart-drill-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SidebarModule, SfButtonComponent, SfPagerComponent, SfTextBoxComponent, SfTooltipComponent],
+  imports: [PersonAvatarComponent, SidebarModule, SfButtonComponent, SfPagerComponent, SfTextBoxComponent, SfTooltipComponent],
   styleUrl: './chart-drill-drawer.scss',
   template: `
     @if (isOpen()) {
@@ -112,6 +113,15 @@ export function filterChartDrillRows(rows: readonly ChartDrillRow[], query: stri
                       [disabled]="!row.ticketId && !row.link"
                       (click)="openRow(row)"
                     >
+                      @if (row.personId || row.personName) {
+                        <app-person-avatar
+                          class="cdd__avatar"
+                          [personId]="row.personId ?? ''"
+                          [name]="row.personName ?? ''"
+                          [linkToWorkspace]="false"
+                          size="sm"
+                        />
+                      }
                       <span class="cdd__main">
                         <span class="cdd__title">
                           @if (row.ticketId) {

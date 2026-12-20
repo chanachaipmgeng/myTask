@@ -65,10 +65,13 @@ type TrackFilter = WorkspaceTrackFilter;
 
 const LIVE_MODE = 'live';
 
+import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+
 @Component({
   selector: 'app-team-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TicketAssigneeComponent,
     TicketTypeChartComponent,
     SfButtonComponent,
     FilterChipsComponent,
