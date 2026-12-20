@@ -76,7 +76,7 @@ export class WorkHandoffPage {
   );
   protected readonly handoffTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'overview', label: 'อายุงานตามสาย', count: this.agingTrackCount() },
-    { id: 'tickets', label: 'รายการใบงานค้าง SLA', count: this.filteredTickets().length },
+    { id: 'tickets', label: 'ใบงานกำลังทำ → ตรวจ (SLA)', count: this.filteredTickets().length },
   ]);
   protected setHandoffTab(id: string): void {
     this.handoffTab.set(id === 'tickets' ? 'tickets' : 'overview');

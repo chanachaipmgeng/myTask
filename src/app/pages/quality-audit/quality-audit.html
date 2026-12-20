@@ -4,7 +4,7 @@
   asideWidth="320px"
   persistKey="quality-audit"
   asideTitle="เกณฑ์ QA &amp; Pareto Insight"
-  [asideSubtitle]="'รอตรวจ ' + dodChecklist().length + ' ใบ · ตีกลับ/บั๊กหลุด ' + allReopenEscapes().length + ' ใบ'"
+  [asideSubtitle]="'กำลังส่งมอบ ' + dodChecklist().length + ' ใบ · ตีกลับ/บั๊กหลุด ' + allReopenEscapes().length + ' ใบ'"
 >
   <app-page-head
     head
@@ -61,9 +61,9 @@
       title="หลักฐานส่งมอบ %"
       [value]="dodChecklist().length === 0 || noMrData() ? '—' : kpis().dodEvidencePct + '%'"
       [hint]="noMrData()
-        ? 'ยังไม่มีลิงก์ MR ในใบที่รอตรวจ ' + dodChecklist().length + ' ใบ · ต้องมีข้อมูลจาก GitLab ก่อนจึงจะคิดได้'
-        : 'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบ · เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย'"
-      [badge]="dodChecklist().length === 0 ? 'ไม่มีงานรอตรวจ' : noMrData() ? 'ไม่มีข้อมูล MR' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
+        ? 'ยังไม่มีลิงก์ MR ในใบที่กำลังส่งมอบ ' + dodChecklist().length + ' ใบ (กำลังทำ → ตรวจ QA) · ต้องมีข้อมูลจาก GitLab ก่อนจึงจะคิดได้'
+        : 'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบที่กำลังส่งมอบ · เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย'"
+      [badge]="dodChecklist().length === 0 ? 'ไม่มีงานกำลังส่งมอบ' : noMrData() ? 'ไม่มีข้อมูล MR' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
       [badgeTone]="dodChecklist().length === 0 || noMrData() ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
       iconCss="e-icons e-check"
       [progress]="dodChecklist().length === 0 || noMrData() ? null : kpis().dodEvidencePct"

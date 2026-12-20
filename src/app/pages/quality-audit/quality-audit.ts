@@ -198,7 +198,7 @@ export class QualityAuditPage {
   });
 
   protected readonly qualityTabs = computed<SfTabItem[]>(() => [
-    { id: 'dod', header: `ตรวจหลักฐานส่งมอบก่อนเข้า QA (${this.dodChecklist().length})` },
+    { id: 'dod', header: `หลักฐานส่งมอบ: กำลังทำ → ตรวจ QA (${this.dodChecklist().length})` },
     { id: 'reopen', header: `วิเคราะห์สาเหตุ Reopen & Bug Escape (${this.reopenEscapes().length})` },
   ]);
 
