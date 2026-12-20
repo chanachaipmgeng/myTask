@@ -113,6 +113,11 @@ export interface OpEditableFieldView {
   required?: boolean;
   /** Only admin / manager / lead may change it (see OpEditableFieldDef.restricted) */
   restricted?: boolean;
+  /**
+   * The text holds a password, token or key: value is sent masked and the field is not writable here,
+   * so the masked text can never be saved back over the real value. Edited on myProject only.
+   */
+  locked?: boolean;
   /** For options: whether the CF accepts several options ([]CustomOption) */
   multiple?: boolean;
   /** For options / link: the choices myProject allows. href is the API link sent back for 'link'. */

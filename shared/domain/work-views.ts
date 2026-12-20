@@ -33,6 +33,11 @@ export type WorkFilterOptions = {
   today?: string;
   /** กรองตามทีมของผู้รับ (Person.teamId หรือ fallback สายงาน) */
   teamId?: string;
+  /**
+   * ทีมที่ผู้ดูเห็นได้ (WorkspaceScope.allowedTeams) — ใช้เมื่อไม่ได้เลือกทีม ให้ตัวเลขตรงกับภาพรวม/ทีม
+   * ไม่ส่งหรือว่าง = ไม่จำกัด
+   */
+  teamIds?: readonly string[];
   /** กรองตามโปรเจกต์ OpenProject / โมดูล */
   opProject?: string;
   /** กรองตามชนิดใบงานจริงจาก OpenProject (opType) หรือ TicketType */
@@ -341,6 +346,7 @@ export function filterWorkTickets(
         ? new Set([singleAssignee])
         : null;
   const teamId = options?.teamId?.trim() ?? '';
+  const teamAllow = !teamId && options?.teamIds?.length ? new Set(options.teamIds) : null;
   const opProject = options?.opProject?.trim() ?? '';
   const opType = options?.opType?.trim() ?? '';
   const dueBucket = options?.dueBucket ?? 'all';
@@ -371,6 +377,11 @@ export function filterWorkTickets(
     if (teamId) {
       const person = ticket.assigneeId ? peopleMap.get(ticket.assigneeId) : undefined;
       if (resolvePersonTeamId(person, ticket.track) !== teamId) {
+        return false;
+      }
+    } else if (teamAllow) {
+      const person = ticket.assigneeId ? peopleMap.get(ticket.assigneeId) : undefined;
+      if (!teamAllow.has(resolvePersonTeamId(person, ticket.track))) {
         return false;
       }
     }

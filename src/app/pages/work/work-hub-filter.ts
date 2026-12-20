@@ -31,6 +31,8 @@ export class WorkHubFilter {
   readonly assigneeIds = signal<string[]>([]);
   /** '' = ทุกทีม */
   readonly teamId = signal('');
+  /** ทีมที่ผู้ดูเห็นได้จาก Global Filter — null = ไม่จำกัด (ใช้เมื่อ teamId ว่าง) */
+  readonly allowedTeams = signal<readonly string[] | null>(null);
   /** '' = ทุกโปรเจกต์ */
   readonly opProject = signal('');
   /** '' = ทุกชนิดใบงาน */
@@ -68,6 +70,7 @@ export class WorkHubFilter {
       statusScope,
       ...(assigneeIds.length ? { assigneeIds } : {}),
       ...(teamId ? { teamId } : {}),
+      ...(!teamId && this.allowedTeams()?.length ? { teamIds: this.allowedTeams()! } : {}),
       ...(opProject ? { opProject } : {}),
       ...(opType ? { opType } : {}),
       ...(people ? { people } : {}),
