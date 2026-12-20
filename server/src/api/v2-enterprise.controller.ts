@@ -326,9 +326,10 @@ export class V2EnterpriseController {
     }
 
     const cleanEvidenceUrl = sanitizeEvidenceUrl(body.evidenceUrl);
-    const tickets = await listWorkItems(this.db);
+    const [tickets, leaves] = await Promise.all([listWorkItems(this.db), listLeaves(this.db)]);
     const personTickets = tickets.filter((t) => t.assigneeId === person.id);
-    const sim = simulateDisputeImpact(ticket, person, personTickets, body.requestedFlag);
+    // Same leave-adjusted plan quota as the person's score elsewhere.
+    const sim = simulateDisputeImpact(ticket, person, personTickets, body.requestedFlag, undefined, { leaves });
     const disputeCode = await nextDisputeCode(this.db);
     const dispute: TicketDispute = {
       id: `dsp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

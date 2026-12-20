@@ -3,6 +3,7 @@ import { Person, Ticket, Track, normalizeTrack, trackDisplayLabel } from './mode
 import { trackHexColor } from './palette';
 import {
   INDEX_TARGET,
+  ScoreTicketOptions,
   TrackWeights,
   UNPLANNED_TARGET,
   WEEKLY_QUOTA,
@@ -46,6 +47,8 @@ export function buildPeopleRoster(
     weights?: TrackWeights;
     quotas?: Record<Person['level'], number>;
     overrunLimit?: number;
+    /** Leave rows: each person's leave comes off their plan quota. */
+    leaves?: ScoreTicketOptions['leaves'];
   },
 ): PeopleRosterRow[] {
   const quotas = options?.quotas ?? WEEKLY_QUOTA;
@@ -59,7 +62,7 @@ export function buildPeopleRoster(
     else byAssignee.set(ticket.assigneeId, [ticket]);
   }
   return people.map((person) => {
-    const score = scorePerson(person, tickets, options?.weights);
+    const score = scorePerson(person, tickets, options?.weights, { leaves: options?.leaves });
     const own = byAssignee.get(person.id) ?? [];
     const open = own.filter((ticket) => !ticket.closed);
     const closed = own.filter((ticket) => ticket.closed);

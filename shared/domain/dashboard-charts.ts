@@ -1,7 +1,9 @@
 import { displayMonthLabel } from './date-display';
 import { Person, Ticket, Track } from './models';
 import { planNewWork } from './capacity';
-import { INDEX_TARGET, TrackWeights, scorePerson, scoreTicket } from './scoring';
+import { chartPeriodScoreOptions } from './kpi-snapshot';
+import { INDEX_TARGET, ScoreTicketOptions, TrackWeights, scorePerson, scoreTicket } from './scoring';
+import { todayInBangkok } from './workflow';
 
 export interface MonthlyPoint {
   month: string;
@@ -290,7 +292,10 @@ export function personMonthIndexHeatmap(
   people: readonly Person[],
   tickets: readonly Ticket[],
   weights?: TrackWeights,
+  options?: { leaves?: ScoreTicketOptions['leaves']; asOf?: string },
 ): PersonMonthIndexHeatmap {
+  const asOf = options?.asOf ?? todayInBangkok();
+  const base: ScoreTicketOptions = { leaves: options?.leaves };
   const monthKeys = new Set<string>();
   for (const ticket of tickets) {
     if (ticket.closed && ticket.closedOn) {
@@ -336,7 +341,8 @@ export function personMonthIndexHeatmap(
         nickname,
         monthKey: key,
         month: monthLabel(key),
-        index: round1(scorePerson(person, inMonth, weights).developmentIndex),
+        // Plan quota covers that month (to today for the current one), less the person's leave.
+        index: round1(scorePerson(person, inMonth, weights, chartPeriodScoreOptions(key, base, asOf)).developmentIndex),
       });
     }
   }

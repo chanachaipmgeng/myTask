@@ -198,7 +198,7 @@ export class AiTrackingPage {
     exportFileName: 'ai-spike-tickets',
   });
 
-  protected readonly share = computed(() => researchSpikeShare(this.scopedPeople(), this.scopedTickets()));
+  protected readonly share = computed(() => researchSpikeShare(this.scopedPeople(), this.scopedTickets(), this.scorecard.leaves()));
   protected readonly sharePct = computed(() => Math.min(100, Math.round(this.share().ratio * 100)));
   protected readonly acceptedMd = computed(() => {
     const ids = new Set(this.points().map((p) => p.id));

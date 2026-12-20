@@ -24,6 +24,7 @@ import {
 } from '../src/app/core/dashboard-charts';
 import {
   buildPeriodSnapshots,
+  chartPeriodScoreOptions,
   periodBounds,
   previousMonthKey,
   previousQuarterKey,
@@ -334,6 +335,31 @@ const allLeave = scorePerson(implement, [ticket({ id: 'x', assigneeId: 'impl', c
 });
 near(allLeave.planWeeks, 0.2, 'a whole week of leave still leaves one day of quota');
 
+// Monthly and quarterly charts: the quota covers that period (to today for the current one), less leave.
+assert.deepEqual(chartPeriodScoreOptions('2026-02', undefined, '2026-12-20').period, {
+  fromDate: '2026-02-01',
+  toDate: '2026-02-28',
+});
+assert.deepEqual(chartPeriodScoreOptions('2026-02', undefined, '2026-02-13').period, {
+  fromDate: '2026-02-01',
+  toDate: '2026-02-13',
+}, 'the current month ends today');
+assert.deepEqual(chartPeriodScoreOptions('2026-Q1', undefined, '2026-12-20').period, {
+  fromDate: '2026-01-01',
+  toDate: '2026-03-31',
+});
+const febHeat = (leaves?: typeof leaveRows) =>
+  personMonthIndexHeatmap([implement], twoWeeks, undefined, { leaves, asOf: '2026-02-13' }).cells[0]!.index;
+const febExpected = (leaves?: typeof leaveRows) =>
+  scorePerson(implement, twoWeeks, undefined, { leaves, period: { fromDate: '2026-02-01', toDate: '2026-02-13' } })
+    .developmentIndex;
+near(febHeat(), febExpected(), 'heatmap month = scorePerson over that month');
+near(febHeat(leaveRows), febExpected(leaveRows), 'heatmap month takes leave off the quota');
+assert.ok(febHeat(leaveRows) >= febHeat(), 'leave never lowers the monthly index');
+const febView = (leaves?: typeof leaveRows) =>
+  personDashboard(implement, twoWeeks, { leaves, asOf: '2026-02-13' }).trend[0]!.index;
+near(febView(leaveRows), febHeat(leaveRows), 'person trend matches the heatmap for the same month');
+
 const research = person({ id: 'rd', track: 'RD', plannedMd: 4 });
 const researchTickets = [
   ticket({
@@ -518,14 +544,21 @@ assert.equal(itsaraFall.points[4]?.points, undefined);
 const partSum = itsaraFall.points.slice(0, 4).reduce((sum, point) => sum + (point.points ?? 0), 0);
 assert.equal(itsaraFall.total, Math.round(partSum * 10) / 10);
 assert.equal(scoreWaterfall([]).points.length, 0);
-const heat = personMonthIndexHeatmap(SEED_PEOPLE, SEED_TICKETS);
+const heat = personMonthIndexHeatmap(SEED_PEOPLE, SEED_TICKETS, undefined, { asOf: '2026-12-20' });
 assert.ok(heat.cells.length > 0 && heat.months.length >= 1);
 const itsaraCell = heat.cells.find((cell) => cell.personId === 'itsara');
 assert.ok(itsaraCell);
 const monthTickets = SEED_TICKETS.filter(
   (ticket) => ticket.assigneeId === 'itsara' && ticket.closed && ticket.closedOn?.startsWith(itsaraCell.monthKey),
 );
-assert.equal(itsaraCell.index, Math.round(scorePerson(itsara, monthTickets).developmentIndex * 10) / 10);
+assert.equal(
+  itsaraCell.index,
+  Math.round(
+    scorePerson(itsara, monthTickets, undefined, chartPeriodScoreOptions(itsaraCell.monthKey, undefined, '2026-12-20'))
+      .developmentIndex * 10,
+  ) / 10,
+  'heatmap cell = scorePerson over that calendar month',
+);
 assert.equal(implementView.index, Math.round(scorePerson(itsara, SEED_TICKETS).developmentIndex * 10) / 10);
 assert.equal(researchView.index, Math.round(scorePerson(chanachai, SEED_TICKETS).developmentIndex * 10) / 10);
 assert.ok(implementView.trend.length > 0 && researchView.trend.every((point) => point.target === INDEX_TARGET));

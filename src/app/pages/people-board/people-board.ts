@@ -199,6 +199,7 @@ export class PeopleBoard {
     buildPeopleRoster(this.scorecard.roster(), this.scorecard.tickets(), {
       weights: trackWeights(),
       quotas: weeklyQuotas(),
+      leaves: this.scorecard.leaves(),
     }),
   );
 

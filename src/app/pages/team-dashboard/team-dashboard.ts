@@ -439,7 +439,7 @@ export class TeamDashboard {
     mdCompositionTrend(this.scopedTickets()),
   );
   protected readonly indexHeatmap = computed(() =>
-    personMonthIndexHeatmap(this.scopedPeople(), this.scopedTickets()),
+    personMonthIndexHeatmap(this.scopedPeople(), this.scopedTickets(), undefined, { leaves: this.scorecard.leaves() }),
   );
   protected readonly heatCells = computed<SfHeatmapCell[]>(() =>
     this.indexHeatmap().cells.map((cell) => ({

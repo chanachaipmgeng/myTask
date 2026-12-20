@@ -1,10 +1,12 @@
 import { KpiExplanation } from './kpi-meaning';
 import { displayDate, displayMonthLabel } from './date-display';
 import { Person, Ticket, WorkCategory } from './models';
-import { CATEGORY_LABELS, workflowStatusOf } from './workflow';
+import { CATEGORY_LABELS, todayInBangkok, workflowStatusOf } from './workflow';
+import { chartPeriodScoreOptions } from './kpi-snapshot';
 import {
   INDEX_TARGET,
   PersonScore,
+  ScoreTicketOptions,
   TrackWeights,
   WEEKLY_QUOTA,
   formatMd,
@@ -94,12 +96,22 @@ const RESEARCH_FORMULA =
 export function personDashboard(
   person: Person | undefined,
   tickets: readonly Ticket[],
-  options?: { weights?: TrackWeights; quota?: number; serverScore?: PersonScore },
+  options?: {
+    weights?: TrackWeights;
+    quota?: number;
+    serverScore?: PersonScore;
+    /** Leave rows: each period's plan quota drops the person's leave in it. */
+    leaves?: ScoreTicketOptions['leaves'];
+    /** Today (YYYY-MM-DD); the current month and quarter end here. */
+    asOf?: string;
+  },
 ): PersonDashboardView {
   if (!person) {
     return emptyView();
   }
-  const score = options?.serverScore ?? scorePerson(person, tickets, options?.weights);
+  const base: ScoreTicketOptions = { leaves: options?.leaves };
+  const asOf = options?.asOf ?? todayInBangkok();
+  const score = options?.serverScore ?? scorePerson(person, tickets, options?.weights, base);
   const research = person.track === 'RD';
   const indexLabel = formatPercent(score.developmentIndex);
   const own = tickets.filter((ticket) => ticket.assigneeId === person.id);
@@ -121,8 +133,8 @@ export function personDashboard(
     calculation: research
       ? `คำนวณได้ ${indexLabel} จาก DoD ${formatPercent(score.dodWeightedScore)} คุณภาพ Spike ${formatPercent(score.spikeQuality)} รับเข้า ${formatPercent(score.outcomeIndexPct)} รีวิวและ reopen ${formatPercent(score.reviewReopenQuality)}`
       : `คำนวณได้ ${indexLabel} จากคะแนนถ่วง ${formatPercent(score.weightedScore)} ปิดตามแผน ${formatPercent(score.planIndexPct)} ความแม่น ${formatPercent(score.accuracyShare * 100)} คุณภาพ ${formatPercent(score.quality * 100)}`,
-    quarterText: quarterText(person, tickets, options?.weights),
-    trend: selfTrend(person, tickets, options?.weights),
+    quarterText: quarterText(person, tickets, options?.weights, base, asOf),
+    trend: selfTrend(person, tickets, options?.weights, base, asOf),
     kpis: research ? researchKpis(score) : implementKpis(score),
     effortBars: effortBars(closed),
     slipShare: slipShare(closed),
@@ -251,29 +263,43 @@ function formatDate(iso: string | null): string {
   return displayDate(iso);
 }
 
-function selfTrend(person: Person, tickets: readonly Ticket[], weights?: TrackWeights): SelfTrendPoint[] {
+function selfTrend(
+  person: Person,
+  tickets: readonly Ticket[],
+  weights: TrackWeights | undefined,
+  base: ScoreTicketOptions,
+  asOf: string,
+): SelfTrendPoint[] {
   const own = tickets.filter((ticket) => ticket.assigneeId === person.id && ticket.closed && ticket.closedOn);
   const months = [...new Set(own.map((ticket) => ticket.closedOn!.slice(0, 7)))].sort();
   return months.map((month) => {
     const inMonth = own.filter((ticket) => ticket.closedOn!.startsWith(month));
     return {
       month: monthLabel(month),
-      index: round1(scorePerson(person, inMonth, weights).developmentIndex),
+      index: round1(scorePerson(person, inMonth, weights, chartPeriodScoreOptions(month, base, asOf)).developmentIndex),
       target: INDEX_TARGET,
     };
   });
 }
 
-function quarterText(person: Person, tickets: readonly Ticket[], weights?: TrackWeights): string {
+function quarterText(
+  person: Person,
+  tickets: readonly Ticket[],
+  weights: TrackWeights | undefined,
+  base: ScoreTicketOptions,
+  asOf: string,
+): string {
   const own = tickets.filter((ticket) => ticket.assigneeId === person.id && ticket.closed && ticket.closedOn);
-  const quarters = new Map<string, { label: string; order: number; tickets: Ticket[] }>();
+  const quarters = new Map<string, { key: string; label: string; order: number; tickets: Ticket[] }>();
+  const indexOf = (q: { key: string; tickets: Ticket[] }) =>
+    scorePerson(person, q.tickets, weights, chartPeriodScoreOptions(q.key, base, asOf)).developmentIndex;
   for (const ticket of own) {
     const quarter = quarterOf(ticket.closedOn!);
     const group = quarters.get(quarter.key);
     if (group) {
       group.tickets.push(ticket);
     } else {
-      quarters.set(quarter.key, { label: quarter.label, order: quarter.order, tickets: [ticket] });
+      quarters.set(quarter.key, { key: quarter.key, label: quarter.label, order: quarter.order, tickets: [ticket] });
     }
   }
   const ordered = [...quarters.values()].sort((left, right) => left.order - right.order);
@@ -281,14 +307,15 @@ function quarterText(person: Person, tickets: readonly Ticket[], weights?: Track
   if (!current) {
     return 'ยังไม่มีใบที่ปิด จึงยังไม่มีแนวโน้มของคนนี้';
   }
-  const currentIndex = formatPercent(scorePerson(person, current.tickets, weights).developmentIndex);
+  const currentScore = indexOf(current);
+  const currentIndex = formatPercent(currentScore);
   const previous = ordered.at(-2);
   if (!previous) {
     return `${current.label} ดัชนี ${currentIndex} ยังไม่มีไตรมาสก่อนของคนนี้`;
   }
-  const previousScore = scorePerson(person, previous.tickets, weights).developmentIndex;
+  const previousScore = indexOf(previous);
   const previousIndex = formatPercent(previousScore);
-  const delta = round1(scorePerson(person, current.tickets, weights).developmentIndex - previousScore);
+  const delta = round1(currentScore - previousScore);
   const direction = delta > 0 ? 'สูงขึ้นจากตัวเอง' : delta < 0 ? 'ต่ำลงจากตัวเอง' : 'เท่ากับตัวเอง';
   return `${current.label} ดัชนี ${currentIndex} เทียบ${previous.label} ดัชนี ${previousIndex} ${direction} ${formatPercent(Math.abs(delta))}`;
 }
