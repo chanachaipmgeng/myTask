@@ -470,6 +470,7 @@ export class PersonDashboard {
       weights: trackWeights(),
       quota: person ? weeklyQuotas()[person.level] : undefined,
       serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
+      leaves: this.scorecard.leaves(),
     });
   });
 

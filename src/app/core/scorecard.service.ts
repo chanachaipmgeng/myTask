@@ -332,7 +332,7 @@ export class ScorecardService {
       this.ticketsState(),
       { requestedFlag: dispute.requestedFlag, requestedReopenOverride: dispute.requestedReopenOverride },
       trackWeights(),
-      this.rubricOptions(),
+      { ...this.rubricOptions(), leaves: this.leavesState() },
     );
   }
 
@@ -1128,7 +1128,9 @@ export class ScorecardService {
     if (!person) return null;
 
     const sim = ticket
-      ? simulateDisputeImpact(ticket, person, this.ticketsState(), requestedFlag)
+      ? simulateDisputeImpact(ticket, person, this.ticketsState(), requestedFlag, undefined, {
+          leaves: this.leavesState(),
+        })
       : { scoreBefore: 60, scoreProjected: 100, scoreDiff: 40, personIndexBefore: 70, personIndexProjected: 76, personIndexDiff: 6 };
 
     const newDispute: TicketDispute = {

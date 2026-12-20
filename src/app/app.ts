@@ -709,6 +709,7 @@ export class App implements AfterViewInit {
       weights: trackWeights(),
       quota,
       serverScore: this.scorecard.serverPersonScoreFor(person.id),
+      leaves: this.scorecard.leaves(),
     });
     const openMd = dash.openWork.reduce((sum, item) => sum + item.estimateMd, 0);
     const freeMd = Math.max(0, quota - openMd - 1).toFixed(1);

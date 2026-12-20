@@ -1,5 +1,5 @@
 import { Person, Ticket } from './models';
-import { SPIKE_RATIO_MAX, SPIKE_RATIO_MIN, formatMd, formatPercent, scorePerson } from './scoring';
+import { SPIKE_RATIO_MAX, SPIKE_RATIO_MIN, ScoreTicketOptions, formatMd, formatPercent, scorePerson } from './scoring';
 
 export type AiTrackLabel = 'Spike' | 'myBOX' | 'AI Agent' | 'AI';
 
@@ -56,12 +56,16 @@ export function aiTicketPoints(tickets: readonly Ticket[]): AiTicketPoint[] {
 }
 
 /** Same R&D spike ratio as scorePerson: spike estimate MD / planned MD. Not a new score. */
-export function researchSpikeShare(people: readonly Person[], tickets: readonly Ticket[]): ResearchSpikeShare {
+export function researchSpikeShare(
+  people: readonly Person[],
+  tickets: readonly Ticket[],
+  leaves?: ScoreTicketOptions['leaves'],
+): ResearchSpikeShare {
   const research = people.filter((person) => person.track === 'RD');
   let spikeMd = 0;
   let plannedMd = 0;
   for (const person of research) {
-    const score = scorePerson(person, tickets);
+    const score = scorePerson(person, tickets, undefined, { leaves });
     spikeMd += score.spikeMd;
     plannedMd += score.plannedMd;
   }

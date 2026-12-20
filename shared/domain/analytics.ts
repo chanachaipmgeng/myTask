@@ -1,6 +1,7 @@
 import { Person, Size, Ticket, trackDisplayLabel } from './models';
-import { scorePerson, scoreTicket } from './scoring';
-import { workflowStatusOf } from './workflow';
+import { chartPeriodScoreOptions } from './kpi-snapshot';
+import { ScoreTicketOptions, scorePerson, scoreTicket } from './scoring';
+import { todayInBangkok, workflowStatusOf } from './workflow';
 
 export type HygieneIssueType =
   | 'missing-mr-link'
@@ -90,7 +91,11 @@ export function buildAnalyticsReport(
   people: readonly Person[],
   tickets: readonly Ticket[],
   engine: 'python' | 'typescript-fallback' = 'typescript-fallback',
+  options?: { leaves?: ScoreTicketOptions['leaves']; asOf?: string },
 ): AnalyticsReport {
+  // Leave comes off each person's plan quota; monthly points cover that month (to today).
+  const scoreBase: ScoreTicketOptions = { leaves: options?.leaves };
+  const asOf = options?.asOf ?? todayInBangkok();
   const personMap = new Map(people.map((person) => [person.id, person]));
   const issues: SyncHygieneIssue[] = [];
   const ticketsWithIssue = new Set<string>();
@@ -374,7 +379,7 @@ export function buildAnalyticsReport(
 
   // 4. Coaching Insights & OLS Linear Regression Slope per Person
   const coachingInsights: CoachingInsightItem[] = people.map((person) => {
-    const personScore = scorePerson(person, tickets);
+    const personScore = scorePerson(person, tickets, undefined, scoreBase);
     const closed = tickets.filter((t) => t.assigneeId === person.id && t.closed);
     const openWip = openCountByPerson.get(person.id) ?? 0;
 
@@ -405,7 +410,7 @@ export function buildAnalyticsReport(
         return d.startsWith(m);
       });
       if (mTickets.length > 0) {
-        const sub = scorePerson(person, mTickets);
+        const sub = scorePerson(person, mTickets, undefined, chartPeriodScoreOptions(m, scoreBase, asOf));
         if (sub.developmentIndex !== null) {
           yValues.push(sub.developmentIndex);
         }

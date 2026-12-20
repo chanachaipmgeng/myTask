@@ -229,7 +229,9 @@ export class AnalyticsPage {
     if (remote && !hasFilter) {
       return remote;
     }
-    return buildAnalyticsReport(this.scopedRoster(), this.scopedTickets(), 'typescript-fallback');
+    return buildAnalyticsReport(this.scopedRoster(), this.scopedTickets(), 'typescript-fallback', {
+      leaves: this.scorecard.leaves(),
+    });
   });
 
   protected readonly highRiskCount = computed(
@@ -308,7 +310,9 @@ export class AnalyticsPage {
         this.message.set(text);
         this.notice.success(text);
       } else {
-        const local = buildAnalyticsReport(this.scopedRoster(), this.scopedTickets(), 'typescript-fallback');
+        const local = buildAnalyticsReport(this.scopedRoster(), this.scopedTickets(), 'typescript-fallback', {
+      leaves: this.scorecard.leaves(),
+    });
         this.remoteReport.set(local);
         const text = `คำนวณวิเคราะห์ชุดข้อมูลปัจจุบันแล้ว · ความพร้อมข้อมูล ${local.syncHygiene.readinessScore}% (พบ ${local.syncHygiene.issueCount} รายการต้องตรวจสอบ)`;
         this.message.set(text);

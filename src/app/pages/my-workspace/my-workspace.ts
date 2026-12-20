@@ -351,11 +351,14 @@ export class MyWorkspacePage {
       weights: trackWeights(),
       quota: person ? weeklyQuotas()[person.level] : undefined,
       serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
+      leaves: this.scorecard.leaves(),
     });
   });
 
   protected readonly analytics = computed(() =>
-    buildAnalyticsReport(this.scorecard.roster(), this.scorecard.tickets()),
+    buildAnalyticsReport(this.scorecard.roster(), this.scorecard.tickets(), 'typescript-fallback', {
+      leaves: this.scorecard.leaves(),
+    }),
   );
 
   protected readonly myCoaching = computed(() => {

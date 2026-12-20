@@ -700,9 +700,10 @@ export function simulateDisputeImpact(
   allTickets: readonly Ticket[],
   requestedFlag: Ticket['varianceCode'],
   reopenOverride?: number,
+  options?: ScoreTicketOptions,
 ): DisputePreviewResult {
   const currentTicketScore = scoreTicket(ticket).total ?? 0;
-  const currentPersonScore = scorePerson(person, allTickets).developmentIndex;
+  const currentPersonScore = scorePerson(person, allTickets, undefined, options).developmentIndex;
 
   // Clone ticket with requested changes
   const projectedTicket = applyDisputeApproval(ticket, {
@@ -714,7 +715,7 @@ export function simulateDisputeImpact(
 
   // Replace ticket in collection
   const projectedTickets = allTickets.map((t) => (t.id === ticket.id ? projectedTicket : t));
-  const projectedPersonScore = scorePerson(person, projectedTickets).developmentIndex;
+  const projectedPersonScore = scorePerson(person, projectedTickets, undefined, options).developmentIndex;
 
   return {
     scoreBefore: currentTicketScore,

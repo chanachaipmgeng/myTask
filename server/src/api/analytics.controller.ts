@@ -3,10 +3,11 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Controller, Get, Post, Req } from '@nestjs/common';
 import { AnalyticsReport, buildAnalyticsReport } from '../../../shared/domain/analytics';
-import { Person, Ticket } from '../../../shared/domain/models';
+import { EmployeeLeave, Person, Ticket } from '../../../shared/domain/models';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { TtlCache } from '../common/ttl-cache';
+import { listLeaves } from '../data/multi-team.repo';
 import { listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
 
@@ -25,9 +26,9 @@ export class AnalyticsController {
     const ctx = await this.scope.resolve(req.authUser);
     const cacheKey = ctx.isAdmin ? 'admin' : [...(ctx.allowedTeams ?? [])].sort().join(',');
     return this.reportCache.getOrSet(cacheKey, async () => {
-      const allTickets = await listWorkItems(this.db);
+      const [allTickets, leaves] = await Promise.all([listWorkItems(this.db), listLeaves(this.db)]);
       const scopedTickets = ctx.isAdmin ? allTickets : allTickets.filter((t) => ctx.canAccessTicket(t));
-      return runPythonAnalyticsOrFallback(ctx.visiblePeople, scopedTickets);
+      return runPythonAnalyticsOrFallback(ctx.visiblePeople, scopedTickets, leaves);
     });
   }
 
@@ -36,9 +37,9 @@ export class AnalyticsController {
   async runNow(@Req() req: AuthedRequest): Promise<AnalyticsReport> {
     const ctx = await this.scope.resolve(req.authUser);
     const cacheKey = ctx.isAdmin ? 'admin' : [...(ctx.allowedTeams ?? [])].sort().join(',');
-    const allTickets = await listWorkItems(this.db);
+    const [allTickets, leaves] = await Promise.all([listWorkItems(this.db), listLeaves(this.db)]);
     const scopedTickets = ctx.isAdmin ? allTickets : allTickets.filter((t) => ctx.canAccessTicket(t));
-    const report = await runPythonAnalyticsOrFallback(ctx.visiblePeople, scopedTickets);
+    const report = await runPythonAnalyticsOrFallback(ctx.visiblePeople, scopedTickets, leaves);
     this.reportCache.set(cacheKey, report);
     await this.db.audit(req.authUser?.person.id ?? null, 'analytics.run', 'python_engine', {
       engine: report.engine,
@@ -65,10 +66,13 @@ function resolveScriptPath(): string | null {
 export async function runPythonAnalyticsOrFallback(
   people: readonly Person[],
   tickets: readonly Ticket[],
+  leaves: readonly EmployeeLeave[] = [],
 ): Promise<AnalyticsReport> {
+  // The TypeScript fallback takes each person's leave off their plan quota. The Python engine
+  // builds its own index from ticket scores only (no plan quota), so leave does not apply there.
   const scriptPath = resolveScriptPath();
   if (!scriptPath || cachedPythonCmd === null) {
-    return buildAnalyticsReport(people, tickets, 'typescript-fallback');
+    return buildAnalyticsReport(people, tickets, 'typescript-fallback', { leaves });
   }
 
   const cmds = cachedPythonCmd ? [cachedPythonCmd] : ['python', 'python3', 'py'];
@@ -86,7 +90,7 @@ export async function runPythonAnalyticsOrFallback(
   if (!cachedPythonCmd) {
     cachedPythonCmd = null;
   }
-  return buildAnalyticsReport(people, tickets, 'typescript-fallback');
+  return buildAnalyticsReport(people, tickets, 'typescript-fallback', { leaves });
 }
 
 function invokePythonScript(

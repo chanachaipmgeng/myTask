@@ -104,10 +104,33 @@ export function ticketsClosedInPeriod(
   );
 }
 
-/** Score options whose plan quota covers the whole period (inclusive last day). */
-export function periodScoreOptions(bounds: KpiPeriodBounds, base?: ScoreTicketOptions): ScoreTicketOptions {
+/**
+ * Score options whose plan quota covers the whole period (inclusive last day).
+ * With `asOf`, a period still running ends on that day, so the current month is not held to
+ * a quota for days that have not happened yet.
+ */
+export function periodScoreOptions(
+  bounds: KpiPeriodBounds,
+  base?: ScoreTicketOptions,
+  asOf?: string,
+): ScoreTicketOptions {
   const lastDay = new Date(Date.parse(`${bounds.endOnExclusive}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  return { ...base, period: { fromDate: bounds.startOn, toDate: lastDay } };
+  const today = asOf?.slice(0, 10) ?? '';
+  const toDate = today && today >= bounds.startOn && today < lastDay ? today : lastDay;
+  return { ...base, period: { fromDate: bounds.startOn, toDate } };
+}
+
+/**
+ * Options for scoring the tickets closed in one month (YYYY-MM) or quarter (YYYY-Qn) of a chart:
+ * the plan quota covers that period up to `asOf`, less each person's leave in it.
+ */
+export function chartPeriodScoreOptions(
+  periodKey: string,
+  base: ScoreTicketOptions | undefined,
+  asOf: string,
+): ScoreTicketOptions {
+  const type: KpiPeriodType = periodKey.includes('Q') ? 'quarter' : 'month';
+  return periodScoreOptions(periodBounds(type, periodKey), base, asOf);
 }
 
 /**
