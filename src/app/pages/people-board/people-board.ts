@@ -122,23 +122,21 @@ export class PeopleBoard {
     exportFileName: 'people-scorecard',
   });
   protected readonly trackToneMap = trackToneMap;
-  protected readonly quotas = computed(() => {
-    const quota = weeklyQuotas();
-    return [
-      { label: 'Senior', quota: quota.Senior },
-      { label: 'Mid', quota: quota.Mid },
-      { label: 'Junior', quota: quota.Junior },
-      { label: 'เดือนแรก', quota: quota.FirstMonth },
-    ];
+  /** Board summary over the people shown: index comes from tickets closed in the last 180 days. */
+  protected readonly summary = computed(() => {
+    const rows = this.rows();
+    // Same rule as the people directory: people with an index.
+    const scored = rows.filter((row) => row.index > 0);
+    const avg = scored.length ? Math.round((scored.reduce((s, r) => s + r.index, 0) / scored.length) * 10) / 10 : null;
+    return {
+      people: rows.length,
+      scored: scored.length,
+      avg,
+      atTarget: scored.filter((r) => r.index >= INDEX_TARGET).length,
+      needsHelp: scored.filter((r) => r.index < 60).length,
+      open: rows.reduce((s, r) => s + r.openCount, 0),
+    };
   });
-  protected readonly quotaMetrics = computed(() =>
-    this.quotas().map((item) => ({
-      label: item.label,
-      value: item.quota,
-      unit: 'MD',
-      hint: 'โควตาต่อสัปดาห์ · ไม่เข้าสูตรดัชนี',
-    })),
-  );
   protected readonly query = signal('');
   protected readonly axisFont = { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' };
   protected readonly primaryXAxis = {
@@ -200,6 +198,7 @@ export class PeopleBoard {
       weights: trackWeights(),
       quotas: weeklyQuotas(),
       leaves: this.scorecard.leaves(),
+      scoreFor: (id) => this.scorecard.serverPersonScoreFor(id),
     }),
   );
 

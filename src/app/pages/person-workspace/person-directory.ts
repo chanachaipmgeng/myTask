@@ -333,6 +333,8 @@ export class PersonDirectoryPage {
       avgIndex,
       scoredCount: scored.length,
       totalOpen,
+      /** No team picked: the directory spans every team, so its totals are larger than team pages. */
+      allTeams: !(this.workspace.scope().teamId ?? '').trim(),
     };
   });
 

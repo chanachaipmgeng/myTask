@@ -539,6 +539,13 @@ export function workSummaryStats(
     const due = ticket.dueOn ?? ticket.firstDueOn;
     return !!due && due < today;
   });
+  // Most overdue tickets are old or already with QA; say so instead of one large number.
+  const staleBefore = addCalendarDaysIso(today, -90);
+  const overdueStale = overdue.filter((ticket) => (ticket.dueOn ?? ticket.firstDueOn)! < staleBefore).length;
+  const overdueAtQa = overdue.filter((ticket) => {
+    const status = workflowStatusOf(ticket);
+    return status === 'Ready for QA' || status === 'In QA';
+  }).length;
   const unplanned = filtered.filter((ticket) => ticket.unplanned);
   const openMd = open.reduce((sum, ticket) => sum + (ticket.estimateMd || 0), 0);
 
@@ -589,13 +596,24 @@ export function workSummaryStats(
     cards: [
       { id: 'open', label: 'เปิดอยู่', value: String(open.length), hint: `${formatMd(openMd)} MD ประมาณ` },
       { id: 'closed', label: 'ปิดแล้ว', value: String(closed.length), hint: `ปิดในรอบ 180 วัน · จาก ${filtered.length} ใบในมุมมอง` },
-      { id: 'overdue', label: 'เกินกำหนดส่ง', value: String(overdue.length), hint: `นับใบเปิดที่เลยวันส่ง เทียบวันนี้ ${displayDate(today)} · คนละเกณฑ์กับสถานะ Policy ที่อาจขึ้นว่าทัน SLA` },
+      {
+        id: 'overdue',
+        label: 'เกินกำหนดส่ง',
+        value: String(overdue.length),
+        hint: `ค้างเกิน 90 วัน ${overdueStale} ใบ · อยู่ขั้น QA แล้ว ${overdueAtQa} ใบ · เทียบวันนี้ ${displayDate(today)} (คนละเกณฑ์กับสถานะ Policy)`,
+      },
       { id: 'unplanned', label: 'นอกแผน', value: String(unplanned.length), hint: 'ใบที่ติดป้ายงานนอกแผน' },
     ],
     statusShare,
     trackShare,
     wipBars,
   };
+}
+
+/** YYYY-MM-DD shifted by whole calendar days (UTC, no time zone drift). */
+function addCalendarDaysIso(iso: string, days: number): string {
+  const t = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) + days * 86_400_000;
+  return new Date(t).toISOString().slice(0, 10);
 }
 
 function sanitizeGanttLabel(raw: string): string {
