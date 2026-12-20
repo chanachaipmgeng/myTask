@@ -386,7 +386,9 @@ export class WorkBoard {
     return `แสดง ${MAX_CARDS_PER_COLUMN} การ์ดแรกต่อคอลัมน์ (${capped.join(', ')}) — ดูครบที่แท็บ「รายการใบงาน」`;
   });
 
-  protected readonly report = computed(() => pipelineReport(this.visibleTickets(), this.scorecard.people()));
+  // Velocity / on-time / first-pass are team KPIs over every status in the people scope: the board opens
+  // on the「เปิด」chip, so computing them from the visible cards always read「ยังไม่มีใบ Done」.
+  protected readonly report = computed(() => pipelineReport(this.peopleTickets(), this.scorecard.people()));
 
   protected readonly velocityTotal = computed(() =>
     this.report().velocity.reduce((sum, row) => sum + row.points, 0),
