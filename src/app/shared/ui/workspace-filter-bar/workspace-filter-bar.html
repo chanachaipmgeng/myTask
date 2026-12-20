@@ -1,4 +1,4 @@
-<div class="workspace-filter-bar__controls">
+<div #controls class="workspace-filter-bar__controls">
   @if (role() === 'member') {
     <span class="workspace-self-scope-pill">
       <app-person-avatar [personId]="selfId()" [name]="selfName()" size="xs"></app-person-avatar>
@@ -9,12 +9,12 @@
   <div class="workspace-filter-bar__desktop">
     @if (role() !== 'member' && orgOn('team')) {
       <label class="workspace-filter-field workspace-filter-field--inline">
-        <span>ทีม</span>
+        <span>กลุ่ม</span>
         <app-sf-dropdown
-          [items]="workspaceFilter.teamOptions()"
-          [value]="workspaceFilter.teamId()"
-          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีม...', placeholder: 'ทุกทีม', width: '215px', popupWidth: '310px', cssClass: 'e-outline' }"
-          (valueChange)="onWorkspaceTeam($event)"
+          [items]="workspaceFilter.groupFilterOptions()"
+          [value]="workspaceFilter.groupFilterValue()"
+          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหากลุ่มใน myProject...', placeholder: 'ทุกคนในสิทธิ์', width: '215px', popupWidth: '310px', cssClass: 'e-outline' }"
+          (valueChange)="onWorkspaceGroup($event)"
         />
       </label>
     }
@@ -24,7 +24,7 @@
     <app-global-person-filter />
   }
 
-  <div class="workspace-filter-bar__desktop">
+  <div class="workspace-filter-bar__desktop workspace-filter-bar__extras">
     <ng-container *ngTemplateOutlet="extraFilterFields; context: { inline: true }" />
     @if (role() !== 'member' && orgOn('track')) {
       <app-filter-chips
@@ -62,12 +62,12 @@
         <div class="filter-popover__primary">
           @if (role() !== 'member' && orgOn('team')) {
             <label class="workspace-filter-field">
-              <span>ทีม</span>
+              <span>กลุ่ม</span>
               <app-sf-dropdown
-                [items]="workspaceFilter.teamOptions()"
-                [value]="workspaceFilter.teamId()"
-                [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาทีมจาก myProject...', placeholder: 'ทุกทีม', width: '100%', popupWidth: '300px', cssClass: 'e-outline' }"
-                (valueChange)="onWorkspaceTeam($event)"
+                [items]="workspaceFilter.groupFilterOptions()"
+                [value]="workspaceFilter.groupFilterValue()"
+                [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหากลุ่มใน myProject...', placeholder: 'ทุกคนในสิทธิ์', width: '100%', popupWidth: '300px', cssClass: 'e-outline' }"
+                (valueChange)="onWorkspaceGroup($event)"
               />
             </label>
           }

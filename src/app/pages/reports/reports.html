@@ -238,19 +238,11 @@
   <div aside class="flex flex-col gap-3">
     <app-section-card
       variant="nested"
-      title="เลือกทีมและรอบ"
-      subtitle="ตัวกรองนี้อยู่เฉพาะหน้ารายงาน"
+      title="เลือกรอบ"
+      subtitle="ทีมเลือกจากแถบตัวกรองด้านบน"
       [loading]="pageLoading() || rowsLoading()"
     >
       <div class="reports-filters">
-        <div>
-          <p class="fine reports-filter-label">ทีม</p>
-          <app-filter-chips
-            [options]="teamOptions()"
-            [value]="teamId()"
-            (valueChange)="setTeam($event)"
-          ></app-filter-chips>
-        </div>
         <div>
           <p class="fine reports-filter-label">รอบที่ล็อกคะแนน</p>
           <app-filter-chips

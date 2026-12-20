@@ -2,8 +2,8 @@
   asideMode="right"
   asideWidth="332px"
   persistKey="mygit"
-  asideTitle="ซิงก์ GitLab &amp; สรุปโค้ด"
-  [asideSubtitle]="isUsingApi() ? 'GitLab (mygit)' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'"
+  asideTitle="กิจกรรม Git"
+  [asideSubtitle]="isMine() ? 'ของฉัน · 12 สัปดาห์' : 'ของทีม · 12 สัปดาห์'"
 >
   <app-page-head
     head
@@ -24,6 +24,16 @@
         >
           <span class="e-icons e-refresh me-1.5" [class.e-spin]="syncingBranches()"></span>
           {{ syncingBranches() ? 'กำลังซิงก์...' : 'ซิงก์ Branch จาก GitLab (mygit)' }}
+        </app-sf-button>
+        <app-sf-button
+          cssClass="e-btn-teal e-outline e-small"
+          type="button"
+          id="mygit-sync-api"
+          [disabled]="syncing() || !isUsingApi()"
+          (click)="syncFromGitLabApi()"
+        >
+          <span class="e-icons e-refresh me-1.5" [class.e-spin]="syncing()"></span>
+          {{ syncing() ? 'กำลังซิงก์ MR...' : 'ซิงก์ MR' }}
         </app-sf-button>
       }
 
@@ -177,6 +187,10 @@
           }"
         />
       }
+      <p class="m-0 mt-3 text-xs text-[color:var(--text-muted)]">
+        ตั้งชื่อ Branch ให้มีเลขตั๋ว เช่น <code class="font-mono">feat/OP-10040-...</code> หรือ <code class="font-mono">fix/10040</code> เพื่อจับคู่ใบงานอัตโนมัติ ·
+        สร้าง Branch ตรงจากใบงานได้ที่ drawer ใบงาน → แท็บ <strong class="text-[color:var(--ink)]">โค้ด &amp; MR</strong>
+      </p>
     </app-section-card>
   }
 
@@ -303,42 +317,7 @@
   </div>
 
   <div aside class="flex flex-col gap-3">
-    @if (!isMine()) {
-      <app-section-card
-        variant="nested"
-        title="สั่งซิงก์ Merge Request"
-        [subtitle]="isUsingApi() ? 'ดึง MR, รอบรีวิว และ CI จาก GitLab (mygit)' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ลองใหม่ภายหลัง'"
-      >
-        <div class="flex flex-col gap-2">
-          @if (canSyncApi()) {
-            <app-sf-button
-              [isPrimary]="true"
-              cssClass="w-full"
-              type="button"
-              id="mygit-sync-api"
-              [disabled]="syncing()"
-              (click)="syncFromGitLabApi()"
-            >
-              ซิงก์ MR จาก GitLab (mygit)
-            </app-sf-button>
-          }
-          @if (!synced() && isUsingApi()) {
-            <app-sf-message
-              [content]="canSyncApi() ? 'กดเพื่ออัปเดต MR ล่าสุดและจับคู่กับใบงาน' : 'หัวหน้าทีมหรือแอดมินเป็นผู้สั่งซิงก์ MR'"
-              severity="Info"
-            />
-          }
-        </div>
-      </app-section-card>
-    }
-
-    <app-section-card variant="nested" title="แนวทางตั้งชื่อ Branch" subtitle="เพื่อให้จับคู่กับใบงานอัตโนมัติ">
-      <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
-        <li>ขึ้นต้นหรือระบุเลขตั๋ว เช่น <code class="font-mono">feat/OP-10040-...</code> หรือ <code class="font-mono">fix/10040</code></li>
-        <li>หากพบ Branch ที่ยังไม่ผูกใบงาน กด <strong class="text-[color:var(--ink)]">สร้างใบงาน</strong> เพื่อเปิดตั๋ว myProject ได้ใน 1 คลิก</li>
-        <li>เปิดรายละเอียดใบงาน (360°) → แท็บ <strong class="text-[color:var(--ink)]">โค้ด &amp; MR</strong> เพื่อสร้าง Branch ตรงจากใบงานได้ทันที</li>
-      </ul>
-    </app-section-card>
+    <app-git-activity-summary [scope]="isMine() ? 'self' : 'team'" (openFull)="onInboxTab('activity')" />
   </div>
 </app-page-workspace>
 

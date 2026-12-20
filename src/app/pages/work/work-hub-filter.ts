@@ -33,6 +33,8 @@ export class WorkHubFilter {
   readonly teamId = signal('');
   /** ทีมที่ผู้ดูเห็นได้จาก Global Filter — null = ไม่จำกัด (ใช้เมื่อ teamId ว่าง) */
   readonly allowedTeams = signal<readonly string[] | null>(null);
+  /** สมาชิกกลุ่ม myProject จากแถบหลัก (null = ไม่ได้เลือกกลุ่ม) */
+  readonly groupPersonIds = signal<readonly string[] | null>(null);
   /** '' = ทุกโปรเจกต์ */
   readonly opProject = signal('');
   /** '' = ทุกชนิดใบงาน */
@@ -73,6 +75,7 @@ export class WorkHubFilter {
       ...(!teamId && this.allowedTeams()?.length ? { teamIds: this.allowedTeams()! } : {}),
       ...(opProject ? { opProject } : {}),
       ...(opType ? { opType } : {}),
+      ...(this.groupPersonIds() ? { groupPersonIds: this.groupPersonIds()! } : {}),
       ...(people ? { people } : {}),
     };
   }

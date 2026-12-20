@@ -76,6 +76,10 @@ export function trackMatchesFilter(track: Track | string | null | undefined, fil
 
 export interface WorkspaceScope {
   teamId?: string;
+  /** กลุ่มผู้ใช้ใน myProject (master_groups.id) — ใช้เขียน URL เท่านั้น */
+  groupId?: string;
+  /** สมาชิกของกลุ่มที่เลือก (null/ไม่ส่ง = ไม่กรองตามกลุ่ม) — แคบลงจากสิทธิ์ทีมเท่านั้น */
+  groupPersonIds?: readonly string[] | null;
   opProject?: string;
   /** ชนิดใบงานจริงจาก OpenProject (opType) หรือ TicketType */
   opType?: string;
@@ -271,8 +275,12 @@ export function filterPeopleByWorkspace(
   const trackFilter = scope.track && scope.track !== 'All' ? scope.track : 'All';
   const personIds = workspacePersonIds(scope);
   const personAllow = personIds.length ? new Set(personIds) : null;
+  const groupAllow = scope.groupPersonIds ? new Set(scope.groupPersonIds) : null;
   return people.filter((person) => {
     if (person.active === false) {
+      return false;
+    }
+    if (groupAllow && !groupAllow.has(person.id)) {
       return false;
     }
     if (personAllow && !personAllow.has(person.id)) {
@@ -308,8 +316,12 @@ export function filterTicketsByWorkspace(
   const opProject = scope.opProject?.trim() ?? '';
   const opType = scope.opType?.trim() ?? '';
   const range = resolveWorkspaceDateRange(scope, cycle);
+  const groupAllow = scope.groupPersonIds ? new Set(scope.groupPersonIds) : null;
   return tickets.filter((ticket) => {
     if (!trackMatchesFilter(ticket.track, trackFilter)) {
+      return false;
+    }
+    if (groupAllow && !groupAllow.has((ticket.assigneeId ?? '').trim())) {
       return false;
     }
     if (personAllow && !personAllow.has((ticket.assigneeId ?? '').trim())) {

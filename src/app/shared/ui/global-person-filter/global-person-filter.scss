@@ -124,58 +124,6 @@
 }
 
 // กลุ่มผู้ใช้จาก myProject — แตะเพื่อเลือกทั้งกลุ่ม
-.gpf__groups {
-  display: grid;
-  gap: 6px;
-}
-
-.gpf__groups-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.gpf__group-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 104px;
-  overflow-y: auto;
-}
-
-.gpf__group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-glass);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-
-  &.is-selected {
-    border-color: var(--primary);
-    background: rgba(var(--primary-rgb), 0.12);
-    color: var(--primary);
-    font-weight: 600;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-  }
-}
-
-.gpf__group-n {
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
 .gpf__list {
   list-style: none;
   margin: 0;

@@ -55,71 +55,10 @@
 .team-member-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-height: min(52vh, 480px);
+  gap: 10px;
+  max-height: min(64vh, 640px);
   margin: 0;
-  padding: 0;
+  padding: 0 2px 2px 0;
   overflow-y: auto;
   list-style: none;
-}
-
-.team-member-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-nested, 14px);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: color-mix(in srgb, var(--primary) 7%, transparent);
-  }
-
-  &.is-selected {
-    border-color: color-mix(in srgb, var(--primary) 40%, transparent);
-    background: color-mix(in srgb, var(--primary) 10%, transparent);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary);
-  }
-}
-
-.team-member-row__who {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.team-member-row__name {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.team-member-row__meta {
-  font-size: 11px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.team-member-row__index {
-  flex: none;
-  font-size: 13px;
-  color: var(--success, #10b981);
-
-  &.is-low {
-    color: var(--warning, #d97706);
-  }
 }

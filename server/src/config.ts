@@ -126,6 +126,8 @@ export interface AppConfig {
     apiToken: string;
     webhookSecret: string;
     projectIds: string[];
+    /** Cron that refreshes stored GitLab user events (Git activity). Empty disables it. */
+    eventsCron: string;
   };
   openproject: {
     url: string;
@@ -286,6 +288,7 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
       apiToken: (env['GITLAB_API_TOKEN'] ?? '').trim(),
       webhookSecret: (env['GITLAB_WEBHOOK_SECRET'] ?? '').trim(),
       projectIds: list(env['GITLAB_PROJECT_IDS']),
+      eventsCron: (env['GITLAB_EVENTS_SYNC_CRON'] ?? '*/30 * * * *').trim(),
     },
     openproject: {
       url: trimSlash(env['OPENPROJECT_URL'] ?? ''),

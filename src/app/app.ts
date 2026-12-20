@@ -27,7 +27,6 @@ import { WorkspaceFilter } from './core/workspace-filter';
 import { TabScrollerDirective } from './shared/motion/tab-scroller.directive';
 import {
   isFailedAvatarKey,
-  PersonAvatarComponent,
   recordFailedAvatar,
 } from './shared/ui/person-avatar/person-avatar';
 import { AiAssistantComponent } from './shared/ui/ai-assistant/ai-assistant';
@@ -67,13 +66,16 @@ import { resolvePersonTeamId } from '../../shared/domain/work-views';
 /** Workspace-wide filters (WorkspaceFilter) that follow the user from page to page. */
 const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusScope', 'track', 'cycle', 'from', 'to', 'year'] as const;
 
-import { TicketAssigneeComponent } from './shared/ui/ticket-assignee/ticket-assignee';
+import { GlobalSearchService } from './core/global-search.service';
+import { GlobalSearchDialogComponent } from './shared/ui/global-search-dialog/global-search-dialog';
+import { ProfileMenuDialogComponent } from './shared/ui/profile-menu-dialog/profile-menu-dialog';
 
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    TicketAssigneeComponent,
+    GlobalSearchDialogComponent,
+    ProfileMenuDialogComponent,
     WorkspaceFilterBarComponent,
     RouterOutlet,
     RouterLink,
@@ -82,7 +84,6 @@ import { TicketAssigneeComponent } from './shared/ui/ticket-assignee/ticket-assi
     AppBarModule,
     ToastModule,
     SfButtonComponent,
-    PersonAvatarComponent,
     AiAssistantComponent,
     TicketDetailDialogComponent,
     ChartDrillDrawerComponent,
@@ -98,6 +99,7 @@ export class App implements AfterViewInit {
   private readonly zone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly notice = inject(ShellNotice);
+  private readonly globalSearchSvc = inject(GlobalSearchService);
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
   protected readonly ticketDetail = inject(TicketDetailService);
@@ -113,7 +115,6 @@ export class App implements AfterViewInit {
   @ViewChild('toast') private toast?: ToastComponent;
   @ViewChild('navSidebar') private navSidebar?: SidebarComponent;
   @ViewChild(FeedbackComposeComponent) private feedbackCompose?: FeedbackComposeComponent;
-  @ViewChild('globalSearchInput') private globalSearchInput?: ElementRef<HTMLInputElement>;
   private saasNav?: ElementRef<HTMLElement>;
   @ViewChild('saasNav') set saasNavRef(ref: ElementRef<HTMLElement> | undefined) {
     this.saasNav = ref;
@@ -132,236 +133,21 @@ export class App implements AfterViewInit {
   protected readonly routeAnimParity = signal(false);
   private navResizeObserver?: ResizeObserver;
 
-  protected readonly globalSearch = signal('');
-  protected readonly searchOpen = signal(false);
-  protected readonly mobileSearchOpen = signal(false);
-  protected readonly liveSearching = signal(false);
-  protected readonly liveResults = signal<
-    { id: string; title: string; status: string; from: 'local' | 'live' }[]
-  >([]);
+  /** ⌘K / AppBar search opens the search dialog (app-global-search-dialog). */
+  protected readonly profileMenuOpen = signal(false);
 
-  protected readonly instantResults = computed(() => {
-    const q = this.globalSearch().trim().toLowerCase();
-    if (!q || q.length < 1) {
-      return {
-        tickets: [] as { id: string; title: string }[],
-        people: [] as { id: string; name: string }[],
-        projects: [] as { id: string | number; name: string; identifier: string }[],
-        menus: [] as NavLeaf[],
-      };
-    }
-    const allowed = this.workspaceFilter.allowedTeams();
-    const allowedSet = allowed ? new Set(allowed) : null;
-
-    const people = this.scorecard
-      .roster()
-      .filter((p) => {
-        if (allowedSet && !allowedSet.has(resolvePersonTeamId(p))) return false;
-        return (
-          p.id.toLowerCase().includes(q) ||
-          p.nickname.toLowerCase().includes(q) ||
-          p.fullName.toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 6)
-      // fullName ส่วนใหญ่มีชื่อเล่นอยู่แล้ว — ไม่ต้องโชว์ซ้ำ「Anan (ต๊ะ) · Anan (ต๊ะ) …」
-      .map((p) => ({
-        id: p.id,
-        name: !p.nickname || p.fullName.includes(p.nickname) ? p.fullName : `${p.nickname} · ${p.fullName}`,
-      }));
-
-    const allowedPeopleIds = allowedSet
-      ? new Set(
-          this.scorecard
-            .roster()
-            .filter((p) => allowedSet.has(resolvePersonTeamId(p)))
-            .map((p) => p.id),
-        )
-      : null;
-
-    const tickets = this.scorecard
-      .tickets()
-      .filter((t) => {
-        if (allowedPeopleIds && t.assigneeId && !allowedPeopleIds.has(t.assigneeId)) return false;
-        return (
-          t.id.toLowerCase().includes(q) ||
-          (t.title ?? '').toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 8)
-      .map((t) => ({ id: t.id, title: t.title ?? t.id }));
-
-    const projects = openprojectProjectCatalog()
-      .filter((p) => {
-        if (!p.active) return false;
-        if (allowedSet && p.assignedTeamIds && p.assignedTeamIds.length > 0) {
-          if (!p.assignedTeamIds.some((tid) => allowedSet.has(tid))) return false;
-        }
-        return (
-          String(p.id).includes(q) ||
-          p.name.toLowerCase().includes(q) ||
-          p.identifier.toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 5)
-      .map((p) => ({ id: p.id || p.identifier, name: p.name, identifier: p.identifier }));
-
-    const menus = leavesFor(this.role())
-      .filter((l) => l.text.toLowerCase().includes(q))
-      .slice(0, 6);
-    return { tickets, people, projects, menus };
-  });
-
-  protected onGlobalSearch(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
-    this.globalSearch.set(target?.value ?? '');
-    this.searchOpen.set(true);
-    this.liveResults.set([]);
-  }
-  protected clearGlobalSearch(event?: Event): void {
-    event?.stopPropagation();
-    this.globalSearch.set('');
-    this.liveResults.set([]);
-    this.searchOpen.set(false);
+  protected openSearch(): void {
+    this.globalSearchSvc.show('all');
   }
 
   protected readonly filterProfile = computed(() => pageFilterProfile(this.url()));
 
   protected readonly showGlobalFilterBar = computed(() => !this.filterProfile().hideBar);
 
-  protected focusGlobalSearch(): void {
-    this.searchOpen.set(true);
-    if (typeof window !== 'undefined' && window.innerWidth <= 720) {
-      this.mobileSearchOpen.set(true);
-    }
-    queueMicrotask(() => this.globalSearchInput?.nativeElement.focus());
-  }
-  protected toggleMobileSearch(): void {
-    const next = !this.mobileSearchOpen();
-    this.mobileSearchOpen.set(next);
-    this.searchOpen.set(next);
-    if (next) {
-      queueMicrotask(() => this.globalSearchInput?.nativeElement.focus());
-    }
-  }
-  protected closeSearchPanel(): void {
-    this.searchOpen.set(false);
-    this.mobileSearchOpen.set(false);
-  }
-  protected openTicketFromSearch(id: string): void {
-    this.ticketDetail.open(id);
-    this.globalSearch.set('');
-    this.liveResults.set([]);
-    this.searchOpen.set(false);
-    this.mobileSearchOpen.set(false);
-  }
-
   protected openTicketFromAlert(id: string): void {
     if (!id) return;
     this.ticketDetail.open(id);
     this.closeAlerts();
-  }
-  protected goPersonFromSearch(id: string): void {
-    this.globalSearch.set('');
-    this.searchOpen.set(false);
-    this.mobileSearchOpen.set(false);
-    if (!canOpenPersonWorkspace(id)) {
-      this.notice.warning('ดูโปรไฟล์ของผู้อื่นได้เฉพาะหัวหน้าหรือผู้ดูแลระบบ');
-      return;
-    }
-    void this.workspaceFilter.navigateWithFilter(['/workspace/people', id]);
-  }
-  protected goMenuFromSearch(route: string): void {
-    void this.router.navigateByUrl(route);
-    this.globalSearch.set('');
-    this.searchOpen.set(false);
-    this.mobileSearchOpen.set(false);
-  }
-  protected async searchLiveMyProject(): Promise<void> {
-    const q = this.globalSearch().trim();
-    if (!q) return;
-    this.liveSearching.set(true);
-    try {
-      if (this.scorecard.usingApi()) {
-        const res = await this.api.liveSearchWorkItems(q);
-        const merged = [
-          ...res.local.map((item) => ({
-            id: item.id,
-            title: item.title,
-            status: item.status,
-            from: 'local' as const,
-          })),
-          ...res.live.map((item) => ({
-            id: item.id,
-            title: item.title,
-            status: item.status,
-            from: 'live' as const,
-          })),
-        ];
-        this.liveResults.set(merged.slice(0, 20));
-      } else {
-        this.liveResults.set(
-          this.instantResults().tickets.map((t) => ({
-            id: t.id,
-            title: t.title,
-            status: '',
-            from: 'local' as const,
-          })),
-        );
-      }
-      this.searchOpen.set(true);
-    } catch (err) {
-      this.notice.warning(err instanceof Error ? err.message : String(err), 'ค้นหาสดไม่สำเร็จ');
-    } finally {
-      this.liveSearching.set(false);
-    }
-  }
-  protected goProjectFromSearch(id: string | number): void {
-    this.router.navigate(['/org/projects', id]);
-    this.searchOpen.set(false);
-    this.mobileSearchOpen.set(false);
-    this.globalSearch.set('');
-  }
-
-  protected onGlobalSearchSubmit(): void {
-    const q = this.globalSearch().trim().toLowerCase();
-    if (!q) return;
-
-    const instant = this.instantResults();
-    if (instant.tickets.length === 1) {
-      this.openTicketFromSearch(instant.tickets[0]!.id);
-      return;
-    }
-    if (instant.projects.length === 1 && instant.tickets.length === 0) {
-      this.goProjectFromSearch(instant.projects[0]!.id);
-      return;
-    }
-    if (instant.people.length === 1 && instant.tickets.length === 0 && instant.projects.length === 0) {
-      this.goPersonFromSearch(instant.people[0]!.id);
-      return;
-    }
-    if (
-      instant.menus.length === 1 &&
-      instant.tickets.length === 0 &&
-      instant.people.length === 0 &&
-      instant.projects.length === 0
-    ) {
-      this.goMenuFromSearch(instant.menus[0]!.route);
-      return;
-    }
-
-    if (instant.projects[0] && instant.tickets.length === 0) {
-      this.goProjectFromSearch(instant.projects[0].id);
-      return;
-    }
-
-    // Prefer opening first ticket match in 360° dialog
-    if (instant.tickets[0]) {
-      this.openTicketFromSearch(instant.tickets[0].id);
-      return;
-    }
-
-    void this.searchLiveMyProject();
   }
 
   private keepNavOpen = false;
@@ -811,10 +597,11 @@ export class App implements AfterViewInit {
     window.addEventListener('keydown', (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        this.focusGlobalSearch();
+        if (this.globalSearchSvc.open()) this.globalSearchSvc.close();
+        else this.openSearch();
       } else if (event.key === 'Escape') {
-        if (this.searchOpen() || this.mobileSearchOpen()) {
-          this.closeSearchPanel();
+        if (this.globalSearchSvc.open()) {
+          this.globalSearchSvc.close();
           return;
         }
         const openPopup = document.querySelector(

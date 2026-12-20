@@ -79,7 +79,11 @@ export class ReportsPage {
   protected readonly periods = signal<KpiSnapshotPeriodDto[]>([]);
   protected readonly periodId = signal('');
   protected readonly compareId = signal('');
-  protected readonly teamId = signal('all');
+  /** ทีมมาจากแถบตัวกรองกลาง — ทีมที่ไม่มีในรอบที่ล็อกนับเป็น「ทุกทีม」 */
+  protected readonly teamId = computed(() => {
+    const ws = this.workspace.teamId();
+    return ws && this.teamOptions().some((option) => option.id === ws) ? ws : 'all';
+  });
   protected readonly currentRows = signal<FrozenScoreRow[]>([]);
   protected readonly compareRows = signal<FrozenScoreRow[]>([]);
   private readonly ready = signal(false);
@@ -162,20 +166,8 @@ export class ReportsPage {
     });
   });
 
-  private readonly keepTeam = effect(() => {
-    const id = this.teamId();
-    const options = this.teamOptions();
-    if (id !== 'all' && !options.some((option) => option.id === id)) {
-      this.teamId.set('all');
-    }
-  });
-
   constructor() {
     void this.bootstrap();
-  }
-
-  protected setTeam(id: string): void {
-    this.teamId.set(id || 'all');
   }
 
   protected setPeriod(id: string): void {

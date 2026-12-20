@@ -437,6 +437,7 @@ export class TicketsPage {
     this.typeFilter();
     this.query();
     this.workspace.teamId();
+    this.workspace.groupPersonIds();
     this.workspace.opProject();
     this.workspace.opType();
     this.browseQuery();
@@ -709,6 +710,12 @@ export class TicketsPage {
     this.remotePage.set(1);
   }
 
+  /** กลุ่ม myProject บนแถบหลัก → ส่งเป็นรายชื่อผู้รับไปเซิร์ฟเวอร์ (null = ไม่ได้เลือกกลุ่ม) */
+  private groupAssignees(): string[] | null {
+    const ids = this.workspace.scope().groupPersonIds;
+    return ids ? [...ids] : null;
+  }
+
   private buildRemoteQuery(): ListQueryParams {
     const track = this.trackFilter();
     const type = this.typeFilter();
@@ -729,7 +736,9 @@ export class TicketsPage {
       teamId,
       ...(remote.assigneeIds?.length
         ? { assigneeIds: remote.assigneeIds }
-        : { assigneeId: remote.assigneeId }),
+        : !remote.assigneeId && this.groupAssignees()
+          ? { assigneeIds: this.groupAssignees()! }
+          : { assigneeId: remote.assigneeId }),
       statusScope: remote.statusScope,
       project: this.workspace.opProject() || undefined,
     };
@@ -741,7 +750,8 @@ export class TicketsPage {
     const remote = browseRemoteQuery(query);
     const globalTeam = (this.workspace.scope().teamId ?? '').trim();
     const teamClash = Boolean(remote.teamId && globalTeam && remote.teamId !== globalTeam);
-    if (remote.emptySelection || teamClash) {
+    const emptyGroup = !remote.assigneeId && !remote.assigneeIds?.length && this.groupAssignees()?.length === 0;
+    if (remote.emptySelection || teamClash || emptyGroup) {
       this.remoteRows.set([]);
       this.remoteTotal.set(0);
       this.remoteOpenCount.set(0);

@@ -38,7 +38,6 @@ import {
   LoadingSkeletonComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
-  PersonAvatarComponent,
   ProfileCardComponent,
   SectionCardComponent,
   lookupTeamName,
@@ -78,7 +77,6 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
-    PersonAvatarComponent,
     ProfileCardComponent,
     SectionCardComponent,
     FormFieldComponent,
@@ -196,7 +194,6 @@ export class TeamDashboard {
 
   protected readonly activeTeamTab = signal<'charts' | 'heatmap'>('charts');
   protected readonly memberQuery = signal('');
-  protected readonly previewMemberId = signal<string>('');
   protected readonly showAllQuota = signal(false);
 
   /** Member: per-person scores of teammates (snapshot table, heatmap) stay hidden. */
@@ -215,21 +212,12 @@ export class TeamDashboard {
       .slice()
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));
   });
-  protected readonly previewMember = computed(() => {
-    const list = this.teamMembers();
-    if (!list.length) return null;
-    const id = this.previewMemberId();
-    return list.find((m) => m.id === id) ?? list[0]!;
-  });
 
   protected setTeamTab(id: string): void {
     if (id === 'heatmap' && !this.showPeopleScores()) return;
     if (id === 'charts' || id === 'heatmap') {
       this.activeTeamTab.set(id);
     }
-  }
-  protected selectPreviewMember(personId: string): void {
-    this.previewMemberId.set(personId);
   }
   protected toggleShowAllQuota(): void {
     this.showAllQuota.update((v) => !v);

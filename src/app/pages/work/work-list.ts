@@ -319,6 +319,7 @@ export class WorkList {
     this.hub.assigneeIds();
     this.workspace.track();
     this.workspace.teamId();
+    this.workspace.groupPersonIds();
     this.workspace.opProject();
     this.workspace.opType();
     this.browseQuery();
@@ -399,7 +400,12 @@ export class WorkList {
     const project = this.hub.opProject() || this.workspace.opProject();
     const opType = this.hub.opType() || this.workspace.opType();
     const remote = browseRemoteQuery(this.browseQuery());
-    const scope = workHubRemoteScope(this.browseQuery(), globalTeam, this.hub.assigneeIds());
+    const scope = workHubRemoteScope(
+      this.browseQuery(),
+      globalTeam,
+      this.hub.assigneeIds(),
+      this.workspace.scope().groupPersonIds ?? null,
+    );
     return {
       page: Math.max(1, this.remotePage()),
       pageSize: Math.max(1, this.remotePageSize()),
@@ -422,7 +428,7 @@ export class WorkList {
     const remote = browseRemoteQuery(query);
     const globalTeam = this.hub.teamId() || this.workspace.teamId();
     // "ของทีม" follows the global team here (like workHubPeopleTickets), so there is no team clash.
-    if (workHubRemoteScope(query, globalTeam, this.hub.assigneeIds()).emptySelection) {
+    if (workHubRemoteScope(query, globalTeam, this.hub.assigneeIds(), this.workspace.scope().groupPersonIds ?? null).emptySelection) {
       this.remoteRows.set([]);
       this.remoteTotal.set(0);
       this.remoteReady.set(true);

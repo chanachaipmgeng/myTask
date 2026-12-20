@@ -31,10 +31,12 @@ const ACCENT_SPARK: Record<KpiAccent, string> = {
 
 let nextKpiSparkUid = 1;
 
+import { SfTooltipComponent } from '../sf/sf-tooltip/sf-tooltip';
+
 @Component({
   selector: 'app-kpi-stat',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CountUpDirective, MotionWrapperComponent, BentoSpotlightDirective, SfSparklineComponent],
+  imports: [SfTooltipComponent, CountUpDirective, MotionWrapperComponent, BentoSpotlightDirective, SfSparklineComponent],
   templateUrl: './kpi-stat-card.html',
   styleUrl: './kpi-stat-card.scss',
 })

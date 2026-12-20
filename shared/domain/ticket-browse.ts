@@ -250,6 +250,8 @@ export function workHubRemoteScope(
   query: TicketBrowseQuery,
   globalTeamId: string,
   selectedAssigneeIds: readonly string[] = [],
+  /** สมาชิกกลุ่ม myProject ที่เลือกบนแถบหลัก (null = ไม่ได้เลือกกลุ่ม) */
+  groupPersonIds: readonly string[] | null = null,
 ): { teamId?: string; assigneeId?: string; assigneeIds?: string[]; emptySelection: boolean } {
   const teamId = globalTeamId.trim() || undefined;
   const selected = selectedAssigneeIds.map((id) => id.trim()).filter((id) => id.length > 0);
@@ -257,6 +259,11 @@ export function workHubRemoteScope(
     return { teamId, assigneeIds: [...new Set(selected)], emptySelection: false };
   }
   if (query.peopleScope === 'team') {
+    if (groupPersonIds) {
+      return groupPersonIds.length
+        ? { teamId, assigneeIds: [...new Set(groupPersonIds)], emptySelection: false }
+        : { teamId, emptySelection: true };
+    }
     return { teamId, emptySelection: false };
   }
   const remote = browseRemoteQuery(query);

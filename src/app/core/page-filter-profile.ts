@@ -61,7 +61,12 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: TEAM, hideBar: false };
   }
   if (path === '/schedule' || path.startsWith('/schedule')) {
-    return { org: TEAM, hideBar: true };
+    // ปฏิทินของฉันไม่ต้องมีแถบ · มุมทีมใช้ทีม/คนจากแถบกลาง (ไม่มี dropdown คนซ้ำในหน้า)
+    const scope = new URLSearchParams(url.split('?')[1] || '').get('scope');
+    return { org: TEAM, hideBar: scope !== 'team' };
+  }
+  if (path === '/reports' || path.startsWith('/reports/')) {
+    return { org: ['team'], hideBar: false };
   }
   if (
     path.startsWith('/insights/report') ||

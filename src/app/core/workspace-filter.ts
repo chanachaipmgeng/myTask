@@ -16,7 +16,8 @@ import {
 import { listWorkProjectOptions, resolvePersonTeamId } from '../../../shared/domain/work-views';
 import { teamLabelForId } from '../../../shared/domain/op-team-staging';
 import { computeEffectiveAllowedTeams } from '../../../shared/domain/team-visibility';
-import { registerTeamScopeProvider } from './api-client';
+import { ApiClient, registerTeamScopeProvider } from './api-client';
+import type { TrackingGroup } from '../../../shared/domain/tracking-groups';
 import { isAdminAreaPath } from './navigation';
 import { Person, Ticket, trackDisplayLabel } from './models';
 import {
@@ -58,6 +59,28 @@ function samePersonIds(left: readonly string[], right: readonly string[]): boole
 const TEAM_PREF_KEY_PREFIX = 'md-workspace-team:';
 const TEAM_PREF_ALL = '__all__';
 
+/** กลุ่ม myProject ที่เลือกไว้ล่าสุด (ต่อคน) */
+const GROUP_PREF_KEY_PREFIX = 'md-workspace-group:';
+
+function readGroupPref(personId: string): string {
+  if (!personId) return '';
+  try {
+    return window.localStorage.getItem(GROUP_PREF_KEY_PREFIX + personId) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeGroupPref(personId: string, value: string): void {
+  if (!personId) return;
+  try {
+    if (value) window.localStorage.setItem(GROUP_PREF_KEY_PREFIX + personId, value);
+    else window.localStorage.removeItem(GROUP_PREF_KEY_PREFIX + personId);
+  } catch {
+    /* storage ถูกปิด */
+  }
+}
+
 function readTeamPref(personId: string): string | null {
   if (!personId) return null;
   try {
@@ -92,11 +115,17 @@ function parseYear(raw: string | null | undefined): number | null {
 export class WorkspaceFilter {
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
+  private readonly api = inject(ApiClient, { optional: true });
   private writingUrl = false;
   /** ตั้งทีมเริ่มต้น (ค่าที่จำไว้ หรือทุกทีม) แล้วหรือยัง — ทำครั้งเดียวต่อการเปิดแอป */
   private defaultTeamApplied = false;
 
   readonly teamId = signal('');
+  /** กลุ่มผู้ใช้ใน myProject (master_groups.id) — ตัวกรองหลักแทนทีม · ว่าง = ทุกคนในสิทธิ์ */
+  readonly groupId = signal('');
+  /** กลุ่มที่ผู้ดูเห็น (เซิร์ฟเวอร์ตัดสมาชิกตามสิทธิ์แล้ว) */
+  readonly groups = signal<TrackingGroup[]>([]);
+  private groupsRequested = false;
   readonly opProject = signal('');
   readonly opType = signal('');
   readonly track = signal<WorkspaceTrackFilter>('All');
@@ -202,6 +231,8 @@ export class WorkspaceFilter {
     const selfId = this.selfPersonId();
     return {
       teamId: !isMember && has('team') ? this.teamId() : '',
+      groupId: !isMember && has('team') ? this.groupId() : '',
+      groupPersonIds: !isMember && has('team') ? this.groupPersonIds() : null,
       opProject: has('project') ? this.opProject() : '',
       opType: has('type') ? this.opType() : '',
       track: !isMember && has('track') ? this.track() : 'All',
@@ -220,7 +251,7 @@ export class WorkspaceFilter {
     const isMember = effectiveRole() === 'member';
     const has = (key: Parameters<typeof profileHas>[1]) => profileHas(this.pageProfile(), key);
     return (
-      (!isMember && has('team') && !!this.teamId()) ||
+      (!isMember && has('team') && (!!this.teamId() || !!this.groupId())) ||
       (has('project') && !!this.opProject()) ||
       (has('type') && !!this.opType()) ||
       (!isMember && has('track') && this.track() !== 'All') ||
@@ -230,6 +261,75 @@ export class WorkspaceFilter {
       (has('year') && this.yearCe() != null)
     );
   });
+
+  /** กลุ่มที่เลือกได้ (เฉพาะคนในสิทธิ์ทีมของผู้ดู · ตัดกลุ่มที่ไม่มีใครเหลือ) */
+  readonly groupOptions = computed(() => {
+    const allowed = this.allowedTeams();
+    const allowedSet = allowed ? new Set(allowed) : null;
+    const visible = new Set(
+      this.scorecard
+        .people()
+        .filter((p) => p.active !== false && (!allowedSet || allowedSet.has(resolvePersonTeamId(p))))
+        .map((p) => p.id),
+    );
+    return this.groups()
+      .map((g) => ({ ...g, personIds: g.personIds.filter((id) => visible.has(id)) }))
+      .filter((g) => g.personIds.length > 0);
+  });
+
+  /** สมาชิกของกลุ่มที่เลือก — null = ไม่ได้เลือกกลุ่ม */
+  readonly groupPersonIds = computed<readonly string[] | null>(() => {
+    const id = this.groupId();
+    if (!id) return null;
+    const group = this.groupOptions().find((g) => g.id === id);
+    // ยังโหลดกลุ่มไม่เสร็จ → ยังไม่กรอง (กันหน้าว่างชั่วคราว)
+    return group ? group.personIds : this.groups().length ? [] : null;
+  });
+
+  readonly groupLabel = computed(() => this.groupOptions().find((g) => g.id === this.groupId())?.name ?? '');
+
+  /** ดรอปดาวน์「กลุ่ม」บนแถบหลัก — ทีมจากลิงก์ (?teamId=) โผล่เป็นตัวเลือกแรกให้เห็นว่ากำลังกรองอยู่ */
+  readonly groupFilterOptions = computed(() => {
+    const allowed = this.allowedTeams();
+    const rows: { text: string; value: string }[] = [
+      { text: allowed === null ? 'ทุกคนในองค์กร' : 'ทุกคนในสิทธิ์', value: '' },
+    ];
+    const team = this.teamId();
+    if (team && !this.groupId()) {
+      rows.push({ text: `ทีม · ${teamLabelForId(team, this.scorecard.teams())}`, value: `team:${team}` });
+    }
+    for (const g of this.groupOptions()) {
+      rows.push({ text: `${g.name} (${g.personIds.length})`, value: `group:${g.id}` });
+    }
+    return rows;
+  });
+
+  readonly groupFilterValue = computed(() => {
+    if (this.groupId()) return `group:${this.groupId()}`;
+    if (this.teamId()) return `team:${this.teamId()}`;
+    return '';
+  });
+
+  /** เลือกจากดรอปดาวน์กลุ่ม: กลุ่ม = ล้างทีม · ทุกคน = ล้างทั้งคู่ */
+  setGroupFilter(value: string): void {
+    const raw = (value ?? '').trim();
+    if (raw.startsWith('team:')) return; // ทีมจากลิงก์ — คงไว้
+    const id = raw.startsWith('group:') ? raw.slice(6) : '';
+    if (this.teamId()) this.setTeam('');
+    this.groupId.set(id);
+    if (effectiveRole() !== 'member') writeGroupPref(this.selfPersonId(), id);
+  }
+
+  loadGroups(): void {
+    if (this.groupsRequested || !this.api) return;
+    this.groupsRequested = true;
+    void this.api
+      .getTrackingGroups()
+      .then((res) => this.groups.set(res.ok ? res.groups : []))
+      .catch(() => {
+        this.groupsRequested = false;
+      });
+  }
 
   readonly teamOptions = computed(() => {
     const rows = listOrgTeamOptions(this.scorecard.people(), this.scorecard.teams());
@@ -260,12 +360,15 @@ export class WorkspaceFilter {
     const allowed = this.allowedTeams();
     const allowedSet = allowed ? new Set(allowed) : null;
     const team = this.teamId();
+    const group = this.groupPersonIds();
+    const groupSet = group ? new Set(group) : null;
     const people = this.scorecard
       .people()
       .filter((p) => {
         const pTeam = resolvePersonTeamId(p);
         if (allowedSet && !allowedSet.has(pTeam)) return false;
         if (team && pTeam !== team) return false;
+        if (groupSet && !groupSet.has(p.id)) return false;
         return true;
       })
       .slice()
@@ -427,6 +530,9 @@ export class WorkspaceFilter {
       if (team?.value) {
         parts.push(team.text);
       }
+      if (this.groupLabel()) {
+        parts.push(`กลุ่ม ${this.groupLabel()}`);
+      }
     }
     if (has('project')) {
       const project = this.projectOptions().find((row) => row.value === this.opProject());
@@ -504,7 +610,14 @@ export class WorkspaceFilter {
         if (effectiveRole() === 'member' || this.teamId()) {
           return;
         }
-        if (normalizeParam(this.readQueryFromLocation()['teamId'] as string | undefined)) {
+        const urlQuery = this.readQueryFromLocation();
+        if (normalizeParam(urlQuery['teamId'] as string | undefined) || normalizeParam(urlQuery['group'] as string | undefined)) {
+          return;
+        }
+        // กลุ่มที่เลือกไว้ล่าสุดมาก่อนทีม (ตัวกรองหลักตอนนี้คือกลุ่ม myProject)
+        const groupPref = readGroupPref(selfId);
+        if (groupPref) {
+          this.groupId.set(groupPref);
           return;
         }
         const allowed = this.allowedTeams();
@@ -523,6 +636,7 @@ export class WorkspaceFilter {
 
     effect(() => {
       const teamId = this.teamId();
+      const groupId = this.groupId();
       const opProject = this.opProject();
       const opType = this.opType();
       const track = this.track();
@@ -537,6 +651,7 @@ export class WorkspaceFilter {
       }
       const next = this.filterQueryParams({
         teamId,
+        groupId,
         opProject,
         opType,
         track,
@@ -550,6 +665,7 @@ export class WorkspaceFilter {
       const current = this.readQueryFromLocation();
       if (
         normalizeParam(current['teamId']) === normalizeParam(next['teamId'] as string | undefined) &&
+        normalizeParam(current['group']) === normalizeParam(next['group'] as string | undefined) &&
         normalizeParam(current['project']) === normalizeParam(next['project'] as string | undefined) &&
         normalizeParam(current['type']) === normalizeParam(next['type'] as string | undefined) &&
         parseTrack(current['track']) === parseTrack(next['track'] as string | undefined) &&
@@ -587,6 +703,7 @@ export class WorkspaceFilter {
   private storedScope(): WorkspaceScope {
     return {
       teamId: this.teamId(),
+      groupId: this.groupId(),
       opProject: this.opProject(),
       opType: this.opType(),
       track: this.track(),
@@ -613,6 +730,7 @@ export class WorkspaceFilter {
     const track = parseTrack(scope.track);
     const yearCe = typeof scope.yearCe === 'number' ? scope.yearCe : null;
     params['teamId'] = teamId || null;
+    params['group'] = scope.groupId?.trim() || null;
     params['project'] = opProject || null;
     params['type'] = opType || null;
     // คนเป็นเลนส์ของหน้า ไม่เขียนลง URL องค์กร
@@ -738,6 +856,8 @@ export class WorkspaceFilter {
       writeTeamPref(this.selfPersonId(), null);
     }
     this.teamId.set('');
+    this.groupId.set('');
+    if (effectiveRole() !== 'member') writeGroupPref(this.selfPersonId(), '');
     this.opProject.set('');
     this.opType.set('');
     this.track.set('All');
@@ -759,6 +879,7 @@ export class WorkspaceFilter {
 
   private applyFromParams(params: Params): void {
     const nextTeam = normalizeParam(params['teamId'] as string | undefined);
+    const nextGroup = normalizeParam(params['group'] as string | undefined);
     const nextProject = normalizeParam(params['project'] as string | undefined);
     const nextType = normalizeParam(params['type'] as string | undefined);
     const nextPersonIds = parsePersonIds(params['person'] as string | undefined);
@@ -772,6 +893,7 @@ export class WorkspaceFilter {
     const nextYear = parseYear(params['year'] as string | undefined);
     const urlHasFilter = !!(
       nextTeam ||
+      nextGroup ||
       nextProject ||
       nextType ||
       nextPersonIds.length > 0 ||
@@ -788,6 +910,7 @@ export class WorkspaceFilter {
       return;
     }
     if (this.teamId() !== nextTeam) this.teamId.set(nextTeam);
+    if (this.groupId() !== nextGroup) this.groupId.set(nextGroup);
     if (this.opProject() !== nextProject) this.opProject.set(nextProject);
     if (this.opType() !== nextType) this.opType.set(nextType);
     if (!samePersonIds(this.personIds(), nextPersonIds)) this.personIds.set(nextPersonIds);
@@ -802,6 +925,7 @@ export class WorkspaceFilter {
   private hasStoredFilter(): boolean {
     return (
       !!this.teamId() ||
+      !!this.groupId() ||
       !!this.opProject() ||
       !!this.opType() ||
       this.track() !== 'All' ||

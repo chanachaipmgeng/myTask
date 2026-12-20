@@ -1,0 +1,30 @@
+@if (open()) {
+  <div class="pmd__backdrop" (click)="closed.emit()"></div>
+  <div class="pmd" role="dialog" aria-modal="true" aria-label="บัญชีของฉัน">
+    <div class="pmd__head">
+      <span class="pmd__avatar">
+        @if (avatarUrl()) {
+          <img [src]="avatarUrl()" [alt]="name()" referrerpolicy="no-referrer" />
+        } @else {
+          {{ initials() }}
+        }
+      </span>
+      <span class="pmd__who">
+        <strong>{{ name() }}</strong>
+        @if (subtitle()) { <span>{{ subtitle() }}</span> }
+        @if (team()) { <span>ทีม {{ team() }}</span> }
+      </span>
+    </div>
+    <nav class="pmd__list">
+      <button #first type="button" class="pmd__item" (click)="act('workspace')">
+        <span class="e-icons e-home" aria-hidden="true"></span> พื้นที่ของฉัน
+      </button>
+      <a class="pmd__item" routerLink="/me/privacy" (click)="act('link')">
+        <span class="e-icons e-lock" aria-hidden="true"></span> ความเป็นส่วนตัวและสิทธิ์ของฉัน
+      </a>
+      <button type="button" class="pmd__item pmd__item--danger" (click)="act('logout')">
+        <span class="e-icons e-export" aria-hidden="true"></span> ออกจากระบบ
+      </button>
+    </nav>
+  </div>
+}

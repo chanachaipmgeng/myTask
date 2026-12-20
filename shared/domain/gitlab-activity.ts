@@ -361,6 +361,10 @@ export interface GitActivityHeatmapPayload {
   shownCount: number;
   truncated: boolean;
   series: GitActivitySeries[];
+  /** Oldest stored copy shown (ISO) — when the data was last pulled from GitLab. */
+  fetchedAt?: string;
+  /** Some people's copies were old and are being refreshed in the background. */
+  refreshing?: boolean;
 }
 
 export interface GitActivityHeatmapCell {

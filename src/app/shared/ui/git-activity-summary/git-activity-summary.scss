@@ -1,0 +1,35 @@
+:host { display: block; }
+.gas { display: flex; flex-direction: column; gap: 12px; }
+.gas__note { margin: 0; font-size: 12px; color: var(--text-muted); }
+.gas__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gas__stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px;
+  border-radius: var(--radius-nested, 14px); background: color-mix(in srgb, var(--teal, #0d9488) 8%, transparent);
+}
+.gas__num { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.gas__label { font-size: 11px; color: var(--text-muted); }
+.gas__bars { display: flex; align-items: flex-end; gap: 4px; height: 56px; padding: 0 2px; }
+.gas__bar {
+  flex: 1 1 0; min-height: 2px; border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, var(--teal, #0d9488), color-mix(in srgb, var(--teal, #0d9488) 55%, transparent));
+}
+.gas__bar.is-empty { background: var(--line); }
+.gas__head { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink); }
+.gas__people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gas__person {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px;
+  color: inherit; text-decoration: none;
+  &:hover, &:focus-visible { background: color-mix(in srgb, var(--primary, #2746b3) 8%, transparent); }
+}
+.gas__person-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.gas__person-name { font-size: 12.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gas__person-bar {
+  display: block; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden;
+  > span { display: block; height: 100%; border-radius: inherit; background: var(--teal, #0d9488); }
+}
+.gas__person-n { font-size: 12px; font-weight: 700; color: var(--ink); }
+.gas__foot {
+  display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line);
+}
+.gas__updated { font-size: 11px; color: var(--text-muted); }
+.gas__actions { display: flex; justify-content: space-between; gap: 4px; }

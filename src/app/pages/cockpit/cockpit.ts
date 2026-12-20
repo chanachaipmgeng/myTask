@@ -18,7 +18,6 @@ import {
   FilterChipsComponent,
   HeroBandComponent,
   HeroBandMetric,
-  KpiStatCardComponent,
   SectionCardComponent,
   StatusBadgeComponent,
 } from '../../shared/ui';
@@ -139,7 +138,6 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
     HeroBandComponent,
     FilterChipsComponent,
     SectionCardComponent,
-    KpiStatCardComponent,
     StatusBadgeComponent,
     SfChartComponent,
     SfDonutChartComponent,
@@ -272,10 +270,10 @@ export class CockpitPage {
   // ==========================================
   // Hero KPI Calculations
   // ==========================================
-  /** ใบเปิดที่การ์ด «งานค้าง» นับ — ใช้ทั้งตัวเลขและรายการเมื่อกด */
+  /** ใบที่ยังเปิดในขอบเขต (heroKpis) */
   private readonly heroActiveTickets = computed(() => this.scopedTickets().filter((t) => !t.closed));
 
-  /** ใบปิดที่การ์ด «ปิดสำเร็จ» นับ — ใช้ทั้งตัวเลขและรายการเมื่อกด */
+  /** ใบที่ปิดแล้วในขอบเขต (heroKpis) */
   private readonly heroClosedTickets = computed(() => this.glanceTickets().filter((t) => t.closed));
 
   protected readonly heroKpis = computed(() => {
@@ -951,24 +949,6 @@ export class CockpitPage {
     const md = round1(tickets.reduce((sum, t) => sum + workloadEffort(t), 0));
     this.chartDrill.openTickets(`${kind.label} · ปิดเดือน ${monthLabel}`, tickets, {
       note: `รวม ${md} MD ในกราฟ (MD จริง ถ้าไม่มีใช้ประมาณการ)`,
-    });
-  }
-
-  /** การ์ด «งานค้าง» → ใบเปิดที่นับอยู่ */
-  protected openHeroActive(): void {
-    const kpis = this.heroKpis();
-    this.chartDrill.openTickets('งานค้าง (ใบที่ยังเปิด)', this.heroActiveTickets(), {
-      note: `รวม ${kpis.activeWipMd} MD`,
-      emptyText: 'ไม่มีงานค้าง',
-    });
-  }
-
-  /** การ์ด «ปิดสำเร็จ» → ใบปิดที่นับอยู่ */
-  protected openHeroClosed(): void {
-    const kpis = this.heroKpis();
-    this.chartDrill.openTickets('ใบที่ปิดสำเร็จ', this.heroClosedTickets(), {
-      note: `รวม ${kpis.closedTotalMd} MD`,
-      emptyText: 'ยังไม่มีใบที่ปิด',
     });
   }
 

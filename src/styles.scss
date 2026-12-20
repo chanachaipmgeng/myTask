@@ -2615,30 +2615,9 @@ body:not(.e-dark-mode) .shell-alert-panel__count {
   align-items: stretch !important;
 }
 
-/* แถบตัวกรองหลัก: เดสก์ท็อปวางตัวกรองทุกตัวในแถบ (ไม่ต้องเปิดป็อปโอเวอร์) · มือถือ ≤640px ยังใช้ปุ่ม「ตัวกรอง」 */
-@media (min-width: 641px) {
-  body .workspace-filter-bar {
-    flex-wrap: wrap;
-  }
-
-  body .workspace-filter-bar .workspace-filter-bar__controls {
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-
-  body .workspace-filter-bar .filter-popover-anchor,
-  body .workspace-filter-bar .workspace-filter-summary {
-    display: none;
-  }
-
-  body .workspace-filter-bar .workspace-filter-bar__meta {
-    flex: none;
-  }
-
-  body .workspace-filter-bar app-filter-chips.workspace-filter-track {
-    display: inline-flex;
-    flex: none;
-    width: auto;
-  }
+/* แถบตัวกรองกลาง: ชิปสายงานไม่ยืดเต็มแถว (การจัดวางอยู่ใน workspace-filter-bar.scss) */
+body .workspace-filter-bar app-filter-chips.workspace-filter-track {
+  display: inline-flex;
+  flex: none;
+  width: auto;
 }

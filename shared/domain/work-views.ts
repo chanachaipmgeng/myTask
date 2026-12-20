@@ -38,6 +38,8 @@ export type WorkFilterOptions = {
    * ไม่ส่งหรือว่าง = ไม่จำกัด
    */
   teamIds?: readonly string[];
+  /** สมาชิกกลุ่ม myProject ที่เลือกบนแถบหลัก — ไม่ส่ง = ไม่กรองตามกลุ่ม */
+  groupPersonIds?: readonly string[];
   /** กรองตามโปรเจกต์ OpenProject / โมดูล */
   opProject?: string;
   /** กรองตามชนิดใบงานจริงจาก OpenProject (opType) หรือ TicketType */
@@ -347,6 +349,7 @@ export function filterWorkTickets(
         : null;
   const teamId = options?.teamId?.trim() ?? '';
   const teamAllow = !teamId && options?.teamIds?.length ? new Set(options.teamIds) : null;
+  const groupAllow = options?.groupPersonIds ? new Set(options.groupPersonIds) : null;
   const opProject = options?.opProject?.trim() ?? '';
   const opType = options?.opType?.trim() ?? '';
   const dueBucket = options?.dueBucket ?? 'all';
@@ -366,6 +369,9 @@ export function filterWorkTickets(
       return false;
     }
     if (assigneeAllow && !assigneeAllow.has((ticket.assigneeId ?? '').trim())) {
+      return false;
+    }
+    if (groupAllow && !groupAllow.has((ticket.assigneeId ?? '').trim())) {
       return false;
     }
     if (opType) {
