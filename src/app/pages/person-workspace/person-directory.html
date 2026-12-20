@@ -60,7 +60,7 @@
     <app-kpi-stat
       title="ดัชนีเฉลี่ย"
       [value]="directoryStats().avgIndex"
-      [hint]="directoryStats().scoredCount > 0 ? 'เฉลี่ยจาก ' + directoryStats().scoredCount + ' คนที่มีคะแนน' : 'ยังไม่มีคนที่มีคะแนนปิดใบ'"
+      [hint]="directoryStats().scoredCount > 0 ? 'ใบปิดใน 180 วัน · เฉลี่ยจาก ' + directoryStats().scoredCount + ' คนที่มีคะแนน' : 'ยังไม่มีคนที่มีคะแนนปิดใบ'"
       iconCss="e-icons e-star-filled"
       [accent]="directoryStats().scoredCount > 0 ? 'success' : 'default'"
       layout="icon-start"
@@ -68,7 +68,7 @@
     <app-kpi-stat
       title="งานเปิดรวม"
       [value]="directoryStats().totalOpen + ' ใบ'"
-      hint="กำลังดำเนินการของทุกคนในขอบเขต"
+      [hint]="'ของ ' + directoryStats().peopleCount + ' คนในหน้านี้' + (directoryStats().allTeams ? ' · รวมทุกทีมในองค์กร' : '')"
       iconCss="e-icons e-timeline-today"
       accent="violet"
       layout="icon-start"

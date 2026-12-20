@@ -623,27 +623,34 @@ export class TicketsPage {
     this.useRemote() ? this.remoteTotal() : this.localRows().length,
   );
 
+  /**
+   * Card 1 counts what the table lists (from the server: closed tickets go back to the start).
+   * Cards 2–4 use the same scope as the work hub (team / people filter, closed in the last 180 days),
+   * so they match /work and /cockpit instead of the 15 rows on the current page.
+   */
   protected readonly myTicketStats = computed(() => {
     const list = this.rows();
-    const closedRows = list.filter((r) => r.score !== null);
-    const openCount = this.useRemote()
-      ? this.remoteOpenCount()
-      : list.length - closedRows.length;
-    const closedCount = this.statusCounts().done;
     const total = this.useRemote() ? this.remoteTotal() : list.length;
+    const listedOpen = this.useRemote() ? this.remoteOpenCount() : list.filter((r) => r.score === null).length;
+    const listedClosed = this.useRemote() ? this.remoteClosedCount() : list.filter((r) => r.score !== null).length;
+    const counts = this.statusCounts();
+    const scoped = this.peopleTickets();
+    const closedIds = new Set(scoped.filter((t) => t.closed).map((t) => t.id));
+    const closedRows = this.scorecard.ticketRows().filter((r) => closedIds.has(r.id) && r.score !== null);
     const avgScore =
       closedRows.length > 0
-        ? Math.round(
-            (closedRows.reduce((sum, r) => sum + (r.score ?? 0), 0) / closedRows.length) * 10,
-          ) / 10
+        ? Math.round((closedRows.reduce((sum, r) => sum + (r.score ?? 0), 0) / closedRows.length) * 10) / 10
         : 0;
     const totalActualMd =
-      Math.round(list.reduce((sum, r) => sum + r.actualMd, 0) * 100) / 100;
+      Math.round(scoped.filter((t) => t.closed).reduce((sum, t) => sum + (t.actualMd || 0), 0) * 100) / 100;
     return {
       total,
-      openCount,
-      closedCount,
-      /** แถวที่มีคะแนนในชุดที่เห็น — ค่าเฉลี่ยคิดจากชุดนี้ ไม่ใช่ยอดปิดทั้งระบบ */
+      listedOpen,
+      listedClosed,
+      /** Open tickets in the same scope as the work hub. */
+      openCount: counts.open,
+      /** Closed in the last 180 days, same scope. */
+      closedCount: counts.done,
       scoredCount: closedRows.length,
       avgScore,
       totalActualMd,

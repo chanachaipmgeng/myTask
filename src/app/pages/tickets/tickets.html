@@ -54,9 +54,9 @@
 
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
-      [title]="isMine() ? 'ใบงานทั้งหมดของฉัน' : 'ใบงานในรายการ'"
+      [title]="isMine() ? 'ใบงานของฉันในตาราง' : 'ใบงานในตาราง'"
       [value]="myTicketStats().total"
-      [hint]="'เปิด ' + myTicketStats().openCount + ' · ปิดแล้ว ' + myTicketStats().closedCount + ' ในรอบ 180 วัน' + (useRemote() && remoteClosedCount() > myTicketStats().closedCount ? ' · ปิดย้อนหลังทั้งหมด ' + remoteClosedCount() : '')"
+      [hint]="'ตามแท็บที่เลือก · เปิด ' + myTicketStats().listedOpen + ' · ปิด ' + myTicketStats().listedClosed + (useRemote() ? ' (ปิดย้อนหลังทุกช่วงเวลา)' : '')"
       iconCss="e-icons e-table"
       accent="default"
       layout="icon-start"
@@ -66,7 +66,7 @@
       [value]="myTicketStats().scoredCount > 0 ? myTicketStats().avgScore : '—'"
       [trendValue]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'ผ่านเป้า' : 'ต่ำกว่า 75') : 'ยังไม่ปิดใบ'"
       [trendDirection]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'up' : 'down') : 'flat'"
-      [hint]="useRemote() ? 'เฉพาะหน้านี้ · เป้า ≥ 75' : 'เป้า ≥ 75'"
+      [hint]="'ใบที่ปิดใน 180 วัน ' + myTicketStats().scoredCount + ' ใบ · เป้า ≥ 75'"
       iconCss="e-icons e-star-filled"
       [accent]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'success' : 'warning') : 'default'"
       layout="icon-start"
@@ -76,15 +76,15 @@
       [value]="myTicketStats().totalActualMd"
       trendValue="MD"
       trendDirection="flat"
-      [hint]="useRemote() ? '1 MD = 6 ชม. · รวมหน้านี้' : '1 MD = 6 ชม.'"
+      [hint]="'ใบที่ปิดใน 180 วัน ' + myTicketStats().closedCount + ' ใบ · 1 MD = 6 ชม.'"
       iconCss="e-icons e-timeline-today"
       accent="info"
       layout="icon-start"
     />
     <app-kpi-stat
-      title="กำลังดำเนินการ"
+      title="ใบที่ยังเปิด"
       [value]="myTicketStats().openCount"
-      [hint]="isMine() ? 'อัปเดตได้จากตาราง' : 'ใบงานเปิดในขอบเขต'"
+      [hint]="isMine() ? 'ทุกใบที่ยังไม่ปิดของฉัน' : 'ขอบเขตเดียวกับหน้าจัดการงาน'"
       iconCss="e-icons e-clock"
       [accent]="isMine() && myTicketStats().openCount > 2 ? 'danger' : 'violet'"
       layout="icon-start"

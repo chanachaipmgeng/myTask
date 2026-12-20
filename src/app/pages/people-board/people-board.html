@@ -21,21 +21,44 @@
   </app-page-head>
 
   <div kpi class="pw-kpi-grid-4">
-    @for (item of quotas(); track item.label) {
-      <app-kpi-stat
-        layout="icon-start"
-        [title]="'โควตา ' + item.label"
-        [value]="item.quota + ' MD'"
-        hint="โควตาต่อสัปดาห์ · ไม่เข้าสูตรดัชนี"
-        accent="info"
-      />
-    }
+    <app-kpi-stat
+      layout="icon-start"
+      title="ดัชนีเฉลี่ย"
+      [value]="summary().avg ?? '—'"
+      [hint]="'ใบปิดใน 180 วัน · เฉลี่ยจาก ' + summary().scored + ' คนที่มีคะแนน · ทั้งหมด ' + summary().people + ' คน'"
+      iconCss="e-icons e-star-filled"
+      [accent]="summary().avg !== null && summary().avg! >= target ? 'success' : 'warning'"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="ถึงเป้า"
+      [value]="summary().atTarget + ' คน'"
+      [hint]="'ดัชนี ≥ ' + target + ' จาก ' + summary().scored + ' คนที่มีคะแนน'"
+      iconCss="e-icons e-check"
+      accent="success"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="ควรช่วยดูแล"
+      [value]="summary().needsHelp + ' คน'"
+      hint="ดัชนีต่ำกว่า 60"
+      iconCss="e-icons e-warning"
+      [accent]="summary().needsHelp > 0 ? 'danger' : 'default'"
+    />
+    <app-kpi-stat
+      layout="icon-start"
+      title="ใบเปิดรวม"
+      [value]="summary().open + ' ใบ'"
+      hint="ของคนในกระดานนี้ · โควตารายสัปดาห์ดูในตาราง"
+      iconCss="e-icons e-clock"
+      accent="info"
+    />
   </div>
 
   <div main class="flex flex-col gap-4">
     <app-section-card
       [title]="'กราฟดัชนีพัฒนาการเทียบเกณฑ์มาตรฐาน (' + target + ')'"
-      subtitle="โควต้าใช้จัดกำลังคนอย่างเดียว ไม่เข้าสูตร. คอลัมน์งานค้างคือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วนใช้จริงต่อประมาณการอยู่ใน 0.8–1.5. กดที่กราฟเพื่อดูใบงาน"
+      subtitle="ดัชนีคิดจากใบที่ปิดใน 180 วัน · ส่วนแผนเทียบ MD ที่ปิดกับโควตาสัปดาห์ × จำนวนสัปดาห์ (หักวันลา). คอลัมน์งานค้างคือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วนใช้จริงต่อประมาณการอยู่ใน 0.8–1.5. กดที่กราฟเพื่อดูใบงาน"
       [badge]="'เป้า ' + target"
       badgeTone="secondary"
     >

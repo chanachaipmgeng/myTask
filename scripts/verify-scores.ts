@@ -576,6 +576,19 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
 const workSummary = workSummaryStats(SEED_TICKETS, SEED_PEOPLE);
 assert.ok(workSummary.cards.length === 4);
 assert.ok(workSummary.statusShare.length >= 1);
+{
+  // Overdue card splits out tickets late by more than 90 days and those already with QA.
+  const base = SEED_TICKETS.find((t) => !t.closed)!;
+  const late = (id: string, dueOn: string, workflowStatus: Ticket['workflowStatus']) =>
+    ({ ...base, id, closed: false, closedOn: null, dueOn, firstDueOn: dueOn, workflowStatus }) as Ticket;
+  const overdueCard = workSummaryStats(
+    [late('a', '2026-01-05', 'In Progress'), late('b', '2026-11-30', 'In QA'), late('c', '2027-01-10', 'Backlog')],
+    SEED_PEOPLE,
+    { today: '2026-12-20' },
+  ).cards.find((c) => c.id === 'overdue')!;
+  assert.equal(overdueCard.value, '2');
+  assert.ok(overdueCard.hint.includes('ค้างเกิน 90 วัน 1 ใบ') && overdueCard.hint.includes('อยู่ขั้น QA แล้ว 1 ใบ'), overdueCard.hint);
+}
 const workList = workListRows(SEED_TICKETS, SEED_PEOPLE);
 assert.equal(workList.length, SEED_TICKETS.length);
 assert.ok(workList.every((row) => row.projectLabel && row.teamLabel));
