@@ -130,6 +130,8 @@ export class QualityAuditPage {
   });
   protected readonly kpis = computed(() => this.report().kpis);
   protected readonly dodChecklist = computed(() => this.report().dodChecklist);
+  /** Tickets wait for QA but none has an MR link: the evidence % would read 0% only for lack of GitLab data. */
+  protected readonly noMrData = computed(() => this.dodChecklist().length > 0 && this.kpis().dodWithMrCount === 0);
   protected readonly allReopenEscapes = computed(() => this.report().reopenEscapes);
   protected readonly reopenEscapes = computed(() => {
     const list = this.allReopenEscapes();

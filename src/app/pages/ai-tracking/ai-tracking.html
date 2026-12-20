@@ -17,35 +17,44 @@
     </div>
   </app-page-head>
 
-  <div kpi class="pw-kpi-grid-4">
-    <app-kpi-stat
-      layout="icon-start"
-      title="สัดส่วน Spike R&D"
-      [value]="share().percentLabel"
-      [hint]="share().spikeMd + ' / ' + share().plannedMd + ' MD'"
-      accent="violet"
-    />
-    <app-kpi-stat
-      layout="icon-start"
-      title="ใบงาน AI & Spike"
-      [value]="points().length"
-      hint="ใบงานที่เข้าเงื่อนไขในขอบเขต"
-      accent="info"
-    />
-    <app-kpi-stat
-      layout="icon-start"
-      title="MD ในมุมมองนี้"
-      [value]="trackedMd()"
-      hint="รวมทุกสถานะ"
-      accent="teal"
-    />
-    <app-kpi-stat
-      layout="icon-start"
-      title="MD ที่ปิดแล้ว"
-      [value]="acceptedMd()"
-      hint="ใบงานที่ส่งมอบแล้ว"
-      accent="success"
-    />
+  <div kpi>
+    @if (points().length === 0 && typeFilter() === 'all' && share().spikeMd === 0) {
+      <app-data-source-notice
+        title="ยังไม่มีใบงาน AI, Spike, myBOX หรือ AI Agent ในขอบเขตนี้"
+        detail="หน้านี้นับจากประเภทใบงานใน myProject · จะมีตัวเลขเมื่อมีใบประเภทเหล่านี้ในทีมหรือคนที่เลือก ลองเปลี่ยนทีมที่แถบตัวกรองด้านบน"
+      />
+    } @else {
+      <div class="pw-kpi-grid-4">
+      <app-kpi-stat
+        layout="icon-start"
+        title="สัดส่วน Spike R&D"
+        [value]="share().percentLabel"
+        [hint]="share().spikeMd + ' / ' + share().plannedMd + ' MD'"
+        accent="violet"
+      />
+      <app-kpi-stat
+        layout="icon-start"
+        title="ใบงาน AI & Spike"
+        [value]="points().length"
+        hint="ใบงานที่เข้าเงื่อนไขในขอบเขต"
+        accent="info"
+      />
+      <app-kpi-stat
+        layout="icon-start"
+        title="MD ในมุมมองนี้"
+        [value]="trackedMd()"
+        hint="รวมทุกสถานะ"
+        accent="teal"
+      />
+      <app-kpi-stat
+        layout="icon-start"
+        title="MD ที่ปิดแล้ว"
+        [value]="acceptedMd()"
+        hint="ใบงานที่ส่งมอบแล้ว"
+        accent="success"
+      />
+      </div>
+    }
   </div>
 
   <div main class="flex flex-col gap-4">

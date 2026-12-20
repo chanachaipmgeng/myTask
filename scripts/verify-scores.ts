@@ -989,10 +989,15 @@ assert.equal(matchNavId('/admin?tab=cycles', 'admin'), 'hub-scoring');
 assert.equal(matchNavId('/admin?tab=scoring', 'admin'), 'hub-scoring');
 assert.equal(matchNavId('/admin?tab=rbac', 'admin'), 'hub-admin');
 assert.equal(matchNavId('/admin', 'admin'), 'hub-admin');
-assert.equal(matchNavId('/integrations', 'admin'), 'hub-admin');
+assert.equal(matchNavId('/integrations', 'admin'), 'hub-sync');
+assert.equal(matchNavId('/admin/holidays', 'admin'), 'hub-sync');
+assert.equal(matchNavId('/admin/data-integration', 'admin'), 'hub-sync');
+assert.equal(matchNavId('/admin/master-data', 'admin'), 'hub-admin');
+assert.equal(matchNavId('/admin/feedback', 'admin'), 'hub-admin');
+assert.equal(isAdminAreaPath('/admin/holidays'), true);
 const idsFor = (role: 'admin' | 'lead' | 'member' | 'executive' | 'manager') =>
   buildSidebarSections(role).flatMap((section) => section.items.map((item) => item.id));
-assert.deepEqual(idsFor('admin'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org', 'hub-scoring', 'hub-admin']);
+assert.deepEqual(idsFor('admin'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org', 'hub-scoring', 'hub-sync', 'hub-admin']);
 assert.deepEqual(idsFor('lead'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org']);
 assert.deepEqual(idsFor('member'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data']);
 const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>

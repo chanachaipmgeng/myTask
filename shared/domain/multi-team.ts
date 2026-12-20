@@ -89,6 +89,8 @@ export interface QualityKpis {
   bugEscapeCount: number;
   dodEvidencePct: number;
   dodMissingCount: number;
+  /** Tickets awaiting QA that carry an MR link. 0 with tickets waiting = no GitLab data, not missing evidence. */
+  dodWithMrCount: number;
 }
 
 export interface DodAuditRow {
@@ -528,6 +530,7 @@ export function computeQualityAuditSummary(
     bugEscapeCount: bugEscapes.length,
     dodEvidencePct: dodTotal > 0 ? roundMd((dodCompleteCount / dodTotal) * 100) : 100,
     dodMissingCount: dodTotal - dodCompleteCount,
+    dodWithMrCount: dodChecklist.filter((r) => r.ciPassed !== null).length,
   };
 
   const reopenEscapes: ReopenEscapeRow[] = tickets

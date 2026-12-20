@@ -160,14 +160,12 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
     ],
   },
   {
-    id: 'hub-admin',
-    text: 'ตั้งค่าระบบ & ซิงก์',
-    iconCss: 'e-icons e-settings',
-    route: '/admin',
+    id: 'hub-sync',
+    text: 'เชื่อมต่อ & ซิงก์',
+    iconCss: 'e-icons e-refresh',
+    route: '/integrations',
     children: [
-      { id: 'adm-rbac', text: 'สิทธิ์ & บทบาท', route: '/admin', iconCss: 'e-icons e-lock', roles: ['admin'] },
-      { id: 'adm-master-data', text: 'ทะเบียนระบบ', route: '/admin/master-data', iconCss: 'e-icons e-list-unordered', roles: ['admin'] },
-      { id: 'adm-holidays', text: 'ปฏิทินวันหยุด', route: '/admin/holidays', iconCss: 'e-icons e-day', roles: ['admin'] },
+      { id: 'adm-integrations', text: 'myProject · GitLab & Auto-SLA', route: '/integrations', iconCss: 'e-icons e-settings', roles: ['admin'] },
       {
         id: 'adm-data-integration',
         text: 'เชื่อมต่อข้อมูล HR',
@@ -175,7 +173,17 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
         iconCss: 'e-icons e-refresh',
         roles: ['admin'],
       },
-      { id: 'adm-integrations', text: 'เชื่อมต่อระบบ & Auto-SLA', route: '/integrations', iconCss: 'e-icons e-settings', roles: ['admin'] },
+      { id: 'adm-holidays', text: 'ปฏิทินวันหยุด', route: '/admin/holidays', iconCss: 'e-icons e-day', roles: ['admin'] },
+    ],
+  },
+  {
+    id: 'hub-admin',
+    text: 'สิทธิ์ & ทะเบียน',
+    iconCss: 'e-icons e-lock',
+    route: '/admin',
+    children: [
+      { id: 'adm-rbac', text: 'สิทธิ์ & บทบาท', route: '/admin', iconCss: 'e-icons e-lock', roles: ['admin'] },
+      { id: 'adm-master-data', text: 'ทะเบียนระบบ', route: '/admin/master-data', iconCss: 'e-icons e-list-unordered', roles: ['admin'] },
       { id: 'adm-feedback', text: 'ความเห็นผู้ใช้', route: '/admin/feedback', iconCss: 'e-icons e-comment-show', roles: ['admin'] },
     ],
   },
@@ -461,7 +469,15 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   ) {
     return role === 'admin' ? 'hub-scoring' : 'hub-cockpit';
   }
-  // Hub 8: ตั้งค่าระบบ & ซิงก์
+  // เชื่อมต่อ & ซิงก์
+  if (
+    path.startsWith('/integrations') ||
+    path.startsWith('/admin/data-integration') ||
+    path.startsWith('/admin/holidays')
+  ) {
+    return role === 'admin' ? 'hub-sync' : 'hub-cockpit';
+  }
+  // สิทธิ์ & ทะเบียน
   if (
     path === '/admin' ||
     path.startsWith('/admin/') ||

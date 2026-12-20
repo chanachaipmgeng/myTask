@@ -285,7 +285,7 @@
 <tr><td></td><td>ปฏิทิน &amp; วันลาของฉัน</td><td><code>/schedule</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td></td><td>Git &amp; MR ของฉัน</td><td><code>/mygit?scope=mine</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td><strong>ภาพรวม &amp; วิเคราะห์</strong></td><td>ภาพรวมงาน</td><td><code>/cockpit</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td></td><td>วิเคราะห์รายคน</td><td><code>/quality/ols</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td></td><td>วิเคราะห์รายคน</td><td><code>/insights/ols</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td></td><td>กระดานดัชนีพนักงาน</td><td><code>/people</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>—</td></tr>
 <tr><td></td><td>สัดส่วนงาน AI &amp; Spike</td><td><code>/quality/ai</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td></td><td>รายงาน</td><td><code>/reports</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>—</td></tr>
@@ -299,7 +299,7 @@
 <tr><td></td><td>ปฏิทินทีม &amp; วันลา</td><td><code>/team/schedule</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>—</td></tr>
 <tr><td></td><td>ลงเวลาทีม</td><td><code>/team/time</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td></td><td>Git &amp; MR ทีม</td><td><code>/mygit</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td></td><td>แจ้งเตือน &amp; AI Briefing</td><td><code>/teams</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>—</td></tr>
+<tr><td></td><td>แจ้งเตือน &amp; AI Briefing</td><td><code>/teams</code></td><td>✓</td><td>อ่าน (ดูหมายเหตุ)</td><td>✓ (ดูหมายเหตุ)</td><td>✓ (ดูหมายเหตุ)</td><td>—</td></tr>
 <tr><td><strong>คุณภาพ &amp; คะแนน</strong></td><td>ตารางคะแนน</td><td><code>/quality/tickets</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td></td><td>ขอทบทวนคะแนน</td><td><code>/quality/disputes</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>✓</td></tr>
 <tr><td></td><td>ตรวจคุณภาพ QA</td><td><code>/quality/audit</code></td><td>✓</td><td>อ่าน</td><td>✓</td><td>✓</td><td>—</td></tr>
@@ -313,12 +313,11 @@
 <tr><td></td><td>โควตา &amp; น้ำหนัก</td><td><code>/admin?tab=scoring</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><td></td><td>รอบประเมิน</td><td><code>/admin?tab=cycles</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><td></td><td>ตรวจก่อนล็อกคะแนน</td><td><code>/admin/snapshot-check</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><td><strong>ตั้งค่าระบบ &amp; ซิงก์</strong></td><td>สิทธิ์ &amp; บทบาท</td><td><code>/admin</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><td></td><td>ทะเบียนระบบ</td><td><code>/admin/master-data</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><td></td><td>ปฏิทินวันหยุด</td><td><code>/admin/holidays</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>เชื่อมต่อ &amp; ซิงก์</strong></td><td>myProject · GitLab &amp; Auto-SLA</td><td><code>/integrations</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><td></td><td>เชื่อมต่อข้อมูล HR</td><td><code>/admin/data-integration</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><td></td><td>เชื่อมต่อระบบ &amp; Auto-SLA</td><td><code>/integrations</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><td></td><td>แจ้งเตือน &amp; AI Briefing</td><td><code>/teams</code></td><td>✓</td><td>อ่าน (ดูหมายเหตุ)</td><td>✓ (ดูหมายเหตุ)</td><td>✓ (ดูหมายเหตุ)</td><td>—</td></tr>
+<tr><td></td><td>ปฏิทินวันหยุด</td><td><code>/admin/holidays</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><strong>สิทธิ์ &amp; ทะเบียน</strong></td><td>สิทธิ์ &amp; บทบาท</td><td><code>/admin</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td></td><td>ทะเบียนระบบ</td><td><code>/admin/master-data</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><td></td><td>ความเห็นผู้ใช้</td><td><code>/admin/feedback</code></td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
 </tbody></table>
 <p><strong>หมายเหตุ</strong></p>
@@ -396,7 +395,7 @@
 <article class="screen"><h3>3.1 หน้าแรกของฉันในมุมสมาชิก (<code>/me</code> — บัญชีตัวอย่างสิทธิ์ member)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>จุดประสงค์</dt><dd>Sidebar และเมนูกรองตามบทบาทของผู้ใช้ — Member เห็น 5 หมวด: <strong>พื้นที่ของฉัน · ภาพรวม &amp; วิเคราะห์ · งานของฉัน · ทีม · คุณภาพ &amp; คะแนน</strong> ไม่มีหมวดองค์กร &amp; ระบบ / ตั้งค่าระบบ &amp; ซิงก์ (ตารางสิทธิ์ครบดู 2.1) · แท็บบนสุดของหน้า: <strong>ภาพรวมของฉัน · ปฏิทิน &amp; วันลาของฉัน · Git &amp; MR ของฉัน</strong> · ป้ายข้างหัวข้อบอกสายและระดับ (เช่น <code>R&amp;D · Mid</code>)</dd></div>
+<div class="detail-row"><dt>จุดประสงค์</dt><dd>Sidebar และเมนูกรองตามบทบาทของผู้ใช้ — Member เห็น 6 หมวด: <strong>พื้นที่ของฉัน · ภาพรวม &amp; วิเคราะห์ · งานของฉัน · ทีม · คุณภาพ &amp; คะแนน · ตรวจข้อมูล</strong> ไม่มีหมวดองค์กร &amp; ระบบ (สิทธิ์ &amp; ทะเบียน · เชื่อมต่อ &amp; ซิงก์) (ตารางสิทธิ์ครบดู 2.1) · แท็บบนสุดของหน้า: <strong>ภาพรวมของฉัน · ปฏิทิน &amp; วันลาของฉัน · Git &amp; MR ของฉัน</strong> · ป้ายข้างหัวข้อบอกสายและระดับ (เช่น <code>R&amp;D · Mid</code>)</dd></div>
 <div class="detail-row"><dt>ตัวเลขจริงบนจอ</dt><dd>หน้าเดียวกับ 3.2 แต่เป็นข้อมูลของเจ้าของบัญชี: การ์ด 4 ใบ (กำลังทำ · ปิดสมบูรณ์แล้ว · เลยกำหนด / เสี่ยง · โควตาว่างสัปดาห์นี้) และรายการ <strong>สิ่งที่ต้องทำวันนี้</strong> ที่บอกขั้นถัดไปของแต่ละใบ (เช่น「รอเข้าคิว QA · ตรวจหลักฐานส่งมอบ」พร้อม Checklist เช่น <code>1/4</code>)</dd></div>
 <div class="detail-row"><dt>สังเกต Sidebar</dt><dd>เมื่ออยู่หน้า <code>/me</code> ระบบจะซ่อนการ์ด「ดัชนีคะแนนฉัน」ท้าย Sidebar เพื่อไม่ให้ข้อมูลซ้ำกับ KPI บนหน้าจอ — และจะแสดงกลับมาอัตโนมัติเมื่อเปิดหน้าอื่น (ดูภาพ <code>/work/board</code> ด้านล่าง) · ถ้ายังไม่มีใบที่ปิด การ์ดนี้จะแสดง「—」และไม่มีป้าย「ผ่านเกณฑ์ / เร่งสปีด」</dd></div>
 </dl>
@@ -702,7 +701,7 @@
 <article class="screen"><h3>4.7 แจ้งเตือน Teams &amp; AI Briefing (<code>/teams</code>) และรายงาน Snapshot (<code>/reports</code>)</h3>
 
 <ul>
-<li><strong>แจ้งเตือน Teams (<code>/teams</code> · แท็บ「แจ้งเตือน &amp; AI Briefing」ในหมวดตั้งค่าระบบ &amp; ซิงก์)</strong>: ตั้งชื่อช่องและชนิดเหตุ (เช่น เตือนใกล้หมดสัปดาห์ · เตือนเกิน Estimate 50%) แล้วจำลองร่างข้อความในหน้า หรือส่งเข้า Microsoft Teams จริงผ่าน Incoming Webhook (ปุ่ม「ตั้งค่า Webhook &amp; ช่องทีม」) เฉพาะเหตุและรหัสใบงาน (<strong>ไม่เปิดเผยอันดับคะแนนรายคน</strong>) · การ์ด <strong>AI Executive Briefing ส่งเข้า Teams</strong> เลือกรายวัน/รายสัปดาห์แล้วกด <strong><code>สร้างสรุปด้วย AI</code></strong> เพื่อดูตัวอย่างหรือส่งเข้า Teams</li>
+<li><strong>แจ้งเตือน Teams (<code>/teams</code> · แท็บ「แจ้งเตือน &amp; AI Briefing」ในหมวดทีม)</strong>: ตั้งชื่อช่องและชนิดเหตุ (เช่น เตือนใกล้หมดสัปดาห์ · เตือนเกิน Estimate 50%) แล้วจำลองร่างข้อความในหน้า หรือส่งเข้า Microsoft Teams จริงผ่าน Incoming Webhook (ปุ่ม「ตั้งค่า Webhook &amp; ช่องทีม」) เฉพาะเหตุและรหัสใบงาน (<strong>ไม่เปิดเผยอันดับคะแนนรายคน</strong>) · การ์ด <strong>AI Executive Briefing ส่งเข้า Teams</strong> เลือกรายวัน/รายสัปดาห์แล้วกด <strong><code>สร้างสรุปด้วย AI</code></strong> เพื่อดูตัวอย่างหรือส่งเข้า Teams</li>
 <li><strong>แจ้งเตือนแยกตามทีม (อัปเดต 9 ธ.ค.)</strong>: ใบของทีมที่ใส่ webhook ไว้ (<code>/integrations</code> → Microsoft Teams →「ส่งแจ้งเตือนแยกตามทีม」) จะเข้าช่องของทีมนั้น ทีมที่ยังไม่ใส่ใช้ช่องกลาง · แอดมินเปิด <strong>สรุปรายวัน</strong> ได้ที่ <code>/admin?tab=scoring</code> · ข้อความที่ส่งไม่ผ่านดูที่ <code>/integrations</code> แท็บ「คิวส่งข้อความ &amp; Webhook」</li>
 <li><strong>รายงาน (<code>/reports</code>)</strong>: อ่านผลคะแนนเฉพาะจาก <strong>งวดที่แช่แข็ง (KPI Snapshot) เท่านั้น</strong> — จะไม่คำนวณย้อนหลังทับจากใบเปิดปัจจุบัน หากยังไม่มีงวดที่ล็อกระบบจะแจ้งอย่างชัดเจนพร้อมปุ่ม <strong>「ไปหน้าตรวจก่อนล็อกคะแนน」</strong> (<code>/admin/snapshot-check</code>) ให้ตรวจความพร้อมและแช่แข็งก่อน</li>
 </ul>

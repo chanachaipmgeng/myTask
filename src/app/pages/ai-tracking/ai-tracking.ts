@@ -13,6 +13,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
+  DataSourceNoticeComponent,
   FilterChipsComponent,
   KpiStatCardComponent,
   PageHeadComponent,
@@ -35,6 +36,7 @@ import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
   selector: 'app-ai-tracking',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DataSourceNoticeComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,

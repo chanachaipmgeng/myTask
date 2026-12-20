@@ -44,39 +44,51 @@
     </div>
   </app-page-head>
 
-  <div kpi class="pw-kpi-grid-4">
-    <app-kpi-stat
-      title="คิวรอรีวิว MR"
-      [value]="gitKpis().pending && gitKpis().openMrs === 0 ? '—' : gitKpis().openMrs"
-      [hint]="gitKpis().openMrs === 0 ? 'ไม่มี MR เปิดในคิวตอนนี้ · กิจกรรมด้านล่างนับเหตุการณ์ย้อนหลัง' : 'MR เปิดค้างในขอบเขต'"
-      iconCss="e-icons e-comment-show"
-      [accent]="gitKpis().openMrs > 0 ? 'warning' : 'success'"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="Branch ยังไม่ผูกใบงาน"
-      [value]="gitKpis().pending && gitKpis().totalBranches === 0 ? '—' : gitKpis().unmatchedBranches"
-      hint="สร้างใบงานได้ใน 1 คลิก"
-      iconCss="e-icons e-warning"
-      [accent]="gitKpis().unmatchedBranches > 0 ? 'coral' : 'success'"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="Branch ทั้งหมด"
-      [value]="gitKpis().pending && gitKpis().totalBranches === 0 ? '—' : gitKpis().totalBranches"
-      [hint]="gitKpis().totalBranches === 0 ? 'ยังไม่มี Branch ในขอบเขตนี้ จึงไม่นับรวมกิจกรรมย้อนหลัง' : 'ตรวจพบจาก GitLab และการซิงก์'"
-      iconCss="e-icons e-timeline-work-week"
-      accent="info"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="ใบงานที่ผูก MR"
-      [value]="gitKpis().totalTickets > 0 ? gitKpis().mrPct + '%' : '—'"
-      [hint]="gitKpis().withMr + ' / ' + gitKpis().totalTickets + ' ใบ'"
-      iconCss="e-icons e-link"
-      accent="teal"
-      layout="icon-start"
-    />
+  <div kpi>
+    @if (gitNotice(); as notice) {
+      <app-data-source-notice
+        [title]="notice.title"
+        [detail]="notice.detail"
+        [tone]="notice.tone"
+        [actionLabel]="notice.actionLabel"
+        [actionRoute]="notice.actionRoute"
+      />
+    } @else {
+      <div class="pw-kpi-grid-4">
+      <app-kpi-stat
+        title="คิวรอรีวิว MR"
+        [value]="gitKpis().pending && gitKpis().openMrs === 0 ? '—' : gitKpis().openMrs"
+        [hint]="gitKpis().openMrs === 0 ? 'ไม่มี MR เปิดในคิวตอนนี้ · กิจกรรมด้านล่างนับเหตุการณ์ย้อนหลัง' : 'MR เปิดค้างในขอบเขต'"
+        iconCss="e-icons e-comment-show"
+        [accent]="gitKpis().openMrs > 0 ? 'warning' : 'success'"
+        layout="icon-start"
+      />
+      <app-kpi-stat
+        title="Branch ยังไม่ผูกใบงาน"
+        [value]="gitKpis().pending && gitKpis().totalBranches === 0 ? '—' : gitKpis().unmatchedBranches"
+        hint="สร้างใบงานได้ใน 1 คลิก"
+        iconCss="e-icons e-warning"
+        [accent]="gitKpis().unmatchedBranches > 0 ? 'coral' : 'success'"
+        layout="icon-start"
+      />
+      <app-kpi-stat
+        title="Branch ทั้งหมด"
+        [value]="gitKpis().pending && gitKpis().totalBranches === 0 ? '—' : gitKpis().totalBranches"
+        [hint]="gitKpis().totalBranches === 0 ? 'ยังไม่มี Branch ในขอบเขตนี้ จึงไม่นับรวมกิจกรรมย้อนหลัง' : 'ตรวจพบจาก GitLab และการซิงก์'"
+        iconCss="e-icons e-timeline-work-week"
+        accent="info"
+        layout="icon-start"
+      />
+      <app-kpi-stat
+        title="ใบงานที่ผูก MR"
+        [value]="gitKpis().totalTickets > 0 ? gitKpis().mrPct + '%' : '—'"
+        [hint]="gitKpis().withMr + ' / ' + gitKpis().totalTickets + ' ใบ'"
+        iconCss="e-icons e-link"
+        accent="teal"
+        layout="icon-start"
+      />
+      </div>
+    }
   </div>
 
   @if (canSwitchGitScope()) {
