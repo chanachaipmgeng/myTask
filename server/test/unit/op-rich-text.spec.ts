@@ -33,4 +33,8 @@ describe('OpenProject rich text → plain text', () => {
       'user: myhr\npass: •••••• (ซ่อนโดยระบบ)\nPassword = •••••• (ซ่อนโดยระบบ)\nรหัสผ่าน: •••••• (ซ่อนโดยระบบ)\napi_key: •••••• (ซ่อนโดยระบบ)\nBypass: keep\nServer IP : 10.0.0.1',
     );
   });
+  it('hides a password written on the line after its label', () => {
+    assert.equal(maskSecrets('VPN Password:\n\nvpn-1234\nnext'), 'VPN Password:\n\n•••••• (ซ่อนโดยระบบ)\nnext');
+    assert.equal(maskSecrets('Password: '), 'Password: ', 'a label with nothing after it is left as is');
+  });
 });

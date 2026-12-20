@@ -23,8 +23,10 @@
         </label>
         @switch (f.kind) {
           @case ('markdown') {
-            <app-sf-textbox [value]="text(f)" [multiline]="true" [rows]="f.key === 'description' ? 10 : 5" placeholder="Markdown" (valueChange)="set(f.key, $event)" />
-            @if (text(f).includes('<')) {
+            <app-sf-textbox [value]="text(f)" [multiline]="true" [rows]="f.key === 'description' ? 10 : 5" placeholder="Markdown" [disabled]="!!f.locked" (valueChange)="set(f.key, $event)" />
+            @if (f.locked) {
+              <small class="ope__hint">มีรหัสผ่านหรือข้อมูลลับ ระบบจึงซ่อนค่าและล็อกช่องนี้ไว้ · แก้ได้บน myProject เท่านั้น</small>
+            } @else if (text(f).includes('<')) {
               <small class="ope__hint">มีตาราง/HTML จาก myProject ปนอยู่ · แก้เฉพาะข้อความที่ต้องการ อย่าลบแท็ก</small>
             }
           }
@@ -51,7 +53,10 @@
             <app-sf-dropdown [items]="items(f)" [value]="link(f)" [showClearButton]="!f.required" [allowFiltering]="true" placeholder="เลือกคน" (valueChange)="set(f.key, $event || null)" />
           }
           @default {
-            <app-sf-textbox [value]="text(f)" (valueChange)="set(f.key, $event)" />
+            <app-sf-textbox [value]="text(f)" [disabled]="!!f.locked" (valueChange)="set(f.key, $event)" />
+            @if (f.locked) {
+              <small class="ope__hint">มีรหัสผ่านหรือข้อมูลลับ · แก้ได้บน myProject เท่านั้น</small>
+            }
           }
         }
       </div>
@@ -69,8 +74,10 @@
         </label>
         @switch (f.kind) {
           @case ('markdown') {
-            <app-sf-textbox [value]="text(f)" [multiline]="true" [rows]="f.key === 'description' ? 10 : 5" placeholder="Markdown" (valueChange)="set(f.key, $event)" />
-            @if (text(f).includes('<')) {
+            <app-sf-textbox [value]="text(f)" [multiline]="true" [rows]="f.key === 'description' ? 10 : 5" placeholder="Markdown" [disabled]="!!f.locked" (valueChange)="set(f.key, $event)" />
+            @if (f.locked) {
+              <small class="ope__hint">มีรหัสผ่านหรือข้อมูลลับ ระบบจึงซ่อนค่าและล็อกช่องนี้ไว้ · แก้ได้บน myProject เท่านั้น</small>
+            } @else if (text(f).includes('<')) {
               <small class="ope__hint">มีตาราง/HTML จาก myProject ปนอยู่ · แก้เฉพาะข้อความที่ต้องการ อย่าลบแท็ก</small>
             }
           }
@@ -97,7 +104,10 @@
             <app-sf-dropdown [items]="items(f)" [value]="link(f)" [showClearButton]="!f.required" [allowFiltering]="true" placeholder="เลือกคน" (valueChange)="set(f.key, $event || null)" />
           }
           @default {
-            <app-sf-textbox [value]="text(f)" (valueChange)="set(f.key, $event)" />
+            <app-sf-textbox [value]="text(f)" [disabled]="!!f.locked" (valueChange)="set(f.key, $event)" />
+            @if (f.locked) {
+              <small class="ope__hint">มีรหัสผ่านหรือข้อมูลลับ · แก้ได้บน myProject เท่านั้น</small>
+            }
           }
         }
       </div>

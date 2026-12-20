@@ -78,10 +78,55 @@ function tidy(text: string): string {
  * Tickets sometimes carry server logins ("pass: …"). The Scorecard never needs them, so the
  * value after a password/secret/token label is hidden before the text leaves the API.
  */
-const SECRET_LABEL = /((?<![a-z])(?:pass(?:word|wd)?|pwd|รหัสผ่าน|secret|token|api[ _-]?key)\s*[:=：]\s*)([^\n]+)/gi;
+const LABEL = String.raw`(?<![a-z])(?:pass(?:word|wd)?|pwd|รหัสผ่าน|secret|token|api[ _-]?key)\s*[:=：]\s*`;
+const SECRET_LABEL = new RegExp(`(${LABEL})([^\\s<][^\\n<]*)`, 'gi');
+/** A label whose value is on the next line ("Password:" then the password below it). */
+const DANGLING_LABEL = new RegExp(`${LABEL}$`, 'i');
+export const MASKED_SECRET = '•••••• (ซ่อนโดยระบบ)';
 
 export function maskSecrets(text: string): string {
-  return text.replace(SECRET_LABEL, (_m, label: string) => `${label}•••••• (ซ่อนโดยระบบ)`);
+  const lines = text.split('\n');
+  let pending = false;
+  return lines
+    .map((line) => {
+      if (pending && line.trim()) {
+        pending = false;
+        return line.replace(/\S.*$/, MASKED_SECRET);
+      }
+      const masked = line.replace(SECRET_LABEL, (_m, label: string) => `${label}${MASKED_SECRET}`);
+      if (DANGLING_LABEL.test(masked.trimEnd())) pending = true;
+      return masked;
+    })
+    .join('\n');
+}
+
+/**
+ * Same as maskSecrets for rendered HTML (project descriptions shown with innerHTML): only text between
+ * tags is changed, and a value that sits in the next element ("<b>Password:</b> abc", "Password:<br>abc")
+ * is hidden too.
+ */
+export function maskSecretsInHtml(html: string | null | undefined): string | null {
+  if (html == null) return null;
+  let pending = false;
+  return html
+    .split(/(<[^>]*>)/)
+    .map((part) => {
+      if (part.startsWith('<') || !part.trim()) return part;
+      let text = part;
+      if (pending) {
+        pending = false;
+        text = text.replace(/\S[^\n]*/, MASKED_SECRET);
+      }
+      text = maskSecrets(text);
+      if (DANGLING_LABEL.test(text.trimEnd())) pending = true;
+      return text;
+    })
+    .join('');
+}
+
+/** True when masking would change the text: it holds a password, token or key. */
+export function hasSecrets(text: string | null | undefined): boolean {
+  return !!text && maskSecrets(text) !== text;
 }
 
 export function opFormattableToText(value: OpFormattable): string {

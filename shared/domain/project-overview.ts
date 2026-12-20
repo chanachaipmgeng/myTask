@@ -84,6 +84,11 @@ export interface ProjectEditField {
   multiple?: boolean;
   required: boolean;
   options?: ProjectEditOption[];
+  /**
+   * The value holds a password or token: it is sent masked and cannot be saved from this app
+   * (saving the masked text would overwrite the real value in myProject).
+   */
+  locked?: boolean;
   value: ProjectEditValue;
 }
 
