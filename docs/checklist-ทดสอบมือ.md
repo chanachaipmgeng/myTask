@@ -5,7 +5,7 @@
 
 คู่มือภาพหน้าจอ: [คู่มือการใช้งานหน้าจอ.md](./คู่มือการใช้งานหน้าจอ.md)  
 เมนูและสิทธิ์ตามบทบาท: [คู่มือการใช้งานหน้าจอ §2.1](./คู่มือการใช้งานหน้าจอ.md)  
-แคปจอ: `docs/manual-screenshots/` · สคริปต์ `node scripts/capture_all_screens.mjs` (Playwright + ชิปบทบาทของล็อกอินแบบนักพัฒนา — ต้องตั้ง `AUTH_DEV_LOGIN=true` บนเครื่องพัฒนา · ต้องมี `:4200` + `:3000`)
+แคปจอ: `docs/manual-screenshots/` · สคริปต์ `node scripts/ux-audit.mjs --out=tmp/ux --text` แล้ว `python scripts/place-manual-shots.py .` (Playwright + Edge · ล็อกอินผ่าน `/api/auth/dev` ต้องตั้ง `AUTH_DEV_LOGIN=true` · ใช้ Docker stack `:8080`)
 
 ---
 
@@ -258,7 +258,7 @@
 ## จุดที่ควรปรับปรุง (ติดตามเอกสาร)
 
 1. **คู่มือ TOC** — เคยอ้าง `/insights/*` และแท็บ `/me` 6 ชุด; route จริงคือ `/quality/*` และ `/me` ไม่มีแท็บย่อย
-2. **โฟลเดอร์แคป** — คู่มือใช้ `manual-screenshots/` · โฟลเดอร์เก่า `manual_assets/` ลบแล้ว (ธ.ค. 2026) และสคริปต์แคปไม่คัดลอกไปที่นั่นอีก
+2. **โฟลเดอร์แคป** — คู่มือใช้ `manual-screenshots/` · โฟลเดอร์เก่า `manual_assets/` และภาพ PNG ชุดเลขลำดับ (`01-login.png` …) ลบแล้ว (ธ.ค. 2026) · คู่มือทั้งสองฉบับใช้ภาพ WebP ชุดเดียวกันจาก `ux-audit.mjs`
 3. **หน้าเพิ่งมี / ต้องเน้นตรวจ** — `/admin/holidays`, `/admin/data-integration`, `/work/backlog?assign=unassigned`, dialog เจาะดูจากกราฟ, ฟอร์มแก้โปรเจกต์ myProject ใน `/org/projects/:id`
 4. **Wording UI** — ใช้「ภาพรวมงาน」「ขอทบทวนคะแนน」「ตรวจคุณภาพ QA」「งานรอจัด」「งานค้าง & SLA」「ใบงาน」ตามกติกาใน `AGENTS.md` · ไม่โชว์ DoD Gate บนหัวข้อ
 5. **Capture headless** — ต้องมี session ล็อกอิน (ล็อกอินแบบนักพัฒนา ต้องตั้ง `AUTH_DEV_LOGIN=true`) ไม่งั้นได้แค่หน้า login

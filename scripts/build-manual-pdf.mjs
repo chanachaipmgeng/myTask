@@ -2,7 +2,7 @@
  * สร้าง PDF คู่มือหน้าจอจาก docs/คู่มือการใช้งานหน้าจอ.md
  * พร้อมคำอธิบายละเอียด (ตารางจุดประสงค์/สิ่งที่เห็น/ปุ่ม/ผล/สิทธิ์) + รูปแคป
  *
- *   node scripts/capture_all_screens.mjs --person=chanachai
+ *   node scripts/ux-audit.mjs --out=tmp/ux --text && python scripts/place-manual-shots.py .
  *   node scripts/build-manual-pdf.mjs
  */
 import { spawn } from 'node:child_process';

@@ -435,39 +435,39 @@
 <li>กำหนดขนาดงาน (<code>XS = 0.25 MD / 1 pt</code>, <code>S = 0.5 MD / 2 pts</code>, <code>M = 1.0 MD / 3 pts</code>, <code>L = 2.0 MD / 5 pts</code>, <code>XL = 3.0+ MD / 8 pts</code>) พร้อมกรอบความแม่นยำ Ratio และน้ำหนัก 6 สายงาน (เป้าดัชนีองค์กร <strong><code>75.0</code></strong>) บน <strong><code>/admin/rubrics</code></strong></li>
 <li><strong>ตัวอย่างใบงานของแต่ละขนาด (v2.4.0)</strong>: เก็บอยู่ใน **<code>params.examples</code> ของเกณฑ์ <code>RUB-SIZE-*</code><strong> (เดิมฝังในโค้ดหน้าจอ) · migration <code>029_rubric_size_examples.sql</code> ใส่ค่าเริ่มต้นขนาดละ 7 ตัวอย่าง (กลาง 1 + IMP/RND/QA/UXBA/SUP/INFRA อย่างละ 1) </strong>เฉพาะเกณฑ์ที่ยังไม่มีตัวอย่าง<strong> · แก้ได้ที่ปุ่ม「ตั้งเกณฑ์」→ ฟอร์มเกณฑ์ → ส่วน「ตัวอย่างใบงานของขนาดนี้ (n)」เพิ่ม/ลบได้ · การ์ด「คู่มือเทียบขนาดงาน 6 สายงาน」แสดงไม่เกิน 3 ตัวอย่างตามสายงานที่เลือก โดยหา </strong>เกณฑ์เฉพาะสาย (<code>RUB-SIZE-QA-M</code>) ก่อนเกณฑ์กลาง (<code>RUB-SIZE-M</code>)<strong> และในเกณฑ์เดียวกันใช้ตัวอย่างของสายนั้นก่อนตัวอย่างกลาง (ถ้ายังไม่มีขึ้น「ยังไม่มีตัวอย่างใบงาน」) · </strong>ตัวอย่างไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์**</li>
 </ul>
-<figure class="shot"><img src="manual-screenshots/23-admin-rubrics.png" alt="ช่วงที่ 1 หน้าทะเบียนเกณฑ์คะแนนและ Size (/admin/rubrics)" /><figcaption>ช่วงที่ 1 หน้าทะเบียนเกณฑ์คะแนนและ Size (/admin/rubrics)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/25-integrations.png" alt="ช่วงที่ 1 หน้าเชื่อมต่อระบบและตั้งค่า 1 MD = 6 ชม. (/integrations)" /><figcaption>ช่วงที่ 1 หน้าเชื่อมต่อระบบและตั้งค่า 1 MD = 6 ชม. (/integrations)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/admin-rubrics.webp" alt="ช่วงที่ 1 หน้าทะเบียนเกณฑ์คะแนนและ Size (/admin/rubrics)" /><figcaption>ช่วงที่ 1 หน้าทะเบียนเกณฑ์คะแนนและ Size (/admin/rubrics)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/integrations.webp" alt="ช่วงที่ 1 หน้าเชื่อมต่อระบบและตั้งค่า 1 MD = 6 ชม. (/integrations)" /><figcaption>ช่วงที่ 1 หน้าเชื่อมต่อระบบและตั้งค่า 1 MD = 6 ชม. (/integrations)</figcaption></figure>
 <p>#### ช่วงที่ 2 — เอาใบงานมาใส่เข้า Sprint / คิว (<code>/work/backlog</code> + <code>/work/queue</code> + myProject)</p>
 <ul>
 <li>ใส่ <code>Estimate</code> (ชั่วโมง/MD) และ <code>Size</code> บน myProject (ถ้าไม่ใส่ CF Size ระบบจะเทียบขนาดอัตโนมัติจาก <code>Estimate MD</code>) แล้วเข้ามาจัดลำดับที่ <strong><code>/work/backlog</code></strong></li>
 <li><strong>กรณีทำงานแบบ Sprint (หลายใบจบพร้อมกัน)</strong>: ตั้ง <code>dueDate</code> (หรือ <code>CF45 Plan Date</code>) ของทุกใบใน Sprint เป็น <strong>วันปิด Sprint เดียวกัน</strong> (เช่น ศุกร์สิ้นสปรินต์) ระบบจะล็อกค่านั้นเป็น <code>firstDueOn</code> ของทุกใบใน Sprint · ส่วนงานด่วนรายวันที่ไม่ระบุวันส่ง ระบบ Auto-SLA จะคำนวณวันส่งให้ข้ามวันหยุดเสาร์-อาทิตย์</li>
 <li>Lead ตรวจโหลดรวมใน <strong><code>/work/queue</code></strong> ให้ไม่เกิน <code>Net Weekly Quota − 1 MD Reserve</code> ของแต่ละคน</li>
 </ul>
-<figure class="shot"><img src="manual-screenshots/09b-work-backlog.png" alt="ช่วงที่ 2 หน้างานรอจัดเข้า Sprint (/work/backlog)" /><figcaption>ช่วงที่ 2 หน้างานรอจัดเข้า Sprint (/work/backlog)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/13-queue.png" alt="ช่วงที่ 2 หน้าคิวจ่ายงานและดูโควตาว่างรายสัปดาห์ (/work/queue)" /><figcaption>ช่วงที่ 2 หน้าคิวจ่ายงานและดูโควตาว่างรายสัปดาห์ (/work/queue)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/work-backlog.webp" alt="ช่วงที่ 2 หน้างานรอจัดเข้า Sprint (/work/backlog)" /><figcaption>ช่วงที่ 2 หน้างานรอจัดเข้า Sprint (/work/backlog)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/work-backlog-assign.webp" alt="ช่วงที่ 2 หน้าคิวจ่ายงานและดูโควตาว่างรายสัปดาห์ (/work/queue)" /><figcaption>ช่วงที่ 2 หน้าคิวจ่ายงานและดูโควตาว่างรายสัปดาห์ (/work/queue)</figcaption></figure>
 <p>#### ช่วงที่ 3 — เริ่มทำจริง &amp; คุม Active WIP (<code>/work/board</code> + <code>/mygit</code>)</p>
 <ul>
 <li><strong>รู้เวลาเริ่มทำจริงจากไหน?</strong>: ทันทีที่โปรแกรมเมอร์ลากการ์ดเข้า <strong><code>In Progress</code></strong> ครั้งแรกบน <strong><code>/work/board</code></strong> ระบบจะบันทึก <strong><code>actualStartOn = วันปัจจุบัน</code></strong> และเขียน timestamp ลง <code>ticket_stage_logs</code> (หรือดึงจาก <code>wp.startDate</code> → <code>CF43 Receipt Date</code> ของ myProject)</li>
 <li><strong>คุม WIP เมื่อมีหลายใบใน Sprint</strong>: ไม่ควรลากทั้ง 5–6 ใบใน Sprint เข้า <code>In Progress</code> พร้อมกัน ให้หยิบเข้า <code>In Progress</code> ทีละ <strong>1–2 ใบ</strong> (พอส่งเข้า <code>Ready for QA</code> ใบนั้นจะหลุดจาก Active WIP แล้วค่อยหยิบใบถัดไป)</li>
 <li>สร้าง Branch ชื่อมีรหัส <strong><code>OP-xxxxx</code></strong> (ตรวจสอบหรือสร้างใบจาก Branch ได้ที่ <strong><code>/mygit</code></strong>), ลง <code>Time Entries</code> บน myProject หรือกด <code>อัปเดตงาน</code> ใน <code>/quality/tickets</code></li>
 </ul>
-<figure class="shot"><img src="manual-screenshots/10b-work-board-mine.png" alt="ช่วงที่ 3 หน้าบอร์ดงานของฉันคุม Active WIP ≤ 3 (/work/board)" /><figcaption>ช่วงที่ 3 หน้าบอร์ดงานของฉันคุม Active WIP ≤ 3 (/work/board)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/20-insights-mygit.png" alt="ช่วงที่ 3 หน้าเชื่อม Git &amp; MR และ Unmatched Branches (/mygit)" /><figcaption>ช่วงที่ 3 หน้าเชื่อม Git &amp; MR และ Unmatched Branches (/mygit)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/work-board-mine.webp" alt="ช่วงที่ 3 หน้าบอร์ดงานของฉันคุม Active WIP ≤ 3 (/work/board)" /><figcaption>ช่วงที่ 3 หน้าบอร์ดงานของฉันคุม Active WIP ≤ 3 (/work/board)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/mygit.webp" alt="ช่วงที่ 3 หน้าเชื่อม Git &amp; MR และ Unmatched Branches (/mygit)" /><figcaption>ช่วงที่ 3 หน้าเชื่อม Git &amp; MR และ Unmatched Branches (/mygit)</figcaption></figure>
 <p>#### ช่วงที่ 4 — จบงานจริงแบบเป็นธรรม (<code>Ready for QA</code> Fair Cutoff → <code>/quality/audit</code> &amp; <code>/work/handoff</code>)</p>
 <ul>
 <li><strong>รู้เวลาจบงานของโปรแกรมเมอร์จากไหน?</strong>: ทันทีที่โปรแกรมเมอร์ลากการ์ดเข้า <strong><code>Ready for QA</code></strong> ครั้งแรก ระบบจะล็อก <strong><code>readyForQaAt</code></strong> และ <strong><code>devDeliveredOn</code></strong> (หรือดึงจาก <code>CF44 Reply Date</code> ของ myProject) แล้วหยุดนับเวลาตรงนี้เพื่อเทียบกับ <code>firstDueOn</code></li>
 <li>QA ตรวจ DoD Gate บน <strong><code>/quality/audit</code></strong> แล้วลากปิดเข้า <strong><code>Done</code></strong> (<code>Member</code> ปิดเองไม่ได้) → บันทึก <code>closedOn</code> และคำนวณคะแนน ส่วนเวลารอคิว QA แยกติดตามที่ <strong><code>/work/handoff</code></strong></li>
 </ul>
-<figure class="shot"><img src="manual-screenshots/15-quality-audit.png" alt="ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)" /><figcaption>ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/13b-work-handoff.png" alt="ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)" /><figcaption>ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/quality-audit.webp" alt="ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)" /><figcaption>ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/work-handoff.webp" alt="ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)" /><figcaption>ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)</figcaption></figure>
 <p>#### ช่วงที่ 5 — แปลงเป็นผลงาน &amp; ดัชนี (<code>/me</code> + <code>/quality/tickets</code> + <code>/quality/ols</code> + <code>/reports</code>)</p>
 <ul>
 <li>ระบบคำนวณคะแนนรายใบ (<code>0–100</code>) แสดงที่ <strong><code>/quality/tickets</code></strong>, มอบเครดิต Reviewer (<code>10–15%</code>) / QA (<code>15–20%</code>), และอัปเดต <code>developmentIndex</code> บน <strong><code>/me</code></strong> กับ <strong><code>/quality/ols</code></strong> ทันที (หรือล็อกงวดเข้า <strong><code>/reports</code></strong> เมื่อผ่าน 4 ด่านใน <code>/admin/snapshot-check</code>)</li>
 </ul>
-<figure class="shot"><img src="manual-screenshots/02-me.png" alt="ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)" /><figcaption>ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/16-quality-tickets.png" alt="ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)" /><figcaption>ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/16b-quality-ols.png" alt="ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/quality/ols)" /><figcaption>ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/quality/ols)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/30-reports.png" alt="ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)" /><figcaption>ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/me.webp" alt="ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)" /><figcaption>ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/quality-tickets.webp" alt="ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)" /><figcaption>ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/quality-ols.webp" alt="ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/quality/ols)" /><figcaption>ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/quality/ols)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/reports.webp" alt="ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)" /><figcaption>ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)</figcaption></figure>
 </article>
 <hr />
 <article class="screen"><h3>7.2 ตารางเจาะลึก 6 เคสสถานการณ์จริงในการทำงาน (Real-World Cases)</h3>
@@ -481,8 +481,8 @@
 <tr><td><strong>เคส 5: ลืมลงเวลาจริง (<code>Actual = 0</code>) หรือไม่ระบุ <code>Estimate</code></strong></td><td>ปิดใบงานแล้วแต่ลืมกรอก Time Entries หรือ Estimate ใน myProject</td><td>ระบบ <strong>ไม่เดาหรือแต่งตัวเลขแทน</strong> (<code>Accuracy = 0</code>) และตรวจพบในการสแกนข้อมูล</td><td><code>/me</code> แสดงป้ายกลาง <strong><code>ความแม่นยำ: รอ Actual MD</code></strong>, <code>/quality/time-audit</code> &amp; <code>/quality/report</code> แจ้งเตือนให้ตามเก็บเวลาจริงก่อนจับ Snapshot</td></tr>
 <tr><td><strong>เคส 6: งานโดนตีกลับ (<code>Reopen</code>) หรือเปิดทำงานค้างแต่ไม่มี Commit</strong></td><td>QA ตีกลับจาก <code>In QA</code> เข้า <code>Reopened</code> หรือเปิด <code>In Progress</code> ไว้นานหลายวันโดยไม่มีโค้ดบน GitLab</td><td>1) ทุกครั้งที่ตีกลับ <code>reopenCount</code> เพิ่มขึ้นอัตโนมัติ + เก็บสาเหตุ <code>CF219 Bug Cause</code>&lt;br/&gt;2) 3-Way Time Audit เทียบ OP Actual กับ Git Commit Span</td><td>Reopen <code>1</code> ครั้งลดแกน Reopen <code>20 → 10</code>, <code>≥2</code> ครั้งได้ <code>0</code> · งานที่ไม่มี Commit ขึ้นสถานะ <strong><code>ไม่มีโค้ดใน Git</code> / <code>Ghost WIP</code></strong> ใน <code>/quality/time-audit</code></td></tr>
 </tbody></table>
-<figure class="shot"><img src="manual-screenshots/18-quality-disputes.png" alt="หน้าขอทบทวนคะแนน REQ/BLK/ENV สำหรับเคส 4 (/quality/disputes)" /><figcaption>หน้าขอทบทวนคะแนน REQ/BLK/ENV สำหรับเคส 4 (/quality/disputes)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/17-quality-time-audit.png" alt="หน้าเช็กเวลา 3 ทางตรวจจับขาด Actual MD และ Ghost WIP สำหรับเคส 5–6 (/quality/time-audit)" /><figcaption>หน้าเช็กเวลา 3 ทางตรวจจับขาด Actual MD และ Ghost WIP สำหรับเคส 5–6 (/quality/time-audit)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/quality-disputes.webp" alt="หน้าขอทบทวนคะแนน REQ/BLK/ENV สำหรับเคส 4 (/quality/disputes)" /><figcaption>หน้าขอทบทวนคะแนน REQ/BLK/ENV สำหรับเคส 4 (/quality/disputes)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/quality-time-audit.webp" alt="หน้าเช็กเวลา 3 ทางตรวจจับขาด Actual MD และ Ghost WIP สำหรับเคส 5–6 (/quality/time-audit)" /><figcaption>หน้าเช็กเวลา 3 ทางตรวจจับขาด Actual MD และ Ghost WIP สำหรับเคส 5–6 (/quality/time-audit)</figcaption></figure>
 </article>
 <hr />
 <h2 class="section">บทที่ 8: การวิเคราะห์ข้อมูลเชิงลึก, พยากรณ์ความเสี่ยง และธรรมาภิบาลปิดงวด</h2>
