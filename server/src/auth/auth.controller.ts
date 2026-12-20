@@ -2,7 +2,6 @@ import { Body, Controller, Get, Inject, Post, Query, Req, Res } from '@nestjs/co
 import { Response } from 'express';
 import { timingSafeEqualStr } from '../common/crypto';
 import { APP_CONFIG, AppConfig } from '../config';
-import { listPeople } from '../data/people.repo';
 import { Db } from '../db/db.service';
 import { AuthedRequest, Public, readSession } from './auth.guard';
 import { AuthService } from './auth.service';
@@ -100,26 +99,6 @@ export class AuthController {
       return;
     }
     res.redirect(`${this.config.appUrl}/me`);
-  }
-
-  @Public()
-  @Get('dev-roster')
-  async devRoster() {
-    if (!this.config.devLogin || this.config.production) {
-      return { enabled: false, people: [] };
-    }
-    const rawPeople = await listPeople(this.db, true);
-    return {
-      enabled: true,
-      people: rawPeople.map((p) => ({
-        id: p.id,
-        nickname: p.nickname,
-        fullName: p.fullName,
-        role: p.role,
-        department: p.department ?? '',
-        access: p.access ?? 'member',
-      })),
-    };
   }
 
   @Public()
