@@ -77,7 +77,6 @@ import {
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
-import { SfToolbarComponent } from '../../shared/sf/sf-toolbar/sf-toolbar';
 import { SfUploaderComponent } from '../../shared/sf/sf-uploader/sf-uploader';
 import type { WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 import {
@@ -128,7 +127,6 @@ type TypeFilter = string;
     SfMessageComponent,
     SfNumberComponent,
     SfTextBoxComponent,
-    SfToolbarComponent,
     SfUploaderComponent,
   ],
   templateUrl: './tickets.html',
@@ -178,6 +176,8 @@ export class TicketsPage {
       effectiveRole() === 'member' ||
       this.route.snapshot.queryParamMap.get('people') === 'mine';
     this.browse.peopleScope.set(mine ? 'mine' : 'team');
+    // หน้านี้คือมุม「คะแนนตอนปิด」— เริ่มที่ใบที่ปิดแล้ว ไม่งั้นเห็นแต่ใบเปิดที่ยังไม่มีคะแนน
+    this.browse.setStatus(this.route.snapshot.queryParamMap.get('status') ?? 'done');
     inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     // คน/ขอบเขตคนเปลี่ยนจากแถบตัวกรองหลัก → กลับหน้า 1
     let lastPeopleKey = '';
@@ -643,6 +643,8 @@ export class TicketsPage {
       total,
       openCount,
       closedCount,
+      /** แถวที่มีคะแนนในชุดที่เห็น — ค่าเฉลี่ยคิดจากชุดนี้ ไม่ใช่ยอดปิดทั้งระบบ */
+      scoredCount: closedRows.length,
       avgScore,
       totalActualMd,
     };

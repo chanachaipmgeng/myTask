@@ -69,6 +69,21 @@ export class RevealDirective implements AfterViewInit {
     );
 
     observer.observe(node);
-    this.destroyRef.onDestroy(() => observer.disconnect());
+
+    // Above-the-fold content (e.g. the login card) must never stay at opacity 0:
+    // IntersectionObserver may not fire in a background tab or a hidden pane.
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      fallback = setTimeout(() => {
+        trigger();
+        observer.disconnect();
+      }, 600 + delay);
+    }
+
+    this.destroyRef.onDestroy(() => {
+      observer.disconnect();
+      if (fallback !== undefined) clearTimeout(fallback);
+    });
   }
 }

@@ -60,13 +60,13 @@
       layout="icon-start"
     />
     <app-kpi-stat
-      title="โควตาสัปดาห์คงเหลือ"
+      title="โควตาว่างสัปดาห์นี้"
       [value]="freeMdLabel()"
-      [trendValue]="openNoEstimateCount() > 0 ? 'MD · ไม่มี Est ' + openNoEstimateCount() + ' ใบ' : 'MD'"
-      [trendDirection]="openNoEstimateCount() > 0 ? 'down' : 'flat'"
+      trendValue="MD"
+      trendDirection="flat"
       [hint]="quotaHint()"
       iconCss="e-icons e-timeline-today"
-      accent="default"
+      [accent]="openNoEstimateCount() > 0 ? 'warning' : 'default'"
       layout="icon-start"
     />
   </div>
