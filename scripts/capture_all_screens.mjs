@@ -14,7 +14,7 @@
  * หมายเหตุ: หลังล็อกอินใช้ SPA navigate (Angular Router) แทน page.goto
  * เพื่อคง session ในหน่วยความจำ — หลีกเลี่ยงเด้ง /login ตอนโหลดซ้ำ
  */
-import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
@@ -38,9 +38,8 @@ const PERSON_LABEL = {
 };
 
 const outputDir = resolve('docs/manual-screenshots');
-const legacyDir = resolve('docs/manual_assets');
 
-for (const dir of [outputDir, legacyDir]) {
+for (const dir of [outputDir]) {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 }
 
@@ -136,17 +135,6 @@ function loadPlaywright() {
       throw new Error('ติดตั้ง playwright ไม่สำเร็จ — รัน: npm i -D playwright');
     }
     return require('playwright');
-  }
-}
-
-function mirrorLegacy(name) {
-  const src = join(outputDir, name);
-  if (!existsSync(src)) return;
-  const legacyName = name.replace(/-/g, '_');
-  try {
-    copyFileSync(src, join(legacyDir, legacyName));
-  } catch {
-    /* ignore */
   }
 }
 
@@ -372,7 +360,6 @@ async function captureMemberRolePass(browser) {
       });
       const kb = (statSync(dest).size / 1024).toFixed(1);
       console.log(`✅ ${kb} KB · ${mPage.url().replace(BASE, '')}`);
-      mirrorLegacy(ms.name);
     }
   } catch (err) {
     console.warn(`⚠️ Member pass error: ${err instanceof Error ? err.message : err}`);
@@ -458,7 +445,6 @@ async function run() {
       }
       const kb = (statSync(dest).size / 1024).toFixed(1);
       console.log(`✅ ${kb} KB · ${page.url().replace(BASE, '')}`);
-      mirrorLegacy(screen.name);
     } catch (err) {
       console.log(`❌ ${err instanceof Error ? err.message : err}`);
     }
