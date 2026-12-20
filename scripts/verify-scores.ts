@@ -314,6 +314,26 @@ const reviewerOnly = scorePerson(person({ id: 'rev', track: 'Implement' }), [
 ]);
 near(reviewerOnly.planWeeks, 2, 'review credit counts toward the period too');
 
+// Leave inside the period comes off the quota: Net = Base x (days - leave) / 5.
+const leaveRows = [
+  { userId: 'impl', leaveDate: '2026-02-04', deductMd: 1 }, // Wed, full day
+  { userId: 'impl', leaveDate: '2026-02-05', deductMd: 0.5 }, // Thu, half day
+  { userId: 'impl', leaveDate: '2026-02-05', deductMd: 1 }, // same date again: still at most one day
+  { userId: 'impl', leaveDate: '2026-02-07', deductMd: 1 }, // Saturday: nothing
+  { userId: 'impl', leaveDate: '2026-03-02', deductMd: 1 }, // outside the period
+  { userId: 'other', leaveDate: '2026-02-06', deductMd: 1 }, // someone else
+];
+const onLeave = scorePerson(implement, twoWeeks, undefined, { leaves: leaveRows });
+near(onLeave.planLeaveDays, 2, 'one full day + one capped day');
+near(onLeave.planWeeks, 8 / 5, '10 working days - 2 leave = 8 days');
+near(onLeave.plannedMd, 6.4, '4 MD a week x 1.6');
+near(onLeave.planRawPct, 62.5, '4 of 6.4 MD');
+const allLeave = scorePerson(implement, [ticket({ id: 'x', assigneeId: 'impl', closedOn: '2026-02-02' })], undefined, {
+  period: { fromDate: '2026-02-02', toDate: '2026-02-06' },
+  leaves: ['02', '03', '04', '05', '06'].map((d) => ({ userId: 'impl', leaveDate: `2026-02-${d}`, deductMd: 1 })),
+});
+near(allLeave.planWeeks, 0.2, 'a whole week of leave still leaves one day of quota');
+
 const research = person({ id: 'rd', track: 'RD', plannedMd: 4 });
 const researchTickets = [
   ticket({

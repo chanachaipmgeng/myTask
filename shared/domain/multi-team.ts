@@ -735,7 +735,8 @@ export function runPreflightChecklist(
   options: PreflightOptions = {},
 ): PreflightReport {
   const weights = options.weights ?? DEFAULT_TRACK_WEIGHTS;
-  const scoreOptions = options.scoreOptions;
+  // Same leave rows as the freeze, so each person's plan quota matches what gets stored.
+  const scoreOptions = { ...options.scoreOptions, leaves };
   const bounds = options.period ? periodBounds(options.period.type, options.period.key) : null;
   const previousKey = options.period ? previousPeriodKey(options.period.type, options.period.key) : null;
   // Period mode: only tickets closed in the period are frozen, so every gate looks at that set.
