@@ -183,8 +183,13 @@ export class AiController {
     return { ok: true, summary: ruleBased, provider: 'rule-based' };
   }
 
-  /** Public Gemini only when the privacy policy allows external providers (PDPA). */
+  /** Public Gemini only when core is off and the privacy policy allows external providers. */
   private externalGeminiKey(): string {
+    if (
+      aiCoreEnabled(this.config.aiCoreUrl, this.config.aiCoreApiKey, this.config.aiCoreMgmtUrl)
+    ) {
+      return '';
+    }
     if (!this.config.privacy.aiAllowExternalProvider) return '';
     return (this.config.geminiApiKey || process.env['GEMINI_API_KEY'] || '').trim();
   }

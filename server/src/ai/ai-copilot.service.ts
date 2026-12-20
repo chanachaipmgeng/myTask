@@ -387,6 +387,9 @@ export class AiCopilotService {
    * where personal data must stay inside the org ai-core gateway). PDPA, Enterprise P0 #3.
    */
   private geminiKey(): string {
+    if (this.aiCoreOn()) {
+      return '';
+    }
     if (!this.config.privacy.aiAllowExternalProvider) {
       return '';
     }
