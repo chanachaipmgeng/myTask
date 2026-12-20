@@ -50,6 +50,25 @@
               [value]="query()"
               (input)="onQuery($event)"
             />
+            @if (groupOptions().length) {
+              <div class="gpf__groups" role="group" aria-label="กลุ่มใน myProject">
+                <span class="gpf__groups-title">กลุ่มใน myProject</span>
+                <div class="gpf__group-list">
+                  @for (g of groupOptions(); track g.id) {
+                    <button
+                      type="button"
+                      class="gpf__group"
+                      [class.is-selected]="activeGroup()?.id === g.id"
+                      [attr.aria-pressed]="activeGroup()?.id === g.id"
+                      [title]="'เลือกสมาชิก ' + g.personIds.length + ' คนของกลุ่มนี้'"
+                      (click)="pickGroup(g)"
+                    >
+                      {{ g.name }} <span class="gpf__group-n">{{ g.personIds.length }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
             <ul class="gpf__list" role="listbox" aria-multiselectable="true">
               @for (p of filteredCandidates(); track p.id) {
                 <li>

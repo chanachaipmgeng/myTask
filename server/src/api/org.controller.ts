@@ -69,6 +69,8 @@ import type {
   ProjectSaveResponse,
 } from '../../../shared/domain/project-overview';
 import { getVisibilityConfig, setTeamVisibilityMatrix, setUserAllowedTeams } from '../data/visibility.repo';
+import { listTrackingGroupRows } from '../data/master-registry.repo';
+import { TrackingGroup, visibleTrackingGroups } from '../../../shared/domain/tracking-groups';
 import { Db } from '../db/db.service';
 import { mapPool } from '../common/ttl-cache';
 import { GitLabClient } from '../integrations/gitlab/gitlab.client';
@@ -110,6 +112,17 @@ export class OrgController {
         ? people
         : filterPeopleByWorkspace(people, { allowedTeams });
     return { departments, teams, people: scopedPeople };
+  }
+
+  /**
+   * กลุ่มผู้ใช้จาก myProject (เช่น RD-FrontEnd) สำหรับตัวกรอง「เลือกคน」 — สมาชิกตัดเหลือเฉพาะคนที่ผู้ดูเห็นอยู่แล้ว
+   * จึงไม่ได้ให้สิทธิ์เห็นใครเพิ่ม · กลุ่มที่แอดมินปิดใน Master Registry ไม่แสดง
+   */
+  @Get('tracking-groups')
+  async listTrackingGroups(@Req() req: AuthedRequest): Promise<{ ok: true; groups: TrackingGroup[] }> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const rows = await listTrackingGroupRows(this.db);
+    return { ok: true, groups: visibleTrackingGroups(rows, ctx.allowedPersonIds) };
   }
 
   /** รายชื่อคนแบบแบ่งหน้า (directory ระยะยาว) */

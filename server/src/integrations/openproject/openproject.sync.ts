@@ -50,6 +50,7 @@ import { getBlockedExternalIds, getSyncSourcesEnabled } from '../../data/sync-bl
 import {
   getMasterRegistrySnapshot,
   syncMasterRegistryFromOpenProject,
+  upsertOpGroupsWithMembers,
 } from '../../data/master-registry.repo';
 import type {
   OpEditableFieldView,
@@ -916,18 +917,32 @@ export class OpenProjectSyncService implements OnModuleInit {
         );
       }
 
-      // รีเฟรช group catalog (best-effort)
+      // รีเฟรช group catalog + สมาชิกกลุ่ม (best-effort) — กลุ่ม myProject ใช้เป็นตัวกรองติดตามงาน
       try {
         const groups = await client.listGroups();
-        settings.openprojectGroupCatalog = await Promise.all(
-          groups.map(async (g) => {
-            const memberIds = await client.listGroupMemberUserIds(g.id);
-            return {
-              id: g.id,
-              name: (g.name ?? `Group ${g.id}`).trim(),
-              memberCount: memberIds.length,
-            };
-          }),
+        const withMembers = await Promise.all(
+          groups.map(async (g) => ({ group: g, memberIds: await client.listGroupMemberUserIds(g.id) })),
+        );
+        settings.openprojectGroupCatalog = withMembers.map(({ group, memberIds }) => ({
+          id: group.id,
+          name: (group.name ?? `Group ${group.id}`).trim(),
+          memberCount: memberIds.length,
+        }));
+        const personIdByOpUser = new Map<number, string>();
+        for (const p of await listPeople(this.db, false)) {
+          if (p.openprojectUserId != null) personIdByOpUser.set(p.openprojectUserId, p.id);
+        }
+        await this.db.tx((tx) =>
+          upsertOpGroupsWithMembers(
+            tx,
+            withMembers.map(({ group, memberIds }) => ({
+              id: group.id,
+              name: group.name,
+              memberPersonIds: [
+                ...new Set(memberIds.map((uid) => personIdByOpUser.get(uid)).filter((id): id is string => !!id)),
+              ],
+            })),
+          ),
         );
         await saveSettings(this.db, settings, startedBy);
       } catch (groupErr) {
