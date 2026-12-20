@@ -87,7 +87,7 @@ export interface PersonDashboardView {
 }
 
 const IMPLEMENT_FORMULA =
-  'สูตร Implement: คะแนนถ่วง 50% + ปิดตามแผน (เพดาน 100) 20% + สัดส่วนความแม่น 15% + คุณภาพจาก rework 15%';
+  'สูตร Implement: คะแนนถ่วง 50% + ปิดตามแผน (MD ที่ปิดเทียบโควตาของสัปดาห์เดียวกัน เพดาน 100) 20% + สัดส่วนความแม่น 15% + คุณภาพจาก rework 15%';
 const RESEARCH_FORMULA =
   'สูตร R&D: คะแนน Feature/CR ที่ผ่าน DoD 40% + คุณภาพ Spike 25% + MD ที่รับเข้าต่อ MD ที่วางไว้ 20% + คุณภาพรีวิวและ reopen 15%';
 
