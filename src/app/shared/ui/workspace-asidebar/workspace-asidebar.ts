@@ -342,18 +342,23 @@ export interface AsideNavItem {
       gap: 12px;
     }
 
+    /* แถบแนวตั้งแคบชิดขอบจอ — เม็ดยากว้าง 145px ที่ right:14px เคยทับการ์ด KPI ใบขวาสุด
+       ทุกหน้าที่พับแผงข้างไว้ (เนื้อหาขยายเต็มเมื่อพับ) */
     .ws-aside__expand-tab {
       position: fixed;
-      right: 14px;
+      right: 0;
       top: 50%;
       transform: translateY(-50%);
       z-index: 40;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 11px;
-      border-radius: 999px;
+      writing-mode: vertical-rl;
+      max-height: 60vh;
+      padding: 12px 6px;
+      border-radius: 12px 0 0 12px;
       border: 1px solid color-mix(in srgb, var(--primary, #2746b3) 38%, transparent);
+      border-right: 0;
       background: var(--surface-glass-strong, var(--card));
       backdrop-filter: blur(16px);
       color: var(--ink);
@@ -368,6 +373,12 @@ export interface AsideNavItem {
         border-color: var(--primary, #2746b3);
         color: var(--primary, #2746b3);
       }
+    }
+
+    .ws-aside__expand-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     @keyframes asideTabIn {
