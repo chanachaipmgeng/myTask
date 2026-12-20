@@ -51,7 +51,7 @@ export class WorkBacklog {
     { id: 'unassigned', label: 'ยังไม่มีผู้รับ' },
     { id: 'assigned', label: 'มีผู้รับแล้ว' },
   ];
-  /** Keep the chip in the URL so the shell's «คิวจ่ายงาน» tab, reloads and shared links agree. */
+  /** Keep the chip in the URL so reloads, shared links and the old /work/queue redirect agree. */
   protected setAssignChip(id: string): void {
     if (id !== 'unassigned' && id !== 'assigned') return;
     this.assignChip.set(id);
