@@ -36,13 +36,13 @@
             <span [class]="toneClass(group)">{{ group.label }}</span>
             <span class="bell-group__counts">
               @if (group.unread > 0) {
-                <strong>ยังไม่อ่าน {{ group.unread }}</strong>
+                <strong>ยังไม่อ่าน {{ group.unread.toLocaleString('th-TH') }}</strong>
               }
               @if (group.unread !== group.total) {
-                {{ group.unread > 0 ? '· ' : '' }}{{ group.source === 'message' ? 'ข้อความ' : 'ใบ' }} {{ group.total }}
+                {{ group.unread > 0 ? '· ' : '' }}{{ group.source === 'message' ? 'ข้อความ' : 'ใบ' }} {{ group.total.toLocaleString('th-TH') }}
               }
               @if (group.source === 'message' && group.rows.length < group.total) {
-                · {{ group.rows.length }} ใบงาน
+                · {{ group.rows.length.toLocaleString('th-TH') }} ใบงาน
               }
             </span>
             @if (group.newest) {
@@ -84,7 +84,7 @@
             }
             @if (group.rows.length > visibleRows(group).length) {
               <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMore(group)">
-                แสดงเพิ่ม (เหลืออีก {{ group.rows.length - visibleRows(group).length }})
+                แสดงเพิ่ม (เหลืออีก {{ (group.rows.length - visibleRows(group).length).toLocaleString('th-TH') }})
               </app-sf-button>
             }
           </div>
@@ -100,7 +100,7 @@
   #markAllDialog
   dialogId="bellMarkAllDialog"
   header="ทำเครื่องหมายว่าอ่านทั้งหมด?"
-  [message]="'จะทำเครื่องหมายแจ้งเตือนที่ยังไม่อ่าน ' + bell.unreadTotal() + ' รายการ (' + bell.unreadGroups() + ' กลุ่ม)'"
+  [message]="'จะทำเครื่องหมายแจ้งเตือนที่ยังไม่อ่าน ' + bell.unreadTotal().toLocaleString('th-TH') + ' รายการ (' + bell.unreadGroups().toLocaleString('th-TH') + ' กลุ่ม)'"
   confirmLabel="อ่านทั้งหมด"
   cancelLabel="ยกเลิก"
   (confirmed)="confirmMarkAll()"

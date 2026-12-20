@@ -425,7 +425,7 @@ export class ProjectDetailPage {
     const row = this.stageDonutData()[chartPointIndex(args)];
     if (!row) return;
     const tickets = this.matchedTickets().filter((t) => workflowStatusOf(t) === row.status);
-    this.chartDrill.openTickets(`ใบงานขั้น「${row.x}」`, tickets);
+    this.chartDrill.openTickets(`ใบงานขั้น“${row.x}”`, tickets);
   }
 
   protected onTrackPointClick(args: ChartPointArgs): void {

@@ -120,7 +120,7 @@ export class DataSourcesService implements OnModuleInit {
     source: ResolvedSource,
     values: { start: string; end: string; page?: number; size?: number },
   ): Promise<{ status: number; body: unknown }> {
-    if (!source.token) throw new DataSourceNotConfiguredError(`ยังไม่ได้ใส่ API token ของ「${source.name}」`);
+    if (!source.token) throw new DataSourceNotConfiguredError(`ยังไม่ได้ใส่ API token ของ“${source.name}”`);
     const url = fillEndpoint(source.endpointUrl, values);
     const response = await fetch(url, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${source.token}` },

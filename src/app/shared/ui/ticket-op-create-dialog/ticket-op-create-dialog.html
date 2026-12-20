@@ -3,7 +3,7 @@
     @if (form(); as f) {
       @if (f.ok && !f.writeback) {
         <p class="opc__banner opc__banner--warn">
-          การเขียนกลับ myProject ยังปิดอยู่ (ผู้ดูแลระบบเปิดได้ที่เซิร์ฟเวอร์) — กด「ตรวจกับ myProject」เพื่อตรวจข้อมูลได้ แต่ยังสร้างใบงานจริงไม่ได้
+          การเขียนกลับ myProject ยังปิดอยู่ (ผู้ดูแลระบบเปิดได้ที่เซิร์ฟเวอร์) — กด“ตรวจกับ myProject”เพื่อตรวจข้อมูลได้ แต่ยังสร้างใบงานจริงไม่ได้
         </p>
       }
     }
@@ -202,6 +202,7 @@
   </div>
 
   <div footer class="opc__footer">
+    <span class="opc__hint mr-auto">กดตรวจกับ myProject เพื่อเช็กฟิลด์บังคับก่อนบันทึกจริง</span>
     @if (checkedOk()) {
       <span class="opc__ok">myProject ตรวจผ่าน</span>
     }

@@ -186,6 +186,10 @@ export interface AsideNavItem {
       &.is-collapsed {
         grid-template-columns: minmax(0, 1fr) 0px;
         gap: 0;
+
+        .ws-aside__main {
+          padding-right: 44px;
+        }
       }
     }
 
@@ -623,6 +627,35 @@ export interface AsideNavItem {
       flex: none;
     }
 
+    @media (max-width: 1620px) {
+      .ws-aside--left-nav {
+        grid-template-columns: minmax(0, 1fr) !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+
+      .ws-aside--left-nav .ws-subnav {
+        position: static !important;
+        max-height: none !important;
+      }
+
+      .ws-aside--left-nav .ws-subnav__list {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .ws-aside--left-nav .ws-subnav__item {
+        width: auto;
+        flex: none;
+      }
+
+      .ws-aside--left-nav .ws-subnav__desc {
+        display: none;
+      }
+    }
+
     @media (max-width: 1099px) {
       .ws-aside--right,
       .ws-aside--left-nav {
@@ -715,6 +748,7 @@ export class WorkspaceAsidebarComponent {
   readonly activeNavChange = output<string>();
 
   private initializedKey = '__unset__';
+  private seeded = false;
   private readonly lastSavedByKey = new Map<string, boolean>();
 
   constructor() {
@@ -724,6 +758,7 @@ export class WorkspaceAsidebarComponent {
       const signature = `${key}|${def}`;
       if (this.initializedKey === signature) return;
       this.initializedKey = signature;
+      this.seeded = false;
 
       if (key && typeof window !== 'undefined') {
         try {
@@ -732,24 +767,26 @@ export class WorkspaceAsidebarComponent {
             const val = saved === '1';
             this.lastSavedByKey.set(key, val);
             this.asideCollapsed.set(val);
+            this.seeded = true;
             return;
           }
         } catch {
           // ignore storage errors
         }
       }
-      if (def) {
-        if (key) this.lastSavedByKey.set(key, true);
-        this.asideCollapsed.set(true);
-      } else if (key) {
-        this.lastSavedByKey.set(key, this.asideCollapsed());
+      if (key) {
+        this.lastSavedByKey.set(key, def);
       }
+      this.asideCollapsed.set(def);
+      queueMicrotask(() => {
+        this.seeded = true;
+      });
     });
 
     effect(() => {
       const key = this.persistKey();
       const collapsed = this.asideCollapsed();
-      if (!key || this.mode() !== 'right' || typeof window === 'undefined') return;
+      if (!this.seeded || !key || this.mode() !== 'right' || typeof window === 'undefined') return;
       if (this.initializedKey !== `${key}|${this.defaultCollapsed()}`) return;
       if (this.lastSavedByKey.get(key) === collapsed) return;
       this.lastSavedByKey.set(key, collapsed);

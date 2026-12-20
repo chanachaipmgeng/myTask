@@ -4,7 +4,7 @@
   asideWidth="320px"
   persistKey="data-gaps"
   asideTitle="ข้อมูลที่คะแนนใช้"
-  [asideSubtitle]="summary().rows.length + ' ใบในขอบเขต'"
+  [asideSubtitle]="summary().rows.length.toLocaleString('th-TH') + ' ใบในขอบเขต'"
 >
   <app-page-head
     head
@@ -26,7 +26,7 @@
     <app-kpi-stat
       title="ใบที่ข้อมูลไม่ครบ"
       [value]="summary().withGaps"
-      [hint]="'จาก ' + summary().rows.length + ' ใบในขอบเขต · ต้องแก้ ' + summary().high + ' ใบ'"
+      [hint]="'จาก ' + summary().rows.length.toLocaleString('th-TH') + ' ใบในขอบเขต · ต้องแก้ ' + summary().high.toLocaleString('th-TH') + ' ใบ'"
       iconCss="e-icons e-warning"
       [accent]="summary().high > 0 ? 'danger' : 'success'"
       layout="icon-start"
@@ -50,7 +50,7 @@
     <app-kpi-stat
       title="ไม่ได้ลงเวลาใช้จริง"
       [value]="summary().byCode['no-actual']"
-      [hint]="'ไม่มีประมาณการ ' + summary().byCode['no-estimate'] + ' ใบ'"
+      [hint]="'ไม่มีประมาณการ ' + summary().byCode['no-estimate'].toLocaleString('th-TH') + ' ใบ'"
       iconCss="e-icons e-day"
       [accent]="summary().byCode['no-actual'] > 0 ? 'coral' : 'teal'"
       layout="icon-start"
@@ -81,15 +81,15 @@
     <app-section-card
       class="tab-stage-in"
       title="ใบงานที่ต้องตรวจ"
-      subtitle="กดรหัสเพื่อเปิดรายละเอียดใบงาน · แก้ข้อมูลบน myProject แล้วกด「โหลดข้อมูลล่าสุด」หลังซิงก์"
-      [badge]="rows().length + ' ใบ'"
+      subtitle="กดรหัสเพื่อเปิดรายละเอียดใบงาน · แก้ข้อมูลบน myProject แล้วกด“โหลดข้อมูลล่าสุด”หลังซิงก์"
+      [badge]="rows().length.toLocaleString('th-TH') + ' ใบ'"
       badgeTone="info"
     >
       @if (rows().length === 0) {
         <app-sf-message
           [content]="
             query()
-              ? 'ไม่พบใบงานที่ตรงกับคำค้นในมุมมองนี้ — ลองเลือก「ทั้งหมด」หรือขยายช่วงเวลาในแถบตัวกรองด้านบน'
+              ? 'ไม่พบใบงานที่ตรงกับคำค้นในมุมมองนี้ — ลองเลือก“ทั้งหมด”หรือขยายช่วงเวลาในแถบตัวกรองด้านบน'
               : 'ไม่มีใบงานในมุมมองนี้ — ข้อมูลครบแล้ว'
           "
           [severity]="query() ? 'Info' : 'Success'"

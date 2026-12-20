@@ -289,7 +289,7 @@ export class SchedulePage {
           ...h,
           day: parsed ? parsed.getDate() : '',
           weekday: parsed ? THAI_WEEKDAY_SHORT[parsed.getDay()] : '',
-          month: parsed ? `${THAI_MONTH_SHORT[parsed.getMonth()]} ${parsed.getFullYear() + 543}` : h.date,
+          month: parsed ? `${THAI_MONTH_SHORT[parsed.getMonth()]} ${parsed.getFullYear()}` : h.date,
           away: daysAway === 0 ? 'วันนี้' : daysAway === 1 ? 'พรุ่งนี้' : daysAway != null ? `อีก ${daysAway} วัน` : '',
         };
       });

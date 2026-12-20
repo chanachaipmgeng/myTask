@@ -13,16 +13,16 @@
     <div class="tab-stage-in flex flex-col gap-3">
       <div class="card-grid-2">
         <app-section-card
-          title="แนวโน้มดัชนีรายเดือน OLS"
-          [subtitle]="'เส้นทึบ = ดัชนีของตัวเอง · เส้นประเหลือง = เป้า ' + view().target + ' · เส้นประม่วง = OLS Slope · กดที่จุดเพื่อดูใบงานเดือนนั้น'"
+          title="แนวโน้มดัชนีรายเดือน"
+          [subtitle]="'เส้นทึบ = ดัชนีของตัวเอง · เส้นประเหลือง = เป้า ' + view().target + ' · เส้นประม่วง = แนวโน้มคะแนน · กดที่จุดเพื่อดูใบงานเดือนนั้น'"
         >
           @if (olsSummary(); as ols) {
             <span
               actions
               class="e-badge {{ ols.badgeClass }} e-badge-pill"
-              title="ความชันแนวโน้ม OLS"
+              title="ความชันแนวโน้มคะแนน"
             >
-              Slope: {{ ols.text }}
+              แนวโน้ม: {{ ols.text }}
             </span>
           }
           <div class="chart-frame m-0">
@@ -36,7 +36,7 @@
           </div>
         </app-section-card>
 
-        <app-section-card title="แผน vs จริง (ใบที่ปิด)" subtitle="Grouped Column เทียบ Estimate MD กับ Actual MD ของแต่ละใบงาน · กดที่แท่งเพื่อดูใบงาน">
+        <app-section-card title="แผน vs จริง (ใบที่ปิด)" subtitle="กราฟแท่งเปรียบเทียบ Estimate MD กับ Actual MD ของแต่ละใบงาน · กดที่แท่งเพื่อดูใบงาน">
           @if (view().effortBars.length === 0) {
             <app-sf-message content="ยังไม่มีใบที่ปิดของคนนี้" severity="Info" />
           } @else {
@@ -359,7 +359,7 @@
         }
       </div>
     </div>
-    <p class="fine m-0 mt-1.5">ปุ่ม «พูด» ใช้ไมโครโฟนเบราว์เซอร์ (ภาษาไทย)</p>
+    <p class="fine m-0 mt-1.5">ปุ่ม “พูด” ใช้ไมโครโฟนเบราว์เซอร์ (ภาษาไทย)</p>
 
     @if (aiError(); as err) {
       <div class="mt-2">

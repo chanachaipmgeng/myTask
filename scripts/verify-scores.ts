@@ -999,7 +999,7 @@ const idsFor = (role: 'admin' | 'lead' | 'member' | 'executive' | 'manager') =>
   buildSidebarSections(role).flatMap((section) => section.items.map((item) => item.id));
 assert.deepEqual(idsFor('admin'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org', 'hub-scoring', 'hub-sync', 'hub-admin']);
 assert.deepEqual(idsFor('lead'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org']);
-assert.deepEqual(idsFor('member'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data']);
+assert.deepEqual(idsFor('member'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-quality', 'hub-data']);
 const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
   buildSidebarSections(role)
     .flatMap((section) => section.items)

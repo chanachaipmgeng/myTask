@@ -64,8 +64,8 @@
     @if (handoffTab() === 'overview') {
       <div class="tab-stage-in">
         <app-section-card
-          title="อายุงานค้างตามสาย"
-          subtitle="ผลรวมชั่วโมงที่การ์ดค้างในแต่ละสถานะ แยกตามสายงาน (ค่าเฉลี่ยต่อใบอยู่ที่แถบสรุปด้านบน) · กดที่กราฟเพื่อดูใบงาน"
+          title="อายุงานค้างเฉลี่ยต่อใบตามสาย"
+          subtitle="ค่าเฉลี่ยชั่วโมงค้างต่อใบในแต่ละสถานะ แยกตามสายงาน เพื่อเทียบสายเล็ก–ใหญ่ได้ตรงกัน · กดที่กราฟเพื่อดูใบงาน"
         >
           <app-sf-chart
             [series]="stageAgingSeries()"
@@ -80,7 +80,7 @@
       <div class="tab-stage-in">
         <app-section-card
           title="ตารางตรวจสอบใบงานค้างส่งต่อและ SLA รายใบ"
-          subtitle="รวมใบที่กำลังทำ ตรวจโค้ด และรอ/กำลังตรวจ QA จึงมากกว่าตัวเลข「รอตรวจ QA」ด้านบน · ตรึง 2 คอลัมน์แรก"
+          subtitle="รวมใบที่กำลังทำ ตรวจโค้ด และรอ/กำลังตรวจ QA จึงมากกว่าตัวเลข“รอตรวจ QA”ด้านบน · ตรึง 2 คอลัมน์แรก"
         >
           <app-filter-chips
             [options]="groupByChips"
@@ -160,11 +160,13 @@
             </div>
             <p class="fine m-0 mt-1">กำลังรอ {{ item.ticketCount }} ใบ</p>
             <div class="flex flex-wrap gap-1 mt-1.5">
-              @for (id of item.ticketIds.slice(0, 4); track id) {
+              @for (id of (expandedBlockers().has(item.id) ? item.ticketIds : item.ticketIds.slice(0, 4)); track id) {
                 <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(id)">{{ id }}</app-sf-button>
               }
               @if (item.ticketIds.length > 4) {
-                <span class="text-xs text-muted self-center">+{{ item.ticketIds.length - 4 }}</span>
+                <app-sf-button cssClass="e-flat e-small" type="button" (click)="toggleBlockerExpand(item.id)">
+                  {{ expandedBlockers().has(item.id) ? 'ย่อรายการ' : '+' + (item.ticketIds.length - 4) + ' ทั้งหมด' }}
+                </app-sf-button>
               }
             </div>
           </app-section-card>

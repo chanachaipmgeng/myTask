@@ -7,6 +7,7 @@ import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
+import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
   FormFieldComponent,
   KpiStatCardComponent,
@@ -48,22 +49,23 @@ import {
 })
 export class SnapshotCheckPage {
   protected readonly gridColumns: SfGridColumn[] = [
-    { field: 'nickname', headerText: 'พนักงาน', width: 175, cellType: 'person', personIdField: 'personId' },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 145, cellType: 'badge' },
-    { field: 'previousIndex', headerText: 'ดัชนีงวดก่อน', width: 135, textAlign: 'Right', cellType: 'metric', format: 'N1' },
-    { field: 'currentIndex', headerText: 'ดัชนีงวดนี้', width: 145, textAlign: 'Right', cellType: 'progress', format: 'N1' },
-    { field: 'diff', headerText: 'ส่วนต่าง', width: 130, textAlign: 'Right', cellType: 'delta', format: 'N1' },
-    { field: 'statusLabel', headerText: 'สถานะเทียบเป้า', width: 145, textAlign: 'Center', cellType: 'badge' },
+    { field: 'nickname', headerText: 'พนักงาน', width: 160, cellType: 'person', personIdField: 'personId' },
+    { field: 'trackLabel', headerText: 'สายงาน', width: 125, cellType: 'badge' },
+    { field: 'previousIndex', headerText: 'ดัชนีงวดก่อน', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N1' },
+    { field: 'currentIndex', headerText: 'ดัชนีงวดนี้', width: 125, textAlign: 'Right', cellType: 'progress', format: 'N1' },
+    { field: 'diff', headerText: 'ส่วนต่าง', width: 105, textAlign: 'Right', cellType: 'delta', format: 'N1' },
+    { field: 'statusLabel', headerText: 'สถานะเทียบเป้า', width: 132, textAlign: 'Center', cellType: 'badge' },
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'snapshot-preview-diff-grid-v3',
+    id: 'snapshot-preview-diff-grid-v4',
     excelExport: true,
     csvExport: true,
     exportFileName: 'snapshot-preview-diff',
   });
   protected readonly scorecard = inject(ScorecardService);
   protected readonly theme = inject(ThemeService);
+  private readonly workspace = inject(WorkspaceFilter);
   private readonly router = inject(Router);
   private readonly notice = inject(ShellNotice);
   private readonly api = inject(ApiClient, { optional: true });
@@ -104,7 +106,7 @@ export class SnapshotCheckPage {
         badge: 'พร้อม',
         tone: 'success' as const,
         accent: 'teal' as const,
-        hint: 'ผ่านครบทุกด่าน แช่แข็งได้',
+        hint: 'ผ่านครบทุกด่าน ล็อกคะแนนได้',
       };
     }
     if (report.readiness === 'review') {
@@ -112,14 +114,14 @@ export class SnapshotCheckPage {
         badge: `เตือน ${report.warnCount} ด่าน`,
         tone: 'warning' as const,
         accent: 'warning' as const,
-        hint: 'แช่แข็งได้ แต่ควรแก้ด่านที่เตือนก่อน — ไม่เช่นนั้นคะแนนงวดนี้จะถูกแช่แข็งพร้อมข้อมูลที่ขาด',
+        hint: 'ล็อกคะแนนได้ แต่ควรแก้ด่านที่เตือนก่อน — ไม่เช่นนั้นคะแนนงวดนี้จะถูกล็อกพร้อมข้อมูลที่ขาด',
       };
     }
     return {
       badge: 'รอแก้',
       tone: 'danger' as const,
       accent: 'danger' as const,
-      hint: 'มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง — แก้ก่อนแช่แข็ง',
+      hint: 'มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง — แก้ก่อนล็อกคะแนน',
     };
   });
   private static readonly STAGE_SHORT_NAMES: Record<number, string> = {
@@ -141,7 +143,12 @@ export class SnapshotCheckPage {
       };
     }),
   );
-  protected readonly previewDiffs = computed(() => this.report().previewDiffs);
+  protected readonly previewDiffs = computed(() => {
+    const all = this.report().previewDiffs;
+    if (!this.workspace.hasActiveFilter()) return all;
+    const allowedIds = new Set(this.workspace.applyToPeople(this.scorecard.people()).map((p) => p.id));
+    return all.filter((row) => allowedIds.has(row.personId));
+  });
 
   /** ใบปิดในงวดที่เลือกที่ยังไม่มี Actual MD — แช่แข็งแล้วด้านความแม่นจะว่าง */
   protected readonly closedWithoutActual = computed(
@@ -153,7 +160,7 @@ export class SnapshotCheckPage {
     if (missing <= 0) {
       return `ใบปิดในงวด ${this.periodKey()} มี Actual MD ครบ — ดัชนีด้านความแม่นคำนวณได้`;
     }
-    return `ใบปิดในงวด ${this.periodKey()} จำนวน ${missing.toLocaleString('th-TH')} ใบยังไม่ลงเวลา (Actual MD = 0) — ถ้าแช่แข็งงวดนี้ ดัชนีด้านความแม่นของรอบนั้นจะว่างหรือเป็น 0`;
+    return `ใบปิดในงวด ${this.periodKey()} จำนวน ${missing.toLocaleString('th-TH')} ใบยังไม่ลงเวลา (Actual MD = 0) — ถ้าล็อกคะแนนงวดนี้ ดัชนีด้านความแม่นของรอบนั้นจะว่างหรือเป็น 0`;
   });
 
   /** เกตเบาๆ: mapping CF / ความครบของ estimate·due — ไม่บล็อก freeze */
@@ -185,14 +192,14 @@ export class SnapshotCheckPage {
       );
     }
     if (!hints.length) {
-      hints.push('สุขลักษณะ sync พอใช้ได้ (estimate/due/track ไม่ผิดปกติชัด)');
+      hints.push('ความพร้อมข้อมูลซิงก์อยู่ในเกณฑ์ดี (ประมาณการ / วันส่ง / สายงานไม่พบจุดผิดปกติชัด)');
     }
     return hints;
   });
 
   protected async freezeSnapshot(): Promise<void> {
     if (this.isBlocked()) {
-      this.notice.warning('ยังแช่แข็งไม่ได้ — มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง แก้ให้ผ่านก่อน');
+      this.notice.warning('ยังล็อกคะแนนไม่ได้ — มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง แก้ให้ผ่านก่อน');
       return;
     }
     if (!this.isConfirmed()) {
@@ -205,17 +212,17 @@ export class SnapshotCheckPage {
       if (this.scorecard.usingApi() && this.api) {
         const result = await this.api.captureKpiSnapshot(periodType, periodKey);
         if (!result.ok) {
-          this.notice.error(result.message ?? 'แช่แข็ง snapshot ไม่สำเร็จ');
+          this.notice.error(result.message ?? 'ล็อกคะแนนรอบไม่สำเร็จ');
           return;
         }
-        this.notice.success(`บันทึกและแช่แข็งคะแนน KPI งวด ${periodKey} แล้ว ${result.count ?? 0} คน`);
+        this.notice.success(`บันทึกและล็อกคะแนน KPI งวด ${periodKey} แล้ว ${result.count ?? 0} คน`);
       } else {
-        this.notice.error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ยังไม่ได้แช่แข็งคะแนน');
+        this.notice.error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ยังไม่ได้ล็อกคะแนน');
         return;
       }
       void this.router.navigate(['/team']);
     } catch (err) {
-      this.notice.error(err instanceof Error ? err.message : 'แช่แข็ง snapshot ไม่สำเร็จ');
+      this.notice.error(err instanceof Error ? err.message : 'ล็อกคะแนนรอบไม่สำเร็จ');
     } finally {
       this.isFreezing.set(false);
     }

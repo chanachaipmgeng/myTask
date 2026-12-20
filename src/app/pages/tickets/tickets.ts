@@ -176,8 +176,12 @@ export class TicketsPage {
       effectiveRole() === 'member' ||
       this.route.snapshot.queryParamMap.get('people') === 'mine';
     this.browse.peopleScope.set(mine ? 'mine' : 'team');
-    // หน้านี้คือมุม「คะแนนตอนปิด」— เริ่มที่ใบที่ปิดแล้ว ไม่งั้นเห็นแต่ใบเปิดที่ยังไม่มีคะแนน
-    this.browse.setStatus(this.route.snapshot.queryParamMap.get('status') ?? 'done');
+    const qParam = this.route.snapshot.queryParamMap.get('q')?.trim() ?? '';
+    if (qParam) {
+      this.query.set(qParam);
+    }
+    // หน้านี้คือมุม「คะแนนตอนปิด」— เริ่มที่ใบที่ปิดแล้ว ไม่งั้นเห็นแต่ใบเปิดที่ยังไม่มีคะแนน (ยกเว้นลิงก์มาจากหน้าอื่นพร้อม ?q= หรือ ?status=)
+    this.browse.setStatus(this.route.snapshot.queryParamMap.get('status') ?? (qParam ? 'all' : 'done'));
     inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     // คน/ขอบเขตคนเปลี่ยนจากแถบตัวกรองหลัก → กลับหน้า 1
     let lastPeopleKey = '';
@@ -233,18 +237,18 @@ export class TicketsPage {
         ],
   );
 
-  protected readonly ticketColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'รหัส', width: 105 },
-    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 115 },
-    { field: 'manage', headerText: 'จัดการใบงาน', width: 175, allowFiltering: false, allowSorting: false },
-    { field: 'trackLabel', headerText: 'สาย', width: 110, visible: false },
-    { field: 'displayType', headerText: 'ชนิด', width: 110 },
-    { field: 'module', headerText: 'โมดูล', width: 120, visible: false },
-    { field: 'size', headerText: 'ขนาด', width: 68 },
-    { field: 'points', headerText: 'แต้มขนาด', width: 90, textAlign: 'Right', visible: false },
-    { field: 'assignee', headerText: 'ผู้รับ', width: 130 },
-    { field: 'estimateMd', headerText: 'ประมาณ', width: 75, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'ใช้จริง', width: 75, textAlign: 'Right', format: 'N2' },
+  protected readonly ticketColumns = computed<SfGridColumn[]>(() => [
+    { field: 'id', headerText: 'รหัส', width: 92 },
+    { field: 'module', headerText: 'ชื่องาน / โมดูล', width: this.isMine() ? 180 : 150, visible: true },
+    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 102 },
+    { field: 'manage', headerText: 'จัดการใบงาน', width: 152, allowFiltering: false, allowSorting: false },
+    { field: 'trackLabel', headerText: 'สาย', width: 100, visible: false },
+    { field: 'displayType', headerText: 'ชนิด', width: 96 },
+    { field: 'size', headerText: 'ขนาด', width: 62 },
+    { field: 'points', headerText: 'แต้มขนาด', width: 88, textAlign: 'Right', visible: false },
+    { field: 'assignee', headerText: 'ผู้รับ', width: 118, visible: !this.isMine() },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 70, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 70, textAlign: 'Right', format: 'N2' },
     { field: 'ratioLabel', headerText: 'อัตราส่วน', width: 110, visible: false },
     { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 120, visible: false },
     { field: 'weekPoints', headerText: 'คะแนนสัปดาห์', width: 130, textAlign: 'Right', visible: false },
@@ -259,7 +263,7 @@ export class TicketsPage {
     { field: 'dodLabel', headerText: 'หลักฐานส่งมอบ', width: 110, visible: false },
     { field: 'spikeLabel', headerText: 'งานทดลอง', width: 90, visible: false },
     { field: 'unplannedLabel', headerText: 'นอกแผน', width: 100, visible: false },
-    { field: 'score', headerText: 'คะแนน', width: 82, textAlign: 'Right' },
+    { field: 'score', headerText: 'คะแนน', width: 78, textAlign: 'Right' },
     { field: 'policyDateLabel', headerText: 'กำหนดตาม Policy', width: 135, visible: false },
     { field: 'policySlaLabel', headerText: 'สถานะ SLA', width: 120, visible: false },
     { field: 'receiptDateLabel', headerText: 'วันรับเรื่อง', width: 115, visible: false },
@@ -267,9 +271,9 @@ export class TicketsPage {
     { field: 'replyDateLabel', headerText: 'วันตอบกลับ', width: 115, visible: false },
     { field: 'scoreMeaning', headerText: 'ที่มาของคะแนน', width: 380, visible: false },
     { field: 'alertLabel', headerText: 'แจ้งเตือน', width: 180, visible: false },
-    { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 98 },
+    { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 96 },
     { field: 'note', headerText: 'หมายเหตุ', width: 260, visible: false },
-  ];
+  ]);
 
   protected readonly ticketAggregates: SfGridAggregate[] = [
     { field: 'id', type: 'Count', prefix: 'รวม ', suffix: ' ใบ' },
@@ -293,11 +297,11 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v11-remote'
-          : 'my-tickets-score-grid-v11'
+          ? 'my-tickets-score-grid-v12-remote'
+          : 'my-tickets-score-grid-v12'
         : this.useRemote()
-          ? 'tickets-score-grid-v11-remote'
-          : 'tickets-score-grid-v11',
+          ? 'tickets-score-grid-v12-remote'
+          : 'tickets-score-grid-v12',
       enablePersistence: true,
       search: false,
       sortSettings: {
@@ -395,7 +399,7 @@ export class TicketsPage {
   /** Add-ticket dialog: where a new ticket is saved. */
   protected readonly addTicketSaveHint = computed(() =>
     this.scorecard.usingApi()
-      ? 'บันทึกลงฐานข้อมูลระบบคะแนนทันที (ไม่สร้างใบงานบน myProject — สร้างบน myProject ใช้ปุ่ม「+ สร้างใบงาน」ในหน้างาน)'
+      ? 'บันทึกลงฐานข้อมูลระบบคะแนนทันที (ไม่สร้างใบงานบน myProject — สร้างบน myProject ใช้ปุ่ม“+ สร้างใบงาน”ในหน้างาน)'
       : 'ตอนนี้ไม่ได้เชื่อมต่อ API — ใบงานจะอยู่ในเบราว์เซอร์นี้เท่านั้น ใช้ดูคะแนนจำลอง ไม่ถูกบันทึก',
   );
 

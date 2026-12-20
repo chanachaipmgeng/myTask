@@ -272,6 +272,8 @@ export class PersonDirectoryPage {
       const target = row?.target ?? 75;
       const trackLabel = trackDisplayLabel(person.track);
       const gitlab = this.gitlabLinks.statusOf(person.id);
+      const isTech = ['RD', 'RND', 'QA', 'INFRA'].includes(person.track) || gitlab?.status === 'ok';
+      const showGitlabBadge = gitlab && (isTech || gitlab.status !== 'empty');
       return {
         person,
         index,
@@ -282,11 +284,11 @@ export class PersonDirectoryPage {
         closedCount,
         trackLabel,
         teamName: lookupTeamName(resolvePersonTeamId(person), teams),
-        gitlab: gitlab ? GITLAB_LINK_LABEL[gitlab.status] : null,
+        gitlab: showGitlabBadge ? GITLAB_LINK_LABEL[gitlab.status] : null,
         badges: [
           { label: trackLabel, tone: trackToneMap[person.track] ?? 'info' as const },
           { label: person.level, tone: levelToneMap[person.level] ?? 'secondary' as const },
-          ...(gitlab ? [{ label: GITLAB_LINK_LABEL[gitlab.status].label, tone: GITLAB_LINK_LABEL[gitlab.status].tone }] : []),
+          ...(showGitlabBadge ? [{ label: GITLAB_LINK_LABEL[gitlab.status].label, tone: GITLAB_LINK_LABEL[gitlab.status].tone }] : []),
         ],
         stats: [
           { label: 'ดัชนี', value: index.toFixed(1) },
@@ -333,8 +335,11 @@ export class PersonDirectoryPage {
       avgIndex,
       scoredCount: scored.length,
       totalOpen,
-      /** No team picked: the directory spans every team, so its totals are larger than team pages. */
-      allTeams: !(this.workspace.scope().teamId ?? '').trim(),
+      /** Org-wide only when user has unrestricted access and more than 1 team is visible. */
+      allTeams:
+        this.workspace.allowedTeams() === null &&
+        !(this.workspace.scope().teamId ?? '').trim() &&
+        this.teamCards().length > 1,
     };
   });
 

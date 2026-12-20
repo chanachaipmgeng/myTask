@@ -233,7 +233,7 @@ export class AdminDataIntegrationPage implements OnInit {
         id ? list.map((s) => (s.id === id ? source : s)) : [...list, source],
       );
       this.dialogOpen.set(false);
-      this.notice.success(`บันทึก「${source.name}」แล้ว${source.hasToken ? '' : ' · ยังไม่มี API token'}`);
+      this.notice.success(`บันทึก“${source.name}”แล้ว${source.hasToken ? '' : ' · ยังไม่มี API token'}`);
     } catch (error) {
       this.notice.error(errorMessage(error), 'บันทึกแหล่งข้อมูลไม่สำเร็จ');
     } finally {

@@ -333,7 +333,7 @@ export class QualityAuditPage {
       });
       return;
     }
-    this.chartDrill.openTickets(`ใบงานตีกลับ สาเหตุ「${point.cause}」`, tickets, {
+    this.chartDrill.openTickets(`ใบงานตีกลับ สาเหตุ“${point.cause}”`, tickets, {
       note: `รวม ${point.count} ครั้ง`,
     });
   }

@@ -22,7 +22,7 @@ const SOURCE_LABELS: Record<string, string> = {
   'scores/totals': 'ตารางคะแนนทีม',
   'scores/people': 'ดัชนีคะแนนรายคน',
   'scores/history': 'ประวัติคะแนนใบงาน',
-  'kpi-snapshots': 'คะแนนแช่แข็งรายเดือน/ไตรมาส',
+  'kpi-snapshots': 'คะแนนที่ล็อกรายเดือน/ไตรมาส',
 };
 
 /** Days → Thai years/months/days (1825 → "5 ปี", 400 → "1 ปี 1 เดือน 5 วัน"); 0 means no purge. */

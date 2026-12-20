@@ -196,11 +196,16 @@ export class GitActivityHeatmapComponent {
     this.loading.set(true);
     this.emptyMessage.set(EMPTY_MESSAGE);
     try {
-      const payload = await this.api.getGitActivityHeatmap({
-        scope,
-        teamId: teamId || undefined,
-        days: 84,
-      });
+      const payload = await Promise.race([
+        this.api.getGitActivityHeatmap({
+          scope,
+          teamId: teamId || undefined,
+          days: 84,
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('timeout')), 12_000),
+        ),
+      ]);
       if (seq !== this.requestSeq) return;
       this.payload.set(payload);
       if (payload.message) this.emptyMessage.set(payload.message);
@@ -209,11 +214,14 @@ export class GitActivityHeatmapComponent {
     } catch (err) {
       if (seq !== this.requestSeq) return;
       this.payload.set(null);
+      const isTimeout = err instanceof Error && err.message === 'timeout';
       const status = err instanceof ApiError ? err.status : 0;
       this.emptyMessage.set(
-        status === 403
-          ? 'ไม่มีสิทธิ์ดูกิจกรรม Git นอกขอบเขตทีม'
-          : 'โหลดกิจกรรม Git จาก mygitplus ไม่สำเร็จ',
+        isTimeout
+          ? 'เชื่อมต่อ mygitplus ช้าเกินกำหนด — ลองรีเฟรชหน้านี้อีกครั้ง'
+          : status === 403
+            ? 'ไม่มีสิทธิ์ดูกิจกรรม Git นอกขอบเขตทีม'
+            : 'โหลดกิจกรรม Git จาก mygitplus ไม่สำเร็จ',
       );
     } finally {
       if (seq === this.requestSeq) this.loading.set(false);

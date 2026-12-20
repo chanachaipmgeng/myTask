@@ -4,7 +4,7 @@
     breadcrumb="ตั้งค่าระบบ > ปฏิทินวันหยุด"
     title="ปฏิทินวันหยุด"
     description="วันหยุดบริษัทจาก HRPlus และวันหยุดที่เพิ่มเอง ใช้ดูวันทำงานจริงของทีม"
-    [badge]="'ปี พ.ศ. ' + yearBe()"
+    [badge]="'ปี ' + year() + ' (พ.ศ. ' + yearBe() + ')'"
   >
     <div actions class="holiday-actions">
       <app-sf-dropdown
@@ -33,7 +33,7 @@
     <app-kpi-stat
       title="วันหยุดทั้งปี"
       [value]="stats().active"
-      [hint]="'ปี พ.ศ. ' + yearBe() + ' ที่เปิดใช้งาน'"
+      [hint]="'ปี ' + year() + ' (พ.ศ. ' + yearBe() + ') ที่เปิดใช้งาน'"
       iconCss="e-icons e-day"
       accent="default"
       layout="icon-start"
@@ -86,7 +86,7 @@
 
   <app-section-card
     main
-    [title]="view() === 'calendar' ? 'ปฏิทินปี พ.ศ. ' + yearBe() : 'รายการวันหยุดปี พ.ศ. ' + yearBe()"
+    [title]="view() === 'calendar' ? 'ปฏิทินปี ' + year() + ' (พ.ศ. ' + yearBe() + ')' : 'รายการวันหยุดปี ' + year() + ' (พ.ศ. ' + yearBe() + ')'"
     [subtitle]="view() === 'calendar' ? 'คลิกวันหยุดเพื่อแก้ไข หรือคลิกวันว่างเพื่อเพิ่มวันหยุด' : 'คลิกแถวเพื่อแก้ไข'"
     [badge]="yearHolidays().length + ' วัน'"
     badgeTone="info"
@@ -153,7 +153,7 @@
       </div>
     } @else {
       @if (!loading() && gridRows().length === 0) {
-        <p class="fine m-0">ยังไม่มีวันหยุดในปีนี้ กด「ซิงก์จาก HRPlus」หรือ「เพิ่มวันหยุด」</p>
+        <p class="fine m-0">ยังไม่มีวันหยุดในปีนี้ กด“ซิงก์จาก HRPlus”หรือ“เพิ่มวันหยุด”</p>
       } @else {
         <div class="pb-16">
           <app-sf-grid
@@ -217,7 +217,7 @@
       <p class="fine m-0">
         ที่มา: {{ sourceLabel[h.source] }}
         @if (h.source === 'hrplus') {
-          · แก้ไขแล้วซิงก์ครั้งถัดไปจะไม่เขียนทับ · ถ้าไม่ต้องการวันนี้ให้เอาติ๊ก「ใช้งาน」ออก (ลบแล้วซิงก์จะดึงกลับมา)
+          · แก้ไขแล้วซิงก์ครั้งถัดไปจะไม่เขียนทับ · ถ้าไม่ต้องการวันนี้ให้เอาติ๊ก“ใช้งาน”ออก (ลบแล้วซิงก์จะดึงกลับมา)
         }
       </p>
     }

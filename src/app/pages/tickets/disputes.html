@@ -94,20 +94,31 @@
             [toneMap]="statusToneMap"
           ></app-status-badge>
         </ng-template>
-        <app-sf-grid
-          [data]="filteredDisputes()"
-          [columns]="disputeColumns"
-          [options]="disputeGridOptions"
-          [cellTemplates]="{
-            disputeCode: codeTpl,
-            ticketId: ticketTpl,
-            requestedFlag: flagTpl,
-            scoreDiff: scoreDiffTpl,
-            opinionStars: opinionStarsTpl,
-            status: statusTpl
-          }"
-          (rowSelected)="onRowSelected($event)"
-        />
+        @if (filteredDisputes().length === 0) {
+          <div class="flex flex-col items-center justify-center py-8 px-4 text-center gap-1.5">
+            <p class="m-0 font-semibold text-sm">
+              {{ disputeStats().total === 0 ? 'ยังไม่มีคำขอทบทวนคะแนนในขอบเขตนี้' : 'ไม่พบคำขอทบทวนคะแนนในสถานะที่เลือก' }}
+            </p>
+            <p class="fine m-0 text-xs">
+              {{ disputeStats().total === 0 ? 'กด “ยื่นขอทบทวนคะแนนใบงาน” ด้านบนหากต้องการขอทบทวนคะแนนใบงาน' : 'ลองสลับชิปสถานะด้านบนเพื่อดูคำขอรายการอื่น' }}
+            </p>
+          </div>
+        } @else {
+          <app-sf-grid
+            [data]="filteredDisputes()"
+            [columns]="disputeColumns"
+            [options]="disputeGridOptions"
+            [cellTemplates]="{
+              disputeCode: codeTpl,
+              ticketId: ticketTpl,
+              requestedFlag: flagTpl,
+              scoreDiff: scoreDiffTpl,
+              opinionStars: opinionStarsTpl,
+              status: statusTpl
+            }"
+            (rowSelected)="onRowSelected($event)"
+          />
+        }
       </app-section-card>
     </div>
   </ng-template>

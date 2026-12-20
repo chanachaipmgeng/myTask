@@ -68,7 +68,7 @@
     <app-kpi-stat
       title="งานเปิดรวม"
       [value]="directoryStats().totalOpen + ' ใบ'"
-      [hint]="'ของ ' + directoryStats().peopleCount + ' คนในหน้านี้' + (directoryStats().allTeams ? ' · รวมทุกทีมในองค์กร' : '')"
+      [hint]="'ของ ' + directoryStats().peopleCount + ' คนในหน้านี้' + (directoryStats().allTeams ? ' · รวมทุกทีมในองค์กร' : ' · ในทีมของคุณ')"
       iconCss="e-icons e-timeline-today"
       accent="violet"
       layout="icon-start"

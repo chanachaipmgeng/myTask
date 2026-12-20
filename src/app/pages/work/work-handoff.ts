@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { type StageAgingStage, computeHandoffSlaSummary, stageAgingTickets } from '../../../../shared/domain/multi-team';
 import { workflowStatusOf } from '../../../../shared/domain/workflow';
+import { trackDisplayLabel } from '../../../../shared/domain/models';
 import { CHART_DRILL_ROW_CAP, ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -158,13 +159,32 @@ export class WorkHandoffPage {
   };
 
   protected readonly primaryYAxis = {
-    title: 'ชั่วโมงค้างสะสมรวม (ชม.)',
+    title: 'ชั่วโมงค้างเฉลี่ยต่อใบ (ชม./ใบ)',
     lineStyle: { width: 0 },
     majorTickLines: { width: 0 },
   };
 
+  protected readonly stageAgingAvgData = computed(() => {
+    const countsByTrack = new Map<string, number>();
+    for (const t of this.report().tickets) {
+      const key = trackDisplayLabel(t.ownerTrack as any);
+      countsByTrack.set(key, (countsByTrack.get(key) ?? 0) + 1);
+    }
+    const r1 = (v: number) => Math.round(v * 10) / 10;
+    return this.stageAgingData().map((row) => {
+      const count = Math.max(1, countsByTrack.get(row.track) ?? 1);
+      return {
+        ...row,
+        inProgressHours: r1(row.inProgressHours / count),
+        reviewHours: r1(row.reviewHours / count),
+        qaHours: r1(row.qaHours / count),
+        blockedHours: r1(row.blockedHours / count),
+      };
+    });
+  });
+
   protected readonly stageAgingSeries = computed<SfChartSeriesConfig[]>(() => {
-    const data = this.stageAgingData();
+    const data = this.stageAgingAvgData();
     return [
       { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'inProgressHours', name: 'กำลังทำ', fill: '#2746b3', columnWidth: 0.6 },
       { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'reviewHours', name: 'ตรวจโค้ด', fill: '#7c3aed', columnWidth: 0.6 },
@@ -180,8 +200,18 @@ export class WorkHandoffPage {
     exportFileName: 'stage-aging-by-track',
     enableAnimation: true,
     legend: { visible: true, position: 'Top', alignment: 'Center' },
-    tooltip: { enable: true, shared: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b> ชม.' },
+    tooltip: { enable: true, shared: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b> ชม./ใบ' },
   };
+
+  protected readonly expandedBlockers = signal<ReadonlySet<string>>(new Set());
+  protected toggleBlockerExpand(id: string): void {
+    this.expandedBlockers.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัสใบงาน', width: 105, textAlign: 'Left' },

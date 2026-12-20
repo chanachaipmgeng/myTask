@@ -11,6 +11,7 @@ import { Ticket, normalizeTrack } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
+import { todayInBangkok } from '../../core/workflow';
 import { workflowStageHexColor } from '../../shared/ui/palette';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
@@ -441,6 +442,10 @@ export class MyWorkspacePage {
     return riskSet;
   });
 
+  protected readonly isDevTrack = computed(() =>
+    ['RD', 'RND', 'QA', 'INFRA'].includes(normalizeTrack(this.activePerson()?.track)),
+  );
+
   /** นับเฉพาะใบที่กำลังลงมือทำจริง (In Progress / Reopened) ไม่รวม Backlog, Code Review หรือ QA */
   protected readonly activeWipCount = computed(
     () =>
@@ -448,6 +453,19 @@ export class MyWorkspacePage {
         (item) => item.status === 'In Progress' || item.status === 'Reopened',
       ).length,
   );
+
+  protected readonly activeWipOverdueCount = computed(() => {
+    const riskIds = this.riskTicketIds();
+    return this.view().openWork.filter(
+      (item) => (item.status === 'In Progress' || item.status === 'Reopened') && riskIds.has(item.id),
+    ).length;
+  });
+
+  protected readonly activeWipHint = computed(() => {
+    const base = `เปิดค้าง ${this.view().openCount} ใบ · รวมทั้งหมด ${this.totalTaskCount()} ใบ`;
+    const overdueWip = this.activeWipOverdueCount();
+    return overdueWip > 0 ? `${base} (เลยกำหนด ${overdueWip} ใบอยู่ในกลุ่มเสี่ยงบนกราฟ)` : base;
+  });
 
   /** Agenda งานเปิดเรียงตามกำหนดส่ง + checklist ส่งมอบถัดไป */
   protected readonly dueAgenda = computed(() => {
@@ -486,7 +504,40 @@ export class MyWorkspacePage {
       });
   });
 
-  protected readonly topTodoItems = computed(() => this.dueAgenda().slice(0, 5));
+  private readonly todoFilterChoice = signal<'focus' | 'all' | null>(null);
+
+  protected readonly focusTodoItems = computed(() => {
+    const today = todayInBangkok();
+    const limitDate = new Date(`${today}T00:00:00+07:00`);
+    limitDate.setDate(limitDate.getDate() + 7);
+    const limitKey = limitDate.toISOString().slice(0, 10);
+    return this.dueAgenda().filter((item) => {
+      if (item.dueKey && item.dueKey >= today && item.dueKey <= limitKey) return true;
+      return item.weekOffset === 0;
+    });
+  });
+
+  protected readonly todoFilter = computed<'focus' | 'all'>(() => {
+    const chosen = this.todoFilterChoice();
+    if (chosen) return chosen;
+    return this.focusTodoItems().length > 0 ? 'focus' : 'all';
+  });
+
+  protected readonly todoFilterOptions = computed<FilterChipOption[]>(() => [
+    { id: 'focus', label: 'วันนี้ & สัปดาห์นี้', count: this.focusTodoItems().length },
+    { id: 'all', label: 'ค้างทั้งหมด', count: this.dueAgenda().length },
+  ]);
+
+  protected setTodoFilter(id: string): void {
+    if (id === 'focus' || id === 'all') {
+      this.todoFilterChoice.set(id);
+    }
+  }
+
+  protected readonly topTodoItems = computed(() => {
+    const source = this.todoFilter() === 'focus' ? this.focusTodoItems() : this.dueAgenda();
+    return source.slice(0, 5);
+  });
 
   protected readonly totalTaskCount = computed(() => this.view().openCount + this.view().closedCount);
 
@@ -557,7 +608,7 @@ export class MyWorkspacePage {
     const dark = this.theme.isDark();
     const rows = [
       { label: 'ปิดสมบูรณ์', count: closed, pct: Math.round((closed / total) * 100), color: workflowStageHexColor('Done', dark) },
-      { label: 'กำลังพัฒนา', count: inProgress, pct: Math.round((inProgress / total) * 100), color: workflowStageHexColor('In Progress', dark) },
+      { label: 'กำลังพัฒนา (ตามแผน)', count: inProgress, pct: Math.round((inProgress / total) * 100), color: workflowStageHexColor('In Progress', dark) },
       { label: 'รอตรวจ / QA', count: reviewQa, pct: Math.round((reviewQa / total) * 100), color: workflowStageHexColor('In QA', dark) },
       { label: 'เสี่ยง / เลยกำหนด', count: riskOverdue, pct: Math.round((riskOverdue / total) * 100), color: workflowStageHexColor('Blocked', dark) },
     ];
@@ -899,9 +950,11 @@ type OverviewSegment = 'closed' | 'progress' | 'review' | 'risk' | 'backlog';
 /** Labels of the overview donut slices → the bucket that slice counts. */
 const OVERVIEW_SEGMENT_BY_LABEL: Record<string, OverviewSegment> = {
   'ปิดสมบูรณ์': 'closed',
+  'กำลังพัฒนา (ตามแผน)': 'progress',
   'กำลังพัฒนา': 'progress',
   'รอตรวจ / QA': 'review',
   'เสี่ยง / เลยกำหนด': 'risk',
+  'รอเริ่ม': 'backlog',
   'รอเริ่ม (Backlog)': 'backlog',
 };
 

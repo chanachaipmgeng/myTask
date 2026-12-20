@@ -5,10 +5,13 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import { listOrgTeamOptions } from '../../../../../shared/domain/workspace-scope';
@@ -82,6 +85,17 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
   private readonly router = inject(Router);
+  private readonly workspace = inject(WorkspaceFilter);
+
+  private readonly syncGlobalTeam = effect(() => {
+    const team = this.workspace.teamId() || '';
+    if (this.filterTeam() === team) return;
+    untracked(() => {
+      this.filterTeam.set(team);
+      this.page.set(1);
+      void this.loadProjects();
+    });
+  });
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -258,7 +272,9 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   }
 
   protected onTeamFilter(value: string): void {
-    this.filterTeam.set(value ?? '');
+    const next = value ?? '';
+    this.filterTeam.set(next);
+    this.workspace.setTeam(next);
     this.page.set(1);
     void this.loadProjects();
   }

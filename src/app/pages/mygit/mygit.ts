@@ -106,7 +106,7 @@ export class MyGitPage {
       { id: 'mrs', label: 'คิวรอรีวิว MR', count: this.loadingOpenMrs() ? null : this.openMrs().length },
     ];
     if (this.isMine()) {
-      options.push({ id: 'tickets', label: 'ใบงานที่ผูก MR ของฉัน', count: this.myTicketsWithMr().length });
+      options.push({ id: 'tickets', label: 'ใบงานของฉัน (สถานะ MR)', count: this.myTicketsWithMr().length });
     } else {
       options.push({
         id: 'sync',
@@ -196,7 +196,8 @@ export class MyGitPage {
    */
   protected readonly gitNotice = computed(() => {
     const k = this.gitKpis();
-    if (k.pending || k.openMrs > 0 || k.totalBranches > 0 || k.withMr > 0) return null;
+    const actTotal = this.activityTotal();
+    if (k.pending || actTotal === null || actTotal > 0 || k.openMrs > 0 || k.totalBranches > 0 || k.withMr > 0) return null;
     const info = this.gitlabInfo();
     const isAdmin = effectiveRole() === 'admin';
     const action = isAdmin ? { actionLabel: 'ไปตั้งค่า GitLab', actionRoute: '/integrations' } : { actionLabel: '', actionRoute: '' };

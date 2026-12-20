@@ -52,7 +52,7 @@
     <ejs-sidebar
       #navSidebar
       id="app-nav"
-      [type]="narrow() ? 'Over' : 'Push'"
+      [type]="'Over'"
       [width]="!narrow() && collapsed() ? '64px' : '244px'"
       [isOpen]="navOpen()"
       [showBackdrop]="false"
@@ -401,7 +401,6 @@
                       <button type="button" class="search-hit" (click)="goProjectFromSearch(item.id)">
                         <span class="e-icons e-folder text-blue-500 me-1"></span>
                         <strong>{{ item.name }}</strong>
-                        <span class="text-xs text-[color:var(--text-muted)] ms-1">({{ item.identifier }})</span>
                       </button>
                     }
                   </div>
@@ -514,7 +513,7 @@
             </button>
             </app-sf-tooltip>
 
-            <app-sf-tooltip content="ผู้ช่วย AI" position="BottomCenter">
+            <app-sf-tooltip [content]="aiAssistant.open() ? '' : 'ผู้ช่วย AI'" position="BottomCenter">
             <button
               type="button"
               id="appbar-ai-btn"

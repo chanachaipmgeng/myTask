@@ -4,7 +4,7 @@
   asideWidth="320px"
   persistKey="time-audit"
   asideTitle="เกณฑ์เทียบเวลา 3 ทาง"
-  [asideSubtitle]="auditStats().total + ' ใบในขอบเขต'"
+  [asideSubtitle]="auditStats().total.toLocaleString('th-TH') + ' ใบในขอบเขต'"
 >
   <app-page-head
     head
@@ -18,7 +18,7 @@
           อัปเดตเวลาในตารางใบงานของฉัน
         </app-sf-button>
       }
-      <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-play" (click)="rerunAudit()">
+      <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="rerunAudit()">
         โหลดข้อมูลล่าสุด &amp; คำนวณใหม่
       </app-sf-button>
     </div>
@@ -44,7 +44,7 @@
     <app-kpi-stat
       title="กำลังทำแต่ไม่มี MR/Commit"
       [value]="auditStats().ghost"
-      hint="Ghost In-Progress"
+      hint="ค้างกำลังทำ (ยังไม่พบ MR/Commit)"
       iconCss="e-icons e-warning"
       [accent]="auditStats().ghost > 0 ? 'warning' : 'success'"
       layout="icon-start"
@@ -103,9 +103,9 @@
     } @else {
       <app-section-card
         class="tab-stage-in"
-        title="ตารางเปรียบเทียบเวลา 3 มิติ (3-Way Time Matching)"
-        subtitle="ตรวจจับ Ghost In-Progress, Outlier, และการลืมบันทึกเวลาปิดงาน"
-        [badge]="filteredRows().length + ' ใบ'"
+        title="ตารางเทียบเวลา 3 แหล่ง"
+        subtitle="ตรวจจับงานค้างกำลังทำ, เวลาคลาดเคลื่อน, และการลืมบันทึกเวลาปิดงาน"
+        [badge]="filteredRows().length.toLocaleString('th-TH') + ' ใบ'"
         badgeTone="info"
       >
         <ng-template #ticketIdTpl let-data>

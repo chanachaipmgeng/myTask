@@ -788,7 +788,7 @@ export function runPreflightChecklist(
       name: 'คำขอทบทวนคะแนนที่ค้างอยู่ (Disputes)',
       status: pendingDisputes.length === 0 ? 'PASS' : 'WARN',
       summary: pendingDisputes.length === 0 ? 'ไม่มีคำขอค้างพิจารณา' : `มีคำขอรออนุมัติ ${pendingDisputes.length} รายการ`,
-      detail: pendingDisputes.length === 0 ? 'คำขอทั้งหมดได้รับการพิจารณาแล้ว' : 'แนะนำให้ Lead หรือ Admin พิจารณาคำขอใน /tickets/disputes ก่อนแช่แข็ง',
+      detail: pendingDisputes.length === 0 ? 'คำขอทั้งหมดได้รับการพิจารณาแล้ว' : 'แนะนำให้ Lead หรือ Admin พิจารณาคำขอใน /tickets/disputes ก่อนล็อกคะแนนรอบ',
     },
     {
       stage: 3,

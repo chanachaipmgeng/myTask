@@ -246,7 +246,7 @@ export class AdminMasterDataPage {
       .map((g) => ({
         ...g,
         teamLabel: g.teamId ? (teamNameById.get(g.teamId) ?? g.teamId) : '—',
-        sourceLabel: g.source === 'openproject' ? 'myProject' : 'Standalone',
+        sourceLabel: g.source === 'openproject' ? 'myProject' : 'สร้างในระบบ',
         activeLabel: g.active ? 'ใช้งาน' : 'ปิดใช้งาน',
       }));
   });
@@ -259,7 +259,7 @@ export class AdminMasterDataPage {
         ...t,
         milestoneLabel: t.isMilestone ? 'Milestone' : 'Work Package',
         trackLabel: t.defaultTrack ?? '—',
-        sourceLabel: t.source === 'openproject' ? 'myProject' : 'Standalone',
+        sourceLabel: t.source === 'openproject' ? 'myProject' : 'สร้างในระบบ',
         activeLabel: t.active ? 'ใช้งาน' : 'ปิดใช้งาน',
       }));
   });
@@ -277,7 +277,7 @@ export class AdminMasterDataPage {
         ]
           .filter(Boolean)
           .join(' · ') || '—',
-        sourceLabel: s.source === 'openproject' ? 'myProject' : 'Standalone',
+        sourceLabel: s.source === 'openproject' ? 'myProject' : 'สร้างในระบบ',
         activeLabel: s.active ? 'ใช้งาน' : 'ปิดใช้งาน',
       }));
   });
@@ -289,7 +289,7 @@ export class AdminMasterDataPage {
       .map((p) => ({
         ...p,
         defaultLabel: p.isDefault ? 'ค่าเริ่มต้น' : '—',
-        sourceLabel: p.source === 'openproject' ? 'myProject' : 'Standalone',
+        sourceLabel: p.source === 'openproject' ? 'myProject' : 'สร้างในระบบ',
         activeLabel: p.active ? 'ใช้งาน' : 'ปิดใช้งาน',
       }));
   });
@@ -308,7 +308,7 @@ export class AdminMasterDataPage {
         ...r,
         codeLabel: r.code ?? '—',
         overrideLabel: r.overrideCount > 0 ? `ปรับเฉพาะ (${r.overrideCount})` : 'ตามฐาน',
-        sourceLabel: r.source === 'openproject' ? 'myProject' : 'Standalone',
+        sourceLabel: r.source === 'openproject' ? 'myProject' : 'สร้างในระบบ',
         activeLabel: r.active ? 'ใช้งาน' : 'ปิดใช้งาน',
       }));
   });
@@ -320,7 +320,7 @@ export class AdminMasterDataPage {
 
   protected readonly sourceToneMap: Record<string, BadgeTone> = {
     myProject: 'info',
-    Standalone: 'violet',
+    สร้างในระบบ: 'violet',
   };
 
   protected readonly baseAccessToneMap: Record<string, BadgeTone> = {

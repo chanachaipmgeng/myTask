@@ -237,7 +237,7 @@
               <app-sf-message
                 class="grow"
                 severity="Error"
-                [content]="'สถานะพักงาน (By MD Mandate): กำหนดส่งเดิม ' + (ticket.originalFirstDueOn || '—') + ' (เลื่อนชดเชยแล้ว +' + (ticket.pausedDays || 0) + ' วัน)'"
+                [content]="'สถานะพักงาน (งานด่วนผู้บริหาร): กำหนดส่งเดิม ' + (ticket.originalFirstDueOn || '—') + ' (เลื่อนชดเชยแล้ว +' + (ticket.pausedDays || 0) + ' วัน)'"
               />
               <app-sf-button cssClass="e-small e-outline e-success" type="button" (click)="resumePaused(ticket.id)">
                 ปลดพักงาน (Resume)
@@ -273,7 +273,7 @@
           <div class="flex flex-col gap-3 p-1">
             <div class="flex items-center justify-between gap-2">
               <app-sf-checkbox
-                label="งานสั่งตรงจาก MD (MD Mandate) — ได้รับสิทธิ์ Auto-Pause คุ้มครองคะแนนงานเดิม"
+                label="งานด่วนผู้บริหาร (MD-Direct) — ได้รับสิทธิ์ Auto-Pause คุ้มครองคะแนนงานเดิม"
                 [checked]="isMdDirect()"
                 [disabled]="!canEditPlanning()"
                 (checkedChange)="onMdDirectToggle($event)"
@@ -337,7 +337,7 @@
 <app-confirm-dialog
   #mdShiftDialog
   dialogId="boardMdShiftDialog"
-  header="งานสั่งตรงจาก MD: ตรวจพบงานที่ค้างอยู่ในมือ"
+  header="งานด่วนผู้บริหาร (MD-Direct): ตรวจพบงานที่ค้างอยู่ในมือ"
   [message]="mdShiftMessage()"
   [confirmLabel]="mdShiftConfirmLabel()"
   cancelLabel="ทำคู่ขนาน (ไม่พักงานเดิม)"

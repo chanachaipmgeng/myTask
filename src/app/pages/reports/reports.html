@@ -3,14 +3,14 @@
   [asideMode]="pageLoading() || periods().length > 0 ? 'right' : 'none'"
   asideWidth="324px"
   persistKey="reports"
-  asideTitle="เลือกทีม &amp; รอบแช่แข็ง"
+  asideTitle="เลือกทีม &amp; รอบที่ล็อกคะแนน"
   [asideSubtitle]="periodBadge() || 'ตัวกรองเฉพาะหน้ารายงาน'"
 >
   <app-page-head
     head
     badge="รายงาน"
     title="รายงาน"
-    description="ดูคะแนนที่แช่แข็งแล้ว เลือกทีมและรอบบนหน้านี้ ตัวเลขมาจากแถว snapshot ไม่ได้คำนวณใหม่จากใบงานที่เปิดอยู่"
+    description="ดูคะแนนที่ล็อกรอบแล้ว เลือกทีมและรอบบนหน้านี้ ตัวเลขมาจากแถว snapshot ไม่ได้คำนวณใหม่จากใบงานที่เปิดอยู่"
     breadcrumb="รายงาน"
     [periodBadge]="periodBadge()"
   ></app-page-head>
@@ -32,7 +32,7 @@
         <app-kpi-stat
           title="ใบที่ปิด"
           [value]="scopeSummary().closedCount"
-          hint="นับจากแถวที่แช่แข็ง"
+          hint="นับจากแถวที่ล็อกคะแนน"
           iconCss="e-icons e-check"
           accent="teal"
           layout="icon-start"
@@ -43,7 +43,7 @@
         <app-kpi-stat
           title="MD ที่ปิด"
           [value]="formatMdValue(scopeSummary().closedMd)"
-          hint="ผลรวม man-day ที่แช่แข็ง"
+          hint="ผลรวม man-day ที่ล็อกคะแนน"
           iconCss="e-icons e-timeline-work-week"
           accent="info"
           layout="icon-start"
@@ -54,7 +54,7 @@
         <app-kpi-stat
           title="ดัชนีเฉลี่ย"
           [value]="formatIndex(scopeSummary().meanDevelopmentIndex)"
-          hint="ค่าเฉลี่ยรายคนจากแถวที่แช่แข็ง"
+          hint="ค่าเฉลี่ยรายคนจากแถวที่ล็อกคะแนน"
           iconCss="e-icons e-star-filled"
           accent="violet"
           layout="icon-start"
@@ -78,11 +78,11 @@
     } @else if (periods().length === 0) {
       <app-section-card
         class="w-full"
-        title="ยังไม่มีรอบที่แช่แข็ง"
+        title="ยังไม่มีรอบที่ล็อกคะแนน"
         subtitle="ตรวจสอบความพร้อมและล็อกคะแนนที่หน้าตรวจก่อนล็อกคะแนน แล้วกลับมาเปิดรายงานนี้"
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้แช่แข็ง</p>
+          <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้ล็อกคะแนน</p>
           <app-sf-button cssClass="e-primary e-small" routerLink="/admin/snapshot-check">
             ไปหน้าตรวจก่อนล็อกคะแนน
           </app-sf-button>
@@ -91,8 +91,8 @@
     } @else {
       <app-section-card
         title="คะแนนรวมรายทีม"
-        subtitle="ผลรวมจากแถวที่แช่แข็งของรอบที่เลือก"
-        badge="แช่แข็ง"
+        subtitle="ผลรวมจากแถวที่ล็อกคะแนนของรอบที่เลือก"
+        badge="ล็อกรอบแล้ว"
         badgeTone="info"
         [loading]="rowsLoading()"
       >
@@ -137,7 +137,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="8">ไม่มีแถวที่แช่แข็งสำหรับทีมนี้ในรอบที่เลือก</td>
+                  <td colspan="8">ไม่มีแถวที่ล็อกคะแนนสำหรับทีมนี้ในรอบที่เลือก</td>
                 </tr>
               }
             </tbody>
@@ -178,14 +178,14 @@
           <app-kpi-stat
             title="MD ที่ปิด"
             [value]="formatMdValue(orgSummary().closedMd)"
-            hint="ผลรวมทั้งองค์กรจากแถวที่แช่แข็ง"
+            hint="ผลรวมทั้งองค์กรจากแถวที่ล็อกคะแนน"
             accent="teal"
           ></app-kpi-stat>
         </div>
       </app-section-card>
 
       <app-section-card
-        title="เทียบรอบที่แช่แข็ง"
+        title="เทียบรอบที่ล็อกคะแนน"
         [subtitle]="'เทียบ ' + (periodLabel(periodId()) || 'รอบนี้') + ' กับ ' + (compareId() ? periodLabel(compareId()) : 'ไม่มีรอบก่อน')"
         badge="ส่วนต่าง"
         badgeTone="warning"
@@ -198,7 +198,7 @@
           <p class="fine">
             {{
               compareOptions().length
-                ? 'เลือกรอบเทียบที่「เทียบกับ」ในแผงเลือกทีมและรอบด้านขวา เพื่อดูส่วนต่างจากแถวที่แช่แข็งอีกชุด'
+                ? 'เลือกรอบเทียบที่ “เทียบกับ” ในแผงเลือกทีมและรอบด้านขวา เพื่อดูส่วนต่างจากแถวที่ล็อกคะแนนอีกชุด'
                 : 'ยังไม่มีรอบชนิดเดียวกันอีกรอบให้เทียบ จึงยังไม่มีส่วนต่าง'
             }}
           </p>
@@ -252,7 +252,7 @@
           ></app-filter-chips>
         </div>
         <div>
-          <p class="fine reports-filter-label">รอบที่แช่แข็ง</p>
+          <p class="fine reports-filter-label">รอบที่ล็อกคะแนน</p>
           <app-filter-chips
             [options]="periodOptions()"
             [value]="periodId()"

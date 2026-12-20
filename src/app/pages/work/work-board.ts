@@ -140,7 +140,7 @@ export class WorkBoard {
   protected readonly pendingMoveMessage = computed(() => {
     const p = this.pendingMove();
     if (!p) return '';
-    return `${p.ticketId} 「${p.title}」 · ${this.stageLabel(p.from)} → ${this.stageLabel(p.target)} — สถานะใบงานจริงบน myProject จะเปลี่ยนตามด้วย`;
+    return `${p.ticketId} “${p.title}” · ${this.stageLabel(p.from)} → ${this.stageLabel(p.target)} — สถานะใบงานจริงบน myProject จะเปลี่ยนตามด้วย`;
   });
 
   private stageLabel(status: WorkflowStatus): string {
@@ -204,19 +204,19 @@ export class WorkBoard {
     const chip = this.browse.status();
     const showDone = chip === 'done' || chip === 'all';
     const candidates = WORKFLOW_STATUSES.filter((status) => status !== 'Done' || showDone);
-    const withCards = candidates.filter((status) => (totals.get(status) ?? 0) > 0 || (status === 'Done' && showDone));
-    return (withCards.length ? withCards : candidates).map((status) => {
+    // Keep core workflow columns visible even when count === 0 so small teams / Leads always have drop targets.
+    const visibleColumns = candidates.filter((status) => status !== 'Reopened' || (totals.get(status) ?? 0) > 0);
+    return visibleColumns.map((status) => {
       const label = PROJECT_STAGE_COLUMNS.find((column) => column.status === status)?.label ?? status;
       const total = status === 'Done' ? this.statusCounts().done : (totals.get(status) ?? 0);
       const capped = (totals.get(status) ?? 0) > MAX_CARDS_PER_COLUMN;
-      const doneLabel = status === 'Done' ? `${label} · ${total.toLocaleString('th-TH')} ใบ` : label;
       return {
-        // คอลัมน์ที่ถูกตัดต้องบอกยอดจริงบนหัวคอลัมน์ ไม่ใช่ให้ตัวนับของ Kanban ขึ้นแค่ 50
+        // Render clean count in headerText to avoid Syncfusion's hyphenated "- N ใบงาน" suffix.
         headerText: capped
-          ? `${label} · ${MAX_CARDS_PER_COLUMN}/${(totals.get(status) ?? 0).toLocaleString('th-TH')}`
-          : doneLabel,
+          ? `${label} · ${MAX_CARDS_PER_COLUMN}/${total.toLocaleString('th-TH')}`
+          : `${label} (${total.toLocaleString('th-TH')})`,
         keyField: status,
-        showItemCount: !capped && status !== 'Done',
+        showItemCount: false,
         showAddButton: false,
         ...(singlePersonScope && (status === 'In Progress' || status === 'Code Review') ? { maxCount: 3 } : {}),
       };
@@ -259,7 +259,7 @@ export class WorkBoard {
   protected readonly editTabOptions = computed((): FilterChipOption[] => [
     { id: 'general', label: 'ข้อมูลงานและส่งมอบ' },
     { id: 'timeline', label: 'เส้นเหตุการณ์', count: this.deliveryTimeline().length },
-    { id: 'mandate', label: this.isMdDirect() ? 'งานด่วน MD · เปิดอยู่' : 'งานด่วน MD' },
+    { id: 'mandate', label: this.isMdDirect() ? 'งานด่วนผู้บริหาร · เปิดอยู่' : 'งานด่วนผู้บริหาร' },
   ]);
 
   protected setEditDialogTab(id: string): void {
@@ -383,7 +383,7 @@ export class WorkBoard {
       }
     }
     if (capped.length === 0) return null;
-    return `แสดง ${MAX_CARDS_PER_COLUMN} การ์ดแรกต่อคอลัมน์ (${capped.join(', ')}) — ดูครบที่แท็บ「รายการใบงาน」`;
+    return `แสดง ${MAX_CARDS_PER_COLUMN} การ์ดแรกต่อคอลัมน์ (${capped.join(', ')}) — ดูครบที่แท็บ“รายการใบงาน”`;
   });
 
   // Velocity / on-time / first-pass are team KPIs over every status in the people scope: the board opens
@@ -430,7 +430,7 @@ export class WorkBoard {
     if (done === 0) {
       return '';
     }
-    return `เสร็จแล้ว ${done.toLocaleString('th-TH')} ใบ (180 วัน) — กดชิป「เสร็จ」เพื่อดู`;
+    return `เสร็จแล้ว ${done.toLocaleString('th-TH')} ใบ (180 วัน) — กดชิป“เสร็จ”เพื่อดู`;
   });
 
   protected readonly boardNotice = computed(() => {

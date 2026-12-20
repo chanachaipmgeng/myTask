@@ -7,7 +7,7 @@
   } @else {
     <app-page-head
       title="สิทธิ์ &amp; บทบาท"
-      description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดที่แถบด้านซ้าย"
+      description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดย่อยด้านบนหรือด้านซ้าย"
     />
   }
 
@@ -31,7 +31,22 @@
     badge="รอบคะแนน"
     badgeTone="info"
   >
-    <div class="form-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
+    <div actions class="flex flex-wrap items-center gap-2">
+      <app-sf-button
+        cssClass="e-primary e-small"
+        type="button"
+        [disabled]="!canEdit()"
+        (click)="toggleCycleForm()"
+      >
+        {{ cycleFormOpen() ? 'ซ่อนฟอร์ม' : '+ เปิดรอบประเมินใหม่' }}
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="cycleBusy()" (click)="reloadCycles()">
+        รีเฟรชรอบ
+      </app-sf-button>
+    </div>
+
+    @if (cycleFormOpen()) {
+    <div class="form-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 mb-4 pb-4 border-b border-[color:var(--line)]">
       <app-form-field label="ปี พ.ศ.">
         <app-sf-number
           preset="yearBe"
@@ -88,11 +103,12 @@
         <app-sf-button cssClass="e-primary" type="button" [disabled]="!canEdit() || cycleBusy()" (click)="createCycle()">
           เปิดรอบใหม่
         </app-sf-button>
-        <app-sf-button cssClass="e-outline" type="button" [disabled]="cycleBusy()" (click)="reloadCycles()">
-          รีเฟรชรอบ
+        <app-sf-button cssClass="e-outline" type="button" (click)="toggleCycleForm()">
+          ยกเลิก
         </app-sf-button>
       </div>
     </div>
+    }
 
     @if (cycleMessage()) {
       <app-sf-message [content]="cycleMessage()" severity="Success" />
@@ -650,10 +666,10 @@
 
   @if (adminSection() === 'scoring') {
   <div class="tab-stage-in flex flex-col gap-4">
-  <div class="card-grid-2">
+  <div class="card-grid-2 items-start">
     <app-section-card
       title="โควต้ารายสัปดาห์"
-      subtitle="ใช้คำนวณคนว่างบนคิว — ไม่เปลี่ยนคะแนนใบ"
+      subtitle="ใช้คำนวณคนว่างบนคิว — ไม่เปลี่ยนคะแนนใบ · บันทึกอัตโนมัติเมื่อแก้ค่า"
       badge="MD / สัปดาห์"
       badgeTone="info"
     >
@@ -739,7 +755,7 @@
       <app-form-field label="เป้าส่งตรงเวลา (%)" hint="50–100 · ค่าเริ่มต้น 90">
         <app-sf-number [value]="onTimeTarget()" [disabled]="!canEdit()" [min]="50" [max]="100" [step]="1" format="n0" (valueChange)="onOnTimeTarget($event)" />
       </app-form-field>
-      <p class="text-xs opacity-75 m-0">ใช้กับการ์ด「ส่งมอบตรงเวลา」 ป้ายสถานะ และเส้นเป้าบนกราฟในหน้าภาพรวมงาน</p>
+      <p class="text-xs opacity-75 m-0">ใช้กับการ์ด“ส่งมอบตรงเวลา” ป้ายสถานะ และเส้นเป้าบนกราฟในหน้าภาพรวมงาน</p>
     </div>
   </app-section-card>
 

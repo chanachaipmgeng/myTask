@@ -508,13 +508,13 @@ body.e-light-mode {
 
 .e-kanban.pipeline-board .e-kanban-table {
   width: 100% !important;
-  min-width: 1300px !important;
+  min-width: 840px !important;
 }
 
 .e-kanban.pipeline-board .e-header-cells,
 .e-kanban.pipeline-board .e-content-cells {
-  width: 185px;
-  min-width: 185px;
+  width: 162px;
+  min-width: 138px;
 }
 
 @media (max-width: 640px) {
@@ -1163,6 +1163,28 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
    inside app-root) then hides the message. Pin it above the drawer and confirm dialogs. */
 .e-toast-container {
   z-index: 1460 !important;
+}
+
+/* Dark Mode Warning Toast & Disabled Button Contrast */
+body.e-dark-mode .e-toast-container .e-toast.e-toast-warning {
+  background: rgba(69, 26, 3, 0.96) !important;
+  border: 1px solid rgba(251, 191, 36, 0.55) !important;
+  color: #fef3c7 !important;
+}
+
+body.e-dark-mode .e-toast-container .e-toast.e-toast-warning .e-toast-title {
+  color: #fef3c7 !important;
+}
+
+body.e-dark-mode .e-toast-container .e-toast.e-toast-warning .e-toast-content,
+body.e-dark-mode .e-toast-container .e-toast.e-toast-warning .e-toast-close-icon {
+  color: #fde68a !important;
+}
+
+body.e-dark-mode .e-btn.e-success:disabled,
+body.e-dark-mode .e-btn.e-primary:disabled {
+  color: rgba(241, 245, 255, 0.78) !important;
+  opacity: 0.65 !important;
 }
 
 .e-dialog.app-modal,

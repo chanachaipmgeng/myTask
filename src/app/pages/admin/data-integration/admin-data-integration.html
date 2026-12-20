@@ -267,7 +267,7 @@
   #confirmDelete
   dialogId="dataSourceDeleteConfirm"
   header="ลบแหล่งข้อมูล"
-  [message]="'ลบ「' + deletingName() + '」ใช่ไหม? วันลาที่ซิงก์มาจากแหล่งนี้จะถูกลบออกจากปฏิทินด้วย (วันลาที่แก้เองยังอยู่)'"
+  [message]="'ลบ“' + deletingName() + '”ใช่ไหม? วันลาที่ซิงก์มาจากแหล่งนี้จะถูกลบออกจากปฏิทินด้วย (วันลาที่แก้เองยังอยู่)'"
   confirmLabel="ลบ"
   confirmCssClass="e-danger"
   (confirmed)="remove()"

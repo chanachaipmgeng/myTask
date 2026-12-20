@@ -170,18 +170,23 @@ export class WorkList {
 
   private readonly viewport = inject(ViewportService);
 
+  protected readonly isSelfScope = computed(
+    () => this.isMine() || this.browse.peopleScope() === 'mine',
+  );
+
   protected readonly columns = computed<SfGridColumn[]>(() => {
     const mobile = this.viewport.isMobile();
+    const selfOnly = this.isSelfScope();
     return [
-    { field: 'workLabel', headerText: 'ใบงาน', width: mobile ? 148 : 185 },
-    { field: 'projectLabel', headerText: 'โปรเจกต์', width: 115, visible: !mobile },
+    { field: 'workLabel', headerText: 'ใบงาน', width: mobile ? 148 : (selfOnly ? 250 : 190) },
+    { field: 'projectLabel', headerText: 'โปรเจกต์', width: 120, visible: !mobile },
     { field: 'teamLabel', headerText: 'ทีม', width: 95, visible: false },
     { field: 'type', headerText: 'ประเภท', width: 100, visible: false },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 120, visible: !mobile },
-    { field: 'status', headerText: 'สถานะ', width: mobile ? 88 : 105 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 120, visible: !mobile && !selfOnly },
+    { field: 'status', headerText: 'สถานะ', width: mobile ? 88 : 108 },
     { field: 'priorityLabel', headerText: 'ความสำคัญ', width: 95, visible: false },
-    { field: 'size', headerText: 'ขนาด', width: 76, visible: !mobile },
-    { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: mobile ? 82 : 105 },
+    { field: 'size', headerText: 'ขนาด', width: 74, visible: !mobile },
+    { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: mobile ? 82 : 106 },
     { field: 'policyDateLabel', headerText: 'กำหนดตาม Policy', width: 120, visible: false },
     { field: 'policySlaLabel', headerText: 'สถานะ Policy', width: 120, visible: !mobile },
     { field: 'receiptDateLabel', headerText: 'วันรับเรื่อง', width: 105, visible: false },
@@ -193,7 +198,7 @@ export class WorkList {
     {
       field: 'action',
       headerText: 'จัดการ',
-      width: 74,
+      width: 146,
       visible: !mobile,
       textAlign: 'Center',
       allowFiltering: false,
@@ -208,13 +213,13 @@ export class WorkList {
         ? this.useRemote()
           ? 'work-operational-list-grid-v16-mobile-remote'
           : 'work-operational-list-grid-v16-mobile'
-        : this.isMine()
+        : this.isSelfScope()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v15-remote'
-          : 'my-work-operational-list-grid-v15'
+          ? 'my-work-operational-list-grid-v16-remote'
+          : 'my-work-operational-list-grid-v16'
         : this.useRemote()
-          ? 'work-operational-list-grid-v15-remote'
-          : 'work-operational-list-grid-v15',
+          ? 'work-operational-list-grid-v16-remote'
+          : 'work-operational-list-grid-v16',
       enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),

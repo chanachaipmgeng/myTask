@@ -92,7 +92,7 @@ export class DataGapsPage {
 
   /** Members always see their own tickets; others start on their own and can widen to the filter scope. */
   protected readonly isMember = computed(() => effectiveRole() === 'member');
-  protected readonly peopleScope = signal<'mine' | 'scope'>('mine');
+  protected readonly peopleScope = signal<'mine' | 'scope'>(effectiveRole() === 'member' ? 'mine' : 'scope');
   protected readonly isMine = computed(() => this.isMember() || this.peopleScope() === 'mine');
   protected readonly peopleOptions: FilterChipOption[] = [
     { id: 'mine', label: 'เฉพาะฉัน' },
@@ -190,7 +190,7 @@ export class DataGapsPage {
         id: 'gaps',
         label: 'ข้อมูลไม่ครบ',
         count: count('gaps'),
-        hint: 'ใบที่มีประเด็นระดับ ต้องแก้ หรือ ควรตรวจ — ใบที่ขาดแค่ลิงก์ MR ดูได้ใน「ทั้งหมด」',
+        hint: 'ใบที่มีประเด็นระดับ ต้องแก้ หรือ ควรตรวจ — ใบที่ขาดแค่ลิงก์ MR ดูได้ใน “ทั้งหมด”',
       },
       {
         id: 'scored',
@@ -235,24 +235,25 @@ export class DataGapsPage {
   };
 
   protected readonly columns = computed<SfGridColumn[]>(() => [
-    { field: 'ticketId', headerText: 'รหัส', width: 104 },
-    { field: 'title', headerText: 'ชื่องาน', width: 220 },
-    { field: 'status', headerText: 'สถานะ', width: 116 },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 150, visible: !this.isMine() },
-    { field: 'scoreLabel', headerText: 'คะแนน', width: 86, textAlign: 'Right' },
-    { field: 'worst', headerText: 'ระดับ', width: 96 },
-    { field: 'gapText', headerText: 'ข้อมูลที่ต้องกรอก / ตรวจ', width: 260 },
-    { field: 'detail', headerText: 'ผลต่อคะแนน', width: 360, visible: false },
-    { field: 'estimateMd', headerText: 'ประมาณ', width: 84, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'ใช้จริง', width: 84, textAlign: 'Right', format: 'N2' },
-    { field: 'receiptDate', headerText: 'วันรับเรื่อง', width: 108, visible: false },
-    { field: 'firstDueOn', headerText: 'วันส่งครั้งแรก', width: 112 },
-    { field: 'closedOn', headerText: 'วันที่ปิด', width: 100 },
+    { field: 'ticketId', headerText: 'รหัส', width: 92 },
+    { field: 'title', headerText: 'ชื่องาน', width: 175, cellType: 'title-sub' },
+    { field: 'status', headerText: 'สถานะ', width: 102 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 132, visible: !this.isMine() },
+    { field: 'scoreLabel', headerText: 'คะแนน', width: 70, textAlign: 'Right' },
+    { field: 'worst', headerText: 'ระดับ', width: 82 },
+    { field: 'gapText', headerText: 'ข้อมูลที่ต้องกรอก / ตรวจ', width: 210 },
+    { field: 'detail', headerText: 'ผลต่อคะแนน', width: 320, visible: false },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 72, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 68, textAlign: 'Right', format: 'N2' },
+    { field: 'receiptDate', headerText: 'วันรับเรื่อง', width: 100, visible: false, cellType: 'date' },
+    { field: 'firstDueOn', headerText: 'ส่งครั้งแรก', width: 96, cellType: 'date' },
+    { field: 'closedOn', headerText: 'วันที่ปิด', width: 96, cellType: 'date' },
   ]);
 
   protected readonly gridOptions = computed<SfGridOptions>(() =>
     listGridOptions({
-      id: this.isMine() ? 'my-data-gaps-grid-v1' : 'data-gaps-grid-v1',
+      id: this.isMine() ? 'my-data-gaps-grid-v3' : 'data-gaps-grid-v3',
+      search: false,
       filtering: 'Excel',
       columnChooser: true,
       excelExport: true,

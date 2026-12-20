@@ -20,8 +20,8 @@
           (valueChange)="setPeriodMode($event)"
         />
       </app-form-field>
-      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToWork()">ดูงาน</app-sf-button>
-      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToTickets()">ดูใบงาน</app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToWork()">ดูบอร์ดงาน</app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToTickets()">ดูตารางคะแนน</app-sf-button>
       <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToPeople()">ดูคน</app-sf-button>
     </div>
   </app-page-head>
@@ -152,7 +152,7 @@
         </app-section-card>
 
         <div class="card-grid-2__full">
-          <app-section-card title="สัดส่วนภาระงานรายเดือน: ตามแผน นอกแผน และงานด่วน MD" subtitle="แนวโน้มสัดส่วน Man-day จริงรายเดือนตามหมวดงาน · กดที่กราฟเพื่อดูใบงาน">
+          <app-section-card title="สัดส่วนภาระงานรายเดือน: ตามแผน นอกแผน และงานด่วนผู้บริหาร (MD-Direct)" subtitle="แนวโน้มสัดส่วน Man-day จริงรายเดือนตามหมวดงาน · กดที่กราฟเพื่อดูใบงาน">
             <app-sf-chart [series]="mdCompSeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="quotaAxis" [options]="mdCompChartOptions" (pointClick)="onMdCompPointClick($event)" />
           </app-section-card>
         </div>
@@ -231,7 +231,7 @@
       />
     }
 
-    <app-section-card variant="nested" [title]="'แจ้งเตือนใบงานเปิด (' + alerts().length + ')'">
+    <app-section-card variant="nested" [title]="'แจ้งเตือนใบงานเปิด (' + alerts().length.toLocaleString('th-TH') + ')'">
       @if (alerts().length === 0) {
         <p class="text-xs text-muted m-0">ไม่มีใบงานเสี่ยงหลุดสัปดาห์</p>
       } @else {

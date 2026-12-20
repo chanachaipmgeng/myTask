@@ -19,7 +19,7 @@
     >
       <span>{{ opt.label }}</span>
       @if (opt.count != null) {
-        <span class="chip-pill-count tabular-nums">{{ opt.count }}</span>
+        <span class="chip-pill-count tabular-nums">{{ opt.count.toLocaleString('th-TH') }}</span>
       }
     </button>
   }

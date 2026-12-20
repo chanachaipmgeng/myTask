@@ -112,10 +112,11 @@ export class PeopleBoard {
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'people-board-grid',
+    id: 'people-board-grid-v2',
+    search: false,
     sortSettings: { columns: [{ field: 'index', direction: 'Descending' }] },
     filtering: 'Menu',
-    autoFreezeDesktop: 2,
+    autoFreezeDesktop: 1,
     columnChooser: true,
     excelExport: true,
     csvExport: true,
@@ -207,15 +208,23 @@ export class PeopleBoard {
     void this.workspace.track();
     const scopedIds = new Set(this.workspace.applyToPeople(this.scorecard.people()).map((p) => p.id));
     const q = this.query().trim().toLowerCase();
-    return this.roster().filter((row) => {
-      if (!scopedIds.has(row.id)) {
-        return false;
-      }
-      if (!q) {
-        return true;
-      }
-      return `${row.nickname} ${row.role} ${row.personLabel}`.toLowerCase().includes(q);
-    });
+    return this.roster()
+      .filter((row) => {
+        if (!scopedIds.has(row.id)) {
+          return false;
+        }
+        if (!q) {
+          return true;
+        }
+        return `${row.nickname} ${row.role} ${row.personLabel}`.toLowerCase().includes(q);
+      })
+      .map((row) => {
+        const rawAlert = String(row.alertLabel ?? '').trim();
+        if (!rawAlert) return row;
+        const parts = rawAlert.split(',').map((s) => s.trim()).filter(Boolean);
+        if (parts.length <= 2) return row;
+        return { ...row, alertLabel: `${parts[0]} · +${parts.length - 1} รายการ` };
+      });
   });
 
   protected openPerson(args: { data?: unknown }): void {

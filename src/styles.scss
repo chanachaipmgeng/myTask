@@ -2124,20 +2124,20 @@ body.e-light-mode .sidebar-score-card {
   max-width: 276px;
   padding: 10px;
   border-radius: 16px;
-  background: #0c1020;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: #0b0f1e;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border: 1px solid rgba(139, 92, 246, 0.36);
   box-shadow:
-    0 22px 48px -12px rgba(2, 6, 23, 0.82),
-    0 0 0 1px rgba(59, 96, 220, 0.22);
+    0 22px 48px -12px rgba(2, 6, 23, 0.88),
+    0 0 0 1px rgba(59, 96, 220, 0.24);
   color: #f1f5ff;
   animation: navFlyoutIn 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 body.e-dark-mode .nav-flyout {
-  background: rgba(12, 16, 32, 0.98) !important;
-  border-color: rgba(139, 92, 246, 0.42) !important;
+  background: #0b0f1e !important;
+  border-color: rgba(139, 92, 246, 0.45) !important;
   color: #f1f5ff !important;
 }
 
@@ -2277,21 +2277,24 @@ body.e-light-mode .nav-flyout__item.is-active .nav-flyout__icon {
 
 .saas-nav__rail-badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 16px;
-  height: 15px;
-  padding: 0 3.5px;
+  top: 1px;
+  right: 1px;
+  min-width: 15px;
+  max-width: 28px;
+  height: 14px;
+  padding: 0 3px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
-  line-height: 15px;
+  line-height: 14px;
   text-align: center;
   background: var(--primary, #2746b3);
   color: #ffffff;
   box-shadow: 0 0 0 2px var(--surface, #0c0f1c);
   pointer-events: none;
   z-index: 5;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .saas-sidebar.is-collapsed .saas-nav__item {
@@ -2596,21 +2599,40 @@ body:not(.e-dark-mode) .shell-alert-panel__count {
   }
 }
 
-.pw-kpi-grid-5 {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+/* Phase 1 Shell Overflow & Desktop Toggle Guard (keeps overflow-x: clip for sticky asidebars) */
+.app-frame {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
 
-  @media (max-width: 1280px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.app-frame .workspace,
+.app-frame .shell-main {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (min-width: 801px) {
+  .app-frame .navbar-toggle-btn {
+    display: none !important;
   }
 
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .app-frame .e-content-animation {
+    margin-left: 0 !important;
+    transform: none !important;
   }
 
-  @media (max-width: 600px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+  .app-frame .shell-main {
+    padding: 10px 4px 28px;
   }
+
+  .app-frame .shell-contextual-tabs {
+    margin-bottom: 8px;
+  }
+}
+
+.card-grid-2 .e-card.section-card,
+.card-grid-2 .e-card.section-card > .e-card-content {
+  justify-content: flex-start !important;
+  align-items: stretch !important;
 }

@@ -617,6 +617,12 @@ export class AdminPage {
     }
   }
 
+  protected readonly cycleFormOpen = signal(false);
+
+  protected toggleCycleForm(): void {
+    this.cycleFormOpen.update((v) => !v);
+  }
+
   protected async createCycle(): Promise<void> {
     if (!this.canEdit()) {
       return;
@@ -666,7 +672,7 @@ export class AdminPage {
         return;
       }
       await this.scorecard.reloadFromApi();
-      this.cycleMessage.set('ตั้งเป็นรอบระบบแล้ว — กด «ใช้รอบระบบ» บนแถบฟิลเตอร์เพื่อกรองทันที');
+      this.cycleMessage.set('ตั้งเป็นรอบระบบแล้ว — กด “ใช้รอบระบบ” บนแถบฟิลเตอร์เพื่อกรองทันที');
     } catch (err) {
       this.cycleError.set(err instanceof Error ? err.message : 'เปิดเป็นรอบระบบไม่สำเร็จ');
     } finally {
@@ -680,7 +686,7 @@ export class AdminPage {
     const c = this.pendingCycleDelete();
     if (!c) return '';
     const active = c.id === this.activeCycleId() ? ' รอบนี้เป็นรอบระบบอยู่ ตัวกรองที่ใช้รอบนี้จะต้องเลือกใหม่' : '';
-    return `ลบรอบ «${c.label}» ออกจากระบบ? การลบย้อนกลับไม่ได้${active}`;
+    return `ลบรอบ “${c.label}” ออกจากระบบ? การลบย้อนกลับไม่ได้${active}`;
   });
 
   protected askDeleteCycle(cycle: { id: string; label: string }, dialog: { open(): void }): void {

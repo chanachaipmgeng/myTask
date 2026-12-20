@@ -34,7 +34,7 @@
       [value]="activeWipCount()"
       [trendValue]="activeWipCount() <= 2 ? 'งานค้างปกติ' : 'งานค้างล้น'"
       [trendDirection]="activeWipCount() <= 2 ? 'up' : 'down'"
-      [hint]="'เปิดค้าง ' + view().openCount + ' ใบ · รวมทั้งหมด ' + totalTaskCount() + ' ใบ'"
+      [hint]="activeWipHint()"
       iconCss="e-icons e-clock"
       accent="violet"
       layout="icon-start"
@@ -69,6 +69,17 @@
       [accent]="openNoEstimateCount() > 0 ? 'warning' : 'default'"
       layout="icon-start"
     />
+    @if (openNoEstimateCount() > 0) {
+      <div class="col-span-full flex justify-end -mt-1">
+        <app-sf-button
+          cssClass="e-link e-small text-amber-400"
+          routerLink="/quality/data-gaps"
+          [queryParams]="{ view: 'gaps' }"
+        >
+          เติม Estimate ที่ยังขาด ({{ openNoEstimateCount() }} ใบ) →
+        </app-sf-button>
+      </div>
+    }
   </div>
 
   <div tabs class="flex flex-col gap-2">
@@ -90,15 +101,31 @@
         [badge]="topTodoItems().length + ' รายการ'"
         badgeTone="warning"
       >
-        <app-sf-button actions cssClass="e-flat e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">
-          ดูทั้งหมด ({{ view().openWork.length }})
-        </app-sf-button>
+        <div actions class="flex flex-wrap items-center gap-2">
+          <app-filter-chips
+            [options]="todoFilterOptions()"
+            [value]="todoFilter()"
+            [nowrap]="true"
+            (valueChange)="setTodoFilter($event)"
+          />
+          <app-sf-button cssClass="e-flat e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">
+            ดูทั้งหมด ({{ view().openWork.length }})
+          </app-sf-button>
+        </div>
 
         @if (topTodoItems().length === 0) {
           <div class="me-empty-state">
             <span class="me-empty-state__icon e-icons e-check"></span>
-            <p class="me-empty-state__title">ไม่มีใบงานค้างในมือ</p>
-            <p class="me-empty-state__sub">พร้อมรับภารกิจใหม่หรือช่วยรีวิว MR ของทีม</p>
+            <p class="me-empty-state__title">{{ todoFilter() === 'focus' && dueAgenda().length > 0 ? 'ไม่มีงานครบกำหนดในสัปดาห์นี้' : 'ไม่มีใบงานค้างในมือ' }}</p>
+            <p class="me-empty-state__sub">
+              @if (todoFilter() === 'focus' && dueAgenda().length > 0) {
+                สลับไปแท็บ "ค้างทั้งหมด" เพื่อดูงานที่เลยกำหนดอีก {{ dueAgenda().length }} ใบ
+              } @else if (isDevTrack()) {
+                พร้อมรับภารกิจใหม่หรือช่วยรีวิว MR ของทีม
+              } @else {
+                พร้อมรับภารกิจใหม่หรือช่วยดูแลงานในทีม
+              }
+            </p>
           </div>
         } @else {
           <div class="me-todo-list">

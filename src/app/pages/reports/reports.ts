@@ -87,14 +87,14 @@ export class ReportsPage {
 
   protected readonly sourceNote = computed(() =>
     this.offline()
-      ? 'ชุดตัวอย่างที่แช่แข็งไว้แล้ว เพราะไม่ได้ต่อเซิร์ฟเวอร์'
+      ? 'ชุดตัวอย่างที่ล็อกคะแนนไว้แล้ว เพราะไม่ได้ต่อเซิร์ฟเวอร์'
       : 'อ่านจากแถว KPI snapshot ที่บันทึกไว้',
   );
 
   protected readonly periodBadge = computed(() => {
     const current = this.periodLabel(this.periodId());
     const compare = this.compareId() ? this.periodLabel(this.compareId()) : 'ไม่มีรอบเทียบ';
-    return current ? `${current} · เทียบ ${compare}` : 'ยังไม่เลือกรอบ';
+    return current ? `${current} · เทียบ ${compare}` : this.periods().length === 0 ? 'ยังไม่มีรอบที่ล็อกคะแนน' : 'ยังไม่เลือกรอบ';
   });
 
   protected readonly teamOptions = computed<FilterChipOption[]>(() => {
@@ -329,7 +329,7 @@ export class ReportsPage {
       if (gen !== this.pullGen) return;
       this.currentRows.set([]);
       this.compareRows.set([]);
-      this.error.set(err instanceof Error ? err.message : 'โหลดแถวที่แช่แข็งไม่สำเร็จ');
+      this.error.set(err instanceof Error ? err.message : 'โหลดแถวที่ล็อกคะแนนไม่สำเร็จ');
     } finally {
       if (gen === this.pullGen) this.rowsLoading.set(false);
     }
@@ -346,7 +346,7 @@ export class ReportsPage {
     } else {
       const result = await this.api!.listKpiSnapshots(periodType, periodKey);
       if (result.ok === false) {
-        throw new Error(result.message || 'โหลดแถวที่แช่แข็งไม่สำเร็จ');
+        throw new Error(result.message || 'โหลดแถวที่ล็อกคะแนนไม่สำเร็จ');
       }
       rows = (result.rows ?? []) as KpiSnapshotRowDto[];
     }

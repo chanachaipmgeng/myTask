@@ -8,7 +8,7 @@
     badge="สด"
     [live]="true"
     [title]="isMine() ? 'ภาพรวมของฉัน' : 'ภาพรวมงาน'"
-    [subtitle]="isMine() ? 'คะแนน ภาระงาน และแนวโน้มของตัวเอง' : (filterHint() || 'ทีมทั้งหมด · ดูภาพรวมองค์กร')"
+    [subtitle]="isMine() ? 'คะแนน ภาระงาน และแนวโน้มของตัวเอง' : (filterHint() || 'ทีมในสิทธิ์ของคุณ')"
     [metrics]="bandMetrics()"
     actionsLayout="row"
     ariaLabel="หัวข้อภาพรวม"
@@ -36,7 +36,7 @@
       type="button"
       (click)="drillToWork()"
     >
-      งาน
+      บอร์ดงาน
     </app-sf-button>
     <app-sf-button
       cssClass="e-outline e-small"
@@ -44,7 +44,7 @@
       type="button"
       (click)="drillToTickets()"
     >
-      ใบงาน
+      ตารางคะแนน
     </app-sf-button>
     @if (isMine()) {
       <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-user" routerLink="/me">
@@ -87,7 +87,7 @@
         badgeTone="success"
       >
         <div actions class="flex flex-wrap items-center gap-2">
-          <app-status-badge label="งานสั่งตรงจาก MD" tone="warning" />
+          <app-status-badge label="งานด่วนผู้บริหาร (MD-Direct)" tone="warning" />
           <app-filter-chips
             [nowrap]="true"
             [options]="periodChipOptions"
@@ -146,8 +146,8 @@
         <app-section-card
           class="ov-span-wide"
           title="สัดส่วนภาระงาน"
-          subtitle="สัดส่วนงานตามแผน งานนอกแผน และงานสั่งตรงจาก MD · กดที่กราฟเพื่อดูใบงาน"
-          badge="งานสั่งตรงจาก MD"
+          subtitle="สัดส่วนงานตามแผน งานนอกแผน และงานด่วนผู้บริหาร (MD-Direct) · กดที่กราฟเพื่อดูใบงาน"
+          badge="งานด่วนผู้บริหาร (MD-Direct)"
           badgeTone="warning"
         >
           <div actions class="flex flex-wrap items-center gap-2">
@@ -443,7 +443,7 @@
                   <th>เดือน</th>
                   <th>MD ตามแผน</th>
                   <th>MD นอกแผน</th>
-                  <th>งานสั่งตรงจาก MD</th>
+                  <th>งานด่วนผู้บริหาร (MD-Direct)</th>
                   <th>รวมสุทธิ</th>
                   <th>ส่งตรงเวลา (%)</th>
                   <th>ดัชนีคะแนน</th>
@@ -497,7 +497,7 @@
                   <th>เดือน</th>
                   <th>MD ตามแผน</th>
                   <th>MD นอกแผน</th>
-                  <th>งานสั่งตรงจาก MD</th>
+                  <th>งานด่วนผู้บริหาร (MD-Direct)</th>
                   <th>รวมสุทธิ</th>
                   <th>สัดส่วนงานสั่งตรง (%)</th>
                 </tr>

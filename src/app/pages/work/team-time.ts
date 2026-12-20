@@ -120,6 +120,34 @@ export class TeamTimePage {
     void this.reload();
   }
 
+  protected readonly searchingRecent = signal(false);
+
+  protected async jumpToLatestLoggedWeek(): Promise<void> {
+    if (!this.scorecard.usingApi() || this.searchingRecent()) return;
+    this.searchingRecent.set(true);
+    try {
+      let probeMonday = shiftIsoDay(this.weekMonday(), -7);
+      for (let i = 0; i < 8; i++) {
+        const probeFriday = shiftIsoDay(probeMonday, 4);
+        const res = await this.api.getTeamTime(probeMonday, probeFriday, false);
+        const hasHours = (res?.rows ?? []).some((r) => r.totalHours > 0);
+        if (hasHours) {
+          this.weekMonday.set(probeMonday);
+          this.selectedCell.set(null);
+          this.rawData.set(res);
+          this.notice.info(`ข้ามไปยังสัปดาห์ ${formatDateOnly(probeMonday)} → ${formatDateOnly(probeFriday)} ที่มีข้อมูลลงเวลา`);
+          return;
+        }
+        probeMonday = shiftIsoDay(probeMonday, -7);
+      }
+      this.notice.info('ไม่พบชั่วโมงลงเวลาย้อนหลังใน 8 สัปดาห์ที่ผ่านมา');
+    } catch (err) {
+      this.notice.warning(err instanceof Error ? err.message : String(err), 'ค้นหาสัปดาห์ล่าสุดไม่สำเร็จ');
+    } finally {
+      this.searchingRecent.set(false);
+    }
+  }
+
   protected goToCurrentWeek(): void {
     const current = mondayOfWeek(todayInBangkok());
     if (this.weekMonday() === current) {

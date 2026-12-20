@@ -529,6 +529,8 @@ export class ScorecardService {
 
       this.apiOnline.set(true);
       this.bootstrapStateSig.set('ready');
+      // Prefetch server ledger scores before tickets finish loading so sidebar personal score does not flicker.
+      const ledgerPrefetch = this.loadLedgerTotals();
 
       // ใบงานแยกโหลด — ไม่บล็อก shell ด้วย SELECT * ทั้งฐาน
       if (data.ticketsDeferred || !data.tickets?.length) {
@@ -543,6 +545,7 @@ export class ScorecardService {
         this.markReady();
         try {
           const ticketPayload = await this.api.bootstrapTickets(canDelta ? this.ticketsSync!.serverTime : undefined);
+          await ledgerPrefetch;
           if (ticketPayload.mode === 'delta' && !ticketPayload.truncated) {
             this.ticketsState.set(
               mergeTicketDelta(this.ticketsState(), ticketPayload.tickets ?? [], ticketPayload.removedIds ?? []),
@@ -557,7 +560,6 @@ export class ScorecardService {
           }
           this.ticketsSync = ticketPayload.serverTime ? { viewerId, serverTime: ticketPayload.serverTime } : null;
           this.ticketScoreCache.clear();
-          void this.loadLedgerTotals();
         } catch (err) {
           const msg = err instanceof Error ? err.message : 'โหลดข้อมูลใบงานไม่สำเร็จ';
           this.ticketsLoadErrorSig.set(msg);
@@ -567,7 +569,7 @@ export class ScorecardService {
         this.ticketsState.set(data.tickets.map((ticket) => ({ ...ticket })));
         this.ticketScoreCache.clear();
         this.markReady();
-        void this.loadLedgerTotals();
+        void ledgerPrefetch;
       }
       return true;
     } catch (err) {

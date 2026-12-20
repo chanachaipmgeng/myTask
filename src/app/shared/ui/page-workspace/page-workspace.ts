@@ -48,7 +48,7 @@ import { AsideNavItem, WorkspaceAsidebarComponent } from '../workspace-asidebar/
     .pw-shell {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
       padding-bottom: 4rem;
     }

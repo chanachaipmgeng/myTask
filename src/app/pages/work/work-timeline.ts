@@ -157,11 +157,20 @@ export class WorkTimeline {
 
   protected readonly labelSettings = { taskLabel: 'TaskName', rightLabel: 'ResourceInfo' };
   protected readonly timelineSettings = {
+    timelineUnitSize: 48,
     topTier: { unit: 'Week' as const, format: 'dd/MM' },
-    bottomTier: { unit: 'Day' as const, count: 1 },
+    bottomTier: {
+      unit: 'Day' as const,
+      count: 1,
+      formatter: (date?: Date) => {
+        if (!date) return '';
+        const days = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+        return `${days[date.getDay()]} ${date.getDate()}`;
+      },
+    },
   };
   protected readonly workWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-  protected readonly splitterSettings = { position: '32%' };
+  protected readonly splitterSettings = { position: '38%' };
 
   protected readonly selfId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,

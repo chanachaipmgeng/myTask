@@ -363,7 +363,7 @@ export class PersonDashboard {
     return [
       { type: 'Line', dataSource: trend, xName: 'month', yName: 'index', name: 'ดัชนีของตัวเอง', width: 2.5, fill: '#4c68e5', marker: { visible: true, width: 7, height: 7, shape: 'Circle', isFilled: true } },
       { type: 'Line', dataSource: trend, xName: 'month', yName: 'target', name: 'เป้า 75', width: 2, fill: '#f0b429', dashArray: '6,4', marker: { visible: true, width: 8, height: 8, shape: 'Diamond', isFilled: true, fill: '#f0b429', border: { width: 1, color: '#f0b429' } } },
-      { type: 'Line', dataSource: this.olsTrendData(), xName: 'month', yName: 'ols', name: 'แนวโน้ม OLS (Slope)', width: 2, dashArray: '5,5', fill: '#a855f7' },
+      { type: 'Line', dataSource: this.olsTrendData(), xName: 'month', yName: 'ols', name: 'แนวโน้มคะแนน', width: 2, dashArray: '5,5', fill: '#a855f7' },
     ];
   });
 
@@ -686,7 +686,7 @@ export class PersonDashboard {
     const sorted = [...scored].sort((a, b) => valueOf(a.s) - valueOf(b.s));
     const byId = new Map(sorted.map((row) => [row.t.id, row.s]));
     this.chartDrill.open({
-      title: `ส่วนประกอบคะแนน「${part.label}」`,
+      title: `ส่วนประกอบคะแนน“${part.label}”`,
       subtitle: `${closed.length.toLocaleString('th-TH')} ใบที่ปิด · เรียงจากคะแนนน้อยไปมาก`,
       rows: this.drillRows(
         sorted.map((row) => row.t),
@@ -723,7 +723,7 @@ export class PersonDashboard {
         t.workCategory && t.workCategory in CATEGORY_LABELS ? CATEGORY_LABELS[t.workCategory as WorkCategory] : t.type;
       return key === row.x;
     });
-    this.chartDrill.openTickets(`ใบที่ปิดประเภท「${row.x}」`, tickets, {
+    this.chartDrill.openTickets(`ใบที่ปิดประเภท“${row.x}”`, tickets, {
       note: 'สัดส่วนในกราฟถ่วงด้วย Story point / MD',
     });
   }

@@ -3,8 +3,8 @@
   [defaultCollapsed]="true"
   [(asideCollapsed)]="toolsAsideCollapsed"
   persistKey="quality-tickets"
-  asideTitle="สูตรคะแนน & นำเข้า"
-  asideSubtitle="เกณฑ์ Rubric · CSV/JSON · เพิ่มใบงาน"
+  [asideTitle]="isMine() ? 'สูตรคะแนน' : 'สูตรคะแนน & นำเข้า'"
+  [asideSubtitle]="isMine() ? 'เกณฑ์ Rubric 100 คะแนน' : 'เกณฑ์ Rubric · CSV/JSON · เพิ่มใบงาน'"
   asideWidth="360px"
 >
   <app-page-head
@@ -31,7 +31,7 @@
         }
       }
       <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-settings" type="button" (click)="toggleToolsAside()">
-        {{ toolsAsideCollapsed() ? 'เปิดสูตร & นำเข้า' : 'ซ่อนสูตร & นำเข้า' }}
+        {{ isMine() ? (toolsAsideCollapsed() ? 'ดูสูตรคะแนน' : 'ซ่อนสูตรคะแนน') : (toolsAsideCollapsed() ? 'เปิดสูตร & นำเข้า' : 'ซ่อนสูตร & นำเข้า') }}
       </app-sf-button>
       @if (isMine()) {
         <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/insights/ols">
@@ -180,7 +180,7 @@
             อัปเดตงาน
           </app-sf-button>
         }
-        @if (ownsTicket(data.assigneeId)) {
+        @if (ownsTicket(data.assigneeId) && (data.score == null || data.score < 100)) {
           <app-sf-button cssClass="e-warning e-outline e-small" iconCss="e-icons e-warning" type="button" (click)="goToDispute(data.id)">
             ขอทบทวนคะแนน
           </app-sf-button>
@@ -242,7 +242,7 @@
 
     <app-sf-grid
       [data]="gridData()"
-      [columns]="ticketColumns"
+      [columns]="ticketColumns()"
       [aggregates]="ticketAggregates"
       [options]="ticketGridOptions()"
       [cellTemplates]="{

@@ -87,6 +87,33 @@
           </div>
         }
 
+        @if (devLoginEnabled() && !session()) {
+          <form class="login-dev" (submit)="submitDevLogin($event)">
+            <div class="login-dev__head">
+              <span class="login-dev__badge">DEV</span>
+              <span class="login-dev__label">เข้าสู่ระบบทดสอบ (เฉพาะเครื่องพัฒนา)</span>
+            </div>
+            <div class="login-dev__row">
+              <input
+                type="text"
+                name="devPersonId"
+                class="login-dev__input"
+                placeholder="กรอก personId เช่น chanachai"
+                autocomplete="off"
+                [value]="devPersonId()"
+                (input)="devPersonId.set($any($event.target).value)"
+                [disabled]="devBusy()"
+              />
+              <button type="submit" class="login-dev__btn" [disabled]="devBusy() || !devPersonId().trim()">
+                {{ devBusy() ? 'กำลังเข้า…' : 'เข้าสู่ระบบ' }}
+              </button>
+            </div>
+            @if (devError(); as errMsg) {
+              <p class="login-dev__error" role="alert">{{ errMsg }}</p>
+            }
+          </form>
+        }
+
         <ul class="login-notes">
           <li><span class="e-icons e-check" aria-hidden="true"></span>เห็นข้อมูลตามบทบาทและทีมที่ได้รับสิทธิ์</li>
           <li><span class="e-icons e-check" aria-hidden="true"></span>ครั้งแรก: อีเมลต้องตรงกับรายชื่อพนักงานที่เปิดใช้งานในระบบ</li>

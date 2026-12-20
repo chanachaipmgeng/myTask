@@ -40,7 +40,7 @@
     <app-kpi-stat
       title="ข้อมูลไม่สอดคล้อง"
       [value]="report().syncHygiene.issueCount + ' รายการ'"
-      [hint]="'ใบสมบูรณ์ ' + report().syncHygiene.cleanTickets + ' / ' + report().syncHygiene.totalTickets"
+      [hint]="'ใบสมบูรณ์ ' + report().syncHygiene.cleanTickets.toLocaleString('th-TH') + ' / ' + report().syncHygiene.totalTickets.toLocaleString('th-TH')"
       [badge]="report().syncHygiene.issueCount === 0 ? 'สมบูรณ์ 100%' : 'มีจุดติดขัด'"
       [badgeTone]="report().syncHygiene.issueCount === 0 ? 'success' : 'info'"
       iconCss="e-icons e-circle-info"
@@ -62,7 +62,7 @@
     <app-kpi-stat
       title="ใบเปิดเสี่ยงหลุดแผน"
       [value]="highRiskCount() + ' ใบ'"
-      [hint]="'จากใบเปิด ' + report().deliveryRisks.length + ' ใบ'"
+      [hint]="'จากใบเปิด ' + report().deliveryRisks.length.toLocaleString('th-TH') + ' ใบ'"
       [badge]="highRiskCount() === 0 ? 'ความเสี่ยงต่ำ' : 'ต้องเฝ้าระวัง'"
       [badgeTone]="highRiskCount() === 0 ? 'success' : 'danger'"
       iconCss="e-icons e-warning"
@@ -142,7 +142,7 @@
       <div class="flex flex-col gap-3 pt-4">
         <p class="fine m-0">
           เทียบแนวโน้มรายเดือนของทั้งทีมในตารางเดียว พร้อมจุดแข็งและประเด็นที่หัวหน้าควรใช้คุย
-          1-on-1 — กดชื่อเพื่อเปิดกราฟและรายละเอียดของคนนั้นในหน้า「วิเคราะห์รายคน」
+          1-on-1 — กดชื่อเพื่อเปิดกราฟและรายละเอียดของคนนั้นในหน้า“วิเคราะห์รายคน”
         </p>
         <ng-template #coachingPersonTpl let-data>
           <a class="no-underline" [routerLink]="['/workspace/people', data.personId]" [queryParams]="{ tab: 'analysis' }" [attr.aria-label]="'เปิดวิเคราะห์รายคนของ ' + (data.fullName || data.nickname)">

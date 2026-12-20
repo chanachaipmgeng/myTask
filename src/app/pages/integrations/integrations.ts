@@ -1020,7 +1020,7 @@ export class IntegrationsPage {
       this.discoveryHint.set(
         `สแกนพบ Custom Fields ใน myProject ${res.fields.length} รายการ · จับคู่อัตโนมัติ ${suggestedEntries.length} ฟิลด์` +
           (matchedSummary ? ` (${matchedSummary})` : '') +
-          ' — กด «บันทึกการตั้งค่า myProject» เพื่อยืนยัน',
+          ' — กด “บันทึกการตั้งค่า myProject” เพื่อยืนยัน',
       );
       this.notice.success(this.discoveryHint(), 'สแกนจับคู่ Custom Fields สำเร็จ');
     } catch (err) {
@@ -1113,7 +1113,7 @@ export class IntegrationsPage {
     if (replaced) {
       this.notice.info(`อัปเดตกฎ ${priority} → ${opType} (Policy +${policyWorkingDays} · Alert -${alertLeadWorkingDays} วันทำการ) แล้ว`);
     } else {
-      this.notice.success(`เพิ่มกฎ ${priority} → ${opType} แล้ว — กด「บันทึกกฎ Auto-SLA」เพื่อใช้งานจริง`);
+      this.notice.success(`เพิ่มกฎ ${priority} → ${opType} แล้ว — กด“บันทึกกฎ Auto-SLA”เพื่อใช้งานจริง`);
     }
   }
 
@@ -1172,7 +1172,7 @@ export class IntegrationsPage {
     ];
     this.priorityTypeRules.set(starter);
     this.notice.info(
-      `เติมชุดกฎตัวอย่าง Priority → Type (${starter.length} รายการ) แล้ว — ตรวจสอบ/ปรับวันและกด「บันทึกกฎ Auto-SLA」`,
+      `เติมชุดกฎตัวอย่าง Priority → Type (${starter.length} รายการ) แล้ว — ตรวจสอบ/ปรับวันและกด“บันทึกกฎ Auto-SLA”`,
     );
   }
 

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ApiClient } from '../../core/api-client';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -50,6 +51,7 @@ const MODULES: readonly ModuleCard[] = [
 })
 export class LoginPage {
   private readonly scorecard = inject(ScorecardService);
+  private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly theme = inject(ThemeService);
@@ -61,8 +63,12 @@ export class LoginPage {
   protected readonly session = currentSession;
   protected readonly usingApi = this.scorecard.usingApi;
   protected readonly apiReady = this.scorecard.apiReady;
+  protected readonly devLoginEnabled = this.scorecard.devLoginEnabled;
   protected readonly oidc = computed(() => this.scorecard.ssoProviders().oidc);
   protected readonly redirecting = signal(false);
+  protected readonly devPersonId = signal('');
+  protected readonly devBusy = signal(false);
+  protected readonly devError = signal<string | null>(null);
 
   protected readonly ssoError = computed(() => {
     const code = this.route.snapshot.queryParamMap.get('sso_error');
@@ -86,5 +92,25 @@ export class LoginPage {
 
   protected continueSignedIn(): void {
     void this.router.navigateByUrl('/me', { replaceUrl: true });
+  }
+
+  protected async submitDevLogin(event?: Event): Promise<void> {
+    event?.preventDefault();
+    const id = this.devPersonId().trim();
+    if (!id || this.devBusy()) return;
+    this.devBusy.set(true);
+    this.devError.set(null);
+    try {
+      const res = await this.api.devLogin(id);
+      if (res?.ok) {
+        window.location.href = '/me';
+      } else {
+        this.devError.set(res?.message || 'เข้าสู่ระบบไม่สำเร็จ');
+      }
+    } catch (err) {
+      this.devError.set(err instanceof Error ? err.message : 'ไม่พบ personId หรือบัญชีถูกปิดใช้งาน');
+    } finally {
+      this.devBusy.set(false);
+    }
   }
 }

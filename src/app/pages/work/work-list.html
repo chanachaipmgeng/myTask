@@ -21,12 +21,14 @@
       queryParamsHandling="preserve"
     >ดูคะแนนตอนปิด →</app-sf-button>
     <div class="flex flex-wrap items-center gap-2">
-      <app-filter-chips class="!w-auto"
-        [options]="weekChipOptions"
-        [value]="weekChipValue()"
-        [nowrap]="true"
-        (valueChange)="setWeekChip($event)"
-      />
+      @if (hub.dueBucket() === 'thisWeek') {
+        <app-filter-chips class="!w-auto"
+          [options]="weekChipOptions"
+          [value]="weekChipValue()"
+          [nowrap]="true"
+          (valueChange)="setWeekChip($event)"
+        />
+      }
       <app-filter-chips class="!w-auto"
         [options]="dueChipOptions"
         [value]="hub.dueBucket()"
@@ -121,9 +123,14 @@
       <app-status-badge [value]="data.unplannedLabel" [toneMap]="planToneMap" />
     </ng-template>
     <ng-template #actionTpl let-data>
-      <app-sf-button cssClass="e-small e-outline" type="button" (click)="openDetail(data.id, $event)">
-        ดูสรุป
-      </app-sf-button>
+      <div class="inline-flex items-center gap-1">
+        <app-sf-button cssClass="e-small e-primary" type="button" routerLink="/quality/tickets" [queryParams]="{ q: data.id, status: 'all' }">
+          อัปเดตงาน
+        </app-sf-button>
+        <app-sf-button cssClass="e-small e-outline" type="button" (click)="openDetail(data.id, $event)">
+          360°
+        </app-sf-button>
+      </div>
     </ng-template>
 
     @if (useRemote() && !remoteReady()) {

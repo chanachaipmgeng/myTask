@@ -41,8 +41,8 @@
               <span class="stance-detail">{{ row.detail }}</span>
             </div>
             <div class="stance-figure">
-              <strong class="tabular-nums">{{ row.counts.total }}</strong>
-              <span class="tabular-nums">{{ row.counts.done }} เสร็จ</span>
+              <strong class="tabular-nums">{{ row.counts.total.toLocaleString('th-TH') }}</strong>
+              <span class="tabular-nums">{{ row.counts.done.toLocaleString('th-TH') }} เสร็จ</span>
             </div>
           </div>
           <div class="stance-track">
@@ -61,7 +61,7 @@
                   [style.flex-grow]="seg.count"
                   [attr.title]="seg.count"
                 >
-                  <span class="tabular-nums">{{ seg.count }}</span>
+                  <span class="tabular-nums">{{ seg.count.toLocaleString('th-TH') }}</span>
                 </span>
               }
             </div>

@@ -149,7 +149,7 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
   },
   {
     id: 'hub-scoring',
-    text: 'คะแนน: เกณฑ์ & รอบประเมิน',
+    text: 'เกณฑ์ & รอบคะแนน',
     iconCss: 'e-icons e-bookmark',
     route: '/admin/rubrics',
     children: [
@@ -216,15 +216,17 @@ export function buildSidebarSections(role: AccessRole): SidebarSection[] {
     return children.filter((c) => roleSatisfies(c.roles, role));
   };
 
-  const workspaceItems = WORKSPACE_HUB_ITEMS.map((item) => ({
-    ...item,
-    text: role === 'member' && item.id === 'hub-work' ? 'งานของฉัน' : item.text,
-    route:
-      item.id === 'hub-git' && role !== 'member'
-        ? '/team'
-        : item.route,
-    children: filterChildren(item.children),
-  }));
+  const workspaceItems = WORKSPACE_HUB_ITEMS
+    .filter((item) => !(role === 'member' && item.id === 'hub-git'))
+    .map((item) => ({
+      ...item,
+      text: role === 'member' && item.id === 'hub-work' ? 'งานของฉัน' : item.text,
+      route:
+        item.id === 'hub-git' && role !== 'member'
+          ? '/team'
+          : item.route,
+      children: filterChildren(item.children),
+    }));
 
   const sections: SidebarSection[] = [
     { id: 'sec-workspace', label: 'พื้นที่ทำงาน', items: workspaceItems },

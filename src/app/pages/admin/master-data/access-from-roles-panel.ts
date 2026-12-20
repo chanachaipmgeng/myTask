@@ -33,7 +33,7 @@ const ACCESS_ORDER: AccessRole[] = ['admin', 'executive', 'manager', 'lead', 'me
     <div class="flex flex-col gap-3 mb-4">
       <p class="m-0 text-sm">
         สิทธิ์ในแอปของแต่ละคนใช้ <strong>role สูงสุด</strong> ที่ได้ใน myProject จากทุกโปรเจกต์ (รวมที่ได้ผ่านกลุ่ม)
-        แปลงด้วยคอลัมน์「สิทธิ์ฐาน」ในตารางด้านล่าง — แก้ role ใดให้ได้สิทธิ์ต่ำลงได้ เช่น role ที่แจกกว้าง
+        แปลงด้วยคอลัมน์“สิทธิ์ฐาน”ในตารางด้านล่าง — แก้ role ใดให้ได้สิทธิ์ต่ำลงได้ เช่น role ที่แจกกว้าง
         · คนที่แอดมินตั้งสิทธิ์เองจะคงค่าเดิมเสมอ · เมนูเปิด/ปิดตามสิทธิ์ที่ได้เหมือนเดิม
       </p>
 
@@ -191,7 +191,7 @@ export class AccessFromRolesPanelComponent {
       this.enabled.set(res.enabled);
       this.notice.success(
         res.enabled
-          ? 'เปิดแล้ว: สิทธิ์จะอัปเดตตาม myProject หลังซิงก์ครั้งถัดไป (กด「ใช้สิทธิ์ตาม myProject」เพื่อใช้ตอนนี้)'
+          ? 'เปิดแล้ว: สิทธิ์จะอัปเดตตาม myProject หลังซิงก์ครั้งถัดไป (กด“ใช้สิทธิ์ตาม myProject”เพื่อใช้ตอนนี้)'
           : 'ปิดแล้ว: สิทธิ์จะไม่เปลี่ยนตาม myProject อัตโนมัติ',
       );
     } catch (err) {

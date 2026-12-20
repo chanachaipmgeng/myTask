@@ -161,7 +161,10 @@ export class OverviewGlanceComponent {
 
   protected formatMd(value: number): string {
     const rounded = Math.round(value * 10) / 10;
-    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    return rounded.toLocaleString('th-TH', {
+      minimumFractionDigits: Number.isInteger(rounded) ? 0 : 1,
+      maximumFractionDigits: 1,
+    });
   }
 
   protected sliceColor(id: TaskSliceId): string {
@@ -181,7 +184,7 @@ export class OverviewGlanceComponent {
     const row = rows.find((r) => r.label === label) ?? rows[chartPointIndex(args)];
     if (!row) return;
     const tickets = this.tickets().filter((t) => ticketTaskSlice(t) === row.id);
-    this.chartDrill.openTickets(`ใบงานสถานะ「${row.label}」`, tickets);
+    this.chartDrill.openTickets(`ใบงานสถานะ“${row.label}”`, tickets);
   }
 
   /** แท่ง/เส้นจังหวะทีม → ใบที่ปิดในช่วงนั้น (MD ในกราฟนับจาก actual MD เหมือน buildTeamPulse) */

@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostListener,
   ViewChild,
   computed,
   effect,
@@ -98,6 +99,13 @@ export class AiAssistantComponent {
   @ViewChild('messagesViewport') private messagesViewport?: ElementRef<HTMLElement>;
 
   protected readonly open = this.assistantService.open;
+
+  @HostListener('document:keydown.escape')
+  protected onEscapeKey(): void {
+    if (this.open()) {
+      this.assistantService.close();
+    }
+  }
   protected readonly sending = signal(false);
   protected readonly draft = signal('');
   protected readonly status = signal<AiStatusResponse | null>(null);

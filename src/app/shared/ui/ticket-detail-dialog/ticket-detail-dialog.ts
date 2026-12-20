@@ -322,7 +322,7 @@ export class TicketDetailDialogComponent {
 
   protected sizeOfferReason(t: Ticket): string {
     const why = t.suggestedSizeVia === 'example' ? 'ตรงกับตัวอย่างใบงาน' : 'ตรงกับคำสำคัญ';
-    return t.suggestedSizeMatch ? `${why}「${t.suggestedSizeMatch}」ในเกณฑ์ขนาด` : `${why}ในเกณฑ์ขนาด`;
+    return t.suggestedSizeMatch ? `${why}“${t.suggestedSizeMatch}”ในเกณฑ์ขนาด` : `${why}ในเกณฑ์ขนาด`;
   }
 
   protected async confirmSuggestedSize(): Promise<void> {

@@ -91,20 +91,20 @@
     }
   </div>
 
-  @if (canSwitchGitScope()) {
+  <div tabs class="flex flex-wrap items-center justify-between gap-2">
     <app-filter-chips
-      [options]="gitScopeOptions"
-      [value]="gitScope()"
-      (valueChange)="setGitScope($event)"
+      [options]="inboxChipOptions()"
+      [value]="inboxTab()"
+      (valueChange)="onInboxTab($event)"
     />
-  }
-
-  <app-filter-chips
-    tabs
-    [options]="inboxChipOptions()"
-    [value]="inboxTab()"
-    (valueChange)="onInboxTab($event)"
-  />
+    @if (canSwitchGitScope()) {
+      <app-filter-chips
+        [options]="gitScopeOptions"
+        [value]="gitScope()"
+        (valueChange)="setGitScope($event)"
+      />
+    }
+  </div>
 
   <div notices class="flex flex-col gap-2">
     @if (message()) {
@@ -255,7 +255,7 @@
             !isUsingApi()
               ? 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ยังซิงก์ MR ไม่ได้'
               : canSyncApi()
-                ? 'ยังไม่ได้ซิงก์ MR ในรอบนี้ — กดปุ่ม「ซิงก์ MR จาก GitLab (mygit)」เพื่อดูใบงานที่จับคู่ได้และรายการที่จับคู่ไม่ได้'
+                ? 'ยังไม่ได้ซิงก์ MR ในรอบนี้ — กดปุ่ม“ซิงก์ MR จาก GitLab (mygit)”เพื่อดูใบงานที่จับคู่ได้และรายการที่จับคู่ไม่ได้'
                 : 'ยังไม่มีผลซิงก์ในรอบนี้ — หัวหน้าทีมหรือแอดมินเป็นผู้สั่งซิงก์ MR'
           "
           severity="Info"

@@ -12,6 +12,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workBacklogRows } from '../../core/work-views';
 import {
+  FilterChipOption,
   FilterChipsComponent,
   PageWorkspaceComponent,
   SectionCardComponent,
@@ -44,17 +45,26 @@ export class WorkBacklog {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly canAssign = canAssignWork;
-  protected readonly assignChip = signal(
-    this.route.snapshot.queryParamMap.get('assign') === 'unassigned' ? 'unassigned' : 'assigned',
+  private readonly assignChoice = signal<'unassigned' | 'assigned' | null>(
+    this.route.snapshot.queryParamMap.get('assign') === 'unassigned'
+      ? 'unassigned'
+      : this.route.snapshot.queryParamMap.get('assign') === 'assigned'
+        ? 'assigned'
+        : null,
   );
-  protected readonly assignOptions = [
-    { id: 'unassigned', label: 'ยังไม่มีผู้รับ' },
-    { id: 'assigned', label: 'มีผู้รับแล้ว' },
-  ];
+  protected readonly assignChip = computed<'unassigned' | 'assigned'>(() => {
+    const chosen = this.assignChoice();
+    if (chosen) return chosen;
+    return this.canAssign() && this.unassignedCount() > 0 ? 'unassigned' : 'assigned';
+  });
+  protected readonly assignOptions = computed<FilterChipOption[]>(() => [
+    { id: 'unassigned', label: 'ยังไม่มีผู้รับ', count: this.unassignedCount() },
+    { id: 'assigned', label: 'มีผู้รับแล้ว', count: this.assignedCount() },
+  ]);
   /** Keep the chip in the URL so reloads, shared links and the old /work/queue redirect agree. */
   protected setAssignChip(id: string): void {
     if (id !== 'unassigned' && id !== 'assigned') return;
-    this.assignChip.set(id);
+    this.assignChoice.set(id);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { assign: id === 'unassigned' ? 'unassigned' : null },
@@ -66,7 +76,10 @@ export class WorkBacklog {
   private readonly assignFromUrl = this.route.queryParamMap
     .pipe(takeUntilDestroyed())
     .subscribe((q) => {
-      this.assignChip.set(q.get('assign') === 'unassigned' ? 'unassigned' : 'assigned');
+      const val = q.get('assign');
+      if (val === 'unassigned' || val === 'assigned') {
+        this.assignChoice.set(val);
+      }
     });
   private readonly scorecard = inject(ScorecardService);
   private readonly hub = inject(WorkHubFilter);
@@ -97,13 +110,13 @@ export class WorkBacklog {
     }
     return this.isMine()
       ? 'ใบ Backlog ที่รับผิดชอบแล้วยังรอเริ่มงาน (ไม่รวมใบเปิดซ้ำ) · เปิดบอร์ดเพื่อเริ่มได้'
-      : 'ใบ Backlog ทั้งที่มีผู้รับแล้วและยังไม่มีผู้รับ (ไม่รวมใบเปิดซ้ำ ซึ่งนับในชิป「รอเริ่ม」) · คิวจ่ายงานนับเฉพาะใบที่ยังไม่มีผู้รับ';
+      : 'ใบ Backlog ทั้งที่มีผู้รับแล้วและยังไม่มีผู้รับ (ไม่รวมใบเปิดซ้ำ ซึ่งนับในชิป“รอเริ่ม”) · คิวจ่ายงานนับเฉพาะใบที่ยังไม่มีผู้รับ';
   });
 
   /** Sibling of this page inside whichever work shell hosts it (/work or /org/teams/:id/work). */
   protected readonly boardLink = '../board';
 
-  protected readonly rows = computed(() => {
+  private readonly allBacklogRows = computed(() => {
     const people = this.scorecard.people();
     const options = this.hub.filterOptions(people);
     const globalTeam = this.hub.teamId() || this.workspace.teamId();
@@ -114,7 +127,18 @@ export class WorkBacklog {
       this.browseQuery(),
       globalTeam,
     );
-    const rows = workBacklogRows(backlog, people, { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' });
+    return workBacklogRows(backlog, people, { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' });
+  });
+
+  protected readonly unassignedCount = computed(
+    () => this.allBacklogRows().filter((row) => row.assignee === 'ยังไม่มีผู้รับ').length,
+  );
+  protected readonly assignedCount = computed(
+    () => this.allBacklogRows().filter((row) => row.assignee !== 'ยังไม่มีผู้รับ').length,
+  );
+
+  protected readonly rows = computed(() => {
+    const rows = this.allBacklogRows();
     if (this.assignChip() === 'assigned') {
       return rows.filter((row) => row.assignee !== 'ยังไม่มีผู้รับ');
     }
@@ -126,7 +150,7 @@ export class WorkBacklog {
 
   protected readonly columns = computed<SfGridColumn[]>(() => [
     { field: 'id', headerText: 'รหัส', width: 102, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'ชื่องาน', width: 210 },
+    { field: 'title', headerText: 'ชื่องาน', width: 210, cellType: 'title-sub' },
     { field: 'trackLabel', headerText: 'สาย', width: 85, cellType: 'badge' },
     { field: 'type', headerText: 'ประเภท', width: 100, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 78, cellType: 'badge', textAlign: 'Center' },
@@ -142,7 +166,7 @@ export class WorkBacklog {
 
   protected readonly gridOptions = computed<SfGridOptions>(() =>
     listGridOptions({
-      id: this.isMine() ? 'my-work-backlog-grid-v2' : 'work-backlog-grid-v2',
+      id: this.isMine() ? 'my-work-backlog-grid-v3' : 'work-backlog-grid-v3',
       filtering: 'Excel',
       columnChooser: true,
       excelExport: true,

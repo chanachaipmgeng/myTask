@@ -157,7 +157,7 @@
                 [options]="{ placeholder: 'ว่าง = ใช้กติกาเดิม (non-locked + staging)', showSelectAll: true, mode: 'CheckBox' }"
               />
               <span class="text-xs opacity-70 mt-1 block">
-                ว่าง = พฤติกรรมเดิม · เมื่อเลือกกลุ่มแล้ว sync-users จะเปิด active เฉพาะสมาชิกในกลุ่มที่ยังไม่ถูก lock · กด「ดึงโปรเจกต์/สถานะ」หรือ「ตรวจซิงก์」เพื่อโหลดรายการกลุ่ม
+                ว่าง = พฤติกรรมเดิม · เมื่อเลือกกลุ่มแล้ว sync-users จะเปิด active เฉพาะสมาชิกในกลุ่มที่ยังไม่ถูก lock · กด“ดึงโปรเจกต์/สถานะ”หรือ“ตรวจซิงก์”เพื่อโหลดรายการกลุ่ม
               </span>
             </label>
           </div>
@@ -306,7 +306,7 @@
               }
             </div>
           } @else {
-            <p class="text-sm opacity-70 m-0">ยังไม่ได้รันรายงาน — กด「ตรวจซิงก์สด」เพื่อเทียบกับ myProject</p>
+            <p class="text-sm opacity-70 m-0">ยังไม่ได้รันรายงาน — กด“ตรวจซิงก์สด”เพื่อเทียบกับ myProject</p>
           }
         </app-section-card>
 
@@ -898,7 +898,7 @@
               <p class="fine m-0">ไม่มีชื่อผู้ใช้ที่ไม่พบใน GitLab</p>
             }
           } @else if (!glUserChecking()) {
-            <p class="fine m-0">กด「ตรวจตอนนี้」เพื่อตรวจชื่อผู้ใช้ GitLab ของทุกคนที่ยังใช้งานอยู่ (ใช้เวลาไม่กี่วินาที)</p>
+            <p class="fine m-0">กด“ตรวจตอนนี้”เพื่อตรวจชื่อผู้ใช้ GitLab ของทุกคนที่ยังใช้งานอยู่ (ใช้เวลาไม่กี่วินาที)</p>
           }
         </app-section-card>
         }
@@ -921,7 +921,7 @@
         <app-section-card
           variant="nested"
           title="ตั้งค่า Microsoft Teams Incoming Webhook"
-          subtitle="ตั้งการเชื่อมต่อ Webhook และช่องเริ่มต้น — เลือกเหตุการณ์ ร่าง และส่งข้อความที่หน้า「แจ้งเตือน & AI Briefing」"
+          subtitle="ตั้งการเชื่อมต่อ Webhook และช่องเริ่มต้น — เลือกเหตุการณ์ ร่าง และส่งข้อความที่หน้า“แจ้งเตือน & AI Briefing”"
         >
           <div actions class="flex flex-wrap gap-2">
             @if (canEdit()) {

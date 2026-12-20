@@ -128,7 +128,7 @@ export class TicketTypeChartComponent {
     const state = chartSeriesIndex(args) === 1 ? 'closed' : 'open';
     const tickets = ticketsOfTypeRow(this.tickets(), this.mode(), row, state);
     const label = row.label === TICKET_TYPE_OTHER ? `ประเภทอื่นๆ (${row.keys.length} ประเภท)` : row.label;
-    this.chartDrill.openTickets(`ใบงานประเภท「${label}」· ${state === 'open' ? 'เปิดอยู่' : 'ปิดแล้ว'}`, tickets, {
+    this.chartDrill.openTickets(`ใบงานประเภท“${label}”· ${state === 'open' ? 'เปิดอยู่' : 'ปิดแล้ว'}`, tickets, {
       note: `ทั้งประเภท ${row.total} ใบ · เปิด ${row.open} · ปิด ${row.closed}`,
     });
   }

@@ -547,7 +547,7 @@ export class AdminRubricsPage implements OnInit {
     if (!r) return;
     if (isReadOnlyRubric(r)) {
       this.notice.info(
-        `น้ำหนักดัชนีที่ใช้คิดคะแนนจริงแก้ที่「${INDEX_WEIGHTS_SOURCE_LABEL}」— เกณฑ์นี้แสดงค่าเดียวกันแบบอ่านอย่างเดียว`,
+        `น้ำหนักดัชนีที่ใช้คิดคะแนนจริงแก้ที่“${INDEX_WEIGHTS_SOURCE_LABEL}”— เกณฑ์นี้แสดงค่าเดียวกันแบบอ่านอย่างเดียว`,
         'เกณฑ์ดัชนีรายคน',
       );
       void this.router.navigate(['/admin'], { queryParams: { tab: 'scoring' } });

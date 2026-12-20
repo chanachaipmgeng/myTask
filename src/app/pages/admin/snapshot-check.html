@@ -2,14 +2,14 @@
   asideMode="right"
   asideWidth="332px"
   persistKey="admin-snapshot-check"
-  asideTitle="สุขลักษณะ Sync &amp; ล็อกคะแนน"
+  asideTitle="ความพร้อมข้อมูลซิงก์ &amp; ล็อกคะแนน"
   [asideSubtitle]="'งวด ' + periodKey() + ' · ' + gatesPassedLabel()"
 >
   <app-page-head
     head
     breadcrumb="คะแนน: เกณฑ์ &amp; รอบประเมิน > ตรวจก่อนล็อกคะแนน"
     title="ตรวจสอบความพร้อมก่อนปิดงวดคะแนน"
-    description="รันเช็คลิสต์อัตโนมัติ 4 ด่านเพื่อยืนยันความถูกต้องของข้อมูลก่อนทำการบันทึกและแช่แข็งคะแนนประจำงวด"
+    description="รันเช็คลิสต์อัตโนมัติ 4 ด่านเพื่อยืนยันความถูกต้องของข้อมูลก่อนบันทึกและล็อกคะแนนประจำงวด"
     [periodBadge]="'งวด: ' + periodKey() + ' · ' + gatesPassedLabel()"
   ></app-page-head>
 
@@ -30,7 +30,7 @@
       class="h-full"
       title="ด่านที่ผ่าน"
       [value]="checks().filter((item) => item.status === 'PASS').length + ' / ' + checks().length"
-      hint="ด่านที่พร้อมแช่แข็ง"
+      hint="ด่านที่พร้อมล็อกคะแนน"
       accent="success"
       iconCss="e-icons e-check"
       layout="icon-start"
@@ -39,14 +39,14 @@
       class="h-full"
       title="ด่านที่ควรตรวจ"
       [value]="checks().filter((item) => item.status !== 'PASS').length + ' ด่าน'"
-      hint="แก้ก่อนแช่แข็งถ้ามี"
+      hint="แก้ก่อนล็อกคะแนนถ้ามี"
       [accent]="checks().some((item) => item.status !== 'PASS') ? 'warning' : 'default'"
       iconCss="e-icons e-warning"
       layout="icon-start"
     ></app-kpi-stat>
     <app-kpi-stat
       class="h-full"
-      title="งวดที่จะแช่แข็ง"
+      title="งวดที่จะล็อกคะแนน"
       [value]="periodLabel()"
       [hint]="'ใบงานปิดในงวด ' + (report().period?.ticketCount ?? 0) + ' ใบ · ' + periodKey()"
       accent="info"
@@ -57,7 +57,7 @@
 
   <div notices class="flex flex-col gap-2">
     <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end max-w-2xl">
-      <app-form-field label="งวดที่จะตรวจและแช่แข็ง" hint="ทุกด่านและการแช่แข็งใช้ใบงานที่ปิดในงวดนี้">
+      <app-form-field label="งวดที่จะตรวจและล็อกคะแนน" hint="ทุกด่านและการล็อกคะแนนใช้ใบงานที่ปิดในงวดนี้">
         <app-sf-dropdown
           [items]="periodItems"
           [value]="periodKey()"
@@ -95,7 +95,7 @@
           [disabled]="isBlocked() || !isConfirmed() || isFreezing()"
           (click)="freezeSnapshot()"
         >
-          {{ isFreezing() ? 'กำลังแช่แข็ง...' : 'ยืนยันการแช่แข็งคะแนน' }}
+          {{ isFreezing() ? 'กำลังล็อกคะแนน...' : 'ยืนยันการล็อกคะแนนรอบ' }}
         </app-sf-button>
       </div>
     </div>
@@ -103,8 +103,8 @@
 
   <app-section-card
     main
-    title="เปรียบเทียบดัชนีรายบุคคลก่อนแช่แข็ง"
-    [subtitle]="'ดัชนีงวด ' + periodKey() + ' ที่จะถูกแช่แข็ง เทียบกับงวดก่อนหน้า (' + (report().period?.previousKey ?? '—') + ')'"
+    title="เปรียบเทียบดัชนีรายบุคคลก่อนล็อกคะแนน"
+    [subtitle]="'ดัชนีงวด ' + periodKey() + ' ที่จะถูกล็อกคะแนน เทียบกับงวดก่อนหน้า (' + (report().period?.previousKey ?? '—') + ')'"
   >
     <ng-template #nickTpl let-data>
       <app-person-avatar [name]="data.nickname" [showName]="true" size="xs" />
@@ -150,7 +150,7 @@
   <div aside class="flex flex-col gap-3">
     <app-section-card
       variant="nested"
-      title="สุขลักษณะ sync / mapping (ไม่บล็อกแช่แข็ง)"
+      title="ความพร้อมข้อมูลซิงก์ / การจับคู่ (ไม่บล็อกการล็อกคะแนน)"
       subtitle="เตือนเมื่อสายงาน ขนาด วันส่ง หรือประมาณการดูไม่ครบ — ไปแก้ที่หน้าเชื่อมต่อระบบหรือ myProject"
     >
       <ul class="list-disc pl-4 space-y-1.5 text-xs text-muted m-0">

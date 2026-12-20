@@ -7,39 +7,48 @@
     [badge]="rows().length + ' รายการ'"
   ></app-page-head>
 
-  <div kpi class="pw-kpi-grid-4">
-    <app-kpi-stat
-      title="ความเห็นทั้งหมด"
-      [value]="feedbackStats().total"
-      hint="รวมทุกประเภทที่ส่งเข้ามา"
-      iconCss="e-icons e-comment-show"
-      accent="default"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="ใหม่ (รออ่าน)"
-      [value]="feedbackStats().newCount"
-      hint="รายการที่ยังไม่เปิดตรวจ"
-      iconCss="e-icons e-clock"
-      [accent]="feedbackStats().newCount > 0 ? 'warning' : 'success'"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="อ่านแล้ว"
-      [value]="feedbackStats().readCount"
-      hint="กำลังพิจารณา/ปรับปรุง"
-      iconCss="e-icons e-eye"
-      accent="info"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="ปิดแล้ว"
-      [value]="feedbackStats().closedCount"
-      hint="ดำเนินการเรียบร้อย"
-      iconCss="e-icons e-check"
-      accent="success"
-      layout="icon-start"
-    />
+  <div kpi>
+    @if (!loading() && rows().length === 0) {
+      <app-data-source-notice
+        title="ยังไม่มีความเห็นจากผู้ใช้"
+        detail="เมื่อพนักงานส่งปัญหา ข้อเสนอแนะ หรือคำถามผ่านปุ่ม “ส่งความเห็น” ท้ายเมนูด้านซ้าย รายการจะปรากฏที่นี่"
+      />
+    } @else {
+      <div class="pw-kpi-grid-4">
+        <app-kpi-stat
+          title="ความเห็นทั้งหมด"
+          [value]="feedbackStats().total"
+          hint="รวมทุกประเภทที่ส่งเข้ามา"
+          iconCss="e-icons e-comment-show"
+          accent="default"
+          layout="icon-start"
+        />
+        <app-kpi-stat
+          title="ใหม่ (รออ่าน)"
+          [value]="feedbackStats().newCount"
+          hint="รายการที่ยังไม่เปิดตรวจ"
+          iconCss="e-icons e-clock"
+          [accent]="feedbackStats().newCount > 0 ? 'warning' : 'success'"
+          layout="icon-start"
+        />
+        <app-kpi-stat
+          title="อ่านแล้ว"
+          [value]="feedbackStats().readCount"
+          hint="กำลังพิจารณา/ปรับปรุง"
+          iconCss="e-icons e-eye"
+          accent="info"
+          layout="icon-start"
+        />
+        <app-kpi-stat
+          title="ปิดแล้ว"
+          [value]="feedbackStats().closedCount"
+          hint="ดำเนินการเรียบร้อย"
+          iconCss="e-icons e-check"
+          accent="success"
+          layout="icon-start"
+        />
+      </div>
+    }
   </div>
 
   <div tabs class="flex flex-wrap items-center justify-between gap-2">
@@ -64,7 +73,7 @@
     [loading]="loading()"
   >
     @if (!loading() && filtered().length === 0) {
-      <p class="fine m-0">ยังไม่มีความเห็นในตัวกรองนี้</p>
+      <p class="fine m-0">{{ rows().length === 0 ? 'ยังไม่มีความเห็นจากผู้ใช้' : 'ยังไม่มีความเห็นในตัวกรองนี้' }}</p>
     } @else {
       <app-sf-grid
         [data]="filtered()"

@@ -27,7 +27,7 @@ export function prefersReducedMotion(): boolean {
 export function parseCountUpTarget(raw: string | number): CountUpParts | null {
   if (typeof raw === 'number' && Number.isFinite(raw)) {
     const decimals = Number.isInteger(raw) ? 0 : Math.min(2, `${raw}`.split('.')[1]?.length ?? 0);
-    return { prefix: '', value: raw, decimals, suffix: '', useGrouping: false };
+    return { prefix: '', value: raw, decimals, suffix: '', useGrouping: Math.abs(raw) >= 1000 };
   }
 
   const text = String(raw ?? '').trim();
@@ -43,12 +43,12 @@ export function parseCountUpTarget(raw: string | number): CountUpParts | null {
   const token = match[0];
   const prefix = text.slice(0, match.index ?? 0);
   const suffix = text.slice((match.index ?? 0) + token.length);
-  const useGrouping = token.includes(',');
   const decimals = token.includes('.') ? (token.split('.')[1]?.length ?? 0) : 0;
   const value = Number(token.replace(/,/g, ''));
   if (!Number.isFinite(value)) {
     return null;
   }
+  const useGrouping = token.includes(',') || (Math.abs(value) >= 1000 && suffix.trim().length > 0);
 
   return { prefix, value, decimals, suffix, useGrouping };
 }
@@ -80,7 +80,7 @@ export function runCountUp(
   options: CountUpOptions,
 ): () => void {
   const parts = parseCountUpTarget(target);
-  const finalText = String(target ?? '');
+  const finalText = parts ? formatCountUpValue(parts, parts.value) : String(target ?? '');
   if (!parts || prefersReducedMotion()) {
     options.onFrame(finalText);
     return () => undefined;

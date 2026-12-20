@@ -449,7 +449,17 @@ export class WorkspaceFilter {
     if (isMember) {
       return parts.length ? `งานของฉัน · ${parts.join(' · ')}` : 'เฉพาะงานของฉัน';
     }
-    return parts.length ? parts.join(' · ') : 'ทุกทีมในหน้าที่นี้';
+    if (!parts.length) {
+      const realTeams = this.teamOptions().filter((row) => Boolean(row.value));
+      if (realTeams.length === 1) {
+        const label = realTeams[0].text;
+        return label.startsWith('ทีมของฉัน') || label.startsWith('ทีมของคุณ')
+          ? label
+          : `ทีมของคุณ · ${label}`;
+      }
+      return 'ทุกทีมในหน้าที่นี้';
+    }
+    return parts.join(' · ');
   });
 
   constructor() {

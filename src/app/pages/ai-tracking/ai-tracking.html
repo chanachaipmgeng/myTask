@@ -89,16 +89,25 @@
       [badge]="points().length + ' ใบ'"
       badgeTone="info"
     >
-      <ng-template #assigneeTpl let-data>
-        <app-person-avatar [personId]="data.assigneeId" [name]="data.assigneeName" [showName]="true" size="xs" />
-      </ng-template>
-      <app-sf-grid
-        [data]="points()"
-        [columns]="gridColumns"
-        [cellTemplates]="{ assigneeName: assigneeTpl }"
-        [aggregates]="gridAggregates"
-        [options]="gridOptions"
-      />
+      @if (points().length === 0) {
+        <div class="flex flex-col items-center justify-center py-6 px-4 text-center gap-1.5">
+          <p class="m-0 font-semibold text-sm">
+            {{ typeFilter() === 'all' ? 'ยังไม่มีใบงาน AI หรือ Spike ให้แสดงในตาราง' : 'ยังไม่มีใบงานประเภท ' + typeFilter() + ' ให้แสดงในตาราง' }}
+          </p>
+          <p class="fine m-0 text-xs">เมื่อมีการซิงก์หรือเปิดใบงานประเภท Spike, AI, myBOX หรือ AI Agent รายการจะปรากฏที่นี่อัตโนมัติ</p>
+        </div>
+      } @else {
+        <ng-template #assigneeTpl let-data>
+          <app-person-avatar [personId]="data.assigneeId" [name]="data.assigneeName" [showName]="true" size="xs" />
+        </ng-template>
+        <app-sf-grid
+          [data]="points()"
+          [columns]="gridColumns"
+          [cellTemplates]="{ assigneeName: assigneeTpl }"
+          [aggregates]="gridAggregates"
+          [options]="gridOptions"
+        />
+      }
     </app-section-card>
   </div>
 
@@ -107,7 +116,7 @@
       <div class="flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-sm font-semibold tabular-nums">{{ share().percentLabel }}</span>
-          <span class="e-badge e-badge-info">{{ share().bandLabel }}</span>
+          <span [class]="share().inBand ? 'e-badge e-badge-success' : 'e-badge e-badge-warning'">{{ share().bandLabel }}</span>
         </div>
         <app-sf-progress
           id="ai-spike-progress"

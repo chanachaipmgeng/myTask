@@ -30,7 +30,7 @@ function assertValidParams(rubricId: string, patch: Partial<RubricDefinition>): 
 export function assertRubricEditable(rubricId: string, category: string | null | undefined): void {
   if (isReadOnlyRubric({ rubric_id: rubricId, category })) {
     throw new BadRequestException(
-      `เกณฑ์ดัชนีรายคนแก้จากหน้านี้ไม่ได้ — น้ำหนักที่ใช้คิดคะแนนจริงอยู่ที่「${INDEX_WEIGHTS_SOURCE_LABEL}」`,
+      `เกณฑ์ดัชนีรายคนแก้จากหน้านี้ไม่ได้ — น้ำหนักที่ใช้คิดคะแนนจริงอยู่ที่“${INDEX_WEIGHTS_SOURCE_LABEL}”`,
     );
   }
 }

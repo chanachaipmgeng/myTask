@@ -73,7 +73,7 @@ export class AnalyticsPage {
 
   protected readonly analyticsTab = signal('hygiene');
   protected readonly analyticsTabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'hygiene', label: 'ข้อมูลซิงก์และค่าผิดปกติ', count: this.report().syncHygiene.issueCount },
+    { id: 'hygiene', label: 'ข้อมูลซิงก์และค่าผิดปกติ', count: this.hygieneRows().length },
     { id: 'risks', label: 'งานเสี่ยงหลุดแผน', count: this.highRiskCount() },
     { id: 'coaching', label: 'โค้ชรายคน', count: this.report().coachingInsights.length },
     { id: 'bottlenecks', label: 'จุดติดขัดโมดูล' },
@@ -102,20 +102,58 @@ export class AnalyticsPage {
     'actual-md-outlier': 'MD จริงผิดปกติ',
     'bug-missing-cause': 'บั๊กไม่ระบุสาเหตุ',
   };
-  protected readonly hygieneRows = computed(() =>
-    this.report().syncHygiene.issues.map((issue) => ({
-      ...issue,
-      detail: String(issue.detail ?? '')
+  protected readonly hygieneRows = computed(() => {
+    const severityRank: Record<string, number> = { High: 3, Medium: 2, Low: 1 };
+    const grouped = new Map<
+      string,
+      {
+        ticketId: string;
+        title: string;
+        trackLabel: string;
+        assignee: string;
+        severity: 'High' | 'Medium' | 'Low';
+        labels: Set<string>;
+        details: Set<string>;
+        base: AnalyticsReport['syncHygiene']['issues'][number];
+      }
+    >();
+    for (const issue of this.report().syncHygiene.issues) {
+      const cleanedDetail = String(issue.detail ?? '')
         .replace(/Actual\/Estimate/g, 'ใช้จริงเทียบประมาณการ')
         .replace(/\(Z-Score [^)]+\)/g, '')
         .replace(/\s{2,}/g, ' ')
-        .trim(),
-      issueTypeLabel: AnalyticsPage.ISSUE_TYPE_LABELS[issue.issueType] ?? issue.issueType,
-    })),
-  );
+        .trim();
+      const label = AnalyticsPage.ISSUE_TYPE_LABELS[issue.issueType] ?? issue.issueType;
+      const existing = grouped.get(issue.ticketId);
+      if (!existing) {
+        grouped.set(issue.ticketId, {
+          ticketId: issue.ticketId,
+          title: issue.title,
+          trackLabel: issue.trackLabel,
+          assignee: issue.assignee,
+          severity: issue.severity,
+          labels: new Set([label]),
+          details: cleanedDetail ? new Set([cleanedDetail]) : new Set(),
+          base: issue,
+        });
+      } else {
+        existing.labels.add(label);
+        if (cleanedDetail) existing.details.add(cleanedDetail);
+        if ((severityRank[issue.severity] ?? 0) > (severityRank[existing.severity] ?? 0)) {
+          existing.severity = issue.severity;
+        }
+      }
+    }
+    return [...grouped.values()].map((g) => ({
+      ...g.base,
+      severity: g.severity,
+      issueTypeLabel: [...g.labels].join(', '),
+      detail: [...g.details].join(' · '),
+    }));
+  });
   protected readonly hygieneGridOptions: SfGridOptions = listGridOptions({
     id: 'hygiene-issues-grid-v4',
-    height: '360',
+    height: 'auto',
     filtering: 'Excel',
     columnChooser: true,
     excelExport: true,

@@ -15,6 +15,11 @@
       <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(1)">
         สัปดาห์ถัดไป »
       </app-sf-button>
+      @if (isEmptyWeek()) {
+        <app-sf-button cssClass="e-primary e-small" type="button" [disabled]="loading() || searchingRecent()" (click)="jumpToLatestLoggedWeek()">
+          {{ searchingRecent() ? 'กำลังค้นหา…' : 'ไปสัปดาห์ล่าสุดที่มีการลงเวลา' }}
+        </app-sf-button>
+      }
       <app-sf-button cssClass="e-outline e-small e-btn-teal" type="button" [disabled]="loading()" (click)="reload()">
         {{ loading() ? 'กำลังโหลด…' : 'รีเฟรช' }}
       </app-sf-button>

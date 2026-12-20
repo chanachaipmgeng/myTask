@@ -420,9 +420,12 @@ export function buildAnalyticsReport(
     const trendLabel =
       slope > 1.2 ? 'กำลังพัฒนาขึ้นต่อเนื่อง' : slope < -1.2 ? 'แนวโน้มลดลง ควรช่วยปลดล็อก' : 'รักษามาตรฐานสม่ำเสมอ';
 
+    const isDevTrack = person.track === 'RND' || person.track === 'RD' || person.track === 'INFRA';
     const strengths: string[] = [];
     if (onTimePct >= 85) strengths.push('ส่งมอบตรงสัปดาห์แม่นยำ');
-    if (firstPassPct >= 85) strengths.push('คุณภาพโค้ดและหลักฐานส่งมอบผ่านรอบแรกสูง');
+    if (firstPassPct >= 85) {
+      strengths.push(isDevTrack ? 'คุณภาพโค้ดและหลักฐานส่งมอบผ่านรอบแรกสูง' : 'คุณภาพงานและหลักฐานส่งมอบผ่านรอบแรกสูง');
+    }
     if (estimationAccuracyPct >= 80) strengths.push('ประเมินขนาดงานแม่นยำ');
     const strengthNote = strengths.length > 0 ? strengths.join(' · ') : 'รับผิดชอบงานตามแผนสปรินต์';
 
@@ -430,7 +433,9 @@ export function buildAnalyticsReport(
     if (estimationAccuracyPct < 70) {
       coachingFocus = 'แนะนำให้ซอยใบงานขนาด L/XL เป็นใบย่อยก่อนตั้งประมาณการ MD';
     } else if (firstPassPct < 75) {
-      coachingFocus = 'ควรตรวจขอบเขตงานและหลักฐานส่งมอบก่อนเปิดคำขอรวมโค้ด';
+      coachingFocus = isDevTrack
+        ? 'ควรตรวจขอบเขตงานและหลักฐานส่งมอบก่อนเปิดคำขอรวมโค้ด'
+        : 'ควรตรวจขอบเขตงานและหลักฐานส่งมอบให้ครบก่อนส่งตรวจ';
     } else if (onTimePct < 75) {
       coachingFocus = 'ควรแจ้งงานติดขัดหรือความคลาดเคลื่อนตั้งแต่วันที่ 2 ของสัปดาห์เมื่อเริ่มเห็นแนวโน้มเกินแผน';
     }

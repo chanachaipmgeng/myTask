@@ -129,7 +129,7 @@ export class AdminHolidaysPage implements OnInit {
     for (const h of this.holidays()) years.add(Number(h.date.slice(0, 4)));
     return [...years]
       .sort((a, b) => a - b)
-      .map((y) => ({ text: `ปี พ.ศ. ${y + 543}`, value: String(y) }));
+      .map((y) => ({ text: `ปี ${y} (พ.ศ. ${y + 543})`, value: String(y) }));
   });
 
   protected readonly viewChips = computed(() => [

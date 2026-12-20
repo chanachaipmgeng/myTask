@@ -197,6 +197,10 @@ a.ticket-drawer__project--link {
   padding: 0.4rem 0.55rem;
   border-radius: var(--radius-tile, 10px);
   background: color-mix(in srgb, #94a3b8 10%, transparent);
+
+  &:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .fix-info {
@@ -770,7 +774,7 @@ a.ticket-drawer__project--link {
   width: 100%;
   padding: 4px;
   border: 0;
-  background: rgba(2, 6, 23, 0.28);
+  background: rgba(15, 23, 42, 0.72);
   cursor: zoom-in;
 }
 
@@ -781,6 +785,7 @@ a.ticket-drawer__project--link {
   display: block;
   border-radius: 8px;
   border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.6);
 }
 
 .file-thumb-foot {

@@ -87,7 +87,7 @@ function qualityBucket(ticket: Ticket): QualityBucket {
 const WORKLOAD_KINDS = [
   { kind: 'planned', label: 'งานในแผน' },
   { kind: 'unplanned', label: 'งานนอกแผนทั่วไป' },
-  { kind: 'mandate', label: 'งานสั่งตรงจาก MD' },
+  { kind: 'mandate', label: 'งานด่วนผู้บริหาร (MD-Direct)' },
 ] as const;
 type WorkloadKind = (typeof WORKLOAD_KINDS)[number]['kind'];
 
@@ -391,7 +391,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     const target = INDEX_TARGET;
     const onScore = kpis.mainScore >= target;
     const missingEstHint =
-      kpis.openMissingEstimateCount > 0 ? ` · ขาด Est ${kpis.openMissingEstimateCount} ใบ` : '';
+      kpis.openMissingEstimateCount > 0 ? ` · ขาด Est ${kpis.openMissingEstimateCount.toLocaleString('th-TH')} ใบ` : '';
     return [
       {
         label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม',
@@ -403,9 +403,9 @@ export class CockpitPage implements OnInit, OnDestroy {
       },
       {
         label: 'ภาระงานในมือ',
-        value: kpis.activeWipMd,
+        value: kpis.activeWipMd.toLocaleString('th-TH', { maximumFractionDigits: 1 }),
         unit: 'MD',
-        hint: `${kpis.activeCount} ใบเปิด${missingEstHint || ` · ปิดแล้ว ${kpis.closedCount} ใบ`}`,
+        hint: `${kpis.activeCount.toLocaleString('th-TH')} ใบเปิด${missingEstHint || ` · ปิดแล้ว ${kpis.closedCount.toLocaleString('th-TH')} ใบ`}`,
       },
       {
         label: 'ส่งมอบตรงเวลา',
@@ -801,7 +801,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     return [
       { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'plannedMd', name: 'งานตามแผน', fill: '#2746b3' },
       { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488' },
-      { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'mdMandateMd', name: '⚡ งานสั่งตรงจาก MD', fill: '#f59e0b' },
+      { type: 'StackingColumn', dataSource: data, xName: 'month', yName: 'mdMandateMd', name: '⚡ งานด่วนผู้บริหาร (MD-Direct)', fill: '#f59e0b' },
       { type: 'Line', yAxisName: 'rateAxis', dataSource: data, xName: 'month', yName: 'onTimeRate', name: 'ส่งมอบตรงเวลา (%)', width: 2.5, fill: '#10b981', marker: { visible: true, width: 6, height: 6, fill: '#10b981' } },
       { type: 'Line', yAxisName: 'rateAxis', dataSource: data, xName: 'month', yName: 'avgIndex', name: 'ดัชนีคะแนนจริง', width: 2, dashArray: '4,4', fill: '#7c3aed', marker: { visible: true, width: 5, height: 5, fill: '#7c3aed' } },
     ];
@@ -827,7 +827,7 @@ export class CockpitPage implements OnInit, OnDestroy {
     return [
       { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'plannedMd', name: 'งานตามแผน', fill: '#2746b3', opacity: 0.85 },
       { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488', opacity: 0.85 },
-      { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'mdMandateMd', name: '⚡ งานสั่งตรงจาก MD', fill: '#f59e0b', opacity: 0.95 },
+      { type: 'StackingArea', dataSource: data, xName: 'month', yName: 'mdMandateMd', name: '⚡ งานด่วนผู้บริหาร (MD-Direct)', fill: '#f59e0b', opacity: 0.95 },
     ];
   });
   protected readonly workloadChartOptions: SfChartOptions = {

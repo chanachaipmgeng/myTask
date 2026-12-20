@@ -77,15 +77,6 @@
           />
         </div>
 
-        <div class="admin-projects-toolbar__team">
-          <app-sf-dropdown
-            [items]="teamFilterOptions()"
-            [value]="filterTeam()"
-            [options]="{ placeholder: 'กรองตามทีม...' }"
-            (valueChange)="onTeamFilter($event)"
-          />
-        </div>
-
         <div class="admin-projects-toolbar__sort">
           <app-sf-dropdown
             [items]="sortOptions"
@@ -134,8 +125,7 @@
                     <span class="project-card__titles">
                       <span class="project-card__name">{{ project.name }}</span>
                       <span class="project-card__meta">
-                        {{ project.identifier }}
-                        · ทีม {{ teamLabels(project) }}
+                        ทีม {{ teamLabels(project) }}
                         · สมาชิก {{ project.membershipCount || 0 }}
                         @if (project.gitRepoNames?.length) {
                           · Git {{ project.gitRepoNames!.length }} repo
@@ -144,10 +134,12 @@
                     </span>
                   </button>
 
-                  <app-status-badge
-                    [value]="project.active !== false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'"
-                    [tone]="project.active !== false ? 'success' : 'secondary'"
-                  />
+                  @if (!canEdit()) {
+                    <app-status-badge
+                      [value]="project.active !== false ? 'เปิดใช้งาน' : 'ปิดใช้งาน'"
+                      [tone]="project.active !== false ? 'success' : 'secondary'"
+                    />
+                  }
                 </div>
 
                 <p class="project-card__tasks">
