@@ -2,7 +2,7 @@
   asideMode="right"
   [defaultCollapsed]="true"
   persistKey="work-list"
-  asideTitle="สรุปสถานะ & ทางลัด"
+  asideTitle="สรุปสถานะ"
   [asideSubtitle]="totalRowCount().toLocaleString('th-TH') + ' ใบงาน'"
   asideWidth="300px"
 >
@@ -175,14 +175,6 @@
           <div class="text-sm font-bold">{{ statusCounts().done }}</div>
           <div class="text-muted">รอบ 180 วัน</div>
         </div>
-      </div>
-    </app-section-card>
-
-    <app-section-card variant="nested" title="ไปต่อที่มุมมองอื่น">
-      <div class="grid grid-cols-1 gap-1.5">
-        <app-sf-button cssClass="e-outline e-small" routerLink="../board">เปิดบอร์ด Kanban</app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="../timeline">เปิดไทม์ไลน์ Gantt</app-sf-button>
-        <app-sf-button cssClass="e-primary e-outline e-small" routerLink="/quality/tickets">เปิดตารางคะแนนใบงาน</app-sf-button>
       </div>
     </app-section-card>
   </div>

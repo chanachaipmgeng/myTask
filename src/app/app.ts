@@ -167,7 +167,11 @@ export class App implements AfterViewInit {
         );
       })
       .slice(0, 6)
-      .map((p) => ({ id: p.id, name: `${p.nickname} · ${p.fullName}` }));
+      // fullName ส่วนใหญ่มีชื่อเล่นอยู่แล้ว — ไม่ต้องโชว์ซ้ำ「Anan (ต๊ะ) · Anan (ต๊ะ) …」
+      .map((p) => ({
+        id: p.id,
+        name: !p.nickname || p.fullName.includes(p.nickname) ? p.fullName : `${p.nickname} · ${p.fullName}`,
+      }));
 
     const allowedPeopleIds = allowedSet
       ? new Set(

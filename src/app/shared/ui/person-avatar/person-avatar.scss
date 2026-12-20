@@ -22,6 +22,17 @@
     outline: 2px solid var(--primary, #2e4fc8);
     outline-offset: 2px;
   }
+
+  /* จอสัมผัส: ขยายพื้นที่แตะเป็น ~40px โดยไม่ดันแถวตาราง/การ์ดให้สูงขึ้น */
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px -4px;
+    }
+  }
 }
 
 .person-av-wrap {

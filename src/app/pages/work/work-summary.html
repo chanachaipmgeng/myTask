@@ -1,6 +1,6 @@
 <app-page-workspace
   asideMode="right"
-  asideTitle="สรุปงาน & ทางลัด"
+  asideTitle="สรุปงาน"
   [asideSubtitle]="filteredHealth().length + ' โปรเจกต์ · เปิด ' + openGrouped().totalOpen + ' ใบ'"
   asideWidth="320px"
   persistKey="work-summary"
@@ -267,15 +267,6 @@
           }
         </div>
       }
-    </app-section-card>
-
-    <app-section-card variant="nested" title="ทางลัดมุมมองงาน">
-      <div class="grid grid-cols-2 gap-1.5">
-        <app-sf-button cssClass="e-outline e-small" routerLink="../board">บอร์ด Kanban</app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="../timeline">ไทม์ไลน์ Gantt</app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="../list">รายการทั้งหมด</app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="../backlog">งานรอจัด</app-sf-button>
-      </div>
     </app-section-card>
   </div>
 </app-page-workspace>
