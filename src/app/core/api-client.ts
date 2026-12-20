@@ -16,6 +16,7 @@ import type {
 } from '../../../shared/domain/op-create';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { TeamVisibilityRule, VisibilityConfig } from '../../../shared/domain/team-visibility';
+import type { TrackingGroup } from '../../../shared/domain/tracking-groups';
 import {
   CreateTicketFromBranchPayload,
   GitBranchItem,
@@ -1267,6 +1268,11 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify(team),
     });
+  }
+
+  /** กลุ่มผู้ใช้จาก myProject สำหรับตัวกรอง「เลือกคน」 (สมาชิกเฉพาะคนที่เห็นได้อยู่แล้ว) */
+  getTrackingGroups(): Promise<{ ok: boolean; groups: TrackingGroup[] }> {
+    return api('/api/org/tracking-groups');
   }
 
   getVisibility(): Promise<VisibilityConfig> {

@@ -701,6 +701,78 @@ export async function getAllMasterRolePermissionOverrides(
   }
 }
 
+/** Active groups with their active members, for the "follow a myProject group" filter. */
+export async function listTrackingGroupRows(
+  db: Queryable,
+): Promise<{ id: string; name: string; personIds: string[] }[]> {
+  const rows = await db.query<{ id: string; name: string; person_ids: string[] | null }>(
+    `SELECT g.id, g.name, array_agg(m.person_id ORDER BY m.person_id) AS person_ids
+       FROM master_groups g
+       JOIN master_group_members m ON m.group_id = g.id
+       JOIN people p ON p.id = m.person_id AND p.active = true
+      WHERE g.active = true
+      GROUP BY g.id, g.name`,
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, personIds: r.person_ids ?? [] }));
+}
+
+/**
+ * Groups from myProject and their members (people already linked to a myProject user).
+ * Smart Merge: keeps the admin's team_id, description and active flag; replaces only the
+ * members that came from myProject, so members added here by hand stay.
+ */
+export async function upsertOpGroupsWithMembers(
+  tx: Queryable,
+  groups: readonly (Pick<OpGroup, 'id' | 'name'> & { memberPersonIds: string[] })[],
+): Promise<number> {
+  let members = 0;
+  const teamRows = await tx.query<{ id: string }>(`SELECT id FROM teams`);
+  const knownTeamIds = teamRows.map((r) => r.id);
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i]!;
+    const name = (g.name ?? `Group #${g.id}`).trim();
+    const id = slugifyMasterId('grp', name, g.id);
+    const inferredTeamId = inferTeamIdFromOpGroupName(name, knownTeamIds);
+    const existingByName = await tx.query<{ id: string }>(
+      `SELECT id FROM master_groups WHERE op_group_id = $1 OR lower(name) = lower($2) LIMIT 1`,
+      [g.id, name],
+    );
+    const targetId = existingByName[0]?.id ?? id;
+    if (existingByName[0]) {
+      await tx.query(
+        `UPDATE master_groups
+         SET op_group_id = $2,
+             name = $3,
+             team_id = COALESCE(team_id, $4),
+             updated_at = now()
+         WHERE id = $1`,
+        [targetId, g.id, name, inferredTeamId],
+      );
+    } else {
+      await tx.query(
+        `INSERT INTO master_groups (id, op_group_id, name, team_id, active, sort_order, source, updated_at)
+         VALUES ($1, $2, $3, $4, true, $5, 'openproject', now())`,
+        [targetId, g.id, name, inferredTeamId, (i + 1) * 10],
+      );
+    }
+
+    await tx.query(
+      `DELETE FROM master_group_members WHERE group_id = $1 AND source = 'openproject'`,
+      [targetId],
+    );
+    for (const pid of g.memberPersonIds) {
+      await tx.query(
+        `INSERT INTO master_group_members (group_id, person_id, source)
+         VALUES ($1, $2, 'openproject')
+         ON CONFLICT (group_id, person_id) DO NOTHING`,
+        [targetId, pid],
+      );
+      members += 1;
+    }
+  }
+  return members;
+}
+
 export async function syncMasterRegistryFromOpenProject(
   db: Db,
   input: {
@@ -723,52 +795,8 @@ export async function syncMasterRegistryFromOpenProject(
   const priorities = input.enumerations.filter((e) => e._type === 'Priority');
 
   await db.tx(async (tx) => {
-    const teamRows = await tx.query<{ id: string }>(`SELECT id FROM teams`);
-    const knownTeamIds = teamRows.map((r) => r.id);
-
     // 1. Groups & members (Smart Merge: preserve admin team_id/description/active)
-    for (let i = 0; i < input.groups.length; i++) {
-      const g = input.groups[i]!;
-      const name = (g.name ?? `Group #${g.id}`).trim();
-      const id = slugifyMasterId('grp', name, g.id);
-      const inferredTeamId = inferTeamIdFromOpGroupName(name, knownTeamIds);
-      const existingByName = await tx.query<{ id: string }>(
-        `SELECT id FROM master_groups WHERE op_group_id = $1 OR lower(name) = lower($2) LIMIT 1`,
-        [g.id, name],
-      );
-      const targetId = existingByName[0]?.id ?? id;
-      if (existingByName[0]) {
-        await tx.query(
-          `UPDATE master_groups
-           SET op_group_id = $2,
-               name = $3,
-               team_id = COALESCE(team_id, $4),
-               updated_at = now()
-           WHERE id = $1`,
-          [targetId, g.id, name, inferredTeamId],
-        );
-      } else {
-        await tx.query(
-          `INSERT INTO master_groups (id, op_group_id, name, team_id, active, sort_order, source, updated_at)
-           VALUES ($1, $2, $3, $4, true, $5, 'openproject', now())`,
-          [targetId, g.id, name, inferredTeamId, (i + 1) * 10],
-        );
-      }
-
-      await tx.query(
-        `DELETE FROM master_group_members WHERE group_id = $1 AND source = 'openproject'`,
-        [targetId],
-      );
-      for (const pid of g.memberPersonIds) {
-        await tx.query(
-          `INSERT INTO master_group_members (group_id, person_id, source)
-           VALUES ($1, $2, 'openproject')
-           ON CONFLICT (group_id, person_id) DO NOTHING`,
-          [targetId, pid],
-        );
-        groupMembersCount += 1;
-      }
-    }
+    groupMembersCount = await upsertOpGroupsWithMembers(tx, input.groups);
 
     // 2. Types (Smart Merge: preserve admin scoring_category/default_track/active)
     for (let i = 0; i < input.types.length; i++) {
