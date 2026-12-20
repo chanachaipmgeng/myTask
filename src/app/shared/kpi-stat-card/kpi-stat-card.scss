@@ -306,6 +306,27 @@
   padding-top: 4px;
 }
 
+.kpi-stat.is-clickable {
+  cursor: pointer;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.kpi-stat__more {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
 .kpi-stat__progress,
 .kpi-stat__spark {
   width: 100%;

@@ -13,7 +13,9 @@ import {
   OverviewStanceRow,
   StanceCounts,
   TaskSliceId,
+  WorkStance,
   buildOverviewGlance,
+  stanceRowTickets,
   pulseBuckets,
   stanceSegments,
   ticketTaskSlice,
@@ -175,6 +177,20 @@ export class OverviewGlanceComponent {
   protected rowLabel(row: OverviewStanceRow): string {
     const counts = row.counts;
     return `${row.label} ${counts.total} รายการ เสร็จ ${counts.done} กำลังทำ ${counts.moving} รอ ${counts.waiting}`;
+  }
+
+  protected stanceLabel(stance: WorkStance): string {
+    return stance === 'done' ? 'เสร็จ' : stance === 'moving' ? 'กำลังทำ' : 'รอ';
+  }
+
+  /** ตัวเลข/แถบของแถวสถานะ → ใบงานที่แถวนั้นนับ (ทั้งแถว หรือเฉพาะช่วงที่กด) */
+  protected openRow(row: OverviewStanceRow, stance: WorkStance | null = null): void {
+    const tickets = stanceRowTickets(row.id, this.tickets(), stance);
+    const part = stance ? ` · ${this.stanceLabel(stance)}` : '';
+    this.chartDrill.openTickets(`${row.label}${part}`, tickets, {
+      note: row.id === 'projects' ? 'ใบงานทั้งหมดของโปรเจกต์ในกลุ่มนี้' : row.detail,
+      more: { label: `เปิด${row.label}`, commands: [row.route] },
+    });
   }
 
   /** ชิ้นโดนัทสถานะ → ใบงานในชิ้นนั้น (จัดชิ้นด้วย ticketTaskSlice เดียวกับตัวนับ) */

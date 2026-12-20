@@ -12,8 +12,8 @@ import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-brows
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { filterWorkTickets, groupOpenWorkByDueBucket, workSummaryStats } from '../../core/work-views';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
-import { trackDisplayLabel } from '../../core/models';
-import { workflowStatusOf } from '../../core/workflow';
+import { type Ticket, trackDisplayLabel } from '../../core/models';
+import { todayInBangkok, workflowStatusOf } from '../../core/workflow';
 import {
   PROJECT_HEALTH_LABEL,
   ProjectHealth,
@@ -349,6 +349,39 @@ export class WorkSummary {
       return { ...card, iconCss, accent };
     }),
   );
+
+  /**
+   * KPI card → the tickets it counts. Same rules as `workSummaryStats` cards
+   * (done = closed or Done · overdue = open with dueOn/firstDueOn before today · unplanned flag).
+   */
+  protected openSummaryCard(id: string): void {
+    const tickets = this.chartTickets();
+    const today = workHubBaseOptions(this.hubOptions()).today ?? todayInBangkok();
+    const isDone = (ticket: Ticket) => Boolean(ticket.closed) || workflowStatusOf(ticket) === 'Done';
+    if (id === 'open') {
+      this.chartDrill.openTickets('ใบที่เปิดอยู่', tickets.filter((t) => !isDone(t)), {
+        emptyText: 'ไม่มีใบที่เปิดอยู่',
+      });
+    } else if (id === 'closed') {
+      this.chartDrill.openTickets('ใบที่ปิดแล้ว', tickets.filter((t) => isDone(t)), {
+        emptyText: 'ยังไม่มีใบที่ปิด',
+      });
+    } else if (id === 'overdue') {
+      this.chartDrill.openTickets(
+        'ใบที่เกินกำหนดส่ง',
+        tickets.filter((t) => {
+          if (isDone(t)) return false;
+          const due = t.dueOn ?? t.firstDueOn;
+          return !!due && due < today;
+        }),
+        { emptyText: 'ไม่มีใบที่เกินกำหนดส่ง' },
+      );
+    } else if (id === 'unplanned') {
+      this.chartDrill.openTickets('ใบงานนอกแผน', tickets.filter((t) => t.unplanned), {
+        emptyText: 'ไม่มีใบงานนอกแผน',
+      });
+    }
+  }
 
   protected openTicket(id: string): void {
     this.ticketDetail.open(id);

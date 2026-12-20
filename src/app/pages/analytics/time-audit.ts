@@ -124,11 +124,38 @@ export class TimeAuditPage {
 
   protected readonly auditStats = computed(() => {
     const rows = this.scopedRows();
-    const missing = rows.filter((r) => r.anomalyType === 'MISSING_TIME').length;
-    const ghost = rows.filter((r) => r.anomalyType === 'GHOST_PROGRESS').length;
-    const overrun = rows.filter((r) => r.anomalyType === 'OUTLIER' || r.anomalyType === 'TIME_MISMATCH').length;
-    return { total: rows.length, missing, ghost, overrun };
+    return {
+      total: rows.length,
+      missing: this.rowsOfKind(rows, 'MISSING').length,
+      ghost: this.rowsOfKind(rows, 'GHOST').length,
+      overrun: this.rowsOfKind(rows, 'OVERRUN').length,
+    };
   });
+
+  /** Shared predicate for the KPI cards, filter chips and drill lists (count === list length). */
+  private rowsOfKind<R extends { anomalyType: string }>(rows: readonly R[], kind: string): R[] {
+    if (kind === 'MISSING') return rows.filter((r) => r.anomalyType === 'MISSING_TIME');
+    if (kind === 'GHOST') return rows.filter((r) => r.anomalyType === 'GHOST_PROGRESS');
+    if (kind === 'OVERRUN') {
+      return rows.filter((r) => r.anomalyType === 'OUTLIER' || r.anomalyType === 'TIME_MISMATCH');
+    }
+    return [...rows];
+  }
+
+  /** KPI card click → the tickets that card counts. */
+  protected openAuditKpi(kind: 'ALL' | 'MISSING' | 'GHOST' | 'OVERRUN'): void {
+    const titles: Record<typeof kind, string> = {
+      ALL: 'ใบงานที่ตรวจสอบ',
+      MISSING: 'ลืมลงเวลา Actual',
+      GHOST: 'กำลังทำแต่ไม่มี MR/Commit',
+      OVERRUN: 'เกิน 1.5x / เวลาคลาดเคลื่อน',
+    };
+    const byId = new Map(this.scopedAllTickets().map((t) => [t.id, t] as const));
+    const tickets = this.rowsOfKind(this.scopedRows(), kind)
+      .map((r) => byId.get(r.ticketId))
+      .filter((t): t is NonNullable<typeof t> => !!t);
+    this.chartDrill.openTickets(titles[kind], tickets, { emptyText: 'ไม่มีใบงานในกลุ่มนี้' });
+  }
 
   protected readonly viewTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'table', label: 'ตาราง 3 มิติ', count: this.filteredRows().length },
@@ -160,38 +187,13 @@ export class TimeAuditPage {
     const rows = this.scopedRows();
     return [
       { id: 'ALL', label: 'ทั้งหมด', count: rows.length },
-      {
-        id: 'MISSING',
-        label: 'ลืมลงเวลา Actual',
-        count: rows.filter((r) => r.anomalyType === 'MISSING_TIME').length,
-      },
-      {
-        id: 'GHOST',
-        label: 'กำลังทำแต่ไม่มี MR/Commit',
-        count: rows.filter((r) => r.anomalyType === 'GHOST_PROGRESS').length,
-      },
-      {
-        id: 'OVERRUN',
-        label: 'เกิน 1.5x / เวลาคลาดเคลื่อน',
-        count: rows.filter((r) => r.anomalyType === 'OUTLIER' || r.anomalyType === 'TIME_MISMATCH').length,
-      },
+      { id: 'MISSING', label: 'ลืมลงเวลา Actual', count: this.rowsOfKind(rows, 'MISSING').length },
+      { id: 'GHOST', label: 'กำลังทำแต่ไม่มี MR/Commit', count: this.rowsOfKind(rows, 'GHOST').length },
+      { id: 'OVERRUN', label: 'เกิน 1.5x / เวลาคลาดเคลื่อน', count: this.rowsOfKind(rows, 'OVERRUN').length },
     ];
   });
 
-  protected readonly filteredRows = computed(() => {
-    const ft = this.filterType();
-    const rows = this.scopedRows();
-    if (ft === 'MISSING') {
-      return rows.filter((r) => r.anomalyType === 'MISSING_TIME');
-    }
-    if (ft === 'GHOST') {
-      return rows.filter((r) => r.anomalyType === 'GHOST_PROGRESS');
-    }
-    if (ft === 'OVERRUN') {
-      return rows.filter((r) => r.anomalyType === 'OUTLIER' || r.anomalyType === 'TIME_MISMATCH');
-    }
-    return rows;
-  });
+  protected readonly filteredRows = computed(() => this.rowsOfKind(this.scopedRows(), this.filterType()));
 
   protected setFilter(type: string): void {
     this.filterType.set(type);

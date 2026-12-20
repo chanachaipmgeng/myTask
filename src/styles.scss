@@ -1695,28 +1695,6 @@ body.e-light-mode {
 
 }
 
-/* Cockpit TV Presentation Mode Root Isolation */
-body.cockpit-tv-active {
-  #app-nav,
-  #app-nav.e-sidebar,
-  .e-sidebar,
-  .shell-appbar,
-  .workspace-filter-bar {
-    display: none !important;
-  }
-
-  .shell-content,
-  .shell-main,
-  .app-frame {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    max-width: 100vw !important;
-    overflow: hidden !important;
-  }
-}
-
 .shell-boot-guard {
   min-height: 100vh;
   display: flex;
@@ -2635,4 +2613,32 @@ body:not(.e-dark-mode) .shell-alert-panel__count {
 .card-grid-2 .e-card.section-card > .e-card-content {
   justify-content: flex-start !important;
   align-items: stretch !important;
+}
+
+/* แถบตัวกรองหลัก: เดสก์ท็อปวางตัวกรองทุกตัวในแถบ (ไม่ต้องเปิดป็อปโอเวอร์) · มือถือ ≤640px ยังใช้ปุ่ม「ตัวกรอง」 */
+@media (min-width: 641px) {
+  body .workspace-filter-bar {
+    flex-wrap: wrap;
+  }
+
+  body .workspace-filter-bar .workspace-filter-bar__controls {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  body .workspace-filter-bar .filter-popover-anchor,
+  body .workspace-filter-bar .workspace-filter-summary {
+    display: none;
+  }
+
+  body .workspace-filter-bar .workspace-filter-bar__meta {
+    flex: none;
+  }
+
+  body .workspace-filter-bar app-filter-chips.workspace-filter-track {
+    display: inline-flex;
+    flex: none;
+    width: auto;
+  }
 }

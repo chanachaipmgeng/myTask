@@ -109,6 +109,39 @@
   text-overflow: ellipsis;
 }
 
+button.stance-figure,
+button.stance-seg {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.stance-figure {
+  background: none;
+  border-radius: 8px;
+  padding: 2px 6px;
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+  }
+}
+
+button.stance-seg {
+  &:hover {
+    filter: brightness(1.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
 .stance-figure {
   text-align: right;
 

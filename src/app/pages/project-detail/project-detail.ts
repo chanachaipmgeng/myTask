@@ -428,6 +428,41 @@ export class ProjectDetailPage {
     this.chartDrill.openTickets(`ใบงานขั้น“${row.x}”`, tickets);
   }
 
+  /**
+   * KPI drill lists. They mirror the server's stats predicates (org.controller project detail:
+   * open = !closed, blocker = data.isBlocked, defect = bugCause || exceptionTag BUG). Cards only
+   * become clickable — and then show the list length — once the server ticket list has loaded
+   * (the list API can differ from the stats by a ticket or two), so the number on the card always
+   * equals the drawer rows.
+   */
+  private static isServerBlocked(t: Ticket): boolean {
+    const flag = (t as { isBlocked?: unknown }).isBlocked;
+    return flag === true || flag === 'true';
+  }
+  private static isServerDefect(t: Ticket): boolean {
+    return Boolean(t.bugCause) || t.exceptionTag === 'BUG';
+  }
+  readonly kpiListsReady = computed(() => this.serverTickets() !== null);
+  readonly openWipTickets = computed(() => this.matchedTickets().filter((t) => !t.closed));
+  readonly blockerDefectTickets = computed(() =>
+    this.matchedTickets().filter(
+      (t) => ProjectDetailPage.isServerBlocked(t) || ProjectDetailPage.isServerDefect(t),
+    ),
+  );
+
+  protected openWipKpi(): void {
+    this.chartDrill.openTickets('ใบงานคงค้าง', this.openWipTickets(), {
+      emptyText: 'ไม่มีใบงานคงค้างในโปรเจกต์นี้',
+    });
+  }
+
+  protected openBlockerDefectKpi(): void {
+    this.chartDrill.openTickets('งานติดขัด / ข้อบกพร่อง', this.blockerDefectTickets(), {
+      note: 'ติด Block หรือมีสาเหตุบั๊ก (ใบเดียวนับครั้งเดียว)',
+      emptyText: 'ไม่มีงานติดขัดหรือบั๊ก',
+    });
+  }
+
   protected onTrackPointClick(args: ChartPointArgs): void {
     const trk = this.project()?.stats.trackBreakdown[chartPointIndex(args)];
     if (!trk) return;

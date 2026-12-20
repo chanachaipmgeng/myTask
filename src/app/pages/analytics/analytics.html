@@ -50,13 +50,16 @@
 
     <app-kpi-stat
       title="ค่าผิดปกติทางสถิติ"
-      [value]="report().syncHygiene.outlierCount + ' ใบ'"
+      [value]="outlierCount() + ' ใบ'"
       hint="ใบที่ใช้เวลาห่างจากค่าปกติมาก"
-      [badge]="report().syncHygiene.outlierCount === 0 ? 'ปกติ' : 'พบค่าผิดปกติ'"
-      [badgeTone]="report().syncHygiene.outlierCount === 0 ? 'success' : 'warning'"
+      [badge]="outlierCount() === 0 ? 'ปกติ' : 'พบค่าผิดปกติ'"
+      [badgeTone]="outlierCount() === 0 ? 'success' : 'warning'"
       iconCss="e-icons e-chart"
-      [accent]="report().syncHygiene.outlierCount === 0 ? 'success' : 'coral'"
+      [accent]="outlierCount() === 0 ? 'success' : 'coral'"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openOutliers()"
     ></app-kpi-stat>
 
     <app-kpi-stat
@@ -68,6 +71,9 @@
       iconCss="e-icons e-warning"
       [accent]="highRiskCount() === 0 ? 'teal' : 'danger'"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openHighRisks()"
     ></app-kpi-stat>
   </div>
 

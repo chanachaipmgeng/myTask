@@ -135,9 +135,23 @@ export class PeopleBoard {
       avg,
       atTarget: scored.filter((r) => r.index >= INDEX_TARGET).length,
       needsHelp: scored.filter((r) => r.index < 60).length,
-      open: rows.reduce((s, r) => s + r.openCount, 0),
+      open: this.boardOpenTickets().length,
     };
   });
+
+  /** ใบเปิดของคนในกระดานนี้ — แหล่งเดียวของการ์ด «ใบเปิดรวม» ทั้งตัวเลขและรายการเมื่อกด */
+  private readonly boardOpenTickets = computed(() => {
+    const ids = new Set(this.rows().map((row) => row.id));
+    return this.scorecard.tickets().filter((t) => !t.closed && !!t.assigneeId && ids.has(t.assigneeId));
+  });
+
+  /** การ์ด «ใบเปิดรวม» → ใบเปิดของคนในกระดาน */
+  protected openBoardOpenTickets(): void {
+    this.chartDrill.openTickets('ใบเปิดรวมของคนในกระดาน', this.boardOpenTickets(), {
+      note: `${this.rows().length} คน`,
+      emptyText: 'ไม่มีใบเปิด',
+    });
+  }
   protected readonly query = signal('');
   protected readonly axisFont = { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' };
   protected readonly primaryXAxis = {

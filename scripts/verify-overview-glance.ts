@@ -3,6 +3,7 @@ import { SEED_PEOPLE, SEED_TICKETS } from '../shared/seed';
 import { Ticket } from '../shared/domain/models';
 import {
   buildOverviewGlance,
+  stanceRowTickets,
   stanceSegments,
   ticketTaskSlice,
   ticketWorkStance,
@@ -131,6 +132,18 @@ const late: Ticket = {
 const lateGlance = buildOverviewGlance({ tickets: [late], people: [], today });
 assert.equal(lateGlance.rows.find((row) => row.id === 'sla')?.counts.waiting, 1);
 assert.equal(lateGlance.rows.find((row) => row.id === 'tickets')?.counts.done, 1);
+
+// The figure / bar segment of each row opens exactly the tickets it counts.
+for (const row of glance.rows) {
+  if (row.id === 'projects') {
+    assert.equal(stanceRowTickets('projects', SEED_TICKETS, null, today).length, SEED_TICKETS.length);
+    continue;
+  }
+  assert.equal(stanceRowTickets(row.id, SEED_TICKETS, null, today).length, row.counts.total, `${row.id} total`);
+  for (const stance of ['done', 'moving', 'waiting'] as const) {
+    assert.equal(stanceRowTickets(row.id, SEED_TICKETS, stance, today).length, row.counts[stance], `${row.id} ${stance}`);
+  }
+}
 
 console.log('overview-glance ok', {
   tickets: tickets.counts,

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { canCaptureKpi, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
 import {
@@ -39,6 +38,7 @@ import {
   LoadingSkeletonComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
+  PersonAvatarComponent,
   ProfileCardComponent,
   SectionCardComponent,
   lookupTeamName,
@@ -71,11 +71,11 @@ const LIVE_MODE = 'live';
   imports: [
     TicketTypeChartComponent,
     SfButtonComponent,
-    SfTooltipComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
+    PersonAvatarComponent,
     ProfileCardComponent,
     SectionCardComponent,
     FormFieldComponent,
@@ -191,9 +191,8 @@ export class TeamDashboard {
       .slice(0, 6);
   }
 
-  protected readonly activeTeamTab = signal<'members' | 'charts' | 'heatmap'>('members');
-  protected readonly memberPage = signal<number>(1);
-  protected readonly memberPageSize = 12;
+  protected readonly activeTeamTab = signal<'charts' | 'heatmap'>('charts');
+  protected readonly memberQuery = signal('');
   protected readonly previewMemberId = signal<string>('');
   protected readonly showAllQuota = signal(false);
 
@@ -201,18 +200,17 @@ export class TeamDashboard {
   protected readonly showPeopleScores = computed(() => effectiveRole() !== 'member');
 
   protected readonly teamTabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'members', label: 'ทีม & สมาชิก', count: this.teamMembers().length },
     { id: 'charts', label: 'กราฟแนวโน้ม & โควตา' },
     ...(this.showPeopleScores() ? [{ id: 'heatmap', label: 'แผนที่ความร้อน & ภาพรวมคะแนน' }] : []),
   ]);
 
-  protected readonly memberTotalPages = computed(() =>
-    Math.max(1, Math.ceil(this.teamMembers().length / this.memberPageSize)),
-  );
-  protected readonly pagedTeamMembers = computed(() => {
-    const page = Math.min(this.memberPage(), this.memberTotalPages());
-    const start = (page - 1) * this.memberPageSize;
-    return this.teamMembers().slice(start, start + this.memberPageSize);
+  /** รายชื่อในแผงขวา (ค้นจากชื่อ/ตำแหน่ง/ทีม) เรียงตามชื่อ */
+  protected readonly filteredMembers = computed(() => {
+    const q = this.memberQuery().trim().toLowerCase();
+    return this.teamMembers()
+      .filter((m) => !q || `${m.nickname} ${m.fullName} ${m.role} ${m.teamName}`.toLowerCase().includes(q))
+      .slice()
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));
   });
   protected readonly previewMember = computed(() => {
     const list = this.teamMembers();
@@ -223,13 +221,8 @@ export class TeamDashboard {
 
   protected setTeamTab(id: string): void {
     if (id === 'heatmap' && !this.showPeopleScores()) return;
-    if (id === 'members' || id === 'charts' || id === 'heatmap') {
+    if (id === 'charts' || id === 'heatmap') {
       this.activeTeamTab.set(id);
-    }
-  }
-  protected setMemberPage(page: number): void {
-    if (page >= 1 && page <= this.memberTotalPages()) {
-      this.memberPage.set(page);
     }
   }
   protected selectPreviewMember(personId: string): void {
@@ -549,6 +542,14 @@ export class TeamDashboard {
     return canOpenPersonWorkspace(personId)
       ? { label: `เปิดพื้นที่ทำงานของ ${nickname}`, commands: ['/workspace/people', personId] }
       : undefined;
+  }
+
+  /** «งานของสมาชิก» KPI → the same tickets `liveContext().tasks` counts. */
+  protected openMemberTasks(): void {
+    this.chartDrill.openTickets('ใบงานของสมาชิกในทีม', this.scoredTickets(), {
+      emptyText: 'ยังไม่มีใบงานของสมาชิก',
+      more: this.ticketListLink(),
+    });
   }
 
   /** Bug / Custom / Enhancement แยกสาย → ใบงานในกลุ่มนั้น */

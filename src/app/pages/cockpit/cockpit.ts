@@ -2,12 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  ViewChild,
   computed,
-  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -152,7 +147,7 @@ function round1(value: number): number {
   templateUrl: './cockpit.html',
   styleUrl: './cockpit.scss',
 })
-export class CockpitPage implements OnInit, OnDestroy {
+export class CockpitPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly scorecard = inject(ScorecardService);
   protected readonly theme = inject(ThemeService);
@@ -162,8 +157,6 @@ export class CockpitPage implements OnInit, OnDestroy {
   /** เฉพาะฉัน / ของทีม / เลือกคน บนแถบตัวกรองหลัก */
   private readonly browse = inject(TicketBrowseState);
 
-  @ViewChild('cockpitRoot') private cockpitRoot?: ElementRef<HTMLElement>;
-
   constructor() {
     if (this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member') {
       this.browse.setPeopleScope('mine');
@@ -171,12 +164,6 @@ export class CockpitPage implements OnInit, OnDestroy {
     if (effectiveRole() !== 'member') {
       inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     }
-    effect(() => {
-      const tv = this.isTvMode();
-      if (typeof document !== 'undefined') {
-        document.body.classList.toggle('cockpit-tv-active', tv);
-      }
-    });
   }
 
   /** True when viewing as Member (or legacy /me/cockpit); false for Lead/Admin team & org cockpit */
@@ -198,8 +185,6 @@ export class CockpitPage implements OnInit, OnDestroy {
   protected readonly role = effectiveRole;
 
   // Viewport & Presentation States
-  protected readonly isTvMode = signal(false);
-  protected readonly isFullscreen = signal(false);
   protected readonly maximizedCard = signal<BentoMaximizeType>(null);
 
   // Advanced Visual Controls
@@ -284,10 +269,16 @@ export class CockpitPage implements OnInit, OnDestroy {
   // ==========================================
   // Hero KPI Calculations
   // ==========================================
+  /** ใบเปิดที่การ์ด «งานค้าง» นับ — ใช้ทั้งตัวเลขและรายการเมื่อกด */
+  private readonly heroActiveTickets = computed(() => this.scopedTickets().filter((t) => !t.closed));
+
+  /** ใบปิดที่การ์ด «ปิดสำเร็จ» นับ — ใช้ทั้งตัวเลขและรายการเมื่อกด */
+  private readonly heroClosedTickets = computed(() => this.glanceTickets().filter((t) => t.closed));
+
   protected readonly heroKpis = computed(() => {
-    const active = this.scopedTickets().filter((t) => !t.closed);
+    const active = this.heroActiveTickets();
     const allScoped = this.glanceTickets();
-    const closed = allScoped.filter((t) => t.closed);
+    const closed = this.heroClosedTickets();
 
     // 1. Score / Index
     let mainScore = 0;
@@ -921,82 +912,6 @@ export class CockpitPage implements OnInit, OnDestroy {
     }
   });
 
-  private readonly onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') {
-      if (this.isFullscreen()) {
-        this.exitFullscreen();
-      }
-      if (this.isTvMode()) {
-        this.isTvMode.set(false);
-      }
-    }
-  };
-
-  private readonly onFullscreenChange = (): void => {
-    if (typeof document !== 'undefined') {
-      this.isFullscreen.set(Boolean(document.fullscreenElement));
-    }
-  };
-
-  ngOnInit(): void {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('keydown', this.onKeyDown);
-    }
-    if (typeof document !== 'undefined') {
-      document.addEventListener('fullscreenchange', this.onFullscreenChange);
-    }
-  }
-
-  ngOnDestroy(): void {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('keydown', this.onKeyDown);
-    }
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('fullscreenchange', this.onFullscreenChange);
-      document.body.classList.remove('cockpit-tv-active');
-    }
-  }
-
-  protected toggleTvMode(): void {
-    this.isTvMode.update((v) => !v);
-  }
-
-  protected toggleFullscreen(): void {
-    if (typeof document === 'undefined') return;
-    if (!document.fullscreenElement) {
-      this.cockpitRoot?.nativeElement
-        .requestFullscreen()
-        .then(() => {
-          this.isFullscreen.set(true);
-        })
-        .catch(() => {
-          this.isTvMode.set(true);
-        });
-    } else {
-      document
-        .exitFullscreen()
-        .then(() => {
-          this.isFullscreen.set(false);
-        })
-        .catch(() => {
-          this.isFullscreen.set(false);
-        });
-    }
-  }
-
-  private exitFullscreen(): void {
-    if (typeof document !== 'undefined' && document.fullscreenElement) {
-      document
-        .exitFullscreen()
-        .then(() => {
-          this.isFullscreen.set(false);
-        })
-        .catch(() => {
-          this.isFullscreen.set(false);
-        });
-    }
-  }
-
   protected openMaximize(type: BentoMaximizeType): void {
     this.maximizedCard.set(type);
   }
@@ -1033,6 +948,24 @@ export class CockpitPage implements OnInit, OnDestroy {
     const md = round1(tickets.reduce((sum, t) => sum + workloadEffort(t), 0));
     this.chartDrill.openTickets(`${kind.label} · ปิดเดือน ${monthLabel}`, tickets, {
       note: `รวม ${md} MD ในกราฟ (MD จริง ถ้าไม่มีใช้ประมาณการ)`,
+    });
+  }
+
+  /** การ์ด «งานค้าง» → ใบเปิดที่นับอยู่ */
+  protected openHeroActive(): void {
+    const kpis = this.heroKpis();
+    this.chartDrill.openTickets('งานค้าง (ใบที่ยังเปิด)', this.heroActiveTickets(), {
+      note: `รวม ${kpis.activeWipMd} MD`,
+      emptyText: 'ไม่มีงานค้าง',
+    });
+  }
+
+  /** การ์ด «ปิดสำเร็จ» → ใบปิดที่นับอยู่ */
+  protected openHeroClosed(): void {
+    const kpis = this.heroKpis();
+    this.chartDrill.openTickets('ใบที่ปิดสำเร็จ', this.heroClosedTickets(), {
+      note: `รวม ${kpis.closedTotalMd} MD`,
+      emptyText: 'ยังไม่มีใบที่ปิด',
     });
   }
 

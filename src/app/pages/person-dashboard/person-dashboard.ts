@@ -657,6 +657,22 @@ export class PersonDashboard {
     }));
   }
 
+  /** การ์ด «งานที่เปิดอยู่» → ใบเปิดของคนนี้ (ชุดเดียวกับ view().openCount) */
+  protected openOwnOpen(): void {
+    const tickets = this.view().found ? this.ownTickets().filter((t) => !t.closed) : [];
+    this.chartDrill.openTickets(`งานที่เปิดอยู่ · ${this.view().name}`, tickets, {
+      emptyText: 'ไม่มีใบที่เปิดอยู่',
+    });
+  }
+
+  /** การ์ด «ปิดสำเร็จ» → ใบปิดของคนนี้ (ชุดเดียวกับ view().closedCount) */
+  protected openOwnClosed(): void {
+    const tickets = this.view().found ? this.ownClosed() : [];
+    this.chartDrill.openTickets(`ใบที่ปิดสำเร็จ · ${this.view().name}`, tickets, {
+      emptyText: 'ยังไม่มีใบที่ปิด',
+    });
+  }
+
   private openTicketById(id: string, title: string): void {
     const ticket = this.ownClosed().find((t) => t.id === id);
     if (ticket) this.chartDrill.openTickets(title, [ticket]);

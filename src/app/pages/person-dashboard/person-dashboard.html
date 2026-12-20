@@ -515,6 +515,9 @@
         accent="info"
         iconCss="e-icons e-folder-open"
         layout="icon-start"
+        [clickable]="true"
+        clickLabel="ดูใบที่เปิด"
+        (activate)="openOwnOpen()"
       />
       <app-kpi-stat
         title="ปิดสำเร็จ"
@@ -523,6 +526,9 @@
         accent="success"
         iconCss="e-icons e-check"
         layout="icon-start"
+        [clickable]="true"
+        clickLabel="ดูใบที่ปิด"
+        (activate)="openOwnClosed()"
       />
       <app-kpi-stat
         title="โควต้าต่อสัปดาห์"

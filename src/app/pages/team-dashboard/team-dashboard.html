@@ -2,7 +2,7 @@
   asideMode="right"
   [lockViewport]="false"
   persistKey="team-dashboard"
-  asideTitle="พรีวิวสมาชิก & แจ้งเตือน"
+  asideTitle="สมาชิก & แจ้งเตือน"
   [asideSubtitle]="previewMember()?.nickname || 'เลือกสมาชิกเพื่อดูสรุป'"
   asideWidth="332px"
 >
@@ -34,6 +34,9 @@
       iconCss="e-icons e-table"
       accent="default"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openMemberTasks()"
     />
     <app-kpi-stat
       title="ส่งตรงเวลา"
@@ -73,49 +76,7 @@
   </div>
 
   <div main class="flex flex-col gap-3 min-w-0">
-  @if (activeTeamTab() === 'members') {
-    <div class="tab-stage-in">
-      <app-section-card
-        title="รายชื่อสมาชิกในทีม"
-        subtitle="คลิกเพื่อพรีวิวด้านขวา หรือกดปุ่มเปิดโปรไฟล์เต็ม · แบ่งหน้าละ 12 คน"
-        [badge]="teamMembers().length + ' คน'"
-        badgeTone="info"
-      >
-        @if (memberTotalPages() > 1) {
-          <div actions class="inline-flex items-center gap-1.5">
-            <app-sf-tooltip content="หน้าก่อน" position="BottomCenter">
-              <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าก่อน" [disabled]="memberPage() <= 1" (click)="setMemberPage(memberPage() - 1)">«</app-sf-button>
-            </app-sf-tooltip>
-            <span class="text-xs font-semibold tabular-nums px-1">หน้า {{ memberPage() }} / {{ memberTotalPages() }}</span>
-            <app-sf-tooltip content="หน้าถัดไป" position="BottomCenter">
-              <app-sf-button cssClass="e-small e-outline" type="button" aria-label="หน้าถัดไป" [disabled]="memberPage() >= memberTotalPages()" (click)="setMemberPage(memberPage() + 1)">»</app-sf-button>
-            </app-sf-tooltip>
-          </div>
-        }
-
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
-          @for (member of pagedTeamMembers(); track member.id) {
-            <app-profile-card
-              variant="list"
-              [personId]="member.id"
-              [name]="member.nickname"
-              [title]="member.nickname"
-              [subtitle]="(member.role ? member.role + ' · ' : '') + 'ถือ ' + member.activeTicketsCount + ' ใบ · ' + member.quotaMd + ' MD'"
-              [team]="member.teamName"
-              [index]="member.scoreHidden ? null : member.index"
-              [indexLabel]="member.scoreHidden ? '' : member.index > 0 ? member.index.toFixed(1) : '—'"
-              [selected]="previewMember()?.id === member.id"
-              [interactive]="true"
-              (activate)="selectPreviewMember(member.id)"
-              (dblclick)="member.canOpen && openMember(member.id)"
-            />
-          } @empty {
-            <p class="text-xs text-muted m-0">ไม่พบรายชื่อสมาชิกในทีมที่เลือก</p>
-          }
-        </div>
-      </app-section-card>
-    </div>
-  } @else if (activeTeamTab() === 'charts') {
+  @if (activeTeamTab() === 'charts') {
     <div class="tab-stage-in card-grid-2">
       <app-ticket-type-chart
         [title]="'ประเภทใบงาน ' + liveContext().yearLabel"
@@ -209,7 +170,7 @@
   }
   </div>
 
-  <!-- RIGHT STICKY ASIDE: Selected Member Preview + Quick Alerts (shared across all team tabs) -->
+  <!-- RIGHT ASIDE: member list (click = preview card) + open-ticket alerts (shared across tabs) -->
   <div aside class="flex flex-col gap-3">
     @if (previewMember(); as m) {
       <app-profile-card
@@ -230,6 +191,45 @@
         (activate)="openMember(m.id)"
       />
     }
+
+    <app-section-card variant="nested" title="สมาชิกในทีม" [badge]="teamMembers().length + ' คน'" badgeTone="info">
+      @if (teamMembers().length > 8) {
+        <app-sf-textbox
+          class="mb-2 block"
+          [value]="memberQuery()"
+          (valueChange)="memberQuery.set($event)"
+          placeholder="ค้นหาชื่อหรือตำแหน่ง..."
+          width="100%"
+        />
+      }
+      <ul class="team-member-list" aria-label="สมาชิกในทีม">
+        @for (member of filteredMembers(); track member.id) {
+          <li>
+            <button
+              type="button"
+              class="team-member-row"
+              [class.is-selected]="previewMember()?.id === member.id"
+              [attr.aria-pressed]="previewMember()?.id === member.id"
+              (click)="selectPreviewMember(member.id)"
+              (dblclick)="member.canOpen && openMember(member.id)"
+            >
+              <app-person-avatar [personId]="member.id" [name]="member.nickname" [avatarUrl]="member.avatarUrl" size="sm" [linkToWorkspace]="false" />
+              <span class="team-member-row__who">
+                <span class="team-member-row__name">{{ member.nickname }}</span>
+                <span class="team-member-row__meta">ถือ {{ member.activeTicketsCount }} ใบ · {{ member.quotaMd }} MD{{ member.role ? ' · ' + member.role : '' }}</span>
+              </span>
+              @if (!member.scoreHidden) {
+                <strong class="team-member-row__index tabular-nums" [class.is-low]="member.index > 0 && member.index < target">
+                  {{ member.index > 0 ? member.index.toFixed(1) : '—' }}
+                </strong>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="text-xs text-muted">ไม่พบรายชื่อสมาชิกในทีมที่เลือก</li>
+        }
+      </ul>
+    </app-section-card>
 
     <app-section-card variant="nested" [title]="'แจ้งเตือนใบงานเปิด (' + alerts().length.toLocaleString('th-TH') + ')'">
       @if (alerts().length === 0) {

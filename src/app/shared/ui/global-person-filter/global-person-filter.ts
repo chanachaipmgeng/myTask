@@ -91,7 +91,7 @@ export class GlobalPersonFilterComponent {
 
   private readonly byId = computed(() => new Map(this.scorecard.people().map((p) => [p.id, p])));
 
-  /** รูปที่โชว์ข้างชิป: เฉพาะฉัน = ตัวเอง · เลือกคน = คนที่เลือก */
+  /** รูปที่โชว์ข้างชิป: เฉพาะฉัน = ตัวเอง · ของทีม = คนในทีม · เลือกคน = คนที่เลือก */
   protected readonly stack = computed<Person[]>(() => {
     const map = this.byId();
     if (this.scope() === 'mine') {
@@ -103,7 +103,13 @@ export class GlobalPersonFilterComponent {
         .map((id) => map.get(id))
         .filter((p): p is Person => !!p);
     }
-    return [];
+    return this.candidates();
+  });
+  /** ชื่อคนในกองรูป (สำหรับ tooltip) */
+  protected readonly stackTitle = computed(() => {
+    const names = this.stack().map((p) => p.nickname);
+    const head = names.slice(0, 12).join(', ');
+    return names.length > 12 ? `${head} และอีก ${names.length - 12} คน` : head;
   });
   protected readonly stackVisible = computed(() => this.stack().slice(0, STACK_LIMIT));
   protected readonly stackOverflow = computed(() => Math.max(0, this.stack().length - STACK_LIMIT));

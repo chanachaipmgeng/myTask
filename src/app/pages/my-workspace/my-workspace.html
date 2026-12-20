@@ -38,6 +38,9 @@
       iconCss="e-icons e-clock"
       accent="violet"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบที่กำลังทำ"
+      (activate)="openActiveWip()"
     />
     <app-kpi-stat
       title="ปิดสมบูรณ์แล้ว"
@@ -48,6 +51,9 @@
       iconCss="e-icons e-check"
       accent="success"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบที่ปิด"
+      (activate)="openClosedTickets()"
     />
     <app-kpi-stat
       title="เลยกำหนด / เสี่ยง"
@@ -58,6 +64,9 @@
       iconCss="e-icons e-warning"
       accent="danger"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบที่เสี่ยง"
+      (activate)="openOverdueOrRisk()"
     />
     <app-kpi-stat
       title="โควตาว่างสัปดาห์นี้"

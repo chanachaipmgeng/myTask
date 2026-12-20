@@ -1,9 +1,4 @@
-<div
-  #cockpitRoot
-  class="bento-cockpit"
-  [class.is-tv-mode]="isTvMode()"
-  [class.is-fullscreen]="isFullscreen()"
->
+<div class="bento-cockpit">
   <app-hero-band
     badge="สด"
     [live]="true"
@@ -13,23 +8,6 @@
     actionsLayout="row"
     ariaLabel="หัวข้อภาพรวม"
   >
-    <app-sf-button
-      cssClass="e-outline e-small"
-      iconCss="e-icons e-video"
-      [class.is-active]="isTvMode()"
-      type="button"
-      (click)="toggleTvMode()"
-    >
-      {{ isTvMode() ? 'ออกจากทีวี' : 'ทีวี' }}
-    </app-sf-button>
-    <app-sf-button
-      cssClass="e-outline e-small"
-      iconCss="e-icons e-expand"
-      type="button"
-      (click)="toggleFullscreen()"
-    >
-      {{ isFullscreen() ? 'ย่อ' : 'เต็มจอ' }}
-    </app-sf-button>
     <app-sf-button
       cssClass="e-outline e-small"
       iconCss="e-icons e-table"
@@ -350,6 +328,9 @@
         iconCss="e-icons e-folder-open"
         accent="default"
         layout="icon-end"
+        [clickable]="!dataLoading()"
+        clickLabel="ดูงานค้าง"
+        (activate)="openHeroActive()"
       />
       <app-kpi-stat
         title="ปิดสำเร็จ"
@@ -358,6 +339,9 @@
         iconCss="e-icons e-check"
         accent="success"
         layout="icon-end"
+        [clickable]="!dataLoading()"
+        clickLabel="ดูใบที่ปิด"
+        (activate)="openHeroClosed()"
       />
     </div>
 

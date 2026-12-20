@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { AnalyticsReport, buildAnalyticsReport } from '../../core/analytics';
 import { ApiClient } from '../../core/api-client';
+import { Ticket } from '../../core/models';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -272,9 +273,40 @@ export class AnalyticsPage {
     });
   });
 
-  protected readonly highRiskCount = computed(
-    () => this.report().deliveryRisks.filter((r) => r.riskLevel === 'สูงมาก').length,
+  /** Open tickets rated «สูงมาก» — shared by the KPI card count and its drill list. */
+  private readonly highRiskItems = computed(() =>
+    this.report().deliveryRisks.filter((r) => r.riskLevel === 'สูงมาก'),
   );
+  protected readonly highRiskCount = computed(() => this.highRiskItems().length);
+
+  /** Statistical outliers (actual/estimate far above normal) — one issue per ticket. */
+  private readonly outlierIssues = computed(() =>
+    this.report().syncHygiene.issues.filter((i) => i.issueType === 'actual-md-outlier'),
+  );
+  protected readonly outlierCount = computed(() => this.outlierIssues().length);
+
+  private ticketsByIds(ids: readonly string[]): Ticket[] {
+    const byId = new Map(this.scorecard.tickets().map((t) => [t.id, t] as const));
+    return ids.map((id) => byId.get(id)).filter((t): t is Ticket => !!t);
+  }
+
+  /** «ค่าผิดปกติทางสถิติ» KPI → the outlier tickets it counts. */
+  protected openOutliers(): void {
+    this.chartDrill.openTickets(
+      'ค่าผิดปกติทางสถิติ',
+      this.ticketsByIds(this.outlierIssues().map((i) => i.ticketId)),
+      { note: 'ใช้เวลาจริงห่างจากค่าปกติของขนาดงานมาก', emptyText: 'ไม่พบค่าผิดปกติ' },
+    );
+  }
+
+  /** «ใบเปิดเสี่ยงหลุดแผน» KPI → the high-risk open tickets it counts. */
+  protected openHighRisks(): void {
+    this.chartDrill.openTickets(
+      'ใบเปิดเสี่ยงหลุดแผน (สูงมาก)',
+      this.ticketsByIds(this.highRiskItems().map((r) => r.ticketId)),
+      { emptyText: 'ไม่มีใบเปิดที่เสี่ยงสูงมาก' },
+    );
+  }
 
   protected readonly riskFilter = signal<'HIGH' | 'MED_PLUS' | 'ALL'>('HIGH');
   protected readonly riskFilterOptions = computed<FilterChipOption[]>(() => {
