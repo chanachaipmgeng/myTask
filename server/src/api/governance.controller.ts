@@ -6,6 +6,7 @@ import { getSettings } from '../data/settings.repo';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { listRubrics } from '../data/rubrics.repo';
+import { listLeaves } from '../data/multi-team.repo';
 import { getWorkItem, listWorkItemsForWorkspace } from '../data/work-items.repo';
 import { ticketFromRow, WorkItemRow } from '../data/types';
 import { Db } from '../db/db.service';
@@ -157,7 +158,7 @@ export class GovernanceController {
       ctx.access === 'member'
         ? ctx.allPeople.filter((p) => p.id === ctx.selfId)
         : ctx.visiblePeople;
-    const [settings, rubrics] = await Promise.all([getSettings(this.db), listRubrics(this.db)]);
+    const [settings, rubrics, leaves] = await Promise.all([getSettings(this.db), listRubrics(this.db), listLeaves(this.db)]);
     const { tickets, truncated } = await listWorkItemsForWorkspace(this.db, {
       mode: this.config.openproject.teamStaging === 'rd' ? 'rd' : 'all',
       activePeopleIds: ctx.allPeople.map((p) => p.id),
@@ -166,7 +167,8 @@ export class GovernanceController {
       openWithinDays: 365,
       maxRows: 10_000,
     });
-    const options = scoreOptionsFromRubrics(rubrics);
+    // Leave comes off each person's plan quota for the same period.
+    const options = { ...scoreOptionsFromRubrics(rubrics), leaves };
     const rows = people.map((person) => ({
       personId: person.id,
       score: scorePerson(person, tickets, settings.trackWeights, options),

@@ -10,12 +10,22 @@ import {
   WorkloadCategory,
 } from './models';
 import { RubricDefinition, SizingRubricParams, TicketScoringParams, getRubricOrDefault } from './rubrics';
+import { workingDaysBetween } from './workflow';
+import { leaveDaysInRange } from './leaves';
+import type { EmployeeLeave } from './models';
 
 export interface ScoreTicketOptions {
   rubrics?: Record<string, RubricDefinition>;
   blockedHours?: number;
   qaWaitHours?: number;
   hoursPerMd?: number;
+  /**
+   * Period the tickets cover (inclusive YYYY-MM-DD), for the plan quota of scorePerson.
+   * Without it the period runs from the person's first closed ticket to the latest close in the data.
+   */
+  period?: { fromDate: string; toDate: string };
+  /** Leave rows (any people); each person's leave inside the period comes off their plan quota. */
+  leaves?: readonly Pick<EmployeeLeave, 'userId' | 'leaveDate' | 'deductMd'>[];
 }
 
 export const FOCUS_HOURS_PER_MD = 6;
@@ -178,6 +188,13 @@ export interface PersonScore {
   plannedMd: number;
   planRawPct: number;
   planIndexPct: number;
+  /**
+   * Working weeks the plan quota covers after leave (plannedMd = weekly quota × planWeeks).
+   * The period counts at least one week; leave can bring it down to one working day (0.2).
+   */
+  planWeeks: number;
+  /** Leave days taken off the plan period (working days only, halves allowed). */
+  planLeaveDays: number;
   weightedScore: number;
   accuracyShare: number;
   reworkRate: number;
@@ -460,6 +477,58 @@ function effortMd(ticket: Ticket): number {
   return ticket.closed ? ticket.actualMd : ticket.estimateMd;
 }
 
+/** True when the person earns MD from this closed ticket (own, split share, review or QA credit). */
+function creditsPerson(ticket: Ticket, personId: string): boolean {
+  return (
+    ticket.assigneeId === personId ||
+    (ticket.allocations ?? []).some((alloc) => alloc.userId === personId) ||
+    ticket.reviewerId === personId ||
+    (ticket.reviewers ?? []).includes(personId) ||
+    (ticket.approvedBy ?? []).includes(personId) ||
+    ticket.qaAssigneeId === personId
+  );
+}
+
+function dayBefore(isoDay: string): string {
+  const t = Date.parse(`${isoDay}T00:00:00Z`);
+  return Number.isNaN(t) ? isoDay : new Date(t - 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Working weeks (5 working days, company holidays excluded) the plan quota covers: the given period,
+ * else from the person's first closed ticket to the latest close in the data. The period counts at
+ * least one week, so a single week of data scores as before; then the person's leave inside the
+ * period comes off (Net Quota = Base × (5 − Leaves − Holidays) / 5), down to one working day.
+ */
+export function planPeriodWeeks(
+  personId: string,
+  tickets: readonly Ticket[],
+  period?: { fromDate: string; toDate: string },
+  leaves?: readonly Pick<EmployeeLeave, 'userId' | 'leaveDate' | 'deductMd'>[],
+): { weeks: number; leaveDays: number } {
+  let from = period?.fromDate ?? '';
+  let to = period?.toDate ?? '';
+  if (!from || !to) {
+    let first = '';
+    let last = '';
+    for (const ticket of tickets) {
+      const closedOn = ticket.closed ? (ticket.closedOn ?? '').slice(0, 10) : '';
+      if (!closedOn) continue;
+      if (closedOn > last) last = closedOn;
+      if (creditsPerson(ticket, personId) && (!first || closedOn < first)) first = closedOn;
+    }
+    from = from || first;
+    to = to || last;
+  }
+  if (!from || !to || from > to) {
+    return { weeks: 1, leaveDays: 0 };
+  }
+  const days = Math.max(5, workingDaysBetween(dayBefore(from), to) ?? 0);
+  const mine = (leaves ?? []).filter((leave) => leave.userId === personId);
+  const leaveDays = mine.length ? leaveDaysInRange(mine, from, to) : 0;
+  return { weeks: Math.max(1, days - leaveDays) / 5, leaveDays };
+}
+
 export function scorePerson(
   person: Person,
   tickets: readonly Ticket[],
@@ -497,7 +566,10 @@ export function scorePerson(
     .filter((ticket) => ticket.closed && ticket.qaAssigneeId === person.id && ticket.assigneeId !== person.id)
     .reduce((sum, ticket) => sum + calculateQaCredit(ticket), 0);
   const closedMd = roundMd(assignedClosedMd + splitClosedMd + peerReviewMd + qaCreditMd);
-  const plannedMd = person.plannedMd;
+  // The weekly quota is spread over the same working weeks as the closed MD; comparing all-time MD
+  // with one week's quota put almost everyone over 100%.
+  const { weeks: planWeeks, leaveDays: planLeaveDays } = planPeriodWeeks(person.id, tickets, options?.period, options?.leaves);
+  const plannedMd = roundMd(person.plannedMd * planWeeks);
   const planRawPct = plannedMd === 0 ? 0 : (closedMd / plannedMd) * 100;
   const planIndexPct = Math.min(planRawPct, 100);
   const weightedScore = weighted(closed, () => true, options);
@@ -607,6 +679,8 @@ export function scorePerson(
   }
 
   return {
+    planWeeks,
+    planLeaveDays,
     personId: person.id,
     closedCount: closed.length,
     closedMd,

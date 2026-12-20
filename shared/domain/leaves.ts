@@ -61,6 +61,29 @@ export interface WeekDeductions {
 }
 
 /**
+ * One person's leave days on working days of [fromDate, toDate] (inclusive): weekends and company
+ * holidays count nothing, and a date counts at most one day (halves allowed). Per-person holiday
+ * rows (PUBLIC_HOLIDAY) count as days off too.
+ */
+export function leaveDaysInRange(
+  personLeaves: readonly Pick<EmployeeLeave, 'leaveDate' | 'deductMd'>[],
+  fromDate: string,
+  toDate: string,
+  holidays: HolidaySet = publicHolidays(),
+): number {
+  const byDate = new Map<string, number>();
+  for (const leave of personLeaves) {
+    const date = String(leave.leaveDate ?? '').slice(0, 10);
+    if (!date || date < fromDate || date > toDate || isWeekend(date) || holidays.has(date)) continue;
+    const fraction = leaveDayFraction(leave.deductMd);
+    if (fraction > 0) byDate.set(date, Math.min(1, (byDate.get(date) ?? 0) + fraction));
+  }
+  let days = 0;
+  for (const value of byDate.values()) days += value;
+  return days;
+}
+
+/**
  * What reduces one person's capacity in the week containing `day`:
  * - company holidays on Monday–Friday (for everyone)
  * - that person's leave on the remaining working days, at most one day per date

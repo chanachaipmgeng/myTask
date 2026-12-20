@@ -294,6 +294,45 @@ near(implementScore.developmentIndex, 70.5, 'implement index');
 const capped = scorePerson(implement, [ticket({ id: 'big', assigneeId: 'impl', actualMd: 5, estimateMd: 1 })]);
 near(capped.planRawPct, 125, 'raw plan over 100');
 near(capped.planIndexPct, 100, 'plan cap');
+near(capped.planWeeks, 1, 'one day of data still counts a full week of quota');
+
+// The weekly quota covers the same weeks as the closed MD (was: all MD against one week).
+const twoWeeks = [
+  ticket({ id: 'w1', assigneeId: 'impl', actualMd: 2, estimateMd: 2, size: 'L', closedOn: '2026-02-02' }),
+  ticket({ id: 'w2', assigneeId: 'impl', actualMd: 2, estimateMd: 2, size: 'L', closedOn: '2026-02-13' }),
+];
+const spread = scorePerson(implement, twoWeeks);
+near(spread.planWeeks, 2, 'first to last close = 10 working days');
+near(spread.plannedMd, 8, '4 MD a week x 2');
+near(spread.planRawPct, 50, '4 of 8 MD');
+const fourWeeks = scorePerson(implement, twoWeeks, undefined, { period: { fromDate: '2026-02-02', toDate: '2026-02-27' } });
+near(fourWeeks.planWeeks, 4, 'explicit period of 20 working days');
+near(fourWeeks.planRawPct, 25, '4 of 16 MD');
+const reviewerOnly = scorePerson(person({ id: 'rev', track: 'Implement' }), [
+  ticket({ id: 'r1', assigneeId: 'impl', reviewerId: 'rev', closedOn: '2026-02-02' }),
+  ticket({ id: 'r2', assigneeId: 'impl', reviewerId: 'rev', closedOn: '2026-02-13' }),
+]);
+near(reviewerOnly.planWeeks, 2, 'review credit counts toward the period too');
+
+// Leave inside the period comes off the quota: Net = Base x (days - leave) / 5.
+const leaveRows = [
+  { userId: 'impl', leaveDate: '2026-02-04', deductMd: 1 }, // Wed, full day
+  { userId: 'impl', leaveDate: '2026-02-05', deductMd: 0.5 }, // Thu, half day
+  { userId: 'impl', leaveDate: '2026-02-05', deductMd: 1 }, // same date again: still at most one day
+  { userId: 'impl', leaveDate: '2026-02-07', deductMd: 1 }, // Saturday: nothing
+  { userId: 'impl', leaveDate: '2026-03-02', deductMd: 1 }, // outside the period
+  { userId: 'other', leaveDate: '2026-02-06', deductMd: 1 }, // someone else
+];
+const onLeave = scorePerson(implement, twoWeeks, undefined, { leaves: leaveRows });
+near(onLeave.planLeaveDays, 2, 'one full day + one capped day');
+near(onLeave.planWeeks, 8 / 5, '10 working days - 2 leave = 8 days');
+near(onLeave.plannedMd, 6.4, '4 MD a week x 1.6');
+near(onLeave.planRawPct, 62.5, '4 of 6.4 MD');
+const allLeave = scorePerson(implement, [ticket({ id: 'x', assigneeId: 'impl', closedOn: '2026-02-02' })], undefined, {
+  period: { fromDate: '2026-02-02', toDate: '2026-02-06' },
+  leaves: ['02', '03', '04', '05', '06'].map((d) => ({ userId: 'impl', leaveDate: `2026-02-${d}`, deductMd: 1 })),
+});
+near(allLeave.planWeeks, 0.2, 'a whole week of leave still leaves one day of quota');
 
 const research = person({ id: 'rd', track: 'RD', plannedMd: 4 });
 const researchTickets = [
@@ -376,7 +415,10 @@ for (const side of ['Implement', 'RD'] as const) {
 assert.equal(categories.size, 6);
 
 for (const member of SEED_PEOPLE) {
-  const score = scorePerson(member, SEED_TICKETS.filter((item) => item.assigneeId === member.id));
+  // Each seed member's tickets are one week's quota of work, spread over three months for the charts.
+  const score = scorePerson(member, SEED_TICKETS.filter((item) => item.assigneeId === member.id), undefined, {
+    period: { fromDate: '2025-10-27', toDate: '2025-10-31' },
+  });
   assert.ok(
     score.planRawPct >= 80 && score.planRawPct <= 110,
     `${member.id} plan ${score.planRawPct}`,
@@ -806,8 +848,12 @@ assert.equal(
   scorePerson(
     itsara,
     augustTickets.filter((ticket) => ticket.assigneeId === 'itsara'),
+    undefined,
+    { period: { fromDate: '2025-08-01', toDate: '2025-08-31' } },
   ).developmentIndex,
 );
+// A month snapshot spreads the weekly quota over the month's working weeks.
+near(itsaraAugust.score.planWeeks, 21 / 5, 'August 2025 has 21 working days');
 const q3Snapshots = buildPeriodSnapshots(SEED_PEOPLE, SEED_TICKETS, 'quarter', '2025-Q3');
 assert.ok(q3Snapshots.some((row) => row.personId === 'itsara' && row.score.closedCount >= 1));
 
@@ -946,7 +992,8 @@ assert.ok(aiPoints.some((point) => point.label === 'AI Agent'));
 const share = researchSpikeShare(SEED_PEOPLE, SEED_TICKETS);
 const researchPeople = SEED_PEOPLE.filter((member) => member.track === 'RD');
 const spikeMd = researchPeople.reduce((sum, member) => sum + scorePerson(member, SEED_TICKETS).spikeMd, 0);
-const plannedMd = researchPeople.reduce((sum, member) => sum + member.plannedMd, 0);
+// Spike MD against the quota of the same weeks (scorePerson plannedMd), not a single week.
+const plannedMd = researchPeople.reduce((sum, member) => sum + scorePerson(member, SEED_TICKETS).plannedMd, 0);
 near(share.ratio, plannedMd === 0 ? 0 : spikeMd / plannedMd, 'rd spike ratio');
 near(share.spikeMd, spikeMd, 'rd spike md');
 assert.equal(scoreTicket(seeded(REFERENCE_BUG_ID)).total, 100);

@@ -104,9 +104,15 @@ export function ticketsClosedInPeriod(
   );
 }
 
+/** Score options whose plan quota covers the whole period (inclusive last day). */
+export function periodScoreOptions(bounds: KpiPeriodBounds, base?: ScoreTicketOptions): ScoreTicketOptions {
+  const lastDay = new Date(Date.parse(`${bounds.endOnExclusive}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  return { ...base, period: { fromDate: bounds.startOn, toDate: lastDay } };
+}
+
 /**
  * Freeze PersonScore for each person using only tickets closed inside the period.
- * plannedMd is taken from the person record at capture time.
+ * plannedMd is the person's weekly quota at capture time × the working weeks of the period.
  */
 export function buildPeriodSnapshots(
   people: readonly Person[],
@@ -118,13 +124,14 @@ export function buildPeriodSnapshots(
 ): KpiSnapshotRow[] {
   const bounds = periodBounds(periodType, periodKey);
   const inPeriod = ticketsClosedInPeriod(tickets, bounds);
+  const options = periodScoreOptions(bounds, scoring?.options);
   return people.map((person) => ({
     personId: person.id,
     nickname: person.nickname,
     track: person.track,
     periodType,
     periodKey,
-    score: scorePerson(person, inPeriod, weights, scoring?.options),
+    score: scorePerson(person, inPeriod, weights, options),
     ...(scoring?.formulaVersion ? { formulaVersion: scoring.formulaVersion } : {}),
     ...(scoring?.rubricVersion ? { rubricVersion: scoring.rubricVersion } : {}),
   }));

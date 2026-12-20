@@ -1051,7 +1051,8 @@ export class ScorecardService {
     weights: Parameters<typeof scorePerson>[2],
     quotas: Record<Person['level'], number>,
   ): PersonRow[] {
-    const rubricOpts = this.rubricOptions();
+    // Leave comes off the plan quota, as on the server.
+    const rubricOpts = { ...this.rubricOptions(), leaves: this.leavesState() };
     // Online: use the server's person scores (no 2,500-ticket cap). Offline/mock: compute here.
     const server = this.serverPersonScoresState();
     return people.map((person) => {

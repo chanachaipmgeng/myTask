@@ -19,6 +19,7 @@ import { listPeople } from '../data/people.repo';
 import { upsertKpiSnapshots } from '../data/kpi-snapshots.repo';
 import { deleteExpiredSessions } from '../data/sessions.repo';
 import { listRubrics } from '../data/rubrics.repo';
+import { listLeaves } from '../data/multi-team.repo';
 import { getSettings } from '../data/settings.repo';
 import { listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
@@ -76,15 +77,16 @@ export class KpiSnapshotService {
   ): Promise<{ ok: true; count: number; periodType: KpiPeriodType; periodKey: string }> {
     parsePeriodKey(periodType, periodKey);
     const outcome = await this.db.withAdvisoryLock(727102, async () => {
-      const [people, tickets, settings, rubrics] = await Promise.all([
+      const [people, tickets, settings, rubrics, leaves] = await Promise.all([
         listPeople(this.db, true),
         listWorkItems(this.db),
         getSettings(this.db),
         listRubrics(this.db),
+        listLeaves(this.db),
       ]);
       // Same rubric set the live scorecard uses, so frozen numbers match what people saw.
       const rows = buildPeriodSnapshots(people, tickets, periodType, periodKey, settings.trackWeights, {
-        options: scoreOptionsFromRubrics(rubrics),
+        options: { ...scoreOptionsFromRubrics(rubrics), leaves },
         formulaVersion: FORMULA_VERSION,
         rubricVersion: rubricFingerprint(rubrics),
       });

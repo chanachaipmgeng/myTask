@@ -844,8 +844,9 @@ export class AdminRubricsPage implements OnInit {
     // ใช้น้ำหนักดัชนีที่บันทึกไว้จริง (โควตา & น้ำหนัก) ไม่ใช่ค่าเริ่มต้น
     const weights = trackWeights();
     for (const p of people) {
-      const before = scorePerson(p, tickets, weights, { rubrics: activeMap }).developmentIndex;
-      const after = scorePerson(p, tickets, weights, { rubrics: simRubricsMap }).developmentIndex;
+      const leaves = this.scorecard.leaves();
+      const before = scorePerson(p, tickets, weights, { rubrics: activeMap, leaves }).developmentIndex;
+      const after = scorePerson(p, tickets, weights, { rubrics: simRubricsMap, leaves }).developmentIndex;
       sumBefore += before;
       sumAfter += after;
       countGrade(before, gb);

@@ -22,7 +22,7 @@ import {
   scoreTicket,
 } from './scoring';
 import { opinionStarsOrNull } from './opinion-stars';
-import { KpiPeriodType, periodBounds, previousPeriodKey, ticketsClosedInPeriod } from './kpi-snapshot';
+import { KpiPeriodType, periodBounds, periodScoreOptions, previousPeriodKey, ticketsClosedInPeriod } from './kpi-snapshot';
 import { workflowStatusOf } from './workflow';
 
 export interface HandoffKpis {
@@ -735,7 +735,8 @@ export function runPreflightChecklist(
   options: PreflightOptions = {},
 ): PreflightReport {
   const weights = options.weights ?? DEFAULT_TRACK_WEIGHTS;
-  const scoreOptions = options.scoreOptions;
+  // Same leave rows as the freeze, so each person's plan quota matches what gets stored.
+  const scoreOptions = { ...options.scoreOptions, leaves };
   const bounds = options.period ? periodBounds(options.period.type, options.period.key) : null;
   const previousKey = options.period ? previousPeriodKey(options.period.type, options.period.key) : null;
   // Period mode: only tickets closed in the period are frozen, so every gate looks at that set.
@@ -811,16 +812,17 @@ export function runPreflightChecklist(
   const isReadyToFreeze = failCount === 0 && pendingDisputes.length === 0;
   const readiness: PreflightReadiness = !isReadyToFreeze ? 'blocked' : warnCount > 0 ? 'review' : 'ready';
 
-  const previousScoped =
-    options.period && previousKey
-      ? ticketsClosedInPeriod(tickets, periodBounds(options.period.type, previousKey))
-      : null;
+  const previousBounds = options.period && previousKey ? periodBounds(options.period.type, previousKey) : null;
+  const previousScoped = previousBounds ? ticketsClosedInPeriod(tickets, previousBounds) : null;
+  // Same plan quota as the freeze (buildPeriodSnapshots): the weekly quota over the whole period.
+  const currentOptions = bounds ? periodScoreOptions(bounds, scoreOptions) : scoreOptions;
+  const previousOptions = previousBounds ? periodScoreOptions(previousBounds, scoreOptions) : scoreOptions;
   const previewDiffs: SnapshotPreviewDiffRow[] = people.map((p) => {
-    const liveScore = scorePerson(p, scoped, weights, scoreOptions);
+    const liveScore = scorePerson(p, scoped, weights, currentOptions);
     const curr = roundMd(liveScore.developmentIndex);
     // Period mode compares with the period before; without a period there is no earlier round, so the target stands in.
     const prev = previousScoped
-      ? roundMd(scorePerson(p, previousScoped, weights, scoreOptions).developmentIndex)
+      ? roundMd(scorePerson(p, previousScoped, weights, previousOptions).developmentIndex)
       : INDEX_TARGET;
     const diff = roundMd(curr - prev);
     const isTargetMet = curr >= INDEX_TARGET;
