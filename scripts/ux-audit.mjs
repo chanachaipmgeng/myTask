@@ -7,6 +7,7 @@
  *
  *   node scripts/ux-audit.mjs --out=<dir>
  *   node scripts/ux-audit.mjs --out=<dir> --persona=admin --viewports=mobile --themes=dark --only=cockpit,team
+ *   node scripts/ux-audit.mjs --out=<dir> --text   (also saves each screen's visible text as <screen>.txt)
  *
  * Output: <dir>/<persona>/<viewport>-<theme>/<screen>.png and <dir>/report.json
  */
@@ -40,7 +41,8 @@ const TEAM_ID = process.env.CAPTURE_TEAM_ID || 'rd-research-and-development';
 
 const PERSONAS = {
   admin: process.env.CAPTURE_ADMIN || 'chanachai',
-  member: process.env.CAPTURE_MEMBER || 'supawadeelmyhrcoth',
+  // Must hold the plain `member` role (no team-lead/manager rights), or the member shots show admin menus.
+  member: process.env.CAPTURE_MEMBER || 'danusornkmyhrcoth',
 };
 
 const VIEWPORTS = {
@@ -85,6 +87,7 @@ const SCREENS = [
   { id: 'quality-ols', path: '/insights/ols' },
   { id: 'quality-time-audit', path: '/quality/time-audit' },
   { id: 'quality-disputes', path: '/quality/disputes', personas: ['admin', 'member'] },
+  { id: 'quality-data-gaps', path: '/quality/data-gaps', personas: ['admin', 'member'] },
   { id: 'quality-ai', path: '/quality/ai' },
   { id: 'quality-audit', path: '/quality/audit' },
   { id: 'quality-report', path: '/insights/report' },
@@ -92,7 +95,11 @@ const SCREENS = [
   { id: 'teams', path: '/teams' },
   { id: 'integrations', path: '/integrations' },
   { id: 'integrations-ops', path: '/integrations', action: 'click', click: 'text=คิวส่งข้อความ & Webhook' },
-  { id: 'bell', path: '/me', action: 'click', click: 'button[aria-label^="แจ้งเตือน"]', personas: ['admin', 'member'] },
+  { id: 'bell', path: '/me', action: 'click', click: '#appbar-alerts-btn', personas: ['admin', 'member'] },
+  { id: 'omnisearch', path: '/me', action: 'click', click: '.navbar-search-input', type: 'OP' },
+  { id: 'ai-copilot', path: '/me', action: 'click', click: 'button[aria-label="เปิดผู้ช่วย AI"]' },
+  { id: 'workspace-people-table', path: '/workspace/people', action: 'click', click: 'button.chip-pill-btn:has-text("ตาราง")' },
+  { id: 'work-board-mine', path: '/work/board', action: 'click', click: 'button:has-text("เฉพาะฉัน")' },
   { id: 'admin-master-data', path: '/admin/master-data' },
   { id: 'admin-master-data-roles', path: '/admin/master-data', action: 'click', click: 'li:has-text("บทบาท (Role"), button:has-text("บทบาท (Role")' },
   { id: 'admin', path: '/admin' },
@@ -198,6 +205,10 @@ async function settle(page) {
   // Live connections (SSE/polling) can keep the network busy, so idle is only waited for briefly.
   await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => null);
   await page.waitForTimeout(1500);
+  // Panels that load after the page (Git activity, heatmaps) show「กำลังโหลด…」: wait for them, up to 15 s.
+  await page
+    .waitForFunction(() => !/กำลังโหลด/.test(document.body.innerText), null, { timeout: 15000, polling: 500 })
+    .catch(() => null);
 }
 
 async function login(context, personId) {
@@ -215,6 +226,8 @@ async function runAction(page, action, screen = {}) {
   if (action === 'click') {
     // Opens a panel or tab that has no URL of its own (bell, integration sections).
     await page.locator(screen.click).first().click({ timeout: 8000 }).catch(() => null);
+    // Optional text typed after the click (e.g. a query in ⌘K search).
+    if (screen.type) await page.keyboard.type(screen.type, { delay: 40 }).catch(() => null);
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => null);
     await page.waitForTimeout(1500);
     return;
@@ -328,6 +341,11 @@ async function run() {
               }
             }
             await target.screenshot({ path: join(dir, `${s.id}.png`), animations: 'disabled', timeout: 60000 });
+            // --text: keep the on-screen text (emails already masked) so the manual can quote real figures.
+            if (process.argv.includes('--text')) {
+              const text = await target.evaluate(() => (document.querySelector('.app-content, main, .e-main-content') ?? document.body).innerText).catch(() => '');
+              writeFileSync(join(dir, `${s.id}.txt`), text);
+            }
             report[key] = { ...checks, consoleErrors: [...new Set(consoleErrors)].slice(0, 8), failedRequests: [...new Set(failed)].slice(0, 8) };
             const flags = [
               checks.docOverflowX > 1 && `overflowX+${checks.docOverflowX}`,

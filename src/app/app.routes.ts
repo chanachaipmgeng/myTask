@@ -108,6 +108,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/tickets/disputes').then((m) => m.DisputesPage),
       },
       {
+        path: 'data-gaps',
+        loadComponent: () => import('./pages/tickets/data-gaps').then((m) => m.DataGapsPage),
+      },
+      {
         path: 'ai',
         loadComponent: () => import('./pages/ai-tracking/ai-tracking').then((m) => m.AiTrackingPage),
       },

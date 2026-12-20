@@ -1,0 +1,162 @@
+<app-page-workspace
+  asideMode="right"
+  [defaultCollapsed]="true"
+  asideWidth="320px"
+  persistKey="data-gaps"
+  asideTitle="ข้อมูลที่คะแนนใช้"
+  [asideSubtitle]="summary().rows.length + ' ใบในขอบเขต'"
+>
+  <app-page-head
+    head
+    [breadcrumb]="isMine() ? 'คุณภาพ & คะแนน > ตรวจข้อมูลใบงานของฉัน' : 'คุณภาพ & คะแนน > ตรวจข้อมูลใบงาน'"
+    [title]="isMine() ? 'ตรวจข้อมูลใบงานของฉัน' : 'ตรวจข้อมูลใบงาน'"
+    description="ใบงานที่ยังไม่มีคะแนน หรือยังกรอกข้อมูลที่ใช้คิดคะแนนไม่ครบ (ประมาณการ · เวลาใช้จริง · วันที่ · MR · สาเหตุบั๊ก) — ตรวจย้อนหลังแล้วแก้บน myProject ระบบจะคิดคะแนนใหม่หลังซิงก์"
+  >
+    <div actions class="flex flex-wrap gap-2">
+      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
+        ตารางคะแนน
+      </app-sf-button>
+      <app-sf-button cssClass="e-info e-small" iconCss="e-icons e-refresh" (click)="reload()">
+        โหลดข้อมูลล่าสุด
+      </app-sf-button>
+    </div>
+  </app-page-head>
+
+  <div kpi class="pw-kpi-grid-4">
+    <app-kpi-stat
+      title="ใบที่ข้อมูลไม่ครบ"
+      [value]="summary().withGaps"
+      [hint]="'จาก ' + summary().rows.length + ' ใบในขอบเขต · ต้องแก้ ' + summary().high + ' ใบ'"
+      iconCss="e-icons e-warning"
+      [accent]="summary().high > 0 ? 'danger' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ได้คะแนนแล้วแต่ขาดข้อมูล"
+      [value]="summary().scoredWithGaps"
+      hint="ปิดแล้ว คะแนนอาจไม่ตรงงานจริง"
+      iconCss="e-icons e-circle-info"
+      [accent]="summary().scoredWithGaps > 0 ? 'warning' : 'success'"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ยังไม่มีคะแนน"
+      [value]="summary().unscored"
+      hint="ใบที่ยังเปิด · คิดคะแนนเมื่อปิด"
+      iconCss="e-icons e-clock"
+      accent="info"
+      layout="icon-start"
+    />
+    <app-kpi-stat
+      title="ไม่ได้ลงเวลาใช้จริง"
+      [value]="summary().byCode['no-actual']"
+      [hint]="'ไม่มีประมาณการ ' + summary().byCode['no-estimate'] + ' ใบ'"
+      iconCss="e-icons e-day"
+      [accent]="summary().byCode['no-actual'] > 0 ? 'coral' : 'teal'"
+      layout="icon-start"
+    />
+  </div>
+
+  <div tabs class="flex flex-col gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <app-filter-chips [options]="viewOptions()" [value]="view()" (valueChange)="setView($event)" />
+      @if (!isMember()) {
+        <app-filter-chips [options]="peopleOptions" [value]="peopleScope()" (valueChange)="setPeopleScope($event)" />
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <app-sf-textbox
+        class="!w-[300px] max-w-full"
+        width="300px"
+        placeholder="ค้นรหัสใบงาน เช่น 73655 72775"
+        [value]="query()"
+        (valueInput)="query.set($event)"
+        (valueChange)="query.set($event)"
+      />
+      <app-filter-chips [options]="gapOptions()" [value]="gapFilter()" (valueChange)="setGapFilter($event)" />
+    </div>
+  </div>
+
+  <div main class="flex flex-col gap-3 min-w-0 pb-16">
+    <app-section-card
+      class="tab-stage-in"
+      title="ใบงานที่ต้องตรวจ"
+      subtitle="กดรหัสเพื่อเปิดรายละเอียดใบงาน · แก้ข้อมูลบน myProject แล้วกด「โหลดข้อมูลล่าสุด」หลังซิงก์"
+      [badge]="rows().length + ' ใบ'"
+      badgeTone="info"
+    >
+      @if (rows().length === 0) {
+        <app-sf-message
+          [content]="
+            query()
+              ? 'ไม่พบใบงานที่ตรงกับคำค้นในมุมมองนี้ — ลองเลือก「ทั้งหมด」หรือขยายช่วงเวลาในแถบตัวกรองด้านบน'
+              : 'ไม่มีใบงานในมุมมองนี้ — ข้อมูลครบแล้ว'
+          "
+          [severity]="query() ? 'Info' : 'Success'"
+        />
+      } @else {
+        <ng-template #idTpl let-data>
+          <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
+            {{ data.ticketId }}
+          </app-sf-button>
+        </ng-template>
+        <ng-template #assigneeTpl let-data>
+          <app-person-avatar [name]="data.assignee" [showName]="true" size="xs" />
+        </ng-template>
+        <ng-template #worstTpl let-data>
+          <app-status-badge [label]="data.worstLabel" [value]="data.worst" [toneMap]="severityTone" />
+        </ng-template>
+        <ng-template #gapsTpl let-data>
+          @if (data.gapCount === 0) {
+            <span class="text-xs text-[color:var(--text-muted)]">ข้อมูลครบ</span>
+          } @else {
+            <span class="flex flex-wrap gap-1" [attr.title]="data.detail">
+              @for (g of data.gapLabels; track g.label) {
+                <app-status-badge [label]="g.label" [value]="g.severity" [toneMap]="severityTone" />
+              }
+            </span>
+          }
+        </ng-template>
+        <ng-template #scoreTpl let-data>
+          @if (data.scoreLabel === 'ยังไม่คิด') {
+            <span class="text-xs text-[color:var(--text-muted)]">ยังไม่คิด</span>
+          } @else {
+            <span class="font-semibold tabular-nums">{{ data.scoreLabel }}</span>
+          }
+        </ng-template>
+        <app-sf-grid
+          [data]="rows()"
+          [columns]="columns()"
+          [cellTemplates]="{
+            ticketId: idTpl,
+            assignee: assigneeTpl,
+            worst: worstTpl,
+            gapText: gapsTpl,
+            scoreLabel: scoreTpl
+          }"
+          [options]="gridOptions()"
+        />
+      }
+    </app-section-card>
+  </div>
+
+  <div aside class="flex flex-col gap-3">
+    <app-section-card variant="nested" title="แต่ละประเด็นกระทบคะแนนอย่างไร" subtitle="แก้ที่ myProject แล้วรอซิงก์">
+      <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
+        <li><strong class="text-[color:var(--ink)]">ไม่มีประมาณการ:</strong> กรอก Estimated time — ถ้าลงเวลาแล้วแต่ไม่มีประมาณการ ความแม่นได้ 0</li>
+        <li><strong class="text-[color:var(--ink)]">ไม่ได้ลงเวลาใช้จริง:</strong> ลง Spent time — ตอนนี้ระบบยกเว้นให้ความแม่นเต็ม 20 ชั่วคราว คะแนนจึงยังไม่สะท้อนงานจริง</li>
+        <li><strong class="text-[color:var(--ink)]">วันส่งก่อนวันรับเรื่อง / ไม่มีวันส่ง:</strong> ตรวจ Due date กับวัน Policy — คะแนนตรงเวลา 40 คะแนนวัดจากวันนี้</li>
+        <li><strong class="text-[color:var(--ink)]">ไม่มีวันส่งเข้า QA:</strong> ย้ายการ์ดผ่าน Ready for QA — ถ้าไม่มี ระบบใช้วันตอบกลับแทน</li>
+        <li><strong class="text-[color:var(--ink)]">ไม่มีลิงก์ MR:</strong> ผูก Merge Request เป็นหลักฐานส่งมอบ</li>
+        <li><strong class="text-[color:var(--ink)]">บั๊กไม่ระบุสาเหตุ:</strong> กรอกสาเหตุของปัญหาและแนวทางแก้</li>
+      </ul>
+    </app-section-card>
+    <app-section-card variant="nested" title="ระดับ" subtitle="เรียงจากต้องแก้ก่อน">
+      <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
+        <li><strong class="text-[color:var(--ink)]">ต้องแก้:</strong> ข้อมูลที่ตัวเลขคะแนนใช้ตรงๆ</li>
+        <li><strong class="text-[color:var(--ink)]">ควรตรวจ:</strong> ระบบใช้ค่าสำรองแทน</li>
+        <li><strong class="text-[color:var(--ink)]">เสริม:</strong> หลักฐานส่งมอบ ไม่กระทบตัวเลข</li>
+      </ul>
+    </app-section-card>
+  </div>
+</app-page-workspace>
