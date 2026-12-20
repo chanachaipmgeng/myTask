@@ -620,20 +620,6 @@ export class ApiClient {
     return this.inflightBootstrap;
   }
 
-  devRoster(): Promise<{
-    enabled: boolean;
-    people: {
-      id: string;
-      nickname: string;
-      fullName: string;
-      role: string;
-      department: string;
-      access: AccessRole;
-    }[];
-  }> {
-    return api('/api/auth/dev-roster');
-  }
-
   /** Full workspace slice, or only the changes since `updatedSince` (a previous `serverTime`). */
   bootstrapTickets(updatedSince?: string): Promise<{
     tickets: Ticket[];
