@@ -1,7 +1,7 @@
 <app-page-workspace
   asideMode="right"
   asideTitle="สรุปงาน"
-  [asideSubtitle]="filteredHealth().length + ' โปรเจกต์ · เปิด ' + openGrouped().totalOpen + ' ใบ'"
+  [asideSubtitle]="filteredHealth().length + ' โปรเจกต์'"
   asideWidth="320px"
   persistKey="work-summary"
 >
@@ -52,7 +52,7 @@
       <div class="tab-stage-in">
         <app-section-card
           title="งานค้างตามวันส่ง"
-          [subtitle]="'ใบเปิด ' + openGrouped().totalOpen + ' ใบ · เลือกถังวันด้านล่างเพื่อดูรายโปรเจกต์ (แบ่งหน้าละ 6 โปรเจกต์)'"
+          subtitle="เลือกถังวันด้านล่างเพื่อดูรายโปรเจกต์ (แบ่งหน้าละ 6 โปรเจกต์)"
           badge="ศูนย์งานค้าง"
           badgeTone="warning"
         >
