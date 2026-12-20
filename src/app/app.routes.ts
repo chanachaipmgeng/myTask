@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { Router, RouterStateSnapshot, Routes } from '@angular/router';
 import { requireRoles } from './core/role.guard';
 import { ROUTE_ROLES } from './core/route-access';
 
@@ -25,8 +25,20 @@ const workChildren: Routes = [
     path: 'list',
     loadComponent: () => import('./pages/work/work-list').then((m) => m.WorkList),
   },
-  // Relative so /org/teams/:id/work/queue stays inside the team workspace.
-  { path: 'queue', pathMatch: 'full', redirectTo: 'backlog?assign=unassigned' },
+  // Old queue URL → backlog「ยังไม่มีผู้รับ」, staying inside /work or /org/teams/:id/work.
+  // A relative redirectTo drops its query params, so rewrite the full URL in a guard instead.
+  {
+    path: 'queue',
+    pathMatch: 'full',
+    children: [],
+    canActivate: [
+      (_route: unknown, state: RouterStateSnapshot) => {
+        const tree = inject(Router).parseUrl(state.url.replace(/\/queue(?=$|[?#])/, '/backlog'));
+        tree.queryParams = { ...tree.queryParams, assign: 'unassigned' };
+        return tree;
+      },
+    ],
+  },
 ];
 
 export const routes: Routes = [
