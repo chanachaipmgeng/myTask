@@ -41,7 +41,8 @@ const TEAM_ID = process.env.CAPTURE_TEAM_ID || 'rd-research-and-development';
 
 const PERSONAS = {
   admin: process.env.CAPTURE_ADMIN || 'chanachai',
-  member: process.env.CAPTURE_MEMBER || 'supawadeelmyhrcoth',
+  // Must hold the plain `member` role (no team-lead/manager rights), or the member shots show admin menus.
+  member: process.env.CAPTURE_MEMBER || 'danusornkmyhrcoth',
 };
 
 const VIEWPORTS = {
@@ -86,6 +87,7 @@ const SCREENS = [
   { id: 'quality-ols', path: '/insights/ols' },
   { id: 'quality-time-audit', path: '/quality/time-audit' },
   { id: 'quality-disputes', path: '/quality/disputes', personas: ['admin', 'member'] },
+  { id: 'quality-data-gaps', path: '/quality/data-gaps', personas: ['admin', 'member'] },
   { id: 'quality-ai', path: '/quality/ai' },
   { id: 'quality-audit', path: '/quality/audit' },
   { id: 'quality-report', path: '/insights/report' },
@@ -93,7 +95,7 @@ const SCREENS = [
   { id: 'teams', path: '/teams' },
   { id: 'integrations', path: '/integrations' },
   { id: 'integrations-ops', path: '/integrations', action: 'click', click: 'text=คิวส่งข้อความ & Webhook' },
-  { id: 'bell', path: '/me', action: 'click', click: 'button[aria-label^="แจ้งเตือน"]', personas: ['admin', 'member'] },
+  { id: 'bell', path: '/me', action: 'click', click: '#appbar-alerts-btn', personas: ['admin', 'member'] },
   { id: 'omnisearch', path: '/me', action: 'click', click: '.navbar-search-input', type: 'OP' },
   { id: 'ai-copilot', path: '/me', action: 'click', click: 'button[aria-label="เปิดผู้ช่วย AI"]' },
   { id: 'workspace-people-table', path: '/workspace/people', action: 'click', click: 'button.chip-pill-btn:has-text("ตาราง")' },
@@ -203,6 +205,10 @@ async function settle(page) {
   // Live connections (SSE/polling) can keep the network busy, so idle is only waited for briefly.
   await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => null);
   await page.waitForTimeout(1500);
+  // Panels that load after the page (Git activity, heatmaps) show「กำลังโหลด…」: wait for them, up to 15 s.
+  await page
+    .waitForFunction(() => !/กำลังโหลด/.test(document.body.innerText), null, { timeout: 15000, polling: 500 })
+    .catch(() => null);
 }
 
 async function login(context, personId) {
