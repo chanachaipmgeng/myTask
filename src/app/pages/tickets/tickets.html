@@ -60,6 +60,9 @@
       iconCss="e-icons e-table"
       accent="default"
       layout="icon-start"
+      [clickable]="!useRemote()"
+      clickLabel="ดูใบงาน"
+      (activate)="openListedTickets()"
     />
     <app-kpi-stat
       title="คะแนนเฉลี่ยใบที่ปิด"
@@ -88,6 +91,9 @@
       iconCss="e-icons e-clock"
       [accent]="isMine() && myTicketStats().openCount > 2 ? 'danger' : 'violet'"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openOpenTickets()"
     />
   </div>
 
@@ -140,30 +146,27 @@
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
-    <label class="toolbar-field ticket-search">
-      <span>ค้นหา</span>
-      <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="220px" [clearButton]="true" [value]="query()" (valueChange)="onSearch($event)" />
-    </label>
-    <app-filter-chips
-      class="mt-2"
-      [options]="listModeOptions"
-      value="score"
-      (valueChange)="onListMode($event)"
-    />
-    <app-ticket-browse-bar
-      class="mt-2"
-      [status]="browse.status()"
-      [statusCounts]="useRemote() ? null : statusCounts()"
-      (statusChange)="onBrowseStatus($event)"
-    />
-    @if (!useRemote()) {
-      <app-filter-chips
-        class="mt-2"
-        [options]="groupByChips"
-        [value]="groupBy()"
-        (valueChange)="setGroupBy($event)"
-      />
-    }
+    <!-- ค้นหาซ้าย · ชิปกรองสถานะ/จัดกลุ่มชิดขวา (「งานที่เปิด」อยู่ที่แท็บ/ชิป「เปิด」แล้ว ไม่ต้องมีชิปสลับหน้าซ้ำ) -->
+    <div class="mt-1 flex flex-wrap items-end justify-between gap-2">
+      <label class="toolbar-field ticket-search">
+        <span>ค้นหา</span>
+        <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="220px" [clearButton]="true" [value]="query()" (valueChange)="onSearch($event)" />
+      </label>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <app-ticket-browse-bar
+          [status]="browse.status()"
+          [statusCounts]="useRemote() ? null : statusCounts()"
+          (statusChange)="onBrowseStatus($event)"
+        />
+        @if (!useRemote()) {
+          <app-filter-chips
+            [options]="groupByChips"
+            [value]="groupBy()"
+            (valueChange)="setGroupBy($event)"
+          />
+        }
+      </div>
+    </div>
 
     <ng-template #idTpl let-data>
       <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicketDetail(data.id)">

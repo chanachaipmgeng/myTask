@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { type StageAgingStage, computeHandoffSlaSummary, stageAgingTickets } from '../../../../shared/domain/multi-team';
+import { type StageAgingStage, computeHandoffSlaSummary, isBlockedTicket, stageAgingTickets } from '../../../../shared/domain/multi-team';
 import { workflowStatusOf } from '../../../../shared/domain/workflow';
 import { trackDisplayLabel } from '../../../../shared/domain/models';
 import { CHART_DRILL_ROW_CAP, ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
@@ -315,6 +315,33 @@ export class WorkHandoffPage {
         value: `${Math.round(hours * 10) / 10} ชม.`,
       })),
     });
+  }
+
+  /** KPI cards → the same tickets `computeHandoffSlaSummary` counts for each card. */
+  protected openKpiTickets(kind: 'review' | 'qa' | 'blocked'): void {
+    const tickets = this.reportTickets();
+    if (kind === 'review') {
+      this.chartDrill.openTickets(
+        'ใบที่รอ Code Review',
+        tickets.filter((t) => workflowStatusOf(t) === 'Code Review'),
+        { emptyText: 'ไม่มีใบที่รอ Code Review' },
+      );
+    } else if (kind === 'qa') {
+      this.chartDrill.openTickets(
+        'ใบที่รอตรวจ QA (Ready for QA / In QA)',
+        tickets.filter((t) => {
+          const status = workflowStatusOf(t);
+          return status === 'Ready for QA' || status === 'In QA';
+        }),
+        { emptyText: 'ไม่มีใบที่รอตรวจ QA' },
+      );
+    } else {
+      this.chartDrill.openTickets(
+        'ใบที่ติด Blocker',
+        tickets.filter((t) => !t.closed && isBlockedTicket(t)),
+        { emptyText: 'ไม่มีใบติด Blocker' },
+      );
+    }
   }
 
   protected openTicket(id: string): void {

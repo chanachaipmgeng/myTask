@@ -25,6 +25,7 @@ import { SIZE_POINTS, SIZE_STANDARD_MD, scoreTicket } from '../../core/scoring';
 import { parseClosedTicketCsv, parseClosedTicketJson } from '../../core/ticket-file';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
+import { ChartDrillService } from '../../core/chart-drill.service';
 import { ViewportService } from '../../core/viewport.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
@@ -33,6 +34,7 @@ import {
   countTicketBrowseStatuses,
   filterTicketsByPeople,
   filterTicketsForBrowse,
+  ticketBrowseBucket,
   viewerTeamId,
 } from '../../core/ticket-browse';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -133,15 +135,6 @@ type TypeFilter = string;
   providers: [TicketBrowseState],
 })
 export class TicketsPage {
-  protected readonly listModeOptions = [
-    { id: 'open', label: 'งานที่เปิด' },
-    { id: 'score', label: 'คะแนนตอนปิด' },
-  ];
-  protected onListMode(id: string): void {
-    if (id === 'open') {
-      void this.router.navigate(['/work/list'], { queryParamsHandling: 'preserve' });
-    }
-  }
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
@@ -151,6 +144,7 @@ export class TicketsPage {
   private readonly myProject = inject(MyProjectSyncAdapter);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
   protected readonly viewport = inject(ViewportService);
@@ -660,6 +654,26 @@ export class TicketsPage {
       totalActualMd,
     };
   });
+
+  /** «ใบงานในตาราง» → the rows the table lists (local mode only; remote mode pages on the server). */
+  protected openListedTickets(): void {
+    if (this.useRemote()) return;
+    const ids = new Set(this.localRows().map((row) => row.id));
+    this.chartDrill.openTickets(
+      this.isMine() ? 'ใบงานของฉันในตาราง' : 'ใบงานในตาราง',
+      this.scorecard.tickets().filter((t) => ids.has(t.id)),
+      { emptyText: 'ไม่มีใบงานในตาราง' },
+    );
+  }
+
+  /** «ใบที่ยังเปิด» → the same not-done tickets `countTicketBrowseStatuses().open` counts. */
+  protected openOpenTickets(): void {
+    this.chartDrill.openTickets(
+      'ใบที่ยังเปิด',
+      this.peopleTickets().filter((t) => ticketBrowseBucket(t) !== 'done'),
+      { emptyText: 'ไม่มีใบที่ยังเปิด' },
+    );
+  }
 
   protected onGridDataStateChange(state: DataStateChangeEventArgs): void {
     if (!this.useRemote()) return;

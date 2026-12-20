@@ -38,6 +38,9 @@
         [value]="points().length"
         hint="ใบงานที่เข้าเงื่อนไขในขอบเขต"
         accent="info"
+        [clickable]="true"
+        clickLabel="ดูใบงาน"
+        (activate)="openAiTickets()"
       />
       <app-kpi-stat
         layout="icon-start"

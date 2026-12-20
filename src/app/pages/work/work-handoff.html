@@ -11,6 +11,9 @@
       [value]="kpis().waitingReviewCount"
       [hint]="kpis().waitingReviewOverdue > 0 ? 'เกิน SLA ' + kpis().waitingReviewOverdue + ' ใบ' : 'อยู่ในกรอบ SLA'"
       [accent]="kpis().waitingReviewOverdue > 0 ? 'danger' : 'info'"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openKpiTickets('review')"
     />
     <app-kpi-stat
       layout="icon-start"
@@ -18,6 +21,9 @@
       [value]="kpis().waitingQaCount"
       [hint]="kpis().waitingQaOverdue > 0 ? 'เกิน SLA ' + kpis().waitingQaOverdue + ' ใบ' : 'อยู่ในกรอบ SLA'"
       [accent]="kpis().waitingQaOverdue > 0 ? 'warning' : 'teal'"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openKpiTickets('qa')"
     />
     <app-kpi-stat
       layout="icon-start"
@@ -25,6 +31,9 @@
       [value]="kpis().blockedCount"
       [hint]="(kpis().blockedCount > 0 ? 'รอทีมอื่นปลดล็อก' : 'ไม่มีใบติด Blocker') + (kpis().reopenedWaitingCount > 0 ? ' · ตีกลับรอ Dev แก้อีก ' + kpis().reopenedWaitingCount + ' ใบ' : '')"
       [accent]="kpis().blockedCount > 0 ? 'danger' : 'success'"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openKpiTickets('blocked')"
     />
     <app-kpi-stat
       layout="icon-start"

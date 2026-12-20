@@ -5,6 +5,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
+import { ChartDrillService } from '../../core/chart-drill.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
   DATA_GAP_LABELS,
@@ -89,6 +90,7 @@ export class DataGapsPage {
   private readonly workspace = inject(WorkspaceFilter);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly chartDrill = inject(ChartDrillService);
 
   /** Members always see their own tickets; others start on their own and can widen to the filter scope. */
   protected readonly isMember = computed(() => effectiveRole() === 'member');
@@ -130,6 +132,22 @@ export class DataGapsPage {
   });
 
   protected readonly summary = computed(() => summarizeDataGaps(this.scopedTickets()));
+
+  /** KPI card → the tickets it counts (same rules as `summarizeDataGaps`). */
+  protected openGapCard(kind: 'withGaps' | 'scoredWithGaps' | 'unscored' | 'noActual'): void {
+    const rows = this.summary().rows;
+    const pick = (title: string, keep: (row: (typeof rows)[number]) => boolean, emptyText: string) =>
+      this.chartDrill.openTickets(title, rows.filter(keep).map((row) => row.ticket), { emptyText });
+    if (kind === 'withGaps') {
+      pick('ใบที่ข้อมูลไม่ครบ', (r) => r.worst === 'high' || r.worst === 'medium', 'ไม่มีใบที่ข้อมูลไม่ครบ');
+    } else if (kind === 'scoredWithGaps') {
+      pick('ใบที่ได้คะแนนแล้วแต่ขาดข้อมูล', (r) => r.worst === 'high' && !!r.ticket.closed, 'ไม่มีใบที่ได้คะแนนแต่ขาดข้อมูล');
+    } else if (kind === 'unscored') {
+      pick('ใบที่ยังไม่มีคะแนน (ยังเปิด)', (r) => !r.ticket.closed, 'ไม่มีใบที่ยังเปิด');
+    } else {
+      pick('ใบที่ไม่ได้ลงเวลาใช้จริง', (r) => r.gaps.some((g) => g.code === 'no-actual'), 'ทุกใบลงเวลาใช้จริงแล้ว');
+    }
+  }
 
   private readonly allRows = computed<GapGridRow[]>(() => {
     const rows = this.summary().rows;

@@ -40,10 +40,16 @@
               <span class="stance-label">{{ row.label }}</span>
               <span class="stance-detail">{{ row.detail }}</span>
             </div>
-            <div class="stance-figure">
+            <button
+              type="button"
+              class="stance-figure is-clickable"
+              [attr.aria-label]="'ดูใบงานทั้งหมดของ ' + row.label"
+              title="กดเพื่อดูใบงาน"
+              (click)="openRow(row)"
+            >
               <strong class="tabular-nums">{{ row.counts.total.toLocaleString('th-TH') }}</strong>
               <span class="tabular-nums">{{ row.counts.done.toLocaleString('th-TH') }} เสร็จ</span>
-            </div>
+            </button>
           </div>
           <div class="stance-track">
             <div
@@ -53,16 +59,18 @@
               [attr.aria-label]="rowLabel(row)"
             >
               @for (seg of segments(row.counts); track seg.key) {
-                <span
+                <button
+                  type="button"
                   class="stance-seg"
                   [class.is-done]="seg.key === 'done'"
                   [class.is-moving]="seg.key === 'moving'"
                   [class.is-waiting]="seg.key === 'waiting'"
                   [style.flex-grow]="seg.count"
-                  [attr.title]="seg.count"
+                  [attr.title]="stanceLabel(seg.key) + ' ' + seg.count + ' · กดเพื่อดูใบงาน'"
+                  (click)="openRow(row, seg.key)"
                 >
                   <span class="tabular-nums">{{ seg.count.toLocaleString('th-TH') }}</span>
-                </span>
+                </button>
               }
             </div>
             <app-sf-tooltip [content]="'เปิด ' + row.label" position="LeftCenter">

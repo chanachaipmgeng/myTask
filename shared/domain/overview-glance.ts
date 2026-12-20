@@ -246,6 +246,43 @@ function countReviewQueue(tickets: readonly Ticket[]): StanceCounts {
   return packCounts(0, moving, waiting);
 }
 
+function reviewStance(ticket: Ticket): WorkStance | null {
+  if (ticket.closed) return null;
+  const status = workflowStatusOf(ticket);
+  if (!REVIEW_STATUSES.includes(status)) return null;
+  return ticket.blocker || status === 'Ready for QA' ? 'waiting' : 'moving';
+}
+
+/**
+ * The tickets one stance row counts (all of them, or one segment) — what the row's figure and
+ * bar open. For «โปรเจกต์» it is every ticket of the projects in that segment.
+ */
+export function stanceRowTickets(
+  rowId: OverviewStanceRow['id'],
+  tickets: readonly Ticket[],
+  stance: WorkStance | null = null,
+  today: string = todayInBangkok(),
+): Ticket[] {
+  const day = today.slice(0, 10);
+  const match = (s: WorkStance | null) => s !== null && (stance === null || s === stance);
+  switch (rowId) {
+    case 'tickets':
+      return tickets.filter((t) => match(ticketWorkStance(t)));
+    case 'reviews':
+      return tickets.filter((t) => match(reviewStance(t)));
+    case 'sla':
+      return tickets.filter((t) => match(slaStance(t, day)));
+    case 'projects': {
+      const groups = new Map<string, Ticket[]>();
+      for (const ticket of tickets) {
+        const key = resolveProjectKey(ticket) || '—';
+        groups.set(key, [...(groups.get(key) ?? []), ticket]);
+      }
+      return [...groups.values()].filter((group) => match(projectStance(group))).flat();
+    }
+  }
+}
+
 function countProjectStances(tickets: readonly Ticket[]): StanceCounts {
   const groups = new Map<string, Ticket[]>();
   for (const ticket of tickets) {

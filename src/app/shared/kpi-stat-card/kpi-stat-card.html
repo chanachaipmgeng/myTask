@@ -4,7 +4,19 @@
   [refreshKey]="value"
   [glowTone]="mappedGlowTone()"
 >
-  <div class="e-card kpi-stat" appBentoSpotlight [attr.data-accent]="accent" [attr.data-layout]="layout">
+  <div
+    class="e-card kpi-stat"
+    appBentoSpotlight
+    [class.is-clickable]="clickable"
+    [attr.data-accent]="accent"
+    [attr.data-layout]="layout"
+    [attr.role]="clickable ? 'button' : null"
+    [attr.tabindex]="clickable ? 0 : null"
+    [attr.aria-label]="clickable ? title + ' ' + value + ' · ' + clickLabel : null"
+    (click)="onActivate($event)"
+    (keydown.enter)="onActivate($event)"
+    (keydown.space)="onActivate($event)"
+  >
     <div class="kpi-stat__wash" aria-hidden="true"></div>
 
     <div class="kpi-stat__main">
@@ -69,6 +81,9 @@
 
         @if (trendLabel || hint) {
           <p class="kpi-stat__hint">{{ trendLabel || hint }}</p>
+        }
+        @if (clickable) {
+          <span class="kpi-stat__more">{{ clickLabel }} →</span>
         }
       </div>
     </div>

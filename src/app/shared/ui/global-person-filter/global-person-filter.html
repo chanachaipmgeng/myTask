@@ -7,10 +7,18 @@
       (valueChange)="setScope($event)"
     />
 
-    @if (scope() === 'mine' && stackVisible().length) {
-      <span class="gpf__stack" aria-hidden="true">
+    @if (scope() !== 'people' && stackVisible().length) {
+      <span
+        class="gpf__stack"
+        role="img"
+        [attr.title]="stackTitle()"
+        [attr.aria-label]="(scope() === 'mine' ? 'เฉพาะ ' : 'คนในทีม ' + stack().length + ' คน: ') + stackTitle()"
+      >
         @for (p of stackVisible(); track p.id) {
           <app-person-avatar [personId]="p.id" [name]="p.nickname" [avatarUrl]="p.avatarUrl" size="xs" [linkToWorkspace]="false" />
+        }
+        @if (stackOverflow() > 0) {
+          <span class="gpf__more">+{{ stackOverflow() }}</span>
         }
       </span>
     }

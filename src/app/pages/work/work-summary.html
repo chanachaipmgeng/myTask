@@ -14,6 +14,9 @@
         [iconCss]="card.iconCss"
         [accent]="card.accent"
         layout="icon-start"
+        [clickable]="true"
+        clickLabel="ดูใบงาน"
+        (activate)="openSummaryCard(card.id)"
       />
     }
   </div>

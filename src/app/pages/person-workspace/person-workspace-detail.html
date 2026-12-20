@@ -59,6 +59,9 @@
         iconCss="e-icons e-folder-open"
         [accent]="openTickets().length > 3 ? 'coral' : 'info'"
         layout="icon-start"
+        [clickable]="true"
+        clickLabel="ดูใบเปิด"
+        (activate)="openOpenTicketsDrill()"
       ></app-kpi-stat>
       <app-kpi-stat
         title="ปิดแล้ว"
@@ -67,6 +70,9 @@
         iconCss="e-icons e-timeline-today"
         accent="violet"
         layout="icon-start"
+        [clickable]="true"
+        clickLabel="ดูใบที่ปิด"
+        (activate)="openClosedTicketsDrill()"
       ></app-kpi-stat>
     </div>
 

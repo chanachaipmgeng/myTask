@@ -11,6 +11,7 @@ import {
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { effectiveRole } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
+import { ChartDrillService } from '../../core/chart-drill.service';
 import { GITLAB_LINK_LABEL, GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { Person, trackDisplayLabel } from '../../core/models';
@@ -68,6 +69,7 @@ export class PersonDirectoryPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
+  private readonly chartDrill = inject(ChartDrillService);
   protected readonly workspace = inject(WorkspaceFilter);
 
   protected readonly query = signal('');
@@ -320,6 +322,20 @@ export class PersonDirectoryPage {
     })),
   );
 
+  /** ใบเปิดของทุกคนในหน้านี้ — แหล่งเดียวของการ์ด «งานเปิดรวม» ทั้งตัวเลขและรายการเมื่อกด */
+  private readonly directoryOpenTickets = computed(() => {
+    const ids = new Set(this.filteredPeople().map((p) => p.id));
+    return this.scorecard.tickets().filter((t) => !t.closed && ids.has(t.assigneeId));
+  });
+
+  /** การ์ด «งานเปิดรวม» → ใบเปิดของคนในหน้านี้ */
+  protected openDirectoryOpenTickets(): void {
+    this.chartDrill.openTickets('งานเปิดรวมของคนในหน้านี้', this.directoryOpenTickets(), {
+      note: `${this.filteredPeople().length} คน`,
+      emptyText: 'ไม่มีใบเปิด',
+    });
+  }
+
   protected readonly directoryStats = computed(() => {
     const cards = this.personCards();
     const rows = this.directoryTableRows();
@@ -328,7 +344,7 @@ export class PersonDirectoryPage {
       scored.length > 0
         ? (scored.reduce((sum, r) => sum + r.index, 0) / scored.length).toFixed(1)
         : '—';
-    const totalOpen = rows.reduce((sum, r) => sum + r.openCount, 0);
+    const totalOpen = this.directoryOpenTickets().length;
     return {
       peopleCount: cards.length,
       teamCount: this.teamCards().length,

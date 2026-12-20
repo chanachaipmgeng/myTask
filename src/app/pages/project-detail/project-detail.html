@@ -70,20 +70,26 @@
 
         <app-kpi-stat
           title="ใบงานคงค้าง"
-          [value]="p.stats.activeWipCount"
+          [value]="kpiListsReady() ? openWipTickets().length : p.stats.activeWipCount"
           [hint]="'งานที่กำลังดำเนินการในระบบ'"
           iconCss="e-icons e-clock"
           accent="warning"
           layout="icon-start"
+          [clickable]="kpiListsReady()"
+          clickLabel="ดูใบงาน"
+          (activate)="openWipKpi()"
         />
 
         <app-kpi-stat
           title="งานติดขัด / ข้อบกพร่อง"
-          [value]="p.stats.blockerCount + p.stats.defectCount"
+          [value]="kpiListsReady() ? blockerDefectTickets().length : p.stats.blockerCount + p.stats.defectCount"
           [hint]="'ติด Block ' + p.stats.blockerCount + ' · บั๊ก ' + p.stats.defectCount + ' ใบ'"
           iconCss="e-icons e-warning"
           [accent]="p.stats.blockerCount > 0 ? 'danger' : 'violet'"
           layout="icon-start"
+          [clickable]="kpiListsReady()"
+          clickLabel="ดูใบงาน"
+          (activate)="openBlockerDefectKpi()"
         />
       </div>
 

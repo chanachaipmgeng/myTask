@@ -178,6 +178,15 @@ export class AiTrackingPage {
     });
   }
 
+  /** «ใบงาน AI & Spike» KPI → the same points() list the card counts. */
+  protected openAiTickets(): void {
+    const byId = new Map(this.scopedTickets().map((t) => [t.id, t] as const));
+    const tickets = this.points()
+      .map((p) => byId.get(p.id))
+      .filter((t): t is NonNullable<typeof t> => !!t);
+    this.chartDrill.openTickets('ใบงาน AI & Spike', tickets, { emptyText: 'ไม่มีใบงาน AI / Spike ในขอบเขตนี้' });
+  }
+
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'รหัส', width: 120 },
     { field: 'label', headerText: 'ประเภท', width: 110 },

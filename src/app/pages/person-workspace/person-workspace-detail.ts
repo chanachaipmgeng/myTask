@@ -284,6 +284,16 @@ export class PersonWorkspaceDetailPage {
   protected readonly openTickets = computed(() => this.personTickets().filter((t) => !t.closed));
   protected readonly closedTickets = computed(() => this.personTickets().filter((t) => t.closed));
 
+  /** การ์ด «ใบเปิด» → openTickets() */
+  protected openOpenTicketsDrill(): void {
+    this.chartDrill.openTickets('ใบที่เปิดอยู่', this.openTickets(), { emptyText: 'ไม่มีใบเปิด' });
+  }
+
+  /** การ์ด «ปิดแล้ว» → closedTickets() */
+  protected openClosedTicketsDrill(): void {
+    this.chartDrill.openTickets('ใบที่ปิดแล้ว', this.closedTickets(), { emptyText: 'ยังไม่มีใบที่ปิด' });
+  }
+
   protected readonly recentOpen = computed(() =>
     this.openTickets()
       .slice()

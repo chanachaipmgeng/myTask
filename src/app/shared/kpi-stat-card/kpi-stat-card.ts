@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { ThemeService } from '../../core/theme.service';
 import {
   MotionGlowTone,
@@ -61,6 +61,16 @@ export class KpiStatCardComponent {
   @Input() sparklineType: KpiSparklineType = 'Area';
   @Input() sparklineId = '';
   @Input() motion: MotionInput = 'scale-glass';
+  /** Makes the card a button (e.g. opens the list of tickets the number counts). */
+  @Input() clickable = false;
+  @Input() clickLabel = 'ดูรายการ';
+  @Output() readonly activate = new EventEmitter<void>();
+
+  protected onActivate(event?: Event): void {
+    if (!this.clickable) return;
+    event?.preventDefault();
+    this.activate.emit();
+  }
 
   protected mappedGlowTone(): MotionGlowTone {
     switch (this.accent) {

@@ -30,6 +30,9 @@
       iconCss="e-icons e-warning"
       [accent]="summary().high > 0 ? 'danger' : 'success'"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openGapCard('withGaps')"
     />
     <app-kpi-stat
       title="ได้คะแนนแล้วแต่ขาดข้อมูล"
@@ -38,6 +41,9 @@
       iconCss="e-icons e-circle-info"
       [accent]="summary().scoredWithGaps > 0 ? 'warning' : 'success'"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openGapCard('scoredWithGaps')"
     />
     <app-kpi-stat
       title="ยังไม่มีคะแนน"
@@ -46,6 +52,9 @@
       iconCss="e-icons e-clock"
       accent="info"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openGapCard('unscored')"
     />
     <app-kpi-stat
       title="ไม่ได้ลงเวลาใช้จริง"
@@ -54,6 +63,9 @@
       iconCss="e-icons e-day"
       [accent]="summary().byCode['no-actual'] > 0 ? 'coral' : 'teal'"
       layout="icon-start"
+      [clickable]="true"
+      clickLabel="ดูใบงาน"
+      (activate)="openGapCard('noActual')"
     />
   </div>
 

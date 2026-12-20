@@ -541,14 +541,14 @@ export class MyWorkspacePage {
 
   protected readonly totalTaskCount = computed(() => this.view().openCount + this.view().closedCount);
 
-  protected readonly overdueOrRiskCount = computed(() => {
+  /** ใบเปิดของฉันที่อยู่ในกลุ่มเลยกำหนด / เสี่ยง — แหล่งเดียวของทั้งตัวเลข KPI และรายการเมื่อกด */
+  private readonly overdueOrRiskTickets = computed(() => {
     const openIds = new Set(this.dueAgenda().map((item) => item.id));
-    let count = 0;
-    for (const id of this.riskTicketIds()) {
-      if (openIds.has(id)) count++;
-    }
-    return count;
+    const riskIds = this.riskTicketIds();
+    return this.myTickets().filter((t) => openIds.has(t.id) && riskIds.has(t.id));
   });
+
+  protected readonly overdueOrRiskCount = computed(() => this.overdueOrRiskTickets().length);
 
   protected readonly openMdNumeric = computed(() =>
     this.view().openWork.reduce((sum, item) => sum + (item.estimateMd || 0), 0),
@@ -681,6 +681,36 @@ export class MyWorkspacePage {
       tickets = this.myTickets().filter((t) => ids.has(t.id));
     }
     this.chartDrill.openTickets(`งานของฉัน · ${seg.label}`, tickets);
+  }
+
+  /** The «กำลังทำ» KPI → the In Progress / Reopened tickets it counts. */
+  protected openActiveWip(): void {
+    const ids = new Set(
+      this.view()
+        .openWork.filter((item) => item.status === 'In Progress' || item.status === 'Reopened')
+        .map((item) => item.id),
+    );
+    this.chartDrill.openTickets(
+      'ใบที่กำลังทำ (In Progress / Reopened)',
+      this.myTickets().filter((t) => ids.has(t.id)),
+      { emptyText: 'ตอนนี้ไม่มีใบที่กำลังทำ' },
+    );
+  }
+
+  /** The «ปิดสมบูรณ์แล้ว» KPI → my closed tickets (same set as view().closedCount). */
+  protected openClosedTickets(): void {
+    this.chartDrill.openTickets(
+      'ใบที่ปิดสมบูรณ์แล้ว',
+      this.myTickets().filter((t) => t.closed),
+      { emptyText: 'ยังไม่มีใบที่ปิด' },
+    );
+  }
+
+  /** The «เลยกำหนด / เสี่ยง» KPI → the open tickets it counts. */
+  protected openOverdueOrRisk(): void {
+    this.chartDrill.openTickets('ใบที่เลยกำหนด / เสี่ยง', this.overdueOrRiskTickets(), {
+      emptyText: 'ไม่มีใบที่เลยกำหนดหรือเสี่ยง',
+    });
   }
 
   protected onTrendPointClick(args: ChartPointArgs): void {
