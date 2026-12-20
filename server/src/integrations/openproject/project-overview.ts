@@ -10,6 +10,7 @@ import {
   type ProjectOverviewResponse,
   type ProjectOverviewVersion,
 } from '../../../../shared/domain/project-overview';
+import { hasSecrets, maskSecrets, maskSecretsInHtml } from './rich-text';
 
 type Link = { href?: string | null; title?: string | null };
 type Formattable = { raw?: string | null; html?: string | null } | null | undefined;
@@ -47,14 +48,18 @@ function linkList(v: Link | Link[] | undefined): Link[] {
 /**
  * Makes myProject HTML fit to show outside myProject: absolute links (opened in a new tab) and no
  * images (they need a myProject login). Angular still sanitizes the result when it is bound.
+ * Passwords, tokens and keys are hidden: project descriptions often carry customer server logins,
+ * and every role that can open the project page would see them.
  */
 export function cleanOpHtml(html: string | null | undefined, baseUrl: string): string | null {
   if (!html || !html.trim()) return null;
   const base = baseUrl.replace(/\/+$/, '');
-  return html
-    .replace(/<img\b[^>]*>/gi, '<span class="op-img">[รูปภาพ]</span>')
-    .replace(/<a\b([^>]*?)href="\/(?!\/)/gi, `<a$1href="${base}/`)
-    .replace(/<a\b(?![^>]*\btarget=)/gi, '<a target="_blank" rel="noopener"');
+  return maskSecretsInHtml(
+    html
+      .replace(/<img\b[^>]*>/gi, '<span class="op-img">[รูปภาพ]</span>')
+      .replace(/<a\b([^>]*?)href="\/(?!\/)/gi, `<a$1href="${base}/`)
+      .replace(/<a\b(?![^>]*\btarget=)/gi, '<a target="_blank" rel="noopener"'),
+  );
 }
 
 function kindOf(type: string | undefined): ProjectAttributeKind | null {
@@ -124,7 +129,7 @@ export function projectAttributes(
       contactsHidden = true;
       continue;
     }
-    attributes.push({ key, label, kind, value, ...(html ? { html } : {}) });
+    attributes.push({ key, label, kind, value: maskSecrets(value), ...(html ? { html } : {}) });
   }
   return { attributes, contactsHidden };
 }
@@ -254,6 +259,7 @@ export function projectEditFields(schema: Record<string, unknown>, payload: Reco
     if (!kind) continue;
     const multiple = (prop.type ?? '').startsWith('[]');
     let value: ProjectEditValue = null;
+    let locked = false;
     let options: ProjectEditField['options'];
     if (kind === 'option' || kind === 'user') {
       const hrefs = linkList(links[key]).map((l) => l?.href).filter((h): h is string => !!h);
@@ -278,6 +284,12 @@ export function projectEditFields(schema: Record<string, unknown>, payload: Reco
       const v = payload[key];
       value = v === undefined ? null : (v as ProjectEditValue);
     }
+    // A text value holding a password is sent masked and locked: saving the masked text back would
+    // overwrite the real value in myProject, so such fields are edited on myProject itself.
+    if ((kind === 'markdown' || kind === 'text') && typeof value === 'string' && hasSecrets(value)) {
+      value = maskSecrets(value);
+      locked = true;
+    }
     fields.push({
       key,
       label,
@@ -285,6 +297,7 @@ export function projectEditFields(schema: Record<string, unknown>, payload: Reco
       ...(multiple ? { multiple } : {}),
       required: prop.required === true,
       ...(options ? { options } : {}),
+      ...(locked ? { locked } : {}),
       value,
     });
   }
@@ -323,6 +336,10 @@ export function buildProjectPatch(
     const key = f.key;
     const value = requested.get(key) ?? null;
     if (sameValue(value, f.value)) continue;
+    if (f.locked) {
+      errors.push(`${f.label}: มีรหัสผ่านหรือข้อมูลลับ แก้ได้บน myProject เท่านั้น`);
+      continue;
+    }
     const empty = value === null || value === '' || (Array.isArray(value) && value.length === 0);
     if (empty && f.required) {
       errors.push(`${f.label} ต้องมีค่า`);

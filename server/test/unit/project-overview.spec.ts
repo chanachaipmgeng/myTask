@@ -213,3 +213,33 @@ test('buildProjectPatch: only changed fields, links for options, checks required
   assert.ok(bad.errors.includes('แก้ฟิลด์ identifier ไม่ได้'));
   assert.deepEqual(bad.changed, []);
 });
+
+test('project description: passwords are hidden in the HTML, attributes and edit form', () => {
+  const html =
+    '<p>Remote Connect Account &amp; Password</p><p>10.1.2.3</p><p>User : admin</p><p>Pass : S3cret!</p>' +
+    '<p><strong>Password:</strong> Hidden#1</p><p>VPN Password:<br>vpn-pass</p>';
+  const clean = cleanOpHtml(html, 'https://op.example') ?? '';
+  for (const secret of ['S3cret!', 'Hidden#1', 'vpn-pass']) {
+    assert.ok(!clean.includes(secret), `${secret} must not leave the API`);
+  }
+  assert.ok(clean.includes('User : admin'), 'user names and IPs stay readable');
+  assert.ok(clean.includes('10.1.2.3'));
+  assert.ok(clean.includes('<strong>Password:</strong>'), 'tags are kept');
+
+  const fields = projectEditFields(
+    { description: { type: 'Formattable', name: 'Description' }, name: { type: 'String', name: 'Name' } },
+    { description: { raw: 'DB\nUser : sa\nPassword : P@ss\nnotes' }, name: 'Hotel' },
+  );
+  const desc = fields.find((f) => f.key === 'description');
+  assert.equal(desc?.locked, true);
+  assert.ok(!String(desc?.value).includes('P@ss'));
+  assert.ok(String(desc?.value).includes('User : sa'));
+  assert.equal(fields.find((f) => f.key === 'name')?.locked, undefined);
+
+  // Leaving the masked value untouched is not a change; editing it is refused.
+  assert.deepEqual(buildProjectPatch(fields, { description: desc?.value ?? null }).changed, []);
+  const edited = buildProjectPatch(fields, { description: 'DB\nPassword : ••••••' });
+  assert.deepEqual(edited.changed, []);
+  assert.equal(edited.errors.length, 1);
+  assert.ok(!('description' in edited.body));
+});
