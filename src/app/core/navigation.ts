@@ -118,6 +118,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     children: [
       { id: 'ql-tickets', text: 'ตารางคะแนน', route: '/quality/tickets', iconCss: 'e-icons e-table' },
       { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
+      { id: 'ql-data-gaps', text: 'ตรวจข้อมูลใบงาน', route: '/quality/data-gaps', iconCss: 'e-icons e-warning' },
       { id: 'ql-audit', text: 'ตรวจคุณภาพ QA', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
       { id: 'ql-time-audit', text: 'ตรวจสอบเวลาทำงาน', route: '/quality/time-audit', iconCss: 'e-icons e-clock' },
       { id: 'ql-ai', text: 'งาน AI & Spike', route: '/quality/ai', iconCss: 'e-icons e-chart' },
@@ -473,6 +474,9 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/quality/audit')) return 'ตรวจคุณภาพ QA';
   if (url.startsWith('/quality/time-audit') || url.startsWith('/analytics/time-audit')) {
     return isMember ? 'ตรวจสอบเวลาทำงานของฉัน' : 'เช็กเวลา 3 ทาง';
+  }
+  if (url.startsWith('/quality/data-gaps')) {
+    return isMember ? 'ตรวจข้อมูลใบงานของฉัน' : 'ตรวจข้อมูลใบงาน';
   }
   if (url.startsWith('/quality/disputes') || url.startsWith('/tickets/disputes')) {
     return isMember ? 'ขอทบทวนคะแนนของฉัน' : 'ขอทบทวนคะแนน';

@@ -8,6 +8,7 @@ import { effectiveRole } from '../../core/admin-settings';
 const ALL_QUALITY_TABS = [
   { text: 'ตารางคะแนน', path: 'tickets', icon: 'e-icons e-table', managerOnly: false },
   { text: 'ขอทบทวนคะแนน', path: 'disputes', icon: 'e-icons e-edit', managerOnly: false },
+  { text: 'ตรวจข้อมูลใบงาน', path: 'data-gaps', icon: 'e-icons e-warning', managerOnly: false },
   { text: 'ตรวจคุณภาพ QA', path: 'audit', icon: 'e-icons e-check-box', managerOnly: true },
   { text: 'ตรวจสอบเวลาทำงาน', path: 'time-audit', icon: 'e-icons e-clock', managerOnly: false },
   { text: 'งาน AI & Spike', path: 'ai', icon: 'e-icons e-chart', managerOnly: false },
