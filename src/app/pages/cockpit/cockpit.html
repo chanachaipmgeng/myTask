@@ -54,12 +54,9 @@
       <app-section-card
         class="ov-span-full"
         title="ภาพรวมภาระงานและอัตราความสำเร็จ"
-        [subtitle]="workloadChartSubtitle() + ' · กดที่กราฟเพื่อดูใบงาน'"
-        [badge]="'เส้นเป้าตรงเวลา ' + onTimeTarget() + '%'"
-        badgeTone="success"
+        [subtitle]="workloadChartSubtitle() + ' · เส้นประเขียว = เป้าตรงเวลา ' + onTimeTarget() + '% · กดที่กราฟเพื่อดูใบงาน'"
       >
         <div actions class="flex flex-wrap items-center gap-2">
-          <app-status-badge label="งานด่วนผู้บริหาร (MD-Direct)" tone="warning" />
           <app-filter-chips
             [nowrap]="true"
             [options]="periodChipOptions"
@@ -119,8 +116,6 @@
           class="ov-span-wide"
           title="สัดส่วนภาระงาน"
           subtitle="สัดส่วนงานตามแผน งานนอกแผน และงานด่วนผู้บริหาร (MD-Direct) · กดที่กราฟเพื่อดูใบงาน"
-          badge="งานด่วนผู้บริหาร (MD-Direct)"
-          badgeTone="warning"
         >
           <div actions class="flex flex-wrap items-center gap-2">
             <app-filter-chips
@@ -210,7 +205,7 @@
       <app-section-card
         class="ov-span-small"
         title="เกณฑ์คุณภาพส่งมอบ"
-        subtitle="สัดส่วนส่งมอบผ่านรอบแรก vs รีวิวซ้ำ · กดที่กราฟเพื่อดูใบงาน"
+        subtitle="ใบปิดที่ไม่เคยถูกเปิดแก้ซ้ำ เทียบกับที่ถูกเปิดแก้ · กดที่กราฟเพื่อดูใบงาน"
         badge="ผ่านรอบแรก"
         badgeTone="info"
       >
@@ -255,7 +250,7 @@
       <app-section-card
         class="ov-span-small"
         title="เวลาค้างแต่ละช่วง"
-        subtitle="ชั่วโมงผู้พัฒนา รอตรวจโค้ด และรอตรวจ QA · กดที่กราฟเพื่อดูใบงาน"
+        subtitle="ชั่วโมงเฉลี่ยต่อใบในช่วงพัฒนา รอตรวจโค้ด และรอตรวจ QA · จัดตามสายงานของผู้รับใบ · กดที่กราฟเพื่อดูใบงาน"
         badge="ส่งต่องาน"
         badgeTone="indigo"
       >
@@ -411,7 +406,7 @@
                     <td class="text-amber-500 font-bold">{{ row.mdMandateMd }} MD</td>
                     <td class="font-bold">{{ row.totalMd }} MD</td>
                     <td class="font-bold text-emerald-500">{{ row.onTimeRate }}%</td>
-                    <td class="font-bold text-purple-400">{{ row.avgIndex }}</td>
+                    <td class="font-bold text-purple-400">{{ row.avgIndex ?? '—' }}</td>
                   </tr>
                 }
               </tbody>
@@ -503,9 +498,10 @@
           <div class="p-4 flex flex-col justify-center">
             <h4 class="text-lg font-bold mb-3">เกณฑ์คุณภาพส่งมอบรอบแรก</h4>
             <ul class="space-y-2 text-sm text-slate-300">
-              <li>• <strong>ผ่านรอบแรก (FTR):</strong> ใบปิดที่รีวิวไม่เกิน 1 รอบ และไม่เคยถูกเปิดแก้ซ้ำ</li>
-              <li>• <strong>รีวิวซ้ำ (Rework):</strong> รีวิวมากกว่า 1 รอบ หรือถูกเปิดแก้ซ้ำ 1 ครั้ง</li>
-              <li>• <strong>เปิดแก้ซ้ำ (Escape):</strong> ถูกเปิดแก้ซ้ำมากกว่า 1 ครั้ง (งานหลุดไปแล้วต้องกลับมาแก้)</li>
+              <li>• <strong>ผ่านรอบแรก (FTR):</strong> ใบปิดที่ไม่เคยถูกเปิดแก้ซ้ำ — กฎเดียวกับ KPI ด้านบนและหน้าตรวจคุณภาพ QA</li>
+              <li>• <strong>เปิดแก้ซ้ำ 1 ครั้ง:</strong> ส่งแล้วถูกตีกลับมาแก้หนึ่งรอบ</li>
+              <li>• <strong>เปิดแก้ซ้ำ 2 ครั้งขึ้นไป:</strong> ถูกตีกลับหลายรอบ</li>
+              <li>• <strong>บั๊กหลุดขึ้นระบบจริง</strong> นับแยก (ใบประเภท BugProduction / Bug Escape) ดูได้ที่หน้าตรวจคุณภาพ QA</li>
             </ul>
           </div>
         </div>

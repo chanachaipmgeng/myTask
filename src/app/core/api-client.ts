@@ -1608,6 +1608,17 @@ export class ApiClient {
     return api('/api/scores/people', {}, { timeoutMs: 60_000 });
   }
 
+  /** Closed tickets in the 180-day score window for these people (all visible when empty). */
+  getCockpitClosedTickets(assigneeIds: readonly string[]): Promise<{
+    ok: boolean;
+    closedWithinDays: number;
+    truncated: boolean;
+    tickets: Ticket[];
+  }> {
+    const query = assigneeIds.length ? `?assigneeIds=${encodeURIComponent(assigneeIds.join(','))}` : '';
+    return api(`/api/cockpit/closed-tickets${query}`, {}, { timeoutMs: 60_000 });
+  }
+
   getScoreHistory(ticketId: string): Promise<{ ok: boolean; ticketId: string; history: ScoreHistoryDto[] }> {
     return api(`/api/scores/history/${encodeURIComponent(ticketId)}`);
   }

@@ -2630,3 +2630,16 @@ body .workspace-filter-bar app-filter-chips.workspace-filter-track {
   flex: none;
   width: auto;
 }
+
+/* «ขึ้นบน» floats over page controls on a phone: icon only. */
+@media (max-width: 640px) {
+  body .shell-scroll-top-btn.shell-scroll-top-btn {
+    padding: 10px;
+    right: 14px;
+    bottom: 14px;
+
+    > span {
+      display: none;
+    }
+  }
+}

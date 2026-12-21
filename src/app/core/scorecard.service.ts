@@ -548,6 +548,7 @@ export class ScorecardService {
           this.ticketsState.set([]);
         }
         this.markReady();
+        this.ticketsLoading.set(true);
         try {
           const ticketPayload = await this.api.bootstrapTickets(canDelta ? this.ticketsSync!.serverTime : undefined);
           await ledgerPrefetch;
@@ -569,6 +570,8 @@ export class ScorecardService {
           const msg = err instanceof Error ? err.message : 'โหลดข้อมูลใบงานไม่สำเร็จ';
           this.ticketsLoadErrorSig.set(msg);
           this.notice?.error(msg, 'โหลดรายการใบงานไม่สำเร็จ');
+        } finally {
+          this.ticketsLoading.set(false);
         }
       } else {
         this.ticketsState.set(data.tickets.map((ticket) => ({ ...ticket })));
@@ -940,8 +943,14 @@ export class ScorecardService {
    * Loads official totals from the server Score Ledger. Failure is quiet: rows then fall back
    * to the browser's own calculation, which uses the same formula and rubric map.
    */
+  /** True once the server score totals have been asked for (loaded or failed). */
+  readonly ledgerSettled = signal(false);
+  /** True while the deferred ticket list is on its way after the shell is ready. */
+  readonly ticketsLoading = signal(false);
+
   async loadLedgerTotals(): Promise<void> {
     if (!this.api) {
+      this.ledgerSettled.set(true);
       return;
     }
     const [totals, people] = await Promise.allSettled([this.api.getScoreTotals(), this.api.getPeopleScores()]);
@@ -958,6 +967,7 @@ export class ScorecardService {
       this.serverPersonScoresState.set(null);
       console.warn('server person scores unavailable', people.reason);
     }
+    this.ledgerSettled.set(true);
   }
 
   /**

@@ -1,8 +1,8 @@
 import { EmployeeLeave, Person, Ticket, WorkflowStatus } from './models';
 import { evaluatePolicySla } from './policy-sla';
 import { WEEKLY_QUOTA, roundMd } from './scoring';
-import { mondayOfWeek, resolveProjectKey, shiftIsoDay } from './work-views';
-import { todayInBangkok, workflowStatusOf } from './workflow';
+import { mondayOfWeek, overdueAgeOf, resolveProjectKey, shiftIsoDay, STALE_OVERDUE_DAYS } from './work-views';
+import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
 import { isWorkingDay } from './work-calendar';
 import { leaveDayFraction } from './leaves';
 
@@ -156,13 +156,15 @@ export function buildOverviewGlance(input: OverviewGlanceInput): OverviewGlance 
   const ticketCounts = countStances(tickets.map(ticketWorkStance));
   const projectCounts = countProjectStances(tickets);
   const reviewCounts = countReviewQueue(tickets);
-  const slaCounts = countStances(tickets.map((ticket) => slaStance(ticket, today)));
+  const slaCounts = countStances(
+    tickets.map((ticket) => slaStance(ticket, today)).filter((s): s is WorkStance => s !== null),
+  );
 
   const rows: OverviewStanceRow[] = [
     {
       id: 'tickets',
       label: 'ใบงาน',
-      detail: 'เสร็จ · กำลังทำ · รอ',
+      detail: 'เสร็จ · กำลังดำเนินการ (ทำ + ตรวจ) · รอ',
       counts: ticketCounts,
       route: '/work/list',
     },
@@ -186,7 +188,7 @@ export function buildOverviewGlance(input: OverviewGlanceInput): OverviewGlance 
   rows.push({
     id: 'sla',
     label: 'งานค้าง & SLA',
-    detail: 'ทันกำหนด · ยังไม่ถึง · เลยกำหนด',
+    detail: `ใบที่ยังเปิด: ไม่เลยกำหนด · ค้างเกิน ${STALE_OVERDUE_DAYS} วัน · เลยกำหนด`,
     counts: slaCounts,
     route: handoffRoute,
   });
@@ -319,19 +321,20 @@ function projectStance(tickets: readonly Ticket[]): WorkStance {
   return 'done';
 }
 
-function slaStance(ticket: Ticket, today: string): WorkStance {
+/**
+ * Where an open ticket stands against its dates, by the app's one overdue rule (`overdueAgeOf`):
+ * `done` = not late (or on hold), `moving` = more than {@link STALE_OVERDUE_DAYS} days late (to close
+ * or re-date), `waiting` = late, or past its Policy SLA. Closed tickets are not counted here: how
+ * they were delivered is the on-time KPI.
+ */
+function slaStance(ticket: Ticket, today: string): WorkStance | null {
+  if (ticket.closed || workflowStatusOf(ticket) === 'Done') return null;
+  if (isOnHold(ticket)) return 'done';
+  const age = overdueAgeOf(ticket, today);
+  if (age === 'stale') return 'moving';
+  if (age === 'recent') return 'waiting';
   const policy = evaluatePolicySla(ticket, today);
-  if (policy.state !== 'none') {
-    if (policy.state === 'replied-on-time') return 'done';
-    if (policy.state === 'on-track' || policy.state === 'alert-due') return 'moving';
-    return 'waiting';
-  }
-  if (ticket.closed) {
-    return (ticket.weekOffset ?? 0) <= 0 ? 'done' : 'waiting';
-  }
-  const due = (ticket.dueOn ?? ticket.firstDueOn ?? '').slice(0, 10);
-  if (due && due < today) return 'waiting';
-  return 'moving';
+  return policy.state === 'breached' || policy.state === 'replied-late' ? 'waiting' : 'done';
 }
 
 function countStances(stances: readonly WorkStance[]): StanceCounts {

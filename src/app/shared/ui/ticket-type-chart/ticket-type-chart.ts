@@ -11,6 +11,15 @@ import { ThemeService } from '../../../core/theme.service';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../sf/sf-chart/sf-chart';
 import { SfMessageComponent } from '../../sf/sf-message/sf-message';
 import { FilterChipOption, FilterChipsComponent } from '../filter-chips/filter-chips';
+
+/** A round tick step (1, 2 or 5 × 10ⁿ) giving about five ticks up to `max`. */
+function roundTickStep(max: number): number {
+  if (!(max > 0)) return 1;
+  const raw = max / 5;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const unit = raw / pow;
+  return Math.max(1, (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * pow);
+}
 import { SectionCardComponent } from '../section-card/section-card';
 
 const MODE_OPTIONS: FilterChipOption[] = [
@@ -38,7 +47,7 @@ const MODE_OPTIONS: FilterChipOption[] = [
         <app-sf-chart
           [series]="series()"
           [primaryXAxis]="xAxis"
-          [primaryYAxis]="yAxis"
+          [primaryYAxis]="yAxis()"
           [options]="chartOptions()"
           (pointClick)="onPointClick($event)"
         />
@@ -100,12 +109,14 @@ export class TicketTypeChartComponent {
     labelIntersectAction: 'Trim' as const,
     maximumLabelWidth: 170,
   };
-  protected readonly yAxis = {
+  /** Five or so round ticks: with thousands of closed tickets the default step drew 20+. */
+  protected readonly yAxis = computed(() => ({
     title: 'ใบ',
     majorGridLines: { width: 1, dashArray: '4,4' },
     lineStyle: { width: 0 },
     minimum: 0,
-  };
+    interval: roundTickStep(Math.max(0, ...this.rows().map((r) => r.open + r.closed))),
+  }));
 
   protected readonly chartOptions = computed<SfChartOptions>(() => ({
     height: `${Math.max(220, this.rows().length * 34 + 90)}px`,

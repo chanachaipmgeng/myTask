@@ -46,6 +46,28 @@
   &.is-waiting::before {
     background: #94a3b8;
   }
+  &.is-late::before {
+    background: #f43f5e;
+  }
+  &.is-stale::before {
+    background: #be123c;
+  }
+}
+
+.stance-detail .swatch {
+  gap: 4px;
+  margin-right: 8px;
+
+  &::before {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+.task-board-link {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
 }
 
 .stance-list {
@@ -212,6 +234,11 @@ button.stance-seg {
     background: #fb7185;
     color: #2a0610;
   }
+  // Overdue for months: darker than «เลยกำหนด», never the amber of work in progress.
+  &.is-stale {
+    background: #be123c;
+    color: #ffffff;
+  }
 }
 
 .task-status {
@@ -339,8 +366,14 @@ button.stance-seg {
     background: #64748b;
     color: #ffffff;
   }
+  .swatch.is-late::before,
   .stance-seg.is-late {
     background: #e11d48;
+    color: #ffffff;
+  }
+  .swatch.is-stale::before,
+  .stance-seg.is-stale {
+    background: #881337;
     color: #ffffff;
   }
   .stance-bar {
