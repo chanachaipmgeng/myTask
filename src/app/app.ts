@@ -276,6 +276,8 @@ export class App implements AfterViewInit {
   private flyoutCloseTimer: ReturnType<typeof setTimeout> | null = null;
   /** The hub link the flyout hangs off; keyboard focus returns here when the flyout closes. */
   private flyoutAnchor: HTMLElement | null = null;
+  /** True while focus is handed back to the hub link, so that focus does not reopen the flyout. */
+  private flyoutFocusReturning = false;
 
   protected onNavItemEnter(item: SidebarNavItem, event: Event): void {
     if (this.narrow() || !item.children?.length) {
@@ -301,6 +303,7 @@ export class App implements AfterViewInit {
 
   /** Keyboard focus opens the flyout like hover does. A mouse click also focuses the link, but must not reopen it. */
   protected onNavItemFocus(item: SidebarNavItem, event: FocusEvent): void {
+    if (this.flyoutFocusReturning) return;
     const target = event.currentTarget as HTMLElement | null;
     if (target?.matches(':focus-visible')) this.onNavItemEnter(item, event);
   }
@@ -344,8 +347,11 @@ export class App implements AfterViewInit {
         return;
     }
     event.preventDefault();
+    if (event.key === 'Escape') {
+      this.closeFlyout();
+      return;
+    }
     next?.focus();
-    if (event.key === 'Escape') this.closeFlyout();
   }
 
   private flyoutLinks(): HTMLElement[] {
@@ -371,6 +377,12 @@ export class App implements AfterViewInit {
     if (this.flyoutCloseTimer) {
       clearTimeout(this.flyoutCloseTimer);
       this.flyoutCloseTimer = null;
+    }
+    // Closing removes the flyout from the page: a keyboard user inside it would be dropped at the top of the document.
+    if (this.flyoutAnchor && document.activeElement?.closest('.nav-flyout')) {
+      this.flyoutFocusReturning = true;
+      this.flyoutAnchor.focus({ preventScroll: true });
+      this.flyoutFocusReturning = false;
     }
     this.flyoutItem.set(null);
   }
