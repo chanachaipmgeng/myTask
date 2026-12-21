@@ -1,8 +1,8 @@
 <app-page-workspace asideMode="none" class="disputes-page">
   <app-page-head
     head
-    breadcrumb="คุณภาพ & คะแนน > ขอทบทวนคะแนน"
-    title="ขอทบทวนคะแนนใบงาน"
+    [breadcrumb]="pageCrumb('ql-disputes')"
+    [title]="pageName('ql-disputes')"
     description="พนักงานสามารถยื่นขอติดป้ายยกเว้น (BLK, ENV, REQ) และหัวหน้างานสามารถจำลองผลคะแนนก่อนกดอนุมัติ · คลิกแถวเพื่อดูรายละเอียดทางขวา"
   >
     <div actions>

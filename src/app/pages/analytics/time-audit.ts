@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -55,6 +56,8 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   templateUrl: './time-audit.html',
 })
 export class TimeAuditPage {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   private readonly route = inject(ActivatedRoute);
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);

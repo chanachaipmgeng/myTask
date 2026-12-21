@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../core/page-name';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -84,6 +85,8 @@ type DisputeStatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
   styleUrl: './disputes.scss',
 })
 export class DisputesPage implements OnInit {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   private readonly route = inject(ActivatedRoute);
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);

@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -49,6 +50,8 @@ import {
   templateUrl: './snapshot-check.html',
 })
 export class SnapshotCheckPage {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'nickname', headerText: 'พนักงาน', width: 160, cellType: 'person', personIdField: 'personId' },
     { field: 'trackLabel', headerText: 'สายงาน', width: 125, cellType: 'badge' },

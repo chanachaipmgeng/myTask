@@ -1,7 +1,26 @@
 import { inject } from '@angular/core';
-import { Router, RouterStateSnapshot, Routes } from '@angular/router';
-import { membersToMe, requireRoles } from './core/role.guard';
+import { Router, RouterStateSnapshot, Routes, UrlTree } from '@angular/router';
+import { requireRoles, requireRolesOrSendMembers } from './core/role.guard';
 import { ROUTE_ROLES } from './core/route-access';
+
+/** Members open /me instead of the lead overview: it already sums up their own work. */
+const memberToMe = (_url: string, router: Router): UrlTree => router.createUrlTree(['/me']);
+
+/** A member's team calendar is their own calendar: same page, under the menu entry they have. */
+const memberToOwnSchedule = (url: string, router: Router): UrlTree => {
+  const tree = router.parseUrl(url.replace(/^\/team\/schedule(?=$|[?#])/, '/schedule'));
+  const { scope: _scope, ...rest } = tree.queryParams;
+  tree.queryParams = rest;
+  return tree;
+};
+
+/** A member's Git page is always「ของฉัน」: keep the URL on the menu entry that shows it. */
+const memberToOwnGit = (url: string, router: Router): UrlTree | true => {
+  const tree = router.parseUrl(url);
+  if (tree.queryParams['scope'] === 'mine') return true;
+  tree.queryParams = { ...tree.queryParams, scope: 'mine' };
+  return tree;
+};
 
 const workChildren: Routes = [
   { path: '', pathMatch: 'full' as const, redirectTo: 'summary' },
@@ -144,14 +163,14 @@ export const routes: Routes = [
   // กล่องงาน Git & MR (Git Inbox)
   {
     path: 'mygit',
-    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
+    canActivate: [requireRolesOrSendMembers(memberToOwnGit, ...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/mygit/mygit').then((m) => m.MyGitPage),
   },
   { path: 'git-inbox', redirectTo: 'mygit', pathMatch: 'full' },
 
   // Legacy redirects → hubs
-  { path: 'insights', redirectTo: 'quality', pathMatch: 'full' },
-  // ภาพรวม & วิเคราะห์ hub pages: the URL now matches the menu group they sit in.
+  // ภาพรวม & วิเคราะห์ hub pages: the URL matches the menu group they sit in, and so does the bare /insights.
+  { path: 'insights', redirectTo: 'insights/ols', pathMatch: 'full' },
   {
     path: 'insights/ols',
     canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
@@ -186,13 +205,13 @@ export const routes: Routes = [
   },
   {
     path: 'team/schedule',
-    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
+    canActivate: [requireRolesOrSendMembers(memberToOwnSchedule, ...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/schedule/schedule').then((m) => m.SchedulePage),
     data: { scope: 'team' },
   },
   {
     path: 'cockpit',
-    canActivate: [membersToMe, requireRoles(...ROUTE_ROLES.leadOnly)],
+    canActivate: [requireRolesOrSendMembers(memberToMe, ...ROUTE_ROLES.leadOnly)],
     loadComponent: () => import('./pages/cockpit/cockpit').then((m) => m.CockpitPage),
   },
   {

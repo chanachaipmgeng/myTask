@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SCORING_ADMIN_TABS } from '../../core/navigation';
@@ -114,6 +115,7 @@ function isAdminSection(id: string): id is AdminSection {
   templateUrl: './admin.html',
 })
 export class AdminPage {
+  protected readonly pageName = pageName;
   protected readonly Math = Math;
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);

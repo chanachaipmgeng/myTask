@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -198,6 +199,7 @@ import { PersonAvatarComponent } from '../../shared/ui/person-avatar/person-avat
   templateUrl: './integrations.html',
 })
 export class IntegrationsPage {
+  protected readonly pageName = pageName;
   private readonly api = inject(ApiClient);
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);

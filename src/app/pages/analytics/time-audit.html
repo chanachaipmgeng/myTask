@@ -8,8 +8,9 @@
 >
   <app-page-head
     head
-    [breadcrumb]="isMine() ? 'ตรวจข้อมูล > เวลาทำงานของฉัน' : 'ตรวจข้อมูล > เวลาทำงานไม่ตรง'"
-    [title]="isMine() ? 'ตรวจสอบเวลาทำงานของฉัน' : 'ตรวจสอบเวลาทำงาน'"
+    [breadcrumb]="pageCrumb('dt-time')"
+    [title]="pageName('dt-time')"
+    [periodBadge]="isMine() ? 'ของฉัน' : ''"
     description="เปรียบเทียบเวลาจาก 3 แหล่ง: (1) Estimate MD (2) เวลาที่กรอกใน myProject (3) ระยะเวลา Commit จริงบน GitLab"
   >
     <div actions class="flex flex-wrap gap-2">

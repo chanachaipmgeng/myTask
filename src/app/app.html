@@ -128,23 +128,30 @@
                   [class.has-flyout-open]="flyoutItem()?.id === item.id"
                   [attr.aria-current]="selectedNodes()[0] === item.id ? 'page' : null"
                   [attr.aria-haspopup]="item.children?.length ? 'menu' : null"
-                  [attr.aria-label]="!narrow() && collapsed() ? item.text : null"
+                  [attr.aria-expanded]="!narrow() && item.children?.length ? flyoutItem()?.id === item.id : null"
+                  [attr.aria-label]="navItemAriaLabel(item)"
                   [routerLink]="item.route"
                   [queryParams]="navQuery()"
                   (mouseenter)="onNavItemEnter(item, $event)"
                   (mouseleave)="onNavItemLeave()"
+                  (focus)="onNavItemFocus(item, $event)"
+                  (blur)="onNavItemLeave()"
+                  (keydown)="onNavItemKeydown(item, $event)"
                   (click)="closeFlyout()"
                 >
                   <span class="saas-nav__icon">
                     <span [class]="item.iconCss"></span>
                     @if (!narrow() && collapsed() && sidebarCounts()[item.id]; as badgeCount) {
-                      <span class="saas-nav__rail-badge tabular-nums">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
+                      <span class="saas-nav__rail-badge tabular-nums" [attr.title]="sidebarCountTips()[item.id]">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
                     }
                   </span>
                   @if (narrow() || !collapsed()) {
                     <span class="saas-nav__text">{{ item.text }}</span>
                     @if (sidebarCounts()[item.id]; as badgeCount) {
-                      <span class="saas-nav__count tabular-nums">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
+                      <span class="saas-nav__count tabular-nums" [attr.title]="sidebarCountTips()[item.id]">
+                        {{ badgeCount > 99 ? '99+' : badgeCount }}
+                        <span class="sr-only">{{ sidebarCountTips()[item.id] }}</span>
+                      </span>
                     }
                     @if (item.children?.length) {
                       <span class="saas-nav__chev e-icons e-chevron-right" aria-hidden="true"></span>
@@ -161,13 +168,13 @@
         @if ((narrow() || !collapsed()) && !isOnMyHome() && sidebarScoreSummary(); as sc) {
           <a
             class="sidebar-score-card cosmic-border-beam"
-            routerLink="/quality"
+            routerLink="/quality/tickets"
           >
             <div class="sidebar-score-card__top">
-              <span class="sidebar-score-card__label">ดัชนีคะแนนฉัน</span>
+              <span class="sidebar-score-card__label">ดัชนีคะแนนของฉัน</span>
               @if (!sc.noClosed) {
                 <span class="sidebar-score-card__pill" [class.is-good]="sc.passed">
-                  {{ sc.passed ? 'ผ่านเกณฑ์' : 'เร่งสปีด' }}
+                  {{ sc.passed ? 'ผ่านเกณฑ์' : 'ต่ำกว่าเป้า' }}
                 </span>
               }
             </div>
@@ -176,7 +183,7 @@
               <span class="sidebar-score-card__sub">{{ sc.freeMd }} · ในมือ {{ sc.openCount }} ใบ</span>
             </div>
             <span class="sidebar-score-card__cta">
-              <span>ดูคะแนน & AI Coach</span>
+              <span>ดูตารางคะแนน</span>
               <span class="e-icons e-chevron-right"></span>
             </span>
           </a>
@@ -223,8 +230,8 @@
               <div class="sidebar-profile__meta">
                 <span class="sidebar-profile__name">{{ userFullName() }}</span>
                 <span class="sidebar-profile__sub">{{ userTrackLevel() || role() }}</span>
-                @if (workspaceFilter.selfTeamLabel(); as teamLabel) {
-                  <span class="sidebar-profile__sub sidebar-profile__team" [title]="'ทีมของฉัน: ' + teamLabel">ทีม {{ teamLabel }}</span>
+                @if (profileTeamLine(); as teamLine) {
+                  <span class="sidebar-profile__sub sidebar-profile__team" [title]="'ทีมของฉัน: ' + teamLine">{{ teamLine }}</span>
                 }
               </div>
             }
@@ -244,9 +251,13 @@
         [style.left.px]="flyoutPos().left"
         (mouseenter)="onFlyoutEnter()"
         (mouseleave)="onFlyoutLeave()"
+        (focusin)="onFlyoutEnter()"
+        (focusout)="onFlyoutLeave()"
+        (keydown)="onFlyoutKeydown($event)"
       >
         <a
           class="nav-flyout__head"
+          role="menuitem"
           [routerLink]="hub.route"
           [queryParams]="navQuery()"
           (click)="closeFlyout()"
@@ -254,6 +265,9 @@
           <span>{{ hub.text }}</span>
           <span class="nav-flyout__arrow" aria-hidden="true">→</span>
         </a>
+        @if (sidebarCountTips()[hub.id]; as countTip) {
+          <p class="nav-flyout__note">{{ countTip }}</p>
+        }
         <div class="nav-flyout__list">
           @for (child of hub.children; track child.id) {
             <a

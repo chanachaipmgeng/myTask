@@ -419,7 +419,8 @@
   >
     <app-page-head
       head
-      [title]="(isMine() ? 'วิเคราะห์รายคนของฉัน · ' : '') + view().name + ' · ' + view().role"
+      [title]="pageName('ov-ols')"
+      [periodBadge]="view().name + ' · ' + view().role"
       [avatarName]="view().name"
       [description]="
         view().trackLabel +

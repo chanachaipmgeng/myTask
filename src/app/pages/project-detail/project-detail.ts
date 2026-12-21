@@ -40,6 +40,7 @@ import { formatDateOnly, formatDateTime } from '../../shared/ui/date-format';
 import { pulseBuckets } from '../../../../shared/domain/overview-glance';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { canModuleAction, effectiveRole, masterGroups, masterRoles } from '../../core/admin-settings';
+import { navLabel } from '../../core/navigation';
 import { canOpen } from '../../core/route-access';
 import { projectDetailCommands } from '../../core/project-link';
 import { ApiClient } from '../../core/api-client';
@@ -233,14 +234,27 @@ export class ProjectDetailPage {
   /** Lead / member cannot open the catalog (/admin/projects) — hide links that would bounce. */
   protected readonly canOpenCatalog = computed(() => canOpen('/admin/projects'));
 
-  /** Error state "back": catalog when allowed, else the previous page (or ภาพรวมงาน). */
+  /** Name of the catalog page, as the menu and its tab show it. */
+  protected readonly catalogName = computed(() => navLabel('org-projects', effectiveRole()));
+
+  /** Error state "back": catalog when allowed, else the page the viewer came from. */
   protected goBackFromError(): void {
     if (this.canOpenCatalog()) {
       void this.router.navigate(['/admin/projects'], { queryParamsHandling: 'merge' });
-    } else if (typeof window !== 'undefined' && window.history.length > 1) {
+    } else {
+      this.goBack();
+    }
+  }
+
+  /**
+   * Back for roles without the catalog: they reach a project from a ticket, the timeline or search,
+   * so "back" is the previous page — or the work hub when the project was opened from a link.
+   */
+  protected goBack(): void {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
       window.history.back();
     } else {
-      void this.router.navigate(['/cockpit']);
+      void this.router.navigate(['/work']);
     }
   }
 

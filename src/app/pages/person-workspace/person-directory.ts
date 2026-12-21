@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -98,9 +99,7 @@ export class PersonDirectoryPage {
     void this.workspace.navigateWithFilter(['/org/teams', teamId, 'work']);
   }
 
-  protected readonly directoryTitle = computed(() =>
-    effectiveRole() === 'admin' ? 'พนักงาน & ทีม' : 'คนในทีม',
-  );
+  protected readonly directoryTitle = computed(() => pageName('org-people'));
   protected readonly directoryDescription = computed(() =>
     this.directoryView() === 'teams'
       ? 'เลือกการ์ดทีมเพื่อกรองรายชื่อพนักงานในทีมนั้น'

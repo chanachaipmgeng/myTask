@@ -7,8 +7,8 @@
 >
   <app-page-head
     head
-    breadcrumb="คะแนน: เกณฑ์ &amp; รอบประเมิน > ตรวจก่อนล็อกคะแนน"
-    title="ตรวจสอบความพร้อมก่อนปิดงวดคะแนน"
+    [breadcrumb]="pageCrumb('sc-snapshot')"
+    [title]="pageName('sc-snapshot')"
     description="รันเช็คลิสต์อัตโนมัติ 4 ด่านเพื่อยืนยันความถูกต้องของข้อมูลก่อนบันทึกและล็อกคะแนนประจำงวด"
     [periodBadge]="'งวด: ' + periodKey()"
   ></app-page-head>

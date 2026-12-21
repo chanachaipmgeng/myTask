@@ -8,8 +8,8 @@
 >
   <app-page-head
     head
-    breadcrumb="คุณภาพ &amp; คะแนน &gt; ตรวจคุณภาพ QA"
-    title="ตรวจคุณภาพ QA"
+    [breadcrumb]="pageCrumb('ql-audit')"
+    [title]="pageName('ql-audit')"
     description="ดู % ส่งผ่านรอบแรก, อัตราตีกลับ, บั๊กหลุดไป Production และหลักฐานส่งมอบก่อนเข้า QA"
     [periodBadge]="periodBadge()"
   >

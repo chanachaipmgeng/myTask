@@ -8,8 +8,9 @@
 >
   <app-page-head
     head
-    [breadcrumb]="isMine() ? 'ตรวจข้อมูล > ข้อมูลใบงานของฉัน' : 'ตรวจข้อมูล > ข้อมูลใบงานไม่ครบ'"
-    [title]="isMine() ? 'ตรวจข้อมูลใบงานของฉัน' : 'ตรวจข้อมูลใบงาน'"
+    [breadcrumb]="pageCrumb('dt-gaps')"
+    [title]="pageName('dt-gaps')"
+    [periodBadge]="isMine() ? 'ของฉัน' : ''"
     description="ใบงานที่ยังไม่มีคะแนน หรือยังกรอกข้อมูลที่ใช้คิดคะแนนไม่ครบ (ประมาณการ · เวลาใช้จริง · วันที่ · MR · สาเหตุบั๊ก) — ตรวจย้อนหลังแล้วแก้บน myProject ระบบจะคิดคะแนนใหม่หลังซิงก์"
   >
     <div actions class="flex flex-wrap gap-2">

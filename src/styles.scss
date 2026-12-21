@@ -2162,6 +2162,29 @@ body.e-dark-mode .nav-flyout {
   color: #a78bfa;
 }
 
+.nav-flyout__note {
+  margin: 0 0 6px;
+  padding: 0 10px;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #a5b4d4;
+}
+
+body.e-light-mode .nav-flyout__note {
+  color: #64748b;
+}
+
+.nav-flyout__head:focus-visible,
+.nav-flyout__item:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 1px;
+}
+
+body.e-light-mode .nav-flyout__head:focus-visible,
+body.e-light-mode .nav-flyout__item:focus-visible {
+  outline-color: #2746b3;
+}
+
 .nav-flyout__list {
   display: flex;
   flex-direction: column;

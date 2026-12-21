@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -68,7 +69,7 @@ export class TeamTimePage {
   } | null>(null);
 
   protected readonly title = computed(() =>
-    this.scope() === 'mine' ? 'ลงเวลางานของฉัน' : 'ลงเวลาทีม',
+    pageName(this.scope() === 'mine' ? 'me-time' : 'gt-team-time'),
   );
   protected readonly description = computed(() =>
     this.scope() === 'mine'

@@ -798,7 +798,7 @@ export class OrgController {
       return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
     }
     if (!this.canEditOpProject(ctx)) {
-      throw new ForbiddenException('แก้ข้อมูลโปรเจกต์ได้เฉพาะ admin, manager และ lead');
+      throw new ForbiddenException('แก้ข้อมูลโปรเจกต์ได้เฉพาะผู้ดูแลระบบ ผู้จัดการ และหัวหน้าทีม');
     }
     return this.opSync.getProjectEditForm(Number(project.id));
   }
@@ -816,7 +816,7 @@ export class OrgController {
       return { ok: false, message: 'ไม่พบโปรเจกต์ที่ระบุ' };
     }
     if (!this.canEditOpProject(ctx)) {
-      throw new ForbiddenException('แก้ข้อมูลโปรเจกต์ได้เฉพาะ admin, manager และ lead');
+      throw new ForbiddenException('แก้ข้อมูลโปรเจกต์ได้เฉพาะผู้ดูแลระบบ ผู้จัดการ และหัวหน้าทีม');
     }
     const edits = body?.edits;
     if (!edits || typeof edits !== 'object' || Array.isArray(edits)) {

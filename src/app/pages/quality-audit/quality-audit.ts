@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -65,6 +66,8 @@ const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยั�
   templateUrl: './quality-audit.html',
 })
 export class QualityAuditPage {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);

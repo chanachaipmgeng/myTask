@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../../core/page-name';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
@@ -83,6 +84,8 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   `,
 })
 export class AdminFeedbackPage implements OnInit {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   private readonly api = inject(ApiClient);
   private readonly notice = inject(ShellNotice);
   private readonly router = inject(Router);

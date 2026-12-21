@@ -40,8 +40,12 @@ import {
   isManagerOrAdminOnlyPath,
   leavesFor,
   matchNavId,
+  navCrumb,
+  navLabel,
   screenTitle,
 } from '../src/app/core/navigation';
+import { canOpenRoute } from '../src/app/core/route-access';
+import { roleNamesTh } from '../shared/domain/access-from-roles';
 import {
   compareFrozenRounds,
   frozenClosedCount,
@@ -1072,6 +1076,70 @@ assert.equal(leavesFor('lead').some((leaf) => leaf.route === '/reports'), true);
 assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin?tab=cycles'), true);
 assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin/master-data'), true);
 assert.equal(isManagerOrAdminOnlyPath('/reports'), true);
+// Navigation & role audit (A4–A6, A8, B3, C1): a member has no「ทีม」hub, so the two team pages they use sit
+// in「พื้นที่ของฉัน」and every page a member can open highlights a hub they have.
+assert.deepEqual(childRoutes('member', 'hub-home'), ['/me', '/schedule', '/mygit?scope=mine', '/team/time']);
+assert.deepEqual(childRoutes('lead', 'hub-home'), ['/me', '/schedule', '/mygit?scope=mine']);
+assert.deepEqual(childRoutes('admin', 'hub-home'), ['/me', '/schedule', '/mygit?scope=mine']);
+for (const url of ['/team', '/team/time', '/mygit?scope=mine', '/workspace/people/aphisit', '/org/projects/9102', '/schedule']) {
+  assert.ok(idsFor('member').includes(matchNavId(url, 'member')), `member hub for ${url}`);
+}
+assert.equal(matchNavId('/team/time', 'member'), 'hub-home');
+assert.equal(matchNavId('/team/time', 'lead'), 'hub-git');
+assert.equal(matchNavId('/team', 'member'), 'hub-home');
+assert.equal(buildContextualTabs('/team/time', 'member').find((tab) => tab.active)?.text, 'ลงเวลางานของฉัน');
+assert.equal(buildContextualTabs('/team/time', 'lead').find((tab) => tab.active)?.text, 'ลงเวลาทีม');
+// No tab strip at all when the page is not one of the hub's tabs (it used to show tabs with none active).
+assert.equal(buildContextualTabs('/team', 'member').length, 0);
+assert.equal(buildContextualTabs('/workspace/people/aphisit', 'member').length, 0);
+// The project catalog tab is offered only to roles that can open the catalog.
+for (const role of ['admin', 'executive', 'manager', 'lead', 'member'] as const) {
+  const offersCatalog = buildContextualTabs('/org/projects/9102', role).some((tab) => tab.route === '/admin/projects');
+  assert.equal(offersCatalog, canOpenRoute('/admin/projects', role), `catalog tab for ${role}`);
+  // Every tab and sidebar entry a role is shown opens for that role.
+  for (const section of buildSidebarSections(role)) {
+    for (const hub of section.items) {
+      assert.equal(canOpenRoute(hub.route, role), true, `${role} hub ${hub.id} → ${hub.route}`);
+      for (const child of hub.children ?? []) {
+        assert.equal(canOpenRoute(child.route, role), true, `${role} ${child.id} → ${child.route}`);
+      }
+    }
+  }
+}
+assert.equal(matchNavId('/org/projects/9102', 'admin'), 'hub-org');
+assert.equal(matchNavId('/org/projects/9102', 'manager'), 'hub-org');
+assert.equal(matchNavId('/org/projects/9102', 'lead'), 'hub-work');
+assert.equal(matchNavId('/org/projects/9102', 'member'), 'hub-work');
+assert.equal(canOpenRoute('/cockpit', 'member'), false);
+// A team's workspace belongs to the people & teams tab.
+assert.equal(buildContextualTabs('/org/teams/rd/work/summary', 'admin').find((tab) => tab.active)?.route, '/workspace/people');
+// Page names come from the menu, per role: the tab, the sidebar entry and the page header read the same.
+assert.equal(navLabel('me-time', 'member'), 'ลงเวลางานของฉัน');
+assert.equal(navLabel('gt-team-time', 'lead'), 'ลงเวลาทีม');
+assert.equal(navLabel('org-people', 'admin'), 'พนักงาน & ทีม');
+assert.equal(navLabel('org-people', 'lead'), 'คนในทีม');
+assert.equal(navCrumb('ql-disputes', 'member'), 'คุณภาพ & คะแนน > ขอทบทวนคะแนน');
+assert.equal(navCrumb('sc-rubrics', 'admin'), 'เกณฑ์ & รอบคะแนน > เกณฑ์คะแนน Rubric');
+for (const [url, role] of [
+  ['/schedule', 'member'],
+  ['/quality/tickets', 'member'],
+  ['/quality/data-gaps', 'member'],
+  ['/quality/time-audit', 'member'],
+  ['/team/time', 'member'],
+  ['/mygit?scope=mine', 'member'],
+  ['/insights/ols', 'lead'],
+  ['/insights/ols', 'admin'],
+  ['/admin?tab=cycles', 'admin'],
+] as const) {
+  assert.equal(screenTitle(url, role), buildContextualTabs(url, role).find((tab) => tab.active)?.text, `title = tab on ${url}`);
+}
+// Permission notices name roles in Thai, never the role codes.
+assert.equal(roleNamesTh(['admin', 'lead']), 'ผู้ดูแลระบบ หรือหัวหน้าทีม');
+assert.equal(roleNamesTh(['admin']), 'ผู้ดูแลระบบ');
+for (const denied of [canMoveWorkflowByRole('member', 'In QA', 'Done'), canMoveWorkflowByRole('member', 'Done', 'In Progress')]) {
+  assert.equal(denied.ok, false);
+  assert.doesNotMatch(denied.message ?? '', /admin|lead|manager|member/i);
+}
 
 const mygitFixture = readFileSync(new URL('../public/fixtures/mygit-commits.json', import.meta.url), 'utf8');
 assert.equal(mygitFixture.includes('fileCount'), false);
