@@ -339,9 +339,10 @@ export function pipelineReport(
     if (ticket.reopenCount <= 0) {
       firstTimeHit += 1;
     }
-    if (ticket.firstDueOn && ticket.devDeliveredOn) {
+    // Same rule as the score: closed tickets, on time when they reached QA by the first due date.
+    if (ticket.closed) {
       onTimeTotal += 1;
-      if (ticket.devDeliveredOn <= ticket.firstDueOn) {
+      if ((ticket.weekOffset ?? 0) <= 0) {
         onTimeHit += 1;
       }
     }

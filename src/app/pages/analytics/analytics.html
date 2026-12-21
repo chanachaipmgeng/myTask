@@ -39,8 +39,8 @@
 
     <app-kpi-stat
       title="ข้อมูลไม่สอดคล้อง"
-      [value]="report().syncHygiene.issueCount + ' รายการ'"
-      [hint]="'ใบสมบูรณ์ ' + report().syncHygiene.cleanTickets.toLocaleString('th-TH') + ' / ' + report().syncHygiene.totalTickets.toLocaleString('th-TH')"
+      [value]="(report().syncHygiene.totalTickets - report().syncHygiene.cleanTickets).toLocaleString('th-TH') + ' ใบ'"
+      [hint]="report().syncHygiene.issueCount.toLocaleString('th-TH') + ' จุดที่ต้องแก้ · ใบสมบูรณ์ ' + report().syncHygiene.cleanTickets.toLocaleString('th-TH') + ' / ' + report().syncHygiene.totalTickets.toLocaleString('th-TH')"
       [badge]="report().syncHygiene.issueCount === 0 ? 'สมบูรณ์ 100%' : 'มีจุดติดขัด'"
       [badgeTone]="report().syncHygiene.issueCount === 0 ? 'success' : 'info'"
       iconCss="e-icons e-circle-info"

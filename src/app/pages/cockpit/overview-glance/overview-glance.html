@@ -1,7 +1,7 @@
 <section class="glance-grid" aria-label="สรุปสถานะงานแบบย่อ">
   <app-section-card
     title="สถานะงานตอนนี้"
-    subtitle="รวมทุกสถานะในทีมที่เลือก รวมงานที่ปิดแล้ว"
+    [subtitle]="isMine() ? 'รวมทุกสถานะของงานฉัน รวมงานที่ปิดแล้ว' : 'รวมทุกสถานะในทีมที่เลือก รวมงานที่ปิดแล้ว'"
     variant="nested"
   >
     <div class="stance-legend" aria-hidden="true">
@@ -48,7 +48,7 @@
               (click)="openRow(row)"
             >
               <strong class="tabular-nums">{{ row.counts.total.toLocaleString('th-TH') }}</strong>
-              <span class="tabular-nums">{{ row.counts.done.toLocaleString('th-TH') }} เสร็จ</span>
+              <span class="tabular-nums">{{ row.counts.done.toLocaleString('th-TH') }} {{ stanceLabel('done', row.id) }}</span>
             </button>
           </div>
           <div class="stance-track">
@@ -65,8 +65,9 @@
                   [class.is-done]="seg.key === 'done'"
                   [class.is-moving]="seg.key === 'moving'"
                   [class.is-waiting]="seg.key === 'waiting'"
+                  [class.is-late]="seg.key === 'waiting' && row.id === 'sla'"
                   [style.flex-grow]="seg.count"
-                  [attr.title]="stanceLabel(seg.key) + ' ' + seg.count + ' · กดเพื่อดูใบงาน'"
+                  [attr.title]="stanceLabel(seg.key, row.id) + ' ' + seg.count + ' · กดเพื่อดูใบงาน'"
                   (click)="openRow(row, seg.key)"
                 >
                   <span class="tabular-nums">{{ seg.count.toLocaleString('th-TH') }}</span>
@@ -128,7 +129,7 @@
     </div>
   </app-section-card>
 
-  <app-section-card title="จังหวะทีม" subtitle="ภาระวันทำงานเทียบโควตาสุทธิ · กดที่กราฟเพื่อดูใบงาน" variant="nested">
+  <app-section-card [title]="isMine() ? 'จังหวะงานของฉัน' : 'จังหวะทีม'" subtitle="ภาระวันทำงานเทียบโควตาสุทธิ · กดที่กราฟเพื่อดูใบงาน" variant="nested">
     <div
       class="pulse"
       [attr.data-effort]="glance().pulse.effortMd"
@@ -151,7 +152,7 @@
             [value]="pulseRange()"
             (valueChange)="onPulseRange($event)"
           />
-          <span class="pulse-scope" [attr.title]="'ตามตัวกรองทีม'">{{ scopeLabel() }}</span>
+          <span class="pulse-scope" [attr.title]="isMine() ? 'เฉพาะงานของฉัน' : 'ตามตัวกรองทีม'">{{ scopeLabel() }}</span>
         </div>
       </div>
       @if (people().length === 0 && tickets().length === 0) {

@@ -202,7 +202,7 @@
           ? 'MR ที่เปิดค้างจาก GitLab (mygit) พร้อมสถานะ CI'
           : 'โหมดออฟไลน์ — แสดงจากใบงานที่ยังเปิดและมีลิงก์ MR'
       "
-      [badge]="openMrs().length + ' รายการ'"
+      [badge]="openMrs().length.toLocaleString('th-TH') + ' รายการ'"
       badgeTone="warning"
     >
       <div actions class="flex flex-wrap items-center gap-3">
@@ -248,7 +248,7 @@
     <app-section-card
       title="สถานะลิงก์ Merge Request ในใบงานของฉัน"
       subtitle="ตรวจสอบว่าใบงานที่รับผิดชอบแนบลิงก์ MR ครบถ้วนก่อนส่งตรวจ QA"
-      [badge]="myTicketsWithMr().length + ' ใบ'"
+      [badge]="myTicketsWithMr().length.toLocaleString('th-TH') + ' ใบ'"
       badgeTone="info"
     >
       <app-sf-grid
@@ -291,7 +291,7 @@
       <app-section-card
         title="ใบงานที่จับคู่ MR ได้"
         subtitle="อัปเดตลิงก์ MR, รอบรีวิว และจำนวน Reopen ลงในใบงานอัตโนมัติ"
-        [badge]="matched().length + ' รายการ'"
+        [badge]="matched().length.toLocaleString('th-TH') + ' รายการ'"
         badgeTone="success"
       >
         <app-sf-grid
@@ -304,7 +304,7 @@
       <app-section-card
         title="Commit / MR ที่จับใบงานไม่ได้"
         subtitle="รายการที่ไม่มีรหัสใบงานตรงกับระบบ"
-        [badge]="unmatched().length + ' รายการ'"
+        [badge]="unmatched().length.toLocaleString('th-TH') + ' รายการ'"
         badgeTone="warning"
       >
         <app-sf-grid

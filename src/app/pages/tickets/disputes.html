@@ -59,7 +59,7 @@
       <app-section-card
         title="รายการคำขอทบทวนคะแนน"
         subtitle="คลิกแถวเพื่อดูรายละเอียดทางขวา"
-        [badge]="filteredDisputes().length + ' รายการ'"
+        [badge]="filteredDisputes().length.toLocaleString('th-TH') + ' รายการ'"
         badgeTone="info"
       >
         <ng-template #codeTpl let-data>

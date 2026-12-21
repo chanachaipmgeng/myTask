@@ -4,7 +4,7 @@
     breadcrumb="ตั้งค่าระบบ > ความเห็นผู้ใช้"
     title="ความเห็นผู้ใช้"
     description="ปัญหา ข้อเสนอ และคำถามที่ส่งจากทุกสิทธิ์ เพื่อนำไปปรับปรุงระบบ ไม่เกี่ยวกับขอทบทวนคะแนน"
-    [badge]="rows().length + ' รายการ'"
+    [badge]="rows().length.toLocaleString('th-TH') + ' รายการ'"
   ></app-page-head>
 
   <div kpi>
@@ -68,7 +68,7 @@
     main
     title="รายการความเห็น"
     subtitle="คลิกแถวเพื่อดูคน เวลา หน้า และข้อความ แล้วเปลี่ยนสถานะได้"
-    [badge]="filtered().length + ' รายการ'"
+    [badge]="filtered().length.toLocaleString('th-TH') + ' รายการ'"
     badgeTone="info"
     [loading]="loading()"
   >

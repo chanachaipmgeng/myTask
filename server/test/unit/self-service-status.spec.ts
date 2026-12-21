@@ -44,6 +44,7 @@ function fakeDb(rows: DataSourceRow[]): Queryable {
   return {
     query: async (sql: string, params?: unknown[]) => {
       if (/FROM people/.test(sql)) return [{ n: '3' }] as never;
+      if (/FROM hr_leave_records/.test(sql)) return [{ n: '1' }] as never;
       assert.match(sql, /FROM data_sources/);
       return (params?.[0] ? rows.filter((r) => r.kind === params[0]) : rows) as never;
     },
@@ -78,12 +79,13 @@ describe('GET /api/data-sources/leaves/sync-status', () => {
       sourceCount: 2,
       lastStatus: 'error',
       unmappedPeople: 3,
+      hrEmployeeCodes: 1,
     });
     const json = JSON.stringify(res);
     for (const secret of ['hr.internal', 'SUPER-SECRET', 'HRPlus', 'upstream', 'admin1']) {
       assert.ok(!json.includes(secret), `leaked ${secret}`);
     }
-    assert.deepEqual(Object.keys(res).sort(), ['lastStatus', 'lastSyncAt', 'ok', 'sourceCount', 'unmappedPeople']);
+    assert.deepEqual(Object.keys(res).sort(), ['hrEmployeeCodes', 'lastStatus', 'lastSyncAt', 'ok', 'sourceCount', 'unmappedPeople']);
   });
 
   it('returns nulls when no leave source has synced', async () => {
@@ -94,6 +96,7 @@ describe('GET /api/data-sources/leaves/sync-status', () => {
       sourceCount: 1,
       lastStatus: null,
       unmappedPeople: 3,
+      hrEmployeeCodes: 1,
     });
   });
 });

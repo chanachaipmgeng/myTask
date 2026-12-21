@@ -63,7 +63,7 @@
       [subtitle]="approvalRequired()
         ? 'การแก้เกณฑ์ต้องให้ผู้ดูแลอีกคนอนุมัติ (ผู้เสนออนุมัติเองไม่ได้) คะแนนที่ล็อกรอบแล้วจะไม่เปลี่ยน'
         : 'ระบบไม่ได้บังคับอนุมัติ (RUBRIC_REQUIRE_APPROVAL=false) แต่ยังมีคำขอค้างอยู่'"
-      [badge]="openChanges().length + ' รายการ'"
+      [badge]="openChanges().length.toLocaleString('th-TH') + ' รายการ'"
       [badgeTone]="openChanges().length ? 'warning' : 'success'"
     >
       @if (openChanges().length === 0) {

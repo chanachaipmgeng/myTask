@@ -181,7 +181,7 @@
       variant="nested"
       title="สุขภาพโปรเจกต์"
       subtitle="นับรวมใบที่ปิดแล้ว ไม่ขึ้นกับชิปสถานะด้านบน"
-      [badge]="filteredHealth().length + ' โปรเจกต์'"
+      [badge]="filteredHealth().length.toLocaleString('th-TH') + ' โปรเจกต์'"
       badgeTone="info"
     >
       <div class="health-chips">
