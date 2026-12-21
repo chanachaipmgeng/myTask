@@ -59,7 +59,7 @@
 }
 
 a.health-row__title {
-  color: var(--primary);
+  color: var(--link);
 
   &:hover {
     text-decoration: underline;
@@ -222,7 +222,7 @@ a.health-row__title {
 
 .stuck-list__id {
   font-weight: 700;
-  color: #2746b3;
+  color: var(--link);
   margin-right: 0.4rem;
 }
 
