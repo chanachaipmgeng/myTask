@@ -9,7 +9,7 @@
   <app-page-head
     head
     title="แดชบอร์ดทีม"
-    [description]="(filterHint() ? filterHint() + ' · ' : '') + 'ภาพรวมทีมและสมาชิกปี ' + liveContext().yearLabel + ' · เป้ามาตรฐาน ' + target + ' คะแนน'"
+    [description]="(filterHint() ? filterHint() + ' · ' : '') + 'ภาพรวมทีมและสมาชิก · ' + closedWindowHint() + ' · เป้าดัชนี ' + target + ' · เป้าส่งตรงเวลา ' + onTimeTarget() + '%' + (viewingLive() ? '' : ' · การ์ดด้านบนเป็นค่าปัจจุบัน ตาราง snapshot อยู่ด้านล่าง')"
   >
     <div actions class="flex flex-wrap items-end gap-2">
       <app-form-field label="มุมมองคะแนน" variant="filter">
@@ -28,9 +28,9 @@
 
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
-      title="งานของสมาชิก"
-      [value]="liveContext().tasksLabel"
-      [hint]="'ทั้งปี ' + liveContext().yearLabel + ' · รวมใบที่ปิดแล้ว'"
+      title="ใบงานของสมาชิก"
+      [value]="dataLoading() ? '…' : liveContext().tasksLabel"
+      [hint]="'ใบเปิด ' + liveContext().openCount + ' (งานในมือ ' + liveContext().inHandCount + ') · ใบปิด ' + liveContext().closedCount + ' · ' + closedWindowHint()"
       iconCss="e-icons e-table"
       accent="default"
       layout="icon-start"
@@ -40,26 +40,26 @@
     />
     <app-kpi-stat
       title="ส่งตรงเวลา"
-      [value]="liveContext().onTimePct + '%'"
-      [trendValue]="liveContext().onTimePct >= 75 ? 'ผ่านเป้า' : 'ต่ำกว่า 75'"
-      [trendDirection]="liveContext().onTimePct >= 75 ? 'up' : 'down'"
-      [hint]="'ใบที่ปิดในปี ' + liveContext().yearLabel + ' · ส่งเข้า QA ทันวันส่งครั้งแรก (เกณฑ์เดียวกับคะแนน)'"
+      [value]="dataLoading() ? '…' : liveContext().onTimePct + '%'"
+      [trendValue]="dataLoading() ? '' : liveContext().onTimePct >= onTimeTarget() ? 'ผ่านเป้า' : 'ต่ำกว่า ' + onTimeTarget()"
+      [trendDirection]="liveContext().onTimePct >= onTimeTarget() ? 'up' : 'down'"
+      [hint]="closedWindowHint() + ' · ส่งเข้า QA ทันวันส่งครั้งแรก (เกณฑ์เดียวกับคะแนน) · เป้า ' + onTimeTarget() + '%'"
       iconCss="e-icons e-clock"
-      [accent]="liveContext().onTimePct >= 75 ? 'success' : 'danger'"
+      [accent]="dataLoading() ? 'default' : liveContext().onTimePct >= onTimeTarget() ? 'success' : 'danger'"
       layout="icon-start"
     />
     <app-kpi-stat
       title="ผ่าน QA รอบแรก"
-      [value]="liveContext().firstPassQaPct + '%'"
-      hint="ทั้งปี · ใบปิดที่ไม่ถูกเปิดซ้ำ"
+      [value]="dataLoading() ? '…' : liveContext().firstPassQaPct + '%'"
+      [hint]="closedWindowHint() + ' · ใบปิดที่ไม่เคยถูกเปิดแก้ซ้ำ'"
       iconCss="e-icons e-check"
       accent="info"
       layout="icon-start"
     />
     <app-kpi-stat
-      title="ดัชนีเฉลี่ย"
-      [value]="liveContext().avgIndex"
-      hint="ทั้งปี · เป้ามาตรฐาน 75"
+      [title]="indexIsMine() ? 'ดัชนีของฉัน' : 'ดัชนีเฉลี่ย'"
+      [value]="dataLoading() ? '…' : liveContext().avgIndex"
+      [hint]="(indexIsMine() ? 'สมาชิกเห็นเฉพาะคะแนนของตัวเอง' : 'เฉลี่ย ' + liveContext().indexedCount + ' คนที่มีคะแนน') + ' · เป้า ' + target"
       iconCss="e-icons e-star-filled"
       accent="violet"
       layout="icon-start"
@@ -79,9 +79,9 @@
   @if (activeTeamTab() === 'charts') {
     <div class="tab-stage-in card-grid-2">
       <app-ticket-type-chart
-        [title]="'ประเภทใบงาน ' + liveContext().yearLabel"
+        title="ประเภทใบงาน"
         [tickets]="scoredTickets()"
-        subtitle="นับจากใบงานชุดเดียวกับการ์ดสมาชิก · แท่งแบ่งเปิดอยู่ / ปิดแล้ว"
+        [subtitle]="'ใบเปิดทั้งหมด + ' + closedWindowHint() + ' · แท่งแบ่งเปิดอยู่ / ปิดแล้ว'"
         exportFileName="team-ticket-types"
       />
 
@@ -90,7 +90,7 @@
       </app-section-card>
 
       @if (viewingLive()) {
-        <app-section-card title="เส้นรายเดือน" [subtitle]="'ปิดตามแผน ความแม่น และ rework · เส้นประคือเป้า ' + target + ' · กดที่กราฟเพื่อดูใบงาน'">
+        <app-section-card title="เส้นรายเดือน" subtitle="ปิดตามแผน = MD ที่ปิดเทียบโควตาของเดือนนั้น (หักลา) · ความแม่น และ rework เป็น % ของใบปิด · เดือนที่โหลดไม่เต็มเดือนไม่แสดง · กดที่กราฟเพื่อดูใบงาน">
           <app-sf-chart [series]="monthlySeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="percentAxis" [options]="monthlyChartOptions" (pointClick)="onMonthlyPointClick($event)" />
         </app-section-card>
 
@@ -98,8 +98,8 @@
           title="โควตาที่ใช้กับที่ว่าง"
           [subtitle]="
             quotaPoints().length > 16 && !showAllQuota()
-              ? 'Top 16 ภาระงานสูงสุด จาก ' + quotaPoints().length + ' คน · ใช้แล้วคือ MD ใบเปิด · ว่างคือโควตาคงเหลือ · กดที่กราฟเพื่อดูใบงาน'
-              : 'ใช้แล้วคือ MD ใบที่ยังไม่ปิด · ว่างคือโควตาที่เหลือ (กัน 1 MD) · กดที่กราฟเพื่อดูใบงาน'
+              ? 'Top 16 ภาระงานสูงสุด จาก ' + quotaPoints().length + ' คน · ใช้แล้ว = MD งานในมือ (ไม่นับใบพัก ส่ง QA แล้ว ค้างเกิน 90 วัน) · ว่าง = โควตาสัปดาห์นี้ที่เหลือ หลังหักลา · กดที่กราฟเพื่อดูใบงาน'
+              : 'ใช้แล้ว = MD งานในมือ (ไม่นับใบพัก ส่ง QA แล้ว ค้างเกิน 90 วัน) · ว่าง = โควตาสัปดาห์นี้ที่เหลือ หลังหักลา (กัน 1 MD) · กดที่กราฟเพื่อดูใบงาน'
           "
         >
           @if (quotaPoints().length > 16) {
@@ -151,7 +151,9 @@
         </app-section-card>
       } @else {
         <app-section-card title="ดัชนีรายคนรายเดือน (Heatmap)" subtitle="สีเทียบเป้า 75 · กดที่ช่องเพื่อดูใบงานที่ปิดในเดือนนั้น">
-          @if (indexHeatmap().cells.length === 0) {
+          @if (closedPending()) {
+            <app-sf-message content="กำลังโหลดใบปิด…" severity="Info" />
+          } @else if (indexHeatmap().cells.length === 0) {
             <app-sf-message content="ยังไม่มีใบที่ปิดในช่วงนี้สำหรับวาดตารางดัชนี" severity="Info" />
           } @else {
             <div class="chart-frame m-0">
@@ -194,8 +196,8 @@
               [index]="member.scoreHidden ? null : member.index"
               [indexLabel]="member.scoreHidden ? '' : member.index > 0 ? member.index.toFixed(1) : '—'"
               [stats]="[
-                { label: 'งานถือ', value: '' + member.activeTicketsCount },
-                { label: 'โควตา', value: '' + member.quotaMd + ' MD' }
+                { label: 'งานในมือ', value: member.inHandCount + ' ใบ · ' + member.inHandMd + ' MD' },
+                { label: 'โควตาสัปดาห์', value: '' + member.quotaMd + ' MD' }
               ]"
               [cta]="member.canOpen ? 'เปิดโปรไฟล์เต็ม →' : ''"
               [interactive]="member.canOpen"

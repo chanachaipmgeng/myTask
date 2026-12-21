@@ -2,16 +2,18 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { canCaptureKpi, effectiveRole, weeklyQuotas } from '../../core/admin-settings';
+import { canCaptureKpi, effectiveRole, onTimeTargetPct, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
+import { countsAsWeekLoad } from '../../core/capacity';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
 import {
   type MdCompositionKind,
+  type QuotaBarPoint,
   mdCompositionTickets,
   mdCompositionTrend,
   monthlyTrend,
   monthlyTrendTickets,
   personMonthIndexHeatmap,
-  quotaBars,
 } from '../../core/dashboard-charts';
 import {
   ChartDrillLink,
@@ -57,7 +59,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { type WorkspaceTrackFilter } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
-import { trackDisplayLabel, type Person } from '../../core/models';
+import { normalizeTrack, trackDisplayLabel, type Person } from '../../core/models';
 import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
 
 type TrackFilter = WorkspaceTrackFilter;
@@ -115,10 +117,16 @@ export class TeamDashboard {
       this.track.set(track);
     }
   });
+  /**
+   * The app's tickets plus the server's closed list (180 days) for the people on screen — the
+   * bootstrap holds only a fraction of a team's closed tickets. Same source as /cockpit.
+   */
+  private readonly closed = createClosedTicketsSource(() => this.scopedPeople().map((p) => p.id));
+
   /** ใบที่ใช้คิดดัชนีบนการ์ด — รวมใบปิด ไม่ตามชิปสถานะเปิดของ Global Filter */
   protected readonly scoredTickets = computed(() => {
     const ids = new Set(this.scopedPeople().map((person) => person.id));
-    return this.scorecard.tickets().filter((ticket) => ids.has(ticket.assigneeId));
+    return this.closed.tickets().filter((ticket) => ids.has(ticket.assigneeId));
   });
 
   /** คน/ใบสำหรับชาร์ต — member ใช้ทั้งทีมตัวเอง (ไม่ force person=self) */
@@ -133,9 +141,9 @@ export class TeamDashboard {
   private readonly scopedTickets = computed(() => {
     if (effectiveRole() === 'member') {
       const ids = new Set(this.memberTeamPeople().map((p) => p.id));
-      return this.scorecard.tickets().filter((t) => ids.has(t.assigneeId));
+      return this.closed.tickets().filter((t) => ids.has(t.assigneeId));
     }
-    const tickets = this.workspace.applyToTickets(this.scorecard.tickets(), this.scorecard.people());
+    const tickets = this.workspace.applyToTickets(this.closed.tickets(), this.scorecard.people());
     const narrow = this.browse.narrowPersonIds(this.workspace.selfPersonId());
     return narrow ? tickets.filter((t) => narrow.has(t.assigneeId)) : tickets;
   });
@@ -156,15 +164,17 @@ export class TeamDashboard {
   protected readonly teamMembers = computed(() => {
     const people = this.scopedPeople();
     const rows = this.scorecard.personRows();
-    const tickets = this.scopedTickets();
     const rowMap = new Map(rows.map((r) => [r.id, r]));
+    // In-hand work and the week's quota by the one rule of /me, /cockpit and the queue
+    // (countsAsWeekLoad + openLoad, admin quotas, this week's leave and holidays).
+    const loadMap = new Map(this.scorecard.workPlan().rows.map((r) => [r.id, r]));
     const selfId = this.workspace.selfPersonId();
     const role = effectiveRole();
 
     const teams = this.scorecard.teams();
     return people.map((p) => {
       const row = rowMap.get(p.id);
-      const activeTickets = tickets.filter((t) => t.assigneeId === p.id && !t.closed);
+      const load = loadMap.get(p.id);
       const canOpen = role !== 'member' || p.id === selfId;
       // Member sees only their own score; teammates show workload without an index.
       const showScore = canOpen;
@@ -177,8 +187,9 @@ export class TeamDashboard {
         teamName: lookupTeamName(resolvePersonTeamId(p), teams),
         index: showScore ? (row?.index ?? 0) : 0,
         scoreHidden: !showScore,
-        quotaMd: row?.quota ?? weeklyQuotas()[p.level] ?? 0,
-        activeTicketsCount: activeTickets.length,
+        quotaMd: load?.quota ?? weeklyQuotas()[p.level] ?? 0,
+        inHandCount: load?.openCount ?? 0,
+        inHandMd: Math.round((load?.openMd ?? 0) * 10) / 10,
         avatarUrl: p.avatarUrl,
         canOpen,
       };
@@ -298,19 +309,6 @@ export class TeamDashboard {
     exportFileName: 'team-kpi-snapshot',
   });
 
-  protected readonly workloadDonutOptions = computed<SfDonutChartOptions>(() => ({
-    height: '260px',
-    innerRadius: '64%',
-    radius: '84%',
-    centerLabel: this.liveContext().tasksLabel,
-    centerSubLabel: 'ใบงานในช่วงนี้',
-    palettes: this.palette(),
-    legend: { visible: true, position: 'Bottom', alignment: 'Center' },
-    tooltip: { enable: true, format: '${point.x}: <b>${point.y}%</b>' },
-    exportable: true,
-    exportFileName: 'team-workload-donut',
-  }));
-
   protected readonly sampleDonutOptions = computed<SfDonutChartOptions>(() => {
     const md = this.samplePoints().reduce((sum, point) => sum + point.y, 0);
     return {
@@ -330,12 +328,10 @@ export class TeamDashboard {
   protected readonly monthlySeries = computed<SfChartSeriesConfig[]>(() => {
     const pts = this.monthlyPoints();
     const seriesMarker = { visible: true, width: 7, height: 7, shape: 'Circle', isFilled: true };
-    const targetMarker = { visible: true, width: 8, height: 8, shape: 'Diamond', isFilled: true, fill: '#f0b429', border: { width: 1, color: '#f0b429' } };
     return [
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'plan', name: 'ปิดตามแผน', width: 2.5, fill: '#2746b3', marker: seriesMarker },
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'accuracy', name: 'ความแม่น', width: 2.5, fill: '#0d9488', marker: seriesMarker },
       { type: 'Line', dataSource: pts, xName: 'month', yName: 'rework', name: 'Rework', width: 2.5, fill: '#e11d48', marker: seriesMarker },
-      { type: 'Line', dataSource: pts, xName: 'month', yName: 'target', name: 'เป้า 75', width: 2, fill: '#f59e0b', dashArray: '6,4', marker: targetMarker },
     ];
   });
   protected readonly monthlyChartOptions: SfChartOptions = {
@@ -407,23 +403,50 @@ export class TeamDashboard {
     })),
   ]);
 
+  /** True while the closed list is on its way: closed-ticket charts wait instead of drawing a partial set. */
+  protected readonly closedPending = this.closed.pending;
+
   protected readonly monthlyPoints = computed(() =>
-    monthlyTrend(this.scopedPeople(), this.scopedTickets(), this.track()),
+    this.closed.pending()
+      ? []
+      : monthlyTrend(this.scopedPeople(), this.scopedTickets(), this.track(), {
+          leaves: this.scorecard.leaves(),
+          afterMonth: this.closed.partialMonth(),
+        }),
   );
-  protected readonly quotaPoints = computed(() =>
-    quotaBars(this.scopedPeople(), this.scopedTickets(), this.track())
-      .slice()
-      .sort((a, b) => b.used - a.used || b.free - a.free || a.nickname.localeCompare(b.nickname, 'th')),
-  );
+  /**
+   * The member cards' rows (scorecard.workPlan: one load rule, admin quotas, this week's leave and
+   * holidays, all open work), so a person's bar, card and drill agree.
+   */
+  protected readonly quotaPoints = computed<QuotaBarPoint[]>(() => {
+    const ids = new Set(this.scopedPeople().map((p) => p.id));
+    const track = this.track();
+    return this.scorecard
+      .workPlan()
+      .rows.filter((row) => ids.has(row.id) && (track === 'All' || row.track === track))
+      .map((row) => ({ id: row.id, nickname: row.nickname, track: row.track, used: row.openMd, free: Math.max(0, row.freeMd) }))
+      .sort((a, b) => b.used - a.used || b.free - a.free || a.nickname.localeCompare(b.nickname, 'th'));
+  });
   protected readonly visibleQuotaPoints = computed(() => {
     const pts = this.quotaPoints();
     return this.showAllQuota() || pts.length <= 16 ? pts : pts.slice(0, 16);
   });
-  protected readonly mdCompositionPoints = computed(() =>
-    mdCompositionTrend(this.scopedTickets()),
-  );
+  protected readonly mdCompositionPoints = computed(() => {
+    if (this.closed.pending()) return [];
+    const tickets = this.scopedTickets();
+    const points = mdCompositionTrend(tickets).map((p) => ({ ...p, monthLabel: p.month }));
+    // Months up to the one the closed window starts in are only partly loaded: say so on the axis.
+    const partialMonth = this.closed.partialMonth();
+    if (!partialMonth) return points;
+    const keys = [...new Set(tickets.filter((t) => t.closed && t.closedOn).map((t) => t.closedOn!.slice(0, 7)))].sort();
+    return points.map((p, i) => (keys[i] && keys[i] <= partialMonth ? { ...p, month: `${p.month} (บางส่วน)` } : p));
+  });
+  /** Same index as /cockpit's monthly line: admin track weights, leave, no partly loaded month. */
   protected readonly indexHeatmap = computed(() =>
-    personMonthIndexHeatmap(this.scopedPeople(), this.scopedTickets(), undefined, { leaves: this.scorecard.leaves() }),
+    personMonthIndexHeatmap(this.closed.pending() ? [] : this.scopedPeople(), this.scopedTickets(), trackWeights(), {
+      leaves: this.scorecard.leaves(),
+      afterMonth: this.closed.partialMonth(),
+    }),
   );
   protected readonly heatCells = computed<SfHeatmapCell[]>(() =>
     this.indexHeatmap().cells.map((cell) => ({
@@ -441,20 +464,28 @@ export class TeamDashboard {
     sampleWorkloadPoints(this.scopedTickets(), this.track()),
   );
 
+  /** The donut's own total: closed tickets count actual MD, open ones their estimate. */
   protected readonly sampleSummary = computed(() => {
-    const track = this.track();
-    const tickets = this.scopedTickets().filter((ticket) => track === 'All' || ticket.track === track);
-    const md = tickets.reduce(
-      (sum, ticket) => sum + (ticket.closed ? ticket.actualMd : ticket.estimateMd),
-      0,
-    );
-    return `${tickets.length} ใบ · ${formatMd(md)} MD`;
+    const md = this.samplePoints().reduce((sum, point) => sum + point.y, 0);
+    return `${formatMd(md)} MD (ใบปิดใช้ MD จริง · ใบเปิดใช้ประมาณการ)`;
   });
 
   protected readonly snapshotTableRows = computed(() => {
     const track = this.track();
+    // The team filter by team membership of everyone (active or not): a frozen period keeps
+    // people who have since left or moved. Picked people narrow it further.
+    const teamId = effectiveRole() === 'member' ? this.workspace.selfTeamId() : this.workspace.teamId();
+    const inTeam = teamId
+      ? new Set(this.scorecard.people().filter((p) => resolvePersonTeamId(p) === teamId).map((p) => p.id))
+      : null;
+    const picked = effectiveRole() === 'member' ? null : this.browse.narrowPersonIds(this.workspace.selfPersonId());
     return this.snapshotRows()
-      .filter((row) => track === 'All' || row.track === track)
+      .filter(
+        (row) =>
+          (!inTeam || inTeam.has(row.personId)) &&
+          (!picked || picked.has(row.personId)) &&
+          (track === 'All' || row.track === track),
+      )
       .map((row) => ({
         personId: row.personId,
         nickname: row.nickname,
@@ -467,7 +498,22 @@ export class TeamDashboard {
       }));
   });
 
-  /** Hero and the workload donut use the same people and closed work as the member cards. */
+  /** เป้าส่งตรงเวลาจากตั้งค่าระบบ (เดียวกับ /cockpit) — 75 คือเป้าดัชนี ไม่ใช่เป้าตรงเวลา */
+  protected readonly onTimeTarget = onTimeTargetPct;
+  /** Which closed tickets the KPIs and charts cover (180 days, or what loaded). */
+  protected readonly closedWindowHint = this.closed.windowHint;
+  /** A member sees only their own score, so the card is theirs, not a team average. */
+  protected readonly indexIsMine = computed(() => effectiveRole() === 'member');
+
+  /** Until deferred tickets, server scores and the closed list are in, the KPIs show «…». */
+  protected readonly dataLoading = computed(
+    () =>
+      this.scorecard.ticketsLoading() ||
+      (this.api !== null && this.scorecard.bootstrapState() === 'ready' && !this.scorecard.ledgerSettled()) ||
+      this.closed.pending(),
+  );
+
+  /** Hero uses the same people and tickets as the member cards. */
   protected readonly liveContext = computed(() => {
     const tickets = this.scoredTickets();
     const members = this.teamMembers();
@@ -475,18 +521,21 @@ export class TeamDashboard {
     // Same rule as the score and /cockpit: a closed ticket is on time when it reached QA by its first due date.
     const onTimeHit = closed.filter((ticket) => (ticket.weekOffset ?? 0) <= 0).length;
     const firstPass = closed.filter((ticket) => (ticket.reopenCount ?? 0) <= 0).length;
-    const indexed = members.filter((member) => member.index > 0);
+    const indexed = members.filter((member) => !member.scoreHidden && member.index > 0);
     const avgIndex = indexed.length
       ? Math.round((indexed.reduce((sum, member) => sum + member.index, 0) / indexed.length) * 10) / 10
       : 0;
-    const year = Number(todayInBangkok().slice(0, 4));
+    const inHand = members.reduce((sum, member) => sum + member.inHandCount, 0);
     return {
-      yearLabel: String(year),
       tasks: tickets.length,
       tasksLabel: tickets.length.toLocaleString('th-TH'),
+      openCount: (tickets.length - closed.length).toLocaleString('th-TH'),
+      inHandCount: inHand.toLocaleString('th-TH'),
+      closedCount: closed.length.toLocaleString('th-TH'),
       onTimePct: closed.length ? Math.round((onTimeHit / closed.length) * 1000) / 10 : 0,
       firstPassQaPct: closed.length ? Math.round((firstPass / closed.length) * 1000) / 10 : 0,
       avgIndex,
+      indexedCount: indexed.length,
     };
   });
 
@@ -568,8 +617,12 @@ export class TeamDashboard {
   protected onQuotaPointClick(args: ChartPointArgs): void {
     const point = this.visibleQuotaPoints()[chartPointIndex(args)];
     if (!point) return;
-    const tickets = this.scopedTickets().filter((ticket) => !ticket.closed && ticket.assigneeId.trim() === point.id);
-    this.chartDrill.openTickets(`ใบงานเปิดของ ${point.nickname}`, tickets, {
+    const today = todayInBangkok();
+    const qaTrack = normalizeTrack(point.track) === 'QA';
+    const tickets = this.scorecard
+      .tickets()
+      .filter((ticket) => ticket.assigneeId.trim() === point.id && countsAsWeekLoad(ticket, today, { qaTrack }));
+    this.chartDrill.openTickets(`งานในมือของ ${point.nickname}`, tickets, {
       note: `ใช้แล้ว ${formatMd(point.used)} MD · ว่าง ${formatMd(point.free)} MD`,
       more: this.personLink(point.id, point.nickname),
     });
@@ -585,7 +638,7 @@ export class TeamDashboard {
     ];
     const series = kinds[chartSeriesIndex(args)];
     if (!point || !series) return;
-    const tickets = mdCompositionTickets(this.scopedTickets(), point.month, series.kind);
+    const tickets = mdCompositionTickets(this.scopedTickets(), point.monthLabel, series.kind);
     this.chartDrill.openTickets(`ใบงาน${series.label} ที่ปิดเดือน ${point.month}`, tickets, {
       note: 'MD ในกราฟนับจาก MD ใช้จริง (ไม่มีจึงใช้ประมาณการ)',
     });
