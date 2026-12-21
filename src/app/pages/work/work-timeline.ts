@@ -318,6 +318,7 @@ export class WorkTimeline {
   protected readonly windowMaxDays = GANTT_WINDOW_MAX_DAYS;
   /** คีย์ของช่วงแกนเวลาที่เลื่อนไปวันนี้แล้ว — เลื่อนใหม่เมื่อช่วงเปลี่ยน ไม่ดึงจอกลับทุกครั้งที่บันทึก */
   private focusedWindowKey = '';
+  private expandAfterBound = false;
 
   protected readonly hierarchyCount = computed(
     () => this.tasks().filter((task) => task.ParentID !== null).length,
@@ -347,6 +348,10 @@ export class WorkTimeline {
     if (!gantt || gantt.isDestroyed) {
       return;
     }
+    if (this.expandAfterBound) {
+      this.expandAfterBound = false;
+      gantt.expandAll();
+    }
     const win = this.timelineWindow();
     const key = `${this.viewMode()}|${win.start.getTime()}|${win.end.getTime()}`;
     if (key === this.focusedWindowKey) {
@@ -363,8 +368,12 @@ export class WorkTimeline {
     }
     queueMicrotask(() => {
       const gantt = this.workGantt?.instance();
-      gantt?.treeGrid?.refresh();
-      gantt?.expandAll();
+      if (!gantt?.treeGrid) {
+        return;
+      }
+      // expandAll ระหว่างที่ TreeGrid กำลังวาดใหม่จะพังเพราะยังไม่มีแถว — รอ dataBound รอบถัดไป
+      this.expandAfterBound = true;
+      gantt.treeGrid.refresh();
     });
   }
 

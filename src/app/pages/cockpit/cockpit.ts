@@ -767,6 +767,20 @@ export class CockpitPage {
     void this.workspace.navigateWithFilter(['/work/handoff']);
   }
 
+  /** มาตรวัดอัตราในการ์ดจังหวะส่งมอบ — ไม่มีใบปิดในช่วง = ไม่มีอัตราให้แสดง (ไม่ใช่ 0%) */
+  protected readonly paceMeters = computed(() => {
+    const kpis = this.heroKpis();
+    const width = (rate: number) => (kpis.closedCount > 0 ? rate : 0);
+    return [
+      { label: 'ส่งมอบตรงเวลา', value: closedRateLabel(kpis.onTimeRate, kpis.closedCount), width: width(kpis.onTimeRate) },
+      {
+        label: 'คุณภาพผ่านรอบแรก',
+        value: closedRateLabel(kpis.firstTimeRightRate, kpis.closedCount),
+        width: width(kpis.firstTimeRightRate),
+      },
+    ];
+  });
+
   protected readonly paceHealth = computed(() => {
     const kpis = this.heroKpis();
     const blocked = this.bottleneckItems().filter((item) => item.tone === 'danger').length;
