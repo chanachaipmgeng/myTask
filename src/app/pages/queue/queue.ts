@@ -356,7 +356,7 @@ export class QueuePage {
 
   protected accept(item: QueuePlan): void {
     if (!this.canAssign()) {
-      this.notice.error('เฉพาะ admin หรือ lead เท่านั้นที่รับข้อเสนอได้');
+      this.notice.error('เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบเท่านั้นที่รับข้อเสนอได้');
       return;
     }
     const current = this.plan().plans.find((plan) => plan.ticket.id === item.ticket.id);
@@ -377,7 +377,7 @@ export class QueuePage {
 
   protected acceptAsMdDirect(item: QueuePlan): void {
     if (!this.canAssign()) {
-      this.notice.error('เฉพาะ admin หรือ lead เท่านั้นที่สั่งจ่ายงานด่วน MD ได้');
+      this.notice.error('เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบเท่านั้นที่สั่งจ่ายงานด่วน MD ได้');
       return;
     }
     if (!item.personId) return;

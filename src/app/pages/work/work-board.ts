@@ -61,6 +61,7 @@ import {
   workflowStatusOf,
 } from '../../core/workflow';
 import { attentionOrder, resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
+import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
 import { PROJECT_STAGE_COLUMNS } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
@@ -166,9 +167,11 @@ export class WorkBoard {
   protected readonly role = effectiveRole;
   protected readonly canEditPlanning = computed(() => canEditBoardPlanning(this.role()));
   protected readonly roleBanner = computed(() =>
-    this.canEditPlanning()
-      ? `สิทธิ์ ${this.role()}: ลากการ์ดได้ทุกสถานะ (รวมปิดงานเข้า Done) และแก้ไขฟิลด์วางแผน/ส่งมอบได้ครบ`
-      : 'สิทธิ์ member: ลากสถานะทำงานได้ถึง Ready for QA / In QA และบันทึกได้เฉพาะลิงก์ MR / ผล PoC / สาเหตุ Bug (การปิดเข้า Done และการตั้ง Story Points/วันส่งครั้งแรกเป็นสิทธิ์ของ lead/admin)',
+    this.role() === 'executive'
+      ? `${ACCESS_LABEL_TH.executive}: ดูได้อย่างเดียว ย้ายสถานะหรือแก้ฟิลด์ไม่ได้`
+      : this.canEditPlanning()
+      ? `${ACCESS_LABEL_TH[this.role()]}: ลากการ์ดได้ทุกสถานะ (รวมปิดงานเข้า Done) และแก้ไขฟิลด์วางแผน/ส่งมอบได้ครบ`
+      : `${ACCESS_LABEL_TH[this.role()]}: ลากสถานะทำงานได้ถึง Ready for QA / In QA และบันทึกได้เฉพาะลิงก์ MR / ผล PoC / สาเหตุ Bug (การปิดเข้า Done และการตั้ง Story Points/วันส่งครั้งแรกเป็นสิทธิ์ของหัวหน้าทีมหรือผู้ดูแลระบบ)`,
   );
 
   protected readonly fields = { text: 'text', value: 'value' };

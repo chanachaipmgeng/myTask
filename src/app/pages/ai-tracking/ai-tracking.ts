@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -50,6 +51,7 @@ import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
   templateUrl: './ai-tracking.html',
 })
 export class AiTrackingPage {
+  protected readonly pageName = pageName;
   private readonly route = inject(ActivatedRoute);
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);

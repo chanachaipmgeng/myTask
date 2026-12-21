@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../../core/page-name';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import {
@@ -74,6 +75,8 @@ function formatWhen(iso: string | null): string {
   styleUrl: './admin-data-integration.scss',
 })
 export class AdminDataIntegrationPage implements OnInit {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   private readonly api = inject(ApiClient);
   private readonly notice = inject(ShellNotice);
   private readonly scorecard = inject(ScorecardService);

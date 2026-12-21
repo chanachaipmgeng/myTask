@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
@@ -99,6 +100,7 @@ interface OlsSummaryInfo {
   templateUrl: './person-dashboard.html',
 })
 export class PersonDashboard {
+  protected readonly pageName = pageName;
   /**
    * Embedded mode: rendered inside the person Workspace "วิเคราะห์" tab. The host page owns the head,
    * person switcher and back link, so this hides its own page head, picker, prev/next and KPI row.

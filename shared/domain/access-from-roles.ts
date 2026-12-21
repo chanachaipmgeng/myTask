@@ -26,6 +26,13 @@ export const ACCESS_LABEL_TH: Readonly<Record<AccessRole, string>> = {
   member: 'สมาชิก',
 };
 
+/** Thai role names for a notice, e.g.「ผู้ดูแลระบบ หรือหัวหน้าทีม」— user-facing text never shows the role codes. */
+export function roleNamesTh(roles: readonly AccessRole[]): string {
+  const names = [...new Set(roles)].map((role) => ACCESS_LABEL_TH[role]);
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(' ')} หรือ${names[names.length - 1]}`;
+}
+
 /** Label for the myProject admin flag, which counts as a role giving 'admin'. */
 export const OP_ADMIN_ROLE_LABEL = 'ผู้ดูแลระบบ myProject';
 

@@ -1,8 +1,8 @@
 <app-page-workspace asideMode="none">
   <app-page-head
     head
-    breadcrumb="คะแนน: เกณฑ์ &amp; รอบประเมิน > ทะเบียนเกณฑ์มาตรฐาน"
-    title="ทะเบียนเกณฑ์มาตรฐาน Rubric"
+    [breadcrumb]="pageCrumb('sc-rubrics')"
+    [title]="pageName('sc-rubrics')"
     description="ปรับแต่งเกณฑ์ประเมินขนาดงาน (Sizing), น้ำหนักคะแนนใบงาน (Ticket Score), และสูตรดัชนีชี้วัด (Person Index) แบบไดนามิกโดยไม่ต้องแก้ไขโค้ด"
     periodBadge="v2026.4"
   >

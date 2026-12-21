@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -84,6 +85,8 @@ const SEVERITY_LABEL: Record<DataGapSeverity | 'ok', string> = {
   templateUrl: './data-gaps.html',
 })
 export class DataGapsPage {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   private readonly route = inject(ActivatedRoute);
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);

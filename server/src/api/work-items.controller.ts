@@ -774,7 +774,7 @@ export class WorkItemsController {
     }
     ctx.assertCanAccessTicket(ticket);
     if (!this.canEditRestrictedOpFields(ctx)) {
-      throw new ForbiddenException('เปลี่ยนประเภทใบงานได้เฉพาะ Lead / Admin');
+      throw new ForbiddenException('เปลี่ยนประเภทใบงานได้เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบ');
     }
     const typeId = Number(typeIdRaw);
     if (!Number.isInteger(typeId) || typeId <= 0) {

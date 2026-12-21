@@ -26,6 +26,10 @@ export type SidebarSubItem = {
   queryParams?: Record<string, string>;
   iconCss?: string;
   roles?: readonly AccessRole[];
+  /** Shown to exactly these roles (no manager/executive inheritance), e.g. a member-only entry. */
+  onlyRoles?: readonly AccessRole[];
+  /** Menu name for a role that sees the same page under another name. */
+  textFor?: Partial<Record<AccessRole, string>>;
 };
 
 export type SidebarNavItem = {
@@ -34,6 +38,10 @@ export type SidebarNavItem = {
   iconCss: string;
   route: string;
   exact?: boolean;
+  /** Menu name for a role that sees the same hub under another name. */
+  textFor?: Partial<Record<AccessRole, string>>;
+  /** Where the hub itself opens for a role whose first page differs. */
+  routeFor?: Partial<Record<AccessRole, string>>;
   children?: SidebarSubItem[];
 };
 
@@ -50,13 +58,16 @@ export type ContextualTab = {
   active: boolean;
 };
 
-/** /admin sections that live in the "คะแนน: เกณฑ์ & รอบประเมิน" hub instead of "ตั้งค่าระบบ & ซิงก์". */
+/** /admin sections that live in the "เกณฑ์ & รอบคะแนน" hub instead of "สิทธิ์ & ทะเบียน". */
 export const SCORING_ADMIN_TABS: readonly string[] = ['scoring', 'cycles'];
 
 /**
- * Hub navigation with hover flyout submenus:
- * - Workspace section (5 hubs for all roles, child items filtered by role)
- * - Org & system section (people hub for lead+, scoring and settings hubs for admin)
+ * Hub navigation with flyout submenus — 10 hubs in two sections:
+ * - Workspace section (6 hubs; members get 5, without「ทีม」; child items filtered by role)
+ * - Org & system section (4 hubs: people hub for lead+, scoring, sync and access hubs for admin)
+ *
+ * The names here are the only source for what a page is called: the sidebar, the hub tabs, ⌘K and
+ * the page headers (`navLabel` / `navCrumb`) all read them, so a tab and the page it opens never differ.
  */
 export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
   {
@@ -69,13 +80,17 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'me-bento', text: 'ภาพรวมของฉัน', route: '/me', iconCss: 'e-icons e-home' },
       { id: 'me-schedule', text: 'ปฏิทิน & วันลาของฉัน', route: '/schedule', iconCss: 'e-icons e-timeline-today' },
       { id: 'me-git', text: 'Git & MR ของฉัน', route: '/mygit', queryParams: { scope: 'mine' }, iconCss: 'e-icons e-refresh' },
+      // Members have no「ทีม」hub; their own time log is the one page of it they work in.
+      { id: 'me-time', text: 'ลงเวลางานของฉัน', route: '/team/time', iconCss: 'e-icons e-day', onlyRoles: ['member'] },
     ],
   },
   {
     id: 'hub-cockpit',
     text: 'ภาพรวม & วิเคราะห์',
+    textFor: { member: 'วิเคราะห์ & AI' },
     iconCss: 'e-icons e-grid-view',
     route: '/cockpit',
+    routeFor: { member: '/insights/ols' },
     children: [
       // Members start at /me, which already sums up their own work.
       { id: 'ov-cockpit', text: 'ภาพรวมงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
@@ -88,6 +103,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
   {
     id: 'hub-work',
     text: 'จัดการงาน',
+    textFor: { member: 'งานของฉัน' },
     iconCss: 'e-icons e-timeline-work-week',
     route: '/work',
     children: [
@@ -103,7 +119,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     id: 'hub-git',
     text: 'ทีม',
     iconCss: 'e-icons e-people',
-    route: '/mygit',
+    route: '/team',
     children: [
       { id: 'gt-team', text: 'แดชบอร์ดทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
       { id: 'gt-team-sched', text: 'ปฏิทินทีม & วันลา', route: '/team/schedule', iconCss: 'e-icons e-timeline-today', roles: ['admin', 'executive', 'manager', 'lead'] },
@@ -140,11 +156,12 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
   {
     id: 'hub-org',
     text: 'องค์กร & บุคลากร',
+    textFor: { lead: 'คนในทีม' },
     iconCss: 'e-icons e-people',
     route: '/workspace/people',
     children: [
       { id: 'org-structure', text: 'โครงสร้างองค์กร & แผนก', route: '/org/structure', iconCss: 'e-icons e-organization', roles: ['admin', 'executive', 'manager', 'lead'] },
-      { id: 'org-people', text: 'ทำเนียบพนักงาน & ทีม', route: '/workspace/people', iconCss: 'e-icons e-people' },
+      { id: 'org-people', text: 'พนักงาน & ทีม', textFor: { lead: 'คนในทีม' }, route: '/workspace/people', iconCss: 'e-icons e-people' },
       { id: 'org-projects', text: 'จัดการโปรเจกต์', route: '/admin/projects', iconCss: 'e-icons e-folder', roles: ['admin', 'executive', 'manager'] },
     ],
   },
@@ -205,36 +222,34 @@ export function isNavChildActive(child: Pick<SidebarSubItem, 'route' | 'queryPar
   if (child.route === '/schedule' && qs.get('scope') === 'team') return false;
   if (child.route === '/work/backlog' && qs.get('assign') === 'unassigned') return false;
   if (child.route === '/admin' && path === '/admin') return !SCORING_ADMIN_TABS.includes(qs.get('tab') ?? '');
+  // A team's workspace is opened from the「ทีม」tab of the people directory, like a person's workspace.
+  if (child.route === '/workspace/people' && (path === '/org/teams' || path.startsWith('/org/teams/'))) return true;
   return (
     path === child.route ||
     (child.route !== '/me' && child.route !== '/admin' && child.route !== '/team' && path.startsWith(child.route + '/'))
   );
 }
 
-export function buildSidebarSections(role: AccessRole): SidebarSection[] {
-  const filterChildren = (children?: SidebarSubItem[]): SidebarSubItem[] | undefined => {
-    if (!children) return undefined;
-    return children.filter((c) => roleSatisfies(c.roles, role));
-  };
+function childVisible(child: SidebarSubItem, role: AccessRole): boolean {
+  return child.onlyRoles ? child.onlyRoles.includes(role) : roleSatisfies(child.roles, role);
+}
 
+/** The hub as `role` sees it: its own name and first page, and only the children that role may open. */
+function hubForRole(item: SidebarNavItem, role: AccessRole): SidebarNavItem {
+  return {
+    ...item,
+    text: item.textFor?.[role] ?? item.text,
+    route: item.routeFor?.[role] ?? item.route,
+    children: item.children
+      ?.filter((child) => childVisible(child, role))
+      .map((child) => ({ ...child, text: child.textFor?.[role] ?? child.text })),
+  };
+}
+
+export function buildSidebarSections(role: AccessRole): SidebarSection[] {
   const workspaceItems = WORKSPACE_HUB_ITEMS
     .filter((item) => !(role === 'member' && item.id === 'hub-git'))
-    .map((item) => ({
-      ...item,
-      text:
-        role === 'member' && item.id === 'hub-work'
-          ? 'งานของฉัน'
-          : role === 'member' && item.id === 'hub-cockpit'
-            ? 'วิเคราะห์ & AI'
-            : item.text,
-      route:
-        item.id === 'hub-git' && role !== 'member'
-          ? '/team'
-          : role === 'member' && item.id === 'hub-cockpit'
-            ? '/insights/ols'
-            : item.route,
-      children: filterChildren(item.children),
-    }));
+    .map((item) => hubForRole(item, role));
 
   const sections: SidebarSection[] = [
     { id: 'sec-workspace', label: 'พื้นที่ทำงาน', items: workspaceItems },
@@ -243,11 +258,7 @@ export function buildSidebarSections(role: AccessRole): SidebarSection[] {
   if (role === 'admin' || role === 'executive' || role === 'manager' || role === 'lead') {
     const mgmtItems = MANAGEMENT_HUB_ITEMS.filter(
       (item) => role === 'admin' || item.id === 'hub-org',
-    ).map((item) => ({
-      ...item,
-      text: role === 'lead' && item.id === 'hub-org' ? 'คนในทีม' : item.text,
-      children: filterChildren(item.children),
-    }));
+    ).map((item) => hubForRole(item, role));
     sections.push({
       id: 'sec-manage',
       label:
@@ -261,6 +272,49 @@ export function buildSidebarSections(role: AccessRole): SidebarSection[] {
   }
 
   return sections;
+}
+
+function hubsFor(role: AccessRole): SidebarNavItem[] {
+  return buildSidebarSections(role).flatMap((section) => section.items);
+}
+
+function findNavChild(
+  childId: string,
+  role: AccessRole,
+): { hub: SidebarNavItem; child: SidebarSubItem } | null {
+  for (const hub of hubsFor(role)) {
+    const child = hub.children?.find((c) => c.id === childId);
+    if (child) return { hub, child };
+  }
+  // A page can be open for a role whose menu has no entry for it (e.g. inside a team workspace).
+  for (const hub of [...WORKSPACE_HUB_ITEMS, ...MANAGEMENT_HUB_ITEMS]) {
+    const child = hub.children?.find((c) => c.id === childId);
+    if (child) {
+      return {
+        hub: { ...hub, text: hub.textFor?.[role] ?? hub.text },
+        child: { ...child, text: child.textFor?.[role] ?? child.text },
+      };
+    }
+  }
+  return null;
+}
+
+/** Page title for a page header: the menu name of hub child `childId` as `role` sees it. */
+export function navLabel(childId: string, role: AccessRole): string {
+  return findNavChild(childId, role)?.child.text ?? '';
+}
+
+/** Breadcrumb for a page header:「hub > page」with the same names as the sidebar. */
+export function navCrumb(childId: string, role: AccessRole): string {
+  const hit = findNavChild(childId, role);
+  return hit ? `${hit.hub.text} > ${hit.child.text}` : '';
+}
+
+/** The menu entry that is the page at `url` for `role`, if the menu has one. */
+function activeNavChild(url: string, role: AccessRole): SidebarSubItem | null {
+  const hubId = matchNavId(url, role);
+  const hub = hubsFor(role).find((h) => h.id === hubId);
+  return hub?.children?.find((c) => isNavChildActive(c, url)) ?? null;
 }
 
 /** Legacy exports kept for compatibility */
@@ -335,29 +389,23 @@ export function buildContextualTabs(url: string, role: AccessRole): ContextualTa
     return [];
   }
 
-  // 1. Project Detail View special tab
+  // 1. Project detail: the catalog tab only for roles that can open the catalog.
   if (path.startsWith('/org/projects/') && path !== '/org/projects') {
+    if (!canOpenProjectCatalog(role)) return [];
     return [
-      { text: 'จัดการโปรเจกต์', route: '/admin/projects', icon: 'e-icons e-folder', active: false },
+      { text: navLabel('org-projects', role), route: '/admin/projects', icon: 'e-icons e-folder', active: false },
       { text: 'รายละเอียด & CI/CD', route: path, icon: 'e-icons e-chart', active: true },
     ];
   }
 
-  // 2. Map from 7 Hubs to Synchronized Top Pill Tabs
+  // 2. The hub's pages as tabs, for the hub this role has in its sidebar.
   const hubId = matchNavId(url, role);
-  const allHubs = [...WORKSPACE_HUB_ITEMS, ...MANAGEMENT_HUB_ITEMS];
-  const hub = allHubs.find((h) => h.id === hubId);
+  const hub = hubsFor(role).find((h) => h.id === hubId);
   if (!hub || !hub.children || hub.children.length <= 1) {
     return [];
   }
 
-  // Filter children allowed for this role
-  const allowedChildren = hub.children.filter((c) => roleSatisfies(c.roles, role));
-  if (allowedChildren.length <= 1) {
-    return [];
-  }
-
-  return allowedChildren.map((c) => {
+  const tabs = hub.children.map((c) => {
     const queryStr = c.queryParams ? '?' + new URLSearchParams(c.queryParams).toString() : '';
     return {
       text: c.text,
@@ -366,6 +414,14 @@ export function buildContextualTabs(url: string, role: AccessRole): ContextualTa
       active: isNavChildActive(c, url),
     };
   });
+  // A page that is not one of the hub's tabs (opened from a link) gets no tab bar with nothing selected.
+  return tabs.some((tab) => tab.active) ? tabs : [];
+}
+
+/** Roles that may open the project catalog (/admin/projects) — the same list as its menu entry. */
+function canOpenProjectCatalog(role: AccessRole): boolean {
+  const entry = MANAGEMENT_HUB_ITEMS.flatMap((hub) => hub.children ?? []).find((c) => c.id === 'org-projects');
+  return roleSatisfies(entry?.roles, role);
 }
 
 /** Menu entries for ⌘K search, taken from the sidebar hubs so both always match. */
@@ -392,6 +448,23 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   const path = (rawPath || '/').replace(/\/$/, '') || '/';
   const queryParams = new URLSearchParams(rawQuery || '');
   const scope = queryParams.get('scope');
+
+  // Members have no「ทีม」hub: the team pages they can open show their own data and sit under「พื้นที่ของฉัน」,
+  // as does their own workspace (opened from /me).
+  if (
+    role === 'member' &&
+    (path === '/team' ||
+      path.startsWith('/team/') ||
+      path === '/mygit' ||
+      path.startsWith('/mygit/') ||
+      path.startsWith('/workspace/people/'))
+  ) {
+    return 'hub-home';
+  }
+  // A project page for roles without the catalog: they come from a ticket or the timeline.
+  if ((path.startsWith('/org/projects/') || path.startsWith('/projects/')) && !canOpenProjectCatalog(role)) {
+    return 'hub-work';
+  }
 
   // Hub 1: พื้นที่ของฉัน
   if (
@@ -471,7 +544,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   ) {
     return role === 'member' ? 'hub-cockpit' : 'hub-org';
   }
-  // Hub 7: คะแนน: เกณฑ์ & รอบประเมิน
+  // Hub 7: เกณฑ์ & รอบคะแนน
   if (
     path.startsWith('/admin/rubrics') ||
     path.startsWith('/admin/snapshot-check') ||
@@ -500,7 +573,10 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   return role === 'member' ? 'hub-home' : 'hub-cockpit';
 }
 
+/** Name of the page at `url`: its menu name when the menu has it, else a name for the off-menu page. */
 export function screenTitle(url: string, role: AccessRole = 'member'): string {
+  const fromMenu = activeNavChild(url, role);
+  if (fromMenu) return fromMenu.text;
   const isMember = role === 'member';
   const [rawPath, rawQuery] = url.split('?');
   if (rawPath === '/reports' || rawPath.startsWith('/reports/')) return 'รายงาน';
@@ -513,6 +589,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (rawPath === '/schedule') return 'ปฏิทิน & วันลาของฉัน';
   if (rawPath === '/team' || rawPath.startsWith('/team/')) return isMember ? 'ทีมของฉัน' : 'แดชบอร์ดทีม';
   if (url.startsWith('/workspace/people')) {
+    if (isMember) return 'Workspace ของฉัน';
     return role === 'admin' ? 'พนักงาน & ทีม' : 'คนในทีม';
   }
   if (url.startsWith('/quality/audit')) return 'ตรวจคุณภาพ QA';

@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -147,6 +148,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   styleUrl: './schedule.scss',
 })
 export class SchedulePage {
+  protected readonly pageName = pageName;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly canSwitchScheduleScope = computed(() => effectiveRole() !== 'member');

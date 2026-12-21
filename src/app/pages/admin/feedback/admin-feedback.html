@@ -1,8 +1,8 @@
 <app-page-workspace asideMode="none">
   <app-page-head
     head
-    breadcrumb="ตั้งค่าระบบ > ความเห็นผู้ใช้"
-    title="ความเห็นผู้ใช้"
+    [breadcrumb]="pageCrumb('adm-feedback')"
+    [title]="pageName('adm-feedback')"
     description="ปัญหา ข้อเสนอ และคำถามที่ส่งจากทุกสิทธิ์ เพื่อนำไปปรับปรุงระบบ ไม่เกี่ยวกับขอทบทวนคะแนน"
     [badge]="rows().length.toLocaleString('th-TH') + ' รายการ'"
   ></app-page-head>

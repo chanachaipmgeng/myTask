@@ -274,8 +274,12 @@ export class App implements AfterViewInit {
   protected readonly flyoutItem = signal<SidebarNavItem | null>(null);
   protected readonly flyoutPos = signal<{ top: number; left: number }>({ top: 72, left: 252 });
   private flyoutCloseTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The hub link the flyout hangs off; keyboard focus returns here when the flyout closes. */
+  private flyoutAnchor: HTMLElement | null = null;
+  /** True while focus is handed back to the hub link, so that focus does not reopen the flyout. */
+  private flyoutFocusReturning = false;
 
-  protected onNavItemEnter(item: SidebarNavItem, event: MouseEvent): void {
+  protected onNavItemEnter(item: SidebarNavItem, event: Event): void {
     if (this.narrow() || !item.children?.length) {
       this.closeFlyout();
       return;
@@ -292,8 +296,66 @@ export class App implements AfterViewInit {
       const maxTop = Math.max(62, window.innerHeight - estimatedHeight - 16);
       const top = Math.min(Math.max(62, rect.top - 8), maxTop);
       this.flyoutPos.set({ top, left: sidebarWidth + 10 });
+      this.flyoutAnchor = target;
     }
     this.flyoutItem.set(item);
+  }
+
+  /** Keyboard focus opens the flyout like hover does. A mouse click also focuses the link, but must not reopen it. */
+  protected onNavItemFocus(item: SidebarNavItem, event: FocusEvent): void {
+    if (this.flyoutFocusReturning) return;
+    const target = event.currentTarget as HTMLElement | null;
+    if (target?.matches(':focus-visible')) this.onNavItemEnter(item, event);
+  }
+
+  /** → steps from a hub into its flyout; Esc closes it. Enter still opens the hub itself. */
+  protected onNavItemKeydown(item: SidebarNavItem, event: KeyboardEvent): void {
+    if (this.narrow() || !item.children?.length) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.onNavItemEnter(item, event);
+      setTimeout(() => this.flyoutLinks()[0]?.focus());
+    } else if (event.key === 'Escape' && this.flyoutItem()) {
+      event.preventDefault();
+      this.closeFlyout();
+    }
+  }
+
+  /** ↑/↓/Home/End move inside the flyout; ← goes back to the hub and Esc also closes the flyout. */
+  protected onFlyoutKeydown(event: KeyboardEvent): void {
+    const links = this.flyoutLinks();
+    const at = links.indexOf(document.activeElement as HTMLElement);
+    let next: HTMLElement | null | undefined;
+    switch (event.key) {
+      case 'ArrowDown':
+        next = links[(at + 1) % links.length];
+        break;
+      case 'ArrowUp':
+        next = links[(at - 1 + links.length) % links.length];
+        break;
+      case 'Home':
+        next = links[0];
+        break;
+      case 'End':
+        next = links[links.length - 1];
+        break;
+      case 'ArrowLeft':
+      case 'Escape':
+        next = this.flyoutAnchor;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    if (event.key === 'Escape') {
+      this.closeFlyout();
+      return;
+    }
+    next?.focus();
+  }
+
+  private flyoutLinks(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>('.nav-flyout a'));
   }
 
   protected onNavItemLeave(): void {
@@ -315,6 +377,12 @@ export class App implements AfterViewInit {
     if (this.flyoutCloseTimer) {
       clearTimeout(this.flyoutCloseTimer);
       this.flyoutCloseTimer = null;
+    }
+    // Closing removes the flyout from the page: a keyboard user inside it would be dropped at the top of the document.
+    if (this.flyoutAnchor && document.activeElement?.closest('.nav-flyout')) {
+      this.flyoutFocusReturning = true;
+      this.flyoutAnchor.focus({ preventScroll: true });
+      this.flyoutFocusReturning = false;
     }
     this.flyoutItem.set(null);
   }
@@ -384,6 +452,36 @@ export class App implements AfterViewInit {
     return counts;
   });
 
+  /** What each sidebar count is counting: the three hubs count different things, so the number alone is a guess. */
+  protected readonly sidebarCountTips = computed<Record<string, string>>(() => {
+    const counts = this.sidebarCounts();
+    const tips: Record<string, string> = {};
+    const mine = (count: number) => `ใบงานที่ฉันรับผิดชอบและยังไม่ปิด ${count} ใบ`;
+    if (counts['hub-home']) tips['hub-home'] = mine(counts['hub-home']);
+    if (counts['hub-work']) {
+      tips['hub-work'] =
+        this.role() === 'member'
+          ? mine(counts['hub-work'])
+          : `ใบงานของทีมที่ยังไม่ปิด ${counts['hub-work']} ใบ`;
+    }
+    if (counts['hub-git']) tips['hub-git'] = `ใบงานที่รอตรวจโค้ดหรือมี MR ค้าง ${counts['hub-git']} ใบ`;
+    return tips;
+  });
+
+  /** Accessible name of a hub link on the icon rail: the hub name plus what its count means. */
+  protected navItemAriaLabel(item: SidebarNavItem): string | null {
+    const tip = this.sidebarCountTips()[item.id];
+    if (!this.narrow() && this.collapsed()) return tip ? `${item.text} · ${tip}` : item.text;
+    return null;
+  }
+
+  /** Team line under the profile name. Team labels mostly start with「ทีม」already. */
+  protected readonly profileTeamLine = computed(() => {
+    const label = this.workspaceFilter.selfTeamLabel();
+    if (!label) return '';
+    return label.startsWith('ทีม') ? label : `ทีม ${label}`;
+  });
+
   /** Compact personal Scorecard pulse card above Sidebar footer */
   private lastSidebarScore: {
     indexLabel: string;
@@ -441,10 +539,9 @@ export class App implements AfterViewInit {
   protected readonly navKey = computed(() => this.url().split('?')[0] || '/');
   protected readonly isOnMyHome = computed(() => this.navKey() === '/me');
 
+  /** The logo opens the page every role lands on after sign-in. */
   protected goHomeHub(): void {
-    const target = this.role() === 'member' ? '/me' : '/cockpit';
-    const commands = target.split('/').filter(Boolean);
-    void this.workspaceFilter.navigateWithFilter(['/', ...commands]);
+    void this.workspaceFilter.navigateWithFilter(['/me']);
   }
 
   protected readonly selectedNodes = signal<string[]>(['hub-home']);

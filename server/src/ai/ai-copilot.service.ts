@@ -924,7 +924,7 @@ Schema:
         provider: 'rule-based',
         suggestedFlag: 'BLK',
         polishedReason: '',
-        summary: 'สิทธิ์ member ไม่สามารถใช้โหมดสรุปหลักฐานสำหรับผู้อนุมัติได้',
+        summary: 'บัญชีสมาชิกใช้โหมดสรุปหลักฐานสำหรับผู้อนุมัติไม่ได้',
         verdict: 'REVIEW_CAREFULLY',
         evidencePoints: [],
       };

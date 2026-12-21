@@ -1,12 +1,12 @@
 <section class="page">
   @if (inScoringHub()) {
     <app-page-head
-      title="คะแนน: เกณฑ์ &amp; รอบประเมิน"
+      [title]="pageName(adminSection() === 'cycles' ? 'sc-cycles' : 'sc-weights')"
       description="ตั้งโควตา MD น้ำหนักคะแนนแยกสาย กฎแจ้งเตือน และเปิด/ปิดรอบประเมิน — เกณฑ์ Rubric และการตรวจก่อนล็อกคะแนนอยู่ในแท็บด้านบน"
     />
   } @else {
     <app-page-head
-      title="สิทธิ์ &amp; บทบาท"
+      [title]="pageName('adm-rbac')"
       description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดย่อยด้านบนหรือด้านซ้าย"
     />
   }
@@ -15,7 +15,7 @@
   <app-workspace-asidebar
     [mode]="inScoringHub() ? 'none' : 'left-nav'"
     [lockViewport]="false"
-    [asideTitle]="inScoringHub() ? 'คะแนน: เกณฑ์ & รอบประเมิน' : 'สิทธิ์ & ทะเบียน'"
+    [asideTitle]="inScoringHub() ? 'เกณฑ์ & รอบคะแนน' : 'สิทธิ์ & ทะเบียน'"
     asideSubtitle="เลือกหมวดที่ต้องการจัดการ"
     asideWidth="224px"
     chromeOffset="184px"

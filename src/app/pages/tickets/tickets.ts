@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -140,6 +141,7 @@ type TypeFilter = string;
   providers: [TicketBrowseState],
 })
 export class TicketsPage {
+  protected readonly pageName = pageName;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);

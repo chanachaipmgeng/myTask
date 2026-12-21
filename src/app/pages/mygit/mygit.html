@@ -7,7 +7,7 @@
 >
   <app-page-head
     head
-    [title]="isMine() ? 'Git & MR ของฉัน' : 'Git & MR / Branch'"
+    [title]="pageName(isMine() ? 'me-git' : 'gt-mygit')"
     [description]="
       isMine()
         ? 'คิวรีวิว MR · สถิติความถี่การ Commit 12 สัปดาห์ · และใบงานที่รับผิดชอบพร้อมสถานะลิงก์ MR'

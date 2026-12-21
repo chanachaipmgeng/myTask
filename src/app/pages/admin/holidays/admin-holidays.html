@@ -1,8 +1,8 @@
 <app-page-workspace asideMode="none">
   <app-page-head
     head
-    breadcrumb="ตั้งค่าระบบ > ปฏิทินวันหยุด"
-    title="ปฏิทินวันหยุด"
+    [breadcrumb]="pageCrumb('adm-holidays')"
+    [title]="pageName('adm-holidays')"
     description="วันหยุดบริษัทจาก HRPlus และวันหยุดที่เพิ่มเอง ใช้ดูวันทำงานจริงของทีม"
     [badge]="'ปี ' + year() + ' (พ.ศ. ' + yearBe() + ')'"
   >

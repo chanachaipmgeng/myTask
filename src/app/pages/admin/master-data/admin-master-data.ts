@@ -1,3 +1,4 @@
+import { pageName } from '../../../core/page-name';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -82,6 +83,7 @@ const ACCESS_ROLES: readonly AccessRole[] = ['admin', 'executive', 'manager', 'l
   styleUrl: './admin-master-data.scss',
 })
 export class AdminMasterDataPage {
+  protected readonly pageName = pageName;
   private readonly api = inject(ApiClient);
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);

@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../core/page-name';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -49,6 +50,8 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   templateUrl: './analytics.html',
 })
 export class AnalyticsPage {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   private readonly api = inject(ApiClient, { optional: true });

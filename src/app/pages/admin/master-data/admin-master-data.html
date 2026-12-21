@@ -1,7 +1,7 @@
 <app-page-workspace asideMode="none" class="master-page">
   <app-page-head
     head
-    title="ทะเบียนข้อมูลหลักระบบ"
+    [title]="pageName('adm-master-data')"
     description="ศูนย์กลางทะเบียนกรุ๊ป ประเภทใบงาน สถานะ ความสำคัญ และบทบาท — ซิงก์ตรงจาก myProject พร้อมแก้ไขเพิ่มเติมในระบบได้"
   >
     @if (canEdit()) {

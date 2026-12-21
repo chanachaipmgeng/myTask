@@ -1,8 +1,8 @@
 <app-page-workspace asideMode="none">
   <app-page-head
     head
-    breadcrumb="ตั้งค่าระบบ > เชื่อมต่อข้อมูล HR"
-    title="เชื่อมต่อข้อมูล HR"
+    [breadcrumb]="pageCrumb('adm-data-integration')"
+    [title]="pageName('adm-data-integration')"
     description="ใส่ endpoint และ API token ของระบบ HR เพื่อซิงก์วันหยุดบริษัทและวันลาของพนักงาน ใช้หักโควตาและนับวันทำการ"
   >
     <div actions class="di-actions">

@@ -9,7 +9,7 @@
       <span class="e-icons e-circle-remove text-3xl text-red-500 mb-2"></span>
       <h3 class="font-bold text-red-800 dark:text-red-300">{{ errorMsg() }}</h3>
       <app-sf-button type="button" cssClass="e-outline e-small mt-4" (click)="goBackFromError()">
-        « {{ canOpenCatalog() ? 'กลับไปหน้ารวมโปรเจกต์' : 'ย้อนกลับ' }}
+        « {{ canOpenCatalog() ? 'กลับไป' + catalogName() : 'ย้อนกลับ' }}
       </app-sf-button>
     </div>
   } @else if (project(); as p) {
@@ -24,7 +24,7 @@
         head
         [title]="p.name"
         [description]="headDescription(p.identifier, p.active)"
-        [breadcrumb]="canOpenCatalog() ? 'แคตตาล็อกโปรเจกต์' : 'โปรเจกต์'"
+        [breadcrumb]="canOpenCatalog() ? catalogName() : 'โปรเจกต์'"
       >
         <div actions class="flex flex-wrap items-center gap-2">
           <app-status-badge
@@ -34,7 +34,11 @@
 
           @if (canOpenCatalog()) {
             <app-sf-button routerLink="/admin/projects" queryParamsHandling="merge" cssClass="e-outline e-small">
-              <span class="e-icons e-chevron-left me-1"></span> แคตตาล็อก
+              <span class="e-icons e-chevron-left me-1"></span> {{ catalogName() }}
+            </app-sf-button>
+          } @else {
+            <app-sf-button type="button" cssClass="e-outline e-small" (click)="goBack()">
+              <span class="e-icons e-chevron-left me-1"></span> ย้อนกลับ
             </app-sf-button>
           }
 

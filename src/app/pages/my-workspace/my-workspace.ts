@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -85,6 +86,7 @@ interface SmartCoachReply {
   styleUrl: './my-workspace.scss',
 })
 export class MyWorkspacePage {
+  protected readonly pageName = pageName;
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);

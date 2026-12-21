@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -61,6 +62,7 @@ type InboxTab = 'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync';
   templateUrl: './mygit.html',
 })
 export class MyGitPage {
+  protected readonly pageName = pageName;
   @ViewChild('createTicketDialog') createTicketDialog?: TicketCreateDialogComponent;
 
   private readonly route = inject(ActivatedRoute);
@@ -389,7 +391,7 @@ export class MyGitPage {
   protected async syncBranchesFromGitLab(): Promise<void> {
     if (!this.api || this.syncingBranches()) return;
     if (effectiveRole() === 'member') {
-      this.notice.warning('เฉพาะ admin หรือ lead เท่านั้นที่สั่งซิงก์ GitLab ได้');
+      this.notice.warning('เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบเท่านั้นที่สั่งซิงก์ GitLab ได้');
       return;
     }
     this.syncingBranches.set(true);

@@ -1,3 +1,4 @@
+import { pageName } from '../../../core/page-name';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -80,6 +81,7 @@ const DEFAULT_PAGE_SIZE = 12;
   styleUrl: './admin-projects.scss',
 })
 export class AdminProjectsComponent implements OnInit, OnDestroy {
+  protected readonly pageName = pageName;
   private readonly api = inject(ApiClient);
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);

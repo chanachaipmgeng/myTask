@@ -199,7 +199,7 @@ describe('assignee / Programmer fields', () => {
       assignee: { href: '/api/v3/users/235' },
     });
     // members (not lead/admin) cannot reassign
-    assert.match(buildCustomFieldPatch({ assignee: 236 }, views).errors[0], /Lead \/ Admin/);
+    assert.match(buildCustomFieldPatch({ assignee: 236 }, views).errors[0], /หัวหน้าทีมหรือผู้ดูแลระบบ/);
     // someone outside the members list is refused
     assert.match(buildCustomFieldPatch({ assignee: 999 }, views, { allowRestricted: true }).errors[0], /myProject/);
     // clearing the optional Programmer sends a null link (scoring falls back to Assignee)

@@ -1,3 +1,4 @@
+import { pageCrumb, pageName } from '../../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
@@ -128,6 +129,8 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
   },
 })
 export class AdminRubricsPage implements OnInit {
+  protected readonly pageName = pageName;
+  protected readonly pageCrumb = pageCrumb;
   protected readonly formatDateOnly = formatDateOnly;
   protected readonly formatDateTime = formatDateTime;
   private readonly api = inject(ApiClient);
