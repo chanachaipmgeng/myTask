@@ -38,6 +38,12 @@
     @if (errorMessage()) {
       <app-sf-message [content]="errorMessage()" severity="Error" />
     }
+    @if (viewMode() !== 'slate' && timelineWindow().hiddenBeforeStart > 0) {
+      <app-sf-message
+        [content]="timelineWindow().hiddenBeforeStart.toLocaleString('th-TH') + ' ใบมีช่วงงานเก่ากว่า ' + windowMaxDays + ' วัน จึงไม่มีแท่งบนแกนเวลา — ยังอยู่ในตารางด้านซ้ายและหน้ารายการใบงาน'"
+        severity="Info"
+      />
+    }
     @if (viewMode() !== 'slate' && isVirtualized()) {
       <app-sf-message
         [content]="'แสดง 150 ใบที่ใกล้วันส่งที่สุด (จากทั้งหมด ' + tasks().length.toLocaleString('th-TH') + ' รายการ) ใบค้างนานอยู่ท้าย — เลือกโปรเจกต์หรือคนเพื่อดูส่วนที่เหลือ'"
@@ -140,6 +146,7 @@
             [columns]="columns()"
             [options]="ganttOptions()"
             (created)="onGanttCreated()"
+            (dataBound)="onGanttDataBound()"
             (actionComplete)="onActionComplete($event)"
             (rowSelected)="onGanttRowSelected($event)"
             (taskbarClick)="onGanttTaskbarClick($event)"

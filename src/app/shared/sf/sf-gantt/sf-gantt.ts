@@ -14,6 +14,7 @@ import {
   DayMarkersService,
   EditService,
   EditSettingsModel,
+  EventMarkerModel,
   ExcelExportService,
   FilterService,
   GanttComponent,
@@ -31,6 +32,13 @@ import {
 } from '@syncfusion/ej2-angular-gantt';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
 
+const ZOOM_FORMAT_FIX: Record<string, string> = {
+  'MMM, yy': 'MMM yy',
+  'MMM, yyyy': 'MMM yyyy',
+  'MMM dd, yyyy': 'dd MMM yyyy',
+  'E dd yyyy': 'E dd MMM yyyy',
+};
+
 export interface SfGanttOptions {
   id?: string;
   height?: string;
@@ -43,6 +51,9 @@ export interface SfGanttOptions {
   allowExcelExport?: boolean;
   highlightWeekends?: boolean;
   projectStartDate?: Date;
+  projectEndDate?: Date;
+  /** เส้นบอกวันบนแกนเวลา เช่น「วันนี้」 */
+  eventMarkers?: EventMarkerModel[];
   workWeek?: string[];
   treeColumnIndex?: number;
   allowSelection?: boolean;
@@ -102,12 +113,15 @@ export interface SfGanttOptions {
         [labelSettings]="options().labelSettings ?? {}"
         [editSettings]="options().editSettings ?? { allowEditing: false }"
         [projectStartDate]="options().projectStartDate ?? undefined"
+        [projectEndDate]="options().projectEndDate ?? undefined"
+        [eventMarkers]="options().eventMarkers ?? []"
         [workWeek]="options().workWeek ?? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']"
         [treeColumnIndex]="options().treeColumnIndex ?? 1"
         [allowSelection]="options().allowSelection ?? true"
         [enableVirtualization]="options().enableVirtualization ?? false"
         [gridLines]="options().gridLines ?? 'Horizontal'"
-        (created)="created.emit()"
+        (created)="onCreated()"
+        (dataBound)="onDataBound()"
         (actionComplete)="actionComplete.emit($event)"
         (taskbarEdited)="taskbarEdited.emit($event)"
         (queryTaskbarInfo)="queryTaskbarInfo.emit($event)"
@@ -136,6 +150,7 @@ export class SfGanttComponent implements AfterViewInit, OnDestroy {
   readonly options = input<SfGanttOptions>({});
 
   readonly created = output<void>();
+  readonly dataBound = output<void>();
   readonly actionComplete = output<any>();
   readonly taskbarEdited = output<any>();
   readonly queryTaskbarInfo = output<any>();
@@ -153,13 +168,47 @@ export class SfGanttComponent implements AfterViewInit, OnDestroy {
 
   private resizeObserver?: ResizeObserver;
   private resizeTimer?: ReturnType<typeof setTimeout>;
+  private restoreScroll: { left: number; top: number } | null = null;
+
+  private chartScroller(): HTMLElement | null {
+    return this.hostBox?.nativeElement.querySelector<HTMLElement>('.e-chart-scroll-container') ?? null;
+  }
+
+  /** ระดับซูมมาตรฐานใช้รูปแบบวันแบบอเมริกัน (「ธ.ค. 15, 2026」) — เรียงเป็น วัน เดือน ปี ให้ตรงกับทั้งแอป */
+  protected onCreated(): void {
+    const gantt = this.ganttRef;
+    if (gantt && !gantt.isDestroyed) {
+      const fix = (format?: string) =>
+        format ? (ZOOM_FORMAT_FIX[format] ?? format) : format;
+      gantt.zoomingLevels = gantt.zoomingLevels.map((level) => ({
+        ...level,
+        topTier: { ...level.topTier, format: fix(level.topTier?.format) },
+        bottomTier: { ...level.bottomTier, format: fix(level.bottomTier?.format) },
+      }));
+    }
+    this.created.emit();
+  }
+
+  protected onDataBound(): void {
+    const restore = this.restoreScroll;
+    this.restoreScroll = null;
+    if (restore && this.ganttRef && !this.ganttRef.isDestroyed) {
+      this.ganttRef.updateChartScrollOffset(restore.left, restore.top);
+    }
+    this.dataBound.emit();
+  }
 
   ngAfterViewInit(): void {
     if (typeof ResizeObserver !== 'undefined' && this.hostBox?.nativeElement) {
       this.resizeObserver = new ResizeObserver(() => {
         if (this.resizeTimer) clearTimeout(this.resizeTimer);
         this.resizeTimer = setTimeout(() => {
-          if (this.ganttRef && !this.ganttRef.isDestroyed) this.ganttRef.refresh();
+          const gantt = this.ganttRef;
+          if (!gantt || gantt.isDestroyed) return;
+          // refresh() วาดใหม่จากขอบซ้าย — จำตำแหน่งที่ผู้ใช้เลื่อนไว้แล้วคืนหลังวาดเสร็จ
+          const scroller = this.chartScroller();
+          this.restoreScroll = scroller ? { left: scroller.scrollLeft, top: scroller.scrollTop } : null;
+          gantt.refresh();
         }, 180);
       });
       this.resizeObserver.observe(this.hostBox.nativeElement);
