@@ -118,7 +118,7 @@
             <div class="schedule-tip">
               <p class="schedule-tip-title">{{ data.TicketId }} · {{ data.Title }}</p>
               <p>{{ data.Status }} · ความคืบหน้า {{ data.Progress }}% · {{ data.Type }} · {{ data.Size }}</p>
-              <p>{{ data.WeekLabel }}@if (data.IsPaused) { · พักงาน}@if (data.IsMdDirect) { · MD-DIRECT}</p>
+              <p>{{ data.WeekLabel }}@if (data.IsPaused) { · พักงาน@if (data.PausedBy) { (ให้งานด่วน {{ data.PausedBy }})}}@if (data.IsMdDirect) { · MD-DIRECT}</p>
             </div>
           </ng-template>
           <app-sf-schedule

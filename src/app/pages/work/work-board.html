@@ -59,7 +59,10 @@
               <span class="e-badge e-badge-warning e-badge-pill">MD-DIRECT</span>
             }
             @if (data.isPaused) {
-              <span class="e-badge e-badge-danger e-badge-pill">พักงาน</span>
+              <span
+                class="e-badge e-badge-danger e-badge-pill"
+                [attr.title]="data.pausedByTicketId ? 'พักเพราะงานด่วน ' + data.pausedByTicketId : null"
+              >พักงาน{{ data.pausedByTicketId ? ' · ให้ ' + data.pausedByTicketId : '' }}</span>
             }
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -237,7 +240,7 @@
               <app-sf-message
                 class="grow"
                 severity="Error"
-                [content]="'สถานะพักงาน (งานด่วนผู้บริหาร): กำหนดส่งเดิม ' + (ticket.originalFirstDueOn || '—') + ' (เลื่อนชดเชยแล้ว +' + (ticket.pausedDays || 0) + ' วัน)'"
+                [content]="'พักงานอยู่' + (ticket.pausedByTicketId ? ' เพราะงานด่วน ' + ticket.pausedByTicketId : ' (งานด่วนผู้บริหาร)') + ': กำหนดส่งเดิม ' + (ticket.originalFirstDueOn || '—') + ' → ใหม่ ' + (ticket.firstDueOn || '—') + ' (เลื่อนชดเชย +' + (ticket.pausedDays || 0) + ' วันทำการ)'"
               />
               <app-sf-button cssClass="e-small e-outline e-success" type="button" (click)="resumePaused(ticket.id)">
                 ปลดพักงาน (Resume)

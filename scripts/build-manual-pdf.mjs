@@ -157,7 +157,7 @@ function markdownToHtml(md) {
     if (img) {
       closeLists();
       let src = img[2].replace(/^\.\//, '');
-      const imageDirs = ['manual-screenshots/', 'manual-flow/', 'images/'];
+      const imageDirs = ['manual-screenshots/', 'manual-flow/', 'manual-usecase/', 'images/'];
       if (imageDirs.some((dir) => src.startsWith(dir)) && !src.includes('..')) {
         const abs = resolve(DOCS, src);
         if (existsSync(abs)) {

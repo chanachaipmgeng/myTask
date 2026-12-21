@@ -80,7 +80,7 @@ function qualityBucket(ticket: Ticket): QualityBucket {
 /** ลำดับเดียวกับ series แท่งซ้อนในกราฟภาระงาน (ในแผน / นอกแผน / สั่งตรง MD) — ตรงกับ mdCompositionTrend */
 const WORKLOAD_KINDS = [
   { kind: 'planned', label: 'งานในแผน' },
-  { kind: 'unplanned', label: 'งานนอกแผนทั่วไป' },
+  { kind: 'unplanned', label: 'งานนอกแผน' },
   { kind: 'mandate', label: 'งานด่วนผู้บริหาร (MD-Direct)' },
 ] as const;
 type WorkloadKind = (typeof WORKLOAD_KINDS)[number]['kind'];

@@ -71,7 +71,19 @@
               <span class="meta-chip meta-chip--soft">{{ t.opStatus }}</span>
             }
             <span class="meta-chip">{{ data()!.source === 'live' ? 'สดจาก myProject' : 'โหมดออฟไลน์' }}</span>
+            @if (t.isMdDirect) {
+              <span class="meta-chip meta-chip--warn">งานด่วน MD</span>
+            }
           </div>
+          @if (t.isPaused || (t.pausedDays ?? 0) > 0) {
+            <p class="ticket-drawer__paused m-0" [class.is-active]="t.isPaused">
+              {{ t.isPaused ? 'พักงานอยู่' : 'เคยพักงาน' }}{{ t.pausedByTicketId ? ' เพราะงานด่วน ' + t.pausedByTicketId : '' }}
+              · เลื่อนวันส่ง +{{ t.pausedDays || 0 }} วันทำการ
+              @if (t.originalFirstDueOn) {
+                <span class="whitespace-nowrap">(เดิม {{ t.originalFirstDueOn | dateOnly }} → {{ t.firstDueOn | dateOnly }})</span>
+              }
+            </p>
+          }
           <p class="ticket-drawer__meta m-0">
             @if (data()!.authorName) {
               <span>สร้างโดย {{ data()!.authorName }}</span>

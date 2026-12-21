@@ -170,11 +170,43 @@ export class QueuePage {
     if (!item) {
       return '';
     }
-    const md = this.pendingIsMdDirect()
-      ? ' เป็นงานด่วน MD และจะพักเวลา/เลื่อนกำหนดส่งงาน In Progress เดิมของคนนี้ด้วย'
-      : '';
-    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และเขียนผู้รับผิดชอบกลับ myProject เพราะเปิดการเขียนกลับ (OPENPROJECT_WRITEBACK) อยู่${md}`;
+    const writeback = this.writebackEnabled() && typeof item.ticket.opId === 'number';
+    if (this.pendingIsMdDirect()) {
+      const wips = this.mdShiftTargets(item.ticket.id, item.personId ?? '');
+      const days = this.mdShiftDays(item.ticket.estimateMd);
+      const pause = wips.length
+        ? `จะพักงานที่กำลังทำของคนนี้ ${wips.length} ใบ (${wips.map((t) => t.id).join(', ')}) และเลื่อนวันส่งออกไป +${days} วันทำการ งานเดิมไม่โดนหักคะแนนตรงเวลา`
+        : 'คนนี้ไม่มีงานที่กำลังทำ จึงไม่ต้องพักหรือเลื่อนวันส่งงานใด';
+      const wb = writeback ? ' · ระบบจะเขียนผู้รับผิดชอบกลับ myProject ด้วย' : '';
+      return `จ่าย ${item.ticket.id} ให้ ${item.personLabel} เป็นงานด่วน MD · ${pause}${wb}`;
+    }
+    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และเขียนผู้รับผิดชอบกลับ myProject เพราะเปิดการเขียนกลับ (OPENPROJECT_WRITEBACK) อยู่`;
   });
+
+  protected readonly confirmHeader = computed(() =>
+    this.pendingIsMdDirect() ? 'ยืนยันจ่ายงานด่วน MD' : 'ยืนยันเขียนกลับ myProject',
+  );
+  protected readonly confirmLabel = computed(() =>
+    this.pendingIsMdDirect() ? 'จ่ายงานด่วน' : 'ยืนยันและเขียนกลับ',
+  );
+
+  /** Tickets the urgent assignment pauses: the person's other active (In Progress / Reopened) work. */
+  private mdShiftTargets(mdTicketId: string, personId: string) {
+    return this.scorecard
+      .tickets()
+      .filter(
+        (t) =>
+          t.id !== mdTicketId &&
+          t.assigneeId === personId &&
+          !t.closed &&
+          !t.isPaused &&
+          (t.workflowStatus === 'In Progress' || t.workflowStatus === 'Reopened'),
+      );
+  }
+
+  private mdShiftDays(estimateMd: number | null | undefined): number {
+    return Math.max(1, Math.ceil(estimateMd || 1));
+  }
 
   protected readonly selfId = computed(
     () => currentSession()?.person.id ?? currentViewer().id,
@@ -353,14 +385,11 @@ export class QueuePage {
       this.notice.warning('โควตาเปลี่ยนแล้ว ใบนี้ยังไม่ถูกย้าย');
       return;
     }
-    // Same writeback confirm as «รับข้อเสนอ»: this path also PATCHes the assignee to myProject.
-    if (this.writebackEnabled() && typeof item.ticket.opId === 'number') {
-      this.pendingIsMdDirect.set(true);
-      this.pendingAccept.set(item);
-      this.writebackConfirm?.open();
-      return;
-    }
-    this.runMdDirect(item);
+    // Always confirm: this path pauses the person's current work and moves its due dates
+    // (and, with writeback on, PATCHes the assignee to myProject).
+    this.pendingIsMdDirect.set(true);
+    this.pendingAccept.set(item);
+    this.writebackConfirm?.open();
   }
 
   private runMdDirect(item: QueuePlan): void {
@@ -383,17 +412,8 @@ export class QueuePage {
           this.scorecard.replaceTicket(mdTicket);
 
           // 3. Detect and Auto-Shift WIP tickets of assignee
-          const shiftDays = Math.max(1, Math.ceil(mdTicket.estimateMd || 1));
-          const wips = this.scorecard
-            .tickets()
-            .filter(
-              (t) =>
-                t.id !== mdTicket.id &&
-                t.assigneeId === item.personId &&
-                !t.closed &&
-                !t.isPaused &&
-                (t.workflowStatus === 'In Progress' || t.workflowStatus === 'Reopened'),
-            );
+          const shiftDays = this.mdShiftDays(mdTicket.estimateMd);
+          const wips = this.mdShiftTargets(mdTicket.id, item.personId!);
 
           if (wips.length > 0) {
             const targetIds = wips.map((w) => w.id);

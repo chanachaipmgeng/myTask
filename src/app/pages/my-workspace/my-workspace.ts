@@ -12,6 +12,8 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { todayInBangkok } from '../../core/workflow';
+import { calculateNetWeeklyQuota } from '../../core/scoring';
+import { weekDeductions } from '../../../../shared/domain/leaves';
 import { workflowStageHexColor } from '../../shared/ui/palette';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
@@ -561,8 +563,20 @@ export class MyWorkspacePage {
     () => this.view().openWork.filter((item) => !(item.estimateMd > 0)).length,
   );
 
+  /** This week's quota after leave and company holidays (same rule as the assignment queue). */
+  private readonly weekQuota = computed(() => {
+    const person = this.activePerson();
+    if (!person) return { base: 0, net: 0, offDays: 0 };
+    const base = weeklyQuotas()[person.level];
+    const mine = this.scorecard.leaves().filter((leave) => leave.userId === person.id);
+    const { leaveDays, holidayDays } = weekDeductions(mine, todayInBangkok());
+    return { base, net: calculateNetWeeklyQuota(base, leaveDays, holidayDays), offDays: leaveDays + holidayDays };
+  });
+
   protected readonly quotaHint = computed(() => {
-    const base = `ฐาน ${this.view().quota} MD − เปิดค้าง ${this.openMdLabel()} MD − สำรอง 1 MD`;
+    const q = this.weekQuota();
+    const quotaPart = q.offDays > 0 ? `ฐาน ${q.base} MD หักลา/วันหยุด ${q.offDays} วัน = ${q.net} MD` : `ฐาน ${q.base} MD`;
+    const base = `${quotaPart} − เปิดค้าง ${this.openMdLabel()} MD − สำรอง 1 MD`;
     const missing = this.openNoEstimateCount();
     return missing > 0 ? `${base} · อีก ${missing} ใบไม่มี Est จึงยังไม่ได้หัก` : base;
   });
@@ -570,8 +584,7 @@ export class MyWorkspacePage {
   protected readonly freeMdLabel = computed(() => {
     const person = this.activePerson();
     if (!person) return '0.0';
-    const quota = weeklyQuotas()[person.level];
-    const free = Math.max(0, quota - this.openMdNumeric() - 1);
+    const free = Math.max(0, this.weekQuota().net - this.openMdNumeric() - 1);
     return free.toFixed(1);
   });
 

@@ -251,8 +251,8 @@
   <app-confirm-dialog
     #writebackConfirm
     dialogId="queue-writeback-confirm"
-    header="ยืนยันเขียนกลับ myProject"
-    confirmLabel="ยืนยันและเขียนกลับ"
+    [header]="confirmHeader()"
+    [confirmLabel]="confirmLabel()"
     confirmCssClass="e-primary"
     [message]="writebackMessage()"
     (confirmed)="confirmWriteback()"
