@@ -3,10 +3,12 @@ import { resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const { Pool } = require(resolve(process.cwd(), 'server/node_modules/pg'));
-import { SEED_PEOPLE, SEED_TICKETS } from '../shared/seed';
+import { SEED_PEOPLE, seedTicketsFor } from '../shared/seed';
 import { Ticket, WorkCategory, Discipline, WorkflowStatus, StoryPoint, PocResult, BugCause } from '../shared/domain/models';
 import { buildPeriodSnapshots } from '../shared/domain/kpi-snapshot';
 import { DEFAULT_TRACK_WEIGHTS } from '../shared/domain/scoring';
+import { seedFrozenPeriods } from '../shared/domain/seed-shift';
+import { todayInBangkok } from '../shared/domain/workflow';
 
 if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
   throw new Error('Refusing to run seed-full-data in production (set ALLOW_PROD_SEED=true only if intentional).');
@@ -346,7 +348,7 @@ const ADDITIONAL_SIMULATED_TICKETS: Ticket[] = [
     inTimeBox: false,
     childTicketsSized: true,
     unplanned: true,
-    assigneeId: 'sirawit',
+    assigneeId: 'sirawich',
     closedOn: null,
     workingDaysLeft: -4,
     note: 'Worker สะสม Buffer อาร์เรย์ไม่คืนหน่วยความจำ ทำให้ Pod โดน OOMKilled',
@@ -687,7 +689,11 @@ async function runSeed(): Promise<void> {
     await pool.query(`UPDATE teams SET lead_id = 'chanachai' WHERE id = 'rd';`);
 
     // 3. Upsert Work Items (Original Seed Tickets + Additional Simulated Active Tickets)
-    const allTickets: Ticket[] = [...SEED_TICKETS, ...ADDITIONAL_SIMULATED_TICKETS];
+    // Seed tickets follow today's week (same frame as the server's seedIfEmpty / seed:redate),
+    // so re-running this script never pushes closed tickets back out of the recent-closed window.
+    const today = todayInBangkok();
+    const seedTickets = seedTicketsFor(today);
+    const allTickets: Ticket[] = [...seedTickets, ...ADDITIONAL_SIMULATED_TICKETS];
     console.log(`Upserting ${allTickets.length} work items into database...`);
 
     for (const ticket of allTickets) {
@@ -715,15 +721,16 @@ async function runSeed(): Promise<void> {
       );
     }
 
-    // 4. Generate KPI Snapshots for 2025-08, 2025-09, 2025-10, 2025-11, and 2025-Q3
+    // 4. Generate KPI Snapshots for every month the seed closes tickets in, the current month,
+    //    and the quarter of the first closed month
     console.log('Generating KPI historical snapshots for team...');
-    const periodsToCapture: { type: 'month' | 'quarter'; key: string }[] = [
-      { type: 'month', key: '2025-08' },
-      { type: 'month', key: '2025-09' },
-      { type: 'month', key: '2025-10' },
-      { type: 'month', key: '2025-11' },
-      { type: 'quarter', key: '2025-Q3' },
-    ];
+    const periodsToCapture = seedFrozenPeriods(seedTickets, today).map((period) => ({
+      type: period.periodType,
+      key: period.periodKey,
+    }));
+    const closedMonths = periodsToCapture
+      .filter((period) => period.type === 'month' && seedTickets.some((t) => t.closed && t.closedOn?.startsWith(period.key)))
+      .map((period) => period.key);
 
     let snapshotCount = 0;
     for (const period of periodsToCapture) {
@@ -785,8 +792,8 @@ async function runSeed(): Promise<void> {
     const auditEntries = [
       { actor: 'paweena', action: 'settings.update', target: 'track_weights', detail: { rd: 35, implement: 35, delivery: 30 }, daysAgo: 5 },
       { actor: 'paweena', action: 'person.role', target: 'watchara', detail: { previous: 'member', new: 'lead' }, daysAgo: 4 },
-      { actor: 'chanachai', action: 'kpi.capture', target: '2025-09', detail: { periodType: 'month', rows: 15 }, daysAgo: 3 },
-      { actor: 'paweena', action: 'kpi.capture', target: '2025-10', detail: { periodType: 'month', rows: 15 }, daysAgo: 2 },
+      { actor: 'chanachai', action: 'kpi.capture', target: closedMonths.at(-2) ?? closedMonths[0] ?? today.slice(0, 7), detail: { periodType: 'month', rows: 15 }, daysAgo: 3 },
+      { actor: 'paweena', action: 'kpi.capture', target: closedMonths.at(-1) ?? today.slice(0, 7), detail: { periodType: 'month', rows: 15 }, daysAgo: 2 },
       { actor: 'paweena', action: 'analytics.run', target: 'python_engine', detail: { engine: 'python-analytics-3.11', readinessScore: 94 }, daysAgo: 1 },
       { actor: 'chanachai', action: 'sync.trigger', target: 'openproject', detail: { syncType: 'incremental', workItems: 72 }, daysAgo: 1 },
       { actor: 'watchara', action: 'ticket.status_change', target: 'IMP-PAY-02', detail: { from: 'In Progress', to: 'Ready for QA' }, daysAgo: 0 },
