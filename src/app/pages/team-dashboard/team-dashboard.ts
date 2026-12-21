@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -23,7 +24,10 @@ import {
   chartSeriesIndex,
 } from '../../core/chart-drill.service';
 import { kpiExplanations } from '../../core/kpi-meaning';
-import { KpiPeriodType, previousMonthKey } from '../../core/kpi-snapshot';
+import { KpiPeriodType, periodTypeOfKey, previousMonthKey, snapshotPeriodOptions } from '../../core/kpi-snapshot';
+import type { TicketAlert } from '../../../../shared/domain/alerts';
+import { displayMonthLabel } from '../../../../shared/domain/date-display';
+import { badgeToneClass, type BadgeTone } from '../../shared/ui/badge';
 import { canOpenPersonWorkspace } from '../../core/person-nav';
 import { ScorecardService } from '../../core/scorecard.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
@@ -72,6 +76,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   selector: 'app-team-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmDialogComponent,
     TicketAssigneeComponent,
     TicketTypeChartComponent,
     SfButtonComponent,
@@ -106,10 +111,6 @@ export class TeamDashboard {
   protected readonly theme = inject(ThemeService);
 
   protected readonly canCapture = canCaptureKpi;
-  protected readonly captureTypeOptions = [
-    { text: 'เดือน', value: 'month' },
-    { text: 'ไตรมาส', value: 'quarter' },
-  ];
   protected readonly track = signal<TrackFilter>('All');
   private readonly syncWorkspaceTrack = effect(() => {
     const track = this.workspace.track();
@@ -212,8 +213,12 @@ export class TeamDashboard {
 
   protected readonly teamTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'charts', label: 'กราฟแนวโน้ม & โควตา' },
-    ...(this.showPeopleScores() ? [{ id: 'heatmap', label: 'แผนที่ความร้อน & ภาพรวมคะแนน' }] : []),
+    ...(this.showPeopleScores() ? [{ id: 'heatmap', label: 'คะแนนรายคน' }] : []),
   ]);
+  /** Members can open only their own card. */
+  protected readonly asideSubtitle = computed(
+    () => `${this.teamMembers().length} คน · ${effectiveRole() === 'member' ? 'กดการ์ดของคุณเพื่อเปิดโปรไฟล์' : 'กดการ์ดเพื่อเปิดโปรไฟล์'}`,
+  );
 
   /** รายชื่อในแผงขวา (ค้นจากชื่อ/ตำแหน่ง/ทีม) เรียงตามชื่อ */
   protected readonly filteredMembers = computed(() => {
@@ -246,8 +251,17 @@ export class TeamDashboard {
   protected readonly periodMode = signal(LIVE_MODE);
   protected readonly periods = signal<KpiSnapshotPeriodDto[]>([]);
   protected readonly snapshotRows = signal<KpiSnapshotRowDto[]>([]);
-  protected readonly captureType = signal<KpiPeriodType>('month');
   protected readonly captureKey = signal(previousMonthKey(todayInBangkok()));
+  protected readonly captureType = computed<KpiPeriodType>(() => periodTypeOfKey(this.captureKey()));
+  private readonly lockableOptions = snapshotPeriodOptions(todayInBangkok());
+  /** Periods that can be locked; those already locked say so. */
+  protected readonly captureOptions = computed(() => {
+    const locked = new Set(this.periods().map((p) => `${p.periodType}|${p.periodKey}`));
+    return this.lockableOptions.map((o) => ({
+      value: o.key,
+      text: o.label + (locked.has(`${o.type}|${o.key}`) ? ' · ล็อกแล้ว' : ''),
+    }));
+  });
   protected readonly isExistingSnapshot = computed(() => {
     const type = this.captureType();
     const key = this.captureKey().trim();
@@ -257,6 +271,8 @@ export class TeamDashboard {
   protected readonly snapshotMessage = signal('');
   protected readonly snapshotError = signal('');
   protected readonly loadingSnapshot = signal(false);
+  /** Only the latest locked-period request may fill the table. */
+  private snapshotSeq = 0;
 
   protected readonly palette = computed(() => prismChartPalette(this.theme.isDark()));
   protected readonly target = INDEX_TARGET;
@@ -299,11 +315,11 @@ export class TeamDashboard {
     { field: 'index', headerText: 'ดัชนี', width: 140, format: 'N1', cellType: 'progress' },
     { field: 'closedCount', headerText: 'ใบปิด', width: 90, textAlign: 'Right', cellType: 'metric' },
     { field: 'closedMd', headerText: 'MD ปิด', width: 105, textAlign: 'Right', format: 'N2', cellType: 'metric' },
-    { field: 'planIndex', headerText: 'แผน %', width: 100, textAlign: 'Right', format: 'N1', cellType: 'metric', suffix: '%' },
-    { field: 'weighted', headerText: 'ถ่วงใบ', width: 100, textAlign: 'Right', format: 'N1', cellType: 'metric' },
+    { field: 'planIndex', headerText: 'ปิดตามแผน %', width: 125, textAlign: 'Right', format: 'N1', cellType: 'metric', suffix: '%' },
+    { field: 'weighted', headerText: 'คะแนนรายใบ (ถ่วง MD)', width: 165, textAlign: 'Right', format: 'N1', cellType: 'metric' },
   ];
   protected readonly snapshotGridOptions: SfGridOptions = listGridOptions({
-    id: 'team-snapshot-grid',
+    id: 'team-snapshot-grid-v2',
     height: '320',
     excelExport: true,
     exportFileName: 'team-kpi-snapshot',
@@ -371,7 +387,7 @@ export class TeamDashboard {
     return [
       { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'plannedMd', name: 'งานในแผน', fill: '#2746b3', opacity: 0.84, marker },
       { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488', opacity: 0.84, marker },
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: 'งานด่วน MD', fill: '#f59e0b', opacity: 0.9, marker },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: 'งานด่วนผู้บริหาร (MD-Direct)', fill: '#f59e0b', opacity: 0.9, marker },
     ];
   });
   protected readonly mdCompChartOptions: SfChartOptions = {
@@ -386,8 +402,13 @@ export class TeamDashboard {
 
   protected readonly alerts = computed(() => {
     const scopedIds = new Set(this.scopedTickets().map((t) => t.id));
-    return this.scorecard.alerts().filter((a) => scopedIds.has(a.ticketId));
+    return this.scorecard
+      .alerts()
+      .filter((a) => scopedIds.has(a.ticketId))
+      .map((a) => ({ ...a, kindLabel: ALERT_KIND[a.kind].label, kindClass: badgeToneClass(ALERT_KIND[a.kind].tone) }))
+      .sort((a, b) => ALERT_KIND[a.kind].rank - ALERT_KIND[b.kind].rank || a.ticketId.localeCompare(b.ticketId));
   });
+  protected readonly alertPreviewCount = ALERT_PREVIEW;
   protected readonly explanations = computed(() => kpiExplanations(this.scopedTickets(), this.scopedPeople()));
   protected readonly filterHint = computed(() =>
     this.workspace.hasActiveFilter() ? `กำลังกรอง: ${this.workspace.filterSummary()}` : '',
@@ -398,10 +419,15 @@ export class TeamDashboard {
   protected readonly periodOptions = computed(() => [
     { text: 'ปัจจุบัน (คำนวณสด)', value: LIVE_MODE },
     ...this.periods().map((period) => ({
-      text: `${period.periodType === 'month' ? 'เดือน' : 'ไตรมาส'} ${period.periodKey} · ${period.rowCount} คน`,
+      text: `งวด ${periodLabel(period.periodType, period.periodKey)} (ล็อกไว้ · ${period.rowCount} คน)`,
       value: `${period.periodType}|${period.periodKey}`,
     })),
   ]);
+  /** Title of the locked-scores table. */
+  protected readonly snapshotTitle = computed(() => {
+    const [type, key] = this.periodMode().split('|');
+    return key ? `คะแนนที่ล็อกไว้ งวด ${periodLabel(type as KpiPeriodType, key)}` : 'คะแนนที่ล็อกไว้';
+  });
 
   /** True while the closed list is on its way: closed-ticket charts wait instead of drawing a partial set. */
   protected readonly closedPending = this.closed.pending;
@@ -551,22 +577,27 @@ export class TeamDashboard {
     this.track.set(this.workspace.track());
   }
 
-  protected drillToWork(track?: TrackFilter): void {
-    if (track && track !== 'All') {
-      this.workspace.setTrack(track);
-    }
+  protected drillToWork(): void {
     void this.workspace.navigateWithFilter(['/work']);
   }
 
-  protected drillToTickets(track?: TrackFilter): void {
-    if (track && track !== 'All') {
-      this.workspace.setTrack(track);
-    }
+  protected drillToTickets(): void {
     void this.workspace.navigateWithFilter(['/quality/tickets']);
   }
 
-  protected drillToPeople(): void {
-    void this.workspace.navigateWithFilter(['/workspace/people']);
+  /** Every ticket with an alert, in the drill dialog (which orders by MD). */
+  protected openAllAlerts(): void {
+    const byId = new Map(this.scopedTickets().map((t) => [t.id, t]));
+    const seen = new Set<string>();
+    const tickets = this.alerts()
+      .map((a) => a.ticketId)
+      .filter((id) => !seen.has(id) && !!seen.add(id))
+      .map((id) => byId.get(id))
+      .filter((t): t is NonNullable<typeof t> => !!t);
+    this.chartDrill.openTickets('ใบงานที่มีแจ้งเตือน', tickets, {
+      note: `${this.alerts().length.toLocaleString('th-TH')} แจ้งเตือน · ${tickets.length.toLocaleString('th-TH')} ใบ · เลยกำหนด / เกิน MD / SLA`,
+      more: this.ticketListLink(),
+    });
   }
 
   /** Footer link of a drill dialog: the ticket list with the current workspace filter. */
@@ -634,7 +665,7 @@ export class TeamDashboard {
     const kinds: { kind: MdCompositionKind; label: string }[] = [
       { kind: 'planned', label: 'ในแผน' },
       { kind: 'unplanned', label: 'งานนอกแผน' },
-      { kind: 'mandate', label: 'งานด่วน MD' },
+      { kind: 'mandate', label: 'งานด่วนผู้บริหาร (MD-Direct)' },
     ];
     const series = kinds[chartSeriesIndex(args)];
     if (!point || !series) return;
@@ -665,6 +696,7 @@ export class TeamDashboard {
   protected setPeriodMode(raw: unknown): void {
     const value = String(raw ?? LIVE_MODE);
     this.periodMode.set(value);
+    this.snapshotMessage.set('');
     if (value === LIVE_MODE) {
       this.snapshotRows.set([]);
       this.snapshotError.set('');
@@ -674,30 +706,40 @@ export class TeamDashboard {
     void this.loadSnapshot(periodType, periodKey);
   }
 
-  protected setCaptureType(raw: unknown): void {
-    if (raw === 'month' || raw === 'quarter') {
-      this.captureType.set(raw);
+  protected onCaptureKey(raw: unknown): void {
+    const key = String(raw ?? '').trim();
+    if (this.lockableOptions.some((o) => o.key === key) && key !== this.captureKey()) {
+      this.captureKey.set(key);
+      this.snapshotMessage.set('');
     }
   }
 
-  protected onCaptureKey(raw: string): void {
-    this.captureKey.set((raw ?? '').trim());
+  private readonly relockConfirm = viewChild<ConfirmDialogComponent>('relockConfirm');
+  protected readonly relockMessage = computed(
+    () =>
+      `งวด ${periodLabel(this.captureType(), this.captureKey())} ล็อกไว้แล้ว ล็อกใหม่จะเขียนทับคะแนนที่แช่ไว้ของทุกคนด้วยค่าที่คำนวณตอนนี้ (รวมใบที่ถูกแก้หรือเปิดซ้ำหลังล็อก)`,
+  );
+
+  /** A period already locked is overwritten only after a confirm. */
+  protected requestCapture(): void {
+    if (this.isExistingSnapshot()) this.relockConfirm()?.open();
+    else void this.captureSnapshot();
   }
 
   protected async captureSnapshot(): Promise<void> {
     this.snapshotMessage.set('');
     if (!this.canCapture()) {
-      this.snapshotError.set('เฉพาะ admin หรือ lead ที่จับ snapshot ได้');
+      this.snapshotError.set('เฉพาะผู้ดูแลระบบหรือหัวหน้าทีมที่ล็อกคะแนนได้');
       return;
     }
     if (!this.api) {
-      this.snapshotError.set('โหมด mock ไม่บันทึก snapshot ลงเซิร์ฟเวอร์');
+      this.snapshotError.set('โหมดข้อมูลตัวอย่างไม่บันทึกคะแนนลงเซิร์ฟเวอร์');
       return;
     }
     const periodType = this.captureType();
     const periodKey = this.captureKey().trim();
-    if (!periodKey) {
-      this.snapshotError.set('ใส่รหัสช่วง เช่น 2025-10 หรือ 2025-Q3');
+    if (!this.lockableOptions.some((o) => o.key === periodKey)) {
+      this.snapshotError.set('เลือกงวดจากรายการก่อน');
       return;
     }
     this.capturing.set(true);
@@ -705,19 +747,19 @@ export class TeamDashboard {
     try {
       const result = await this.api.captureKpiSnapshot(periodType, periodKey);
       if (!result.ok) {
-        const text = result.message ?? 'จับ snapshot ไม่สำเร็จ';
+        const text = result.message ?? 'ล็อกคะแนนไม่สำเร็จ';
         this.snapshotError.set(text);
         this.notice.error(text);
         return;
       }
-      const text = `จับ snapshot ${periodType} ${periodKey} แล้ว ${result.count ?? 0} คน`;
+      const text = `ล็อกคะแนนงวด ${periodLabel(periodType, periodKey)} แล้ว ${(result.count ?? 0).toLocaleString('th-TH')} คน`;
       this.snapshotMessage.set(text);
       this.notice.success(text);
       await this.reloadPeriods();
       this.periodMode.set(`${periodType}|${periodKey}`);
       await this.loadSnapshot(periodType, periodKey);
     } catch (error) {
-      const text = error instanceof Error ? error.message : 'จับ snapshot ไม่สำเร็จ';
+      const text = error instanceof Error ? error.message : 'ล็อกคะแนนไม่สำเร็จ';
       this.snapshotError.set(text);
       this.notice.error(text);
     } finally {
@@ -743,23 +785,42 @@ export class TeamDashboard {
       this.snapshotRows.set([]);
       return;
     }
+    const mine = ++this.snapshotSeq;
+    const current = () => mine === this.snapshotSeq && this.periodMode() === `${periodType}|${periodKey}`;
     this.loadingSnapshot.set(true);
     this.snapshotError.set('');
     try {
       const result = await this.api.listKpiSnapshots(periodType, periodKey);
+      if (!current()) return;
       if (!result.ok) {
         this.snapshotRows.set([]);
-        this.snapshotError.set(result.message ?? 'โหลด snapshot ไม่สำเร็จ');
+        this.snapshotError.set(result.message ?? 'โหลดคะแนนที่ล็อกไว้ไม่สำเร็จ');
         return;
       }
       this.snapshotRows.set(result.rows);
     } catch (error) {
+      if (!current()) return;
       this.snapshotRows.set([]);
-      this.snapshotError.set(error instanceof Error ? error.message : 'โหลด snapshot ไม่สำเร็จ');
+      this.snapshotError.set(error instanceof Error ? error.message : 'โหลดคะแนนที่ล็อกไว้ไม่สำเร็จ');
     } finally {
-      this.loadingSnapshot.set(false);
+      if (mine === this.snapshotSeq) this.loadingSnapshot.set(false);
     }
   }
+}
+
+/** Alerts listed in the aside before «ดูทั้งหมด». */
+const ALERT_PREVIEW = 8;
+/** Short label, bell-drawer tone and urgency order of each alert kind. */
+const ALERT_KIND: Record<TicketAlert['kind'], { label: string; tone: BadgeTone; rank: number }> = {
+  'policy-breach': { label: 'เลย Policy', tone: 'danger', rank: 0 },
+  deadline: { label: 'กำหนดส่ง', tone: 'warning', rank: 1 },
+  overrun: { label: 'MD จะเกิน', tone: 'coral', rank: 2 },
+  'policy-alert': { label: 'เตือน SLA', tone: 'info', rank: 3 },
+};
+
+/** «ธ.ค. 2026» for a month key, «ไตรมาส 2026-Q4» for a quarter. */
+function periodLabel(type: KpiPeriodType, key: string): string {
+  return type === 'quarter' ? `ไตรมาส ${key}` : displayMonthLabel(key);
 }
 
 function round1(value: number): number {
