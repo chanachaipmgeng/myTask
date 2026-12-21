@@ -101,7 +101,7 @@ describe('core work-package fields', () => {
     );
     assert.deepEqual(changedKeys, ['subject', 'priority']);
     assert.equal(errors.length, 2);
-    assert.ok(errors.every((e) => e.includes('Lead / Admin')));
+    assert.ok(errors.every((e) => e.includes('หัวหน้าทีมหรือผู้ดูแลระบบ')));
     assert.equal(body['estimatedTime'], undefined);
     assert.deepEqual(body['_links'], { priority: { href: '/api/v3/priorities/7' } });
   });

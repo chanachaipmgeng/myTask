@@ -283,7 +283,7 @@ export function buildCustomFieldPatch(
       continue;
     }
     if (field.restricted && !options.allowRestricted) {
-      errors.push(`${field.label}: แก้ได้เฉพาะ Lead / Admin เพราะมีผลกับคะแนน`);
+      errors.push(`${field.label}: แก้ได้เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบ เพราะมีผลกับคะแนน`);
       continue;
     }
     const parsed = coerceEdit(field, rawValue);

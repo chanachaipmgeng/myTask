@@ -24,7 +24,7 @@
     <app-kpi-stat
       title="รอพิจารณา"
       [value]="disputeStats().pending"
-      hint="รอ Lead/Admin ตรวจสอบ"
+      hint="รอหัวหน้าทีมหรือผู้ดูแลระบบตรวจสอบ"
       iconCss="e-icons e-clock"
       [accent]="disputeStats().pending > 0 ? 'warning' : 'success'"
       layout="icon-start"
@@ -269,7 +269,7 @@
               } @else {
                 <app-sf-message
                   severity="Info"
-                  content="คำขอนี้กำลังรอการพิจารณาจาก Lead หรือ Admin"
+                  content="คำขอนี้กำลังรอการพิจารณาจากหัวหน้าทีมหรือผู้ดูแลระบบ"
                 />
               }
             } @else {

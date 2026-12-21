@@ -227,7 +227,7 @@ export class OrgController {
   ) {
     const callerRole = req.authUser?.access ?? 'member';
     if (callerRole === 'executive') {
-      return { ok: false, message: 'สิทธิ์ Executive มีหน้าที่ดูภาพรวม ไม่สามารถแก้ไขข้อมูลพนักงานได้' };
+      return { ok: false, message: 'ผู้บริหารดูภาพรวมได้อย่างเดียว แก้ไขข้อมูลพนักงานไม่ได้' };
     }
     const existing = await getPerson(this.db, id);
     if (!existing) {

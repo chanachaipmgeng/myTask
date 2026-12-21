@@ -94,7 +94,7 @@ export class MasterDataController {
       throw new BadRequestException('กรุณาระบุ personId');
     }
     if (requestedPerson !== callerId && req.authUser?.access !== 'admin') {
-      throw new ForbiddenException('ดูสิทธิ์ที่มีผลจริงของผู้อื่นได้เฉพาะ Admin เท่านั้น');
+      throw new ForbiddenException('ดูสิทธิ์ที่มีผลจริงของผู้อื่นได้เฉพาะผู้ดูแลระบบเท่านั้น');
     }
     const projectId =
       projectIdRaw != null && projectIdRaw.trim() !== '' && Number.isFinite(Number(projectIdRaw))

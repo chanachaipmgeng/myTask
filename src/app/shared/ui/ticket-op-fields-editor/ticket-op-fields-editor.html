@@ -38,7 +38,7 @@
                 <span class="opf__label" [title]="f.cfName + ' · ' + f.cfKey">
                   {{ f.label }}
                   @if (!f.writable) {
-                    <small>{{ f.locked ? '(มีรหัสผ่าน/ข้อมูลลับ — ระบบซ่อนไว้ แก้ได้บน myProject เท่านั้น)' : f.restricted ? '(แก้ได้เฉพาะ Lead / Admin — มีผลกับคะแนน)' : '(myProject ล็อกไว้)' }}</small>
+                    <small>{{ f.locked ? '(มีรหัสผ่าน/ข้อมูลลับ — ระบบซ่อนไว้ แก้ได้บน myProject เท่านั้น)' : f.restricted ? '(แก้ได้เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบ — มีผลกับคะแนน)' : '(myProject ล็อกไว้)' }}</small>
                   }
                 </span>
                 @switch (f.kind) {
