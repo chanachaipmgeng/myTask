@@ -1,16 +1,11 @@
 <section class="glance-grid" aria-label="สรุปสถานะงานแบบย่อ">
   <app-section-card
     title="สถานะงานตอนนี้"
-    [subtitle]="isMine() ? 'รวมทุกสถานะของงานฉัน รวมงานที่ปิดแล้ว' : 'รวมทุกสถานะในทีมที่เลือก รวมงานที่ปิดแล้ว'"
+    [subtitle]="(isMine() ? 'โปรเจกต์ คิวตรวจ และกำหนดส่งของงานฉัน' : 'โปรเจกต์ คิวตรวจ และกำหนดส่งของทีมที่เลือก') + ' · คิวตรวจและงานค้าง & SLA นับเฉพาะใบที่ยังเปิด'"
     variant="nested"
   >
-    <div class="stance-legend" aria-hidden="true">
-      <span class="swatch is-done">เสร็จ</span>
-      <span class="swatch is-moving">กำลังทำ</span>
-      <span class="swatch is-waiting">รอ</span>
-    </div>
     <ul class="stance-list">
-      @for (row of glance().rows; track row.id) {
+      @for (row of stanceRows(); track row.id) {
         <li
           class="stance-row"
           [attr.data-glance-row]="row.id"
@@ -38,7 +33,18 @@
             </span>
             <div class="stance-text">
               <span class="stance-label">{{ row.label }}</span>
-              <span class="stance-detail">{{ row.detail }}</span>
+              <span class="stance-detail" [attr.title]="row.detail">
+                @for (key of legendKeys(row); track key) {
+                  <span
+                    class="swatch"
+                    [class.is-done]="key === 'done'"
+                    [class.is-moving]="key === 'moving'"
+                    [class.is-waiting]="key === 'waiting'"
+                    [class.is-late]="key === 'waiting' && row.id === 'sla'"
+                    [class.is-stale]="key === 'moving' && row.id === 'sla'"
+                  >{{ stanceLabel(key, row.id) }}</span>
+                }
+              </span>
             </div>
             <button
               type="button"
@@ -48,7 +54,7 @@
               (click)="openRow(row)"
             >
               <strong class="tabular-nums">{{ row.counts.total.toLocaleString('th-TH') }}</strong>
-              <span class="tabular-nums">{{ row.counts.done.toLocaleString('th-TH') }} {{ stanceLabel('done', row.id) }}</span>
+              <span class="tabular-nums">{{ figure(row).count.toLocaleString('th-TH') }} {{ figure(row).label }}</span>
             </button>
           </div>
           <div class="stance-track">
@@ -66,6 +72,7 @@
                   [class.is-moving]="seg.key === 'moving'"
                   [class.is-waiting]="seg.key === 'waiting'"
                   [class.is-late]="seg.key === 'waiting' && row.id === 'sla'"
+                  [class.is-stale]="seg.key === 'moving' && row.id === 'sla'"
                   [style.flex-grow]="seg.count"
                   [attr.title]="stanceLabel(seg.key, row.id) + ' ' + seg.count + ' · กดเพื่อดูใบงาน'"
                   (click)="openRow(row, seg.key)"
@@ -89,15 +96,7 @@
     </ul>
   </app-section-card>
 
-  <app-section-card title="สถานะใบงาน" subtitle="แยกกำลังทำและกำลังตรวจจากใบงานทั้งหมด · กดที่กราฟเพื่อดูใบงาน" variant="nested">
-    <app-sf-button
-      actions
-      cssClass="e-outline e-small"
-      type="button"
-      (click)="open('/work/board')"
-    >
-      บอร์ด
-    </app-sf-button>
+  <app-section-card title="สถานะใบงาน" [subtitle]="(isMine() ? 'ใบงานของฉัน' : 'ใบงานทั้งหมด') + ' รวมที่ปิดแล้ว แยกรอ · กำลังทำ · กำลังตรวจ · เสร็จ · กดที่กราฟเพื่อดูใบงาน'" variant="nested">
     <div
       class="task-status"
       [attr.data-done]="glance().taskStatus.done"
@@ -127,6 +126,9 @@
         }
       </ul>
     </div>
+    <app-sf-button class="task-board-link" cssClass="e-flat e-small" type="button" (click)="open('/work/board')">
+      เปิดบอร์ด →
+    </app-sf-button>
   </app-section-card>
 
   <app-section-card [title]="isMine() ? 'จังหวะงานของฉัน' : 'จังหวะทีม'" subtitle="ภาระวันทำงานเทียบโควตาสุทธิ · กดที่กราฟเพื่อดูใบงาน" variant="nested">

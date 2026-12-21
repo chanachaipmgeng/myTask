@@ -34,6 +34,10 @@ export async function listWorkItemsForWorkspace(
     maxRows?: number;
     /** Delta mode: only rows changed after this instant (see listWorkItemsDelta). */
     updatedSince?: Date;
+    /** Closed tickets only, so the row cap is spent on them rather than on open work. */
+    closedOnly?: boolean;
+    /** Leave out unassigned rows (per-person lists), so they do not use up the row cap. */
+    excludeUnassigned?: boolean;
   },
 ): Promise<{ tickets: Ticket[]; truncated: boolean }> {
   const closedDays = Math.max(30, opts.closedWithinDays ?? 180);
@@ -77,7 +81,9 @@ export async function listWorkItemsForWorkspace(
     if (opts.allowedAssigneeIds != null) {
       params.push(opts.allowedAssigneeIds);
       where.push(
-        `(assignee_id = '' OR assignee_id = ANY($${params.length}::text[]))`,
+        opts.excludeUnassigned
+          ? `assignee_id = ANY($${params.length}::text[])`
+          : `(assignee_id = '' OR assignee_id = ANY($${params.length}::text[]))`,
       );
     }
 
@@ -89,6 +95,10 @@ export async function listWorkItemsForWorkspace(
     if (opts.updatedSince) {
       params.push(opts.updatedSince.toISOString());
       where.push(`updated_at > $${params.length}::timestamptz`);
+    }
+
+    if (opts.closedOnly) {
+      where.push('closed = true');
     }
 
     params.push(maxRows + 1);

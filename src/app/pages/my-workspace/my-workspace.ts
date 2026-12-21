@@ -350,6 +350,12 @@ export class MyWorkspacePage {
     return this.scorecard.roster().find((p) => p.id === id) ?? this.scorecard.roster()[0];
   });
 
+  /** The index comes from the server's 180-day score; offline it is the browser's own count over every loaded ticket. */
+  protected readonly indexWindowNote = computed(() => {
+    const person = this.activePerson();
+    return person && this.scorecard.serverPersonScoreFor(person.id) ? 'ใบที่ปิดใน 180 วันล่าสุด' : 'ใบที่ปิดทั้งหมดที่โหลดได้';
+  });
+
   protected readonly view = computed(() => {
     const person = this.activePerson();
     return personDashboard(person, this.scorecard.tickets(), {
@@ -996,7 +1002,7 @@ export class MyWorkspacePage {
         headline: `ดัชนีปัจจุบัน ${this.view().indexLabel} / เป้า ${this.view().target}`,
         detail: c
           ? `ตรงเวลา ${c.onTimePct}% · แม่นยำ ${c.estimationAccuracyPct}% · รีวิวรอบแรก ${c.firstPassPct}% (Slope ${c.trendSlope})`
-          : `ปิดงานไปแล้ว ${this.view().closedCount} ใบใน 180 วันล่าสุด`,
+          : `ปิดงานไปแล้ว ${this.view().closedCount} ใบใน 365 วันล่าสุด`,
         route: '/insights/ols',
         routeLabel: 'ดูกราฟวิเคราะห์เต็ม',
       });

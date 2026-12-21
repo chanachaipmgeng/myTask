@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { EmployeeLeave, Person, Ticket } from '../../../core/models';
+import { STALE_OVERDUE_DAYS } from '../../../core/work-views';
 import { ThemeService } from '../../../core/theme.service';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartPointX } from '../../../core/chart-drill.service';
@@ -65,6 +66,9 @@ export class OverviewGlanceComponent {
       canOpenHandoff: this.canOpenHandoff(),
     }),
   );
+
+  /** «ใบงาน» is the donut beside this card (same tickets, finer split), so the list leaves it out. */
+  protected readonly stanceRows = computed(() => this.glance().rows.filter((row) => row.id !== 'tickets'));
 
   protected readonly taskDonutData = computed(() =>
     this.glance()
@@ -182,12 +186,27 @@ export class OverviewGlanceComponent {
     return `${row.label} ${counts.total} รายการ ${this.stanceLabel('done', id)} ${counts.done} ${this.stanceLabel('moving', id)} ${counts.moving} ${this.stanceLabel('waiting', id)} ${counts.waiting}`;
   }
 
-  /** The SLA row counts deadlines, not work states: met · not due yet · missed. */
+  /** Each row names its own colours: the SLA row counts deadlines, the review row has no «done». */
   protected stanceLabel(stance: WorkStance, rowId?: string): string {
     if (rowId === 'sla') {
-      return stance === 'done' ? 'ทันกำหนด' : stance === 'moving' ? 'ยังไม่ถึงกำหนด' : 'เลยกำหนด';
+      return stance === 'done' ? 'ไม่เลยกำหนด' : stance === 'moving' ? `ค้างเกิน ${STALE_OVERDUE_DAYS} วัน` : 'เลยกำหนด';
     }
-    return stance === 'done' ? 'เสร็จ' : stance === 'moving' ? 'กำลังทำ' : 'รอ';
+    if (rowId === 'reviews') {
+      return stance === 'done' ? 'ตรวจแล้ว' : stance === 'moving' ? 'กำลังตรวจ' : 'รอตรวจ';
+    }
+    return stance === 'done' ? 'เสร็จ' : stance === 'moving' ? 'กำลังดำเนินการ' : 'รอ';
+  }
+
+  /** The colours a row's bar can show, in bar order (the review queue is open tickets only). */
+  protected legendKeys(row: OverviewStanceRow): WorkStance[] {
+    return row.id === 'reviews' ? ['moving', 'waiting'] : ['done', 'moving', 'waiting'];
+  }
+
+  /** The figure under a row's total: what needs attention there, not a «0 เสร็จ» that cannot move. */
+  protected figure(row: OverviewStanceRow): { count: number; label: string } {
+    if (row.id === 'reviews') return { count: row.counts.waiting, label: 'รอตรวจ' };
+    if (row.id === 'sla') return { count: row.counts.moving + row.counts.waiting, label: 'เลยกำหนด' };
+    return { count: row.counts.done, label: this.stanceLabel('done', row.id) };
   }
 
   /** ตัวเลข/แถบของแถวสถานะ → ใบงานที่แถวนั้นนับ (ทั้งแถว หรือเฉพาะช่วงที่กด) */

@@ -8,6 +8,10 @@ import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { listRubrics } from '../data/rubrics.repo';
 import { listLeaves } from '../data/multi-team.repo';
 import { getWorkItem, listWorkItemsForWorkspace } from '../data/work-items.repo';
+import { joinQueryList } from '../common/list-query';
+
+/** The score window: tickets closed in the last 180 days (same as the bootstrap and scores/people). */
+const CLOSED_WINDOW_DAYS = 180;
 import { ticketFromRow, WorkItemRow } from '../data/types';
 import { Db } from '../db/db.service';
 import { RetentionService } from '../privacy/retention.service';
@@ -188,6 +192,50 @@ export class GovernanceController {
       ticketCount: tickets.length,
       truncated,
       people: rows,
+    };
+  }
+
+  /**
+   * Closed tickets in the score window (last 180 days) for the people asked for, within the
+   * caller's visibility. The SPA's bootstrap stops at 2,500 rows with open work first, so most
+   * closed tickets never reach the browser; team charts read this instead.
+   */
+  @Get('cockpit/closed-tickets')
+  async cockpitClosedTickets(@Req() req: AuthedRequest, @Query('assigneeIds') assigneeIdsRaw?: string | string[]) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const requested = new Set(
+      (joinQueryList(assigneeIdsRaw) ?? '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    );
+    const people = requested.size > 0 ? ctx.visiblePeople.filter((p) => requested.has(p.id)) : ctx.visiblePeople;
+    if (people.length === 0) {
+      return { ok: true, closedWithinDays: CLOSED_WINDOW_DAYS, truncated: false, tickets: [] };
+    }
+    const settings = await getSettings(this.db);
+    const inactiveProjectKeys = (settings.openprojectProjectCatalog ?? [])
+      .filter((p) => p.active === false)
+      .flatMap((p) => [p.name, p.identifier])
+      .map((s) => (s ?? '').trim())
+      .filter(Boolean);
+    const { tickets, truncated } = await listWorkItemsForWorkspace(this.db, {
+      mode: this.config.openproject.teamStaging === 'rd' ? 'rd' : 'all',
+      activePeopleIds: ctx.allPeople.map((p) => p.id),
+      allowedAssigneeIds: people.map((p) => p.id),
+      inactiveProjectKeys,
+      closedWithinDays: CLOSED_WINDOW_DAYS,
+      closedOnly: true,
+      excludeUnassigned: true,
+      maxRows: 10_000,
+    });
+    // Safety net: team charts are per person.
+    const ids = new Set(people.map((p) => p.id));
+    return {
+      ok: true,
+      closedWithinDays: CLOSED_WINDOW_DAYS,
+      truncated,
+      tickets: tickets.filter((t) => t.closed && ids.has(t.assigneeId)),
     };
   }
 

@@ -48,7 +48,8 @@ assert.equal(
 );
 assert.equal(projects.counts.total > 0, true);
 assert.equal(projects.counts.done + projects.counts.moving + projects.counts.waiting, projects.counts.total);
-assert.equal(sla.counts.total, SEED_TICKETS.length);
+// The SLA row is about open work: closed tickets are the on-time KPI's business.
+assert.equal(sla.counts.total, SEED_TICKETS.filter((t) => !t.closed && t.workflowStatus !== 'Done').length);
 assert.equal(sla.route, '/work/handoff');
 assert.equal(glance.rows.some((row) => row.id === 'reviews'), false, 'seed has no open review queue');
 
@@ -130,8 +131,40 @@ const late: Ticket = {
   alertDate: null,
 };
 const lateGlance = buildOverviewGlance({ tickets: [late], people: [], today });
-assert.equal(lateGlance.rows.find((row) => row.id === 'sla')?.counts.waiting, 1);
+assert.equal(lateGlance.rows.find((row) => row.id === 'sla')?.counts.total, 0, 'closed late is not open work');
 assert.equal(lateGlance.rows.find((row) => row.id === 'tickets')?.counts.done, 1);
+
+const shiftDay = (days: number) => {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const open = (id: string, extra: Partial<Ticket>): Ticket => ({
+  ...SEED_TICKETS[0]!,
+  id,
+  closed: false,
+  workflowStatus: 'In Progress',
+  policyDate: null,
+  alertDate: null,
+  replyDate: null,
+  ...extra,
+});
+const slaGlance = buildOverviewGlance({
+  tickets: [
+    open('LATE', { dueOn: shiftDay(-3), firstDueOn: shiftDay(-3) }),
+    open('STALE', { dueOn: shiftDay(-200), firstDueOn: shiftDay(-200) }),
+    open('HOLD', { dueOn: shiftDay(-3), firstDueOn: shiftDay(-3), opStatus: 'On Hold' }),
+    open('FUTURE', { dueOn: shiftDay(5), firstDueOn: shiftDay(5) }),
+  ],
+  people: [],
+  today,
+});
+const slaRow = slaGlance.rows.find((row) => row.id === 'sla')!;
+assert.deepEqual(
+  { done: slaRow.counts.done, moving: slaRow.counts.moving, waiting: slaRow.counts.waiting },
+  { done: 2, moving: 1, waiting: 1 },
+  'not late (incl. on hold) · stale · late',
+);
 
 // The figure / bar segment of each row opens exactly the tickets it counts.
 for (const row of glance.rows) {

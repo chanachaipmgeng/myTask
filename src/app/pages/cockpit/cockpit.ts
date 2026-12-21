@@ -3,16 +3,19 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
+import { ApiClient } from '../../core/api-client';
 import { ActivatedRoute } from '@angular/router';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
-import { currentViewer, effectiveRole, onTimeTargetPct } from '../../core/admin-settings';
+import { currentViewer, effectiveRole, onTimeTargetPct, trackWeights } from '../../core/admin-settings';
 import {
   FilterChipOption,
   FilterChipsComponent,
@@ -30,9 +33,14 @@ import {
 } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
-import { mdCompositionTrend, MdCompositionPoint, scoreWaterfall } from '../../core/dashboard-charts';
+import {
+  mdCompositionTrend,
+  MdCompositionPoint,
+  personMonthIndexHeatmap,
+  scoreWaterfall,
+} from '../../core/dashboard-charts';
 import { computeHandoffSlaSummary, computeQualityAuditSummary } from '../../core/multi-team';
-import { Ticket, trackDisplayLabel } from '../../core/models';
+import { normalizeTrack, Ticket, trackDisplayLabel } from '../../core/models';
 import { INDEX_TARGET, scoreTicket } from '../../core/scoring';
 import {
   CHART_DRILL_ROW_CAP,
@@ -46,16 +54,19 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
+import { ViewportService } from '../../core/viewport.service';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import { countsAsWeekLoad, openLoad } from '../../core/capacity';
 import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
 
 export type BentoMaximizeType = 'workload' | 'trend' | 'combo' | 'quality' | 'stage' | 'bottlenecks' | null;
 
 interface OlsTrendPoint {
   month: string;
-  actual: number;
+  /** null = no index for that month (no one on screen closed a ticket, or the month is only partly loaded) */
+  actual: number | null;
   ols: number;
   target: number;
 }
@@ -68,13 +79,16 @@ interface QualityPiePoint {
   color: string;
 }
 
-/** 0 = ผ่านรอบแรก · 1 = รีวิวซ้ำ · 2 = เปิดแก้ซ้ำ — ชุดไม่ทับกัน รวมเท่ากับใบปิดทั้งหมด */
+/**
+ * 0 = ผ่านรอบแรก (ไม่เคยเปิดแก้ซ้ำ — กฎเดียวกับ KPI และ /quality/audit) · 1 = เปิดแก้ซ้ำ 1 ครั้ง ·
+ * 2 = เปิดแก้ซ้ำ 2 ครั้งขึ้นไป — ชุดไม่ทับกัน รวมเท่ากับใบปิดทั้งหมด
+ */
 type QualityBucket = 0 | 1 | 2;
 
 function qualityBucket(ticket: Ticket): QualityBucket {
-  if ((ticket.reopenCount ?? 0) > 1) return 2;
-  if ((ticket.reviewRounds ?? 0) <= 1 && (ticket.reopenCount ?? 0) === 0) return 0;
-  return 1;
+  const reopened = ticket.reopenCount ?? 0;
+  if (reopened > 1) return 2;
+  return reopened === 1 ? 1 : 0;
 }
 
 /** ลำดับเดียวกับ series แท่งซ้อนในกราฟภาระงาน (ในแผน / นอกแผน / สั่งตรง MD) — ตรงกับ mdCompositionTrend */
@@ -157,6 +171,7 @@ export class CockpitPage {
   private readonly chartDrill = inject(ChartDrillService);
   /** เฉพาะฉัน / ของทีม / เลือกคน บนแถบตัวกรองหลัก */
   private readonly browse = inject(TicketBrowseState);
+  private readonly api = inject(ApiClient, { optional: true });
 
   constructor() {
     if (this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member') {
@@ -165,7 +180,83 @@ export class CockpitPage {
     if (effectiveRole() !== 'member') {
       inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     }
+    // Closed tickets come from the server: the bootstrap list stops at 2,500 rows, open work
+    // first, so it holds only a fraction of the team's closed tickets.
+    effect(() => {
+      const ids = this.closedScopeIds();
+      if (!this.scorecard.apiReady() || ids.length === 0) return;
+      untracked(() => void this.loadClosedTickets(ids));
+    });
   }
+
+  /** Closed tickets in the 180-day score window for the people on screen (server list). */
+  private readonly closedRemote = signal<{
+    key: string;
+    people: ReadonlySet<string>;
+    tickets: readonly Ticket[];
+    truncated: boolean;
+    /** First day (YYYY-MM-DD) of the server's closed window. */
+    windowStart: string;
+  } | null>(null);
+  protected readonly closedRemoteState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  private closedSeq = 0;
+
+  private readonly closedScopeIds = computed(() => [...new Set(this.glancePeople().map((p) => p.id))].sort());
+
+  private async loadClosedTickets(ids: readonly string[]): Promise<void> {
+    const key = ids.join(',');
+    if (this.closedRemote()?.key === key && this.closedRemoteState() === 'ready') return;
+    if (!this.api) {
+      this.closedRemoteState.set('error');
+      return;
+    }
+    const seq = ++this.closedSeq;
+    this.closedRemoteState.set('loading');
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (seq !== this.closedSeq) return;
+    try {
+      // A long list of ids makes a long URL; past that, ask for everyone visible and filter here.
+      const res = await this.api.getCockpitClosedTickets(ids.length <= 120 ? ids : []);
+      if (seq !== this.closedSeq) return;
+      const days = res.closedWithinDays ?? 180;
+      const windowStart = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+      this.closedRemote.set({
+        key,
+        people: new Set(ids),
+        tickets: res.tickets ?? [],
+        truncated: !!res.truncated,
+        windowStart,
+      });
+      this.closedRemoteState.set('ready');
+    } catch (err) {
+      if (seq !== this.closedSeq) return;
+      console.warn('cockpit closed tickets unavailable', err);
+      this.closedRemoteState.set('error');
+    }
+  }
+
+  /**
+   * The app's tickets plus the server's closed list for the people it covers. The app's copy wins
+   * (it is live: closed, reopened or edited during the visit); the server list fills in the closed
+   * tickets the app never loaded. The app's own closed tickets older than the window are dropped
+   * (the signed-in user's reach back 365 days) so every person is counted over the same window.
+   */
+  private readonly sourceTickets = computed<readonly Ticket[]>(() => {
+    const all = this.scorecard.tickets();
+    const remote = this.closedRemote();
+    if (!remote) return all;
+    const kept = all.filter(
+      (t) =>
+        !(
+          t.closed &&
+          remote.people.has(t.assigneeId) &&
+          t.closedOn &&
+          t.closedOn.slice(0, 10) < remote.windowStart
+        ),
+    );
+    const localIds = new Set(all.map((t) => t.id));
+    return [...kept, ...remote.tickets.filter((t) => !localIds.has(t.id))];
+  });
 
   /** True when viewing as Member (or legacy /me/cockpit); false for Lead/Admin team & org cockpit */
   protected readonly isMine = computed(
@@ -189,7 +280,9 @@ export class CockpitPage {
   protected readonly maximizedCard = signal<BentoMaximizeType>(null);
 
   // Advanced Visual Controls
-  protected readonly periodFilter = signal<'ALL' | '6M' | '3M' | '2M'>('ALL');
+  private readonly viewport = inject(ViewportService);
+  /** A phone starts at 6 months: 12 stacked months do not fit 375px. */
+  protected readonly periodFilter = signal<'ALL' | '6M' | '3M' | '2M'>(this.viewport.isMobile() ? '6M' : 'ALL');
   protected readonly periodChipOptions: FilterChipOption[] = [
     { id: 'ALL', label: 'ทั้งหมด' },
     { id: '6M', label: '6 เดือน' },
@@ -213,7 +306,7 @@ export class CockpitPage {
 
   /** Scoped tickets */
   protected readonly scopedTickets = computed<readonly Ticket[]>(() => {
-    const filtered = this.workspace.applyToTickets(this.scorecard.tickets(), this.scorecard.people());
+    const filtered = this.workspace.applyToTickets(this.sourceTickets(), this.scorecard.people());
     if (!this.isMine()) {
       return this.onlyPicked(filtered, (t) => t.assigneeId);
     }
@@ -232,7 +325,7 @@ export class CockpitPage {
   protected readonly glanceTickets = computed<readonly Ticket[]>(() => {
     const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
     const filtered = filterTicketsByWorkspace(
-      this.scorecard.tickets(),
+      this.sourceTickets(),
       this.scorecard.people(),
       scope,
       this.workspace.activeCycle(),
@@ -262,7 +355,9 @@ export class CockpitPage {
       return `${picked.size} คนที่เลือก`;
     }
     const team = this.workspace.teamOptions().find((row) => row.value === this.workspace.teamId());
-    return team?.value ? team.text : 'ทุกทีม';
+    if (team?.value) return team.text;
+    const n = this.glancePeople().length.toLocaleString('th-TH');
+    return this.workspace.hasActiveFilter() ? `${n} คนตามตัวกรอง` : `ทุกคนในสิทธิ์ ${n} คน`;
   });
 
   protected readonly canOpenHandoff = computed(() => this.role() !== 'member');
@@ -297,9 +392,14 @@ export class CockpitPage {
           : 0;
     }
 
-    // 2. Sprint Pace & WIP (ใช้ค่า Estimate จริง ไม่สมมติ 1 MD ต่อใบที่ว่าง)
-    const activeWipMd = Math.round(active.reduce((sum, t) => sum + (t.estimateMd || 0), 0) * 10) / 10;
-    const openMissingEstimateCount = active.filter((t) => !(t.estimateMd > 0)).length;
+    // 2. Load in hand: the same rule as /me, the sidebar and the queue (countsAsWeekLoad + openLoad):
+    // not tickets handed to QA (unless the owner is QA), on hold or months overdue; no estimate → size or 1 MD.
+    const today = todayInBangkok();
+    const trackOf = new Map(this.scorecard.people().map((p) => [p.id, normalizeTrack(p.track)]));
+    const inHand = active.filter((t) => countsAsWeekLoad(t, today, { qaTrack: trackOf.get(t.assigneeId) === 'QA' }));
+    const load = openLoad(inHand);
+    const activeWipMd = Math.round(load.md * 10) / 10;
+    const openMissingEstimateCount = load.guessed;
     const closedTotalMd = Math.round(closed.reduce((sum, t) => sum + (t.actualMd || 0), 0) * 10) / 10;
 
     // 3. On-Time Reliability (สอดคล้องกับ Overview Glance ด้านบน)
@@ -314,6 +414,7 @@ export class CockpitPage {
       mainScore,
       activeWipMd,
       activeCount: active.length,
+      inHandCount: inHand.length,
       openMissingEstimateCount,
       closedTotalMd,
       closedCount: closed.length,
@@ -323,8 +424,17 @@ export class CockpitPage {
     };
   });
 
+  /** Until the tickets, the server scores and the closed list are in, the KPIs show «…» rather than partial values. */
   protected readonly dataLoading = computed(
-    () => this.scorecard.bootstrapState() === 'loading' || !this.scorecard.apiReady(),
+    () =>
+      this.scorecard.bootstrapState() === 'loading' ||
+      !this.scorecard.apiReady() ||
+      this.scorecard.ticketsLoading() ||
+      // Server scores are asked for once the bootstrap succeeds; offline there are none to wait for.
+      (this.api !== null && this.scorecard.bootstrapState() === 'ready' && !this.scorecard.ledgerSettled()) ||
+      (this.api !== null &&
+        this.closedScopeIds().length > 0 &&
+        (this.closedRemoteState() === 'idle' || this.closedRemoteState() === 'loading')),
   );
 
   /** ใบปิดที่มีอยู่แต่ยังไม่มี Estimate และ Actual — กราฟ MD จะราบเพราะไม่มีชั่วโมง */
@@ -352,8 +462,21 @@ export class CockpitPage {
       case '6M':
         return 'ช่วง 6 เดือนล่าสุดบนกราฟ';
       default:
-        return 'ทั้งชุดที่โหลดในตัวกรองปัจจุบัน';
+        return this.closedWindowHint();
     }
+  });
+
+  /** Which closed tickets the numbers cover. */
+  protected readonly closedWindowHint = computed(() => {
+    const remote = this.closedRemote();
+    const state = this.closedRemoteState();
+    if (this.api && this.closedScopeIds().length > 0 && (state === 'idle' || state === 'loading')) {
+      return 'กำลังโหลดใบปิด…';
+    }
+    if (state === 'error' || !remote) {
+      return 'ใบปิดเฉพาะที่โหลดได้ ตัวเลขอาจไม่ครบ';
+    }
+    return remote.truncated ? 'ใบปิดใน 180 วันล่าสุด (10,000 ใบแรก)' : 'ใบปิดใน 180 วันล่าสุด';
   });
 
   protected readonly workloadChartSubtitle = computed(() => {
@@ -383,7 +506,9 @@ export class CockpitPage {
     const target = INDEX_TARGET;
     const onScore = kpis.mainScore >= target;
     const missingEstHint =
-      kpis.openMissingEstimateCount > 0 ? ` · ขาด Est ${kpis.openMissingEstimateCount.toLocaleString('th-TH')} ใบ` : '';
+      kpis.openMissingEstimateCount > 0
+        ? ` · ${kpis.openMissingEstimateCount.toLocaleString('th-TH')} ใบไม่มี Est คิดตามขนาด`
+        : '';
     return [
       {
         label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม',
@@ -397,7 +522,9 @@ export class CockpitPage {
         label: 'ภาระงานในมือ',
         value: kpis.activeWipMd.toLocaleString('th-TH', { maximumFractionDigits: 1 }),
         unit: 'MD',
-        hint: `${kpis.activeCount.toLocaleString('th-TH')} ใบเปิด${missingEstHint || ` · ปิดแล้ว ${kpis.closedCount.toLocaleString('th-TH')} ใบ`}`,
+        hint:
+          `${kpis.inHandCount.toLocaleString('th-TH')} ใบในมือ จาก ${kpis.activeCount.toLocaleString('th-TH')} ใบเปิด` +
+          ` (ไม่นับที่ส่ง QA · พักไว้ · ค้างเกิน 90 วัน)${missingEstHint}`,
       },
       {
         label: 'ส่งมอบตรงเวลา',
@@ -409,7 +536,7 @@ export class CockpitPage {
         label: 'คุณภาพส่งมอบ',
         value: kpis.firstTimeRightRate,
         unit: '%',
-        hint: `ผ่านรอบแรก · หลุดขึ้นระบบจริง ${kpis.defectEscapeCount} ใบ`,
+        hint: `ผ่านรอบแรก (ไม่เคยเปิดแก้ซ้ำ) · บั๊กหลุดขึ้นระบบจริง ${kpis.defectEscapeCount} ใบ`,
       },
     ];
   });
@@ -417,9 +544,15 @@ export class CockpitPage {
   // ==========================================
   // Chart 1: Workload Composition (Planned vs Unplanned vs MD Mandate)
   // ==========================================
-  protected readonly workloadData = computed<MdCompositionPoint[]>(() =>
-    mdCompositionTrend(this.glanceTickets()),
-  );
+  protected readonly workloadData = computed<MdCompositionPoint[]>(() => {
+    const points = mdCompositionTrend(this.glanceTickets());
+    // Months up to the one the server's closed window starts in are only partly loaded: say so on
+    // the axis rather than let a short bar read as a slow month.
+    const partialMonth = this.closedRemote()?.windowStart.slice(0, 7) ?? '';
+    if (!partialMonth) return points;
+    const keys = this.closedMonthKeys();
+    return points.map((p, i) => (keys[i] && keys[i] <= partialMonth ? { ...p, month: `${p.month} (บางส่วน)` } : p));
+  });
 
   /** เดือน (YYYY-MM) ที่มีใบปิด เรียงแบบเดียวกับ mdCompositionTrend — index ตรงกับ workloadData() */
   private readonly closedMonthKeys = computed<string[]>(() => {
@@ -428,6 +561,24 @@ export class CockpitPage {
       if (t.closed && t.closedOn) keys.add(t.closedOn.slice(0, 7));
     }
     return [...keys].sort();
+  });
+
+  /**
+   * The development index per month: each person's index over the tickets they closed that month
+   * (same formula as the team page and the person profile), averaged over the people who closed any.
+   */
+  private readonly monthlyTeamIndex = computed<ReadonlyMap<string, number>>(() => {
+    const heat = personMonthIndexHeatmap(this.glancePeople(), this.glanceTickets(), trackWeights(), {
+      leaves: this.scorecard.leaves(),
+    });
+    const sums = new Map<string, { total: number; count: number }>();
+    for (const cell of heat.cells) {
+      const cur = sums.get(cell.monthKey) ?? { total: 0, count: 0 };
+      cur.total += cell.index;
+      cur.count += 1;
+      sums.set(cell.monthKey, cur);
+    }
+    return new Map([...sums].map(([key, v]) => [key, Math.round((v.total / v.count) * 10) / 10]));
   });
 
   // ==========================================
@@ -440,44 +591,42 @@ export class CockpitPage {
       return { points: [], slopeText: '+0.0/เดือน', isPositive: true };
     }
 
-    const closed = this.glanceTickets().filter((t) => t.closed);
-    const byMonth = new Map<string, { onTime: number; total: number }>();
-    for (const t of closed) {
-      const m = String(t.closedOn ?? '').slice(0, 7);
-      if (!m) continue;
-      const cur = byMonth.get(m) ?? { onTime: 0, total: 0 };
-      cur.total++;
-      if ((t.weekOffset ?? 0) <= 0) cur.onTime++;
-      byMonth.set(m, cur);
-    }
-
     const keys = this.closedMonthKeys();
+    const indexByMonth = this.monthlyTeamIndex();
+    // The month the server window starts in is only partly loaded, so its index would be scored
+    // against a full month's quota; leave it out, like months nobody on screen closed anything in.
+    const partialMonth = this.closedRemote()?.windowStart.slice(0, 7) ?? '';
     const points: OlsTrendPoint[] = raw.map((d, i) => {
-      const stats = byMonth.get(keys[i] ?? '');
-      const efficiency = d.totalMd > 0 ? (d.plannedMd / d.totalMd) * 100 : 0;
-      const onTime = stats && stats.total > 0 ? (stats.onTime / stats.total) * 100 : efficiency;
-      const score = Math.min(100, Math.max(0, Math.round(onTime * 0.6 + efficiency * 0.4)));
+      const key = keys[i] ?? '';
+      const score = key && key > partialMonth ? (indexByMonth.get(key) ?? null) : null;
       return {
         month: d.month,
         actual: score,
-        ols: score,
+        ols: score ?? 0,
         target: INDEX_TARGET,
       };
     });
 
-    // Compute Ordinary Least Squares (OLS)
+    // Ordinary Least Squares over the months that have an index
     let sumX = 0;
     let sumY = 0;
     let sumXY = 0;
     let sumXX = 0;
+    let m = 0;
     for (let i = 0; i < n; i++) {
+      const y = points[i].actual;
+      if (y === null) continue;
+      m++;
       sumX += i;
-      sumY += points[i].actual;
-      sumXY += i * points[i].actual;
+      sumY += y;
+      sumXY += i * y;
       sumXX += i * i;
     }
-    const meanX = sumX / n;
-    const meanY = sumY / n;
+    if (m === 0) {
+      return { points, slopeText: '+0.0/เดือน', isPositive: true };
+    }
+    const meanX = sumX / m;
+    const meanY = sumY / m;
     const den = sumXX - sumX * meanX;
     const slope = den === 0 ? 0 : (sumXY - sumX * meanY) / den;
     const intercept = meanY - slope * meanX;
@@ -544,7 +693,7 @@ export class CockpitPage {
         mdMandateMd: w.mdMandateMd,
         totalMd: w.totalMd,
         onTimeRate,
-        avgIndex: o?.actual ?? 0,
+        avgIndex: o?.actual ?? null,
         olsIndex: o?.ols ?? 0,
       };
     });
@@ -567,8 +716,8 @@ export class CockpitPage {
 
     return [
       { bucket: 0, label: 'ผ่านรอบแรก (FTR)', count: firstTime, pct: Math.round((firstTime / total) * 100), color: '#10b981' },
-      { bucket: 1, label: 'รีวิวซ้ำ (Rework)', count: rework, pct: Math.round((rework / total) * 100), color: '#f59e0b' },
-      { bucket: 2, label: 'เปิดแก้ซ้ำ (Escape)', count: escape, pct: Math.round((escape / total) * 100), color: '#ef4444' },
+      { bucket: 1, label: 'เปิดแก้ซ้ำ 1 ครั้ง', count: rework, pct: Math.round((rework / total) * 100), color: '#f59e0b' },
+      { bucket: 2, label: 'เปิดแก้ซ้ำ 2 ครั้งขึ้นไป', count: escape, pct: Math.round((escape / total) * 100), color: '#ef4444' },
     ];
   });
 
@@ -581,6 +730,25 @@ export class CockpitPage {
     const people = this.scorecard.people();
     return computeHandoffSlaSummary(tickets, stageLogs, people).stageAging;
   });
+
+  /**
+   * Hours per ticket in each stage (total ÷ tickets that spent time there): a sum grows with the
+   * team's size and a few tickets left for months, so it says little about where work waits.
+   */
+  protected readonly stageAverageData = computed(() =>
+    this.stageAgingData().map((row) => {
+      const avg = (hours: number, stage: StageKey) => {
+        const n = this.stageContributors(row.track, stage, true).length;
+        return n > 0 ? round1(hours / n) : 0;
+      };
+      return {
+        track: row.track,
+        inProgressHours: avg(row.inProgressHours, 'dev'),
+        reviewHours: avg(row.reviewHours, 'review'),
+        qaHours: avg(row.qaHours, 'qa'),
+      };
+    }),
+  );
 
   // ==========================================
   // Insights / Risk Radar Bottlenecks
@@ -761,7 +929,7 @@ export class CockpitPage {
     labelStyle: { color: 'var(--muted)' },
   };
   protected readonly hoursAxis = {
-    title: 'ชั่วโมง',
+    title: 'ชั่วโมงเฉลี่ยต่อใบ',
     majorGridLines: { width: 1, color: 'rgba(148, 163, 184, 0.12)' },
     lineStyle: { width: 0 },
     labelStyle: { color: 'var(--muted)' },
@@ -799,10 +967,13 @@ export class CockpitPage {
     ];
   });
   protected readonly comboChartOptions = computed<SfChartOptions>(() => ({
-    height: '290px',
+    // On a phone the five legend items wrap to three rows: give them room instead of legend pages.
+    height: this.viewport.isMobile() ? '360px' : '290px',
     margin: { top: 24, right: 20, bottom: 8, left: 8 },
     axes: [this.rateAxis()],
-    legend: { visible: true, position: 'Bottom', textStyle: { color: 'var(--muted)' } },
+    legend: this.viewport.isMobile()
+      ? { visible: true, position: 'Bottom', height: '72', textStyle: { color: 'var(--muted)', size: '10px' } }
+      : { visible: true, position: 'Bottom', textStyle: { color: 'var(--muted)' } },
     tooltip: { enable: true },
     enableAnimation: true,
     exportable: true,
@@ -859,7 +1030,7 @@ export class CockpitPage {
     innerRadius: '68%',
     radius: '90%',
     centerLabel: `${this.heroKpis().firstTimeRightRate}%`,
-    centerSubLabel: 'ผ่านรอบแรก',
+    centerSubLabel: 'ผ่าน<br>รอบแรก',
     palettes: ['#10b981', '#f59e0b', '#f43f5e'],
     legend: { visible: false },
     enableSmartLabels: false,
@@ -877,7 +1048,7 @@ export class CockpitPage {
   };
 
   protected readonly stageSeries = computed<SfChartSeriesConfig[]>(() => {
-    const data = this.stageAgingData();
+    const data = this.stageAverageData();
     return [
       { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'inProgressHours', name: 'Dev ทำงาน', fill: '#2746b3' },
       { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'reviewHours', name: 'รอ/ตรวจ MR', fill: '#7c3aed' },
@@ -973,7 +1144,7 @@ export class CockpitPage {
     } else if (series === 3) {
       this.openMonthClosedDrill(row.monthKey, row.month, this.onTimeNote(row.monthKey));
     } else {
-      this.openMonthClosedDrill(row.monthKey, row.month, `ดัชนีคะแนน ${row.avgIndex} (ตรงเวลา 60% + งานในแผน 40%)`);
+      this.openMonthClosedDrill(row.monthKey, row.month, `ดัชนีคะแนนเฉลี่ย ${row.avgIndex ?? '—'} (เฉลี่ยรายคนจากใบที่ปิดในเดือนนี้)`);
     }
   }
 
@@ -992,7 +1163,7 @@ export class CockpitPage {
     this.openMonthClosedDrill(
       monthKey,
       point.month,
-      `ดัชนี ${point.actual} · ${this.onTimeNote(monthKey)} (ตรงเวลา 60% + งานในแผน 40%)`,
+      `ดัชนีคะแนนเฉลี่ย ${point.actual ?? '—'} · ${this.onTimeNote(monthKey)}`,
     );
   }
 
@@ -1040,7 +1211,7 @@ export class CockpitPage {
   }
 
   /** ใบที่ให้ชั่วโมงกับช่วงนั้นของสายงาน — จัดกลุ่มแบบเดียวกับ deriveStageAging (ไม่รวมชั่วโมงติดบล็อก) */
-  private stageContributors(trackLabel: string, stage: StageKey): Ticket[] {
+  private stageContributors(trackLabel: string, stage: StageKey, finishedOnly = false): Ticket[] {
     const tickets = this.scopedTickets();
     const personMap = new Map(this.scorecard.people().map((p) => [p.id, p]));
     const ticketMap = new Map(tickets.map((t) => [t.id, t]));
@@ -1053,6 +1224,8 @@ export class CockpitPage {
       logged.add(ticket.id);
       if (labelOf(ticket) !== trackLabel) continue;
       if (log.blockerFlag && log.blockerFlag !== 'NONE') continue;
+      // An open log has no hours yet (deriveStageAging counts it as 0), so it is not in the average.
+      if (finishedOnly && !(log.durationHours != null && log.durationHours > 0)) continue;
       if (stageOfStatus(log.toStatus) === stage) ids.add(ticket.id);
     }
     for (const t of tickets) {
@@ -1064,13 +1237,14 @@ export class CockpitPage {
 
   /** คลิก Stage Aging → รายการใบงานของสายงานและช่วงนั้น */
   protected onStagePointClick(args: ChartPointArgs): void {
-    const row = this.stageAgingData()[chartPointIndex(args)];
+    const row = this.stageAverageData()[chartPointIndex(args)];
     const series = STAGE_SERIES[chartSeriesIndex(args)] ?? STAGE_SERIES[0];
     if (!row) return;
     const hours =
       series.stage === 'dev' ? row.inProgressHours : series.stage === 'review' ? row.reviewHours : row.qaHours;
-    this.chartDrill.openTickets(`${series.label} · สายงาน ${row.track}`, this.stageContributors(row.track, series.stage), {
-      note: `${round1(hours)} ชั่วโมงในกราฟ`,
+    const contributors = this.stageContributors(row.track, series.stage);
+    this.chartDrill.openTickets(`${series.label} · สายงาน ${row.track}`, contributors, {
+      note: `เฉลี่ย ${round1(hours)} ชั่วโมงต่อใบ จาก ${contributors.length.toLocaleString('th-TH')} ใบ`,
       more: { label: 'ดูในรายการใบงาน', commands: ['/work/list'], queryParams: { track: row.track } },
     });
   }
