@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  ViewChild,
   computed,
   inject,
   signal,
@@ -28,11 +29,13 @@ import {
 } from '../../shared/speech-to-text';
 import {
   BadgeTone,
+  ConfirmDialogComponent,
   FilterChipOption,
   FilterChipsComponent,
   FormFieldComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
+  PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
 } from '../../shared/ui';
@@ -66,6 +69,8 @@ type DisputeStatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
+    ConfirmDialogComponent,
+    PersonAvatarComponent,
     SfDialogComponent,
     SfDropdownComponent,
     SfGridComponent,
@@ -98,13 +103,13 @@ export class DisputesPage implements OnInit {
       const res = await this.api.disputeCopilotAi({
         mode: 'draft',
         ticketId: this.newTicketId(),
-        rawText: this.newReason(),
+        rawText: this.reasonDraft(),
         requestedFlag: this.newRequestedFlag(),
       });
       if (res.ok) {
         this.newRequestedFlag.set(res.suggestedFlag);
         if (res.polishedReason) {
-          this.newReason.set(res.polishedReason);
+          this.setReason(res.polishedReason);
         }
         this.aiDraftSummary.set(res.summary);
         this.notice.success(`AI เรียบเรียงเหตุผลและแนะนำรหัส ${res.suggestedFlag} แล้ว`);
@@ -164,14 +169,14 @@ export class DisputesPage implements OnInit {
   protected readonly disputeColumns: SfGridColumn[] = [
     { field: 'disputeCode', headerText: 'รหัสคำขอ', width: 95, cellType: 'code' },
     { field: 'ticketId', headerText: 'ใบงาน', width: 88, cellType: 'ticket-link' },
-    { field: 'requesterId', headerText: 'ผู้ยื่น', width: 95, cellType: 'person' },
+    { field: 'requesterName', headerText: 'ผู้ยื่น', width: 120, cellType: 'person', personIdField: 'requesterId' },
     { field: 'requestedFlag', headerText: 'ประเภท', width: 88, cellType: 'badge' },
     { field: 'scoreDiff', headerText: 'คะแนนเดิม > ใหม่', width: 100, textAlign: 'Right' },
     { field: 'opinionStars', headerText: 'ความรู้สึกต่อคะแนน', width: 160, visible: false },
     { field: 'status', headerText: 'สถานะ', width: 92, cellType: 'badge' },
   ];
   protected readonly disputeGridOptions: SfGridOptions = listGridOptions({
-    id: 'disputes-list-grid-v4',
+    id: 'disputes-list-grid-v5',
     height: 'auto',
     filtering: 'Excel',
     columnChooser: true,
@@ -217,6 +222,31 @@ export class DisputesPage implements OnInit {
     return status === 'ALL' ? list : list.filter((d) => d.status === status);
   });
 
+  /** Grid rows: the request plus the requester's display name and whether the ticket is still open. */
+  protected readonly disputeRows = computed(() => {
+    const people = this.scorecard.peopleById();
+    const open = this.openTicketIds();
+    return this.filteredDisputes().map((d) => ({
+      ...d,
+      requesterName: this.personName(d.requesterId, people),
+      ticketOpen: open.has(d.ticketId),
+    }));
+  });
+
+  /** Tickets that are not closed yet: they have no score, so "before → after" would read 0 → 100. */
+  private readonly openTicketIds = computed(
+    () => new Set(this.scorecard.tickets().filter((t) => !t.closed).map((t) => t.id)),
+  );
+
+  protected requesterName(dispute: TicketDispute): string {
+    return this.personName(dispute.requesterId);
+  }
+
+  private personName(id: string, people = this.scorecard.peopleById()): string {
+    const person = people.get(id);
+    return person?.nickname || person?.fullName || id;
+  }
+
   protected readonly disputeStats = computed(() => {
     const list = this.scopedDisputes();
     return {
@@ -239,6 +269,13 @@ export class DisputesPage implements OnInit {
     const fmt = (v: number | null) => (v === null ? 'ยังไม่มีคะแนน' : (+v).toFixed(1));
     const signed = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1);
     const projection = sel.status === 'PENDING' ? this.scorecard.disputeApprovalProjection(sel) : null;
+    if (!projection && this.openTicketIds().has(sel.ticketId)) {
+      return {
+        title: 'คะแนนใบนี้',
+        value: 'ยังไม่มีคะแนน',
+        hint: 'ใบยังไม่ปิด จึงยังไม่มีคะแนนให้เทียบก่อน–หลัง · ป้ายยกเว้นมีผลเมื่อปิดใบและคิดคะแนน',
+      };
+    }
     if (!projection) {
       return {
         title: sel.status === 'PENDING' ? 'คะแนนใบนี้หากอนุมัติ' : 'คะแนนใบนี้ (บันทึกตอนยื่นคำขอ)',
@@ -266,9 +303,54 @@ export class DisputesPage implements OnInit {
   protected showCreateDialog = signal(false);
   protected newTicketId = signal('');
   protected newRequestedFlag = signal<VarianceCode>('BLK');
+  /** Committed reason (blur, speech, AI). The textbox shows this value. */
   protected newReason = signal('');
+  /** What is in the reason box right now, updated on every keystroke. */
+  protected reasonDraft = signal('');
   protected newEvidenceUrl = signal('');
   protected newOpinionStars = signal<number | null>(null);
+
+  /** Required fields still empty, in form order. The send button stays off until this is empty. */
+  protected readonly missingFields = computed(() => {
+    const missing: string[] = [];
+    if (!this.newTicketId()) missing.push('ใบงาน');
+    if (this.newOpinionStars() == null) missing.push('ดาวความรู้สึกต่อคะแนน');
+    if (!this.reasonDraft().trim()) missing.push('เหตุผล');
+    return missing;
+  });
+
+  protected readonly selectedTicketIsOpen = computed(() => this.openTicketIds().has(this.newTicketId()));
+
+  /** Approve / reject waits for a confirm: a resolved request cannot be reopened. */
+  protected readonly pendingResolve = signal<'APPROVED' | 'REJECTED' | null>(null);
+  @ViewChild('resolveDialog') private resolveDialog?: ConfirmDialogComponent;
+
+  protected readonly resolveConfirm = computed(() => {
+    const sel = this.selectedDispute();
+    const approve = this.pendingResolve() !== 'REJECTED';
+    if (!sel) return { header: '', message: '', confirmLabel: '', css: 'e-primary' };
+    const who = this.personName(sel.requesterId);
+    const impact = this.selectedImpact();
+    return approve
+      ? {
+          header: `อนุมัติคำขอ ${sel.disputeCode}?`,
+          message:
+            `ใบ ${sel.ticketId} ของ ${who} จะได้ป้ายยกเว้น ${sel.requestedFlag} และคะแนนจะคำนวณใหม่ทันที` +
+            (impact ? ` (${impact.value})` : '') +
+            ' · อนุมัติแล้วแก้กลับไม่ได้ และ' +
+            `${who}จะได้รับแจ้งเตือน`,
+          confirmLabel: 'อนุมัติและคำนวณใหม่',
+          css: 'e-primary',
+        }
+      : {
+          header: `ปฏิเสธคำขอ ${sel.disputeCode}?`,
+          message:
+            `คะแนนใบ ${sel.ticketId} ของ ${who} จะคงเดิม · ปฏิเสธแล้วแก้กลับไม่ได้ และ${who}จะได้รับแจ้งเตือน` +
+            (this.reviewerComment().trim() ? '' : ' · ยังไม่ได้ใส่หมายเหตุผู้อนุมัติ ผู้ยื่นจะไม่เห็นเหตุผล'),
+          confirmLabel: 'ปฏิเสธคำขอ',
+          css: 'e-danger',
+        };
+  });
 
   protected reviewerComment = signal('');
   private reasonSpeechBase = '';
@@ -352,8 +434,10 @@ export class DisputesPage implements OnInit {
   }
 
   protected onRowSelected(args: { data?: unknown }): void {
-    const dispute = args.data as TicketDispute | undefined;
-    if (!dispute) return;
+    const row = args.data as TicketDispute | undefined;
+    if (!row) return;
+    // The grid row carries display-only fields; keep the stored request.
+    const dispute = this.disputes().find((d) => d.id === row.id) ?? row;
     this.selectedDispute.set(dispute);
     this.reviewerComment.set(dispute.reviewerComment ?? '');
   }
@@ -367,7 +451,7 @@ export class DisputesPage implements OnInit {
   protected openCreateDialog(): void {
     this.newTicketId.set('');
     this.newRequestedFlag.set('BLK');
-    this.newReason.set('');
+    this.setReason('');
     this.newEvidenceUrl.set('');
     this.newOpinionStars.set(null);
     this.aiDraftSummary.set(null);
@@ -379,12 +463,18 @@ export class DisputesPage implements OnInit {
     this.showCreateDialog.set(false);
   }
 
+  /** Sets the reason from code (blur commit, speech, AI): the textbox and the draft follow. */
+  protected setReason(value: string): void {
+    this.newReason.set(value);
+    this.reasonDraft.set(value);
+  }
+
   protected onReasonSpeechStart(): void {
-    this.reasonSpeechBase = this.newReason().trim();
+    this.reasonSpeechBase = this.reasonDraft().trim();
   }
 
   protected onReasonSpeechTranscript(args: TranscriptChangedEventArgs): void {
-    this.newReason.set(mergeSpeechTranscript(this.reasonSpeechBase, String(args.transcript ?? '')));
+    this.setReason(mergeSpeechTranscript(this.reasonSpeechBase, String(args.transcript ?? '')));
   }
 
   protected onReasonSpeechError(args: { error?: string }): void {
@@ -392,14 +482,15 @@ export class DisputesPage implements OnInit {
   }
 
   protected async submitNewDispute(): Promise<void> {
-    if (!this.newTicketId() || !this.newReason().trim()) {
-      this.notice.warning('กรุณากรอกรหัสใบงานและเหตุผลในการยื่นคำขอ');
+    const missing = this.missingFields();
+    if (missing.length > 0) {
+      this.notice.warning(`กรุณากรอกให้ครบ: ${missing.join(' · ')}`);
       return;
     }
     const created = await this.scorecard.submitDispute(
       this.newTicketId(),
       this.newRequestedFlag(),
-      this.newReason(),
+      this.reasonDraft().trim(),
       this.newEvidenceUrl(),
       this.newOpinionStars(),
     );
@@ -411,7 +502,19 @@ export class DisputesPage implements OnInit {
     this.notice.success(`ส่งคำขอทบทวนคะแนน ${created.disputeCode} สำเร็จ`);
   }
 
-  protected async resolve(status: 'APPROVED' | 'REJECTED'): Promise<void> {
+  protected askResolve(status: 'APPROVED' | 'REJECTED'): void {
+    if (!this.selectedDispute()) return;
+    this.pendingResolve.set(status);
+    this.resolveDialog?.open();
+  }
+
+  protected confirmResolve(): void {
+    const status = this.pendingResolve();
+    this.pendingResolve.set(null);
+    if (status) void this.resolve(status);
+  }
+
+  private async resolve(status: 'APPROVED' | 'REJECTED'): Promise<void> {
     const sel = this.selectedDispute();
     if (!sel) return;
 

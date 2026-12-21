@@ -79,9 +79,27 @@
                   @if (row.alsoOn.length) {
                     <span class="bell-panel__count">ใบนี้ยังมี: {{ row.alsoOn.join(' · ') }}</span>
                   }
+                  @if (linkOf(row)) {
+                    <span class="bell-row__go">เปิดหน้าที่เกี่ยวข้อง <span aria-hidden="true">→</span></span>
+                  }
                 </button>
-                @if (row.unread > 0) {
-                  <app-sf-button cssClass="e-flat e-small" type="button" (click)="markRow(row)">อ่านแล้ว</app-sf-button>
+                @if (row.ticketId || row.unread > 0) {
+                  <div class="bell-row__actions">
+                    @if (row.ticketId) {
+                      <app-sf-button
+                        cssClass="e-outline e-primary e-small"
+                        iconCss="e-icons e-open-link"
+                        type="button"
+                        [title]="'เปิดรายละเอียดใบงาน ' + row.ticketId"
+                        (click)="openTicketOf(row)"
+                      >
+                        เปิดใบงาน
+                      </app-sf-button>
+                    }
+                    @if (row.unread > 0) {
+                      <app-sf-button cssClass="e-flat e-small" type="button" (click)="markRow(row)">อ่านแล้ว</app-sf-button>
+                    }
+                  </div>
                 }
               </div>
             }

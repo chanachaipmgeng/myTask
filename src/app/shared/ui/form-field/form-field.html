@@ -1,6 +1,12 @@
 <label [class]="variant" class="app-form-field">
   @if (label) {
-    <span class="app-form-field__label">{{ label }}</span>
+    <span class="app-form-field__label">
+      {{ label }}
+      @if (required) {
+        <span class="app-form-field__required" aria-hidden="true">*</span>
+        <span class="app-form-field__sr">(ต้องกรอก)</span>
+      }
+    </span>
   }
   <ng-content></ng-content>
   @if (hint) {
