@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,6 +15,8 @@ import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import {
   ApiClient,
   ListQueryParams,
+  gridFilterPredicates,
+  remoteFilterFieldMap,
   listQueryFromGridState,
 } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -157,6 +160,8 @@ export class WorkList {
   private readonly remotePageSize = signal(15);
   private readonly remoteSort = signal('id');
   private readonly remoteDir = signal<'asc' | 'desc'>('asc');
+  /** Column filter menus (status, type), sent to the API as predicates. */
+  private readonly remoteFilters = signal<NonNullable<ListQueryParams['filters']>>([]);
   private readonly remoteRows = signal<WorkListRow[]>([]);
   private readonly remoteTotal = signal(0);
   private remoteLoadSeq = 0;
@@ -183,9 +188,9 @@ export class WorkList {
     { field: 'workLabel', headerText: 'ใบงาน', width: mobile ? 148 : (selfOnly ? 250 : 190) },
     { field: 'projectLabel', headerText: 'โปรเจกต์', width: 120, visible: !mobile },
     { field: 'teamLabel', headerText: 'ทีม', width: 95, visible: false },
-    { field: 'type', headerText: 'ประเภท', width: 100, visible: false },
+    { field: 'type', headerText: 'ประเภท', width: 100, visible: false, remoteFilter: 'displayType' },
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 120, visible: !mobile && !selfOnly },
-    { field: 'status', headerText: 'สถานะ', width: mobile ? 88 : 108 },
+    { field: 'status', headerText: 'สถานะ', width: mobile ? 88 : 108, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
     { field: 'priorityLabel', headerText: 'ความสำคัญ', width: 95, visible: false },
     { field: 'size', headerText: 'ขนาด', width: 74, visible: !mobile },
     { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: mobile ? 82 : 106 },
@@ -213,15 +218,15 @@ export class WorkList {
     listGridOptions({
       id: this.viewport.isMobile()
         ? this.useRemote()
-          ? 'work-operational-list-grid-v16-mobile-remote'
-          : 'work-operational-list-grid-v16-mobile'
+          ? 'work-operational-list-grid-v17-mobile-remote'
+          : 'work-operational-list-grid-v17-mobile'
         : this.isSelfScope()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v16-remote'
-          : 'my-work-operational-list-grid-v16'
+          ? 'my-work-operational-list-grid-v17-remote'
+          : 'my-work-operational-list-grid-v17'
         : this.useRemote()
-          ? 'work-operational-list-grid-v16-remote'
-          : 'work-operational-list-grid-v16',
+          ? 'work-operational-list-grid-v17-remote'
+          : 'work-operational-list-grid-v17',
       enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),
@@ -329,6 +334,7 @@ export class WorkList {
     this.remotePageSize();
     this.remoteSort();
     this.remoteDir();
+    this.remoteFilters();
     void this.loadRemoteRows();
   });
 
@@ -394,7 +400,21 @@ export class WorkList {
       this.hub.query.set(mapped.q);
       this.remotePage.set(1);
     }
+    const filters = gridFilterPredicates(
+      (state as { where?: unknown }).where,
+      remoteFilterFieldMap(this.columns()),
+    );
+    if (JSON.stringify(filters) !== JSON.stringify(this.remoteFilters())) {
+      this.remoteFilters.set(filters);
+      this.remotePage.set(1);
+    }
   }
+
+  /** Choices for a column filter menu, from the same slice as the list. */
+  protected readonly loadFilterValues = async (apiField: string): Promise<string[]> => {
+    if (!this.api) return [];
+    return (await this.api.workItemFilterValues(this.buildRemoteQuery(), apiField)).values;
+  };
 
   private buildRemoteQuery(): ListQueryParams {
     const track = this.hub.track() !== 'All' ? this.hub.track() : this.workspace.track();
@@ -421,6 +441,7 @@ export class WorkList {
       project: project || undefined,
       opType: opType || undefined,
       statusScope: remote.statusScope,
+      filters: this.remoteFilters().length ? this.remoteFilters() : undefined,
     };
   }
 

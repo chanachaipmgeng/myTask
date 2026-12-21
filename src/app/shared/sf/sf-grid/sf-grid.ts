@@ -102,6 +102,16 @@ export interface SfGridColumn {
   falseLabel?: string;
   /** Key in [cellTemplates] map; defaults to `field` when omitted */
   templateKey?: string;
+  /**
+   * Labels for stored values (e.g. workflow statuses in Thai), shown in the Excel/CheckBox filter
+   * menu and in `badge` cells. Only the text changes: filtering and sorting still use the stored value.
+   */
+  filterLabels?: Readonly<Record<string, string>>;
+  /**
+   * With remote binding, the API field this column filters on (see `remoteFilterValues`).
+   * Remote columns without it have no filter menu: their values are worked out in the browser.
+   */
+  remoteFilter?: string;
 }
 
 export interface SfGridAggregate {
@@ -174,6 +184,9 @@ export function listGridOptions(overrides: SfGridOptions = {}): SfGridOptions {
 
 let nextGridId = 1;
 
+/** Grid requests that ask for a column filter menu's choices rather than for rows. */
+const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegin', 'stringfilterrequest']);
+
 @Component({
   selector: 'app-sf-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -240,6 +253,7 @@ let nextGridId = 1;
         (toolbarClick)="onToolbarClick($event)"
         (rowSelected)="rowSelected.emit($event)"
         (rowDataBound)="rowDataBound.emit($event)"
+        (actionBegin)="onActionBegin($event)"
         (actionComplete)="actionComplete.emit($event)"
         (dataBound)="onDataBound()"
         (dataStateChange)="onDataStateChange($event)"
@@ -256,13 +270,18 @@ let nextGridId = 1;
               [format]="col.format!"
               [type]="col.type!"
               [visible]="col.visible ?? true"
-              [allowFiltering]="col.allowFiltering ?? true"
+              [allowFiltering]="columnFilters(col)"
               [allowSorting]="col.allowSorting ?? true"
               [allowGrouping]="col.allowGrouping ?? true"
               [allowEditing]="col.allowEditing ?? true"
               [isPrimaryKey]="col.isPrimaryKey ?? false"
               [displayAsCheckBox]="col.displayAsCheckBox ?? false"
             >
+              @if (col.filterLabels; as labels) {
+                <ng-template #filterItemTemplate let-item>
+                  {{ labels[item?.[col.field!]] ?? item?.[col.field!] }}
+                </ng-template>
+              }
               @if (tpl) {
                 <ng-template #template let-rowData>
                   <ng-container *ngTemplateOutlet="tpl; context: { $implicit: rowData }"></ng-container>
@@ -284,7 +303,7 @@ let nextGridId = 1;
               } @else if (col.cellType === 'badge') {
                 <ng-template #template let-rowData>
                   <app-status-badge
-                    [label]="String(rowData[col.field!] ?? '—')"
+                    [label]="col.filterLabels?.[rowData[col.field!]] ?? String(rowData[col.field!] ?? '—')"
                     [tone]="resolveCellBadgeTone(col, rowData[col.field!])"
                   />
                 </ng-template>
@@ -609,6 +628,11 @@ export class SfGridComponent {
   readonly cellTemplates = input<Record<string, TemplateRef<{ $implicit: any }>>>({});
   readonly aggregates = input<readonly SfGridAggregate[]>([]);
   readonly options = input<SfGridOptions>({});
+  /**
+   * Remote grids: loads the choices of a column filter menu from the API (`remoteFilter` field).
+   * Without it a remote grid has no column filters.
+   */
+  readonly remoteFilterValues = input<((apiField: string) => Promise<string[]>) | null>(null);
 
   readonly rowSelected = output<RowSelectEventArgs>();
   readonly rowDataBound = output<RowDataBoundEventArgs>();
@@ -640,7 +664,14 @@ export class SfGridComponent {
   protected readonly firstDrawDone = signal(false);
 
   protected onDataBound(): void {
-    if (!this.firstDrawDone()) this.firstDrawDone.set(true);
+    if (!this.firstDrawDone()) {
+      this.firstDrawDone.set(true);
+      // A remote page starts unfiltered, so drop column filters the grid restored from storage:
+      // clearing them sends the filter change, and the server and the grid agree again.
+      if (this.remoteEnabled() && this.gridRef?.filterSettings?.columns?.length) {
+        this.gridRef.clearFiltering();
+      }
+    }
   }
 
   protected readonly gridDataSource = computed(() => {
@@ -856,7 +887,18 @@ export class SfGridComponent {
     () => this.options().sortSettings ?? {},
   );
 
-  protected readonly filteringEnabled = computed(() => Boolean(this.options().filtering));
+  /**
+   * Column filter menus need their choices. With remote binding the grid holds one page, so the
+   * choices come from `remoteFilterValues` and the filter goes to the API; without it, no filters.
+   */
+  protected readonly filteringEnabled = computed(
+    () => Boolean(this.options().filtering) && (!this.options().remote || !!this.remoteFilterValues()),
+  );
+
+  protected columnFilters(col: SfGridColumn): boolean {
+    if (col.allowFiltering === false) return false;
+    return this.remoteEnabled() ? !!col.remoteFilter : true;
+  }
   protected readonly filterSettings = computed<FilterSettingsModel>(() => {
     const f = this.options().filtering;
     const type: FilterType = typeof f === 'string' ? f : 'Menu';
@@ -935,7 +977,51 @@ export class SfGridComponent {
     if (!this.remoteEnabled()) {
       return;
     }
+    const action = args.action as
+      | { requestType?: string; columnName?: string; filterModel?: { options?: { field?: string } } }
+      | undefined;
+    const requestType = action?.requestType ?? '';
+    if (FILTER_CHOICE_REQUESTS.has(requestType)) {
+      void this.answerFilterChoices(args, action?.filterModel?.options?.field ?? action?.columnName ?? '');
+      return;
+    }
     this.dataStateChange.emit(args);
+  }
+
+  /**
+   * Remote column menus: the API already returns distinct values under the other columns' filters.
+   * With no distinct on the query, Syncfusion takes the list as it is instead of filtering it again
+   * in the browser by the other columns, whose fields the choice rows do not carry.
+   */
+  protected onActionBegin(args: { requestType?: string; query?: { distincts?: unknown[] } }): void {
+    if (this.remoteEnabled() && args?.requestType === 'filterchoicerequest' && args.query?.distincts) {
+      args.query.distincts = [];
+    }
+  }
+
+  /** Hands the column menu its checkbox list; Syncfusion waits on `args.dataSource` until then. */
+  private async answerFilterChoices(args: DataStateChangeEventArgs, field: string): Promise<void> {
+    const reply = (args as { dataSource?: (rows: object[]) => void }).dataSource;
+    if (typeof reply !== 'function') return;
+    const col = this.columns().find((c) => c.field === field);
+    const load = this.remoteFilterValues();
+    let values: string[] = [];
+    if (col?.remoteFilter && load) {
+      try {
+        values = await load(col.remoteFilter);
+      } catch {
+        values = [];
+      }
+    }
+    // The menu's search box: match the stored value or the label shown (Thai status names).
+    const action = args.action as { requestType?: string; value?: unknown } | undefined;
+    const needle = action?.requestType === 'filterSearchBegin' ? String(action.value ?? '').trim().toLowerCase() : '';
+    if (needle) {
+      values = values.filter((v) =>
+        [v, col?.filterLabels?.[v] ?? ''].some((text) => text.toLowerCase().includes(needle)),
+      );
+    }
+    reply(values.map((value) => ({ [field]: value })));
   }
 
   exportExcel(fileName?: string): void {

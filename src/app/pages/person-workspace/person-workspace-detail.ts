@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -305,7 +306,7 @@ export class PersonWorkspaceDetailPage {
     { field: 'id', headerText: 'รหัส', width: 120 },
     { field: 'title', headerText: 'เรื่อง', width: 220 },
     { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 90, textAlign: 'Right', format: 'N2' },
-    { field: 'workflowStatus', headerText: 'สถานะ', width: 130 },
+    { field: 'workflowStatus', headerText: 'สถานะ', width: 130, cellType: 'badge', toneMap: workflowStatusToneMap, filterLabels: WORKFLOW_STATUS_LABEL_TH },
   ];
   protected readonly openWorkGridOptions: SfGridOptions = listGridOptions({
     id: 'person-open-work-grid-v2',
@@ -323,7 +324,7 @@ export class PersonWorkspaceDetailPage {
     { field: 'title', headerText: 'เรื่อง', width: 220 },
     { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 110 },
     { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 100, textAlign: 'Right', format: 'N2' },
-    { field: 'workflowStatus', headerText: 'สถานะ', width: 120 },
+    { field: 'workflowStatus', headerText: 'สถานะ', width: 120, cellType: 'badge', toneMap: workflowStatusToneMap, filterLabels: WORKFLOW_STATUS_LABEL_TH },
   ];
   protected readonly closedWorkGridOptions: SfGridOptions = listGridOptions({
     id: 'person-closed-work-grid-v1',

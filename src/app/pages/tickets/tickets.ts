@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -12,6 +13,8 @@ import {
 import {
   ApiClient,
   ListQueryParams,
+  gridFilterPredicates,
+  remoteFilterFieldMap,
   listQueryFromGridState,
 } from '../../core/api-client';
 import { scorePartNotes } from '../../core/kpi-meaning';
@@ -234,11 +237,11 @@ export class TicketsPage {
   protected readonly ticketColumns = computed<SfGridColumn[]>(() => [
     { field: 'id', headerText: 'รหัส', width: 92 },
     { field: 'module', headerText: 'ชื่องาน / โมดูล', width: this.isMine() ? 180 : 150, visible: true },
-    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 124 },
+    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 124, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
     { field: 'manage', headerText: 'จัดการ', width: 128, allowFiltering: false, allowSorting: false },
     { field: 'trackLabel', headerText: 'สาย', width: 100, visible: false },
-    { field: 'displayType', headerText: 'ชนิด', width: 96 },
-    { field: 'size', headerText: 'ขนาด', width: 84 },
+    { field: 'displayType', headerText: 'ชนิด', width: 96, remoteFilter: 'displayType' },
+    { field: 'size', headerText: 'ขนาด', width: 84, remoteFilter: 'size' },
     { field: 'points', headerText: 'แต้มขนาด', width: 88, textAlign: 'Right', visible: false },
     { field: 'assignee', headerText: 'ผู้รับ', width: 118, visible: !this.isMine() },
     { field: 'estimateMd', headerText: 'Est', width: 80, textAlign: 'Right', format: 'N2' },
@@ -291,11 +294,11 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v13-remote'
-          : 'my-tickets-score-grid-v13'
+          ? 'my-tickets-score-grid-v14-remote'
+          : 'my-tickets-score-grid-v14'
         : this.useRemote()
-          ? 'tickets-score-grid-v13-remote'
-          : 'tickets-score-grid-v13',
+          ? 'tickets-score-grid-v14-remote'
+          : 'tickets-score-grid-v14',
       enablePersistence: true,
       search: false,
       sortSettings: {
@@ -402,6 +405,8 @@ export class TicketsPage {
   private readonly remotePageSize = signal(15);
   private readonly remoteSort = signal('id');
   private readonly remoteDir = signal<'asc' | 'desc'>('asc');
+  /** Column filter menus (status, type, size), sent to the API as predicates. */
+  private readonly remoteFilters = signal<NonNullable<ListQueryParams['filters']>>([]);
   private readonly remoteRows = signal<TicketRow[]>([]);
   private readonly remoteTotal = signal(0);
   protected readonly remoteClosedCount = signal(0);
@@ -447,6 +452,7 @@ export class TicketsPage {
     this.remotePageSize();
     this.remoteSort();
     this.remoteDir();
+    this.remoteFilters();
     void this.loadRemoteTickets();
   });
 
@@ -687,7 +693,21 @@ export class TicketsPage {
       this.remoteSort.set('id');
     }
     if (mapped.dir) this.remoteDir.set(mapped.dir);
+    const filters = gridFilterPredicates(
+      (state as { where?: unknown }).where,
+      remoteFilterFieldMap(this.ticketColumns()),
+    );
+    if (JSON.stringify(filters) !== JSON.stringify(this.remoteFilters())) {
+      this.remoteFilters.set(filters);
+      this.remotePage.set(1);
+    }
   }
+
+  /** Choices for a column filter menu, from the same slice as the table. */
+  protected readonly loadFilterValues = async (apiField: string): Promise<string[]> => {
+    if (!this.api) return [];
+    return (await this.api.workItemFilterValues(this.buildRemoteQuery(), apiField)).values;
+  };
 
   protected async exportFromServer(): Promise<void> {
     if (!this.api || !this.useRemote()) return;
@@ -741,6 +761,7 @@ export class TicketsPage {
           : { assigneeId: remote.assigneeId }),
       statusScope: remote.statusScope,
       project: this.workspace.opProject() || undefined,
+      filters: this.remoteFilters().length ? this.remoteFilters() : undefined,
     };
   }
 

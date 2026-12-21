@@ -24,11 +24,8 @@
     >
       ตารางคะแนน
     </app-sf-button>
-    @if (isMine()) {
-      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-user" routerLink="/me">
-        งานฉัน
-      </app-sf-button>
-    } @else {
+    <!-- Only jumps that carry this page's filter; /me and /team are one click away in the sidebar. -->
+    @if (!isMine()) {
       <app-sf-button
         cssClass="e-outline e-small"
         iconCss="e-icons e-people"
@@ -36,9 +33,6 @@
         (click)="drillToPeople()"
       >
         คน
-      </app-sf-button>
-      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/team">
-        ทีม
       </app-sf-button>
     }
   </app-hero-band>

@@ -55,6 +55,8 @@ import {
   listOpenWorkItemsByAssignee,
   listWorkItems,
   nextLocalTicketId,
+  queryWorkItemFilterValues,
+  type WorkItemPageQuery,
   queryWorkItemsPage,
   searchWorkItemsLocal,
   upsertWorkItem,
@@ -135,6 +137,44 @@ export class WorkItemsController {
   }
 
   /** ส่งออก CSV ด้วยฟิลเตอร์เดียวกับ list (ไม่จำกัดหน้า) */
+  /**
+   * Choices for a grid column filter menu: the distinct values of one field in the same slice
+   * the list shows (same scope, search and other column filters).
+   */
+  @Get('filter-values')
+  async filterValues(
+    @Req() req: AuthedRequest,
+    @Query('field') field?: string,
+    @Query('q') q?: string,
+    @Query('teamId') teamId?: string,
+    @Query('assigneeId') assigneeId?: string,
+    @Query('assigneeIds') assigneeIds?: string | string[],
+    @Query('statusScope') statusScope?: string,
+    @Query('project') project?: string,
+    @Query('opType') opType?: string,
+    @Query('track') track?: string,
+    @Query('filters') filters?: string,
+  ) {
+    const key = (field ?? '').trim();
+    if (!key) throw new BadRequestException('field is required');
+    const listQuery = parseListQuery(
+      {
+        q,
+        teamId,
+        assigneeId,
+        assigneeIds: joinQueryList(assigneeIds),
+        statusScope,
+        project,
+        opType,
+        track,
+        filters,
+      },
+      { defaultSort: 'id', defaultDir: 'asc' },
+    );
+    const pageQuery = await this.pageQueryFor(req, listQuery, 1);
+    return { field: key, values: await queryWorkItemFilterValues(this.db, pageQuery, key) };
+  }
+
   @Get('export')
   @Roles('admin', 'lead', 'member')
   @Header('Content-Type', 'text/csv; charset=utf-8')
@@ -205,6 +245,21 @@ export class WorkItemsController {
     unclosedCount: number;
     closedCount: number;
   }> {
+    const page = await queryWorkItemsPage(this.db, await this.pageQueryFor(req, listQuery, maxLimit));
+    return {
+      tickets: page.items,
+      total: page.total,
+      unclosedCount: page.unclosedCount,
+      closedCount: page.closedCount,
+    };
+  }
+
+  /** The caller's slice as a repo query: access checks, team scope and staging included. */
+  private async pageQueryFor(
+    req: AuthedRequest,
+    listQuery: ListQuery,
+    maxLimit: number,
+  ): Promise<WorkItemPageQuery> {
     const ctx = await this.scope.resolve(req.authUser);
 
     for (const id of listQuery.assigneeIds ?? []) {
@@ -219,7 +274,7 @@ export class WorkItemsController {
       teamAssignees: ctx.resolveTeamAssignees(listQuery.teamId),
     });
 
-    const page = await queryWorkItemsPage(this.db, {
+    return {
       q: listQuery.q || undefined,
       statusScope: listQuery.statusScope,
       assigneeId: resolvedAssignees.assigneeId,
@@ -236,13 +291,6 @@ export class WorkItemsController {
       offset: listQuery.pagingRequested ? listQuery.offset : 0,
       maxLimit,
       filters: listQuery.filters,
-    });
-
-    return {
-      tickets: page.items,
-      total: page.total,
-      unclosedCount: page.unclosedCount,
-      closedCount: page.closedCount,
     };
   }
 

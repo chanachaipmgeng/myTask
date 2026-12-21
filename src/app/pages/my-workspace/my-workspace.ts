@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -30,6 +31,7 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   TicketBrowseBarComponent,
+  workflowStatusToneMap,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
@@ -255,7 +257,7 @@ export class MyWorkspacePage {
     { field: 'title', headerText: 'ชื่องาน / โมดูล', width: 200 },
     { field: 'type', headerText: 'ประเภท', width: 115, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 75, cellType: 'badge', textAlign: 'Center' },
-    { field: 'status', headerText: 'สถานะ', width: 125, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะ', width: 125, cellType: 'badge', toneMap: workflowStatusToneMap, filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'priorityLabel', headerText: 'ความสำคัญ', width: 100, cellType: 'badge' },
     { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
     { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: 115 },

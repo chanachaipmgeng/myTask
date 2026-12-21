@@ -146,6 +146,52 @@ export function listQueryFromGridState(state: {
   };
 }
 
+type GridPredicateJson = {
+  field?: string;
+  operator?: string;
+  value?: unknown;
+  isComplex?: boolean;
+  predicates?: GridPredicateJson[];
+};
+
+/**
+ * Column filters of a remote grid as API predicates. `fieldMap` maps a grid column to its API
+ * field; other columns are left out. Nested AND/OR groups are flattened: the API reads several
+ * `equal` values on one field as any-of and everything else as all-of, which is what the menus send.
+ */
+export function gridFilterPredicates(
+  where: unknown,
+  fieldMap: Readonly<Record<string, string>>,
+): NonNullable<ListQueryParams['filters']> {
+  const out: NonNullable<ListQueryParams['filters']> = [];
+  const walk = (node: GridPredicateJson | undefined): void => {
+    if (!node || typeof node !== 'object') return;
+    if (node.isComplex || Array.isArray(node.predicates)) {
+      for (const child of node.predicates ?? []) walk(child);
+      return;
+    }
+    const apiField = node.field ? fieldMap[node.field] : undefined;
+    if (!apiField || !node.operator) return;
+    const v = node.value;
+    out.push({
+      field: apiField,
+      operator: node.operator,
+      value: v === null || v === undefined ? null : typeof v === 'number' || typeof v === 'boolean' ? v : String(v),
+    });
+  };
+  for (const node of Array.isArray(where) ? (where as GridPredicateJson[]) : []) walk(node);
+  return out;
+}
+
+/** Grid column → API filter field, from the columns' `remoteFilter`. */
+export function remoteFilterFieldMap(
+  columns: readonly { field?: string; remoteFilter?: string }[],
+): Record<string, string> {
+  return Object.fromEntries(
+    columns.filter((c) => c.field && c.remoteFilter).map((c) => [c.field!, c.remoteFilter!]),
+  );
+}
+
 function toListQueryString(params?: ListQueryParams): string {
   if (!params) {
     return '';
@@ -1610,6 +1656,13 @@ export class ApiClient {
 
   listWorkItems(params?: ListQueryParams): Promise<ListPageResult<Ticket> & { tickets: Ticket[] }> {
     return api(`/api/work-items${toListQueryString(params)}`);
+  }
+
+  /** Choices for a column filter menu: distinct values of `field` in the same slice as the list. */
+  workItemFilterValues(params: ListQueryParams, field: string): Promise<{ field: string; values: string[] }> {
+    const qs = toListQueryString({ ...params, page: undefined, pageSize: undefined, sort: undefined, dir: undefined });
+    const sep = qs ? '&' : '?';
+    return api(`/api/work-items/filter-values${qs}${sep}field=${encodeURIComponent(field)}`);
   }
 
   /** ดาวน์โหลด CSV จากเซิร์ฟเวอร์ (ฟิลเตอร์เดียวกับ list) */
