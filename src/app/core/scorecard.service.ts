@@ -63,9 +63,10 @@ import {
   projectDisputeApproval,
   runPreflightChecklist,
   simulateDisputeImpact,
+  type PreflightLeaveSync,
 } from '../../../shared/domain/multi-team';
 import type { KpiPeriodType } from '../../../shared/domain/kpi-snapshot';
-import { addWorkingDays, applyGanttDateEdit } from './work-views';
+import { addWorkingDays, applyGanttDateEdit, personDaysOff } from './work-views';
 import {
   INDEX_TARGET,
   UNPLANNED_TARGET,
@@ -308,11 +309,12 @@ export class ScorecardService {
    * Pre-flight checklist scoped to one freeze period (tickets closed in that month/quarter),
    * scored with the current weights and rubrics. Reads signals, so call it inside computed().
    */
-  preflightReportFor(period: { type: KpiPeriodType; key: string }): PreflightReport {
+  preflightReportFor(period: { type: KpiPeriodType; key: string }, leaveSync?: PreflightLeaveSync): PreflightReport {
     return runPreflightChecklist(this.roster(), this.ticketsState(), this.disputesState(), this.leavesState(), {
       period,
       weights: trackWeights(),
       scoreOptions: this.rubricOptions(),
+      leaveSync,
     });
   }
 
@@ -1380,6 +1382,27 @@ export class ScorecardService {
     return shiftedCount;
   }
 
+  /**
+   * New first due date an urgent-work shift would give this ticket: +days working days, skipping
+   * weekends, company holidays and the assignee's full-day leave (same rule as the server).
+   */
+  previewMdShiftDue(ticket: Ticket, shiftDays: number): string {
+    const daysOff = personDaysOff(this.leavesState().filter((leave) => leave.userId === ticket.assigneeId));
+    return addWorkingDays(ticket.firstDueOn || todayInBangkok(), shiftDays, daysOff);
+  }
+
+  /** «OP-1 18/12 → 24/12 (ข้ามวันลา)» per ticket, for the confirm dialogs. */
+  describeMdShift(tickets: readonly Ticket[], shiftDays: number): string {
+    return tickets
+      .map((t) => {
+        const next = this.previewMdShiftDue(t, shiftDays);
+        const plain = addWorkingDays(t.firstDueOn || todayInBangkok(), shiftDays);
+        const from = t.firstDueOn ? displayDate(t.firstDueOn) : 'ยังไม่มีวันส่ง';
+        return `${t.id} ${from} → ${displayDate(next)}${next !== plain ? ' (ข้ามวันลา)' : ''}`;
+      })
+      .join(', ');
+  }
+
   async applyMdMandateShift(mdTicketId: string, targetTicketIds: string[], shiftDays: number): Promise<boolean> {
     const mdTicket = this.ticketsState().find((t) => t.id === mdTicketId);
     if (!mdTicket) return false;
@@ -1407,7 +1430,8 @@ export class ScorecardService {
       tickets.map((t) => {
         if (targetTicketIds.includes(t.id)) {
           const orig = t.originalFirstDueOn || t.firstDueOn || null;
-          const newDueStr = addWorkingDays(t.firstDueOn || todayInBangkok(), shiftDays);
+          const daysOff = personDaysOff(this.leavesState().filter((leave) => leave.userId === t.assigneeId));
+          const newDueStr = addWorkingDays(t.firstDueOn || todayInBangkok(), shiftDays, daysOff);
           return {
             ...t,
             isPaused: true,

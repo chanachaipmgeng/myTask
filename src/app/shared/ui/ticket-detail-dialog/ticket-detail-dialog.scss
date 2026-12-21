@@ -185,6 +185,17 @@ a.ticket-drawer__project--link {
   }
 }
 
+.ticket-drawer__paused-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--link, var(--primary));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .tab-pane {
   padding: 0.5rem 0 0.25rem;
 }

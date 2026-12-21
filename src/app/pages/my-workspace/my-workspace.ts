@@ -13,6 +13,7 @@ import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { todayInBangkok } from '../../core/workflow';
 import { calculateNetWeeklyQuota } from '../../core/scoring';
+import { openLoad } from '../../core/capacity';
 import { weekDeductions } from '../../../../shared/domain/leaves';
 import { workflowStageHexColor } from '../../shared/ui/palette';
 import { TicketDetailService } from '../../core/ticket-detail.service';
@@ -552,9 +553,11 @@ export class MyWorkspacePage {
 
   protected readonly overdueOrRiskCount = computed(() => this.overdueOrRiskTickets().length);
 
-  protected readonly openMdNumeric = computed(() =>
-    this.view().openWork.reduce((sum, item) => sum + (item.estimateMd || 0), 0),
-  );
+  /** Open load: estimate, else confirmed size, else 1 MD (same rule as the assignment queue). */
+  protected readonly openMdNumeric = computed(() => {
+    const ids = new Set(this.view().openWork.map((item) => item.id));
+    return openLoad(this.scorecard.tickets().filter((t) => ids.has(t.id))).md;
+  });
 
   protected readonly openMdLabel = computed(() => this.openMdNumeric().toFixed(1));
 
@@ -578,7 +581,7 @@ export class MyWorkspacePage {
     const quotaPart = q.offDays > 0 ? `ฐาน ${q.base} MD หักลา/วันหยุด ${q.offDays} วัน = ${q.net} MD` : `ฐาน ${q.base} MD`;
     const base = `${quotaPart} − เปิดค้าง ${this.openMdLabel()} MD − สำรอง 1 MD`;
     const missing = this.openNoEstimateCount();
-    return missing > 0 ? `${base} · อีก ${missing} ใบไม่มี Est จึงยังไม่ได้หัก` : base;
+    return missing > 0 ? `${base} · รวม ${missing} ใบที่ไม่มี Est คิดตามขนาด (ไม่มีขนาดคิด 1 MD)` : base;
   });
 
   protected readonly freeMdLabel = computed(() => {

@@ -1,4 +1,5 @@
 import { Ticket } from '../../../shared/domain/models';
+import { autoResumeOnDelivery, todayInBangkok } from '../../../shared/domain/workflow';
 import { ListFilterPredicate, ListSortDir } from '../common/list-query';
 import { Queryable } from '../db/db.service';
 import { SyncRunRow, WorkItemRow, ticketFromRow } from './types';
@@ -429,7 +430,9 @@ export async function getWorkItemByOpId(db: Queryable, opId: number): Promise<Ti
   return rows[0] ? ticketFromRow(rows[0]) : null;
 }
 
-export async function upsertWorkItem(db: Queryable, ticket: Ticket, syncedAt: Date | null = null): Promise<Ticket> {
+export async function upsertWorkItem(db: Queryable, input: Ticket, syncedAt: Date | null = null): Promise<Ticket> {
+  // Every write path (board, edit, myProject sync) lifts a pause once the ticket is delivered onward.
+  const ticket = autoResumeOnDelivery(input, todayInBangkok());
   const source = ticket.source ?? 'local';
   const rows = await db.query<WorkItemRow>(
     `INSERT INTO work_items (id, source, op_id, assignee_id, closed, closed_on, data, synced_at, updated_at)

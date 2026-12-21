@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import './verify-ticket-browse';
 import './verify-project-work';
+import './verify-usecase-followups';
 import { readFileSync } from 'node:fs';
 import {
   canEditAdmin,

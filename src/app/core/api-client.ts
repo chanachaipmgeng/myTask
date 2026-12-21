@@ -1590,6 +1590,7 @@ export class ApiClient {
     lastSyncAt: string | null;
     sourceCount: number;
     lastStatus: 'ok' | 'error' | null;
+    unmappedPeople?: number;
   }> {
     return api('/api/data-sources/leaves/sync-status');
   }

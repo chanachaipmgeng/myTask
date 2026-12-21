@@ -16,6 +16,10 @@ import {
   viewAsRole,
   weeklyQuotas,
 } from './core/admin-settings';
+import { openLoad } from './core/capacity';
+import { calculateNetWeeklyQuota } from './core/scoring';
+import { weekDeductions } from '../../shared/domain/leaves';
+import { todayInBangkok } from './core/workflow';
 import { personDashboard } from './core/person-dashboard';
 import { AccessRole } from './core/models';
 import { ApiClient, registerUnauthorizedHandler } from './core/api-client';
@@ -411,8 +415,14 @@ export class App implements AfterViewInit {
       serverScore: this.scorecard.serverPersonScoreFor(person.id),
       leaves: this.scorecard.leaves(),
     });
-    const openMd = dash.openWork.reduce((sum, item) => sum + item.estimateMd, 0);
-    const freeMd = Math.max(0, quota - openMd - 1).toFixed(1);
+    // Same rule as /me and the queue: net of this week's leave/holidays, unestimated tickets by size.
+    const openIds = new Set(dash.openWork.map((item) => item.id));
+    const openMd = openLoad(tickets.filter((t) => openIds.has(t.id))).md;
+    const { leaveDays, holidayDays } = weekDeductions(
+      this.scorecard.leaves().filter((leave) => leave.userId === person.id),
+      todayInBangkok(),
+    );
+    const freeMd = Math.max(0, calculateNetWeeklyQuota(quota, leaveDays, holidayDays) - openMd - 1).toFixed(1);
     const loading = this.scorecard.bootstrapState() === 'loading';
     if (tickets.length === 0 && this.lastSidebarScore) {
       return this.lastSidebarScore;

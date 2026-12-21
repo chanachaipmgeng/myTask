@@ -74,6 +74,12 @@
       }
     </div>
     <p class="m-0 text-sm text-muted">{{ freezeImpactHint() }}</p>
+    @if (leaveGateHint(); as hint) {
+      <p class="m-0 text-sm text-muted">
+        ด่านที่ 4: {{ hint }}
+        <a routerLink="/admin/data-integration">ไปจับคู่รหัส HR / ซิงก์วันลา</a>
+      </p>
+    }
     @if (isBlocked()) {
       <app-sf-message severity="Error" [content]="readinessView().hint" />
     }

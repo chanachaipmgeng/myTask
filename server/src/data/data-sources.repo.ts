@@ -68,6 +68,8 @@ export interface LeaveSyncStatus {
   sourceCount: number;
   /** Status of the most recently synced source; null when nothing has synced yet. */
   lastStatus: 'ok' | 'error' | null;
+  /** Active people with no HR employee code: their leave is never synced. */
+  unmappedPeople: number;
 }
 
 export async function leaveSyncStatus(db: Queryable): Promise<LeaveSyncStatus> {
@@ -77,7 +79,15 @@ export async function leaveSyncStatus(db: Queryable): Promise<LeaveSyncStatus> {
     const at = iso(row.last_sync_at);
     if (at && (!latest || Date.parse(at) > Date.parse(latest.at))) latest = { at, status: row.last_status };
   }
-  return { lastSyncAt: latest?.at ?? null, sourceCount: enabled.length, lastStatus: latest?.status ?? null };
+  const unmapped = await db.query<{ n: string | number }>(
+    'SELECT count(*) AS n FROM people WHERE active AND hr_employee_id IS NULL',
+  );
+  return {
+    lastSyncAt: latest?.at ?? null,
+    sourceCount: enabled.length,
+    lastStatus: latest?.status ?? null,
+    unmappedPeople: Number(unmapped[0]?.n ?? 0),
+  };
 }
 
 export async function getDataSource(db: Queryable, id: string): Promise<DataSourceRow | null> {

@@ -2,6 +2,36 @@ import { EmployeeLeave, Person, Ticket, normalizeTrack, trackDisplayLabel } from
 import { WEEKLY_QUOTA, calculateNetWeeklyQuota, formatMd, roundMd } from './scoring';
 import { weekDeductions } from './leaves';
 import { todayInBangkok } from './workflow';
+import type { Size } from './models';
+
+/** MD to reserve for an open ticket that has no estimate yet, by confirmed size. */
+export const SIZE_LOAD_MD: Record<Size, number> = { XS: 0.25, S: 0.5, M: 1, L: 2, XL: 3 };
+/** MD to reserve when a ticket has neither an estimate nor a confirmed size. */
+export const UNKNOWN_LOAD_MD = 1;
+
+/**
+ * Load an open ticket puts on someone's week. Uses the estimate when there is one; otherwise the
+ * confirmed size (myProject field or lead), otherwise 1 MD — so tickets without estimates no
+ * longer make a person look free.
+ */
+export function ticketLoadMd(ticket: Pick<Ticket, 'estimateMd' | 'size' | 'sizeSource'>): number {
+  if (ticket.estimateMd > 0) return ticket.estimateMd;
+  if ((ticket.sizeSource === 'cf' || ticket.sizeSource === 'lead') && ticket.size in SIZE_LOAD_MD) {
+    return SIZE_LOAD_MD[ticket.size];
+  }
+  return UNKNOWN_LOAD_MD;
+}
+
+/** Total load of open tickets, and how many of them were counted without an estimate. */
+export function openLoad(open: readonly Pick<Ticket, 'estimateMd' | 'size' | 'sizeSource'>[]): { md: number; guessed: number } {
+  let md = 0;
+  let guessed = 0;
+  for (const ticket of open) {
+    md += ticketLoadMd(ticket);
+    if (!(ticket.estimateMd > 0)) guessed += 1;
+  }
+  return { md: roundMd(md), guessed };
+}
 
 export const UNPLANNED_RESERVE_MD = 1;
 export const WIP_MAX = 2;
@@ -16,6 +46,8 @@ export interface CapacityRow {
   trackLabel: string;
   quota: number;
   openMd: number;
+  /** Open tickets without an estimate, counted by size (or 1 MD) in openMd. */
+  guessedCount: number;
   openCount: number;
   xlCount: number;
   freeMd: number;
@@ -86,7 +118,7 @@ function capacityRow(
   personLeaves: readonly EmployeeLeave[] = [],
   today: string = todayInBangkok(),
 ): CapacityRow {
-  const openMd = roundMd(open.reduce((sum, ticket) => sum + ticket.estimateMd, 0));
+  const { md: openMd, guessed: guessedCount } = openLoad(open);
   // Only this week's leave and holidays; a leave on a holiday or weekend does not count twice.
   const { leaveDays, holidayDays } = weekDeductions(personLeaves, today);
   const quota = calculateNetWeeklyQuota(quotas[person.level], leaveDays, holidayDays);
@@ -103,6 +135,7 @@ function capacityRow(
     trackLabel: trackDisplayLabel(person.track),
     quota,
     openMd,
+    guessedCount,
     openCount,
     xlCount,
     freeMd,

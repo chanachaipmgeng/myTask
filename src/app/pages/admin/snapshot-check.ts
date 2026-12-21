@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { preflightShortValue, snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
+import { publicHolidays } from '../../../../shared/domain/work-calendar';
 import { ApiClient } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -82,9 +83,31 @@ export class SnapshotCheckPage {
   /** A failed gate (or a pending score review) blocks the freeze; a warning still allows it. */
   protected readonly isBlocked = computed(() => this.report().readiness === 'blocked');
 
-  protected readonly report = computed(() =>
-    this.scorecard.preflightReportFor({ type: this.period().type, key: this.period().key }),
-  );
+  /** HR leave-sync health for gate 4; null until loaded (the gate then only checks people). */
+  private readonly leaveSync = signal<{
+    lastSyncAt: string | null;
+    sourceCount: number;
+    lastStatus: 'ok' | 'error' | null;
+    unmappedPeople?: number;
+  } | null>(null);
+
+  protected readonly report = computed(() => {
+    const period = this.period();
+    const sync = this.leaveSync();
+    const year = period.key.slice(0, 4);
+    const holidaysInYear = [...publicHolidays()].filter((day) => day.startsWith(year)).length;
+    return this.scorecard.preflightReportFor(
+      { type: period.type, key: period.key },
+      sync ? { ...sync, holidaysInYear } : undefined,
+    );
+  });
+
+  constructor() {
+    void this.api
+      ?.getLeaveSyncStatus()
+      .then((res) => this.leaveSync.set(res))
+      .catch(() => undefined);
+  }
 
   protected setPeriod(key: string): void {
     const next = this.periodOptions.find((o) => o.key === key);
@@ -133,7 +156,13 @@ export class SnapshotCheckPage {
 
   protected readonly checks = computed(() =>
     this.report().checks.map((item) => {
-      const shortValue = preflightShortValue(item.status, item.summary);
+      // Gate 4 lists several kinds of issue, so a bare count would not say what it counts.
+      const shortValue =
+        item.stage === 4 && item.status !== 'PASS'
+          ? item.status === 'FAIL'
+            ? 'ไม่ผ่าน'
+            : 'ต้องตรวจ'
+          : preflightShortValue(item.status, item.summary);
       const conciseName = SnapshotCheckPage.STAGE_SHORT_NAMES[item.stage] ?? item.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
       return {
         ...item,
@@ -148,6 +177,12 @@ export class SnapshotCheckPage {
     if (!this.workspace.hasActiveFilter()) return all;
     const allowedIds = new Set(this.workspace.applyToPeople(this.scorecard.people()).map((p) => p.id));
     return all.filter((row) => allowedIds.has(row.personId));
+  });
+
+  /** Why gate 4 warns, in full: it is otherwise only in the badge tooltip. */
+  protected readonly leaveGateHint = computed(() => {
+    const gate = this.report().checks.find((c) => c.stage === 4);
+    return gate && gate.status !== 'PASS' ? gate.summary : null;
   });
 
   /** ใบปิดในงวดที่เลือกที่ยังไม่มี Actual MD — แช่แข็งแล้วด้านความแม่นจะว่าง */
