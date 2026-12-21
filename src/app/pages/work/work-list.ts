@@ -103,6 +103,7 @@ export class WorkList {
     { id: 'tomorrow', label: 'พรุ่งนี้' },
     { id: 'thisWeek', label: 'ในสัปดาห์' },
     { id: 'later', label: 'ภายหลัง' },
+    { id: 'stale', label: 'ค้างนาน' },
   ];
   protected weekChipValue(): string {
     const offset = this.hub.weekOffset();
@@ -121,7 +122,8 @@ export class WorkList {
       value === 'today' ||
       value === 'tomorrow' ||
       value === 'thisWeek' ||
-      value === 'later'
+      value === 'later' ||
+      value === 'stale'
     ) {
       this.hub.dueBucket.set(value);
     }

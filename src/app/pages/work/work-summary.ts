@@ -10,7 +10,14 @@ import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
-import { filterWorkTickets, groupOpenWorkByDueBucket, workSummaryStats } from '../../core/work-views';
+import {
+  filterWorkTickets,
+  groupOpenWorkByDueBucket,
+  OVERDUE_RULE_HINT,
+  overdueAgeOf,
+  STALE_OVERDUE_DAYS,
+  workSummaryStats,
+} from '../../core/work-views';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { type Ticket, trackDisplayLabel } from '../../core/models';
 import { todayInBangkok, workflowStatusOf } from '../../core/workflow';
@@ -327,12 +334,7 @@ export class WorkSummary {
       if (card.id === 'overdue') {
         iconCss = 'e-icons e-warning';
         accent = card.value !== '0' ? 'danger' : 'success';
-        return {
-          ...card,
-          hint: (card.hint || '') + ' · ไม่ใช่สถานะทัน Policy บนรายการใบงาน',
-          iconCss,
-          accent,
-        };
+        return { ...card, iconCss, accent };
       } else if (card.id === 'openMd') {
         iconCss = 'e-icons e-timeline-today';
         accent = 'violet';
@@ -368,13 +370,9 @@ export class WorkSummary {
       });
     } else if (id === 'overdue') {
       this.chartDrill.openTickets(
-        'ใบที่เกินกำหนดส่ง',
-        tickets.filter((t) => {
-          if (isDone(t)) return false;
-          const due = t.dueOn ?? t.firstDueOn;
-          return !!due && due < today;
-        }),
-        { emptyText: 'ไม่มีใบที่เกินกำหนดส่ง' },
+        `ใบที่เลยกำหนด (ไม่เกิน ${STALE_OVERDUE_DAYS} วัน)`,
+        tickets.filter((t) => overdueAgeOf(t, today) === 'recent'),
+        { emptyText: 'ไม่มีใบที่เลยกำหนด', note: OVERDUE_RULE_HINT },
       );
     } else if (id === 'unplanned') {
       this.chartDrill.openTickets('ใบงานนอกแผน', tickets.filter((t) => t.unplanned), {

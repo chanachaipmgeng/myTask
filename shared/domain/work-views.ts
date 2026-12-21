@@ -18,7 +18,7 @@ import { displayDate } from './date-display';
 export type WorkTrackFilter = Track | TrackCode | 'All';
 
 /** ถังวันส่งสำหรับจัดกลุ่มงานค้าง */
-export type DueBucket = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later' | 'all';
+export type DueBucket = 'overdue' | 'today' | 'tomorrow' | 'thisWeek' | 'later' | 'stale' | 'all';
 
 export type WorkFilterOptions = {
   track?: WorkTrackFilter;
@@ -60,6 +60,7 @@ export const DUE_BUCKET_LABELS: Record<Exclude<DueBucket, 'all'>, string> = {
   tomorrow: 'พรุ่งนี้',
   thisWeek: 'สัปดาห์นี้',
   later: 'หลังจากนี้',
+  stale: 'ค้างนาน',
 };
 
 export const DUE_BUCKET_ORDER: Exclude<DueBucket, 'all'>[] = [
@@ -68,7 +69,31 @@ export const DUE_BUCKET_ORDER: Exclude<DueBucket, 'all'>[] = [
   'tomorrow',
   'thisWeek',
   'later',
+  'stale',
 ];
+
+/**
+ * Open tickets whose due date passed more than this many days ago are「ค้างนาน」: usually left open
+ * after the work moved on. They are kept apart from the overdue warning so it shows recent slips.
+ */
+export const STALE_OVERDUE_DAYS = 90;
+
+/** Where every「เลยกำหนด」number comes from — shown next to those numbers. */
+export const OVERDUE_RULE_HINT = 'นับจากวันส่งล่าสุดของใบที่ยังเปิด';
+
+export type OverdueAge = 'recent' | 'stale';
+
+/**
+ * The one overdue rule: an open ticket (not closed, not Done) whose latest due date
+ * (`dueOn`, else `firstDueOn`) is before today. `stale` when it is more than
+ * {@link STALE_OVERDUE_DAYS} days late, `null` when it is not overdue.
+ */
+export function overdueAgeOf(ticket: Ticket, today = todayInBangkok()): OverdueAge | null {
+  if (ticket.closed || workflowStatusOf(ticket) === 'Done') return null;
+  const due = ticketDueDay(ticket);
+  if (!due || due >= today) return null;
+  return due < addCalendarDaysIso(today, -STALE_OVERDUE_DAYS) ? 'stale' : 'recent';
+}
 
 export interface WorkSummaryCard {
   id: string;
@@ -291,7 +316,7 @@ export function dueBucketOf(
     return 'later';
   }
   if (due < today) {
-    return 'overdue';
+    return due < addCalendarDaysIso(today, -STALE_OVERDUE_DAYS) ? 'stale' : 'overdue';
   }
   if (due === today) {
     return 'today';
@@ -469,6 +494,7 @@ export function groupOpenWorkByDueBucket(
     tomorrow: 0,
     thisWeek: 0,
     later: 0,
+    stale: 0,
   };
   const byBucket = new Map<Exclude<DueBucket, 'all'>, Ticket[]>();
   for (const bucket of DUE_BUCKET_ORDER) {
@@ -541,13 +567,9 @@ export function workSummaryStats(
   const isDone = (ticket: Ticket) => Boolean(ticket.closed) || workflowStatusOf(ticket) === 'Done';
   const open = filtered.filter((ticket) => !isDone(ticket));
   const closed = filtered.filter((ticket) => isDone(ticket));
-  const overdue = open.filter((ticket) => {
-    const due = ticket.dueOn ?? ticket.firstDueOn;
-    return !!due && due < today;
-  });
-  // Most overdue tickets are old or already with QA; say so instead of one large number.
-  const staleBefore = addCalendarDaysIso(today, -90);
-  const overdueStale = overdue.filter((ticket) => (ticket.dueOn ?? ticket.firstDueOn)! < staleBefore).length;
+  // Recent slips only; tickets late for months are counted apart as「ค้างนาน」.
+  const overdue = open.filter((ticket) => overdueAgeOf(ticket, today) === 'recent');
+  const overdueStale = open.filter((ticket) => overdueAgeOf(ticket, today) === 'stale').length;
   const overdueAtQa = overdue.filter((ticket) => {
     const status = workflowStatusOf(ticket);
     return status === 'Ready for QA' || status === 'In QA';
@@ -615,9 +637,11 @@ export function workSummaryStats(
       },
       {
         id: 'overdue',
-        label: 'เกินกำหนดส่ง',
+        label: 'เลยกำหนด',
         value: overdue.length.toLocaleString('en-US'),
-        hint: `ค้างเกิน 90 วัน ${overdueStale} ใบ · อยู่ขั้น QA แล้ว ${overdueAtQa} ใบ · เทียบวันนี้ ${displayDate(today)} (คนละเกณฑ์กับสถานะ Policy)`,
+        hint:
+          `${OVERDUE_RULE_HINT} · เลยไม่เกิน ${STALE_OVERDUE_DAYS} วัน · อยู่ขั้น QA แล้ว ${overdueAtQa} ใบ` +
+          (overdueStale > 0 ? ` · ค้างนานอีก ${overdueStale.toLocaleString('en-US')} ใบ แยกไว้ที่ถัง「ค้างนาน」` : ''),
       },
       { id: 'unplanned', label: 'นอกแผน', value: unplanned.length.toLocaleString('en-US'), hint: 'ใบที่ติดป้ายงานนอกแผน' },
     ],

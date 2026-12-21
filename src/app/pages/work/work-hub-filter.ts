@@ -96,7 +96,8 @@ export class WorkHubFilter {
         data.dueBucket === 'today' ||
         data.dueBucket === 'tomorrow' ||
         data.dueBucket === 'thisWeek' ||
-        data.dueBucket === 'later'
+        data.dueBucket === 'later' ||
+        data.dueBucket === 'stale'
       ) {
         this.dueBucket.set(data.dueBucket);
       }

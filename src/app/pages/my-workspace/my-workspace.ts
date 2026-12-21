@@ -12,6 +12,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { todayInBangkok } from '../../core/workflow';
+import { OVERDUE_RULE_HINT, overdueAgeOf, STALE_OVERDUE_DAYS } from '../../core/work-views';
 import { calculateNetWeeklyQuota } from '../../core/scoring';
 import { openLoad } from '../../core/capacity';
 import { weekDeductions } from '../../../../shared/domain/leaves';
@@ -383,20 +384,91 @@ export class MyWorkspacePage {
     };
   });
 
-  protected readonly overdueTicketIds = computed(() => {
+  /** My open tickets in hand by overdue age — the same rule as the work hub (`overdueAgeOf`). */
+  private readonly overdueByAge = computed(() => {
     const personId = this.activePerson()?.id ?? '';
     const inMyHands = this.isInMyHands();
-    const ids = new Set<string>();
+    const today = todayInBangkok();
+    const recent = new Set<string>();
+    const stale = new Set<string>();
     for (const ticket of this.scorecard.tickets()) {
-      if (ticket.closed || ticket.assigneeId !== personId || !inMyHands(ticket)) continue;
-      if ((ticket.workingDaysLeft !== null && ticket.workingDaysLeft < 0) || ticket.weekOffset > 0) {
-        ids.add(ticket.id);
-      }
+      if (ticket.assigneeId !== personId || !inMyHands(ticket)) continue;
+      const age = overdueAgeOf(ticket, today);
+      if (age === 'recent') recent.add(ticket.id);
+      else if (age === 'stale') stale.add(ticket.id);
     }
-    return ids;
+    return { recent, stale };
   });
 
+  protected readonly overdueTicketIds = computed(() => this.overdueByAge().recent);
+
   protected readonly overdueCount = computed(() => this.overdueTicketIds().size);
+
+  protected readonly overdueRuleHint = OVERDUE_RULE_HINT;
+  protected readonly staleOverdueDays = STALE_OVERDUE_DAYS;
+
+  /** Open tickets late for months: kept out of the risk count and listed to close or re-date. */
+  protected readonly staleTickets = computed(() => {
+    const ids = this.overdueByAge().stale;
+    return this.myTickets().filter((t) => ids.has(t.id));
+  });
+
+  /** My open tickets waiting on QA, with the longest wait in calendar days since they reached QA. */
+  protected readonly qaWait = computed(() => {
+    const today = todayInBangkok();
+    const tickets = this.myTickets().filter((t) => {
+      if (t.closed) return false;
+      const status = t.workflowStatus ?? 'In Progress';
+      return status === 'Ready for QA' || status === 'In QA';
+    });
+    let oldestDays = 0;
+    for (const t of tickets) {
+      const since = (t.readyForQaAt ?? '').slice(0, 10);
+      if (!since) continue;
+      const days = Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / 86_400_000);
+      if (days > oldestDays) oldestDays = days;
+    }
+    return { tickets, oldestDays };
+  });
+
+  /** Closed in the last 30 days with no actual MD: the accuracy score has nothing to compare. */
+  protected readonly closedNoActualTickets = computed(() => {
+    const today = todayInBangkok();
+    const since = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);
+    return this.myTickets().filter(
+      (t) => t.closed && (t.closedOn ?? '').slice(0, 10) >= since && !((t.actualMd ?? 0) > 0),
+    );
+  });
+
+  protected readonly hasActions = computed(
+    () =>
+      this.qaWait().tickets.length > 0 ||
+      this.closedNoActualTickets().length > 0 ||
+      this.staleTickets().length > 0 ||
+      this.openNoEstimateCount() > 0,
+  );
+
+  protected openQaWait(): void {
+    const { tickets, oldestDays } = this.qaWait();
+    this.chartDrill.openTickets('ใบที่รอ QA', tickets, {
+      note: oldestDays > 0 ? `รอนานสุด ${oldestDays} วันนับจากวันเข้าพร้อมตรวจ` : undefined,
+      emptyText: 'ไม่มีใบที่รอ QA',
+    });
+  }
+
+  protected openClosedNoActual(): void {
+    this.chartDrill.openTickets('ใบที่ปิดแล้วแต่ยังไม่ลงเวลาใช้จริง', this.closedNoActualTickets(), {
+      note: 'ปิดใน 30 วันล่าสุด · ลงเวลาใช้จริงเพื่อให้คิดคะแนนความแม่นได้',
+      emptyText: 'ลงเวลาครบแล้ว',
+    });
+  }
+
+  protected openStale(): void {
+    this.chartDrill.openTickets(`ใบค้างนาน (เลยกำหนดเกิน ${STALE_OVERDUE_DAYS} วัน)`, this.staleTickets(), {
+      note: 'ปิดใบที่จบแล้ว หรือเลื่อนวันส่งใน myProject',
+      emptyText: 'ไม่มีใบค้างนาน',
+    });
+  }
 
   protected readonly dueTodayCount = computed(() => {
     const personId = this.activePerson()?.id ?? '';
@@ -417,6 +489,7 @@ export class MyWorkspacePage {
       if (item.assigneeId !== id) return false;
       const ticket = byId.get(item.ticketId);
       if (ticket && !inMyHands(ticket)) return false;
+      if (this.overdueByAge().stale.has(item.ticketId)) return false;
       return item.riskLevel === 'สูงมาก' || (item.workingDaysLeft !== null && item.workingDaysLeft < 0);
     });
   });

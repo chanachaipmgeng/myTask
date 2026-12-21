@@ -64,6 +64,7 @@ import {
   addWorkingDays,
   detectActiveWipTickets,
   dueBucketOf,
+  overdueAgeOf,
   groupOpenWorkByDueBucket,
   mondayOfWeek,
   resolvePersonTeamId,
@@ -584,7 +585,7 @@ assert.deepEqual(
 );
 assert.ok(workSummary.statusShare.length >= 1);
 {
-  // Overdue card splits out tickets late by more than 90 days and those already with QA.
+  // Overdue card counts recent slips only; tickets late by more than 90 days go to the「ค้างนาน」bucket.
   const base = SEED_TICKETS.find((t) => !t.closed)!;
   const late = (id: string, dueOn: string, workflowStatus: Ticket['workflowStatus']) =>
     ({ ...base, id, closed: false, closedOn: null, dueOn, firstDueOn: dueOn, workflowStatus }) as Ticket;
@@ -593,8 +594,8 @@ assert.ok(workSummary.statusShare.length >= 1);
     SEED_PEOPLE,
     { today: '2026-12-20' },
   ).cards.find((c) => c.id === 'overdue')!;
-  assert.equal(overdueCard.value, '2');
-  assert.ok(overdueCard.hint.includes('ค้างเกิน 90 วัน 1 ใบ') && overdueCard.hint.includes('อยู่ขั้น QA แล้ว 1 ใบ'), overdueCard.hint);
+  assert.equal(overdueCard.value, '1');
+  assert.ok(overdueCard.hint.includes('ค้างนานอีก 1 ใบ') && overdueCard.hint.includes('อยู่ขั้น QA แล้ว 1 ใบ'), overdueCard.hint);
 }
 const workList = workListRows(SEED_TICKETS, SEED_PEOPLE);
 assert.equal(workList.length, SEED_TICKETS.length);
@@ -615,7 +616,19 @@ assert.ok(Object.values(openGrouped.counts).reduce((a, b) => a + b, 0) === openG
 const sampleOpen = SEED_TICKETS.find((t) => !t.closed);
 if (sampleOpen) {
   const bucket = dueBucketOf(sampleOpen);
-  assert.ok(['overdue', 'today', 'tomorrow', 'thisWeek', 'later'].includes(bucket));
+  assert.ok(['overdue', 'today', 'tomorrow', 'thisWeek', 'later', 'stale'].includes(bucket));
+}
+{
+  // One overdue rule: recent slips vs tickets late for months (kept apart as「ค้างนาน」).
+  const base = SEED_TICKETS.find((t) => !t.closed)!;
+  const open = { ...base, closed: false, workflowStatus: 'In Progress' as const, firstDueOn: null };
+  assert.equal(overdueAgeOf({ ...open, dueOn: '2026-12-01' }, '2026-12-21'), 'recent');
+  assert.equal(overdueAgeOf({ ...open, dueOn: '2026-09-22' }, '2026-12-21'), 'recent');
+  assert.equal(overdueAgeOf({ ...open, dueOn: '2026-09-21' }, '2026-12-21'), 'stale');
+  assert.equal(overdueAgeOf({ ...open, dueOn: '2026-12-21' }, '2026-12-21'), null);
+  assert.equal(overdueAgeOf({ ...open, dueOn: '2026-01-01', closed: true }, '2026-12-21'), null);
+  assert.equal(dueBucketOf({ ...open, dueOn: '2026-09-21' }, '2026-12-21'), 'stale');
+  assert.equal(dueBucketOf({ ...open, dueOn: '2026-12-01' }, '2026-12-21'), 'overdue');
 }
 assert.equal(mondayOfWeek('2025-11-19'), '2025-11-17');
 assert.equal(resolvePersonTeamId(SEED_PEOPLE.find((p) => p.id === 'itsara')), 'implement');
@@ -1012,7 +1025,7 @@ const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
     .find((item) => item.id === hub)
     ?.children?.map((child) => child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : ''));
 assert.deepEqual(childRoutes('lead', 'hub-cockpit'), ['/cockpit', '/insights/ols', '/people', '/quality/ai', '/reports']);
-assert.deepEqual(childRoutes('member', 'hub-cockpit'), ['/cockpit', '/insights/ols', '/quality/ai']);
+assert.deepEqual(childRoutes('member', 'hub-cockpit'), ['/insights/ols', '/quality/ai']);
 assert.deepEqual(childRoutes('member', 'hub-data'), ['/quality/data-gaps', '/quality/time-audit']);
 assert.deepEqual(childRoutes('lead', 'hub-work')?.includes('/work/backlog?assign=unassigned'), false);
 assert.deepEqual(childRoutes('lead', 'hub-git'), ['/team', '/team/schedule', '/team/time', '/mygit', '/teams']);
