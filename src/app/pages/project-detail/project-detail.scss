@@ -127,7 +127,7 @@
   text-overflow: ellipsis;
 
   b {
-    color: var(--primary);
+    color: var(--link);
   }
 }
 
@@ -374,7 +374,7 @@
 .pd-kcard__id {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--link);
 }
 
 .pd-kcard__title {

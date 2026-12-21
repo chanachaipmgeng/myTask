@@ -21,6 +21,8 @@ html {
   --primary-rgb: 49, 84, 204;
   --primary-hover: #2746b3;
   --primary-bright: #6382f6;
+  /* Link/accent text on dark surfaces: --primary is ~3:1 on the dark card, this is ≥ 7:1 */
+  --link: #93c5fd;
   --secondary: #5b72f2;
   --ai-accent: #8b5cf6;
   --ai-accent-rgb: 139, 92, 246;
@@ -111,6 +113,7 @@ body.e-light-mode {
   --primary: #2746b3;
   --primary-rgb: 39, 70, 179;
   --primary-hover: #1f3999;
+  --link: var(--primary);
   --primary-bright: #3b60dc;
 
   /* Crisp Bento Glass Surfaces (Light — MyHR Ice-Blue Mist) */
@@ -2350,11 +2353,13 @@ body.e-dark-mode {
     background: #0e1226 !important;
   }
 
-  .e-grid .e-btn.e-link,
-  .e-grid a.text-primary,
+  /* All link buttons and primary-coloured text links, not just the ones in grids */
+  .e-btn.e-link,
+  a.text-primary,
+  .text-primary,
   .e-grid .sf-grid-code--link,
   .e-grid .sf-grid-ext-link {
-    color: #93c5fd !important;
+    color: var(--link) !important;
 
     &:hover {
       color: #bfdbfe !important;

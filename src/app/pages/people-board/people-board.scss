@@ -23,7 +23,7 @@
   transition: color var(--dur-fast) var(--ease-crisp);
 
   &:hover {
-    color: var(--primary);
+    color: var(--link);
     text-decoration: underline;
   }
 }

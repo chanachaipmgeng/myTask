@@ -109,7 +109,7 @@ export class ChartDrillService {
     );
     const md = Math.round(sorted.reduce((sum, t) => sum + (Number(t.estimateMd) || 0), 0) * 100) / 100;
     const shown = sorted.slice(0, CHART_DRILL_ROW_CAP);
-    const parts = [`${sorted.length.toLocaleString('th-TH')} ใบ`, `ประมาณการ ${md} MD`];
+    const parts = [`${sorted.length.toLocaleString('th-TH')} ใบ`, `ประมาณการ ${md.toLocaleString('th-TH', { maximumFractionDigits: 1 })} MD`];
     if (shown.length < sorted.length) parts.push(`แสดง ${shown.length} ใบแรก`);
     if (opts.note) parts.push(opts.note);
     this.open({
