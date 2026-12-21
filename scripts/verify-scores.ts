@@ -508,6 +508,10 @@ const monthsImplement = monthlyTrend(SEED_PEOPLE, SEED_TICKETS, 'Implement');
 const monthsResearch = monthlyTrend(SEED_PEOPLE, SEED_TICKETS, 'RD');
 assert.ok(monthsImplement.length >= 2, 'implement months');
 assert.ok(monthsResearch.length >= 2, 'rd months');
+// A month of closed MD is judged against that month's quota, not one week's (no 400% lines).
+assert.ok(monthsImplement.every((point) => point.plan <= 150), 'monthly plan uses the month quota');
+assert.equal(monthlyTrend(SEED_PEOPLE, SEED_TICKETS, 'Implement', { afterMonth: '9999-12' }).length, 0);
+assert.deepEqual(monthlyTrend(SEED_PEOPLE, SEED_TICKETS, 'Implement', { afterMonth: '0000-01' }), monthsImplement);
 assert.ok(monthsImplement.every((point) => point.target === INDEX_TARGET));
 assert.notDeepEqual(
   monthsImplement.map((point) => point.plan),

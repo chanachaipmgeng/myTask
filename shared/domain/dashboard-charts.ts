@@ -1,5 +1,5 @@
 import { displayMonthLabel } from './date-display';
-import { Person, Ticket, Track } from './models';
+import { EmployeeLeave, Person, Ticket, Track } from './models';
 import { planNewWork } from './capacity';
 import { chartPeriodScoreOptions } from './kpi-snapshot';
 import { INDEX_TARGET, ScoreTicketOptions, TrackWeights, scorePerson, scoreTicket } from './scoring';
@@ -29,14 +29,21 @@ export interface MdCompositionPoint {
   totalMd: number;
 }
 
+/**
+ * Team lines per closing month. «ปิดตามแผน» is the month's closed MD over the members' plan quota
+ * for that month — weekly quota × the month's working weeks (to today for the current one), less
+ * leave — the same quota the score's plan part uses. `afterMonth` (YYYY-MM) drops that month and
+ * earlier: a closed list loaded only from part-way through a month would read as a slow month.
+ */
 export function monthlyTrend(
   people: readonly Person[],
   tickets: readonly Ticket[],
   track: Track | 'All',
+  options: { leaves?: readonly EmployeeLeave[]; asOf?: string; afterMonth?: string } = {},
 ): MonthlyPoint[] {
   const members = people.filter((person) => track === 'All' || person.track === track);
-  const plannedMd = members.reduce((sum, person) => sum + person.plannedMd, 0);
   const memberIds = new Set(members.map((person) => person.id));
+  const asOf = options.asOf ?? todayInBangkok();
   const groups = new Map<string, Ticket[]>();
   for (const ticket of tickets) {
     if (!ticket.closed || !ticket.closedOn || !memberIds.has(ticket.assigneeId)) {
@@ -46,6 +53,9 @@ export function monthlyTrend(
       continue;
     }
     const key = ticket.closedOn.slice(0, 7);
+    if (options.afterMonth && key <= options.afterMonth) {
+      continue;
+    }
     const group = groups.get(key);
     if (group) {
       group.push(ticket);
@@ -56,6 +66,18 @@ export function monthlyTrend(
   return [...groups.keys()].sort().map((key) => {
     const monthTickets = groups.get(key) ?? [];
     const closedMd = monthTickets.reduce((sum, ticket) => sum + ticket.actualMd, 0);
+    const scoreOptions = chartPeriodScoreOptions(key, { leaves: options.leaves }, asOf);
+    const plannedMd = members.reduce(
+      (sum, person) =>
+        sum +
+        scorePerson(
+          person,
+          monthTickets.filter((ticket) => ticket.assigneeId === person.id),
+          undefined,
+          scoreOptions,
+        ).plannedMd,
+      0,
+    );
     const inBand = monthTickets.filter((ticket) => scoreTicket(ticket).accuracyInBand).length;
     const reopened = monthTickets.filter((ticket) => ticket.reopenCount > 0).length;
     const count = monthTickets.length;
@@ -73,8 +95,10 @@ export function quotaBars(
   people: readonly Person[],
   tickets: readonly Ticket[],
   track: Track | 'All',
+  quotas?: Record<Person['level'], number>,
+  leaves: readonly EmployeeLeave[] = [],
 ): QuotaBarPoint[] {
-  return planNewWork(people, tickets)
+  return planNewWork(people, tickets, quotas, leaves)
     .rows.filter((row) => track === 'All' || row.track === track)
     .map((row) => ({
       id: row.id,
@@ -292,14 +316,16 @@ export function personMonthIndexHeatmap(
   people: readonly Person[],
   tickets: readonly Ticket[],
   weights?: TrackWeights,
-  options?: { leaves?: ScoreTicketOptions['leaves']; asOf?: string },
+  /** `afterMonth` (YYYY-MM): leave out that month and earlier (only partly loaded). */
+  options?: { leaves?: ScoreTicketOptions['leaves']; asOf?: string; afterMonth?: string },
 ): PersonMonthIndexHeatmap {
   const asOf = options?.asOf ?? todayInBangkok();
   const base: ScoreTicketOptions = { leaves: options?.leaves };
   const monthKeys = new Set<string>();
   for (const ticket of tickets) {
     if (ticket.closed && ticket.closedOn) {
-      monthKeys.add(ticket.closedOn.slice(0, 7));
+      const key = ticket.closedOn.slice(0, 7);
+      if (!options?.afterMonth || key > options.afterMonth) monthKeys.add(key);
     }
   }
   const keys = [...monthKeys].sort().slice(-MAX_HEAT_MONTHS);

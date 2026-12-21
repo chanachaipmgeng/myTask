@@ -3,10 +3,8 @@ import {
   Component,
   DestroyRef,
   computed,
-  effect,
   inject,
   signal,
-  untracked,
 } from '@angular/core';
 import { ApiClient } from '../../core/api-client';
 import { ActivatedRoute } from '@angular/router';
@@ -55,6 +53,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { ViewportService } from '../../core/viewport.service';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
@@ -180,83 +179,13 @@ export class CockpitPage {
     if (effectiveRole() !== 'member') {
       inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     }
-    // Closed tickets come from the server: the bootstrap list stops at 2,500 rows, open work
-    // first, so it holds only a fraction of the team's closed tickets.
-    effect(() => {
-      const ids = this.closedScopeIds();
-      if (!this.scorecard.apiReady() || ids.length === 0) return;
-      untracked(() => void this.loadClosedTickets(ids));
-    });
   }
-
-  /** Closed tickets in the 180-day score window for the people on screen (server list). */
-  private readonly closedRemote = signal<{
-    key: string;
-    people: ReadonlySet<string>;
-    tickets: readonly Ticket[];
-    truncated: boolean;
-    /** First day (YYYY-MM-DD) of the server's closed window. */
-    windowStart: string;
-  } | null>(null);
-  protected readonly closedRemoteState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  private closedSeq = 0;
 
   private readonly closedScopeIds = computed(() => [...new Set(this.glancePeople().map((p) => p.id))].sort());
-
-  private async loadClosedTickets(ids: readonly string[]): Promise<void> {
-    const key = ids.join(',');
-    if (this.closedRemote()?.key === key && this.closedRemoteState() === 'ready') return;
-    if (!this.api) {
-      this.closedRemoteState.set('error');
-      return;
-    }
-    const seq = ++this.closedSeq;
-    this.closedRemoteState.set('loading');
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    if (seq !== this.closedSeq) return;
-    try {
-      // A long list of ids makes a long URL; past that, ask for everyone visible and filter here.
-      const res = await this.api.getCockpitClosedTickets(ids.length <= 120 ? ids : []);
-      if (seq !== this.closedSeq) return;
-      const days = res.closedWithinDays ?? 180;
-      const windowStart = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-      this.closedRemote.set({
-        key,
-        people: new Set(ids),
-        tickets: res.tickets ?? [],
-        truncated: !!res.truncated,
-        windowStart,
-      });
-      this.closedRemoteState.set('ready');
-    } catch (err) {
-      if (seq !== this.closedSeq) return;
-      console.warn('cockpit closed tickets unavailable', err);
-      this.closedRemoteState.set('error');
-    }
-  }
-
-  /**
-   * The app's tickets plus the server's closed list for the people it covers. The app's copy wins
-   * (it is live: closed, reopened or edited during the visit); the server list fills in the closed
-   * tickets the app never loaded. The app's own closed tickets older than the window are dropped
-   * (the signed-in user's reach back 365 days) so every person is counted over the same window.
-   */
-  private readonly sourceTickets = computed<readonly Ticket[]>(() => {
-    const all = this.scorecard.tickets();
-    const remote = this.closedRemote();
-    if (!remote) return all;
-    const kept = all.filter(
-      (t) =>
-        !(
-          t.closed &&
-          remote.people.has(t.assigneeId) &&
-          t.closedOn &&
-          t.closedOn.slice(0, 10) < remote.windowStart
-        ),
-    );
-    const localIds = new Set(all.map((t) => t.id));
-    return [...kept, ...remote.tickets.filter((t) => !localIds.has(t.id))];
-  });
+  /** The app's tickets plus the server's closed list for the people on screen (180-day window). */
+  private readonly closed = createClosedTicketsSource(() => this.closedScopeIds());
+  private readonly closedRemote = this.closed.remote;
+  private readonly sourceTickets = this.closed.tickets;
 
   /** True when viewing as Member (or legacy /me/cockpit); false for Lead/Admin team & org cockpit */
   protected readonly isMine = computed(
@@ -432,9 +361,7 @@ export class CockpitPage {
       this.scorecard.ticketsLoading() ||
       // Server scores are asked for once the bootstrap succeeds; offline there are none to wait for.
       (this.api !== null && this.scorecard.bootstrapState() === 'ready' && !this.scorecard.ledgerSettled()) ||
-      (this.api !== null &&
-        this.closedScopeIds().length > 0 &&
-        (this.closedRemoteState() === 'idle' || this.closedRemoteState() === 'loading')),
+      this.closed.pending(),
   );
 
   /** ใบปิดที่มีอยู่แต่ยังไม่มี Estimate และ Actual — กราฟ MD จะราบเพราะไม่มีชั่วโมง */
@@ -467,17 +394,7 @@ export class CockpitPage {
   });
 
   /** Which closed tickets the numbers cover. */
-  protected readonly closedWindowHint = computed(() => {
-    const remote = this.closedRemote();
-    const state = this.closedRemoteState();
-    if (this.api && this.closedScopeIds().length > 0 && (state === 'idle' || state === 'loading')) {
-      return 'กำลังโหลดใบปิด…';
-    }
-    if (state === 'error' || !remote) {
-      return 'ใบปิดเฉพาะที่โหลดได้ ตัวเลขอาจไม่ครบ';
-    }
-    return remote.truncated ? 'ใบปิดใน 180 วันล่าสุด (10,000 ใบแรก)' : 'ใบปิดใน 180 วันล่าสุด';
-  });
+  protected readonly closedWindowHint = this.closed.windowHint;
 
   protected readonly workloadChartSubtitle = computed(() => {
     const gap = this.closedMissingEffort();
