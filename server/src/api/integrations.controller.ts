@@ -15,6 +15,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import type { IntegrationStatusSummary } from '../../../shared/domain/integration-status';
+import {
+  readGitLabStatus,
+  readIntegrationStatusSummary,
+  readOpenProjectStatus,
+} from '../integrations/connection-status';
 import { Ticket } from '../../../shared/domain/models';
 import {
   extractTicketIdFromText,
@@ -151,25 +157,31 @@ export class IntegrationsController {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  /** Secret-free connection summary for every role (e.g. whether "create ticket" can work at all). */
+  @Get('integrations/status')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async getIntegrationStatus(): Promise<IntegrationStatusSummary> {
+    return readIntegrationStatusSummary(this.db, this.config);
+  }
+
   @Get('integrations/openproject')
   @Roles('admin', 'lead')
   async getOpenProject() {
-    const [settings, connection, runs, unmapped, people] = await Promise.all([
+    const [settings, status, runs, unmapped, people] = await Promise.all([
       getSettings(this.db),
-      getConnection(this.db, 'openproject'),
+      readOpenProjectStatus(this.db, this.config),
       listSyncRuns(this.db, 'openproject', 10),
       listUnmappedOpUsers(this.db),
       listPeople(this.db, false),
     ]);
-    const envConfigured = Boolean(this.config.openproject.url && this.config.openproject.token);
-    const hasDbToken = Boolean(connection?.token_enc);
     return {
-      configured: envConfigured || Boolean(connection?.base_url && (hasDbToken || this.config.openproject.token)),
-      enabled: envConfigured || Boolean(connection?.enabled),
+      configured: status.configured,
+      enabled: status.enabled,
       writeback: this.config.openproject.writeback,
       teamStaging: this.config.openproject.teamStaging,
-      baseUrl: this.config.openproject.url || connection?.base_url || '',
-      hasToken: envConfigured || hasDbToken,
+      baseUrl: status.baseUrl,
+      hasToken: status.hasSecret,
+      tokenUnreadable: status.secretUnreadable,
       mapping: settings.openprojectMapping,
       projectCatalog: settings.openprojectProjectCatalog,
       typeCatalog: settings.openprojectTypeCatalog ?? [],
@@ -458,25 +470,18 @@ export class IntegrationsController {
   @Get('integrations/gitlab')
   @Roles('admin', 'lead')
   async getGitLab() {
-    const [connection, runs] = await Promise.all([
-      getConnection(this.db, 'gitlab'),
+    const [status, runs] = await Promise.all([
+      readGitLabStatus(this.db, this.config),
       listSyncRuns(this.db, 'gitlab', 10),
     ]);
-    const stored = parseGitLabBaseUrl(connection?.base_url ?? '');
-    const picked = pickGitLabSettings(this.config.gitlab, {
-      ...stored,
-      token: connection?.token_enc ? 'saved' : null,
-    });
-    const { baseUrl, projectIds } = picked;
-    const hasToken = picked.tokenSource !== 'none';
-    const configured = Boolean(baseUrl && hasToken && projectIds.length > 0);
     return {
-      configured,
-      enabled: Boolean(this.config.gitlab.apiToken || connection?.enabled),
-      baseUrl,
-      projectIds,
-      hasToken,
-      tokenSource: picked.tokenSource,
+      configured: status.configured,
+      enabled: status.enabled,
+      baseUrl: status.baseUrl,
+      projectIds: status.projectIds,
+      hasToken: status.hasSecret,
+      tokenUnreadable: status.secretUnreadable,
+      tokenSource: status.tokenSource,
       lastRuns: runs,
     };
   }

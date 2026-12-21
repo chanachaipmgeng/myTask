@@ -12,6 +12,7 @@ import {
 import { getConnection, getSettings, upsertConnection } from '../data/settings.repo';
 import { listSyncRuns, listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
+import { readTeamsStatus } from '../integrations/connection-status';
 import { TeamsAlertsService } from '../integrations/teams/teams-alerts.service';
 import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
 
@@ -28,19 +29,19 @@ export class TeamsIntegrationController {
   @Get('integrations/teams')
   @Roles('admin', 'lead')
   async getTeams() {
-    const [connection, runs] = await Promise.all([
-      getConnection(this.db, 'teams'),
+    const [status, runs] = await Promise.all([
+      readTeamsStatus(this.db, this.config),
       listSyncRuns(this.db, 'teams', 10),
     ]);
+    const connection = status.connection;
     const channel = connection?.base_url || this.config.teams.defaultChannel || 'dev-alerts';
-    const hasWebhook = Boolean(this.config.teams.webhookUrl || connection?.token_enc);
-    const enabled = Boolean(this.config.teams.webhookUrl || connection?.enabled);
     return {
-      configured: hasWebhook,
-      enabled,
+      configured: status.configured,
+      enabled: status.enabled,
       channel,
-      hasWebhook,
-      source: this.config.teams.webhookUrl ? 'env' : connection?.token_enc ? 'db' : 'none',
+      hasWebhook: status.hasSecret,
+      webhookUnreadable: status.secretUnreadable,
+      source: this.config.teams.webhookUrl ? 'env' : status.hasSecret ? 'db' : 'none',
       lastRuns: runs,
     };
   }

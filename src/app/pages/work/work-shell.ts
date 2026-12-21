@@ -6,6 +6,7 @@ import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive
 import { filter, map, startWith } from 'rxjs';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { currentSession } from '../../core/session';
+import { IntegrationStatusService } from '../../core/integration-status.service';
 import { TicketOpCreateDialogComponent } from '../../shared/ui/ticket-op-create-dialog/ticket-op-create-dialog';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -53,12 +54,18 @@ export class WorkShell {
   private readonly createDialog = viewChild<TicketOpCreateDialogComponent>('opCreate');
   /** Executives are read-only; everyone else may open the myProject create form. */
   protected readonly canCreateTicket = computed(() => effectiveRole() !== 'executive');
+  private readonly integrationStatus = inject(IntegrationStatusService);
+  /** Why creating cannot work right now (empty when it can) — shown on the button before the dialog opens. */
+  protected readonly createTicketNote = this.integrationStatus.opCreateReason;
 
   protected openCreateTicket(): void {
     this.createDialog()?.open();
   }
 
   constructor() {
+    if (this.canCreateTicket()) {
+      void this.integrationStatus.refresh();
+    }
     const initialMine = this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member';
     const initialScope: WorkHubScope = initialMine ? 'mine' : 'team';
     this.filter.scope.set(initialScope);

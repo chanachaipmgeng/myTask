@@ -63,6 +63,12 @@ import { SfMultiSelectComponent } from '../../shared/sf/sf-multiselect/sf-multis
 import { SfNumberComponent } from '../../shared/sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import {
+  IntegrationStatusInput,
+  integrationHealth,
+  integrationHealthLabel,
+  integrationLastRunDay,
+} from '../../../../shared/domain/integration-status';
 import { TeamsRoutingComponent } from './teams-routing/teams-routing';
 import { OpsDeliveryComponent } from './ops-delivery/ops-delivery';
 
@@ -203,6 +209,38 @@ export class IntegrationsPage {
   protected readonly intSectionOptions = computed<FilterChipOption[]>(() =>
     this.intNavItems().map((item) => ({ id: item.id, label: item.label, count: typeof item.badge === 'number' ? item.badge : undefined })),
   );
+  /** Node status from the shared definition: "connected" needs usable credentials and a successful last run. */
+  /** Top banner: says "connected" only when the last sync really succeeded. */
+  private connectionSummary(info: OpenProjectIntegration): string {
+    const health = integrationHealth(info);
+    if (health === 'not-configured') {
+      return info.tokenUnreadable
+        ? 'myProject: Token ที่บันทึกไว้อ่านไม่ได้ — กรอก API Token ใหม่แล้วกดบันทึก'
+        : 'myProject: ยังไม่ได้ตั้งค่า — กรอก URL และ API Token แล้วกดบันทึก';
+    }
+    const status = integrationHealthLabel(health, { lastRunDay: integrationLastRunDay(info.lastRuns) });
+    const staging = (info.teamStaging ?? 'all') === 'all' ? 'ทุกทีม' : 'เฉพาะทีม R&D';
+    return `myProject: ${status} · เขียนกลับ myProject: ${info.writeback ? 'เปิด' : 'ปิด'} · ทีมที่ซิงก์: ${staging}`;
+  }
+
+  private hubStatus(
+    input: IntegrationStatusInput,
+    action: 'ซิงก์' | 'ส่ง',
+  ): Pick<EcosystemHubNode, 'status' | 'statusText'> {
+    const health = integrationHealth(input);
+    return {
+      status: health === 'ok' ? 'connected' : health === 'syncing' ? 'syncing' : 'pending',
+      statusText: integrationHealthLabel(health, { action, lastRunDay: integrationLastRunDay(input.lastRuns) }),
+    };
+  }
+
+  private navBadge(configured: boolean | undefined, enabled: boolean): Pick<AsideNavItem, 'badge' | 'badgeTone'> {
+    if (!configured) {
+      return { badge: 'ยังไม่ตั้งค่า', badgeTone: 'warning' };
+    }
+    return enabled ? { badge: 'เปิด', badgeTone: 'success' } : { badge: 'ปิด', badgeTone: 'secondary' };
+  }
+
   protected readonly hubNodes = computed<EcosystemHubNode[]>(() => {
     const syncing = this.saving();
     const runs = this.data()?.lastRuns?.length ?? 0;
@@ -215,8 +253,9 @@ export class IntegrationsPage {
         side: 'left',
         slot: 0,
         icon: 'myproject',
-        status: syncing ? 'syncing' : this.enabled() ? 'connected' : 'pending',
-        statusText: syncing ? 'กำลังซิงก์' : this.enabled() ? 'เชื่อมต่อแล้ว' : 'ปิดใช้งาน',
+        ...(syncing
+          ? { status: 'syncing' as const, statusText: 'กำลังซิงก์' }
+          : this.hubStatus({ configured: this.data()?.configured ?? false, enabled: this.enabled(), lastRuns: this.data()?.lastRuns }, 'ซิงก์')),
       },
       {
         id: 'gitlab',
@@ -226,8 +265,10 @@ export class IntegrationsPage {
         side: 'left',
         slot: 1,
         icon: 'gitlab',
-        status: this.gitlabEnabled() ? 'connected' : 'pending',
-        statusText: this.gitlabEnabled() ? 'เปิดใช้งาน' : 'ปิดใช้งาน',
+        ...this.hubStatus(
+          { configured: this.gitlabData()?.configured ?? false, enabled: this.gitlabEnabled(), lastRuns: this.gitlabData()?.lastRuns },
+          'ซิงก์',
+        ),
       },
       {
         id: 'teams',
@@ -237,8 +278,10 @@ export class IntegrationsPage {
         side: 'left',
         slot: 2,
         icon: 'teams',
-        status: this.teamsEnabled() ? 'connected' : 'pending',
-        statusText: this.teamsEnabled() ? 'พร้อมส่งแจ้งเตือน' : 'ยังไม่เปิดใช้',
+        ...this.hubStatus(
+          { configured: this.teamsData()?.configured ?? false, enabled: this.teamsEnabled(), lastRuns: this.teamsData()?.lastRuns },
+          'ส่ง',
+        ),
       },
       {
         id: 'op-sla',
@@ -276,12 +319,12 @@ export class IntegrationsPage {
     ];
   });
   protected readonly intNavItems = computed<AsideNavItem[]>(() => [
-    { id: 'op-conn', label: 'เชื่อมต่อ myProject', description: 'URL · Token · โปรเจกต์', icon: 'e-icons e-link', badge: this.enabled() ? 'ON' : 'OFF', badgeTone: this.enabled() ? 'success' : 'secondary' },
+    { id: 'op-conn', label: 'เชื่อมต่อ myProject', description: 'URL · Token · โปรเจกต์', icon: 'e-icons e-link', ...this.navBadge(this.data()?.configured, this.enabled()) },
     { id: 'op-audit', label: 'แมปสถานะ & ผู้ใช้', description: 'Sync Audit · Status/Type · Users', icon: 'e-icons e-list-unordered' },
     { id: 'op-sla', label: 'Custom Fields & SLA', description: 'Policy/Receipt/Reply · Auto-SLA', icon: 'e-icons e-clock' },
     { id: 'op-logs', label: 'ประวัติซิงก์ OP', description: 'บันทึกการดึงข้อมูลล่าสุด', icon: 'e-icons e-table', badge: this.data()?.lastRuns?.length || null },
-    { id: 'gitlab', label: 'GitLab / mygit MR', description: 'API v4 · Repo · ประวัติซิงก์', icon: 'e-icons e-timeline-work-week', badge: this.gitlabEnabled() ? 'ON' : 'OFF', badgeTone: this.gitlabEnabled() ? 'success' : 'secondary' },
-    { id: 'teams', label: 'Microsoft Teams', description: 'Incoming Webhook & Alerts', icon: 'e-icons e-comment-show', badge: this.teamsEnabled() ? 'ON' : 'OFF', badgeTone: this.teamsEnabled() ? 'success' : 'secondary' },
+    { id: 'gitlab', label: 'GitLab / mygit MR', description: 'API v4 · Repo · ประวัติซิงก์', icon: 'e-icons e-timeline-work-week', ...this.navBadge(this.gitlabData()?.configured, this.gitlabEnabled()) },
+    { id: 'teams', label: 'Microsoft Teams', description: 'Incoming Webhook & Alerts', icon: 'e-icons e-comment-show', ...this.navBadge(this.teamsData()?.configured, this.teamsEnabled()) },
     { id: 'ops-delivery', label: 'คิวส่งข้อความ & Webhook', description: 'Teams ที่รอส่งซ้ำ · ส่งไม่สำเร็จ · GitLab webhook', icon: 'e-icons e-send' },
     { id: 'sync-blocklist', label: 'ถังขยะ & บล็อกลิสต์', description: 'Archived · Blocklist · Purge', icon: 'e-icons e-trash', badge: this.archivedTickets().length || null, badgeTone: 'warning' },
   ]);
@@ -763,11 +806,7 @@ export class IntegrationsPage {
 
       void this.loadSyncBlocklist();
 
-      this.message.set(
-        info.configured
-          ? `เชื่อมต่อได้ · writeback ${info.writeback ? 'เปิด' : 'ปิด'} · staging ${info.teamStaging ?? 'all'}`
-          : 'ยังไม่ได้ตั้ง URL/token ของ myProject',
-      );
+      this.message.set(this.connectionSummary(info));
     } catch (err) {
       const raw = err instanceof Error ? err.message : '';
       const isServerDown =

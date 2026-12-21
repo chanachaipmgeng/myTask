@@ -435,6 +435,8 @@ export interface OpenProjectIntegration {
   teamStaging: 'rd' | 'all';
   baseUrl: string;
   hasToken: boolean;
+  /** A token is saved but cannot be decrypted with the server's current key. */
+  tokenUnreadable?: boolean;
   mapping: Record<string, unknown>;
   projectCatalog: OpenProjectCatalogEntry[];
   typeCatalog?: { id: number; name: string; color?: string; isMilestone?: boolean }[];
@@ -523,6 +525,7 @@ export interface GitLabIntegration {
   baseUrl: string;
   projectIds: string[];
   hasToken: boolean;
+  tokenUnreadable?: boolean;
   lastRuns: SyncRunDto[];
 }
 
@@ -590,6 +593,7 @@ export interface TeamsIntegration {
   enabled: boolean;
   channel: string;
   hasWebhook: boolean;
+  webhookUnreadable?: boolean;
   source: 'env' | 'db' | 'none';
   lastRuns: SyncRunDto[];
 }
@@ -814,6 +818,11 @@ export class ApiClient {
     activeCycleId?: string | null;
   }> {
     return api(`/api/scorecard-cycles/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  /** Secret-free connection summary, readable by every role. */
+  getIntegrationStatus(): Promise<import('../../../shared/domain/integration-status').IntegrationStatusSummary> {
+    return api('/api/integrations/status');
   }
 
   getOpenProject(): Promise<OpenProjectIntegration> {
