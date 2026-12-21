@@ -777,6 +777,31 @@ export interface DisputeApprovalProjection {
   personIndexDiff: number;
 }
 
+export interface DisputeScoreDisplay {
+  before: number | null;
+  after: number | null;
+  /** `live` = คำนวณใหม่ด้วยสูตรจริงตอนนี้ · `filed` = ค่าที่บันทึกตอนยื่นคำขอ */
+  source: 'live' | 'filed';
+}
+
+/**
+ * คะแนนก่อน → หลังของคำขอทบทวน — แหล่งเดียวสำหรับทั้งตารางและแผงรายละเอียด
+ * คำขอที่ยังรอพิจารณาใช้ค่าที่คำนวณใหม่ (ถ้าคำนวณได้) ที่เหลือใช้ค่าที่บันทึกตอนยื่น
+ */
+export function disputeScoreDisplay(
+  dispute: Pick<TicketDispute, 'status' | 'scoreBefore' | 'scoreProjected'>,
+  projection: DisputeApprovalProjection | null,
+): DisputeScoreDisplay {
+  if (dispute.status === 'PENDING' && projection) {
+    return { before: projection.ticketScoreBefore, after: projection.ticketScoreAfter, source: 'live' };
+  }
+  return { before: dispute.scoreBefore, after: dispute.scoreProjected, source: 'filed' };
+}
+
+export function formatDisputeScore(value: number | null | undefined): string {
+  return value === null || value === undefined || !Number.isFinite(+value) ? 'ยังไม่มีคะแนน' : (+value).toFixed(1);
+}
+
 /**
  * Ticket score and the person's development index now vs. after approving the dispute.
  * Runs scoreTicket / scorePerson with the caller's weights and rubric options, so the numbers

@@ -101,6 +101,8 @@ export interface ListQueryParams {
   assigneeId?: string;
   /** หลายผู้รับ — ส่งเป็น `assigneeIds=a,b` ว่าง = ไม่ส่ง (เซิร์ฟเวอร์ใช้ขอบเขตทีม) */
   assigneeIds?: string[];
+  /** ขอบเขตทีมรวมใบที่ยังไม่มีเจ้าของในสายงานของทีม (ให้ตรงกับชิปของฮับ /work) */
+  includeUnowned?: boolean;
   statusScope?: 'unclosed' | 'closed' | 'all';
   project?: string;
   opType?: string;
@@ -211,6 +213,7 @@ function toListQueryString(params?: ListQueryParams): string {
   } else if (params.assigneeId?.trim()) {
     query.set('assigneeId', params.assigneeId.trim());
   }
+  if (params.includeUnowned && !assigneeIds.length && !params.assigneeId?.trim()) query.set('includeUnowned', '1');
   if (params.statusScope?.trim()) query.set('statusScope', params.statusScope.trim());
   if (params.project?.trim()) query.set('project', params.project.trim());
   if (params.opType?.trim()) query.set('opType', params.opType.trim());

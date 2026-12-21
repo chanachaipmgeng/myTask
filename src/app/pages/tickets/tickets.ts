@@ -42,6 +42,8 @@ import {
 } from '../../core/ticket-browse';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { todayInBangkok } from '../../core/workflow';
+import { closedWindowNote, splitDoneByWindow } from '../../../../shared/domain/closed-window';
+import { countUnownedOpenForPeople, unownedOpenNote } from '../../../../shared/domain/ticket-counts';
 import { saveBlob } from '../../shared/util/download';
 import { REFERENCE_BUG_ID, REFERENCE_SPIKE_ID } from '../../data/seed';
 import {
@@ -640,6 +642,13 @@ export class TicketsPage {
     const listedClosed = this.useRemote() ? this.remoteClosedCount() : list.filter((r) => r.score !== null).length;
     const counts = this.statusCounts();
     const scoped = this.peopleTickets();
+    const narrowed = this.browse.narrowPersonIds(this.activePersonId());
+    const ownerIds = new Set(
+      this.workspace
+        .applyToPeople(this.scorecard.people())
+        .filter((p) => !narrowed || narrowed.has(p.id))
+        .map((p) => p.id),
+    );
     const closedIds = new Set(scoped.filter((t) => t.closed).map((t) => t.id));
     const closedRows = this.scorecard.ticketRows().filter((r) => closedIds.has(r.id) && r.score !== null);
     const avgScore =
@@ -654,8 +663,22 @@ export class TicketsPage {
       listedClosed,
       /** Open tickets in the same scope as the work hub. */
       openCount: counts.open,
-      /** Closed in the last 180 days, same scope. */
+      /** Closed tickets loaded for the same scope (synced ones reach back 180 days; local ones stay). */
       closedCount: counts.done,
+      closedWindowNote: closedWindowNote(
+        splitDoneByWindow(scoped.filter((t) => ticketBrowseBucket(t) === 'done'), todayInBangkok()),
+      ),
+      /** Open tickets in the team's track that nobody owns: on /work, not in this per-person table. */
+      unownedNote: this.isMine()
+        ? ''
+        : unownedOpenNote(
+            countUnownedOpenForPeople(
+              this.scorecard.tickets(),
+              this.scorecard.people(),
+              // A narrowed people pick is not a whole team, so the helper returns 0 for it.
+              this.scorecard.people().filter((p) => ownerIds.has(p.id)),
+            ),
+          ),
       scoredCount: closedRows.length,
       avgScore,
       totalActualMd,

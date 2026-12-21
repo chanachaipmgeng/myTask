@@ -35,6 +35,49 @@ describe('buildWorkItemWhere team staging', () => {
   });
 });
 
+describe('buildWorkItemWhere team scope with unowned tickets', () => {
+  it('adds the team tracks’ tickets that have no assignee', () => {
+    const { whereSql, params } = buildWorkItemWhere({
+      statusScope: 'unclosed',
+      assigneeIds: ['a', 'b'],
+      unowned: { tracks: ['RD', 'RND'], knownAssigneeIds: null },
+      limit: 25,
+      offset: 0,
+    });
+    assert.equal(
+      whereSql,
+      "WHERE closed = false AND (assignee_id = ANY($1::text[]) OR (track = ANY($2::text[]) AND COALESCE(assignee_id, '') = ''))",
+    );
+    assert.deepEqual(params, [['a', 'b'], ['RD', 'RND']]);
+  });
+
+  it('also adds tickets assigned outside the roster when the caller may see them', () => {
+    const { whereSql, params } = buildWorkItemWhere({
+      assigneeIds: ['a'],
+      unowned: { tracks: ['RD'], knownAssigneeIds: ['a', 'c'] },
+      limit: 25,
+      offset: 0,
+    });
+    assert.match(
+      whereSql,
+      /\(assignee_id = ANY\(\$1::text\[\]\) OR \(track = ANY\(\$2::text\[\]\) AND \(COALESCE\(assignee_id, ''\) = '' OR NOT \(assignee_id = ANY\(\$3::text\[\]\)\)\)\)\)/,
+    );
+    assert.deepEqual(params, [['a'], ['RD'], ['a', 'c']]);
+  });
+
+  it('ignores the option without a team scope or without tracks', () => {
+    const open = buildWorkItemWhere({ unowned: { tracks: ['RD'], knownAssigneeIds: null }, limit: 25, offset: 0 });
+    assert.doesNotMatch(open.whereSql, /track = ANY/);
+    const noTracks = buildWorkItemWhere({
+      assigneeIds: ['a'],
+      unowned: { tracks: [], knownAssigneeIds: null },
+      limit: 25,
+      offset: 0,
+    });
+    assert.doesNotMatch(noTracks.whereSql, /track = ANY/);
+  });
+});
+
 describe('buildWorkItemWhere column filters', () => {
   it('matches any ticked value of one column and all columns together', () => {
     const { whereSql, params } = buildWorkItemWhere({

@@ -8,7 +8,26 @@ import {
   opCreateAvailability,
   opCreateBlockedReason,
 } from '../../../shared/domain/integration-status';
-import { ganttTimelineWindow } from '../../../shared/domain/work-views';
+import {
+  closedCountLabel,
+  closedRateLabel,
+  closedWindowNote,
+  closedWindowStart,
+  isClosedWithinWindow,
+  splitDoneByWindow,
+} from '../../../shared/domain/closed-window';
+import type { Person, Ticket } from '../../../shared/domain/models';
+import { disputeScoreDisplay, formatDisputeScore } from '../../../shared/domain/multi-team';
+import {
+  countTeamOpenTickets,
+  countUnownedOpenForPeople,
+  isUnassignedTicket,
+  ticketAssigneeLabel,
+  ticketAssigneeState,
+  unownedOpenNote,
+  unownedTicketTracksForTeams,
+} from '../../../shared/domain/ticket-counts';
+import { filterWorkTickets, ganttTimelineWindow } from '../../../shared/domain/work-views';
 import { resolveTeamWorkspaceAccess } from '../../../shared/domain/workspace-scope';
 
 describe('team workspace access (/org/teams/:teamId)', () => {
@@ -132,5 +151,104 @@ describe('integration status (one definition for every page)', () => {
     assert.equal(opCreateBlockedReason('unknown', true), '');
     assert.match(opCreateBlockedReason('not-connected', false), /แจ้งผู้ดูแลระบบ/);
     assert.match(opCreateBlockedReason('not-connected', true), /เชื่อมต่อ & ซิงก์/);
+  });
+});
+
+describe('ticket counters shared by the work hub, sidebar and dashboards', () => {
+  const person = (id: string, teamId: string, active = true) =>
+    ({ id, nickname: id, fullName: id, teamId, track: teamId === 'rd' ? 'RD' : 'Implement', active }) as unknown as Person;
+  const ticket = (id: string, assigneeId: string, track: string, closed = false, closedOn?: string) =>
+    ({ id, assigneeId, track, closed, closedOn, workflowStatus: closed ? 'Done' : 'In Progress' }) as unknown as Ticket;
+  const people = [person('a', 'rd'), person('b', 'rd'), person('c', 'implement')];
+  const tickets = [
+    ticket('T1', 'a', 'RD'),
+    ticket('T2', 'b', 'RD'),
+    ticket('T3', '', 'RD'),
+    ticket('T4', 'ghost', 'RD'),
+    ticket('T5', 'c', 'Implement'),
+    ticket('T6', '', 'Implement'),
+    ticket('T7', 'a', 'RD', true, '2026-12-01'),
+  ];
+
+  it('counts a team’s open tickets as assigned + not owned yet', () => {
+    assert.deepEqual(countTeamOpenTickets(tickets, people, ['rd']), { total: 4, assigned: 2, unowned: 2 });
+    assert.deepEqual(countTeamOpenTickets(tickets, people, ['implement']), { total: 2, assigned: 1, unowned: 1 });
+    assert.deepEqual(countTeamOpenTickets(tickets, people, []), { total: 6, assigned: 3, unowned: 3 });
+  });
+
+  it('matches the work hub filter for the same team', () => {
+    const hub = filterWorkTickets(tickets, { teamId: 'rd', people, statusScope: 'unclosed' });
+    assert.equal(hub.length, countTeamOpenTickets(tickets, people, ['rd']).total);
+  });
+
+  it('reconciles a per-person count with the team count', () => {
+    const rd = people.filter((p) => p.teamId === 'rd');
+    assert.equal(countUnownedOpenForPeople(tickets, people, rd), 2);
+    assert.equal(unownedOpenNote(2), '+2 ใบยังไม่มีผู้รับ');
+    assert.equal(unownedOpenNote(0), '');
+    // One person picked out of the team: the team's unowned tickets are not theirs.
+    assert.equal(countUnownedOpenForPeople(tickets, people, [people[0]]), 0);
+  });
+
+  it('keeps "unassigned" for tickets with no assignee only', () => {
+    const names = new Map([['a', 'เอ']]);
+    assert.equal(isUnassignedTicket({ assigneeId: '' }), true);
+    assert.equal(isUnassignedTicket({ assigneeId: 'ghost' }), false);
+    assert.equal(ticketAssigneeState('ghost', names), 'unknown');
+    assert.equal(ticketAssigneeLabel('', names), 'ยังไม่มีผู้รับ');
+    assert.equal(ticketAssigneeLabel('a', names), 'เอ');
+    assert.equal(ticketAssigneeLabel('ghost', names), 'ghost (ไม่อยู่ในรายชื่อ)');
+  });
+
+  it('maps a team to the tracks whose unowned tickets belong to it', () => {
+    assert.deepEqual(unownedTicketTracksForTeams(['rd']), ['RD', 'RND']);
+    assert.deepEqual(unownedTicketTracksForTeams(['implement']), ['Implement', 'IMP']);
+    assert.deepEqual(unownedTicketTracksForTeams(['platform']), []);
+  });
+});
+
+describe('closed-ticket window labels', () => {
+  const closed = (closedOn: string) => ({ closed: true, closedOn });
+
+  it('says "180 days" only for tickets really closed inside the window', () => {
+    const today = '2026-12-22';
+    assert.equal(closedWindowStart(today), '2026-06-25');
+    assert.equal(isClosedWithinWindow(closed('2026-06-25'), today), true);
+    assert.equal(isClosedWithinWindow(closed('2026-06-24'), today), false);
+    assert.equal(isClosedWithinWindow({ closed: false, closedOn: '2026-12-01' }, today), false);
+    const old = splitDoneByWindow([closed('2025-10-31'), closed('2025-08-29')], today);
+    assert.equal(closedCountLabel(old), '2 ใบ (ปิดเกิน 180 วันทั้งหมด)');
+    assert.equal(closedWindowNote(old), 'ปิดเกิน 180 วันทั้งหมด');
+    const mixed = splitDoneByWindow([closed('2026-12-01'), closed('2025-08-29'), closed('')], today);
+    assert.deepEqual(mixed, { total: 3, inWindow: 1, older: 2 });
+    assert.equal(closedCountLabel(mixed), '3 ใบ (1 ใบใน 180 วันล่าสุด)');
+    assert.equal(closedCountLabel(splitDoneByWindow([closed('2026-12-01')], today)), '1 ใบ (ใน 180 วันล่าสุด)');
+  });
+
+  it('shows no rate, not 0%, when nothing was closed', () => {
+    assert.equal(closedRateLabel(0, 0), '—');
+    assert.equal(closedRateLabel(0, 4), '0%');
+    assert.equal(closedRateLabel(93.33, 15, 1), '93.3%');
+    assert.equal(closedRateLabel(100, 15, 1), '100%');
+  });
+});
+
+describe('dispute score shown in the table and the detail pane', () => {
+  const projection = {
+    ticketScoreBefore: 90,
+    ticketScoreAfter: 100,
+    ticketScoreDiff: 10,
+    personIndexBefore: 80,
+    personIndexAfter: 81,
+    personIndexDiff: 1,
+  };
+
+  it('uses the live projection for a pending request and the filed numbers otherwise', () => {
+    const filed = { scoreBefore: 60, scoreProjected: 100 };
+    assert.deepEqual(disputeScoreDisplay({ ...filed, status: 'PENDING' }, projection), { before: 90, after: 100, source: 'live' });
+    assert.deepEqual(disputeScoreDisplay({ ...filed, status: 'PENDING' }, null), { before: 60, after: 100, source: 'filed' });
+    assert.deepEqual(disputeScoreDisplay({ ...filed, status: 'APPROVED' }, projection), { before: 60, after: 100, source: 'filed' });
+    assert.equal(formatDisputeScore(90), '90.0');
+    assert.equal(formatDisputeScore(null), 'ยังไม่มีคะแนน');
   });
 });

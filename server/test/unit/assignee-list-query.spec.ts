@@ -68,24 +68,28 @@ test('parseListQuery keeps a single assigneeId and reads assigneeIds', () => {
 test('resolveListedAssignees prefers an explicit set and falls back to the team', () => {
   assert.deepEqual(
     resolveListedAssignees({ assigneeIds: ['itsara', 'watchara'], teamAssignees: ['itsara', 'paweena'] }),
-    { assigneeId: undefined, assigneeIds: ['itsara'] },
+    { assigneeId: undefined, assigneeIds: ['itsara'], fromTeamScope: false },
   );
   assert.deepEqual(
     resolveListedAssignees({ assigneeIds: ['itsara', 'watchara'], teamAssignees: null }),
-    { assigneeId: undefined, assigneeIds: ['itsara', 'watchara'] },
+    { assigneeId: undefined, assigneeIds: ['itsara', 'watchara'], fromTeamScope: false },
   );
   assert.deepEqual(resolveListedAssignees({ assigneeId: 'itsara', teamAssignees: ['other'] }), {
     assigneeId: 'itsara',
     assigneeIds: null,
+    fromTeamScope: false,
   });
   assert.deepEqual(resolveListedAssignees({ assigneeIds: [], teamAssignees: ['itsara', 'watchara'] }), {
     assigneeId: undefined,
     assigneeIds: ['itsara', 'watchara'],
+    fromTeamScope: true,
   });
   assert.deepEqual(resolveListedAssignees({ assigneeIds: ['missing'], teamAssignees: ['itsara'] }), {
     assigneeId: undefined,
     assigneeIds: [],
+    fromTeamScope: false,
   });
+  assert.equal(resolveListedAssignees({ teamAssignees: null }).fromTeamScope, false);
 });
 
 test('empty person selection is everyone in scope, a set is only those assignees', () => {

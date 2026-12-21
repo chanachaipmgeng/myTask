@@ -14,6 +14,7 @@ import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
 import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
 import { sizeDisplayLabel } from './size-suggest';
 import { displayDate } from './date-display';
+import { closedCountLabel, splitDoneByWindow } from './closed-window';
 
 export type WorkTrackFilter = Track | TrackCode | 'All';
 
@@ -648,12 +649,12 @@ export function workSummaryStats(
         id: 'openMd',
         label: 'MD ค้างทำ',
         value: `${Number(openMd.toFixed(1)).toLocaleString('en-US')} MD`,
-        hint: `ประมาณการรวมของ ${open.length} ใบที่ยังเปิด · ปิดแล้ว ${closed.length} ใบในรอบ 180 วัน`,
+        hint: `ประมาณการรวมของ ${open.length} ใบที่ยังเปิด · ปิดแล้ว ${closedCountLabel(splitDoneByWindow(closed, today))}`,
       },
       {
         id: 'unassigned',
         label: 'ยังไม่มีผู้รับ',
-        value: open.filter((ticket) => !ticket.assigneeId).length.toLocaleString('en-US'),
+        value: open.filter((ticket) => !(ticket.assigneeId ?? '').trim()).length.toLocaleString('en-US'),
         hint: 'ใบที่ยังเปิดและยังไม่ได้มอบหมายให้ใคร',
       },
       {

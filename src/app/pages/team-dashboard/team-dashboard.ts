@@ -26,7 +26,9 @@ import {
 import { kpiExplanations } from '../../core/kpi-meaning';
 import { KpiPeriodType, periodTypeOfKey, previousMonthKey, snapshotPeriodOptions } from '../../core/kpi-snapshot';
 import type { TicketAlert } from '../../../../shared/domain/alerts';
+import { closedRateLabel } from '../../../../shared/domain/closed-window';
 import { displayMonthLabel } from '../../../../shared/domain/date-display';
+import { countUnownedOpenForPeople, unownedOpenNote } from '../../../../shared/domain/ticket-counts';
 import { badgeToneClass, type BadgeTone } from '../../shared/ui/badge';
 import { canOpenPersonWorkspace } from '../../core/person-nav';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -594,6 +596,15 @@ export class TeamDashboard {
       closedCount: closed.length.toLocaleString('th-TH'),
       onTimePct: closed.length ? Math.round((onTimeHit / closed.length) * 1000) / 10 : 0,
       firstPassQaPct: closed.length ? Math.round((firstPass / closed.length) * 1000) / 10 : 0,
+      /** No closed ticket in the window: the rates have no value (shown as —, not 0%). */
+      hasClosed: closed.length > 0,
+      onTimeLabel: closedRateLabel(closed.length ? (onTimeHit / closed.length) * 100 : 0, closed.length, 1),
+      firstPassLabel: closedRateLabel(closed.length ? (firstPass / closed.length) * 100 : 0, closed.length, 1),
+      unownedNote: unownedOpenNote(
+        effectiveRole() === 'member'
+          ? 0
+          : countUnownedOpenForPeople(this.scorecard.tickets(), this.scorecard.people(), this.scopedPeople()),
+      ),
       avgIndex,
       indexedCount: indexed.length,
     };
