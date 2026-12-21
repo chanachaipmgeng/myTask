@@ -657,7 +657,18 @@
             @if (t.source === 'openproject' && t.opId) {
               <div class="people-owner-head">
                 <span class="people-owner-head__note">
-                  คะแนนใบนี้นับให้ <strong>{{ personLabel(t.assigneeId) || 'ยังไม่มีผู้รับ' }}</strong>
+                  คะแนนใบนี้นับให้
+                  @if (t.assigneeId) {
+                    <app-person-avatar
+                      class="people-owner-head__person"
+                      [personId]="t.assigneeId"
+                      [name]="personLabel(t.assigneeId)"
+                      [showName]="true"
+                      size="xs"
+                    ></app-person-avatar>
+                  } @else {
+                    <strong>ยังไม่มีผู้รับ</strong>
+                  }
                   · ใช้ Programmer ก่อน ถ้าว่างใช้ผู้รับผิดชอบ
                 </span>
                 @if (canConfirmSize() && editingOwnersFor() !== t.id) {

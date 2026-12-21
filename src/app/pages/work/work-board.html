@@ -73,8 +73,10 @@
         </div>
         <p class="m-0 text-xs font-medium line-clamp-2">{{ data.title }}</p>
         <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
-          <!-- Full ink: the assignee is what people scan for; muted text read as disabled. -->
-          <app-person-avatar style="color: var(--ink)" [personId]="data.assigneeId" [name]="data.assigneeLabel" [showName]="true" size="xs"></app-person-avatar>
+          <!-- Full ink: the assignee is what people scan for; muted text read as disabled.
+               No workspace link here: the card is one Kanban option, and a link inside it cannot be
+               reached by keyboard or screen reader. The link lives in the ticket detail drawer. -->
+          <app-person-avatar style="color: var(--ink)" [personId]="data.assigneeId" [name]="data.assigneeLabel" [showName]="true" [linkToWorkspace]="false" size="xs"></app-person-avatar>
           @if (data.storyPoints) {
             <span>{{ data.storyPoints }} pts</span>
           } @else if (data.estimateMd) {
