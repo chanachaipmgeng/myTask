@@ -154,14 +154,29 @@
         <ng-template #overviewTabTpl>
           <div class="tab-pane">
             @if (data()!.description) {
-              <pre class="desc-block">{{ data()!.description }}</pre>
+              <div class="desc-block">
+                @for (part of descriptionParts().parts; track $index) {
+                  @if (part.image; as img) {
+                    <button
+                      type="button"
+                      class="desc-inline-img"
+                      (click)="openInlineImage(img)"
+                      [title]="'ดูภาพเต็ม: ' + img.fileName"
+                    >
+                      <img [src]="img.previewUrl" [alt]="img.fileName" loading="lazy" />
+                    </button>
+                  } @else {
+                    <p class="desc-text">{{ part.text }}</p>
+                  }
+                }
+              </div>
             } @else {
               <p class="muted">ไม่มีคำอธิบาย</p>
             }
 
-            @if (data()!.descriptionImages?.length) {
+            @if (descriptionParts().leftover.length) {
               <div class="inline-img-strip">
-                @for (img of data()!.descriptionImages!; track img.id) {
+                @for (img of descriptionParts().leftover; track img.id) {
                   <button
                     type="button"
                     class="inline-img-chip"

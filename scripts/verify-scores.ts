@@ -63,6 +63,7 @@ import {
   applyGanttDateEdit,
   addWorkingDays,
   detectActiveWipTickets,
+  attentionOrder,
   dueBucketOf,
   overdueAgeOf,
   groupOpenWorkByDueBucket,
@@ -129,6 +130,7 @@ import {
   applyDisputeApproval,
   projectDisputeApproval,
   runPreflightChecklist,
+  qaWaitDays,
   simulateDisputeImpact,
 } from '../shared/domain/multi-team';
 import {
@@ -629,6 +631,28 @@ if (sampleOpen) {
   assert.equal(overdueAgeOf({ ...open, dueOn: '2026-01-01', closed: true }, '2026-12-21'), null);
   assert.equal(dueBucketOf({ ...open, dueOn: '2026-09-21' }, '2026-12-21'), 'stale');
   assert.equal(dueBucketOf({ ...open, dueOn: '2026-12-01' }, '2026-12-21'), 'overdue');
+  // Capped views (board, Gantt) show what needs attention now first; stale last.
+  const order = attentionOrder(
+    [
+      { ...open, id: 'stale', dueOn: '2026-01-01' },
+      { ...open, id: 'none', dueOn: null },
+      { ...open, id: 'later', dueOn: '2027-03-01' },
+      { ...open, id: 'soon', dueOn: '2026-12-28' },
+      { ...open, id: 'late', dueOn: '2026-12-10' },
+    ],
+    '2026-12-21',
+  ).map((t) => t.id);
+  assert.deepEqual(order, ['late', 'soon', 'later', 'none', 'stale']);
+  const wait = qaWaitDays(
+    [
+      { ...open, readyForQaAt: '2026-12-20T08:00:00Z' },
+      { ...open, readyForQaAt: '2026-12-11' },
+      { ...open, readyForQaAt: '2026-11-21' },
+      { ...open, readyForQaAt: null },
+    ],
+    '2026-12-21',
+  );
+  assert.deepEqual(wait, { qaWaitMedianDays: 10, qaWaitOldestDays: 30 });
 }
 assert.equal(mondayOfWeek('2025-11-19'), '2025-11-17');
 assert.equal(resolvePersonTeamId(SEED_PEOPLE.find((p) => p.id === 'itsara')), 'implement');

@@ -19,6 +19,7 @@ import { filter } from 'rxjs';
 import { effectiveRole } from '../../../core/admin-settings';
 import { PageFilterProfile, profileHas, type OrgFilterKey } from '../../../core/page-filter-profile';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
+import { TicketBrowseBridge } from '../../../core/ticket-browse-bridge';
 import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
 import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
@@ -54,6 +55,25 @@ import { PersonAvatarComponent } from '../person-avatar/person-avatar';
 })
 export class WorkspaceFilterBarComponent {
   protected readonly workspaceFilter = inject(WorkspaceFilter);
+  private readonly browseBridge = inject(TicketBrowseBridge);
+
+  /**
+   * One scope at a time: 「เฉพาะฉัน」 ignores the group, so the group picker hides then
+   * (unless a group is still set, so it stays visible and clearable). A chosen group
+   * already fixes the people, so the track chips only show without one.
+   */
+  protected readonly showGroup = computed(
+    () =>
+      this.role() !== 'member' &&
+      this.orgOn('team') &&
+      (this.browseBridge.state()?.peopleScope() !== 'mine' || this.workspaceFilter.groupFilterValue() !== ''),
+  );
+  protected readonly showTrack = computed(
+    () =>
+      this.role() !== 'member' &&
+      this.orgOn('track') &&
+      (this.workspaceFilter.groupFilterValue() === '' || this.workspaceFilter.track() !== 'All'),
+  );
   protected readonly role = effectiveRole;
 
   /** ตัวกรองที่หน้านี้ใช้ (จาก pageFilterProfile) */
