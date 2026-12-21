@@ -447,8 +447,8 @@ export class CockpitPage {
         value: kpis.activeWipMd.toLocaleString('th-TH', { maximumFractionDigits: 1 }),
         unit: 'MD',
         hint:
-          `${kpis.inHandCount.toLocaleString('th-TH')} ใบในมือ จาก ${kpis.activeCount.toLocaleString('th-TH')} ใบเปิดที่มีผู้รับ` +
-          ` (ไม่นับที่ส่ง QA · พักไว้ · ค้างเกิน 90 วัน)${unownedHint}${missingEstHint}`,
+          `${kpis.inHandCount.toLocaleString('th-TH')} ใบในมือ จาก ${kpis.activeCount.toLocaleString('th-TH')} ใบเปิดที่มีผู้รับ${unownedHint}` +
+          ` (ไม่นับที่ส่ง QA · พักไว้ · ค้างเกิน 90 วัน)${missingEstHint}`,
       },
       // No closed ticket in the window = no rate to show; 0% would read as "everything was late".
       noClosed
