@@ -27,6 +27,7 @@ import {
   filterGitActivityForTicket,
   gitActivityWindow,
   mapGitLabActivityEvents,
+  isGitContribution,
   selectGitActivitySubjects,
 } from '../../../shared/domain/gitlab-activity';
 import {
@@ -1795,6 +1796,7 @@ export class IntegrationsController {
       selected.subjects.map((person) => person.gitlabUsername),
     );
     const fetchedTimes: string[] = [];
+    const historyFromDays: string[] = [];
     let staleCount = 0;
     const series = await mapPool(selected.subjects, 8, async (person) => {
       const username = person.gitlabUsername;
@@ -1809,8 +1811,13 @@ export class IntegrationsController {
         );
         fetchedTimes.push(fromStore.fetchedAt);
         if (fromStore.stale) staleCount += 1;
+        if (fromStore.historyFrom) historyFromDays.push(fromStore.historyFrom);
         const rawEvents = fromStore.events;
-        const days = buildContributionDays(mapGitLabActivityEvents(rawEvents), window.days, window.to);
+        const days = buildContributionDays(
+          mapGitLabActivityEvents(rawEvents).filter(isGitContribution),
+          window.days,
+          window.to,
+        );
         const total = days.reduce((sum, day) => sum + day.count, 0);
         return {
           ok: true as const,
@@ -1871,6 +1878,7 @@ export class IntegrationsController {
       series: rows,
       ...(fetchedTimes.length ? { fetchedAt: fetchedTimes.sort()[0] } : {}),
       refreshing: staleCount > 0,
+      ...(historyFromDays.length ? { historyFrom: historyFromDays.sort().at(-1) } : {}),
     };
   }
 

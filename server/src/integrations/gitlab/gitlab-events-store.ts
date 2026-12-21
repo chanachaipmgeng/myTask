@@ -7,6 +7,25 @@ import { GitLabClient, GitLabUserEvent } from './gitlab.client';
 export const GIT_EVENTS_STALE_MS = 15 * 60_000;
 /** Widest window kept per person (the heatmap allows up to 98 days). */
 const STORE_SPAN_DAYS = 98;
+/** Most events one refresh pulls (GitLab sends newest first, so a cap cuts the oldest days). */
+const EVENTS_PAGE_SIZE = 100;
+const EVENTS_MAX_PAGES = 100;
+/** Smallest cap a stored copy was ever fetched with (older copies stopped at 50 pages). */
+const EVENTS_CAP_FLOOR = 5_000;
+
+/**
+ * When a copy looks cut off by the cap (that many events, and none reaching back to the window
+ * start): the oldest day it still holds; days before it may be missing.
+ */
+export function gitEventsHistoryFrom(events: readonly GitLabUserEvent[], after: string): string | undefined {
+  if (events.length < EVENTS_CAP_FLOOR) return undefined;
+  let oldest = '';
+  for (const event of events) {
+    const day = (event.created_at ?? '').slice(0, 10);
+    if (day && (!oldest || day < oldest)) oldest = day;
+  }
+  return oldest && oldest > after ? oldest : undefined;
+}
 
 const log = new Logger('GitLabEventsStore');
 const refreshing = new Map<string, Promise<GitLabUserEvent[]>>();
@@ -76,7 +95,12 @@ export function refreshGitEvents(
   const after = window && window.after < wide.after ? window.after : wide.after;
   const before = window && window.before > wide.before ? window.before : wide.before;
   const task = (async () => {
-    const events = await client.getUserEvents(username.trim(), { after, before, perPage: 100 });
+    const events = await client.getUserEvents(username.trim(), {
+      after,
+      before,
+      perPage: EVENTS_PAGE_SIZE,
+      maxPages: EVENTS_MAX_PAGES,
+    });
     await db.query(
       `INSERT INTO gitlab_user_events (username, after_date, before_date, events, fetched_at)
        VALUES ($1, $2, $3, $4::jsonb, now())
@@ -102,7 +126,7 @@ export async function gitEventsFromStore(
   window: GitEventsWindow,
   stored: StoredGitEventsRow | undefined,
   opts: { force?: boolean; staleMs?: number } = {},
-): Promise<{ events: GitLabUserEvent[]; fetchedAt: string; stale: boolean }> {
+): Promise<{ events: GitLabUserEvent[]; fetchedAt: string; stale: boolean; historyFrom?: string }> {
   const covers = stored && stored.after <= window.after;
   if (stored && covers && !opts.force) {
     const age = Date.now() - new Date(stored.fetchedAt).getTime();
@@ -116,12 +140,12 @@ export async function gitEventsFromStore(
       const day = (event.created_at ?? '').slice(0, 10);
       return day > window.after && day < window.before;
     });
-    return { events, fetchedAt: stored.fetchedAt, stale };
+    return { events, fetchedAt: stored.fetchedAt, stale, historyFrom: gitEventsHistoryFrom(stored.events, stored.after) };
   }
   const events = await refreshGitEvents(db, client, username, window);
   const inWindow = events.filter((event) => {
     const day = (event.created_at ?? '').slice(0, 10);
     return day > window.after && day < window.before;
   });
-  return { events: inWindow, fetchedAt: new Date().toISOString(), stale: false };
+  return { events: inWindow, fetchedAt: new Date().toISOString(), stale: false, historyFrom: gitEventsHistoryFrom(events, window.after) };
 }
