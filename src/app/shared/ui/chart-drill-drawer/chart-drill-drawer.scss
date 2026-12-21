@@ -197,4 +197,31 @@
     left: 0 !important;
     border-left: 0 !important;
   }
+
+  /* The estimate/actual column took half the row and cut titles to a few characters:
+     put it on its own line under the title and let the title use two lines. */
+  .cdd__row {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .cdd__main {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .cdd__title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .cdd__value {
+    flex-basis: 100%;
+  }
+
+  /* Line the numbers up with the title, not the avatar */
+  .cdd__avatar ~ .cdd__value {
+    padding-left: 2.6rem;
+  }
 }

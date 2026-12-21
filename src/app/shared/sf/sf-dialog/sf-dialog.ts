@@ -1,5 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, TemplateRef, ViewChild, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  TemplateRef,
+  ViewChild,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { AnimationSettingsModel, BeforeCloseEventArgs, DialogComponent, DialogModule } from '@syncfusion/ej2-angular-popups';
 import { ViewportService } from '../../../core/viewport.service';
 
@@ -21,6 +32,8 @@ export interface SfDialogOptions {
 @Component({
   selector: 'app-sf-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // `id` is passed on to <ejs-dialog>; drop it from this host so the page has no duplicate ids.
+  host: { '[attr.id]': 'null' },
   imports: [NgTemplateOutlet, DialogModule],
   template: `
     <ejs-dialog
@@ -58,8 +71,9 @@ export interface SfDialogOptions {
     </ejs-dialog>
   `,
 })
-export class SfDialogComponent {
+export class SfDialogComponent implements OnDestroy {
   private readonly viewport = inject(ViewportService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   @ViewChild('dlg') private dlg?: DialogComponent;
 
   readonly id = input<string>('');
@@ -143,5 +157,19 @@ export class SfDialogComponent {
 
   instance(): DialogComponent | undefined {
     return this.dlg;
+  }
+
+  /**
+   * A dialog declared inside another dialog's content is moved out of this host by Syncfusion, so
+   * Angular cannot remove it when the page closes and an empty <ejs-dialog> piles up in <body> on
+   * every visit. Remove it once Angular has finished tearing the view down.
+   */
+  ngOnDestroy(): void {
+    const el = this.dlg?.element;
+    const host = this.host.nativeElement;
+    if (!el) return;
+    setTimeout(() => {
+      if (el.isConnected && !host.contains(el)) el.remove();
+    });
   }
 }
