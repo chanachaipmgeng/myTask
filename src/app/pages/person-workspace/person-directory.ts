@@ -94,7 +94,7 @@ export class PersonDirectoryPage {
   protected openTeamWorkspace(teamId: string, event: Event): void {
     event.stopPropagation();
     if (!teamId) return;
-    this.workspace.setTeam(teamId);
+    // Workspace ทีมล็อกทีมเองเฉพาะตอนอยู่ในหน้า — ไม่เปลี่ยนตัวกรองทีมที่ผู้ใช้เลือกไว้
     void this.workspace.navigateWithFilter(['/org/teams', teamId, 'work']);
   }
 

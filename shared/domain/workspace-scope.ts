@@ -186,6 +186,37 @@ export function listTeamWorkspaceCards(
   });
 }
 
+/** ผลตรวจว่าเปิด Workspace ของทีมหนึ่งได้หรือไม่ */
+export type TeamWorkspaceAccess = 'ok' | 'not-found' | 'out-of-scope';
+
+/**
+ * `/org/teams/:teamId` เปิดได้เฉพาะทีมที่มีจริงและอยู่ในสิทธิ์ของผู้ดู
+ * (`allowedTeams` = null คือเห็นทุกทีม) — ทีมในสิทธิ์ที่ยังไม่มีสมาชิก active ยังนับว่ามีจริง
+ */
+export function resolveTeamWorkspaceAccess(
+  teamId: string | null | undefined,
+  knownTeamIds: Iterable<string>,
+  allowedTeams: readonly string[] | null | undefined,
+): TeamWorkspaceAccess {
+  const id = (teamId ?? '').trim();
+  if (!id) {
+    return 'not-found';
+  }
+  const allowed = allowedTeams ?? null;
+  const inAllowed = allowed !== null && allowed.includes(id);
+  const known = new Set<string>();
+  for (const value of knownTeamIds) {
+    known.add(value);
+  }
+  if (!known.has(id) && !inAllowed) {
+    return 'not-found';
+  }
+  if (allowed !== null && !inAllowed) {
+    return 'out-of-scope';
+  }
+  return 'ok';
+}
+
 export function peopleIdsForTeam(people: readonly Person[], teamId: string): Set<string> | null {
   const id = teamId.trim();
   if (!id) {

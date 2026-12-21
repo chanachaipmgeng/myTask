@@ -51,7 +51,7 @@
     <app-kpi-stat
       title="บุคลากรในระบบ"
       [value]="people().length"
-      hint="พนักงานที่เปิดใช้งานในระบบ"
+      [hint]="scopeLimited() ? 'เฉพาะทีมที่คุณดูแล' : 'พนักงานที่เปิดใช้งานในระบบ'"
       iconCss="e-icons e-user"
       accent="info"
       layout="icon-start"
@@ -100,24 +100,25 @@
         } @else {
           <div [class]="deptTeams.length > 1 ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'">
             @for (t of deptTeams; track t.id) {
-              @let lead = getLeadPerson(t.leadId);
-              @let memberCount = getTeamMemberCount(t.id);
+              @let view = teamCardView(t, dept.name);
               <app-profile-card
                 variant="card"
-                [personId]="lead?.id"
-                [name]="lead?.nickname || ''"
-                [title]="t.name === dept.name ? (lead?.nickname || 'ทีมปฏิบัติการ') : t.name"
-                [subtitle]="t.name === dept.name ? 'หัวหน้าทีม' : (lead ? (lead.nickname + ' · หัวหน้าทีม') : 'ยังไม่กำหนดหัวหน้าทีม')"
-                [badges]="[]"
-                [stats]="[{ label: 'สมาชิก', value: memberCount + ' คน' }]"
+                [personId]="view.leadId"
+                [name]="view.leadName"
+                [title]="view.title"
+                [subtitle]="view.subtitle"
+                [badges]="view.badges"
+                [stats]="view.stats"
               >
                 <div class="flex items-center gap-1.5">
-                  <app-sf-button
-                    cssClass="e-small e-outline"
-                    [routerLink]="['/org/teams', t.id, 'work']"
-                  >
-                    ดูงานทีม
-                  </app-sf-button>
+                  @if (view.inScope) {
+                    <app-sf-button
+                      cssClass="e-small e-outline"
+                      [routerLink]="['/org/teams', t.id, 'work']"
+                    >
+                      ดูงานทีม
+                    </app-sf-button>
+                  }
                   @if (canEdit()) {
                     <app-sf-button
                       cssClass="e-small e-flat"

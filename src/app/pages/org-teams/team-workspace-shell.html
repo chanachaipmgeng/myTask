@@ -1,38 +1,64 @@
 <section class="page team-workspace-shell flex flex-col gap-4">
-  <app-page-head
-    [title]="'ทีม · ' + heading()"
-    [description]="
-      (card()?.trackSummary || 'Workspace ทีม') +
-      ' · หัวหน้าทีม: ' +
-      (card()?.leadName || '—')
-    "
-    [metrics]="[
-      { label: 'สมาชิก', value: '' + (card()?.memberCount ?? 0) },
-      { label: 'ใบเปิด', value: openTicketCount().toLocaleString('th-TH') },
-    ]"
-  >
-    <div actions class="flex flex-wrap gap-2">
-      <app-sf-button cssClass="e-outline e-small" type="button" (click)="backToHub()">กลับรายการทีม</app-sf-button>
-      <app-sf-button cssClass="e-flat e-small" type="button" (click)="clearTeam()">ล้างทีม</app-sf-button>
-    </div>
-  </app-page-head>
-
-  <nav class="hub-underline-tabs" appTabScroller role="tablist" aria-label="แท็บ Workspace ทีม">
-    @for (tab of tabs; track tab.path) {
-      <a
-        class="hub-underline-tab"
-        role="tab"
-        [id]="'team-ws-tab-' + tab.path"
-        [routerLink]="tabRouterLink(tab)"
-        queryParamsHandling="preserve"
-        [class.is-active]="activePath() === tab.path"
-        [attr.aria-selected]="activePath() === tab.path"
-      >
-        <span [class]="tab.icon" aria-hidden="true"></span>
-        <span>{{ tab.text }}</span>
-      </a>
+  @switch (access()) {
+    @case ('pending') {
+      <p class="p-4 text-sm opacity-70" role="status">กำลังเปิด Workspace ทีม…</p>
     }
-  </nav>
+    @case ('not-found') {
+      <app-page-head title="ไม่พบทีมนี้" [description]="'ไม่มีทีมรหัส「' + teamId() + '」ในระบบ'" />
+      <app-section-card title="ไม่พบทีมที่ต้องการเปิด">
+        <p class="fine m-0 mb-3">ลิงก์อาจเก่าหรือพิมพ์รหัสทีมไม่ถูกต้อง เลือกทีมจากรายการทีมอีกครั้ง</p>
+        <app-sf-button cssClass="e-primary e-small" type="button" (click)="backToHub()">กลับรายการทีม</app-sf-button>
+      </app-section-card>
+    }
+    @case ('out-of-scope') {
+      <app-page-head
+        [title]="'ทีม · ' + heading()"
+        description="ทีมนี้อยู่นอกขอบเขตที่คุณดูแล"
+      />
+      <app-section-card title="คุณไม่มีสิทธิ์ดูงานของทีมนี้">
+        <p class="fine m-0 mb-3">
+          Workspace ทีมเปิดได้เฉพาะทีมที่คุณดูแล หากต้องดูทีมนี้ ให้ผู้ดูแลระบบเพิ่มสิทธิ์ในหน้า「สิทธิ์ & บทบาท」
+        </p>
+        <app-sf-button cssClass="e-primary e-small" type="button" (click)="backToHub()">กลับรายการทีม</app-sf-button>
+      </app-section-card>
+    }
+    @default {
+      <app-page-head
+        [title]="'ทีม · ' + heading()"
+        [description]="
+          (card()?.trackSummary || 'Workspace ทีม') +
+          ' · หัวหน้าทีม: ' +
+          (card()?.leadName || '—')
+        "
+        [metrics]="[
+          { label: 'สมาชิก', value: '' + (card()?.memberCount ?? 0) },
+          { label: 'ใบเปิด', value: openTicketCount().toLocaleString('th-TH') },
+        ]"
+      >
+        <div actions class="flex flex-wrap gap-2">
+          <app-sf-button cssClass="e-outline e-small" type="button" (click)="backToHub()">กลับรายการทีม</app-sf-button>
+          <app-sf-button cssClass="e-flat e-small" type="button" (click)="clearTeam()">ล้างทีม</app-sf-button>
+        </div>
+      </app-page-head>
 
-  <router-outlet />
+      <nav class="hub-underline-tabs" appTabScroller role="tablist" aria-label="แท็บ Workspace ทีม">
+        @for (tab of tabs; track tab.path) {
+          <a
+            class="hub-underline-tab"
+            role="tab"
+            [id]="'team-ws-tab-' + tab.path"
+            [routerLink]="tabRouterLink(tab)"
+            queryParamsHandling="preserve"
+            [class.is-active]="activePath() === tab.path"
+            [attr.aria-selected]="activePath() === tab.path"
+          >
+            <span [class]="tab.icon" aria-hidden="true"></span>
+            <span>{{ tab.text }}</span>
+          </a>
+        }
+      </nav>
+
+      <router-outlet />
+    }
+  }
 </section>
