@@ -5,6 +5,7 @@ import {
   integrationHealth,
   integrationHealthLabel,
   integrationLastRunDay,
+  integrationUsable,
   opCreateAvailability,
   opCreateBlockedReason,
 } from '../../../shared/domain/integration-status';
@@ -250,5 +251,14 @@ describe('dispute score shown in the table and the detail pane', () => {
     assert.deepEqual(disputeScoreDisplay({ ...filed, status: 'APPROVED' }, projection), { before: 60, after: 100, source: 'filed' });
     assert.equal(formatDisputeScore(90), '90.0');
     assert.equal(formatDisputeScore(null), 'ยังไม่มีคะแนน');
+  });
+});
+
+describe('controls that need an integration', () => {
+  it('are usable only when the connection is set up and switched on', () => {
+    assert.equal(integrationUsable({ configured: true, enabled: true }), true);
+    assert.equal(integrationUsable({ configured: false, enabled: true }), false);
+    assert.equal(integrationUsable({ configured: true, enabled: false }), false);
+    assert.equal(integrationUsable(undefined), null);
   });
 });

@@ -137,6 +137,16 @@ export function opCreateAvailability(
   return status.writeback ? 'ready' : 'validate-only';
 }
 
+/**
+ * การเชื่อมต่อใช้งานได้หรือไม่สำหรับปุ่ม/แท็บที่ต้องพึ่งระบบปลายทาง
+ * `null` = ยังไม่รู้ (ยังโหลดไม่เสร็จ / ออฟไลน์) — อย่าซ่อนอะไรจากผู้ใช้ในสถานะนี้
+ */
+export function integrationUsable(
+  status: { configured: boolean; enabled: boolean } | null | undefined,
+): boolean | null {
+  return status ? status.configured && status.enabled : null;
+}
+
 /** เหตุผลที่สร้างใบงานไม่ได้ + สิ่งที่ผู้ใช้ต้องทำต่อ (ว่าง = สร้างได้) */
 export function opCreateBlockedReason(availability: OpCreateAvailability, isAdmin: boolean): string {
   switch (availability) {

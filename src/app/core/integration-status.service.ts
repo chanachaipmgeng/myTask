@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
   IntegrationStatusSummary,
+  integrationUsable,
   opCreateAvailability,
   opCreateBlockedReason,
 } from '../../../shared/domain/integration-status';
@@ -21,6 +22,9 @@ export class IntegrationStatusService {
   /** `unknown` until the first successful load (offline / mock mode never blocks the user). */
   readonly opCreate = computed(() => opCreateAvailability(this.state()?.openproject));
   readonly opCreateReason = computed(() => opCreateBlockedReason(this.opCreate(), effectiveRole() === 'admin'));
+
+  /** `null` until known. `false` = GitLab is not set up or switched off, so GitLab-only controls have nothing to do. */
+  readonly gitlabUsable = computed(() => integrationUsable(this.state()?.gitlab));
 
   refresh(): Promise<void> {
     if (!this.api) {
