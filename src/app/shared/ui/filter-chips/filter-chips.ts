@@ -31,8 +31,6 @@ export class FilterChipsComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() value = '';
   /** แถวเดียวเลื่อนข้าง — ใช้กับชิปสถานะใบงาน */
   @Input() nowrap = false;
-  /** brand = ปุ่มเติมสีหลัก · ink = ปุ่มเติมสีเข้ม (โหมดสว่าง) / สีอ่อน (โหมดมืด) */
-  @Input() tone: 'brand' | 'ink' = 'brand';
   @Output() readonly valueChange = new EventEmitter<string>();
 
   @ViewChild('track') private trackRef?: ElementRef<HTMLElement>;

@@ -62,6 +62,7 @@
             class="kpi-stat__progress w-full h-2 rounded-full overflow-hidden relative"
             [style.backgroundColor]="theme.progressTrack()"
             role="progressbar"
+            [attr.aria-label]="title"
             [attr.aria-valuenow]="progress"
             aria-valuemin="0"
             aria-valuemax="100"

@@ -4,11 +4,11 @@
   subtitle="ทีมที่ใส่ webhook ของตัวเองจะได้รับแจ้งเตือนของใบงานทีมนั้นในช่องของทีม · ทีมที่ยังไม่ใส่ใช้ webhook กลางเหมือนเดิม"
 >
   @if (loading()) {
-    <p class="text-sm opacity-70">กำลังโหลดปลายทางแจ้งเตือน…</p>
+    <p class="text-sm text-muted">กำลังโหลดปลายทางแจ้งเตือน…</p>
   } @else if (loadError()) {
     <p class="text-sm text-[var(--danger)]">{{ loadError() }}</p>
   } @else if (data(); as d) {
-    <p class="text-xs opacity-75 mb-3">
+    <p class="text-xs text-muted mb-3">
       ลำดับการเลือกทีมของใบงาน: ทีมที่ผูกกับโปรเจกต์ด้านล่าง → ทีมเดียวที่ผูกไว้ในหน้าโปรเจกต์ → ทีมของผู้รับงาน ·
       webhook กลาง:
       <app-status-badge [label]="d.hasCentralWebhook ? 'ตั้งค่าแล้ว · ช่อง ' + d.centralChannel : 'ยังไม่ตั้งค่า'" [tone]="d.hasCentralWebhook ? 'success' : 'warning'" />
@@ -54,15 +54,15 @@
     </div>
 
     <h4 class="text-sm font-semibold mt-5 mb-2">ผูกโปรเจกต์กับทีม</h4>
-    <p class="text-xs opacity-75 mb-2">ใช้เมื่อโปรเจกต์มีหลายทีม หรืออยากให้แจ้งเตือนของโปรเจกต์ไปทีมอื่นที่ไม่ใช่ทีมของผู้รับงาน</p>
+    <p class="text-xs text-muted mb-2">ใช้เมื่อโปรเจกต์มีหลายทีม หรืออยากให้แจ้งเตือนของโปรเจกต์ไปทีมอื่นที่ไม่ใช่ทีมของผู้รับงาน</p>
     @if (d.routes.length === 0) {
-      <p class="text-sm opacity-70">ยังไม่มีโปรเจกต์ที่ผูกไว้</p>
+      <p class="text-sm text-muted">ยังไม่มีโปรเจกต์ที่ผูกไว้</p>
     } @else {
       <ul class="flex flex-col gap-1 mb-3">
         @for (r of d.routes; track r.projectId) {
           <li class="flex items-center gap-2 flex-wrap text-sm">
             <span>{{ r.projectName || 'โปรเจกต์ ' + r.projectId }}</span>
-            <span class="opacity-60 font-mono text-xs">{{ r.projectIdentifier || r.projectId }}</span>
+            <span class="text-muted font-mono text-xs">{{ r.projectIdentifier || r.projectId }}</span>
             <span aria-hidden="true">→</span>
             <app-status-badge [label]="teamName()(r.teamId)" tone="primary" />
             @if (canEdit()) {

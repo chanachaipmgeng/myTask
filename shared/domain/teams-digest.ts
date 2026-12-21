@@ -15,7 +15,7 @@ export const DIGEST_KIND_LABEL: Record<AlertKind, string> = {
   'policy-breach': 'เกิน Policy Date',
   'policy-alert': 'ถึงวัน Alert SLA',
   deadline: 'ใกล้/เกินกำหนดส่ง',
-  overrun: 'actual เกิน estimate',
+  overrun: 'เวลาจริงเกินประมาณการ',
 };
 
 export const DIGEST_MAX_PER_KIND = 10;

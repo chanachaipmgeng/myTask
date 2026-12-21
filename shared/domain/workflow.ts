@@ -306,10 +306,10 @@ export function editWorkflow(ticket: Ticket, fields: WorkflowFields): MoveResult
     return { ok: false, message: 'Story Points ต้องเป็น 1, 2, 3, 5, 8 หรือ 13' };
   }
   if (fields.discipline && !isDiscipline(fields.discipline)) {
-    return { ok: false, message: 'สายงานไม่ถูกต้อง' };
+    return { ok: false, message: 'ด้านเทคนิคไม่ถูกต้อง' };
   }
   if (fields.workCategory && !isWorkCategory(fields.workCategory)) {
-    return { ok: false, message: 'หมวดไม่ถูกต้อง' };
+    return { ok: false, message: 'หมวดงานไม่ถูกต้อง' };
   }
   const pocResult = fields.workCategory === 'R&D-PoC' && isPocResult(fields.pocResult) ? fields.pocResult : '';
   const bugCause = isBugCategory(fields.workCategory) && isBugCause(fields.bugCause) ? fields.bugCause : '';

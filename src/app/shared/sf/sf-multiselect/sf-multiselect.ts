@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import {
   CheckBoxSelectionService,
   FieldSettingsModel,
@@ -40,6 +40,8 @@ export interface SfMultiSelectOptions {
       [showDropDownIcon]="options().showDropDownIcon ?? true"
       [width]="options().width ?? width()"
       [cssClass]="options().cssClass ?? cssClass()"
+      [htmlAttributes]="htmlAttributes()"
+      (created)="rendered.set(true)"
       (change)="onChange($event)"
     ></ejs-multiselect>
   `,
@@ -58,9 +60,31 @@ export class SfMultiSelectComponent {
   readonly disabled = input<boolean>(false);
   readonly width = input<string>('100%');
   readonly cssClass = input<string>('');
+  /** Name read by screen readers; falls back to the placeholder. */
+  readonly ariaLabel = input<string>('');
   readonly options = input<SfMultiSelectOptions>({});
 
   readonly valueChange = output<string[]>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly rendered = signal(false);
+  private readonly accessibleName = computed(
+    () => this.ariaLabel() || this.options().placeholder || this.placeholder(),
+  );
+  protected readonly htmlAttributes = computed<Record<string, string>>(() => ({
+    'aria-label': this.accessibleName(),
+  }));
+
+  constructor() {
+    // Box mode renders the selected chips as an unnamed role="listbox"; give it the field's name.
+    effect(() => {
+      if (!this.rendered()) return;
+      const name = this.accessibleName();
+      this.host.nativeElement
+        .querySelector('.e-chips-collection')
+        ?.setAttribute('aria-label', name + ' (รายการที่เลือก)');
+    });
+  }
 
   protected onChange(event: MultiSelectChangeEventArgs): void {
     const val = Array.isArray(event.value) ? event.value.map(String) : [];

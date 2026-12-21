@@ -96,6 +96,14 @@ a.profile-card__title {
   text-decoration: none;
   cursor: pointer;
 
+  /* จอสัมผัส: พื้นที่แตะสูง >=40px โดยความสูงแถวเท่าเดิม */
+  @media (pointer: coarse) {
+    position: relative;
+    z-index: 1;
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+
   &:hover {
     text-decoration: underline;
   }
@@ -148,17 +156,17 @@ a.profile-card__title {
 
 .profile-card__index.is-good,
 .profile-card__kpi-row strong.is-good {
-  color: #10b981;
+  color: var(--emerald-text);
 }
 
 .profile-card__index.is-warn,
 .profile-card__kpi-row strong.is-warn {
-  color: #d97706;
+  color: var(--amber-text);
 }
 
 .profile-card__index.is-low,
 .profile-card__kpi-row strong.is-low {
-  color: #e11d48;
+  color: var(--rose-text);
 }
 
 .profile-card__kpi {

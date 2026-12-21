@@ -24,6 +24,11 @@
 
 .reports-table-wrap {
   overflow-x: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
 }
 
 .reports-table {

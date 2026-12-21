@@ -12,7 +12,7 @@
       <div class="rounded-lg bg-[color:var(--surface-sunken)] border border-[color:var(--line)] p-3 flex flex-col gap-1.5 text-xs">
         <div class="flex items-center justify-between text-[color:var(--text-muted)]">
           <span class="flex items-center gap-1 font-medium">
-            <span class="e-icons e-folder text-blue-500"></span>
+            <span class="e-icons e-folder text-tone-link"></span>
             {{ b.projectName }}
           </span>
           @if (b.personName) {
@@ -36,7 +36,7 @@
           </app-sf-button>
         </div>
         @if (aiDraftNote(); as note) {
-          <div class="mt-1 rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1.5 text-[11px] text-violet-300">
+          <div class="mt-1 rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1.5 text-[11px] text-tone-violet">
             <strong>{{ aiDraftProvider() === 'gemini' ? 'Gemini 2.5' : 'Smart Engine' }}:</strong> {{ note }}
           </div>
         }
@@ -125,7 +125,7 @@
       <div class="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3 text-xs flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="font-bold text-indigo-400">📊 AI Effort Estimator:</span>
+            <span class="font-bold text-tone-violet">📊 AI Effort Estimator:</span>
             <span class="font-semibold">แนะนำ {{ est.recommendedMd }} MD (ไซส์ {{ est.size }})</span>
             <span class="text-[color:var(--text-muted)]">· ความมั่นใจ: {{ est.confidence }}</span>
           </div>
@@ -139,7 +139,7 @@
         </div>
         <p class="m-0 text-[color:var(--text-muted)]">{{ est.reasoning }}</p>
         @if (est.warning) {
-          <div class="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-amber-400 font-medium">
+          <div class="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-tone-warning font-medium">
             ⚠️ {{ est.warning }}
           </div>
         }

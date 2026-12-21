@@ -85,8 +85,8 @@ export function alertsForTicket(
       id: `${ticket.id}:overrun`,
       ticketId: ticket.id,
       kind: 'overrun',
-      shortLabel: `actual จะเกิน ${overPct}%`,
-      message: `${ticket.id} actual มีแนวโน้ม ${formatMd(projected)} MD เกิน estimate ${formatMd(ticket.estimateMd)} MD มากกว่า ${overPct}%`,
+      shortLabel: `เวลาจริงจะเกิน ${overPct}%`,
+      message: `${ticket.id} เวลาจริงมีแนวโน้ม ${formatMd(projected)} MD เกินประมาณการ ${formatMd(ticket.estimateMd)} MD มากกว่า ${overPct}%`,
     });
   }
   return alerts;

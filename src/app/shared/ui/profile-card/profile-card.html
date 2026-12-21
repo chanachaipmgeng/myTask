@@ -1,13 +1,13 @@
 <div class="profile-card__top">
   @if (hasPerson()) {
-    <app-person-avatar [personId]="personId()" [name]="avatarName()" [size]="avatarSize()" />
+    <app-person-avatar [personId]="personId()" [name]="avatarName()" [size]="avatarSize()" [linkToWorkspace]="!interactive()" />
   } @else {
     <span class="profile-card__mark" aria-hidden="true">
       <span [class]="markIcon()"></span>
     </span>
   }
   <div class="profile-card__meta">
-    @if (workspaceHref()) {
+    @if (workspaceHref() && !interactive()) {
       <a
         class="profile-card__title"
         [href]="workspaceHref()"
@@ -29,7 +29,7 @@
         @if (team()) {
           <span class="profile-card__team">{{ team() }}</span>
         }
-        @for (badge of badges(); track badge.label) {
+        @for (badge of visibleBadges(); track badge.label) {
           <app-status-badge [label]="badge.label" [tone]="badge.tone || 'info'" />
         }
       </div>

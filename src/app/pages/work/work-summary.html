@@ -208,7 +208,7 @@
                 }
                 <app-status-badge [label]="healthLabel(row.health)" [tone]="healthTone(row.health)" />
               </div>
-              <div class="health-row__bar" role="progressbar" [attr.aria-valuenow]="row.closedPct" aria-valuemin="0" aria-valuemax="100">
+              <div class="health-row__bar" role="progressbar" [attr.aria-label]="'ความคืบหน้า ' + resolveProjectTitle(row.projectKey, row.label)" [attr.aria-valuenow]="row.closedPct" aria-valuemin="0" aria-valuemax="100">
                 <span [style.width.%]="row.closedPct"></span>
               </div>
               <div class="health-row__meta tabular-nums">

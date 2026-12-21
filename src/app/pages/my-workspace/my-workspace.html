@@ -120,7 +120,7 @@
       <!-- Priority 1: Actionable Todo Agenda -->
       <app-section-card
         title="สิ่งที่ต้องทำวันนี้"
-        subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อเปิด 360°"
+        subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อดูรายละเอียด"
         [badge]="topTodoItems().length.toLocaleString('th-TH') + ' รายการ'"
         badgeTone="warning"
       >
@@ -154,18 +154,20 @@
           <div class="me-todo-list">
             @for (item of topTodoItems(); track item.id) {
               <div class="me-todo-wrap">
-                <div class="me-todo-row" role="button" tabindex="0" (click)="openTicket(item.id)" (keydown.enter)="openTicket(item.id)">
-                  <span class="me-todo-row__icon" [attr.data-level]="item.priorityLevel" aria-hidden="true">
-                    <span class="e-icons" [class.e-warning]="item.priorityLevel === 'high'" [class.e-check-box]="item.priorityLevel === 'medium'" [class.e-clock]="item.priorityLevel === 'normal'"></span>
-                  </span>
-                  <div class="me-todo-row__content">
-                    <div class="me-todo-row__title">{{ item.id }} · {{ item.title }}</div>
-                    <div class="me-todo-row__meta">
-                      <span>กำหนดส่ง {{ item.dueLabel }}</span>
-                      <span>·</span>
-                      <span>{{ item.nextAction }}</span>
-                    </div>
-                  </div>
+                <div class="me-todo-row" (click)="openTicket(item.id)">
+                  <button type="button" class="me-todo-row__main">
+                    <span class="me-todo-row__icon" [attr.data-level]="item.priorityLevel" aria-hidden="true">
+                      <span class="e-icons" [class.e-warning]="item.priorityLevel === 'high'" [class.e-check-box]="item.priorityLevel === 'medium'" [class.e-clock]="item.priorityLevel === 'normal'"></span>
+                    </span>
+                    <span class="me-todo-row__content">
+                      <span class="me-todo-row__title">{{ item.id }} · {{ item.title }}</span>
+                      <span class="me-todo-row__meta">
+                        <span>กำหนดส่ง {{ item.dueLabel }}</span>
+                        <span>·</span>
+                        <span>{{ item.nextAction }}</span>
+                      </span>
+                    </span>
+                  </button>
                   <div class="me-todo-row__right">
                     <app-sf-button
                       cssClass="e-outline e-small"

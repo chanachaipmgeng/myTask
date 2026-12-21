@@ -96,5 +96,5 @@ function messageFor(channel: string, kind: TeamsEventKind, ticket: Ticket, overr
     return `ช่อง ${channel}: สัปดาห์ที่ commit ใกล้หมด ใบ ${ticket.id} เหลือ ${formatMd(ticket.workingDaysLeft ?? 0)} วันทำการและยังไม่ปิด`;
   }
   const projected = projectedActual(ticket);
-  return `ช่อง ${channel}: actual มีแนวโน้มเกิน estimate มากกว่า ${overrunPercentLabel(overrunLimit)} ใบ ${ticket.id} คาดว่า ${formatMd(projected ?? 0)} MD จาก estimate ${formatMd(ticket.estimateMd)} MD`;
+  return `ช่อง ${channel}: เวลาจริงมีแนวโน้มเกินประมาณการมากกว่า ${overrunPercentLabel(overrunLimit)} ใบ ${ticket.id} คาดว่า ${formatMd(projected ?? 0)} MD จาก estimate ${formatMd(ticket.estimateMd)} MD`;
 }

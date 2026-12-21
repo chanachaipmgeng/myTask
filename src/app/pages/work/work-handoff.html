@@ -117,7 +117,7 @@
             ></app-status-badge>
           </ng-template>
           <ng-template #hoursTpl let-data>
-            <span [class.text-rose-600]="data.isOverSla" [class.font-bold]="data.isOverSla">
+            <span [class.text-tone-danger]="data.isOverSla" [class.font-bold]="data.isOverSla">
               {{ data.hoursSpent }} ชม.
               @if (data.isOverSla) {
                 !

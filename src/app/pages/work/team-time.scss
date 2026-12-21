@@ -51,6 +51,15 @@
   font-weight: 600;
   background: color-mix(in srgb, #22c55e 16%, transparent);
   color: inherit;
+
+  /* จอสัมผัส: พื้นที่แตะสูง >=40px โดยแถวตารางสูงเท่าเดิม */
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px 0;
+    }
+  }
 }
 
 /* ว่าง = เทา (ไม่ใช่แดง) · ไม่ครบ = ส้ม · ครบ = เขียว */

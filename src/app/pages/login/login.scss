@@ -8,6 +8,8 @@
   --lg-card: rgba(12, 15, 28, 0.88);
   --lg-tile: rgba(18, 22, 42, 0.72);
   --lg-tile-line: rgba(148, 163, 184, 0.14);
+  --lg-input-bg: rgba(0, 0, 0, 0.22);
+  --lg-input-line: var(--lg-tile-line);
   --lg-btn: #ffffff;
   --lg-btn-ink: #1f2937;
   --lg-btn-line: rgba(255, 255, 255, 0.16);
@@ -25,6 +27,8 @@
   --lg-card: rgba(255, 255, 255, 0.96);
   --lg-tile: rgba(255, 255, 255, 0.82);
   --lg-tile-line: rgba(39, 70, 179, 0.12);
+  --lg-input-bg: #ffffff;
+  --lg-input-line: rgba(39, 70, 179, 0.32);
   --lg-btn: #ffffff;
   --lg-btn-ink: #1f2937;
   --lg-btn-line: rgba(15, 23, 42, 0.18);
@@ -180,7 +184,7 @@
   &__mark {
     width: 52px;
     height: 52px;
-    border-radius: 14px;
+    border-radius: var(--radius-nested);
     margin-bottom: 4px;
     box-shadow: 0 12px 30px -12px rgba(139, 92, 246, 0.6);
   }
@@ -221,7 +225,7 @@
   width: 100%;
   min-height: 50px;
   padding: 0 18px;
-  border-radius: 14px;
+  border-radius: var(--radius-nested);
   font: inherit;
   font-size: 0.98rem;
   font-weight: 700;
@@ -426,7 +430,6 @@
     gap: 4px;
     font-size: 0.85rem;
     min-width: 0;
-
     strong {
       font-size: 0.9rem;
     }
@@ -454,7 +457,8 @@
     border-radius: 12px;
     border: 1px solid var(--tone);
     background: var(--lg-page);
-    color: var(--tone);
+    /* Border and glow keep the pure tone; the digit leans towards the ink so it reads at AA in both themes. */
+    color: color-mix(in srgb, var(--tone) 68%, var(--lg-ink));
     font-size: 0.8rem;
     font-weight: 800;
     box-shadow: 0 0 18px -6px var(--tone);
@@ -557,7 +561,7 @@
     border-radius: 6px;
     background: rgba(217, 119, 6, 0.18);
     border: 1px solid rgba(217, 119, 6, 0.4);
-    color: #f59e0b;
+    color: var(--amber-text);
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.06em;
@@ -572,6 +576,11 @@
   &__row {
     display: flex;
     gap: 8px;
+
+    // Narrow phones: the field takes the full row so its placeholder is not cut off.
+    @media (max-width: 420px) {
+      flex-wrap: wrap;
+    }
   }
 
   &__input {
@@ -580,11 +589,15 @@
     height: 38px;
     padding: 0 12px;
     border-radius: 10px;
-    border: 1px solid var(--lg-tile-line);
-    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--lg-input-line);
+    background: var(--lg-input-bg);
     color: var(--lg-ink);
     font-size: 0.85rem;
     outline: none;
+
+    @media (max-width: 420px) {
+      flex-basis: 100%;
+    }
 
     &:focus {
       border-color: rgba(139, 92, 246, 0.7);
@@ -592,7 +605,6 @@
 
     &::placeholder {
       color: var(--lg-muted);
-      opacity: 0.75;
     }
   }
 
@@ -608,6 +620,10 @@
     font-weight: 600;
     cursor: pointer;
 
+    @media (max-width: 420px) {
+      flex: 1 1 auto;
+    }
+
     &:hover:not(:disabled) {
       background: rgba(217, 119, 6, 0.32);
     }
@@ -621,7 +637,7 @@
   &__error {
     margin: 0;
     font-size: 0.78rem;
-    color: #f43f5e;
+    color: var(--rose-text);
   }
 }
 

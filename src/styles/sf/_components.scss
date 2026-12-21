@@ -7,6 +7,7 @@
 .appbar-chip-btn.e-primary:not(:disabled),
 .page-head .e-btn.e-primary:not(.e-outline):not(:disabled),
 .section-card .e-btn.e-primary:not(.e-outline):not(:disabled),
+.e-sidebar .e-btn.e-primary:not(.e-outline):not(:disabled),
 .e-dialog .e-btn.e-primary:not(.e-outline):not(:disabled) {
   background: var(--primary) !important;
   border-color: var(--primary-hover) !important;
@@ -16,6 +17,7 @@
 .shell-main .e-btn.e-primary:not(.e-outline):not(:disabled):hover,
 .page-head .e-btn.e-primary:not(.e-outline):not(:disabled):hover,
 .section-card .e-btn.e-primary:not(.e-outline):not(:disabled):hover,
+.e-sidebar .e-btn.e-primary:not(.e-outline):not(:disabled):hover,
 .e-dialog .e-btn.e-primary:not(.e-outline):not(:disabled):hover {
   background: var(--primary-hover) !important;
 }
@@ -26,24 +28,25 @@
   color: var(--primary-bright) !important;
 }
 
-/* Solid Semantic Action Buttons */
+/* Solid Semantic Action Buttons — fills are one step darker than the accent hue
+   so the white label reads at >= 4.5:1 (WCAG AA). */
 .e-btn.e-success:not(.e-outline):not(:disabled),
 .e-btn.e-btn-emerald:not(.e-outline):not(:disabled) {
-  background: #059669 !important;
-  border-color: #047857 !important;
+  background: #047857 !important;
+  border-color: #065f46 !important;
   color: #ffffff !important;
   &:hover {
-    background: #047857 !important;
+    background: #065f46 !important;
   }
 }
 
 .e-btn.e-info:not(.e-outline):not(:disabled),
 .e-btn.e-btn-teal:not(.e-outline):not(:disabled) {
-  background: #0d9488 !important;
-  border-color: #0f766e !important;
+  background: #0f766e !important;
+  border-color: #115e59 !important;
   color: #ffffff !important;
   &:hover {
-    background: #0f766e !important;
+    background: #115e59 !important;
   }
 }
 
@@ -57,11 +60,11 @@
 }
 
 .e-btn.e-warning:not(.e-outline):not(:disabled) {
-  background: #d97706 !important;
-  border-color: #b45309 !important;
+  background: #b45309 !important;
+  border-color: #92400e !important;
   color: #ffffff !important;
   &:hover {
-    background: #b45309 !important;
+    background: #92400e !important;
   }
 }
 
@@ -78,7 +81,7 @@
 .e-btn.e-outline.e-success:not(:disabled),
 .e-btn.e-outline.e-btn-emerald:not(:disabled) {
   border-color: rgba(16, 185, 129, 0.42) !important;
-  color: var(--emerald, #059669) !important;
+  color: var(--emerald-text, #047857) !important;
   background: rgba(16, 185, 129, 0.06) !important;
   &:hover {
     background: rgba(16, 185, 129, 0.14) !important;
@@ -89,7 +92,7 @@
 .e-btn.e-outline.e-info:not(:disabled),
 .e-btn.e-outline.e-btn-teal:not(:disabled) {
   border-color: rgba(20, 184, 166, 0.42) !important;
-  color: var(--teal, #0d9488) !important;
+  color: var(--teal-text, #0f766e) !important;
   background: rgba(20, 184, 166, 0.06) !important;
   &:hover {
     background: rgba(20, 184, 166, 0.14) !important;
@@ -99,7 +102,7 @@
 
 .e-btn.e-outline.e-btn-violet:not(:disabled) {
   border-color: rgba(139, 92, 246, 0.42) !important;
-  color: var(--violet, #7c3aed) !important;
+  color: var(--violet-text, #6d28d9) !important;
   background: rgba(139, 92, 246, 0.06) !important;
   &:hover {
     background: rgba(139, 92, 246, 0.14) !important;
@@ -109,7 +112,7 @@
 
 .e-btn.e-outline.e-warning:not(:disabled) {
   border-color: rgba(245, 158, 11, 0.45) !important;
-  color: var(--amber, #d97706) !important;
+  color: var(--amber-text, #b45309) !important;
   background: rgba(245, 158, 11, 0.07) !important;
   &:hover {
     background: rgba(245, 158, 11, 0.15) !important;
@@ -119,7 +122,7 @@
 
 .e-btn.e-outline.e-danger:not(:disabled) {
   border-color: rgba(244, 63, 94, 0.42) !important;
-  color: var(--rose, #e11d48) !important;
+  color: var(--rose-text, #be123c) !important;
   background: rgba(244, 63, 94, 0.06) !important;
   &:hover {
     background: rgba(244, 63, 94, 0.14) !important;
@@ -1199,6 +1202,75 @@ body.e-dark-mode .e-btn:disabled:not(.e-success):not(.e-primary):not(.e-flat):no
   color: rgba(241, 245, 255, 0.62) !important;
   border-color: rgba(148, 163, 255, 0.22) !important;
   background: rgba(148, 163, 255, 0.04) !important;
+}
+
+/* Syncfusion's dark indigo (#6366f1 / #818cf8) misses AA both as a fill under a white label and as
+   text on the dark card: selected calendar day, outline-primary button, active tab label. */
+/* Touch: the splitter's collapse arrows get a 40px hit area through a transparent border;
+   the visible dot stays 26px. The extra 14px grows away from the bar so the two arrows
+   do not take each other's area. */
+@media (pointer: coarse) {
+  .e-splitter .e-split-bar .e-navigate-arrow {
+    box-sizing: border-box !important;
+    width: 40px !important;
+    height: 40px !important;
+    border: 0 solid transparent !important;
+    background-clip: padding-box !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-up {
+    margin: -14px -7px 0;
+    border-width: 14px 7px 0 !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-down {
+    margin: 0 -7px -14px;
+    border-width: 0 7px 14px !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-left {
+    margin: -7px 0 -7px -14px;
+    border-width: 7px 0 7px 14px !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-right {
+    margin: -7px -14px -7px 0;
+    border-width: 7px 14px 7px 0 !important;
+  }
+
+  /* Checkbox without a visible label (permission matrices, card toggles): 16px box, 40px hit area. */
+  app-sf-checkbox.is-bare .e-checkbox-wrapper label {
+    padding: 12px;
+    margin: -12px;
+  }
+}
+
+/* Theme default #e45959 on #fff5f5 is 3.3:1; the other severities already pass. */
+body.e-light-mode .e-message.e-filled.e-error {
+  --color-sf-msg-danger-color-alt2: #b91c1c;
+}
+
+body.e-dark-mode .e-calendar .e-content td.e-selected span.e-day {
+  background: var(--primary) !important;
+  border-color: var(--primary-bright) !important;
+  color: #ffffff !important;
+}
+
+body.e-dark-mode .e-btn.e-outline.e-primary:not(:disabled) {
+  color: var(--link) !important;
+  border-color: color-mix(in srgb, var(--link) 55%, transparent) !important;
+}
+
+body.e-dark-mode .e-btn.e-outline.e-primary:not(:disabled):hover,
+body.e-dark-mode .e-btn.e-outline.e-primary:not(:disabled):focus,
+body.e-dark-mode .e-btn.e-outline.e-primary:not(:disabled):active {
+  background: var(--primary) !important;
+  border-color: var(--primary-bright) !important;
+  color: #ffffff !important;
+}
+
+body.e-dark-mode .e-tab .e-tab-header .e-toolbar-item.e-active .e-tab-text {
+  color: var(--link) !important;
 }
 
 .e-dialog.app-modal,

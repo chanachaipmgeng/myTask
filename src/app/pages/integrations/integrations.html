@@ -132,7 +132,7 @@
               />
             </label>
             <div class="field md:col-span-2 flex flex-wrap gap-2 items-center">
-              <span class="text-sm opacity-80">
+              <span class="text-sm text-muted">
                 Team staging (env): <strong>{{ teamStaging() }}</strong>
                 @if (teamStaging() === 'rd') {
                   <span class="e-badge e-badge-warning e-badge-pill ml-2">กรองเฉพาะคนที่เปิดใช้</span>
@@ -156,7 +156,7 @@
                 [disabled]="!canEdit() || !groupSelectOptions().length"
                 [options]="{ placeholder: 'ว่าง = ใช้กติกาเดิม (non-locked + staging)', showSelectAll: true, mode: 'CheckBox' }"
               />
-              <span class="text-xs opacity-70 mt-1 block">
+              <span class="text-xs text-muted mt-1 block">
                 ว่าง = พฤติกรรมเดิม · เมื่อเลือกกลุ่มแล้ว sync-users จะเปิด active เฉพาะสมาชิกในกลุ่มที่ยังไม่ถูก lock · กด“ดึงโปรเจกต์/สถานะ”หรือ“ตรวจซิงก์”เพื่อโหลดรายการกลุ่ม
               </span>
             </label>
@@ -191,7 +191,7 @@
                   {{ audit.source }}
                 </span>
                 @if (audit.message) {
-                  <span class="opacity-80">{{ audit.message }}</span>
+                  <span class="text-muted">{{ audit.message }}</span>
                 }
               </div>
               @if (audit.users) {
@@ -234,7 +234,7 @@
                         }
                       </div>
                     } @else {
-                      <div class="opacity-70 text-xs mt-1">typeMap ครอบคลุมครบ</div>
+                      <div class="text-muted text-xs mt-1">typeMap ครอบคลุมครบ</div>
                     }
                   </div>
                   <div>
@@ -246,7 +246,7 @@
                         }
                       </div>
                     } @else {
-                      <div class="opacity-70 text-xs mt-1">statusMap ครอบคลุมครบ</div>
+                      <div class="text-muted text-xs mt-1">statusMap ครอบคลุมครบ</div>
                     }
                   </div>
                 </div>
@@ -306,7 +306,7 @@
               }
             </div>
           } @else {
-            <p class="text-sm opacity-70 m-0">ยังไม่ได้รันรายงาน — กด“ตรวจซิงก์สด”เพื่อเทียบกับ myProject</p>
+            <p class="text-sm text-muted m-0">ยังไม่ได้รันรายงาน — กด“ตรวจซิงก์สด”เพื่อเทียบกับ myProject</p>
           }
         </app-section-card>
 
@@ -442,7 +442,7 @@
             <div>
               <div class="flex items-center gap-2 mb-2">
                 <span class="e-badge e-badge-teal e-badge-pill">วันที่ Policy &amp; SLA</span>
-                <span class="text-xs opacity-75">
+                <span class="text-xs text-muted">
                   วันที่รับเรื่อง · วันเตือนล่วงหน้า · เส้นตาย Policy SLA · วันส่งมอบ/ตอบกลับ (ใช้คำนวณ Fair Cutoff และ Due Fallback)
                 </span>
               </div>
@@ -475,7 +475,7 @@
             <div class="pt-2 border-t border-slate-200/60 dark:border-slate-700/50">
               <div class="flex items-center gap-2 mb-2">
                 <span class="e-badge e-badge-secondary e-badge-pill">ฟิลด์ที่ใช้คิดคะแนน</span>
-                <span class="text-xs opacity-75">ขนาดงาน · สายงาน · ประเภท · Variance · MR / Bug / PoC</span>
+                <span class="text-xs text-muted">ขนาดงาน · สายงาน · ประเภท · Variance · MR / Bug / PoC</span>
               </div>
               <div class="form-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 @for (row of generalCustomFieldRows; track row.key) {
@@ -575,7 +575,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="e-badge e-badge-primary e-badge-pill">ตารางจับคู่ Priority → Type → Policy Date &amp; Alert Date</span>
-                <span class="text-xs opacity-75">เลือก Priority จาก myProject แล้วกำหนดวันตาม Type (Policy = วันรับเรื่อง + X วันทำการ · Alert = ก่อน Policy Y วันทำการ)</span>
+                <span class="text-xs text-muted">เลือก Priority จาก myProject แล้วกำหนดวันตาม Type (Policy = วันรับเรื่อง + X วันทำการ · Alert = ก่อน Policy Y วันทำการ)</span>
               </div>
               @if (canEdit()) {
                 <app-sf-button
@@ -590,7 +590,8 @@
             </div>
 
             @if (canEdit()) {
-              <div class="form-grid grid grid-cols-1 md:grid-cols-12 gap-3 items-end mb-3 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700/60 bg-slate-500/5">
+              <app-section-card variant="nested" class="block mb-3">
+                <div class="form-grid grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 <label class="field md:col-span-4">
                   <span>1. Priority (ความสำคัญ)</span>
                   <app-sf-dropdown
@@ -637,7 +638,7 @@
                   />
                 </label>
                 <div class="md:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span class="text-xs opacity-75">
+                  <span class="text-xs text-muted">
                     ตัวอย่างคำนวณ: {{ previewRuleDates(newRulePolicyDays(), newRuleAlertLeadDays()) }}
                   </span>
                   <app-sf-button
@@ -649,17 +650,18 @@
                     + เพิ่ม / อัปเดตกฎ
                   </app-sf-button>
                 </div>
-              </div>
+                </div>
+              </app-section-card>
             }
 
             @if (priorityRuleGroups().length > 0) {
               <div class="flex flex-col gap-3 mb-4">
                 @for (grp of priorityRuleGroups(); track grp.priority) {
-                  <div class="rounded-xl border border-slate-200/70 dark:border-slate-700/60 p-3">
+                  <app-section-card variant="nested">
                     <div class="flex items-center justify-between gap-2 mb-2">
                       <div class="flex items-center gap-2">
                         <app-status-badge [label]="grp.priority" [tone]="grp.tone" />
-                        <span class="text-xs opacity-70">{{ grp.rules.length }} เงื่อนไข Type</span>
+                        <span class="text-xs text-muted">{{ grp.rules.length }} เงื่อนไข Type</span>
                       </div>
                     </div>
                     <div class="flex flex-col gap-2">
@@ -696,7 +698,7 @@
                               format="n0"
                             />
                           </div>
-                          <div class="md:col-span-3 text-xs opacity-75">
+                          <div class="md:col-span-3 text-xs text-muted">
                             {{ previewRuleDates(rule.policyWorkingDays, rule.alertLeadWorkingDays) }}
                           </div>
                           <div class="md:col-span-1 flex justify-end">
@@ -716,11 +718,11 @@
                         </div>
                       }
                     </div>
-                  </div>
+                  </app-section-card>
                 }
               </div>
             } @else {
-              <p class="text-xs opacity-75 mb-4 mt-1">
+              <p class="text-xs text-muted mb-4 mt-1">
                 ยังไม่มีกฎเฉพาะ Priority + Type — ระบบจะใช้ค่าสำรองระดับ TicketType ด้านล่างเมื่อ Policy / Alert ว่าง (เลือก Priority แล้วเลือก Type ด้านบนเพื่อเพิ่มกฎ)
               </p>
             }
@@ -733,7 +735,7 @@
             <div class="form-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               @for (item of autoSlaTypeRows; track item.key) {
                 <label class="field">
-                  <span>{{ item.label }} <small class="opacity-65">({{ item.hint }})</small></span>
+                  <span>{{ item.label }} <small class="text-muted">({{ item.hint }})</small></span>
                   <app-sf-number
                     [value]="autoSlaDaysByType()[item.key]"
                     (valueChange)="setAutoSlaDaysForType(item.key, $event)"
@@ -987,7 +989,8 @@
         >
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- OpenProject Sync Toggle -->
-            <div class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] flex items-center justify-between shadow-xs">
+            <app-section-card variant="nested">
+              <div class="flex items-center justify-between gap-3">
               <div class="flex flex-col gap-0.5">
                 <div class="flex items-center gap-2">
                   <span class="font-bold text-sm text-[color:var(--text)]">ซิงก์ myProject อัตโนมัติ</span>
@@ -1006,10 +1009,12 @@
               >
                 {{ syncSources().openproject ? 'ระงับซิงก์' : 'เปิดซิงก์' }}
               </app-sf-button>
-            </div>
+              </div>
+            </app-section-card>
 
             <!-- GitLab Sync Toggle -->
-            <div class="p-3.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] flex items-center justify-between shadow-xs">
+            <app-section-card variant="nested">
+              <div class="flex items-center justify-between gap-3">
               <div class="flex flex-col gap-0.5">
                 <div class="flex items-center gap-2">
                   <span class="font-bold text-sm text-[color:var(--text)]">ซิงก์ GitLab อัตโนมัติ</span>
@@ -1028,7 +1033,8 @@
               >
                 {{ syncSources().gitlab ? 'ระงับซิงก์' : 'เปิดซิงก์' }}
               </app-sf-button>
-            </div>
+              </div>
+            </app-section-card>
           </div>
         </app-section-card>
 

@@ -67,7 +67,7 @@
       [badgeTone]="openChanges().length ? 'warning' : 'success'"
     >
       @if (openChanges().length === 0) {
-        <p class="text-sm opacity-75">ไม่มีคำขอค้าง</p>
+        <p class="text-sm text-muted">ไม่มีคำขอค้าง</p>
       } @else {
         <ul class="m-0 flex list-none flex-col gap-3 p-0">
           @for (c of openChanges(); track c.id) {
@@ -81,7 +81,7 @@
                   @if (c.status === 'approved') {
                     <span class="e-badge e-badge-pill e-badge-violet">อนุมัติแล้ว · มีผล {{ formatDateOnly(c.effectiveFrom) }}</span>
                   }
-                  <span class="opacity-75">โดย {{ c.proposedByName || c.proposedBy }} · {{ formatDateTime(c.proposedAt) }}</span>
+                  <span class="text-muted">โดย {{ c.proposedByName || c.proposedBy }} · {{ formatDateTime(c.proposedAt) }}</span>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   @if (c.status === 'pending' && c.proposedBy !== selfId()) {
@@ -91,19 +91,19 @@
                     <app-sf-button cssClass="e-danger e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'reject')">ปฏิเสธ</app-sf-button>
                   }
                   @if (c.status === 'pending' && c.proposedBy === selfId()) {
-                    <span class="text-xs opacity-75 self-center">รอผู้ดูแลคนอื่นอนุมัติ</span>
+                    <span class="text-xs text-muted self-center">รอผู้ดูแลคนอื่นอนุมัติ</span>
                     <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="changeBusy() !== null" (click)="decideChange(c, 'cancel')">ยกเลิกคำขอ</app-sf-button>
                   }
                 </div>
               </div>
               @if (c.reason) {
-                <p class="mt-1 text-xs opacity-75">เหตุผล: {{ c.reason }}</p>
+                <p class="mt-1 text-xs text-muted">เหตุผล: {{ c.reason }}</p>
               }
               @if (changeDiff(c); as diff) {
                 @if (diff.length) {
                   <div class="mt-2 overflow-x-auto">
                     <table class="w-full text-xs tabular-nums">
-                      <thead><tr class="text-left opacity-70"><th class="pr-3">ฟิลด์</th><th class="pr-3">ค่าปัจจุบัน</th><th>ค่าที่เสนอ</th></tr></thead>
+                      <thead><tr class="text-left text-muted"><th class="pr-3">ฟิลด์</th><th class="pr-3">ค่าปัจจุบัน</th><th>ค่าที่เสนอ</th></tr></thead>
                       <tbody>
                         @for (d of diff; track d.field) {
                           <tr><td class="pr-3 font-mono">{{ d.field }}</td><td class="pr-3">{{ d.before }}</td><td><strong>{{ d.after }}</strong></td></tr>
@@ -112,7 +112,7 @@
                     </table>
                   </div>
                 } @else {
-                  <p class="mt-1 text-xs opacity-75">ไม่มีค่าที่เปลี่ยน</p>
+                  <p class="mt-1 text-xs text-muted">ไม่มีค่าที่เปลี่ยน</p>
                 }
               }
             </li>
@@ -254,7 +254,7 @@
         <!-- Section 1: General Info -->
         <div class="p-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--paper)] flex flex-col gap-3">
           <span class="font-bold text-xs text-[color:var(--text)] flex items-center gap-1.5">
-            <i class="e-icons e-settings text-sky-400"></i> ข้อมูลทั่วไป (General Information)
+            <i class="e-icons e-settings text-tone-info"></i> ข้อมูลทั่วไป (General Information)
           </span>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -272,34 +272,24 @@
 
             <div class="flex flex-col gap-1">
               <label class="font-medium text-muted">หมวดหมู่เกณฑ์ (Category) *</label>
-              <select
-                class="p-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] text-xs font-semibold"
+              <app-sf-dropdown
+                [items]="drawerCategoryOptions()"
                 [value]="drawerCategory()"
-                (change)="drawerCategory.set($any($event.target).value)"
-              >
-                <option value="SIZING">SIZING (กรอบขนาดงาน)</option>
-                <option value="TICKET_SCORE">TICKET_SCORE (คะแนนใบงาน 100)</option>
-                <option value="EXCEPTION">EXCEPTION (ข้อยกเว้นพิเศษ)</option>
-              </select>
+                cssClass="e-small"
+                (valueChange)="setDrawerCategory($event)"
+              />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1">
               <label class="font-medium text-muted">สายงานที่บังคับใช้ (Track) *</label>
-              <select
-                class="p-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] text-xs font-semibold"
+              <app-sf-dropdown
+                [items]="drawerTrackOptions"
                 [value]="drawerTrack()"
-                (change)="drawerTrack.set($any($event.target).value)"
-              >
-                <option value="ALL">ALL (ทุกสายงาน)</option>
-                <option value="IMP">IMP (Implement)</option>
-                <option value="RND">RND (R&D)</option>
-                <option value="QA">QA (QA / Tester)</option>
-                <option value="UXBA">UXBA (UX / BA)</option>
-                <option value="SUP">SUP (Support)</option>
-                <option value="INFRA">INFRA (Infra / DevOps)</option>
-              </select>
+                cssClass="e-small"
+                (valueChange)="setDrawerTrack($event)"
+              />
             </div>
 
             <div class="flex flex-col gap-1">
@@ -316,13 +306,14 @@
 
           <div class="flex flex-col gap-1">
             <label class="font-medium text-muted">คำอธิบายและตัวอย่างงานจริง</label>
-            <textarea
-              rows="3"
-              class="p-2 rounded-lg border border-[color:var(--line)] bg-transparent text-xs"
+            <app-sf-textbox
+              [multiline]="true"
+              [rows]="3"
+              cssClass="e-small"
               [value]="drawerDescription()"
-              (input)="drawerDescription.set($any($event.target).value)"
+              (valueInput)="drawerDescription.set($event)"
               placeholder="ระบุตัวอย่างงานของไซส์นี้เพื่อให้ทีมอ้างอิง..."
-            ></textarea>
+            />
           </div>
 
           <div class="flex items-center gap-2 pt-1">
@@ -342,7 +333,7 @@
         <!-- Section 2: Parameters Form (Dynamic per Category) -->
         <div class="p-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--paper)] flex flex-col gap-3">
           <span class="font-bold text-xs text-[color:var(--text)] flex items-center gap-1.5">
-            <i class="e-icons e-chart text-violet-400"></i> พารามิเตอร์การคำนวณ (Parameters Setup)
+            <i class="e-icons e-chart text-tone-violet"></i> พารามิเตอร์การคำนวณ (Parameters Setup)
           </span>
 
           <!-- SIZING Category -->
@@ -384,14 +375,12 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div class="flex flex-col gap-1">
                 <label class="font-medium text-muted">โหมด Tolerance</label>
-                <select
-                  class="p-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] text-xs font-semibold"
+                <app-sf-dropdown
+                  [items]="toleranceModeOptions"
                   [value]="drawerToleranceMode()"
-                  (change)="drawerToleranceMode.set($any($event.target).value)"
-                >
-                  <option value="RATIO">RATIO (อิงอัตราส่วน Actual / Est)</option>
-                  <option value="ABSOLUTE">ABSOLUTE (อิงส่วนต่างวัน ±MD)</option>
-                </select>
+                  cssClass="e-small"
+                  (valueChange)="setDrawerToleranceMode($event)"
+                />
               </div>
 
               <div class="flex flex-col gap-1">
@@ -554,7 +543,7 @@
             </div>
             <div class="text-[11px] text-muted pt-1">
               รวม:
-              <strong [class.text-green-500]="drawerWeightSum() === 100" [class.text-amber-500]="drawerWeightSum() !== 100">
+              <strong [class.text-tone-success]="drawerWeightSum() === 100" [class.text-tone-warning]="drawerWeightSum() !== 100">
                 {{ drawerWeightSum() }}
               </strong>
               (ต้องรวมได้ 100 จึงจะบันทึกได้) · น้ำหนักนี้ใช้คิดคะแนนใบงานจริงทั้งหน้าเว็บและเซิร์ฟเวอร์ ·
@@ -703,8 +692,8 @@
             <div class="flex items-center gap-2 pt-1 text-[11px] text-muted">
               <span>รวมน้ำหนัก:</span>
               <strong
-                [class.text-green-500]="simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() === 100"
-                [class.text-amber-500]="simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() !== 100"
+                [class.text-tone-success]="simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() === 100"
+                [class.text-tone-warning]="simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() !== 100"
               >
                 {{ simOnTimeWeight() + simAccuracyWeight() + simReviewWeight() + simReopenWeight() }}%
               </strong>
@@ -837,11 +826,11 @@
               <span
                 class="text-[11px] font-bold font-mono px-1.5 py-0.5 rounded"
                 [class.bg-emerald-500/20]="diff > 0"
-                [class.text-emerald-400]="diff > 0"
+                [class.text-tone-success]="diff > 0"
                 [class.bg-rose-500/20]="diff < 0"
-                [class.text-rose-400]="diff < 0"
+                [class.text-tone-danger]="diff < 0"
                 [class.bg-slate-500/20]="diff === 0"
-                [class.text-slate-400]="diff === 0"
+                [class.text-muted]="diff === 0"
               >
                 {{ diff > 0 ? '+' + (diff | number:'1.1-1') : (diff | number:'1.1-1') }}
               </span>
@@ -852,8 +841,8 @@
           <div class="p-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col gap-1">
             <span class="text-[11px] text-muted font-medium">ผลต่อพนักงาน</span>
             <div class="flex items-center gap-3 text-xs mt-0.5">
-              <span class="text-emerald-500 font-semibold font-mono">▲ เพิ่ม: {{ simIncreased() }}</span>
-              <span class="text-rose-500 font-semibold font-mono">▼ ลด: {{ simDecreased() }}</span>
+              <span class="text-tone-success font-semibold font-mono">▲ เพิ่ม: {{ simIncreased() }}</span>
+              <span class="text-tone-danger font-semibold font-mono">▼ ลด: {{ simDecreased() }}</span>
               <span class="text-muted font-mono">● เท่าเดิม: {{ simUnchanged() }}</span>
             </div>
           </div>
@@ -862,10 +851,10 @@
           <div class="p-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col gap-1">
             <span class="text-[11px] text-muted font-medium">การกระจายเกรด (เดิม → จำลอง)</span>
             <div class="grid grid-cols-4 gap-1 text-[11px] font-mono mt-0.5">
-              <div><strong class="text-emerald-400">A:</strong> {{ simGradeBefore().a }}→{{ simGradeAfter().a }}</div>
-              <div><strong class="text-blue-400">B:</strong> {{ simGradeBefore().b }}→{{ simGradeAfter().b }}</div>
-              <div><strong class="text-amber-400">C:</strong> {{ simGradeBefore().c }}→{{ simGradeAfter().c }}</div>
-              <div><strong class="text-rose-400">D:</strong> {{ simGradeBefore().d }}→{{ simGradeAfter().d }}</div>
+              <div><strong class="text-tone-success">A:</strong> {{ simGradeBefore().a }}→{{ simGradeAfter().a }}</div>
+              <div><strong class="text-tone-link">B:</strong> {{ simGradeBefore().b }}→{{ simGradeAfter().b }}</div>
+              <div><strong class="text-tone-warning">C:</strong> {{ simGradeBefore().c }}→{{ simGradeAfter().c }}</div>
+              <div><strong class="text-tone-danger">D:</strong> {{ simGradeBefore().d }}→{{ simGradeAfter().d }}</div>
             </div>
           </div>
         </div>

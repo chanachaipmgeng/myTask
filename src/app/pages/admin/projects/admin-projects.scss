@@ -53,7 +53,7 @@
 
 .admin-projects-pager__label {
   font-size: 0.8125rem;
-  opacity: 0.75;
+  color: var(--muted);
 }
 
 .admin-projects-toolbar__chips {
@@ -73,7 +73,7 @@
 .admin-projects-empty {
   margin: 0;
   font-size: 0.875rem;
-  opacity: 0.7;
+  color: var(--muted);
 }
 
 .admin-projects-card-grid {
@@ -163,7 +163,7 @@
 
 .project-card__meta {
   font-size: 0.75rem;
-  opacity: 0.65;
+  color: var(--muted);
   line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -173,11 +173,10 @@
 .project-card__tasks {
   margin: 0;
   font-size: 0.8125rem;
-  opacity: 0.9;
 }
 
 .project-card__tasks-open {
-  opacity: 0.7;
+  color: var(--muted);
 }
 
 .project-card__people,
@@ -190,7 +189,7 @@
 
 .project-card__label {
   font-size: 0.75rem;
-  opacity: 0.65;
+  color: var(--muted);
 }
 
 .project-card__avatars {
@@ -214,7 +213,7 @@
 
 .project-card__muted {
   font-size: 0.8125rem;
-  opacity: 0.55;
+  color: var(--muted);
 }
 
 .project-card__progress {
@@ -227,7 +226,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 0.75rem;
-  opacity: 0.8;
+  color: var(--muted);
 }
 
 .project-card__due {

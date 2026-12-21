@@ -232,7 +232,7 @@
       </span>
     </ng-template>
     <ng-template #scoreTpl let-data>
-      <span class="inline-flex items-center gap-1 tabular-nums" [class.text-amber-500]="data.scoreMismatch" [title]="data.scoreMismatch ? 'เซิร์ฟเวอร์บันทึก ' + (data.score ?? '—') + ' แต่หน้าเว็บคำนวณได้ ' + (data.browserScore ?? '—') : (data.scoreSource === 'server' ? 'คะแนนที่เซิร์ฟเวอร์บันทึก' : 'คำนวณในหน้าเว็บ (ยังไม่มีในเซิร์ฟเวอร์)')">
+      <span class="inline-flex items-center gap-1 tabular-nums" [class.text-tone-warning]="data.scoreMismatch" [title]="data.scoreMismatch ? 'เซิร์ฟเวอร์บันทึก ' + (data.score ?? '—') + ' แต่หน้าเว็บคำนวณได้ ' + (data.browserScore ?? '—') : (data.scoreSource === 'server' ? 'คะแนนที่เซิร์ฟเวอร์บันทึก' : 'คำนวณในหน้าเว็บ (ยังไม่มีในเซิร์ฟเวอร์)')">
         @if (data.scoreMismatch) {
           <span class="e-icons e-warning text-xs" aria-label="คะแนนต่างจากเซิร์ฟเวอร์"></span>
         }
