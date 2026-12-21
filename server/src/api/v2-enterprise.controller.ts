@@ -21,6 +21,7 @@ import {
   runPreflightChecklist,
   simulateDisputeImpact,
 } from '../../../shared/domain/multi-team';
+import { leaveSyncStatus } from '../data/data-sources.repo';
 import { CENTRAL_DESTINATION, routeAlert } from '../../../shared/domain/alert-routing';
 import { EmployeeLeave, TicketAllocation, TicketDispute } from '../../../shared/domain/models';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
@@ -565,7 +566,9 @@ export class V2EnterpriseController {
       !ctx.isAdmin && ctx.allowedPersonIds
         ? leaves.filter((l) => ctx.allowedPersonIds!.has(l.userId))
         : leaves;
-    const report = runPreflightChecklist(ctx.visiblePeople, scopedTickets, scopedDisputes, scopedLeaves);
+    const report = runPreflightChecklist(ctx.visiblePeople, scopedTickets, scopedDisputes, scopedLeaves, {
+      leaveSync: await leaveSyncStatus(this.db),
+    });
     return { ok: true, ...report };
   }
 }

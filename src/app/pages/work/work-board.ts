@@ -154,7 +154,7 @@ export class WorkBoard {
   private mdShiftDecided = false;
   protected readonly mdShiftMessage = computed(
     () =>
-      `ต้องการพักเวลา (Pause Clock) และเลื่อนกำหนดส่งแรก (firstDueOn) ของงานเดิมออกไปอีก +${this.mdShiftDays()} วันทำงาน ตามขนาดงานด่วนของ MD หรือไม่?`,
+      `ต้องการพักงานเดิมและเลื่อนวันส่งออกไป +${this.mdShiftDays()} วันทำการตามขนาดงานด่วน (ข้ามวันหยุดและวันลาของผู้รับ) หรือไม่? ${this.scorecard.describeMdShift(this.conflictingWipTickets(), this.mdShiftDays())}`,
   );
   protected readonly mdShiftConfirmLabel = computed(
     () => `ยืนยันพักงานและเลื่อนวันส่ง (+${this.mdShiftDays()} วัน)`,

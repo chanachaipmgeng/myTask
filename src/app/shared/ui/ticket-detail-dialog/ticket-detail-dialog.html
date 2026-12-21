@@ -82,6 +82,17 @@
               @if (t.originalFirstDueOn) {
                 <span class="whitespace-nowrap">(เดิม {{ t.originalFirstDueOn | dateOnly }} → {{ t.firstDueOn | dateOnly }})</span>
               }
+              @if (!t.isPaused && t.autoResumedOn) {
+                · ปลดพักอัตโนมัติเมื่อส่งงานต่อ
+              }
+            </p>
+          }
+          @if (pausedByThis().length) {
+            <p class="ticket-drawer__paused m-0">
+              งานด่วนนี้ทำให้พักงาน {{ pausedByThis().length }} ใบ:
+              @for (p of pausedByThis(); track p.id; let last = $last) {
+                <button type="button" class="ticket-drawer__paused-link" (click)="openRelated(p.id)">{{ p.id }}</button>{{ p.active ? ' (ยังพักอยู่)' : '' }}{{ last ? '' : ', ' }}
+              }
             </p>
           }
           <p class="ticket-drawer__meta m-0">

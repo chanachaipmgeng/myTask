@@ -27,6 +27,7 @@ import {
   addWorkingDays,
   applyGanttDateEdit,
   detectActiveWipTickets,
+  personDaysOff,
 } from '../../../shared/domain/work-views';
 import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../../shared/domain/workflow';
 import { isQaBounce } from '../../../shared/domain/notifications';
@@ -45,7 +46,7 @@ import { extractInlineAttachmentIds, opFormattableToText } from '../integrations
 import { TtlCache } from '../common/ttl-cache';
 import { APP_CONFIG, AppConfig } from '../config';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
-import { closeOpenStageLog, insertDueShift, insertStageLog } from '../data/multi-team.repo';
+import { closeOpenStageLog, insertDueShift, insertStageLog, listLeaves } from '../data/multi-team.repo';
 import { getPerson } from '../data/people.repo';
 import { connectionToken, getConnection, getSettings } from '../data/settings.repo';
 import {
@@ -1519,8 +1520,10 @@ export class WorkItemsController {
         ctx.assertCanAccessTicket(ticket);
 
         const originalFirstDueOn = ticket.originalFirstDueOn || ticket.firstDueOn || null;
-        const newFirstDueOn = addWorkingDays(ticket.firstDueOn || originalFirstDueOn, shiftDays);
-        const newDueOn = addWorkingDays(ticket.dueOn || ticket.firstDueOn, shiftDays);
+        // Skip the assignee's own full-day leave as well as weekends and company holidays.
+        const daysOff = personDaysOff(ticket.assigneeId ? await listLeaves(tx, ticket.assigneeId) : []);
+        const newFirstDueOn = addWorkingDays(ticket.firstDueOn || originalFirstDueOn, shiftDays, daysOff);
+        const newDueOn = addWorkingDays(ticket.dueOn || ticket.firstDueOn, shiftDays, daysOff);
 
         const pausedTicket: Ticket = {
           ...ticket,

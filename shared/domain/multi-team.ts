@@ -23,7 +23,7 @@ import {
 } from './scoring';
 import { opinionStarsOrNull } from './opinion-stars';
 import { KpiPeriodType, periodBounds, periodScoreOptions, previousPeriodKey, ticketsClosedInPeriod } from './kpi-snapshot';
-import { workflowStatusOf } from './workflow';
+import { todayInBangkok, workflowStatusOf } from './workflow';
 
 export interface HandoffKpis {
   waitingReviewCount: number;
@@ -217,6 +217,84 @@ export interface PreflightOptions {
   period?: { type: KpiPeriodType; key: string };
   weights?: TrackWeights;
   scoreOptions?: ScoreTicketOptions;
+  /** Leave-sync health for gate 4. Without it the gate only checks that people exist. */
+  leaveSync?: PreflightLeaveSync;
+  /** Today (YYYY-MM-DD), for tests. */
+  today?: string;
+}
+
+export interface PreflightLeaveSync {
+  /** Most recent HR leave sync (ISO timestamp), null when never synced. */
+  lastSyncAt: string | null;
+  /** Enabled leave sources. */
+  sourceCount: number;
+  lastStatus: 'ok' | 'error' | null;
+  /** Active people not matched to an HR employee code: their leave never reaches the quota. */
+  unmappedPeople?: number;
+  /** Company holidays on record for the period's year; omit when unknown. */
+  holidaysInYear?: number;
+}
+
+function shiftDay(iso: string, days: number): string {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Bangkok calendar date of an ISO timestamp. */
+function bangkokDate(isoTs: string): string {
+  return todayInBangkok(new Date(isoTs));
+}
+
+/**
+ * Gate 4: is the leave data complete enough that each person's quota was really reduced?
+ * Warns when the HR source is missing or failing, when the last sync does not reach the end of
+ * the period (one day of slack for a period still running), when people are not matched to HR,
+ * or when the year has no company holidays.
+ */
+export function leaveReadinessCheck(
+  peopleCount: number,
+  periodLeaveCount: number,
+  bounds: { startOn: string; endOnExclusive: string } | null,
+  sync: PreflightLeaveSync | undefined,
+  today: string,
+): PreflightCheckItem {
+  const base = { stage: 4, name: 'ความครบถ้วนของโควตาและวันลา' };
+  if (peopleCount === 0) {
+    return { ...base, status: 'FAIL', summary: 'ยังไม่มีพนักงานในขอบเขตนี้', detail: 'เพิ่มหรือเปิดใช้พนักงานก่อนจับ snapshot' };
+  }
+  if (!sync) {
+    return {
+      ...base,
+      status: 'PASS',
+      summary: `คำนวณปรับลดวันลาของพนักงานทั้ง ${peopleCount} คนแล้ว`,
+      detail: `บันทึกข้อมูลวันลาในงวดแล้ว ${periodLeaveCount} รายการ (ไม่ได้ตรวจสถานะการซิงก์วันลา)`,
+    };
+  }
+  const issues: string[] = [];
+  const lastDay = bounds ? shiftDay(bounds.endOnExclusive, -1) : today;
+  const needThrough = lastDay < today ? lastDay : shiftDay(today, -1);
+  const syncedOn = sync.lastSyncAt ? bangkokDate(sync.lastSyncAt) : null;
+  if (sync.sourceCount === 0) issues.push('ยังไม่ได้ตั้งค่าแหล่งวันลา (HRPlus)');
+  else if (sync.lastStatus === 'error') issues.push('ซิงก์วันลาครั้งล่าสุดล้มเหลว');
+  if (sync.sourceCount > 0 && !syncedOn) issues.push('ยังไม่เคยซิงก์วันลา');
+  else if (syncedOn && syncedOn < needThrough) issues.push(`ซิงก์วันลาล่าสุด ${syncedOn} ยังไม่ถึง ${needThrough}`);
+  if ((sync.unmappedPeople ?? 0) > 0) issues.push(`พนักงาน ${sync.unmappedPeople} คนยังไม่จับคู่รหัส HR วันลาของคนกลุ่มนี้จะไม่ถูกหัก`);
+  if (sync.holidaysInYear === 0) issues.push(`ยังไม่มีวันหยุดบริษัทของปี ${(bounds?.startOn ?? today).slice(0, 4)}`);
+  if (issues.length > 0) {
+    return {
+      ...base,
+      status: 'WARN',
+      summary: issues.join(' · '),
+      detail: 'ซิงก์วันลาและวันหยุดที่หน้า「เชื่อมต่อ & ซิงก์ → เชื่อมต่อข้อมูล HR」และจับคู่รหัสพนักงานให้ครบก่อนล็อกคะแนน มิฉะนั้นโควตาของคนที่ลาจะไม่ถูกหัก',
+    };
+  }
+  return {
+    ...base,
+    status: 'PASS',
+    summary: `ซิงก์วันลาล่าสุด ${syncedOn} · จับคู่รหัส HR ครบ · วันลาในงวด ${periodLeaveCount} รายการ`,
+    detail: `โควตาสุทธิของพนักงานทั้ง ${peopleCount} คนหักวันลาและวันหยุดถึง ${needThrough} แล้ว`,
+  };
 }
 
 /** Computes Handoff & SLA Report (Screen 21) */
@@ -800,13 +878,7 @@ export function runPreflightChecklist(
           : `${periodPrefix}พบ ${closedTicketsWithoutMd.length} ใบงานที่ยังไม่ลงเวลา`,
       detail: closedTicketsWithoutMd.length === 0 ? 'ข้อมูล Actual MD ครบถ้วน 100%' : 'ควรระบุ Actual MD ให้ครบก่อนจับ snapshot',
     },
-    {
-      stage: 4,
-      name: 'ความครบถ้วนของโควตาและวันลา',
-      status: people.length > 0 ? 'PASS' : 'FAIL',
-      summary: `คำนวณปรับลดวันลาของพนักงานทั้ง ${people.length} คนครบแล้ว`,
-      detail: `บันทึกข้อมูลวันลาในงวดแล้ว ${scopedLeaves.length} รายการ โควตาสุทธิถูกคำนวณอัตโนมัติ`,
-    },
+    leaveReadinessCheck(people.length, scopedLeaves.length, bounds, options.leaveSync, options.today ?? todayInBangkok()),
   ];
 
   const passCount = checks.filter((c) => c.status === 'PASS').length;

@@ -65,6 +65,7 @@ export class QueuePage {
     { field: 'level', headerText: 'ระดับ', width: 105, cellType: 'badge' },
     { field: 'quota', headerText: 'โควต้า', width: 95, textAlign: 'Right', format: 'N1', cellType: 'metric' },
     { field: 'openMd', headerText: 'MD ที่เปิดอยู่', width: 120, textAlign: 'Right', format: 'N2', cellType: 'metric' },
+    { field: 'guessedCount', headerText: 'ใบไม่มี Est (คิดตามขนาด)', width: 150, textAlign: 'Right', cellType: 'metric' },
     { field: 'freeMd', headerText: 'ว่างหลังกัน 1 MD', width: 145, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
     { field: 'wipLabel', headerText: 'งานค้าง', width: 85, textAlign: 'Center' },
     { field: 'xlLabel', headerText: 'ขนาดใหญ่', width: 90, textAlign: 'Center' },
@@ -175,7 +176,7 @@ export class QueuePage {
       const wips = this.mdShiftTargets(item.ticket.id, item.personId ?? '');
       const days = this.mdShiftDays(item.ticket.estimateMd);
       const pause = wips.length
-        ? `จะพักงานที่กำลังทำของคนนี้ ${wips.length} ใบ (${wips.map((t) => t.id).join(', ')}) และเลื่อนวันส่งออกไป +${days} วันทำการ งานเดิมไม่โดนหักคะแนนตรงเวลา`
+        ? `จะพักงานที่กำลังทำของคนนี้ ${wips.length} ใบ และเลื่อนวันส่ง +${days} วันทำการ (ข้ามวันหยุดและวันลาของคนนี้): ${this.scorecard.describeMdShift(wips, days)} งานเดิมไม่โดนหักคะแนนตรงเวลา`
         : 'คนนี้ไม่มีงานที่กำลังทำ จึงไม่ต้องพักหรือเลื่อนวันส่งงานใด';
       const wb = writeback ? ' · ระบบจะเขียนผู้รับผิดชอบกลับ myProject ด้วย' : '';
       return `จ่าย ${item.ticket.id} ให้ ${item.personLabel} เป็นงานด่วน MD · ${pause}${wb}`;

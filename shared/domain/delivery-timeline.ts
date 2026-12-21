@@ -91,6 +91,7 @@ export function buildDeliveryTimeline(
           ticket.pausedReason || 'Paused (By MD Mandate)',
           ticket.pausedDays != null ? `+${ticket.pausedDays} วันทำงาน` : null,
           ticket.pausedByTicketId ? `จากใบ ${ticket.pausedByTicketId}` : null,
+          ticket.autoResumedOn ? `ปลดพักอัตโนมัติ ${ticket.autoResumedOn} เมื่อส่งงานต่อ` : null,
         ]
           .filter(Boolean)
           .join(' · '),

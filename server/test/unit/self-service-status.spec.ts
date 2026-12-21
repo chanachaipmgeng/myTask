@@ -43,6 +43,7 @@ function sourceRow(over: Partial<DataSourceRow>): DataSourceRow {
 function fakeDb(rows: DataSourceRow[]): Queryable {
   return {
     query: async (sql: string, params?: unknown[]) => {
+      if (/FROM people/.test(sql)) return [{ n: '3' }] as never;
       assert.match(sql, /FROM data_sources/);
       return (params?.[0] ? rows.filter((r) => r.kind === params[0]) : rows) as never;
     },
@@ -71,12 +72,18 @@ describe('GET /api/data-sources/leaves/sync-status', () => {
     ];
     const controller = new DataSourcesController(fakeDb(rows) as never, {} as never, {} as never);
     const res = await controller.leaveSyncStatus();
-    assert.deepEqual(res, { ok: true, lastSyncAt: '2026-12-12T03:00:00.000Z', sourceCount: 2, lastStatus: 'error' });
+    assert.deepEqual(res, {
+      ok: true,
+      lastSyncAt: '2026-12-12T03:00:00.000Z',
+      sourceCount: 2,
+      lastStatus: 'error',
+      unmappedPeople: 3,
+    });
     const json = JSON.stringify(res);
     for (const secret of ['hr.internal', 'SUPER-SECRET', 'HRPlus', 'upstream', 'admin1']) {
       assert.ok(!json.includes(secret), `leaked ${secret}`);
     }
-    assert.deepEqual(Object.keys(res).sort(), ['lastStatus', 'lastSyncAt', 'ok', 'sourceCount']);
+    assert.deepEqual(Object.keys(res).sort(), ['lastStatus', 'lastSyncAt', 'ok', 'sourceCount', 'unmappedPeople']);
   });
 
   it('returns nulls when no leave source has synced', async () => {
@@ -86,6 +93,7 @@ describe('GET /api/data-sources/leaves/sync-status', () => {
       lastSyncAt: null,
       sourceCount: 1,
       lastStatus: null,
+      unmappedPeople: 3,
     });
   });
 });

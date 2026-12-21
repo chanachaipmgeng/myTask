@@ -106,6 +106,16 @@ export class TicketDetailDialogComponent {
   private readonly viewport = inject(ViewportService);
   private readonly sanitizer = inject(DomSanitizer);
 
+  /** For an urgent (MD) ticket: the tickets it paused, so the link reads both ways. */
+  protected readonly pausedByThis = computed(() => {
+    const id = this.data()?.ticket?.id;
+    if (!id) return [] as { id: string; active: boolean }[];
+    return this.scorecard
+      .tickets()
+      .filter((t) => t.pausedByTicketId === id)
+      .map((t) => ({ id: t.id, active: Boolean(t.isPaused) }));
+  });
+
   protected readonly detailTabs = computed<SfTabItem[]>(() => {
     const fileCount = this.data()?.attachments?.length ?? 0;
     return [

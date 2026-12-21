@@ -217,6 +217,8 @@ export interface Ticket {
   pausedDays?: number;
   /** ID of the MD Mandate ticket that triggered this pause */
   pausedByTicketId?: string | null;
+  /** Set when the system lifted the pause because the ticket moved past In Progress (YYYY-MM-DD). */
+  autoResumedOn?: string | null;
   /** Reviewer IDs and Approved-by IDs from GitLab MR approvals */
   reviewers?: string[];
   approvedBy?: string[];

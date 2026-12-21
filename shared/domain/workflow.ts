@@ -243,8 +243,7 @@ export function moveWorkflow(ticket: Ticket, target: WorkflowStatus, today: stri
       : ticket.weekOffset;
   const closing = target === 'Done' && !ticket.closed;
   const reopening = from === 'Done' && target !== 'Done';
-  return {
-    ok: true,
+  const moved = {
     ticket: {
       ...ticket,
       workflowStatus: target,
@@ -257,6 +256,22 @@ export function moveWorkflow(ticket: Ticket, target: WorkflowStatus, today: stri
       closedOn: closing ? today : reopening ? null : ticket.closedOn,
     },
   };
+  return { ok: true, ticket: autoResumeOnDelivery(moved.ticket, today) };
+}
+
+/** Statuses after In Progress: the paused work has been picked up again and delivered onward. */
+const DELIVERED_STATUSES: ReadonlySet<string> = new Set(['Code Review', 'Ready for QA', 'In QA', 'Done']);
+
+/**
+ * Lifts an MD-mandate pause once the ticket moves past In Progress or closes, so a forgotten
+ * «ปลดพักงาน» never costs the developer the paused-ticket protection. Keeps pausedDays and
+ * pausedByTicketId as history.
+ */
+export function autoResumeOnDelivery(ticket: Ticket, today: string): Ticket {
+  if (!ticket.isPaused) return ticket;
+  const status = ticket.workflowStatus ?? (ticket.closed ? 'Done' : '');
+  if (!ticket.closed && !DELIVERED_STATUSES.has(status)) return ticket;
+  return { ...ticket, isPaused: false, pausedReason: null, pausedAt: null, autoResumedOn: today };
 }
 
 function weekOffsetFromDelivery(firstDueOn: string, deliveredOn: string): number {

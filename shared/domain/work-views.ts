@@ -810,6 +810,22 @@ function formatMd(value: number): string {
  * Adds working days to a YYYY-MM-DD date string using pure UTC calendar math.
  * Saturdays, Sundays and company holidays are skipped.
  */
+/**
+ * Company holidays plus the person's full-day leave: the days an urgent-work due-date shift must skip,
+ * so the new date never lands on a day the assignee is away. Half-day leave still counts as working.
+ */
+export function personDaysOff(
+  personLeaves: readonly { leaveDate?: string | null; deductMd?: number | string | null }[],
+  holidays: HolidaySet = publicHolidays(),
+): HolidaySet {
+  const days = new Set(holidays);
+  for (const leave of personLeaves) {
+    const date = String(leave.leaveDate ?? '').slice(0, 10);
+    if (date && Number(leave.deductMd ?? 1) >= 1) days.add(date);
+  }
+  return days;
+}
+
 export function addWorkingDays(
   startDateStr: string | null | undefined,
   daysToAdd: number,
