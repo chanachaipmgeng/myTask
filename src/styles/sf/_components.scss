@@ -1207,15 +1207,35 @@ body.e-dark-mode .e-btn:disabled:not(.e-success):not(.e-primary):not(.e-flat):no
 /* Syncfusion's dark indigo (#6366f1 / #818cf8) misses AA both as a fill under a white label and as
    text on the dark card: selected calendar day, outline-primary button, active tab label. */
 /* Touch: the splitter's collapse arrows get a 40px hit area through a transparent border;
-   the visible dot stays 26px. */
+   the visible dot stays 26px. The extra 14px grows away from the bar so the two arrows
+   do not take each other's area. */
 @media (pointer: coarse) {
   .e-splitter .e-split-bar .e-navigate-arrow {
     box-sizing: border-box !important;
     width: 40px !important;
     height: 40px !important;
-    margin: -7px;
-    border: 7px solid transparent !important;
+    border: 0 solid transparent !important;
     background-clip: padding-box !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-up {
+    margin: -14px -7px 0;
+    border-width: 14px 7px 0 !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-down {
+    margin: 0 -7px -14px;
+    border-width: 0 7px 14px !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-left {
+    margin: -7px 0 -7px -14px;
+    border-width: 7px 0 7px 14px !important;
+  }
+
+  .e-splitter .e-split-bar .e-navigate-arrow.e-arrow-right {
+    margin: -7px -14px -7px 0;
+    border-width: 7px 14px 7px 0 !important;
   }
 
   /* Checkbox without a visible label (permission matrices, card toggles): 16px box, 40px hit area. */

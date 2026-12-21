@@ -98,6 +98,8 @@ a.profile-card__title {
 
   /* จอสัมผัส: พื้นที่แตะสูง >=40px โดยความสูงแถวเท่าเดิม */
   @media (pointer: coarse) {
+    position: relative;
+    z-index: 1;
     padding-block: 10px;
     margin-block: -10px;
   }
