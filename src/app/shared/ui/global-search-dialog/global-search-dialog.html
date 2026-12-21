@@ -18,7 +18,7 @@
     <div class="gsd__modes">
       <app-filter-chips [options]="modeOptions()" [value]="search.mode()" (valueChange)="setMode($event)" />
     </div>
-    <div class="gsd__results" role="listbox">
+    <div class="gsd__results" role="listbox" aria-label="ผลการค้นหา">
       @for (group of groups(); track group.label) {
         <div class="gsd__group">
           <div class="gsd__label">{{ group.label }}</div>

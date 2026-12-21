@@ -208,7 +208,7 @@ export class WorkList {
     {
       field: 'action',
       headerText: 'จัดการ',
-      width: 146,
+      width: 196,
       visible: !mobile,
       textAlign: 'Center',
       allowFiltering: false,
@@ -221,15 +221,15 @@ export class WorkList {
     listGridOptions({
       id: this.viewport.isMobile()
         ? this.useRemote()
-          ? 'work-operational-list-grid-v17-mobile-remote'
-          : 'work-operational-list-grid-v17-mobile'
+          ? 'work-operational-list-grid-v18-mobile-remote'
+          : 'work-operational-list-grid-v18-mobile'
         : this.isSelfScope()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v17-remote'
-          : 'my-work-operational-list-grid-v17'
+          ? 'my-work-operational-list-grid-v18-remote'
+          : 'my-work-operational-list-grid-v18'
         : this.useRemote()
-          ? 'work-operational-list-grid-v17-remote'
-          : 'work-operational-list-grid-v17',
+          ? 'work-operational-list-grid-v18-remote'
+          : 'work-operational-list-grid-v18',
       enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),

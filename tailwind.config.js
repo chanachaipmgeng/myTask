@@ -36,7 +36,18 @@ module.exports = {
         royal: '#2e4fc8',
         accent: '#7465e8',
         ink: '#edf3ff',
-        muted: '#a4b2c8',
+        // Follows the theme token: the old fixed #a4b2c8 was 2.1:1 on the light surface.
+        muted: 'var(--muted)',
+        // Status words on a surface: AA in both themes (see the *-text tokens in styles.scss).
+        tone: {
+          success: 'var(--emerald-text)',
+          warning: 'var(--amber-text)',
+          danger: 'var(--rose-text)',
+          info: 'var(--cyan-text)',
+          violet: 'var(--violet-text)',
+          link: 'var(--link)',
+          soft: 'var(--ink-2)',
+        },
         good: '#10b981',
         bad: '#f43f5e',
         copper: '#f59e0b',

@@ -73,11 +73,11 @@
     </div>
 
     @if (loadError(); as err) {
-      <p class="text-sm opacity-75">{{ err }}</p>
+      <p class="text-sm text-muted">{{ err }}</p>
     } @else if (loading()) {
-      <p class="text-sm opacity-75">กำลังโหลดบันทึก…</p>
+      <p class="text-sm text-muted">กำลังโหลดบันทึก…</p>
     } @else if (rows().length === 0) {
-      <p class="text-sm opacity-75">
+      <p class="text-sm text-muted">
         ยังไม่มีใครนอกจากคุณเปิดดูคะแนนของคุณ เมื่อมีการเปิดดู รายการจะแสดงที่นี่พร้อมเวลาและหน้าจอที่ใช้
       </p>
     } @else {
@@ -104,7 +104,7 @@
         <li><strong>ไฟล์ที่ดาวน์โหลด</strong> มีโปรไฟล์ ใบงาน คะแนน คะแนนที่ล็อกรอบแล้ว คำขอทบทวนคะแนน วันลา และการกระทำของคุณในระบบ</li>
       </ul>
       @if (!retentionFromServer()) {
-        <p class="text-xs m-0 mt-2 opacity-75">ระยะเก็บข้างต้นเป็นข้อความตามนโยบายบริษัท ผู้ดูแลระบบอาจตั้งค่าต่างจากนี้ได้</p>
+        <p class="text-xs m-0 mt-2 text-muted">ระยะเก็บข้างต้นเป็นข้อความตามนโยบายบริษัท ผู้ดูแลระบบอาจตั้งค่าต่างจากนี้ได้</p>
       }
     </app-section-card>
 

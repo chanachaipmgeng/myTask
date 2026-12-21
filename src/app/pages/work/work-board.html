@@ -55,7 +55,7 @@
 
         <div class="flex flex-wrap items-center justify-between gap-1 pt-1">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-sm font-bold text-cyan truncate">{{ data.id }}</span>
+            <span class="text-sm font-bold text-tone-info truncate">{{ data.id }}</span>
             @if (data.isMdDirect) {
               <span class="e-badge e-badge-warning e-badge-pill">MD-DIRECT</span>
             }
@@ -157,7 +157,7 @@
           type="button"
           (click)="openTicket360(ticket.id)"
         >
-          ดูรายละเอียด 360°
+          ดูรายละเอียด
         </app-sf-button>
       </div>
 
@@ -172,7 +172,7 @@
 
       <!-- TAB 1: General & Delivery Fields -->
       @if (editDialogTab() === 'general') {
-        <app-form-field label="สายงาน (Discipline)">
+        <app-form-field label="ด้านเทคนิค">
           <app-sf-dropdown
             [items]="disciplineOptions"
             [value]="discipline()"
@@ -180,7 +180,7 @@
             (valueChange)="setDiscipline($event)"
           />
         </app-form-field>
-        <app-form-field label="หมวด (Work Category)">
+        <app-form-field label="หมวดงาน">
           <app-sf-dropdown
             [items]="categoryOptions"
             [value]="workCategory()"
@@ -188,7 +188,7 @@
             (valueChange)="setCategory($event)"
           />
         </app-form-field>
-        <app-form-field label="แต้มขนาด (Story points)" hint="แก้ได้เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบ">
+        <app-form-field label="Story Points" hint="แต้มขนาดงาน · แก้ได้เฉพาะหัวหน้าทีมและผู้ดูแลระบบ">
           <app-sf-dropdown
             [items]="storyOptions"
             [value]="storyValue()"
@@ -360,7 +360,7 @@
       <ul class="m-0 pl-4 text-xs list-disc space-y-1">
         @for (ticket of conflictingWipTickets(); track ticket.id) {
           <li>
-            <strong class="text-cyan">{{ ticket.id }}</strong> · {{ ticket.title || ticket.module }}
+            <strong class="text-tone-info">{{ ticket.id }}</strong> · {{ ticket.title || ticket.module }}
             <span class="text-muted">(ส่งเดิม: {{ ticket.firstDueOn ? formatDateOnly(ticket.firstDueOn) : '—' }})</span>
           </li>
         }

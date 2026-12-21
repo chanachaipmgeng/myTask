@@ -5,7 +5,7 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 @Component({
   selector: 'app-redirect-org-teams-hub',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p class="p-4 text-sm opacity-70">กำลังเปิดพนักงาน & ทีม…</p>`,
+  template: `<p class="p-4 text-sm text-muted">กำลังเปิดพนักงาน & ทีม…</p>`,
 })
 export class RedirectOrgTeamsHub implements OnInit {
   private readonly workspace = inject(WorkspaceFilter);

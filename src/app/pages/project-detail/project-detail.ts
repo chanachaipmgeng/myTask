@@ -476,8 +476,8 @@ export class ProjectDetailPage {
   }
 
   protected openBlockerDefectKpi(): void {
-    this.chartDrill.openTickets('งานติดขัด / ข้อบกพร่อง', this.blockerDefectTickets(), {
-      note: 'ติด Block หรือมีสาเหตุบั๊ก (ใบเดียวนับครั้งเดียว)',
+    this.chartDrill.openTickets('งานติดขัด / บั๊ก', this.blockerDefectTickets(), {
+      note: 'งานติดขัดหรือมีสาเหตุบั๊ก (ใบเดียวนับครั้งเดียว)',
       emptyText: 'ไม่มีงานติดขัดหรือบั๊ก',
     });
   }

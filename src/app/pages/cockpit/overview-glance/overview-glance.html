@@ -61,7 +61,7 @@
             <div
               class="stance-bar"
               [class.stance-bar--empty]="row.counts.total === 0"
-              role="img"
+              role="group"
               [attr.aria-label]="rowLabel(row)"
             >
               @for (seg of segments(row.counts); track seg.key) {

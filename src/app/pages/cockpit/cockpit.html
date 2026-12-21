@@ -339,7 +339,6 @@
             <div class="bottleneck-item" [attr.data-tone]="item.tone">
               <div class="item-tag-row">
                 <span class="item-tag" [class]="'tag--' + item.tone">{{ item.tag }}</span>
-                <span class="item-id">{{ item.id }}</span>
               </div>
               <p class="item-desc">{{ item.desc }}</p>
             </div>
@@ -398,10 +397,10 @@
                     <td class="font-bold">{{ row.month }}</td>
                     <td>{{ row.plannedMd }} MD</td>
                     <td>{{ row.unplannedGeneralMd }} MD</td>
-                    <td class="text-amber-500 font-bold">{{ row.mdMandateMd }} MD</td>
+                    <td class="text-tone-warning font-bold">{{ row.mdMandateMd }} MD</td>
                     <td class="font-bold">{{ row.totalMd }} MD</td>
-                    <td class="font-bold text-emerald-500">{{ row.onTimeRate }}%</td>
-                    <td class="font-bold text-purple-400">{{ row.avgIndex ?? '—' }}</td>
+                    <td class="font-bold text-tone-success">{{ row.onTimeRate }}%</td>
+                    <td class="font-bold text-tone-violet">{{ row.avgIndex ?? '—' }}</td>
                   </tr>
                 }
               </tbody>
@@ -451,7 +450,7 @@
                     <td class="font-bold">{{ row.month }}</td>
                     <td>{{ row.plannedMd }} MD</td>
                     <td>{{ row.unplannedGeneralMd }} MD</td>
-                    <td class="text-amber-400 font-bold">{{ row.mdMandateMd }} MD</td>
+                    <td class="text-tone-warning font-bold">{{ row.mdMandateMd }} MD</td>
                     <td>{{ row.totalMd }} MD</td>
                     <td class="font-bold">
                       {{ row.totalMd > 0 ? ((row.mdMandateMd / row.totalMd) * 100).toFixed(1) : 0 }}%
@@ -492,7 +491,7 @@
           />
           <div class="p-4 flex flex-col justify-center">
             <h4 class="text-lg font-bold mb-3">เกณฑ์คุณภาพส่งมอบรอบแรก</h4>
-            <ul class="space-y-2 text-sm text-slate-300">
+            <ul class="space-y-2 text-sm text-tone-soft">
               <li>• <strong>ผ่านรอบแรก (FTR):</strong> ใบปิดที่ไม่เคยถูกเปิดแก้ซ้ำ — กฎเดียวกับ KPI ด้านบนและหน้าตรวจคุณภาพ QA</li>
               <li>• <strong>เปิดแก้ซ้ำ 1 ครั้ง:</strong> ส่งแล้วถูกตีกลับมาแก้หนึ่งรอบ</li>
               <li>• <strong>เปิดแก้ซ้ำ 2 ครั้งขึ้นไป:</strong> ถูกตีกลับหลายรอบ</li>

@@ -188,6 +188,7 @@
                 <div class="project-card__teams" (click)="$event.stopPropagation()">
                   <span class="project-card__label">ทีมที่รับผิดชอบ</span>
                   <app-sf-multiselect
+                    [ariaLabel]="'ทีมที่รับผิดชอบ ' + project.name"
                     [items]="teamSelectOptions()"
                     [value]="project.assignedTeamIds || []"
                     [disabled]="!canEdit()"
@@ -199,6 +200,7 @@
                 <div class="project-card__actions" (click)="$event.stopPropagation()">
                   <div class="project-card__active">
                     <app-sf-checkbox
+                      [ariaLabel]="'เปิดใช้งานโปรเจกต์ ' + project.name"
                       [checked]="project.active !== false"
                       [disabled]="!canEdit()"
                       (checkedChange)="onToggleActive(project, $event)"
@@ -256,7 +258,7 @@
 
       <ng-template #nameTpl let-data>
         <div class="flex items-center gap-2 py-1">
-          <span class="e-icons e-folder text-blue-500"></span>
+          <span class="e-icons e-folder text-tone-link"></span>
           <app-sf-button
             cssClass="e-link e-small"
             [routerLink]="['/org/projects', data.id || data.identifier]"
@@ -271,9 +273,9 @@
         <span
           class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold tabular-nums"
           [class.bg-blue-50]="data.activeTicketsCount > 0"
-          [class.text-blue-700]="data.activeTicketsCount > 0"
+          [class.text-tone-link]="data.activeTicketsCount > 0"
           [class.bg-slate-100]="!data.activeTicketsCount"
-          [class.text-slate-500]="!data.activeTicketsCount"
+          [class.text-muted]="!data.activeTicketsCount"
         >
           {{ data.activeTicketsCount || 0 }}
         </span>
@@ -281,6 +283,7 @@
 
       <ng-template #assignedTeamsTpl let-data>
         <app-sf-multiselect
+          [ariaLabel]="'ทีมที่รับผิดชอบ ' + data.name"
           [items]="teamSelectOptions()"
           [value]="data.assignedTeamIds || []"
           [disabled]="!canEdit()"
@@ -296,6 +299,7 @@
       <ng-template #activeTpl let-data>
         <div class="flex items-center justify-center gap-2">
           <app-sf-checkbox
+            [ariaLabel]="'เปิดใช้งานโปรเจกต์ ' + data.name"
             [checked]="data.active !== false"
             [disabled]="!canEdit()"
             (checkedChange)="onToggleActive(data, $event)"

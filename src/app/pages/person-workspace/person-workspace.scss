@@ -76,7 +76,7 @@
 .person-ws__muted,
 .person-ws__hint,
 .person-ws__empty {
-  opacity: 0.7;
+  color: var(--muted);
   font-size: 0.875rem;
 }
 
@@ -96,7 +96,7 @@
 .person-ws__profile-role {
   margin: 0.15rem 0 0;
   font-size: 0.8rem;
-  opacity: 0.75;
+  color: var(--muted);
 }
 
 .person-ws__profile-facts {
@@ -116,7 +116,7 @@
 }
 
 .person-ws__profile-facts li span:first-child {
-  opacity: 0.65;
+  color: var(--muted);
 }
 
 .person-ws__bars {
@@ -167,12 +167,7 @@
 }
 
 .org-team-card:hover {
-  box-shadow: var(--shadow-card-hover, 0 8px 24px rgba(39, 70, 179, 0.12));
-}
-
-.org-team-card:focus-visible {
-  outline: 2px solid var(--primary, #2e4fc8);
-  outline-offset: 2px;
+  box-shadow: var(--shadow-card-hover);
 }
 
 .org-team-card__body {
@@ -189,14 +184,8 @@
 }
 
 .org-team-card__label {
-  opacity: 0.65;
+  color: var(--muted);
   min-width: 2.5rem;
-}
-
-.org-team-card__hint {
-  margin: 0;
-  font-size: 0.75rem;
-  opacity: 0.55;
 }
 
 .contrib-heat-scroll {

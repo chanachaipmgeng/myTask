@@ -132,7 +132,7 @@
           <span>{{ data.size }} ({{ data.estimateMd }})</span>
         </ng-template>
         <ng-template #actTpl let-data>
-          <span [class.text-rose-600]="data.openProjectActualMd === 0" [class.font-bold]="data.openProjectActualMd === 0">
+          <span [class.text-tone-danger]="data.openProjectActualMd === 0" [class.font-bold]="data.openProjectActualMd === 0">
             {{ data.openProjectActualMd }} MD
           </span>
         </ng-template>
@@ -140,13 +140,13 @@
           @if (data.gitlabSpanMd > 0) {
             <span>{{ data.gitlabSpanMd }} MD (ช่วง commit)</span>
           } @else if (data.anomalyType === 'GHOST_PROGRESS') {
-            <span class="text-amber-500 font-semibold">ยังไม่มี MR/Commit</span>
+            <span class="text-tone-warning font-semibold">ยังไม่มี MR/Commit</span>
           } @else {
             <span class="text-xs text-[color:var(--text-muted)]">ยังไม่ผูก MR</span>
           }
         </ng-template>
         <ng-template #ratioTpl let-data>
-          <span [class.text-rose-600]="data.ratio > 1.5" [class.font-bold]="data.ratio > 1.5">
+          <span [class.text-tone-danger]="data.ratio > 1.5" [class.font-bold]="data.ratio > 1.5">
             {{ data.ratio }}x
           </span>
         </ng-template>

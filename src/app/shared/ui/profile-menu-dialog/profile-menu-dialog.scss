@@ -26,7 +26,7 @@
   .e-icons { width: 18px; color: var(--text-muted); }
   &:hover, &:focus-visible { background: color-mix(in srgb, var(--primary, #2746b3) 10%, transparent); outline: none; }
 }
-.pmd__item--danger { color: #e11d48; .e-icons { color: #e11d48; } }
+.pmd__item--danger { color: var(--rose-text); .e-icons { color: var(--rose-text); } }
 @media (max-width: 640px) {
   .pmd { left: 8px; right: 8px; bottom: 8px; width: auto; }
 }

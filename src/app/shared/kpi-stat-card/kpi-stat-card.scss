@@ -148,29 +148,15 @@
   box-shadow: var(--shadow-card-hover);
 }
 
-:host:hover .kpi-stat__value {
-  transform: scale(1.03);
-}
-
-:host:hover .kpi-stat__icon {
-  transform: scale(1.08) rotate(-3deg);
-}
-
 .kpi-stat__value {
-  transform-origin: left center;
   font-variant-numeric: tabular-nums;
   background: linear-gradient(135deg, #ffffff 18%, var(--kpi-c1) 100%) !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  transition: transform var(--dur-fast) var(--ease-spring);
 }
 
-.kpi-stat__icon {
-  transition: transform var(--dur-fast) var(--ease-spring);
-}
-
+/* Hover feedback is border, shadow and this ring only: no :hover transform on KPI cards. */
 :host:hover .kpi-stat__icon-wrap {
-  transform: scale(1.06);
   box-shadow: 0 0 0 4px rgba(var(--kpi-rgb), 0.14);
 }
 
@@ -260,7 +246,6 @@
   background: rgba(var(--kpi-rgb), 0.14);
   margin: 0;
   transition:
-    transform var(--dur-fast) var(--ease-crisp),
     box-shadow var(--dur-fast) ease,
     background-color var(--dur-fast) ease;
   animation: kpi-stat-icon-pop var(--dur-deliberate) var(--ease-crisp) both;

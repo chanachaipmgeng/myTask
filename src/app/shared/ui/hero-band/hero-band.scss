@@ -22,7 +22,7 @@
   --hb-label: #94a3b8;
   --hb-value: #f8fafc;
   --hb-unit: #94a3b8;
-  --hb-hint: #64748b;
+  --hb-hint: #94a3b8;
   --hb-badge-bg: rgba(59, 96, 220, 0.25);
   --hb-badge-border: rgba(147, 197, 253, 0.35);
   --hb-badge-text: #bfdbfe;
@@ -39,12 +39,12 @@
   --hb-subtitle: #526484;
   --hb-strip-bg: #ffffff;
   --hb-strip-border: #e6ecf8;
-  --hb-strip-shadow: 0 4px 18px -6px rgba(39, 70, 179, 0.09);
+  --hb-strip-shadow: var(--shadow-card);
   --hb-divider: #e2eaf8;
   --hb-label: #5c6f91;
   --hb-value: #14213d;
   --hb-unit: #5c6f91;
-  --hb-hint: #8496b5;
+  --hb-hint: #5c6f91;
   --hb-badge-bg: #ffffff;
   --hb-badge-border: #d5e0fa;
   --hb-badge-text: #2746b3;

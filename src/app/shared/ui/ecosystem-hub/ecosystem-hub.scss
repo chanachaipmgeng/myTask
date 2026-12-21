@@ -65,7 +65,7 @@
 :host-context(.e-light-mode) .eco-hub.is-live {
   background: radial-gradient(ellipse 85% 75% at 50% 45%, rgba(49, 84, 204, 0.08) 0%, rgba(241, 245, 249, 0.96) 72%, #e2e8f0 100%);
   border-color: rgba(39, 70, 179, 0.18);
-  box-shadow: 0 10px 30px -10px rgba(39, 70, 179, 0.1);
+  box-shadow: var(--shadow-card);
   color: #14213d;
 
   .eco-hub__eyebrow {
@@ -86,7 +86,7 @@
     background: rgba(255, 255, 255, 0.96);
     border-color: rgba(var(--node-rgb), 0.28);
     color: #14213d;
-    box-shadow: 0 8px 22px -10px rgba(39, 70, 179, 0.14);
+    box-shadow: var(--shadow-card);
 
     &[data-tone='primary'] { --node-fg: #1d4ed8; }
     &[data-tone='coral'] { --node-fg: #be123c; }
@@ -329,7 +329,7 @@
   gap: 10px;
   width: min(100%, 212px);
   padding: 9px 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-nested);
   border: 1px solid rgba(var(--node-rgb), 0.28);
   background: rgba(12, 15, 30, 0.84);
   backdrop-filter: blur(12px);

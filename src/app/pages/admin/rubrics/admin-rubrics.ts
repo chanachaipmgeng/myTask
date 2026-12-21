@@ -33,6 +33,7 @@ import {
 } from '../../../shared/sf/sf-grid/sf-grid';
 import { SfDialogComponent } from '../../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../../shared/sf/sf-dropdown/sf-dropdown';
+import { SfTextBoxComponent } from '../../../shared/sf/sf-textbox/sf-textbox';
 import { INDEX_TARGET, scorePerson, validateTicketScoringParams } from '../../../core/scoring';
 import { trackWeights } from '../../../core/admin-settings';
 import { INDEX_WEIGHTS_SOURCE_LABEL, isReadOnlyRubric } from '../../../../../shared/domain/index-rubric';
@@ -122,6 +123,7 @@ export const TRACK_SIZING_GUIDELINES: TrackSizingGuideline[] = [
     SfGridComponent,
     SfDialogComponent,
     SfDropdownComponent,
+    SfTextBoxComponent,
   ],
   templateUrl: './admin-rubrics.html',
   host: {
@@ -344,6 +346,30 @@ export class AdminRubricsPage implements OnInit {
   protected readonly drawerTrack = signal<string>('ALL');
   protected readonly drawerDescription = signal<string>('');
   protected readonly drawerIsActive = signal<boolean>(true);
+  protected readonly drawerCategoryOptions = computed(() => {
+    const options = [
+      { text: 'SIZING (กรอบขนาดงาน)', value: 'SIZING' },
+      { text: 'TICKET_SCORE (คะแนนใบงาน 100)', value: 'TICKET_SCORE' },
+      { text: 'EXCEPTION (ข้อยกเว้นพิเศษ)', value: 'EXCEPTION' },
+    ];
+    // PERSON_INDEX is edit-only: it is listed only while such a rubric is open, so its name shows.
+    return this.drawerCategory() === 'PERSON_INDEX'
+      ? [...options, { text: 'PERSON_INDEX (ดัชนีรายคน)', value: 'PERSON_INDEX' }]
+      : options;
+  });
+  protected readonly drawerTrackOptions = [
+    { text: 'ALL (ทุกสายงาน)', value: 'ALL' },
+    { text: 'IMP (Implement)', value: 'IMP' },
+    { text: 'RND (R&D)', value: 'RND' },
+    { text: 'QA (QA / Tester)', value: 'QA' },
+    { text: 'UXBA (UX / BA)', value: 'UXBA' },
+    { text: 'SUP (Support)', value: 'SUP' },
+    { text: 'INFRA (Infra / DevOps)', value: 'INFRA' },
+  ];
+  protected readonly toleranceModeOptions = [
+    { text: 'RATIO (อิงอัตราส่วน Actual / Est)', value: 'RATIO' },
+    { text: 'ABSOLUTE (อิงส่วนต่างวัน ±MD)', value: 'ABSOLUTE' },
+  ];
   /** params เดิมของเกณฑ์ที่กำลังแก้ — คงคีย์ที่ฟอร์มไม่ได้แสดงไว้ ไม่ให้หายตอนบันทึก */
   private drawerBaseParams: Record<string, unknown> = {};
 
@@ -592,6 +618,20 @@ export class AdminRubricsPage implements OnInit {
     }
 
     this.drawerOpen.set(true);
+  }
+
+  protected setDrawerCategory(value: string): void {
+    if (value === 'SIZING' || value === 'TICKET_SCORE' || value === 'EXCEPTION' || value === 'PERSON_INDEX') {
+      this.drawerCategory.set(value);
+    }
+  }
+
+  protected setDrawerTrack(value: string): void {
+    if (value) this.drawerTrack.set(value);
+  }
+
+  protected setDrawerToleranceMode(value: string): void {
+    if (value === 'RATIO' || value === 'ABSOLUTE') this.drawerToleranceMode.set(value);
   }
 
   protected closeDrawer(): void {

@@ -108,14 +108,7 @@
 @if (directoryView() === 'teams') {
   <div class="person-ws__teams-grid" role="list">
     @for (card of teamCards(); track card.id) {
-      <div
-        class="org-team-card"
-        role="button"
-        tabindex="0"
-        (click)="openTeamCard(card.id)"
-        (keydown.enter)="openTeamCard(card.id)"
-        [attr.aria-label]="'เปิดทีม ' + card.name"
-      >
+      <div class="org-team-card" role="listitem" (click)="openTeamCard(card.id)">
         <app-section-card
           [title]="card.name"
           [subtitle]="card.trackSummary"
@@ -142,14 +135,21 @@
                   }
                 </div>
                 @if (card.memberCount > preview.length) {
-                  <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-600 dark:text-blue-300 tabular-nums">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-300 tabular-nums">
                     +{{ card.memberCount - preview.length }}
                   </span>
                 }
               </div>
             }
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="org-team-card__hint">คลิกเพื่อดูพนักงานในทีม</p>
+              <app-sf-button
+                cssClass="e-flat e-small"
+                iconCss="e-icons e-people"
+                type="button"
+                [title]="'ดูพนักงานในทีม ' + card.name"
+              >
+                ดูพนักงานในทีม
+              </app-sf-button>
               @if (canOpenTeamWorkspace()) {
                 <app-sf-button
                   cssClass="e-outline e-small"
@@ -170,7 +170,7 @@
         [title]="teamQuery().trim() ? 'ไม่พบทีมตามคำค้นหา' : 'ยังไม่มีทีม'"
         [subtitle]="teamQuery().trim() ? 'ลองเปลี่ยนคำค้นหาหรือล้างช่องค้นหา' : 'ซิงก์ผู้ใช้จาก OpenProject หรือตรวจ people.teamId'"
       >
-        <p class="text-sm opacity-80 m-0">
+        <p class="text-sm text-muted m-0">
           {{ teamQuery().trim() ? 'ปรับคำค้นหาแล้วลองใหม่' : 'เมื่อมีทีมใน bootstrap จะแสดงเป็นการ์ดที่นี่' }}
         </p>
       </app-section-card>

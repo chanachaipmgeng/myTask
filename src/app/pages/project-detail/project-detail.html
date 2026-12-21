@@ -85,9 +85,9 @@
         />
 
         <app-kpi-stat
-          title="งานติดขัด / ข้อบกพร่อง"
+          title="งานติดขัด / บั๊ก"
           [value]="kpiListsReady() ? blockerDefectTickets().length : p.stats.blockerCount + p.stats.defectCount"
-          [hint]="'ติด Block ' + p.stats.blockerCount + ' · บั๊ก ' + p.stats.defectCount + ' ใบ'"
+          [hint]="'ติดขัด ' + p.stats.blockerCount + ' · บั๊ก ' + p.stats.defectCount + ' ใบ'"
           iconCss="e-icons e-warning"
           [accent]="p.stats.blockerCount > 0 ? 'danger' : 'violet'"
           layout="icon-start"
@@ -99,7 +99,7 @@
 
       <!-- Underline Tab Navigation -->
       <div tabs class="border-b border-slate-200 dark:border-slate-800">
-        <nav class="hub-underline-tabs flex gap-2" appTabScroller>
+        <nav class="hub-underline-tabs flex gap-2" appTabScroller role="tablist" aria-label="มุมมองของโปรเจกต์">
           @for (t of TABS; track t.id) {
             <button
               type="button"
@@ -492,7 +492,7 @@
                                 [tone]="rel.source === 'release' ? 'success' : 'info'"
                               ></app-status-badge>
                               @if (rel.tagName && rel.tagName !== rel.name) {
-                                <code class="text-[10px] opacity-70">{{ rel.tagName }}</code>
+                                <code class="text-[10px] text-muted">{{ rel.tagName }}</code>
                               }
                             </div>
                             <div class="text-xs text-[color:var(--text-muted)] mt-0.5">
@@ -616,10 +616,10 @@
             subtitle="คำนวณจากสิทธิ์บัญชีฐาน รวมกับบทบาทจาก myProject ทั้งที่ผูกโดยตรงและสืบทอดผ่านกรุ๊ป"
           >
             <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="opacity-70">ระดับสิทธิ์สูงสุด:</span>
+              <span class="text-muted">ระดับสิทธิ์สูงสุด:</span>
               <app-status-badge [label]="access.highestRoleAccess" [tone]="roleBadgeTone(access.highestRoleAccess)" />
               @if (access.projectRoles.length > 0) {
-                <span class="opacity-70 ms-2">บทบาทที่ได้รับ:</span>
+                <span class="text-muted ms-2">บทบาทที่ได้รับ:</span>
                 @for (pr of access.projectRoles; track pr.roleId + pr.via + (pr.groupName || '')) {
                   <app-status-badge
                     [label]="pr.roleName + (pr.via === 'group' && pr.groupName ? ' · ผ่านกรุ๊ป ' + pr.groupName : ' · มอบหมายตรง')"
@@ -627,7 +627,7 @@
                   />
                 }
               } @else {
-                <span class="opacity-65 ms-2">ใช้สิทธิ์ตามระดับบัญชีฐาน ({{ access.accountAccess }})</span>
+                <span class="text-muted ms-2">ใช้สิทธิ์ตามระดับบัญชีฐาน ({{ access.accountAccess }})</span>
               }
             </div>
           </app-section-card>
@@ -676,7 +676,7 @@
                     @if (m.principalType === 'user' && m.personId) {
                       <app-person-avatar [personId]="m.personId" [name]="m.principalName" [showName]="true" size="sm" />
                     } @else {
-                      <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-500/15 text-indigo-400 shrink-0">
+                      <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-500/15 text-tone-violet shrink-0">
                         <span class="e-icons e-people"></span>
                       </span>
                       <span class="font-medium text-sm truncate">{{ m.principalName }}</span>
@@ -780,7 +780,7 @@
             </span>
           </li>
           <li><span>ใบงานทั้งหมด</span><span class="tabular-nums">{{ p.stats.totalTickets }} ใบ · ปิด {{ p.stats.closedTicketsCount }}</span></li>
-          <li><span>ติดบล็อก / บั๊ก</span><span class="tabular-nums">{{ p.stats.blockerCount }} / {{ p.stats.defectCount }} ใบ</span></li>
+          <li><span>งานติดขัด / บั๊ก</span><span class="tabular-nums">{{ p.stats.blockerCount }} / {{ p.stats.defectCount }} ใบ</span></li>
         </ul>
 
         <div class="pd-aside__bars">

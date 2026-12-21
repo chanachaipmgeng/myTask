@@ -294,7 +294,7 @@
 
         <app-section-card
           title="ฟีดกิจกรรม Git"
-          subtitle="Push · MR · แท็ก จาก mygitplus — กดป้ายใบงานเพื่อเปิดรายละเอียด 360°"
+          subtitle="Push · MR · แท็ก จาก mygitplus — กดป้ายใบงานเพื่อดูรายละเอียด"
           [badge]="recentGitEvents().length.toLocaleString('th-TH') + ' รายการ'"
           badgeTone="info"
         >
@@ -370,7 +370,7 @@
             </div>
           } @else if (personBranches().length === 0) {
             <div class="py-6 text-center text-xs text-[color:var(--text-muted)]">
-              <span class="e-icons e-circle-info text-blue-500 text-lg block mb-1"></span>
+              <span class="e-icons e-circle-info text-tone-link text-lg block mb-1"></span>
               ยังไม่พบข้อมูล Branch ใน mygitplus ที่จับคู่กับพนักงานท่านนี้
             </div>
           } @else {
@@ -379,7 +379,7 @@
                 <div class="rounded-lg border border-[color:var(--line)] p-3 bg-[color:var(--surface)] hover:bg-[color:var(--surface-sunken)] transition-colors flex flex-wrap items-center justify-between gap-3">
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                      <span class="e-icons e-timeline-work-week text-blue-500"></span>
+                      <span class="e-icons e-timeline-work-week text-tone-link"></span>
                       <span class="font-mono text-xs font-bold text-[color:var(--text-high)] break-all">{{ b.branchName }}</span>
                       @if (b.ticketId) {
                         <app-sf-button

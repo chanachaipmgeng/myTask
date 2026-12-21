@@ -41,9 +41,9 @@
       layout="icon-start"
     />
     <app-kpi-stat
-      [title]="'เตือนเกิน Estimate ' + overrunLabel()"
+      [title]="'เตือนเกินประมาณการ ' + overrunLabel()"
       [value]="overrun() ? 'เปิด' : 'ปิด'"
-      hint="เมื่อ actual เกินแผนมาก"
+      hint="เมื่อเวลาจริงเกินแผนมาก"
       iconCss="e-icons e-warning"
       [accent]="overrun() ? 'coral' : 'default'"
       layout="icon-start"
@@ -115,7 +115,7 @@
                 </h4>
               } @else if (line.kind === 'bullet') {
                 <div class="flex items-start gap-2">
-                  <span class="text-violet-400 font-bold" aria-hidden="true">•</span>
+                  <span class="text-tone-violet font-bold" aria-hidden="true">•</span>
                   <span>
                     @for (seg of line.segments; track $index) {
                       @if (seg.bold) { <strong>{{ seg.text }}</strong> } @else { {{ seg.text }} }
@@ -182,13 +182,13 @@
           (checkedChange)="teams.deadline.set($event)"
         />
         <app-sf-checkbox
-          [label]="'actual มีแนวโน้มเกิน estimate มากกว่า ' + overrunLabel()"
+          [label]="'เวลาจริงมีแนวโน้มเกินประมาณการมากกว่า ' + overrunLabel()"
           [checked]="overrun()"
           [disabled]="!canSend()"
           (checkedChange)="teams.overrun.set($event)"
         />
         <p class="m-0 text-xs text-muted">
-          ค่าที่บันทึกไว้ใช้กับการแจ้งเตือนอัตโนมัติและสรุปรายวัน · เกณฑ์เกิน estimate ตั้งที่หน้าตั้งค่า
+          ค่าที่บันทึกไว้ใช้กับการแจ้งเตือนอัตโนมัติและสรุปรายวัน · เกณฑ์เกินประมาณการตั้งที่หน้าตั้งค่า
         </p>
         @if (!canSend()) {
           <p class="m-0 text-xs text-muted">ดูได้อย่างเดียว — การจำลองและส่งข้อความทำได้เฉพาะผู้ดูแลระบบ ผู้จัดการ และหัวหน้าทีม</p>

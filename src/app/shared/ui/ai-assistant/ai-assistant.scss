@@ -183,7 +183,7 @@
 
 .ai-msg__bubble {
   padding: 10px 13px;
-  border-radius: 14px;
+  border-radius: var(--radius-nested);
   font-size: 0.84rem;
   line-height: 1.5;
   background: rgba(30, 41, 59, 0.8);

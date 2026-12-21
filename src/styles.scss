@@ -38,6 +38,21 @@ html {
   --bad: #f43f5e;
   --copper: #f59e0b;
   --navy: #06070d;
+  /* Text-on-surface tokens: every one is >= 4.5:1 on --paper/--surface of this mode.
+     Accent hues above stay for fills, dots and charts; use the *-text pair for words. */
+  --text: var(--ink);
+  --text-high: var(--ink);
+  --text-muted: var(--muted);
+  --ink-1: var(--ink);
+  --ink-2: #c3cde2;
+  --ink-3: var(--muted);
+  --emerald-text: #34d399;
+  --teal-text: #2dd4bf;
+  --cyan-text: #38bdf8;
+  --amber-text: #fbbf24;
+  --coral-text: #fdba74;
+  --rose-text: #fb7185;
+  --violet-text: #c4b5fd;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Organic/Nordic motion — settle soft, ไม่เด้งเกินจริง */
@@ -142,6 +157,19 @@ body.e-light-mode {
   --bad: #f43f5e;
   --copper: #f59e0b;
   --navy: #f8fafc;
+  --text: var(--ink);
+  --text-high: var(--ink);
+  --text-muted: var(--muted);
+  --ink-1: var(--ink);
+  --ink-2: #33466b;
+  --ink-3: var(--muted);
+  --emerald-text: #047857;
+  --teal-text: #0f766e;
+  --cyan-text: #0369a1;
+  --amber-text: #b45309;
+  --coral-text: #c2410c;
+  --rose-text: #be123c;
+  --violet-text: #6d28d9;
 
   --shadow-card:
     0 10px 30px -12px rgba(39, 70, 179, 0.09),
@@ -2471,7 +2499,7 @@ body:not(.e-dark-mode) .shell-alert-backdrop {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--primary, #2e4fc8) 80%, #94a3b8);
+  color: var(--link);
   margin-bottom: 0.2rem;
 }
 

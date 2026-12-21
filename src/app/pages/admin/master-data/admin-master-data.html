@@ -376,7 +376,7 @@
   }
 
   @if (permLoading()) {
-    <p class="text-sm opacity-75 m-0 py-4 text-center">กำลังโหลดตารางสิทธิ์…</p>
+    <p class="text-sm text-muted m-0 py-4 text-center">กำลังโหลดตารางสิทธิ์…</p>
   } @else {
     <div class="master-perm-table-wrap">
       <table class="master-perm-table">
@@ -397,15 +397,15 @@
             <tr>
               <td>
                 <div class="font-medium">{{ moduleName(row.moduleKey) }}</div>
-                <div class="text-xs opacity-65">{{ row.isOverride ? 'ปรับเฉพาะ Role นี้' : 'สืบทอดจากสิทธิ์ฐาน' }}</div>
+                <div class="text-xs text-muted">{{ row.isOverride ? 'ปรับเฉพาะ Role นี้' : 'สืบทอดจากสิทธิ์ฐาน' }}</div>
               </td>
-              <td class="text-center"><app-sf-checkbox [checked]="row.canView" (checkedChange)="togglePerm(row.moduleKey, 'canView', $event)" /></td>
-              <td class="text-center"><app-sf-checkbox [checked]="row.canCreate" (checkedChange)="togglePerm(row.moduleKey, 'canCreate', $event)" /></td>
-              <td class="text-center"><app-sf-checkbox [checked]="row.canEdit" (checkedChange)="togglePerm(row.moduleKey, 'canEdit', $event)" /></td>
-              <td class="text-center"><app-sf-checkbox [checked]="row.canDelete" (checkedChange)="togglePerm(row.moduleKey, 'canDelete', $event)" /></td>
-              <td class="text-center"><app-sf-checkbox [checked]="row.canApprove" (checkedChange)="togglePerm(row.moduleKey, 'canApprove', $event)" /></td>
-              <td class="text-center"><app-sf-checkbox [checked]="row.canSync" (checkedChange)="togglePerm(row.moduleKey, 'canSync', $event)" /></td>
-              <td class="text-center"><app-sf-checkbox [checked]="row.canExport" (checkedChange)="togglePerm(row.moduleKey, 'canExport', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [ariaLabel]="moduleName(row.moduleKey) + ' · ดู'" [checked]="row.canView" (checkedChange)="togglePerm(row.moduleKey, 'canView', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [ariaLabel]="moduleName(row.moduleKey) + ' · สร้าง'" [checked]="row.canCreate" (checkedChange)="togglePerm(row.moduleKey, 'canCreate', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [ariaLabel]="moduleName(row.moduleKey) + ' · แก้ไข'" [checked]="row.canEdit" (checkedChange)="togglePerm(row.moduleKey, 'canEdit', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [ariaLabel]="moduleName(row.moduleKey) + ' · ลบ'" [checked]="row.canDelete" (checkedChange)="togglePerm(row.moduleKey, 'canDelete', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [ariaLabel]="moduleName(row.moduleKey) + ' · อนุมัติ'" [checked]="row.canApprove" (checkedChange)="togglePerm(row.moduleKey, 'canApprove', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [ariaLabel]="moduleName(row.moduleKey) + ' · ซิงก์'" [checked]="row.canSync" (checkedChange)="togglePerm(row.moduleKey, 'canSync', $event)" /></td>
+              <td class="text-center"><app-sf-checkbox [ariaLabel]="moduleName(row.moduleKey) + ' · ส่งออก'" [checked]="row.canExport" (checkedChange)="togglePerm(row.moduleKey, 'canExport', $event)" /></td>
             </tr>
           }
         </tbody>
@@ -464,20 +464,20 @@
   </div>
 
   @if (inspectLoading()) {
-    <p class="text-sm opacity-75 m-0 py-6 text-center">กำลังคำนวณสิทธิ์ที่มีผลจริง…</p>
+    <p class="text-sm text-muted m-0 py-6 text-center">กำลังคำนวณสิทธิ์ที่มีผลจริง…</p>
   } @else if (inspectSnapshot(); as snap) {
     <div class="flex flex-col gap-2.5 mb-3 text-xs">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="opacity-70">สิทธิ์บัญชีฐาน:</span>
+        <span class="text-muted">สิทธิ์บัญชีฐาน:</span>
         <app-status-badge [label]="snap.accountAccess" [tone]="baseAccessToneMap[snap.accountAccess] || 'secondary'" />
-        <span class="opacity-70">สิทธิ์สูงสุดตามบริบท:</span>
+        <span class="text-muted">สิทธิ์สูงสุดตามบริบท:</span>
         <app-status-badge [label]="snap.highestRoleAccess" [tone]="baseAccessToneMap[snap.highestRoleAccess] || 'secondary'" />
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="opacity-70">กรุ๊ปที่สังกัด ({{ snap.groupNames.length }}):</span>
+        <span class="text-muted">กรุ๊ปที่สังกัด ({{ snap.groupNames.length }}):</span>
         @if (snap.groupNames.length === 0) {
-          <span class="opacity-55">ไม่อยู่ในกรุ๊ปใด</span>
+          <span class="text-muted">ไม่อยู่ในกรุ๊ปใด</span>
         } @else {
           @for (gn of snap.groupNames; track gn) {
             <app-status-badge [label]="gn" tone="violet" />
@@ -486,9 +486,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="opacity-70">บทบาทในโปรเจกต์ที่เลือก:</span>
+        <span class="text-muted">บทบาทในโปรเจกต์ที่เลือก:</span>
         @if (snap.projectRoles.length === 0) {
-          <span class="opacity-55">
+          <span class="text-muted">
             {{ snap.projectId ? 'ไม่ได้กำหนดเฉพาะโปรเจกต์ — ใช้สิทธิ์ฐานของบัญชี' : 'โหมดระดับองค์กร (ไม่ได้เลือกโปรเจกต์)' }}
           </span>
         } @else {
@@ -521,7 +521,7 @@
             <tr>
               <td>
                 <div class="font-medium">{{ moduleName(row.moduleKey) }}</div>
-                <div class="text-xs opacity-65">{{ row.isOverride ? 'รวม Role Override แล้ว' : 'ตามสิทธิ์ฐาน' }}</div>
+                <div class="text-xs text-muted">{{ row.isOverride ? 'รวม Role Override แล้ว' : 'ตามสิทธิ์ฐาน' }}</div>
               </td>
               <td class="text-center">{{ row.canView ? '✓' : '—' }}</td>
               <td class="text-center">{{ row.canCreate ? '✓' : '—' }}</td>

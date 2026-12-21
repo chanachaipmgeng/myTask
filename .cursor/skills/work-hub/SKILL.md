@@ -28,7 +28,7 @@ description: >-
 | List | Grid งาน · grid id คนละชุดระหว่างทีม/ของฉัน · ปุ่ม `ดูสรุป` → `TicketDetailService.open` | `workListRows` |
 | คิวจ่ายงาน | เฉพาะ `/work/queue` (และฮับทีมใน org) · หน้า `QueuePage` เดิม · member ถูกส่งกลับบอร์ด | `planNewWork` + assign |
 | Handoff | เฉพาะ `/work/handoff` · คลิกรหัสใบเปิด drawer | `multi-team` / Scorecard handoff report |
-| Board block | `app-confirm-dialog` · edit dialog `#editDialog` · ปุ่ม 360° → drawer | workflow guards |
+| Board block | `app-confirm-dialog` · edit dialog `#editDialog` · ปุ่ม「ดูรายละเอียด」→ drawer | workflow guards |
 
 ## รายละเอียดใบงานกลาง (drawer ขวา)
 

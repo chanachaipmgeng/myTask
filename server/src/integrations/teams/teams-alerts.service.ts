@@ -115,7 +115,7 @@ export class TeamsAlertsService {
       } else {
         const projected = ticket ? (projectedActual(ticket) ?? 0) : 0;
         const estimate = ticket?.estimateMd ?? 0;
-        text = `ช่อง ${channel}: actual มีแนวโน้มเกิน estimate มากกว่า ${overrunPct}% ใบ ${alert.ticketId} คาดว่า ${formatMd(projected)} MD จาก estimate ${formatMd(estimate)} MD`;
+        text = `ช่อง ${channel}: เวลาจริงมีแนวโน้มเกินประมาณการมากกว่า ${overrunPct}% ใบ ${alert.ticketId} คาดว่า ${formatMd(projected)} MD จาก estimate ${formatMd(estimate)} MD`;
         detail = `${titlePart}คาด ${formatMd(projected)} MD จาก estimate ${formatMd(estimate)} MD`;
         rank = estimate > 0 ? -(projected / estimate) : 0;
       }

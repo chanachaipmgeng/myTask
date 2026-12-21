@@ -100,8 +100,13 @@ export class ProfileCardComponent {
     const index = this.index() ?? 0;
     return Math.max(0, Math.min(100, index));
   });
+  /** A badge that repeats the team name (team「Implement」+ track「Implement」) says nothing new. */
+  protected readonly visibleBadges = computed(() => {
+    const team = this.team().trim().toLowerCase();
+    return team ? this.badges().filter((badge) => badge.label.trim().toLowerCase() !== team) : this.badges();
+  });
   protected readonly showTags = computed(
-    () => this.variant() !== 'list' && (Boolean(this.team()) || this.badges().length > 0),
+    () => this.variant() !== 'list' && (Boolean(this.team()) || this.visibleBadges().length > 0),
   );
 
   protected openWorkspace(event: Event): void {
