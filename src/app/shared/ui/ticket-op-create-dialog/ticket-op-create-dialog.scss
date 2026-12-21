@@ -89,6 +89,20 @@
   background: color-mix(in srgb, var(--warning, #d97706) 10%, transparent);
 }
 
+.opc__blocked {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-nested, 12px);
+  border: 1px solid color-mix(in srgb, var(--warning, #d97706) 55%, transparent);
+  background: color-mix(in srgb, var(--warning, #d97706) 10%, transparent);
+  font-size: 0.85rem;
+
+  p {
+    margin: 0;
+  }
+}
+
 .opc__errors {
   margin: 0;
   padding: 0.5rem 0.75rem 0.5rem 1.6rem;

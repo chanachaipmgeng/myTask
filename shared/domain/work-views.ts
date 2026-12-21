@@ -14,6 +14,7 @@ import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
 import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
 import { sizeDisplayLabel } from './size-suggest';
 import { displayDate } from './date-display';
+import { closedCountLabel, splitDoneByWindow } from './closed-window';
 
 export type WorkTrackFilter = Track | TrackCode | 'All';
 
@@ -648,12 +649,12 @@ export function workSummaryStats(
         id: 'openMd',
         label: 'MD ค้างทำ',
         value: `${Number(openMd.toFixed(1)).toLocaleString('en-US')} MD`,
-        hint: `ประมาณการรวมของ ${open.length} ใบที่ยังเปิด · ปิดแล้ว ${closed.length} ใบในรอบ 180 วัน`,
+        hint: `ประมาณการรวมของ ${open.length} ใบที่ยังเปิด · ปิดแล้ว ${closedCountLabel(splitDoneByWindow(closed, today))}`,
       },
       {
         id: 'unassigned',
         label: 'ยังไม่มีผู้รับ',
-        value: open.filter((ticket) => !ticket.assigneeId).length.toLocaleString('en-US'),
+        value: open.filter((ticket) => !(ticket.assigneeId ?? '').trim()).length.toLocaleString('en-US'),
         hint: 'ใบที่ยังเปิดและยังไม่ได้มอบหมายให้ใคร',
       },
       {
@@ -742,6 +743,87 @@ export function workGanttTasks(
       track: ticket.track,
     };
   });
+}
+
+/** เพดานย้อนหลัง/ล่วงหน้าของแกนเวลา Gantt (วัน) — กันวันที่ผิดปกติทำให้แกนยาวจนเรนเดอร์ไม่ไหว */
+export const GANTT_WINDOW_MAX_DAYS = 365;
+
+/** ช่วง「ตอนนี้」ที่หน้าจอเปิดมาเจอ: ย้อน 5 วัน ถึงอีก 14 วันข้างหน้า */
+const GANTT_FOCUS_LEAD_DAYS = 5;
+const GANTT_FOCUS_TAIL_DAYS = 14;
+
+export interface GanttTimelineWindow {
+  /** ขอบซ้ายของแกนเวลา — ครอบแท่งงานที่เก่าที่สุด (ไม่เกินเพดานย้อนหลัง) */
+  start: Date;
+  /** ขอบขวาของแกนเวลา — ครอบแท่งงานที่ไกลที่สุดและวันนี้ */
+  end: Date;
+  /** วันที่เลื่อนมาแสดงตอนเปิด: ก่อนวันนี้เล็กน้อย หรือแท่งที่ใกล้วันนี้ที่สุดเมื่อช่วงนี้ไม่มีงาน */
+  focus: Date;
+  today: Date;
+  /** ใบที่ทั้งแท่งอยู่ก่อนขอบซ้ายเพราะเก่าเกินเพดาน — ต้องบอกผู้ใช้ ไม่ซ่อนเงียบ */
+  hiddenBeforeStart: number;
+}
+
+/**
+ * ช่วงแกนเวลาของ Gantt: ทุกแถวในตารางต้องมีแท่งให้เห็น จึงเริ่มจากงานที่เก่าที่สุด
+ * (ใบค้างนานคือใบที่หัวหน้าต้องเห็น) แล้วให้หน้าจอเลื่อนมาที่ `focus` ใกล้วันนี้
+ */
+export function ganttTimelineWindow(
+  tasks: readonly Pick<WorkGanttTask, 'StartDate' | 'EndDate' | 'BaselineStartDate' | 'BaselineEndDate'>[],
+  todayIso: string,
+  maxDays: number = GANTT_WINDOW_MAX_DAYS,
+): GanttTimelineWindow {
+  const today = parseDay(todayIso) ?? parseDay(todayInBangkok()) ?? new Date();
+  const floor = addDays(today, -maxDays).getTime();
+  const ceiling = addDays(today, maxDays).getTime();
+  const nowFrom = addDays(today, -GANTT_FOCUS_LEAD_DAYS).getTime();
+  const nowTo = addDays(today, GANTT_FOCUS_TAIL_DAYS).getTime();
+  let earliest = nowFrom;
+  let latest = nowTo;
+  let hiddenBeforeStart = 0;
+  let overlapsNow = false;
+  let latestPastEnd: number | null = null;
+  let earliestFutureStart: number | null = null;
+  for (const task of tasks) {
+    const starts = [task.StartDate, task.BaselineStartDate].filter((d): d is Date => d instanceof Date);
+    const ends = [task.EndDate, task.BaselineEndDate, ...starts].filter((d): d is Date => d instanceof Date);
+    if (!ends.length) {
+      continue;
+    }
+    const taskEnd = Math.max(...ends.map((d) => d.getTime()));
+    if (taskEnd < floor) {
+      hiddenBeforeStart += 1;
+      continue;
+    }
+    const taskStart = Math.min(...(starts.length ? starts : ends).map((d) => d.getTime()));
+    earliest = Math.min(earliest, taskStart);
+    latest = Math.max(latest, taskEnd);
+    // จุดเปิดจอดูจากแท่งงานจริง — เส้นแผนเดิม (baseline) เป็นเส้นรองที่ยาวเลยแท่งได้
+    const barStart = task.StartDate instanceof Date ? task.StartDate.getTime() : taskStart;
+    const barEnd = task.EndDate instanceof Date ? task.EndDate.getTime() : taskEnd;
+    if (barEnd < nowFrom) {
+      latestPastEnd = Math.max(latestPastEnd ?? barEnd, barEnd);
+    } else if (barStart > nowTo) {
+      earliestFutureStart = Math.min(earliestFutureStart ?? barStart, barStart);
+    } else {
+      overlapsNow = true;
+    }
+  }
+  const start = addDays(new Date(Math.max(earliest, floor)), -2);
+  const end = addDays(new Date(Math.min(latest, ceiling)), 2);
+  // ไม่มีแท่งช่วงนี้เลย → เปิดที่แท่งที่ใกล้วันนี้ที่สุด แทนการเปิดแกนเวลาว่าง
+  let focusMs = nowFrom;
+  if (!overlapsNow) {
+    const pastGap = latestPastEnd === null ? Infinity : nowFrom - latestPastEnd;
+    const futureGap = earliestFutureStart === null ? Infinity : earliestFutureStart - nowTo;
+    if (latestPastEnd !== null && pastGap <= futureGap) {
+      focusMs = addDays(new Date(latestPastEnd), -GANTT_FOCUS_TAIL_DAYS).getTime();
+    } else if (earliestFutureStart !== null) {
+      focusMs = addDays(new Date(earliestFutureStart), -2).getTime();
+    }
+  }
+  const focus = new Date(Math.min(Math.max(focusMs, start.getTime()), end.getTime()));
+  return { start, end, focus, today, hiddenBeforeStart };
 }
 
 export type GanttDateEditResult =

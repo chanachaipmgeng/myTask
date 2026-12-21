@@ -5,6 +5,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
 import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
+import { IntegrationStatusService } from '../../core/integration-status.service';
 import { ApiClient, GitLabIntegration, OpenMrItem } from '../../core/api-client';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
@@ -35,6 +36,8 @@ import {
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { displayDateTime } from '../../../../shared/domain/date-display';
+
+type InboxTab = 'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync';
 
 @Component({
   selector: 'app-mygit',
@@ -82,6 +85,7 @@ export class MyGitPage {
   private readonly notice = inject(ShellNotice);
   private readonly api = inject(ApiClient, { optional: true });
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly integrationStatus = inject(IntegrationStatusService);
 
   private readonly queryScope = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('scope') ?? '')),
@@ -95,9 +99,27 @@ export class MyGitPage {
       effectiveRole() === 'member',
   );
   /** One tab shows one list; each tab carries its count (blank while that list is loading). */
-  protected readonly inboxTab = signal<'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync'>('activity');
+  private readonly selectedTab = signal<InboxTab>('activity');
+  /**
+   * GitLab is not set up or is switched off (same definition as /integrations). The tabs and
+   * sync buttons that only work with GitLab are then left out; the notice at the top says why.
+   */
+  protected readonly gitlabOff = computed(() => this.integrationStatus.gitlabUsable() === false);
+  /** The tab on screen: a GitLab-only tab is not shown while GitLab is off. */
+  protected readonly inboxTab = computed((): InboxTab | null => {
+    const tab = this.selectedTab();
+    if (!this.gitlabOff() || tab === 'tickets') {
+      return tab;
+    }
+    return this.isMine() ? 'tickets' : null;
+  });
   protected readonly activityTotal = signal<number | null>(null);
   protected readonly inboxChipOptions = computed((): FilterChipOption[] => {
+    if (this.gitlabOff()) {
+      return this.isMine()
+        ? [{ id: 'tickets', label: 'ใบงานของฉัน (สถานะ MR)', count: this.myTicketsWithMr().length }]
+        : [];
+    }
     const options: FilterChipOption[] = [
       { id: 'activity', label: 'กิจกรรม Git', count: this.activityTotal(), hint: 'จำนวนกิจกรรม Git ใน 12 สัปดาห์' },
       {
@@ -120,7 +142,7 @@ export class MyGitPage {
   });
   protected onInboxTab(id: string): void {
     if (id === 'activity' || id === 'mrs' || id === 'unmatched' || id === 'tickets' || id === 'sync') {
-      this.inboxTab.set(id);
+      this.selectedTab.set(id);
     }
   }
   /** Team-scope lists follow the team filter (default: the signed-in user's team); "All teams" sends none. */
@@ -213,13 +235,13 @@ export class MyGitPage {
     const info = this.gitlabInfo();
     const isAdmin = effectiveRole() === 'admin';
     const action = isAdmin ? { actionLabel: 'ไปตั้งค่า GitLab', actionRoute: '/integrations' } : { actionLabel: '', actionRoute: '' };
-    if (this.gitlabNotConnected()) {
+    if (this.gitlabOff()) {
       return {
         tone: 'warning' as const,
         title: 'ยังไม่ได้เชื่อม GitLab',
         // The one figure that does not come from GitLab stays, with its source spelled out.
         detail:
-          'คิวรีวิว MR · Branch · กิจกรรม Git จึงยังไม่มีข้อมูล' +
+          'กิจกรรม Git · Branch · คิวรีวิว MR และการซิงก์จะแสดงเมื่อเชื่อมต่อแล้ว' +
           (isAdmin ? '' : ' · ผู้ดูแลระบบเป็นผู้ตั้งค่าการเชื่อมต่อ') +
           (k.totalTickets > 0
             ? ` · ลิงก์ MR ที่กรอกไว้ในใบงานเอง: ${k.withMr} จาก ${k.totalTickets} ใบ (${k.mrPct}%)`
@@ -318,7 +340,10 @@ export class MyGitPage {
 
   constructor() {
     // The MR queue loads from the effect below, once the API is ready and the team filter known.
-    void this.scorecard.whenReady().then(() => void this.loadGitLabStatus());
+    void this.scorecard.whenReady().then(() => {
+      void this.integrationStatus.refresh();
+      void this.loadGitLabStatus();
+    });
     effect(() => {
       const mine = this.isMine();
       const team = this.teamFilter();
@@ -335,8 +360,8 @@ export class MyGitPage {
           untracked(() => void this.loadOpenMrs());
         }
       }
-      if (mine && untracked(this.inboxTab) === 'sync') {
-        this.inboxTab.set('activity');
+      if (mine && untracked(this.selectedTab) === 'sync') {
+        this.selectedTab.set('activity');
       }
       this.workspace.personId();
       if (ready) {

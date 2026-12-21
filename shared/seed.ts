@@ -1,11 +1,21 @@
 import { AccessRole, Person, Ticket } from './domain/models';
 import { WEEKLY_QUOTA } from './domain/scoring';
 import { decorateSeed } from './domain/workflow';
+import { seedWeekShift, shiftSeedDate, shiftTicketDates } from './domain/seed-shift';
 
 export const REFERENCE_BUG_ID = 'IMP-100';
 export const REFERENCE_SPIKE_ID = 'RD-SPIKE';
 
 export type { AccessRole };
+
+/**
+ * วันที่ที่ชุดซีดถูกเขียนขึ้น (「วันนี้」ของข้อมูลตัวอย่าง) — ค่าคงที่ใน SEED_* ยึดวันนี้เสมอ
+ * verify และ unit test จึงได้ผลเดิมทุกครั้ง ส่วนการซีดฐานข้อมูลใช้ `seedTicketsFor(วันนี้จริง)`
+ * เพื่อให้ใบปิดอยู่ในช่วง 180 วันล่าสุดโดยไม่ต้องแก้วันที่ในไฟล์อีก
+ */
+export const SEED_TICKET_REFERENCE_DATE = '2025-11-13';
+/** วันอ้างอิงของวันลา · บันทึกขั้นงาน · คำขอทบทวนคะแนน (เขียนไว้คนละช่วงกับใบงาน) */
+export const SEED_ACTIVITY_REFERENCE_DATE = '2026-11-14';
 
 export interface SampleViewer {
   id: string;
@@ -1146,3 +1156,34 @@ export const SEED_DISPUTES = [
     opinionStars: 1,
   },
 ] as const;
+
+/** ใบงานซีดที่เลื่อนวันที่ทั้งชุดเป็นสัปดาห์เต็มให้ตาม `todayIso` — คะแนนรายใบและลำดับเหตุการณ์เหมือน SEED_TICKETS */
+export function seedTicketsFor(todayIso: string): Ticket[] {
+  const weeks = seedWeekShift(todayIso, SEED_TICKET_REFERENCE_DATE);
+  return SEED_TICKETS.map((item) => shiftTicketDates(item, weeks));
+}
+
+export function seedLeavesFor(todayIso: string) {
+  const weeks = seedWeekShift(todayIso, SEED_ACTIVITY_REFERENCE_DATE);
+  return SEED_LEAVES.map((leave) => ({ ...leave, leaveDate: shiftSeedDate(leave.leaveDate, weeks) }));
+}
+
+export function seedStageLogsFor(todayIso: string) {
+  const weeks = seedWeekShift(todayIso, SEED_ACTIVITY_REFERENCE_DATE);
+  return SEED_STAGE_LOGS.map((log) => ({
+    ...log,
+    enteredAt: shiftSeedDate(log.enteredAt, weeks),
+    exitedAt: shiftSeedDate(log.exitedAt, weeks) ?? null,
+  }));
+}
+
+export function seedDisputesFor(todayIso: string) {
+  const weeks = seedWeekShift(todayIso, SEED_ACTIVITY_REFERENCE_DATE);
+  return SEED_DISPUTES.map((dispute) => ({
+    ...dispute,
+    reviewerId: 'reviewerId' in dispute ? dispute.reviewerId : null,
+    reviewerComment: 'reviewerComment' in dispute ? dispute.reviewerComment : null,
+    resolvedAt: 'resolvedAt' in dispute ? shiftSeedDate(dispute.resolvedAt, weeks) : null,
+    createdAt: shiftSeedDate(dispute.createdAt, weeks),
+  }));
+}

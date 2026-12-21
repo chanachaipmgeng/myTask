@@ -21,7 +21,7 @@
     <app-kpi-stat
       title="ใบงานของสมาชิก"
       [value]="dataLoading() ? '…' : liveContext().tasksLabel"
-      [hint]="'ใบเปิด ' + liveContext().openCount + ' (งานในมือ ' + liveContext().inHandCount + ') · ใบปิด ' + liveContext().closedCount + ' · ' + closedWindowHint()"
+      [hint]="'ใบเปิด ' + liveContext().openCount + ' (งานในมือ ' + liveContext().inHandCount + ')' + (liveContext().unownedNote ? ' ' + liveContext().unownedNote : '') + ' · ใบปิด ' + liveContext().closedCount + ' · ' + closedWindowHint()"
       iconCss="e-icons e-table"
       accent="default"
       layout="icon-start"
@@ -31,17 +31,17 @@
     />
     <app-kpi-stat
       title="ส่งตรงเวลา"
-      [value]="dataLoading() ? '…' : liveContext().onTimePct + '%'"
-      [trendValue]="dataLoading() ? '' : liveContext().onTimePct >= onTimeTarget() ? 'ผ่านเป้า' : 'ต่ำกว่า ' + onTimeTarget()"
-      [trendDirection]="liveContext().onTimePct >= onTimeTarget() ? 'up' : 'down'"
+      [value]="dataLoading() ? '…' : liveContext().onTimeLabel"
+      [trendValue]="dataLoading() ? '' : !liveContext().hasClosed ? 'ยังไม่มีใบปิด' : liveContext().onTimePct >= onTimeTarget() ? 'ผ่านเป้า' : 'ต่ำกว่า ' + onTimeTarget()"
+      [trendDirection]="!liveContext().hasClosed ? 'flat' : liveContext().onTimePct >= onTimeTarget() ? 'up' : 'down'"
       [hint]="closedWindowHint() + ' · ส่งเข้า QA ทันวันส่งครั้งแรก (เกณฑ์เดียวกับคะแนน) · เป้า ' + onTimeTarget() + '%'"
       iconCss="e-icons e-clock"
-      [accent]="dataLoading() ? 'default' : liveContext().onTimePct >= onTimeTarget() ? 'success' : 'danger'"
+      [accent]="dataLoading() || !liveContext().hasClosed ? 'default' : liveContext().onTimePct >= onTimeTarget() ? 'success' : 'danger'"
       layout="icon-start"
     />
     <app-kpi-stat
       title="ผ่าน QA รอบแรก"
-      [value]="dataLoading() ? '…' : liveContext().firstPassQaPct + '%'"
+      [value]="dataLoading() ? '…' : liveContext().firstPassLabel"
       [hint]="closedWindowHint() + ' · ใบปิดที่ไม่เคยถูกเปิดแก้ซ้ำ'"
       iconCss="e-icons e-check"
       accent="info"

@@ -54,7 +54,9 @@ import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { ViewportService } from '../../core/viewport.service';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
+import { NO_CLOSED_IN_WINDOW_HINT, closedRateLabel } from '../../../../shared/domain/closed-window';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
+import { countUnownedOpenForPeople, unownedOpenNote } from '../../../../shared/domain/ticket-counts';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { countsAsWeekLoad, openLoad } from '../../core/capacity';
@@ -422,6 +424,11 @@ export class CockpitPage {
     const kpis = this.heroKpis();
     const target = INDEX_TARGET;
     const onScore = kpis.mainScore >= target;
+    const noClosed = kpis.closedCount === 0;
+    const unowned = this.isMine()
+      ? 0
+      : countUnownedOpenForPeople(this.scorecard.tickets(), this.scorecard.people(), this.glancePeople());
+    const unownedHint = unowned > 0 ? ` · ${unownedOpenNote(unowned)}` : '';
     const missingEstHint =
       kpis.openMissingEstimateCount > 0
         ? ` · ${kpis.openMissingEstimateCount.toLocaleString('th-TH')} ใบไม่มี Est คิดตามขนาด`
@@ -440,21 +447,26 @@ export class CockpitPage {
         value: kpis.activeWipMd.toLocaleString('th-TH', { maximumFractionDigits: 1 }),
         unit: 'MD',
         hint:
-          `${kpis.inHandCount.toLocaleString('th-TH')} ใบในมือ จาก ${kpis.activeCount.toLocaleString('th-TH')} ใบเปิด` +
+          `${kpis.inHandCount.toLocaleString('th-TH')} ใบในมือ จาก ${kpis.activeCount.toLocaleString('th-TH')} ใบเปิดที่มีผู้รับ${unownedHint}` +
           ` (ไม่นับที่ส่ง QA · พักไว้ · ค้างเกิน 90 วัน)${missingEstHint}`,
       },
-      {
-        label: 'ส่งมอบตรงเวลา',
-        value: kpis.onTimeRate,
-        unit: '%',
-        hint: `เป้า ${this.onTimeTarget()}% · ${this.periodScopeHint()}`,
-      },
-      {
-        label: 'คุณภาพส่งมอบ',
-        value: kpis.firstTimeRightRate,
-        unit: '%',
-        hint: `ผ่านรอบแรก (ไม่เคยเปิดแก้ซ้ำ) · บั๊กหลุดขึ้นระบบจริง ${kpis.defectEscapeCount} ใบ`,
-      },
+      // No closed ticket in the window = no rate to show; 0% would read as "everything was late".
+      noClosed
+        ? { label: 'ส่งมอบตรงเวลา', value: '—', hint: `${NO_CLOSED_IN_WINDOW_HINT} · เป้า ${this.onTimeTarget()}%` }
+        : {
+            label: 'ส่งมอบตรงเวลา',
+            value: kpis.onTimeRate,
+            unit: '%',
+            hint: `เป้า ${this.onTimeTarget()}% · ${this.periodScopeHint()}`,
+          },
+      noClosed
+        ? { label: 'คุณภาพส่งมอบ', value: '—', hint: `${NO_CLOSED_IN_WINDOW_HINT} · ผ่านรอบแรก (ไม่เคยเปิดแก้ซ้ำ)` }
+        : {
+            label: 'คุณภาพส่งมอบ',
+            value: kpis.firstTimeRightRate,
+            unit: '%',
+            hint: `ผ่านรอบแรก (ไม่เคยเปิดแก้ซ้ำ) · บั๊กหลุดขึ้นระบบจริง ${kpis.defectEscapeCount} ใบ`,
+          },
     ];
   });
 
@@ -755,9 +767,32 @@ export class CockpitPage {
     void this.workspace.navigateWithFilter(['/work/handoff']);
   }
 
+  /** มาตรวัดอัตราในการ์ดจังหวะส่งมอบ — ไม่มีใบปิดในช่วง = ไม่มีอัตราให้แสดง (ไม่ใช่ 0%) */
+  protected readonly paceMeters = computed(() => {
+    const kpis = this.heroKpis();
+    const width = (rate: number) => (kpis.closedCount > 0 ? rate : 0);
+    return [
+      { label: 'ส่งมอบตรงเวลา', value: closedRateLabel(kpis.onTimeRate, kpis.closedCount), width: width(kpis.onTimeRate) },
+      {
+        label: 'คุณภาพผ่านรอบแรก',
+        value: closedRateLabel(kpis.firstTimeRightRate, kpis.closedCount),
+        width: width(kpis.firstTimeRightRate),
+      },
+    ];
+  });
+
   protected readonly paceHealth = computed(() => {
     const kpis = this.heroKpis();
     const blocked = this.bottleneckItems().filter((item) => item.tone === 'danger').length;
+    // Rates only count once something was closed in the window.
+    const hasClosed = kpis.closedCount > 0;
+    if (!hasClosed && blocked === 0) {
+      return {
+        label: 'คงที่',
+        tone: 'info' as const,
+        hint: `${NO_CLOSED_IN_WINDOW_HINT} · ยังไม่มีอัตราส่งมอบให้ประเมิน`,
+      };
+    }
     if (blocked > 0 || kpis.onTimeRate < 80 || kpis.firstTimeRightRate < 75) {
       return {
         label: 'ต้องดูแล',
@@ -946,7 +981,7 @@ export class CockpitPage {
     height: '160px',
     innerRadius: '68%',
     radius: '90%',
-    centerLabel: `${this.heroKpis().firstTimeRightRate}%`,
+    centerLabel: closedRateLabel(this.heroKpis().firstTimeRightRate, this.heroKpis().closedCount),
     centerSubLabel: 'ผ่าน<br>รอบแรก',
     palettes: ['#10b981', '#f59e0b', '#f43f5e'],
     legend: { visible: false },

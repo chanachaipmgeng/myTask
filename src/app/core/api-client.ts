@@ -101,6 +101,8 @@ export interface ListQueryParams {
   assigneeId?: string;
   /** หลายผู้รับ — ส่งเป็น `assigneeIds=a,b` ว่าง = ไม่ส่ง (เซิร์ฟเวอร์ใช้ขอบเขตทีม) */
   assigneeIds?: string[];
+  /** ขอบเขตทีมรวมใบที่ยังไม่มีเจ้าของในสายงานของทีม (ให้ตรงกับชิปของฮับ /work) */
+  includeUnowned?: boolean;
   statusScope?: 'unclosed' | 'closed' | 'all';
   project?: string;
   opType?: string;
@@ -211,6 +213,7 @@ function toListQueryString(params?: ListQueryParams): string {
   } else if (params.assigneeId?.trim()) {
     query.set('assigneeId', params.assigneeId.trim());
   }
+  if (params.includeUnowned && !assigneeIds.length && !params.assigneeId?.trim()) query.set('includeUnowned', '1');
   if (params.statusScope?.trim()) query.set('statusScope', params.statusScope.trim());
   if (params.project?.trim()) query.set('project', params.project.trim());
   if (params.opType?.trim()) query.set('opType', params.opType.trim());
@@ -435,6 +438,8 @@ export interface OpenProjectIntegration {
   teamStaging: 'rd' | 'all';
   baseUrl: string;
   hasToken: boolean;
+  /** A token is saved but cannot be decrypted with the server's current key. */
+  tokenUnreadable?: boolean;
   mapping: Record<string, unknown>;
   projectCatalog: OpenProjectCatalogEntry[];
   typeCatalog?: { id: number; name: string; color?: string; isMilestone?: boolean }[];
@@ -523,6 +528,7 @@ export interface GitLabIntegration {
   baseUrl: string;
   projectIds: string[];
   hasToken: boolean;
+  tokenUnreadable?: boolean;
   lastRuns: SyncRunDto[];
 }
 
@@ -590,6 +596,7 @@ export interface TeamsIntegration {
   enabled: boolean;
   channel: string;
   hasWebhook: boolean;
+  webhookUnreadable?: boolean;
   source: 'env' | 'db' | 'none';
   lastRuns: SyncRunDto[];
 }
@@ -814,6 +821,11 @@ export class ApiClient {
     activeCycleId?: string | null;
   }> {
     return api(`/api/scorecard-cycles/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  /** Secret-free connection summary, readable by every role. */
+  getIntegrationStatus(): Promise<import('../../../shared/domain/integration-status').IntegrationStatusSummary> {
+    return api('/api/integrations/status');
   }
 
   getOpenProject(): Promise<OpenProjectIntegration> {

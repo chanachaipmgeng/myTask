@@ -63,6 +63,7 @@ import {
   matchNavId,
   screenTitle,
 } from './core/navigation';
+import { countTeamOpenTickets } from '../../shared/domain/ticket-counts';
 import { resolvePersonTeamId } from '../../shared/domain/work-views';
 
 /** Workspace-wide filters (WorkspaceFilter) that follow the user from page to page. */
@@ -365,22 +366,12 @@ export class App implements AfterViewInit {
       }
     }
 
+    // Same counter as the「เปิด」chip on /work «ของทีม»: the teams in scope (the viewer's own team
+    // when unrestricted), including tickets in the team's track that nobody owns yet.
     const me = this.scorecard.roster().find((person) => person.id === meId);
     const myTeamId = me ? resolvePersonTeamId(me) : '';
-    const teamPeopleIds = myTeamId
-      ? new Set(
-          this.scorecard
-            .roster()
-            .filter((person) => person.active !== false && resolvePersonTeamId(person) === myTeamId)
-            .map((person) => person.id),
-        )
-      : null;
-    let teamOpen = 0;
-    if (teamPeopleIds) {
-      for (const ticket of tickets) {
-        if (!ticket.closed && teamPeopleIds.has(ticket.assigneeId)) teamOpen++;
-      }
-    }
+    const badgeTeams = allowed?.length ? allowed : myTeamId ? [myTeamId] : null;
+    const teamOpen = badgeTeams ? countTeamOpenTickets(tickets, this.scorecard.people(), badgeTeams).total : 0;
 
     const counts: Record<string, number> = {};
     if (myOpen > 0) counts['hub-home'] = myOpen;

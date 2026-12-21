@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { filter, map, startWith } from 'rxjs';
-import { listTeamWorkspaceCards } from '../../../../shared/domain/workspace-scope';
+import { listTeamWorkspaceCards, resolveTeamWorkspaceAccess } from '../../../../shared/domain/workspace-scope';
 import { ScorecardService } from '../../core/scorecard.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { PageHeadComponent } from '../../shared/ui/page-head/page-head';
+import { SectionCardComponent } from '../../shared/ui/section-card/section-card';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 
 const TEAM_WS_TABS = [
@@ -19,7 +20,7 @@ const TEAM_WS_TABS = [
 @Component({
   selector: 'app-team-workspace-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, SfButtonComponent, PageHeadComponent, TabScrollerDirective],
+  imports: [RouterOutlet, RouterLink, SfButtonComponent, PageHeadComponent, SectionCardComponent, TabScrollerDirective],
   templateUrl: './team-workspace-shell.html',
   styleUrl: './team-workspace-shell.scss',
 })
@@ -47,9 +48,25 @@ export class TeamWorkspaceShell {
 
   protected readonly teamId = computed(() => this.teamIdParam());
 
+  private readonly cards = computed(() =>
+    listTeamWorkspaceCards(this.scorecard.people(), this.scorecard.teams()),
+  );
+
   protected readonly card = computed(() => {
     const id = this.teamId();
-    return listTeamWorkspaceCards(this.scorecard.people(), this.scorecard.teams()).find((row) => row.id === id) ?? null;
+    return this.cards().find((row) => row.id === id) ?? null;
+  });
+
+  /** `pending` จนกว่าข้อมูลทีม/สิทธิ์จะโหลดเสร็จ — ยังไม่ตัดสินว่าเปิดได้หรือไม่ */
+  protected readonly access = computed(() => {
+    if (!this.scorecard.apiReady()) {
+      return 'pending' as const;
+    }
+    return resolveTeamWorkspaceAccess(
+      this.teamId(),
+      this.cards().map((row) => row.id),
+      this.workspace.allowedTeams(),
+    );
   });
 
   protected readonly heading = computed(() => this.card()?.name || this.teamId() || 'ทีม');
@@ -71,12 +88,15 @@ export class TeamWorkspaceShell {
   });
 
   constructor() {
+    // ล็อกตัวกรองทีมเฉพาะทีมที่เปิดได้จริง — ทีมนอกสิทธิ์จะถูกตัวกรองล้างทิ้งทุกครั้ง (วนไม่จบ)
     effect(() => {
       const id = this.teamId();
-      if (id && this.workspace.teamId() !== id) {
-        this.workspace.setTeam(id);
+      if (this.access() !== 'ok') {
+        return;
       }
+      this.workspace.enterTeamWorkspace(id);
     });
+    inject(DestroyRef).onDestroy(() => this.workspace.leaveTeamWorkspace());
   }
 
   protected tabRouterLink(tab: (typeof TEAM_WS_TABS)[number]): string | string[] {
@@ -84,11 +104,10 @@ export class TeamWorkspaceShell {
   }
 
   protected backToHub(): void {
-    void this.workspace.navigateWithFilter(['/org/teams']);
+    void this.workspace.exitTeamWorkspace(['/org/teams']);
   }
 
   protected clearTeam(): void {
-    this.workspace.setTeam('');
-    void this.workspace.navigateWithFilter(['/org/teams']);
+    void this.workspace.exitTeamWorkspace(['/org/teams'], { clearTeam: true });
   }
 }

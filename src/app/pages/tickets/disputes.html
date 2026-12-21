@@ -77,8 +77,9 @@
           @if (data.ticketOpen) {
             <span class="text-xs text-muted" title="ใบยังไม่ปิด จึงยังไม่มีคะแนนให้เทียบก่อน–หลัง">ใบยังไม่ปิด</span>
           } @else {
-            <span class="text-xs font-mono">
-              {{ data.scoreBefore }} → <strong class="text-emerald-600">{{ data.scoreProjected }}</strong>
+            @let score = scoreCell(data);
+            <span class="text-xs font-mono" [attr.title]="score.note">
+              {{ score.before }} → <strong class="text-emerald-600">{{ score.after }}</strong>
             </span>
           }
         </ng-template>

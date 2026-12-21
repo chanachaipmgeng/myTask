@@ -119,6 +119,10 @@ export class WorkspaceFilter {
   private writingUrl = false;
   /** ตั้งทีมเริ่มต้น (ค่าที่จำไว้ หรือทุกทีม) แล้วหรือยัง — ทำครั้งเดียวต่อการเปิดแอป */
   private defaultTeamApplied = false;
+  /** ทีมที่ Workspace ทีม (`/org/teams/:teamId`) ล็อกไว้ชั่วคราว + ค่าที่ผู้ใช้เลือกไว้ก่อนเข้า */
+  private routeTeam: { teamId: string; previous: string } | null = null;
+  /** ทีมของ Workspace ทีมที่เพิ่งออกมา — `?teamId=` ค่านี้บน URL ถัดไปไม่ใช่ตัวเลือกของผู้ใช้ */
+  private staleRouteTeam = '';
 
   readonly teamId = signal('');
   /** กลุ่มผู้ใช้ใน myProject (master_groups.id) — ตัวกรองหลักแทนทีม · ว่าง = ทุกคนในสิทธิ์ */
@@ -763,6 +767,71 @@ export class WorkspaceFilter {
     }
   }
 
+  /**
+   * Workspace ทีมเป็นเลนส์ของ route: ล็อกทีมไว้เฉพาะตอนอยู่ในหน้า ไม่บันทึกเป็นค่าที่ผู้ใช้เลือก
+   * และคืนค่าเดิมเมื่อออก (`leaveTeamWorkspace`)
+   */
+  enterTeamWorkspace(teamId: string): void {
+    const id = normalizeParam(teamId);
+    if (!id) {
+      return;
+    }
+    if (this.routeTeam) {
+      this.routeTeam.teamId = id;
+    } else {
+      const current = this.teamId();
+      this.routeTeam = { teamId: id, previous: current === id ? this.preferredTeam() : current };
+    }
+    this.staleRouteTeam = '';
+    this.defaultTeamApplied = true;
+    if (this.teamId() !== id) {
+      this.teamId.set(id);
+    }
+  }
+
+  /** ออกจาก Workspace ทีม — คืนตัวกรองทีมที่ใช้อยู่ก่อนเข้า */
+  leaveTeamWorkspace(): void {
+    const lock = this.routeTeam;
+    if (!lock) {
+      return;
+    }
+    this.routeTeam = null;
+    if (this.teamId() === lock.teamId && lock.previous !== lock.teamId) {
+      this.staleRouteTeam = lock.teamId;
+      this.teamId.set(lock.previous);
+    }
+  }
+
+  /**
+   * นำทางออกจาก Workspace ทีมพร้อมตัวกรองที่จะคืน — ไม่แตะ `teamId` ก่อนนำทาง
+   * (การเปลี่ยนค่าทันทีทำให้ตัวเขียน URL ยิงการนำทางซ้อนและยกเลิกการออกจากหน้า)
+   * `clearTeam` = ผู้ใช้สั่งล้างทีมเอง จึงกลับไป「ทุกทีมในสิทธิ์」และจำค่านั้นไว้
+   */
+  async exitTeamWorkspace(commands: (string | number)[], options: { clearTeam?: boolean } = {}): Promise<boolean> {
+    const lock = this.routeTeam;
+    if (lock && options.clearTeam) {
+      lock.previous = '';
+      if (effectiveRole() !== 'member') {
+        writeTeamPref(this.selfPersonId(), TEAM_PREF_ALL);
+      }
+    }
+    const teamId = lock ? lock.previous : options.clearTeam ? '' : this.teamId();
+    return this.navigateWithFilter(commands, { queryParams: { teamId: teamId || null } });
+  }
+
+  /** ทีมที่ผู้ใช้เลือกเองล่าสุด (ว่าง = ทุกทีมในสิทธิ์) */
+  private preferredTeam(): string {
+    if (effectiveRole() === 'member') {
+      return '';
+    }
+    const pref = readTeamPref(this.selfPersonId());
+    if (!pref || pref === TEAM_PREF_ALL) {
+      return '';
+    }
+    const allowed = this.allowedTeams();
+    return allowed === null || allowed.includes(pref) ? pref : '';
+  }
+
   setProject(opProject: string): void {
     this.opProject.set(normalizeParam(opProject));
   }
@@ -878,7 +947,13 @@ export class WorkspaceFilter {
   }
 
   private applyFromParams(params: Params): void {
-    const nextTeam = normalizeParam(params['teamId'] as string | undefined);
+    let nextTeam = normalizeParam(params['teamId'] as string | undefined);
+    const staleTeam = this.staleRouteTeam;
+    this.staleRouteTeam = '';
+    // ลิงก์ที่ออกจาก Workspace ทีมยังพก ?teamId= ของทีมนั้น — ใช้ค่าที่คืนไว้แทน
+    if (staleTeam && !this.routeTeam && nextTeam === staleTeam) {
+      nextTeam = this.teamId();
+    }
     const nextGroup = normalizeParam(params['group'] as string | undefined);
     const nextProject = normalizeParam(params['project'] as string | undefined);
     const nextType = normalizeParam(params['type'] as string | undefined);

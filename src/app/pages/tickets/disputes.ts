@@ -15,6 +15,7 @@ import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-
 import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, AiDisputeCopilotResponse } from '../../core/api-client';
 import { TicketDispute, VarianceCode } from '../../core/models';
+import { disputeScoreDisplay, formatDisputeScore } from '../../../../shared/domain/multi-team';
 import { scoreTicket } from '../../core/scoring';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -257,6 +258,34 @@ export class DisputesPage implements OnInit {
     };
   });
 
+  /**
+   * Score column of the table, from the same source as the detail pane (disputeScoreDisplay):
+   * a pending request shows the score recomputed now, a decided one the numbers stored when filed.
+   */
+  private readonly scoreCells = computed(() => {
+    const cells = new Map<string, { before: string; after: string; note: string }>();
+    for (const dispute of this.filteredDisputes()) {
+      const projection = dispute.status === 'PENDING' ? this.scorecard.disputeApprovalProjection(dispute) : null;
+      const shown = disputeScoreDisplay(dispute, projection);
+      cells.set(dispute.id, {
+        before: formatDisputeScore(shown.before),
+        after: formatDisputeScore(shown.after),
+        note: shown.source === 'live' ? 'คำนวณด้วยสูตรคะแนนปัจจุบัน' : 'ค่าที่บันทึกตอนยื่นคำขอ',
+      });
+    }
+    return cells;
+  });
+
+  protected scoreCell(dispute: TicketDispute): { before: string; after: string; note: string } {
+    return (
+      this.scoreCells().get(dispute.id) ?? {
+        before: formatDisputeScore(dispute.scoreBefore),
+        after: formatDisputeScore(dispute.scoreProjected),
+        note: 'ค่าที่บันทึกตอนยื่นคำขอ',
+      }
+    );
+  }
+
   protected readonly selectedDispute = signal<TicketDispute | null>(null);
 
   /**
@@ -266,7 +295,7 @@ export class DisputesPage implements OnInit {
   protected readonly selectedImpact = computed(() => {
     const sel = this.selectedDispute();
     if (!sel) return null;
-    const fmt = (v: number | null) => (v === null ? 'ยังไม่มีคะแนน' : (+v).toFixed(1));
+    const fmt = formatDisputeScore;
     const signed = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1);
     const projection = sel.status === 'PENDING' ? this.scorecard.disputeApprovalProjection(sel) : null;
     if (!projection && this.openTicketIds().has(sel.ticketId)) {
@@ -276,10 +305,11 @@ export class DisputesPage implements OnInit {
         hint: 'ใบยังไม่ปิด จึงยังไม่มีคะแนนให้เทียบก่อน–หลัง · ป้ายยกเว้นมีผลเมื่อปิดใบและคิดคะแนน',
       };
     }
+    const shown = disputeScoreDisplay(sel, projection);
     if (!projection) {
       return {
         title: sel.status === 'PENDING' ? 'คะแนนใบนี้หากอนุมัติ' : 'คะแนนใบนี้ (บันทึกตอนยื่นคำขอ)',
-        value: `${fmt(sel.scoreBefore)} → ${fmt(sel.scoreProjected)}`,
+        value: `${fmt(shown.before)} → ${fmt(shown.after)}`,
         hint:
           `ใบนี้ ${signed(sel.scoreProjected - sel.scoreBefore)} · ค่าที่บันทึกตอนยื่นคำขอ` +
           (sel.status === 'PENDING' ? ' (ไม่พบใบงานหรือผู้ยื่นในข้อมูลที่โหลด จึงคำนวณใหม่ไม่ได้)' : ''),
@@ -291,7 +321,7 @@ export class DisputesPage implements OnInit {
         : `ใบนี้ ${signed(projection.ticketScoreDiff)}`;
     return {
       title: 'คะแนนใบนี้หากอนุมัติ',
-      value: `${fmt(projection.ticketScoreBefore)} → ${fmt(projection.ticketScoreAfter)}`,
+      value: `${fmt(shown.before)} → ${fmt(shown.after)}`,
       hint:
         `${ticketPart} · ดัชนีรายคนของผู้ยื่น ${projection.personIndexBefore.toFixed(1)} → ` +
         `${projection.personIndexAfter.toFixed(1)} (${signed(projection.personIndexDiff)}) · ` +

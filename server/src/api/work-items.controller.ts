@@ -39,6 +39,7 @@ import type {
   OpTypeExtraValues,
   OpTypeRequirementsResponse,
 } from '../../../shared/domain/op-fields';
+import { unownedTicketTracksForTeams } from '../../../shared/domain/ticket-counts';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { ScopeContext, VisibilityScopeService } from '../auth/visibility-scope.service';
 import { joinQueryList, ListQuery, parseListQuery, resolveListedAssignees, toListPageResult } from '../common/list-query';
@@ -92,6 +93,7 @@ export class WorkItemsController {
     @Query('teamId') teamId?: string,
     @Query('assigneeId') assigneeId?: string,
     @Query('assigneeIds') assigneeIds?: string | string[],
+    @Query('includeUnowned') includeUnowned?: string,
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
@@ -108,6 +110,7 @@ export class WorkItemsController {
         teamId,
         assigneeId,
         assigneeIds: joinQueryList(assigneeIds),
+        includeUnowned,
         statusScope,
         project,
         opType,
@@ -150,6 +153,7 @@ export class WorkItemsController {
     @Query('teamId') teamId?: string,
     @Query('assigneeId') assigneeId?: string,
     @Query('assigneeIds') assigneeIds?: string | string[],
+    @Query('includeUnowned') includeUnowned?: string,
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
@@ -164,6 +168,7 @@ export class WorkItemsController {
         teamId,
         assigneeId,
         assigneeIds: joinQueryList(assigneeIds),
+        includeUnowned,
         statusScope,
         project,
         opType,
@@ -188,6 +193,7 @@ export class WorkItemsController {
     @Query('teamId') teamId?: string,
     @Query('assigneeId') assigneeId?: string,
     @Query('assigneeIds') assigneeIds?: string | string[],
+    @Query('includeUnowned') includeUnowned?: string,
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
@@ -203,6 +209,7 @@ export class WorkItemsController {
         teamId,
         assigneeId,
         assigneeIds: joinQueryList(assigneeIds),
+        includeUnowned,
         statusScope,
         project,
         opType,
@@ -275,11 +282,25 @@ export class WorkItemsController {
       teamAssignees: ctx.resolveTeamAssignees(listQuery.teamId),
     });
 
+    // Work hub "ของทีม": a team's tickets also include the ones nobody owns yet in the team's track
+    // (same rule as filterWorkTickets). Callers limited to their teams only ever load unassigned
+    // tickets, so tickets assigned outside the roster are added for unrestricted callers only.
+    const scopeTeams = listQuery.teamId ? [listQuery.teamId] : ctx.allowedTeams;
+    const unowned =
+      listQuery.includeUnowned && resolvedAssignees.fromTeamScope && scopeTeams?.length
+        ? {
+            tracks: unownedTicketTracksForTeams(scopeTeams),
+            knownAssigneeIds:
+              ctx.access === 'admin' || ctx.access === 'executive' ? ctx.allPeople.map((p) => p.id) : null,
+          }
+        : null;
+
     return {
       q: listQuery.q || undefined,
       statusScope: listQuery.statusScope,
       assigneeId: resolvedAssignees.assigneeId,
       assigneeIds: resolvedAssignees.assigneeIds,
+      unowned,
       // Same team-staging rule as the bootstrap ticket slice, so paged lists match the hub counts.
       rdStagingPeopleIds:
         this.config.openproject.teamStaging === 'rd' ? ctx.allPeople.map((p) => p.id) : null,

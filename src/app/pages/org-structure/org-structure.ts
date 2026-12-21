@@ -6,6 +6,8 @@ import { Department, Person, Team } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
+import { WorkspaceFilter } from '../../core/workspace-filter';
+import { isTeamAllowed } from '../../../../shared/domain/team-visibility';
 import {
   KpiStatCardComponent,
   PageHeadComponent,
@@ -38,6 +40,7 @@ export class OrgStructurePage implements OnInit {
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
+  private readonly workspace = inject(WorkspaceFilter);
 
   protected readonly canEdit = canEditAdmin;
   protected readonly hoursPerMd = hoursPerMd;
@@ -161,6 +164,43 @@ export class OrgStructurePage implements OnInit {
 
   protected getTeamMemberCount(teamId: string): number {
     return this.people().filter((p) => p.teamId === teamId).length;
+  }
+
+  /** ผู้ดูที่ถูกจำกัดทีม (เช่น lead) โหลดรายชื่อได้เฉพาะทีมในสิทธิ์ — ทีมอื่นจึงนับสมาชิกไม่ได้ */
+  protected readonly scopeLimited = computed(() => this.workspace.allowedTeams() !== null);
+
+  protected isTeamInScope(teamId: string): boolean {
+    return isTeamAllowed(this.workspace.allowedTeams(), teamId);
+  }
+
+  protected teamCardView(team: Team, deptName: string) {
+    const inScope = this.isTeamInScope(team.id);
+    const sameAsDept = team.name === deptName;
+    if (!inScope) {
+      return {
+        inScope,
+        leadId: null as string | null,
+        leadName: '',
+        title: sameAsDept ? 'ทีมปฏิบัติการ' : team.name,
+        subtitle: 'นอกขอบเขตที่คุณดูแล',
+        badges: [{ label: 'นอกขอบเขต', tone: 'secondary' as const }],
+        stats: [] as { label: string; value: string }[],
+      };
+    }
+    const lead = this.getLeadPerson(team.leadId);
+    return {
+      inScope,
+      leadId: lead?.id ?? null,
+      leadName: lead?.nickname || '',
+      title: sameAsDept ? lead?.nickname || 'ทีมปฏิบัติการ' : team.name,
+      subtitle: sameAsDept
+        ? 'หัวหน้าทีม'
+        : lead
+          ? `${lead.nickname} · หัวหน้าทีม`
+          : 'ยังไม่กำหนดหัวหน้าทีม',
+      badges: [] as { label: string; tone: 'secondary' }[],
+      stats: [{ label: 'สมาชิก', value: `${this.getTeamMemberCount(team.id)} คน` }],
+    };
   }
 
   // --- Department Actions ---

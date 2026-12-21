@@ -213,6 +213,12 @@ export interface WorkItemPageQuery {
   /** When set, restrict to these assignees (team / workspace scope). null = no scope. */
   assigneeIds?: readonly string[] | null;
   /**
+   * With a team scope in `assigneeIds`: also return tickets nobody in the roster owns whose track
+   * belongs to the team, the way the work hub counts a team's tickets. `knownAssigneeIds` null =
+   * only tickets with an empty assignee; a list = also tickets assigned to someone outside it.
+   */
+  unowned?: { tracks: readonly string[]; knownAssigneeIds: readonly string[] | null } | null;
+  /**
    * OPENPROJECT_TEAM_STAGING=rd: same rule as the workspace slice (listWorkItemsForWorkspace mode 'rd') —
    * RD-track tickets, or tickets assigned to one of these active people. null/undefined = no staging.
    */
@@ -336,6 +342,18 @@ export function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string
     } else {
       params.push(query.assigneeIds);
       clauses.push(`assignee_id = ANY($${params.length}::text[])`);
+    }
+    const unowned = query.unowned;
+    if (unowned && unowned.tracks.length > 0) {
+      const owned = clauses.pop();
+      params.push(unowned.tracks);
+      const trackParam = params.length;
+      let nobody = `COALESCE(assignee_id, '') = ''`;
+      if (unowned.knownAssigneeIds) {
+        params.push(unowned.knownAssigneeIds);
+        nobody = `(${nobody} OR NOT (assignee_id = ANY($${params.length}::text[])))`;
+      }
+      clauses.push(`(${owned} OR (track = ANY($${trackParam}::text[]) AND ${nobody}))`);
     }
   }
 

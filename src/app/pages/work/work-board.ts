@@ -65,8 +65,11 @@ import { PROJECT_STAGE_COLUMNS } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
   countTicketBrowseStatuses,
+  ticketMatchesBrowseStatus,
   viewerTeamId,
 } from '../../core/ticket-browse';
+import { closedCountLabel, splitDoneByWindow } from '../../../../shared/domain/closed-window';
+import { ticketAssigneeLabel } from '../../../../shared/domain/ticket-counts';
 import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { currentSession } from '../../core/session';
 import { formatDateOnly, TicketBrowseBarComponent } from '../../shared/ui';
@@ -330,7 +333,7 @@ export class WorkBoard {
     });
 
     return filteredList.map((ticket) => {
-      const assigneeLabel = names.get(ticket.assigneeId) ?? 'ยังไม่มีผู้รับ';
+      const assigneeLabel = ticketAssigneeLabel(ticket.assigneeId, names);
       const trackLabel =
         ticket.track === 'RD' || ticket.track === 'RND'
           ? 'R&D'
@@ -427,11 +430,12 @@ export class WorkBoard {
     if (chip === 'done' || chip === 'all') {
       return '';
     }
-    const done = this.statusCounts().done;
-    if (done === 0) {
+    const done = this.peopleTickets().filter((ticket) => ticketMatchesBrowseStatus(ticket, 'done'));
+    if (done.length === 0) {
       return '';
     }
-    return `เสร็จแล้ว ${done.toLocaleString('th-TH')} ใบ (180 วัน) — กดชิป“เสร็จ”เพื่อดู`;
+    // The window is stated only for what was really closed inside it (locally created tickets stay loaded for good).
+    return `เสร็จแล้ว ${closedCountLabel(splitDoneByWindow(done, todayInBangkok()))} — กดชิป“เสร็จ”เพื่อดู`;
   });
 
   protected readonly boardNotice = computed(() => {

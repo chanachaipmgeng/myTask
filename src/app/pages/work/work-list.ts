@@ -26,8 +26,11 @@ import {
   browseRemoteQuery,
   workHubRemoteScope,
   countTicketBrowseStatuses,
+  ticketMatchesBrowseStatus,
   viewerTeamId,
 } from '../../core/ticket-browse';
+import { closedWindowNote, splitDoneByWindow } from '../../../../shared/domain/closed-window';
+import { todayInBangkok } from '../../../../shared/domain/workflow';
 import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -263,6 +266,16 @@ export class WorkList {
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
 
+  /** Which closed tickets「ปิดแล้ว」counts: in the 180-day window, or older ones still loaded. */
+  protected readonly doneWindowNote = computed(() =>
+    closedWindowNote(
+      splitDoneByWindow(
+        this.peopleTickets().filter((ticket) => ticketMatchesBrowseStatus(ticket, 'done')),
+        todayInBangkok(),
+      ),
+    ),
+  );
+
   protected readonly localRows = computed(() =>
     workListRows(
       workHubBrowsedTickets(
@@ -438,6 +451,7 @@ export class WorkList {
       teamId: scope.teamId,
       assigneeId: scope.assigneeId,
       assigneeIds: scope.assigneeIds,
+      includeUnowned: true,
       project: project || undefined,
       opType: opType || undefined,
       statusScope: remote.statusScope,

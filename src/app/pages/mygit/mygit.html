@@ -1,5 +1,5 @@
 <app-page-workspace
-  asideMode="right"
+  [asideMode]="gitlabOff() ? 'none' : 'right'"
   asideWidth="332px"
   persistKey="mygit"
   asideTitle="กิจกรรม Git"
@@ -15,7 +15,7 @@
     "
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      @if (!isMine() && canSyncApi()) {
+      @if (!isMine() && canSyncApi() && !gitlabOff()) {
         <app-sf-button
           cssClass="e-btn-teal e-small"
           type="button"
@@ -96,11 +96,13 @@
   </div>
 
   <div tabs class="flex flex-wrap items-center justify-between gap-2">
-    <app-filter-chips
-      [options]="inboxChipOptions()"
-      [value]="inboxTab()"
-      (valueChange)="onInboxTab($event)"
-    />
+    @if (inboxChipOptions().length > 0) {
+      <app-filter-chips
+        [options]="inboxChipOptions()"
+        [value]="inboxTab() ?? ''"
+        (valueChange)="onInboxTab($event)"
+      />
+    }
     @if (canSwitchGitScope()) {
       <app-filter-chips
         [options]="gitScopeOptions"

@@ -26,7 +26,7 @@ import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
-import { attentionOrder, workGanttTasks } from '../../core/work-views';
+import { GANTT_WINDOW_MAX_DAYS, attentionOrder, ganttTimelineWindow, workGanttTasks } from '../../core/work-views';
 import { buildProjectSlate } from '../../../../shared/domain/project-work';
 import { todayInBangkok } from '../../core/workflow';
 import {
@@ -85,7 +85,9 @@ export class WorkTimeline {
     editSettings: this.editSettings(),
     labelSettings: this.labelSettings,
     timelineSettings: this.timelineSettings,
-    projectStartDate: this.projectStartDate(),
+    projectStartDate: this.timelineWindow().start,
+    projectEndDate: this.timelineWindow().end,
+    eventMarkers: [{ day: this.timelineWindow().today, label: 'วันนี้' }],
     workWeek: this.workWeek,
     splitterSettings: this.splitterSettings,
     resourceFields: this.resourceFields,
@@ -311,21 +313,12 @@ export class WorkTimeline {
     });
   });
 
-  protected readonly projectStartDate = computed(() => {
-    const todayAnchor = Date.now() - 5 * 86_400_000;
-    const list = this.ganttTasks();
-    const timestamps = list
-      .map((t) => (t.StartDate ? new Date(t.StartDate).getTime() : NaN))
-      .filter((n) => !isNaN(n));
-    if (timestamps.length === 0) return new Date(todayAnchor);
-    const recentWindowStart = Date.now() - 14 * 86_400_000;
-    const recentWindowEnd = Date.now() + 7 * 86_400_000;
-    const nearToday = timestamps.filter((ts) => ts >= recentWindowStart && ts <= recentWindowEnd);
-    const anchorMs = nearToday.length > 0 ? Math.min(...nearToday) : todayAnchor;
-    const earliest = new Date(Math.min(anchorMs, todayAnchor));
-    earliest.setDate(earliest.getDate() - 2);
-    return earliest;
-  });
+  /** แกนเวลาครอบทุกแท่งในตาราง แล้วเลื่อนมาเปิดที่ช่วงใกล้วันนี้ (ไม่ตัดใบค้างนานทิ้งทางซ้าย) */
+  protected readonly timelineWindow = computed(() => ganttTimelineWindow(this.ganttTasks(), todayInBangkok()));
+  protected readonly windowMaxDays = GANTT_WINDOW_MAX_DAYS;
+  /** คีย์ของช่วงแกนเวลาที่เลื่อนไปวันนี้แล้ว — เลื่อนใหม่เมื่อช่วงเปลี่ยน ไม่ดึงจอกลับทุกครั้งที่บันทึก */
+  private focusedWindowKey = '';
+  private expandAfterBound = false;
 
   protected readonly hierarchyCount = computed(
     () => this.tasks().filter((task) => task.ParentID !== null).length,
@@ -350,6 +343,24 @@ export class WorkTimeline {
     }
   }
 
+  protected onGanttDataBound(): void {
+    const gantt = this.workGantt?.instance();
+    if (!gantt || gantt.isDestroyed) {
+      return;
+    }
+    if (this.expandAfterBound) {
+      this.expandAfterBound = false;
+      gantt.expandAll();
+    }
+    const win = this.timelineWindow();
+    const key = `${this.viewMode()}|${win.start.getTime()}|${win.end.getTime()}`;
+    if (key === this.focusedWindowKey) {
+      return;
+    }
+    this.focusedWindowKey = key;
+    gantt.scrollToDate(win.focus);
+  }
+
   protected onGanttCreated(): void {
     // Resource View สร้าง flatData แล้ว แต่ TreeGrid บางครั้งยังไม่ paint — บังคับ refresh ครั้งเดียว
     if (this.viewMode() !== 'resource') {
@@ -357,8 +368,12 @@ export class WorkTimeline {
     }
     queueMicrotask(() => {
       const gantt = this.workGantt?.instance();
-      gantt?.treeGrid?.refresh();
-      gantt?.expandAll();
+      if (!gantt?.treeGrid) {
+        return;
+      }
+      // expandAll ระหว่างที่ TreeGrid กำลังวาดใหม่จะพังเพราะยังไม่มีแถว — รอ dataBound รอบถัดไป
+      this.expandAfterBound = true;
+      gantt.treeGrid.refresh();
     });
   }
 

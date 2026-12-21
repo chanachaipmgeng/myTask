@@ -292,20 +292,15 @@
       glowTone="ai"
     >
       <div class="pace-meters">
-        <div class="pace-meter">
-          <span>ส่งมอบตรงเวลา</span>
-          <strong class="tabular-nums">{{ heroKpis().onTimeRate }}%</strong>
-          <div class="pace-track">
-            <i [style.width.%]="heroKpis().onTimeRate"></i>
+        @for (meter of paceMeters(); track meter.label) {
+          <div class="pace-meter">
+            <span>{{ meter.label }}</span>
+            <strong class="tabular-nums">{{ meter.value }}</strong>
+            <div class="pace-track">
+              <i [style.width.%]="meter.width"></i>
+            </div>
           </div>
-        </div>
-        <div class="pace-meter">
-          <span>คุณภาพผ่านรอบแรก</span>
-          <strong class="tabular-nums">{{ heroKpis().firstTimeRightRate }}%</strong>
-          <div class="pace-track">
-            <i [style.width.%]="heroKpis().firstTimeRightRate"></i>
-          </div>
-        </div>
+        }
       </div>
     </app-section-card>
 

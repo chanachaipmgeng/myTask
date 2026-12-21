@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { currentViewer, effectiveRole, openprojectProjectCatalog } from '../../../core/admin-settings';
 import { ApiClient } from '../../../core/api-client';
+import { IntegrationStatusService } from '../../../core/integration-status.service';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
@@ -58,6 +60,14 @@ export class TicketOpCreateDialogComponent {
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly integrationStatus = inject(IntegrationStatusService);
+  private readonly router = inject(Router);
+
+  /** Known before any form loads, so the dialog says up front whether creating can work. */
+  protected readonly availability = this.integrationStatus.opCreate;
+  protected readonly availabilityNote = this.integrationStatus.opCreateReason;
+  protected readonly blocked = computed(() => this.availability() === 'not-connected');
+  protected readonly isAdmin = computed(() => effectiveRole() === 'admin');
 
   private readonly dialog = viewChild<SfDialogComponent>('dialog');
   private readonly confirmDialog = viewChild<ConfirmDialogComponent>('confirmCreateDlg');
@@ -147,13 +157,20 @@ export class TicketOpCreateDialogComponent {
     const project = prefill?.projectId != null ? String(prefill.projectId) : '';
     this.projectId.set(project);
     this.dialog()?.open();
-    if (project) {
-      void this.loadForm(null);
-    }
+    void this.integrationStatus.refresh().then(() => {
+      if (project && !this.blocked()) {
+        void this.loadForm(null);
+      }
+    });
   }
 
   close(): void {
     this.dialog()?.close();
+  }
+
+  protected goToIntegrations(): void {
+    this.close();
+    void this.router.navigate(['/integrations']);
   }
 
   protected onProject(value: string): void {

@@ -36,6 +36,11 @@ export interface ListQuery {
   assigneeId?: string;
   /** หลายผู้รับจาก query `assigneeIds` (คั่นด้วยจุลภาค) ว่าง = ไม่ได้ขอชุดนี้ */
   assigneeIds?: string[];
+  /**
+   * ขอบเขตทีมรวมใบที่ยังไม่มีเจ้าของในสายงานของทีมด้วย (ฮับ /work นับ「ของทีม」แบบนี้)
+   * ไม่มีผลเมื่อระบุผู้รับเอง
+   */
+  includeUnowned?: boolean;
   statusScope?: 'unclosed' | 'closed' | 'all';
   project?: string;
   opType?: string;
@@ -103,6 +108,7 @@ export function parseListQuery(
     teamId: (query['teamId'] ?? query['team'] ?? '').trim() || undefined,
     assigneeId: (query['assigneeId'] ?? query['person'] ?? query['personId'] ?? '').trim() || undefined,
     assigneeIds: parseAssigneeIdList(query['assigneeIds']),
+    includeUnowned: ['1', 'true'].includes((query['includeUnowned'] ?? '').trim().toLowerCase()) || undefined,
     statusScope,
     project: (query['project'] ?? query['opProject'] ?? '').trim() || undefined,
     opType: (query['opType'] ?? query['type'] ?? '').trim() || undefined,
@@ -153,18 +159,18 @@ export function resolveListedAssignees(input: {
   assigneeId?: string;
   assigneeIds?: readonly string[];
   teamAssignees: readonly string[] | null;
-}): { assigneeId?: string; assigneeIds: readonly string[] | null } {
+}): { assigneeId?: string; assigneeIds: readonly string[] | null; fromTeamScope: boolean } {
   const requested = (input.assigneeIds ?? []).map((id) => id.trim()).filter((id) => id.length > 0);
   const single = input.assigneeId?.trim() ?? '';
   if (requested.length) {
     const team = input.teamAssignees;
     const allowed = team == null ? requested : requested.filter((id) => team.includes(id));
-    return { assigneeId: undefined, assigneeIds: allowed };
+    return { assigneeId: undefined, assigneeIds: allowed, fromTeamScope: false };
   }
   if (single) {
-    return { assigneeId: single, assigneeIds: null };
+    return { assigneeId: single, assigneeIds: null, fromTeamScope: false };
   }
-  return { assigneeId: undefined, assigneeIds: input.teamAssignees };
+  return { assigneeId: undefined, assigneeIds: input.teamAssignees, fromTeamScope: input.teamAssignees != null };
 }
 
 const ALLOWED_FILTER_OPS = new Set<ListFilterOperator>([
