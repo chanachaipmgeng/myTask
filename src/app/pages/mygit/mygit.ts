@@ -134,6 +134,8 @@ export class MyGitPage {
   );
   protected readonly openMrs = signal<OpenMrItem[]>([]);
   protected readonly openMrSource = signal<'live' | 'offline'>('offline');
+  /** The API answered that GitLab is not set up (not the same as the API being unreachable). */
+  private readonly gitlabUnavailable = signal(false);
   protected readonly loadingOpenMrs = signal(false);
 
   // Git Branches & Unmatched Detection
@@ -193,19 +195,40 @@ export class MyGitPage {
   });
 
   /**
-   * Nothing from GitLab in this scope: no open MR, no branch and no ticket with an MR link.
-   * Then the four KPIs would all read 0, so the page says why instead.
+   * GitLab is not connected: known from the integration status (admin/lead) or from the MR queue
+   * answer (every role). The page then says so once, in the notice, and nowhere else.
+   */
+  protected readonly gitlabNotConnected = computed(() => {
+    const info = this.gitlabInfo();
+    return this.gitlabUnavailable() || (!!info && (!info.configured || !info.enabled || !info.hasToken));
+  });
+
+  /**
+   * Why the GitLab numbers are missing. Not connected: always shown, in place of the three
+   * GitLab KPIs. Connected but nothing in this scope (no open MR, no branch, no ticket with an
+   * MR link): the four KPIs would all read 0, so the page says why instead.
    */
   protected readonly gitNotice = computed(() => {
     const k = this.gitKpis();
-    const actTotal = this.activityTotal();
-    if (k.pending || actTotal === null || actTotal > 0 || k.openMrs > 0 || k.totalBranches > 0 || k.withMr > 0) return null;
     const info = this.gitlabInfo();
     const isAdmin = effectiveRole() === 'admin';
     const action = isAdmin ? { actionLabel: 'ไปตั้งค่า GitLab', actionRoute: '/integrations' } : { actionLabel: '', actionRoute: '' };
-    if (info && (!info.configured || !info.enabled || !info.hasToken)) {
-      return { tone: 'warning' as const, title: 'ยังไม่ได้เชื่อม GitLab', detail: 'จึงยังไม่มี MR หรือ Branch ให้แสดง', ...action };
+    if (this.gitlabNotConnected()) {
+      return {
+        tone: 'warning' as const,
+        title: 'ยังไม่ได้เชื่อม GitLab',
+        // The one figure that does not come from GitLab stays, with its source spelled out.
+        detail:
+          'คิวรีวิว MR · Branch · กิจกรรม Git จึงยังไม่มีข้อมูล' +
+          (isAdmin ? '' : ' · ผู้ดูแลระบบเป็นผู้ตั้งค่าการเชื่อมต่อ') +
+          (k.totalTickets > 0
+            ? ` · ลิงก์ MR ที่กรอกไว้ในใบงานเอง: ${k.withMr} จาก ${k.totalTickets} ใบ (${k.mrPct}%)`
+            : ''),
+        ...action,
+      };
     }
+    const actTotal = this.activityTotal();
+    if (k.pending || actTotal === null || actTotal > 0 || k.openMrs > 0 || k.totalBranches > 0 || k.withMr > 0) return null;
     const last = info?.lastRuns?.[0];
     if (last?.status === 'failed') {
       const when = displayDateTime(last.finished_at ?? last.started_at);
@@ -397,9 +420,9 @@ export class MyGitPage {
       const res = await this.api.getOpenMrs(this.assignedToMe(), this.teamFilter() || undefined);
       this.openMrSource.set(res.source);
       this.openMrs.set(res.items ?? []);
-      if (res.message) {
-        this.notice.warning(res.message);
-      }
+      // No toast for "not set up": the notice at the top of the page already says it, and a
+      // toast stayed on screen after leaving the page.
+      this.gitlabUnavailable.set(res.source === 'offline');
     } catch {
       this.openMrSource.set('offline');
       this.openMrs.set(this.offlineOpenMrs());
