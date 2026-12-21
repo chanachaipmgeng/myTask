@@ -23,6 +23,15 @@ const COVER_SUB = argVal('--subtitle=');
 const SOURCE_LABEL = argVal('--input=') || 'docs/คู่มือการใช้งานหน้าจอ.md';
 const APP_VERSION = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')).version;
 
+/** GitHub-style heading anchor, so `[x](#heading)` links in the Markdown also work in the HTML. */
+function headingId(text) {
+  return String(text)
+    .trim()
+    .toLowerCase()
+    .replace(/[\p{P}\p{S}]/gu, (m) => (m === '-' || m === '_' ? m : ''))
+    .replace(/ /g, '-');
+}
+
 function escapeHtml(s) {
   return String(s)
     .replace(/&/g, '&amp;')
@@ -148,7 +157,8 @@ function markdownToHtml(md) {
     if (img) {
       closeLists();
       let src = img[2].replace(/^\.\//, '');
-      if ((src.startsWith('manual-screenshots/') || src.startsWith('images/')) && !src.includes('..')) {
+      const imageDirs = ['manual-screenshots/', 'manual-flow/', 'images/'];
+      if (imageDirs.some((dir) => src.startsWith(dir)) && !src.includes('..')) {
         const abs = resolve(DOCS, src);
         if (existsSync(abs)) {
           out.push(`<figure class="shot"><img src="${src}" alt="${escapeHtml(img[1])}" /><figcaption>${escapeHtml(img[1] || src)}</figcaption></figure>`);
@@ -175,13 +185,13 @@ function markdownToHtml(md) {
     }
     if (line.startsWith('## ')) {
       closeLists();
-      out.push(`<h2 class="section">${inlineMd(line.slice(3))}</h2>`);
+      out.push(`<h2 class="section" id="${headingId(line.slice(3))}">${inlineMd(line.slice(3))}</h2>`);
       i += 1;
       continue;
     }
     if (line.startsWith('### ')) {
       closeLists();
-      out.push(`<article class="screen"><h3>${inlineMd(line.slice(4))}</h3>`);
+      out.push(`<article class="screen"><h3 id="${headingId(line.slice(4))}">${inlineMd(line.slice(4))}</h3>`);
       // close article later before next h3/h2 — use marker
       out.push('<!--screen-open-->');
       i += 1;

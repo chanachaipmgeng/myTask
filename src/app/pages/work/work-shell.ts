@@ -166,6 +166,11 @@ export class WorkShell {
   protected readonly heading = computed(() =>
     this.isMine() ? 'งานของฉัน' : 'งานทีม',
   );
+  /** e.g.「งานทีม · สรุปงาน」: the hub plus the open tab (or just the hub on pages outside the tabs). */
+  protected readonly pageTitle = computed(() => {
+    const tab = this.tabs().find((t) => t.path === this.activePath());
+    return tab ? `${this.heading()} · ${tab.text}` : this.heading();
+  });
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),

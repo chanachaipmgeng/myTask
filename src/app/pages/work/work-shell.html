@@ -1,4 +1,6 @@
 <section class="page work-hub-page flex flex-col gap-2.5">
+  <!-- The tab bar is this hub's visible header; the h1 names the page for screen readers and the outline. -->
+  <h1 class="sr-only">{{ pageTitle() }}</h1>
   <div class="work-hub-topbar">
     <nav class="hub-underline-tabs work-hub-topbar__tabs" appTabScroller role="tablist" [attr.aria-label]="heading()">
       @for (tab of tabs(); track tab.path) {
