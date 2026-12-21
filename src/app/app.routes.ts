@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, RouterStateSnapshot, Routes } from '@angular/router';
-import { requireRoles } from './core/role.guard';
+import { membersToMe, requireRoles } from './core/role.guard';
 import { ROUTE_ROLES } from './core/route-access';
 
 const workChildren: Routes = [
@@ -192,7 +192,7 @@ export const routes: Routes = [
   },
   {
     path: 'cockpit',
-    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
+    canActivate: [membersToMe, requireRoles(...ROUTE_ROLES.leadOnly)],
     loadComponent: () => import('./pages/cockpit/cockpit').then((m) => m.CockpitPage),
   },
   {

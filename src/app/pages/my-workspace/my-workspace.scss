@@ -753,6 +753,21 @@
   }
 }
 
+/* Things to act on first, above the KPI cards */
+.me-action-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.me-action-strip__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2, #475569);
+  margin-right: 4px;
+}
+
 .me-empty-state {
   display: flex;
   flex-direction: column;

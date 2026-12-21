@@ -30,7 +30,8 @@ const RULES: RouteRule[] = [
   { path: '/quality', roles: ROUTE_ROLES.workspace },
   { path: '/mygit', roles: ROUTE_ROLES.workspace },
   { path: '/team', roles: ROUTE_ROLES.workspace },
-  { path: '/cockpit', roles: ROUTE_ROLES.workspace },
+  // Members are sent to /me, which already sums up their own work.
+  { path: '/cockpit', roles: ROUTE_ROLES.leadOnly },
   { path: '/reports', roles: ROUTE_ROLES.leadOnly },
   { path: '/org/projects/:id', roles: ROUTE_ROLES.workspace },
   { path: '/org', roles: ROUTE_ROLES.directory },

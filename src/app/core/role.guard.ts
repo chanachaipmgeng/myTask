@@ -17,6 +17,17 @@ export function fallbackPathFor(role: AccessRole): string {
   return '/workspace/people';
 }
 
+/**
+ * Members (or anyone viewing as a member) open /me instead: it already sums up their own work,
+ * so the page is not a second copy of it. Quiet redirect, no "no access" notice.
+ */
+export const membersToMe: CanActivateFn = async () => {
+  const scorecard = inject(ScorecardService);
+  const router = inject(Router);
+  await scorecard.whenReady();
+  return effectiveRole() === 'member' ? router.createUrlTree(['/me']) : true;
+};
+
 export function requireRoles(...allowed: AccessRole[]): CanActivateFn {
   return async (_route, state) => {
     const scorecard = inject(ScorecardService);

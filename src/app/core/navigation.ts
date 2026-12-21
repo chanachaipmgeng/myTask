@@ -77,7 +77,8 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     iconCss: 'e-icons e-grid-view',
     route: '/cockpit',
     children: [
-      { id: 'ov-cockpit', text: 'ภาพรวมงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view' },
+      // Members start at /me, which already sums up their own work.
+      { id: 'ov-cockpit', text: 'ภาพรวมงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'ov-ols', text: 'วิเคราะห์รายคน', route: '/insights/ols', iconCss: 'e-icons e-user' },
       { id: 'ov-people-board', text: 'กระดานดัชนีพนักงาน', route: '/people', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'ov-ai', text: 'สัดส่วนงาน AI & Spike', route: '/quality/ai', iconCss: 'e-icons e-chart' },
@@ -220,11 +221,18 @@ export function buildSidebarSections(role: AccessRole): SidebarSection[] {
     .filter((item) => !(role === 'member' && item.id === 'hub-git'))
     .map((item) => ({
       ...item,
-      text: role === 'member' && item.id === 'hub-work' ? 'งานของฉัน' : item.text,
+      text:
+        role === 'member' && item.id === 'hub-work'
+          ? 'งานของฉัน'
+          : role === 'member' && item.id === 'hub-cockpit'
+            ? 'วิเคราะห์ & AI'
+            : item.text,
       route:
         item.id === 'hub-git' && role !== 'member'
           ? '/team'
-          : item.route,
+          : role === 'member' && item.id === 'hub-cockpit'
+            ? '/insights/ols'
+            : item.route,
       children: filterChildren(item.children),
     }));
 

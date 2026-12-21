@@ -29,6 +29,36 @@
   </app-page-head>
 
   <div kpi class="pw-kpi-grid-4">
+    @if (hasActions()) {
+      <div class="me-action-strip col-span-full" role="group" aria-label="ต้องจัดการก่อน">
+        <span class="me-action-strip__label">ต้องจัดการก่อน</span>
+        @if (qaWait().tickets.length > 0) {
+          <app-sf-button cssClass="e-outline e-small e-info" iconCss="e-icons e-check-box" (click)="openQaWait()">
+            รอ QA {{ qaWait().tickets.length.toLocaleString('th-TH') }} ใบ{{ qaWait().oldestDays > 0 ? ' · นานสุด ' + qaWait().oldestDays + ' วัน' : '' }}
+          </app-sf-button>
+        }
+        @if (closedNoActualTickets().length > 0) {
+          <app-sf-button cssClass="e-outline e-small e-warning" iconCss="e-icons e-clock" (click)="openClosedNoActual()">
+            ปิดแล้วยังไม่ลงเวลา {{ closedNoActualTickets().length.toLocaleString('th-TH') }} ใบ
+          </app-sf-button>
+        }
+        @if (staleTickets().length > 0) {
+          <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-folder" (click)="openStale()">
+            ค้างนานเกิน {{ staleOverdueDays }} วัน {{ staleTickets().length.toLocaleString('th-TH') }} ใบ
+          </app-sf-button>
+        }
+        @if (openNoEstimateCount() > 0) {
+          <app-sf-button
+            cssClass="e-outline e-small e-warning"
+            iconCss="e-icons e-edit"
+            routerLink="/quality/data-gaps"
+            [queryParams]="{ view: 'gaps' }"
+          >
+            เติม Estimate {{ openNoEstimateCount() }} ใบ
+          </app-sf-button>
+        }
+      </div>
+    }
     <app-kpi-stat
       title="กำลังทำ"
       [value]="activeWipCount()"
@@ -60,7 +90,7 @@
       [value]="overdueOrRiskCount()"
       [trendValue]="overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องติดตาม'"
       [trendDirection]="overdueOrRiskCount() === 0 ? 'up' : 'down'"
-      [hint]="'เลยกำหนด ' + overdueCount() + ' ใบ' + (dueTodayCount() > 0 ? ' · ครบกำหนดวันนี้ ' + dueTodayCount() + ' ใบ' : '')"
+      [hint]="'เลยกำหนด ' + overdueCount() + ' ใบ' + (dueTodayCount() > 0 ? ' · ครบกำหนดวันนี้ ' + dueTodayCount() + ' ใบ' : '') + ' · ' + overdueRuleHint"
       iconCss="e-icons e-warning"
       accent="danger"
       layout="icon-start"
@@ -76,17 +106,6 @@
       [accent]="openNoEstimateCount() > 0 ? 'warning' : 'default'"
       layout="icon-start"
     />
-    @if (openNoEstimateCount() > 0) {
-      <div class="col-span-full flex justify-end -mt-1">
-        <app-sf-button
-          cssClass="e-link e-small text-amber-400"
-          routerLink="/quality/data-gaps"
-          [queryParams]="{ view: 'gaps' }"
-        >
-          เติม Estimate ที่ยังขาด ({{ openNoEstimateCount() }} ใบ) →
-        </app-sf-button>
-      </div>
-    }
   </div>
 
   <div tabs class="flex flex-col gap-2">
