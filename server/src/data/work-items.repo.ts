@@ -218,78 +218,92 @@ export interface WorkItemPageQuery {
   filters?: readonly ListFilterPredicate[];
 }
 
-function pushFilterSql(
-  pred: ListFilterPredicate,
-  params: unknown[],
-  clauses: string[],
-): void {
-  const expr =
-    pred.field === 'workflowStatus'
-      ? `workflow_status`
-      : pred.field === 'project' || pred.field === 'opProject'
-        ? `COALESCE(op_project, module)`
-        : pred.field === 'assigneeId'
-          ? 'assignee_id'
-          : pred.field === 'id'
-            ? 'id'
-            : pred.field === 'track'
-              ? 'track'
-              : pred.field === 'title'
-                ? 'title'
-                : pred.field === 'module'
-                  ? 'module'
-                  : pred.field === 'opType' || pred.field === 'type'
-                    ? 'op_type'
-                    : null;
-  if (!expr) return;
+/** Columns a list can filter on (grid column menus send these field names). */
+const FILTER_SQL: Readonly<Record<string, string>> = {
+  workflowStatus: 'workflow_status',
+  project: 'COALESCE(op_project, module)',
+  opProject: 'COALESCE(op_project, module)',
+  assigneeId: 'assignee_id',
+  id: 'id',
+  track: 'track',
+  title: 'title',
+  module: 'module',
+  opType: 'op_type',
+  type: 'op_type',
+  /** What the lists show as the ticket type: the myProject type, else the scorecard type. */
+  displayType: "COALESCE(NULLIF(op_type, ''), data->>'type')",
+  size: "data->>'size'",
+};
+
+export function filterSqlFor(field: string): string | null {
+  return Object.prototype.hasOwnProperty.call(FILTER_SQL, field) ? FILTER_SQL[field] : null;
+}
+
+function filterClause(pred: ListFilterPredicate, params: unknown[]): string | null {
+  const expr = filterSqlFor(pred.field);
+  if (!expr) return null;
   const p = params.length + 1;
   switch (pred.operator) {
     case 'equal':
-      if (pred.value === null) {
-        clauses.push(`(${expr} IS NULL OR ${expr} = '')`);
-      } else {
-        params.push(String(pred.value));
-        clauses.push(`LOWER(COALESCE(${expr},'')) = LOWER($${p})`);
-      }
-      break;
+      if (pred.value === null) return `(${expr} IS NULL OR ${expr} = '')`;
+      params.push(String(pred.value));
+      return `LOWER(COALESCE(${expr},'')) = LOWER($${p})`;
     case 'notequal':
-      if (pred.value === null) {
-        clauses.push(`(${expr} IS NOT NULL AND ${expr} <> '')`);
-      } else {
-        params.push(String(pred.value));
-        clauses.push(`LOWER(COALESCE(${expr},'')) <> LOWER($${p})`);
-      }
-      break;
+      if (pred.value === null) return `(${expr} IS NOT NULL AND ${expr} <> '')`;
+      params.push(String(pred.value));
+      return `LOWER(COALESCE(${expr},'')) <> LOWER($${p})`;
     case 'contains':
       params.push(`%${String(pred.value ?? '')}%`);
-      clauses.push(`COALESCE(${expr},'') ILIKE $${p}`);
-      break;
+      return `COALESCE(${expr},'') ILIKE $${p}`;
     case 'startswith':
       params.push(`${String(pred.value ?? '')}%`);
-      clauses.push(`COALESCE(${expr},'') ILIKE $${p}`);
-      break;
+      return `COALESCE(${expr},'') ILIKE $${p}`;
     case 'endswith':
       params.push(`%${String(pred.value ?? '')}`);
-      clauses.push(`COALESCE(${expr},'') ILIKE $${p}`);
-      break;
+      return `COALESCE(${expr},'') ILIKE $${p}`;
     case 'greaterthan':
       params.push(pred.value);
-      clauses.push(`${expr} > $${p}::text`);
-      break;
+      return `${expr} > $${p}::text`;
     case 'greaterthanorequal':
       params.push(pred.value);
-      clauses.push(`${expr} >= $${p}::text`);
-      break;
+      return `${expr} >= $${p}::text`;
     case 'lessthan':
       params.push(pred.value);
-      clauses.push(`${expr} < $${p}::text`);
-      break;
+      return `${expr} < $${p}::text`;
     case 'lessthanorequal':
       params.push(pred.value);
-      clauses.push(`${expr} <= $${p}::text`);
-      break;
+      return `${expr} <= $${p}::text`;
     default:
-      break;
+      return null;
+  }
+}
+
+/**
+ * Column filters: several `equal` values on one field are the ticked boxes of one column menu, so
+ * they match any of them (OR). Every other predicate, and different fields, must all hold (AND).
+ */
+function pushFilterClauses(
+  filters: readonly ListFilterPredicate[],
+  params: unknown[],
+  clauses: string[],
+): void {
+  const byField = new Map<string, ListFilterPredicate[]>();
+  for (const pred of filters) {
+    if (!filterSqlFor(pred.field)) continue;
+    byField.set(pred.field, [...(byField.get(pred.field) ?? []), pred]);
+  }
+  for (const preds of byField.values()) {
+    const anyOf = preds
+      .filter((p) => p.operator === 'equal')
+      .map((p) => filterClause(p, params))
+      .filter((c): c is string => !!c);
+    if (anyOf.length === 1) clauses.push(anyOf[0]);
+    else if (anyOf.length > 1) clauses.push(`(${anyOf.join(' OR ')})`);
+    for (const pred of preds) {
+      if (pred.operator === 'equal') continue;
+      const clause = filterClause(pred, params);
+      if (clause) clauses.push(clause);
+    }
   }
 }
 
@@ -346,9 +360,7 @@ export function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string
     );
   }
 
-  for (const pred of query.filters ?? []) {
-    pushFilterSql(pred, params, clauses);
-  }
+  pushFilterClauses(query.filters ?? [], params, clauses);
 
   return {
     whereSql: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '',
@@ -392,6 +404,33 @@ export async function queryWorkItemsPage(
     unclosedCount,
     closedCount,
   };
+}
+
+/**
+ * Values a column filter menu can offer: the distinct values of `field` in the caller's slice,
+ * under every other filter (a column's own ticks must not hide its other choices).
+ */
+export async function queryWorkItemFilterValues(
+  db: Queryable,
+  query: WorkItemPageQuery,
+  field: string,
+  limit = 300,
+): Promise<string[]> {
+  const expr = filterSqlFor(field);
+  if (!expr) return [];
+  const { whereSql, params } = buildWorkItemWhere({
+    ...query,
+    filters: (query.filters ?? []).filter((p) => p.field !== field),
+  });
+  const notBlank = `COALESCE(${expr},'') <> ''`;
+  params.push(Math.max(1, Math.min(1000, limit)));
+  const rows = await db.query<{ value: string }>(
+    `SELECT DISTINCT ${expr} AS value FROM work_items
+     ${whereSql ? `${whereSql} AND ${notBlank}` : `WHERE ${notBlank}`}
+     ORDER BY 1 LIMIT $${params.length}`,
+    params,
+  );
+  return rows.map((r) => String(r.value));
 }
 
 /** Lightweight local search — matches work_items_search_col_trgm_idx GIN trigram index */

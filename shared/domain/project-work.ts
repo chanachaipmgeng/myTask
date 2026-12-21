@@ -31,6 +31,12 @@ export const PROJECT_STAGE_COLUMNS: readonly { status: WorkflowStatus; label: st
   { status: 'Done', label: 'ปิดแล้ว' },
 ];
 
+/** Thai name of each workflow status, as on the board columns. Data keeps the English value. */
+export const WORKFLOW_STATUS_LABEL_TH: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(PROJECT_STAGE_COLUMNS.map((c) => [c.status, c.label])),
+  Blocked: 'ติดบล็อก',
+};
+
 export interface ProjectRollup {
   projectKey: string;
   label: string;

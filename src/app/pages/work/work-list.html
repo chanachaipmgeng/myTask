@@ -142,6 +142,7 @@
     <app-sf-grid
       [data]="gridData()"
       [columns]="columns()"
+      [remoteFilterValues]="loadFilterValues"
       [cellTemplates]="{
         workLabel: workTpl,
         projectLabel: projectTpl,

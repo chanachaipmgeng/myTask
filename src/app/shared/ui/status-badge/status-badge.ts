@@ -1,12 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { PROJECT_STAGE_COLUMNS } from '../../../../../shared/domain/project-work';
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../../shared/domain/project-work';
 import { BadgeTone, badgeToneClass, resolveBadgeTone, workflowStatusToneMap } from '../badge';
-
-/** Workflow statuses read the same as the board columns (Backlog → งานรอจัด …). */
-const WORKFLOW_STATUS_LABEL = new Map<string, string>([
-  ...PROJECT_STAGE_COLUMNS.map((c) => [c.status, c.label] as [string, string]),
-  ['Blocked', 'ติดบล็อก'],
-]);
 
 @Component({
   selector: 'app-status-badge',
@@ -54,6 +48,7 @@ export class StatusBadgeComponent {
       return '';
     }
     const raw = String(this.value);
-    return this.toneMap === workflowStatusToneMap ? (WORKFLOW_STATUS_LABEL.get(raw) ?? raw) : raw;
+    // Workflow statuses read the same as the board columns (Backlog → งานรอจัด …).
+    return this.toneMap === workflowStatusToneMap ? (WORKFLOW_STATUS_LABEL_TH[raw] ?? raw) : raw;
   }
 }

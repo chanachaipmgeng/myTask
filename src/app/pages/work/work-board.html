@@ -12,7 +12,8 @@
       [statusCounts]="statusCounts()"
       (statusChange)="onBrowseStatus($event)"
     />
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <!-- Phones: the same figures sit in the aside, and swimlanes do not fit a narrow board. -->
+    <div class="hidden sm:flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <app-status-badge [label]="'ความเร็วปิดงาน ' + velocityLabel()" [attr.title]="velocityNote() || null" tone="primary"></app-status-badge>
         <app-status-badge [label]="'ส่งตรงเวลา ' + report().onTimePct + '%'" [tone]="report().onTimePct >= 80 ? 'success' : 'danger'"></app-status-badge>
