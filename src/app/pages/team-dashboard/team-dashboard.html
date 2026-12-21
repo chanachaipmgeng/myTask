@@ -3,26 +3,17 @@
   [lockViewport]="false"
   persistKey="team-dashboard"
   asideTitle="สมาชิก & แจ้งเตือน"
-  [asideSubtitle]="teamMembers().length + ' คน · กดการ์ดเพื่อเปิดโปรไฟล์'"
+  [asideSubtitle]="asideSubtitle()"
   asideWidth="332px"
 >
   <app-page-head
     head
     title="แดชบอร์ดทีม"
-    [description]="(filterHint() ? filterHint() + ' · ' : '') + 'ภาพรวมทีมและสมาชิก · ' + closedWindowHint() + ' · เป้าดัชนี ' + target + ' · เป้าส่งตรงเวลา ' + onTimeTarget() + '%' + (viewingLive() ? '' : ' · การ์ดด้านบนเป็นค่าปัจจุบัน ตาราง snapshot อยู่ด้านล่าง')"
+    [description]="(filterHint() ? filterHint() + ' · ' : '') + 'ภาพรวมทีมและสมาชิก · ' + closedWindowHint() + ' · เป้าดัชนี ' + target + ' · เป้าส่งตรงเวลา ' + onTimeTarget() + '%'"
   >
     <div actions class="flex flex-wrap items-end gap-2">
-      <app-form-field label="มุมมองคะแนน" variant="filter">
-        <app-sf-dropdown
-          [items]="periodOptions()"
-          [value]="periodMode()"
-          [options]="{ width: '210px', allowFiltering: false }"
-          (valueChange)="setPeriodMode($event)"
-        />
-      </app-form-field>
       <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToWork()">ดูบอร์ดงาน</app-sf-button>
       <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToTickets()">ดูตารางคะแนน</app-sf-button>
-      <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToPeople()">ดูคน</app-sf-button>
     </div>
   </app-page-head>
 
@@ -89,7 +80,6 @@
         <app-sf-donut-chart [data]="samplePoints()" xName="x" yName="y" [options]="sampleDonutOptions()" (pointClick)="onSamplePointClick($event)" />
       </app-section-card>
 
-      @if (viewingLive()) {
         <app-section-card title="เส้นรายเดือน" subtitle="ปิดตามแผน = MD ที่ปิดเทียบโควตาของเดือนนั้น (หักลา) · ความแม่น และ rework เป็น % ของใบปิด · เดือนที่โหลดไม่เต็มเดือนไม่แสดง · กดที่กราฟเพื่อดูใบงาน">
           <app-sf-chart [series]="monthlySeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="percentAxis" [options]="monthlyChartOptions" (pointClick)="onMonthlyPointClick($event)" />
         </app-section-card>
@@ -113,44 +103,57 @@
         </app-section-card>
 
         <div class="card-grid-2__full">
-          <app-section-card title="สัดส่วนภาระงานรายเดือน: ตามแผน นอกแผน และงานด่วนผู้บริหาร (MD-Direct)" subtitle="แนวโน้มสัดส่วน Man-day จริงรายเดือนตามหมวดงาน · กดที่กราฟเพื่อดูใบงาน">
+          <app-section-card title="สัดส่วนภาระงานรายเดือน: ตามแผน นอกแผน และงานด่วนผู้บริหาร (MD-Direct)" subtitle="MD จริงของใบที่ปิดแต่ละเดือนแยกตามหมวด · กดที่กราฟเพื่อดูใบงาน">
             <app-sf-chart [series]="mdCompSeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="quotaAxis" [options]="mdCompChartOptions" (pointClick)="onMdCompPointClick($event)" />
           </app-section-card>
         </div>
-      }
     </div>
   } @else if (showPeopleScores()) {
     <div class="tab-stage-in flex flex-col gap-3">
-      @if (canCapture()) {
-        <app-section-card [showHead]="false">
-          <div class="flex flex-wrap items-end gap-3">
-            <app-form-field label="จับ snapshot" variant="filter">
-              <app-sf-dropdown [items]="captureTypeOptions" [value]="captureType()" [options]="{ width: '130px', allowFiltering: false }" (valueChange)="setCaptureType($event)" />
+      <app-section-card [showHead]="false">
+        <div class="flex flex-wrap items-end gap-3">
+          <app-form-field label="ดูคะแนน" variant="filter">
+            <app-sf-dropdown
+              [items]="periodOptions()"
+              [value]="periodMode()"
+              [options]="{ width: '280px', allowFiltering: false }"
+              (valueChange)="setPeriodMode($event)"
+            />
+          </app-form-field>
+          @if (canCapture()) {
+            <app-form-field label="ล็อกคะแนนงวด" variant="filter">
+              <app-sf-dropdown [items]="captureOptions()" [value]="captureKey()" [options]="{ width: '230px', allowFiltering: false }" (valueChange)="onCaptureKey($event)" />
             </app-form-field>
-            <app-form-field label="รหัสช่วง" variant="filter">
-              <app-sf-textbox [value]="captureKey()" (valueChange)="onCaptureKey($event)" placeholder="2025-10 หรือ 2025-Q3" width="190px" />
-            </app-form-field>
-            <app-sf-button [isPrimary]="true" iconCss="e-icons e-save" type="button" [disabled]="capturing()" (click)="captureSnapshot()">
-              จับ snapshot ช่วงนี้
+            <app-sf-button [isPrimary]="true" iconCss="e-icons e-lock" type="button" [disabled]="capturing()" (click)="requestCapture()">
+              {{ isExistingSnapshot() ? 'ล็อกงวดนี้ใหม่' : 'ล็อกคะแนนงวดนี้' }}
             </app-sf-button>
             @if (isExistingSnapshot()) {
-              <span class="e-badge e-badge-warning e-badge-pill">ช่วงเวลานี้เคยบันทึกแล้ว (จับซ้ำเพื่ออัปเดต)</span>
+              <span class="e-badge e-badge-warning e-badge-pill">งวดนี้ล็อกไว้แล้ว · ล็อกใหม่จะเขียนทับด้วยค่าปัจจุบัน</span>
             }
-          </div>
-          @if (snapshotError()) {
-            <app-sf-message class="mt-3 block" severity="Error" [content]="snapshotError()" />
-          } @else if (snapshotMessage()) {
-            <app-sf-message class="mt-3 block" severity="Success" [content]="snapshotMessage()" />
           }
-        </app-section-card>
-      }
+        </div>
+        @if (snapshotError()) {
+          <app-sf-message class="mt-3 block" severity="Error" [content]="snapshotError()" />
+        } @else if (snapshotMessage()) {
+          <app-sf-message class="mt-3 block" severity="Success" [content]="snapshotMessage()" />
+        }
+      </app-section-card>
 
       @if (!viewingLive()) {
-        <app-section-card title="ตารางคะแนน Snapshot" [badge]="snapshotTableRows().length.toLocaleString('th-TH') + ' คน'" badgeTone="info">
-          <app-sf-grid [data]="snapshotTableRows()" [columns]="snapshotColumns" [options]="snapshotGridOptions" />
+        <app-section-card
+          [title]="snapshotTitle()"
+          subtitle="ค่าที่แช่ไว้ตอนล็อก ไม่เปลี่ยนตามใบงานภายหลัง · การ์ดด้านบนและแท็บกราฟเป็นค่าปัจจุบัน"
+          [badge]="snapshotTableRows().length.toLocaleString('th-TH') + ' คน'"
+          badgeTone="info"
+        >
+          @if (loadingSnapshot()) {
+            <app-sf-message content="กำลังโหลดคะแนนที่ล็อกไว้…" severity="Info" />
+          } @else {
+            <app-sf-grid [data]="snapshotTableRows()" [columns]="snapshotColumns" [options]="snapshotGridOptions" />
+          }
         </app-section-card>
       } @else {
-        <app-section-card title="ดัชนีรายคนรายเดือน (Heatmap)" subtitle="สีเทียบเป้า 75 · กดที่ช่องเพื่อดูใบงานที่ปิดในเดือนนั้น">
+        <app-section-card title="ดัชนีรายคนรายเดือน" [subtitle]="'สีเทียบเป้าดัชนี ' + target + ' · กดที่ช่องเพื่อดูใบงานที่ปิดในเดือนนั้น'">
           @if (closedPending()) {
             <app-sf-message content="กำลังโหลดใบปิด…" severity="Info" />
           } @else if (indexHeatmap().cells.length === 0) {
@@ -170,6 +173,16 @@
       }
     </div>
   }
+  <app-confirm-dialog
+    #relockConfirm
+    dialogId="teamRelockConfirm"
+    header="ล็อกงวดนี้ใหม่"
+    [message]="relockMessage()"
+    confirmLabel="ล็อกใหม่"
+    confirmCssClass="e-warning"
+    width="460px"
+    (confirmed)="captureSnapshot()"
+  />
   </div>
 
   <!-- RIGHT ASIDE: member list (click = preview card) + open-ticket alerts (shared across tabs) -->
@@ -180,7 +193,7 @@
           class="mb-2 block"
           [value]="memberQuery()"
           (valueChange)="memberQuery.set($event)"
-          placeholder="ค้นหาชื่อหรือตำแหน่ง..."
+          placeholder="ค้นหาชื่อ ตำแหน่ง หรือทีม…"
           width="100%"
         />
       }
@@ -212,21 +225,23 @@
 
     <app-section-card variant="nested" [title]="'แจ้งเตือนใบงานเปิด (' + alerts().length.toLocaleString('th-TH') + ')'">
       @if (alerts().length === 0) {
-        <p class="text-xs text-muted m-0">ไม่มีใบงานเสี่ยงหลุดสัปดาห์</p>
+        <p class="text-xs text-muted m-0">ไม่มีใบงานที่ต้องเฝ้าระวัง (เลย Policy · กำหนดส่ง · MD จะเกิน · เตือน SLA)</p>
       } @else {
-        <div class="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto">
-          @for (alert of alerts().slice(0, 8); track alert.id) {
-            @if (alert.ticketId) {
-              <button
-                type="button"
-                class="team-alert-link m-0 text-xs text-muted leading-snug pb-1.5 border-b border-[color:var(--line)] last:border-0"
-                (click)="openAlert(alert.ticketId)"
-              ><app-ticket-assignee [ticketId]="alert.ticketId" /><span>{{ alert.message }}</span></button>
-            } @else {
-              <p class="m-0 text-xs text-muted leading-snug pb-1.5 border-b border-[color:var(--line)] last:border-0">{{ alert.message }}</p>
-            }
+        <div class="flex flex-col gap-1.5">
+          @for (alert of alerts().slice(0, alertPreviewCount); track alert.id) {
+            <button
+              type="button"
+              class="team-alert-link m-0 text-xs text-muted leading-snug pb-1.5 border-b border-[color:var(--line)] last:border-0"
+              (click)="openAlert(alert.ticketId)"
+            ><app-ticket-assignee [ticketId]="alert.ticketId" /><span><span [class]="alert.kindClass">{{ alert.kindLabel }}</span> {{ alert.message }}</span></button>
           }
         </div>
+        @if (alerts().length > alertPreviewCount) {
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <span class="text-xs text-muted">แสดง {{ alertPreviewCount }} จาก {{ alerts().length.toLocaleString('th-TH') }}</span>
+            <app-sf-button cssClass="e-outline e-small" type="button" (click)="openAllAlerts()">ดูทั้งหมด</app-sf-button>
+          </div>
+        }
       }
     </app-section-card>
   </div>
