@@ -26,7 +26,7 @@ import {
     <app-section-card
       title="สมาชิกในทีม"
       subtitle="กดการ์ดเพื่อเปิด Workspace รายคน"
-      [badge]="cards().length + ' คน'"
+      [badge]="cards().length.toLocaleString('th-TH') + ' คน'"
       badgeTone="info"
     >
       @if (cards().length === 0) {
@@ -85,8 +85,8 @@ export class TeamPeoplePage {
           ],
           stats: [
             { label: 'ดัชนี', value: index.toFixed(1) },
-            { label: 'ใบเปิด', value: String(openCount) },
-            { label: 'ปิดแล้ว', value: String(mine.length - openCount) },
+            { label: 'ใบเปิด', value: openCount.toLocaleString('th-TH') },
+            { label: 'ปิดแล้ว', value: (mine.length - openCount).toLocaleString('th-TH') },
           ],
         };
       });

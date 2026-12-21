@@ -40,7 +40,7 @@
     }
     @if (viewMode() !== 'slate' && isVirtualized()) {
       <app-sf-message
-        [content]="'แสดงเฉพาะ 150 รายการแรก (จากทั้งหมด ' + tasks().length + ' รายการ) เพื่อความลื่นไหลของ Gantt — กรุณาใช้ตัวกรองทีม โปรเจกต์ หรือผู้รับผิดชอบเพื่อโฟกัสเฉพาะงานที่ต้องการ'"
+        [content]="'แสดงเฉพาะ 150 รายการแรก (จากทั้งหมด ' + tasks().length.toLocaleString('th-TH') + ' รายการ) เพื่อความลื่นไหลของ Gantt — กรุณาใช้ตัวกรองทีม โปรเจกต์ หรือผู้รับผิดชอบเพื่อโฟกัสเฉพาะงานที่ต้องการ'"
         severity="Info"
       />
     }
@@ -49,7 +49,7 @@
   <app-section-card
     main
     [title]="viewMode() === 'slate' ? 'ไทม์ไลน์ตามโปรเจกต์' : 'ไทม์ไลน์แผนงาน Gantt'"
-    [badge]="(viewMode() === 'slate' ? slate().rows.length : tasks().length) + ' รายการ'"
+    [badge]="(viewMode() === 'slate' ? slate().rows.length : tasks().length).toLocaleString('th-TH') + ' รายการ'"
     badgeTone="info"
   >
     <p class="fine m-0 mb-3 max-w-3xl">

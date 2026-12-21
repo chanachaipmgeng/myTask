@@ -186,7 +186,7 @@ export function buildOverviewGlance(input: OverviewGlanceInput): OverviewGlance 
   rows.push({
     id: 'sla',
     label: 'งานค้าง & SLA',
-    detail: 'Policy SLA หรือกำหนดส่ง',
+    detail: 'ทันกำหนด · ยังไม่ถึง · เลยกำหนด',
     counts: slaCounts,
     route: handoffRoute,
   });

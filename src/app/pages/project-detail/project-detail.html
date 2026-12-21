@@ -633,7 +633,7 @@
         <app-section-card
           title="สมาชิกและบทบาท"
           subtitle="บุคคลและกรุ๊ปพร้อม Role ในโปรเจกต์ · ซิงก์จาก myProject หรือเพิ่มเองได้"
-          [badge]="memberships().length + ' รายการ'"
+          [badge]="memberships().length.toLocaleString('th-TH') + ' รายการ'"
           badgeTone="info"
         >
           @if (canManageMemberships()) {

@@ -46,6 +46,8 @@ export class OverviewGlanceComponent {
   readonly leaves = input<readonly EmployeeLeave[]>([]);
   readonly scopeLabel = input('ทุกทีม');
   readonly canOpenHandoff = input(false);
+  /** «มุมมองของฉัน»: headings speak about my work, not the team's. */
+  protected readonly isMine = computed(() => this.scopeLabel() === 'งานของฉัน');
 
   protected readonly pulseRange = signal<OverviewPulseRange>('6m');
   protected readonly pulseRanges: FilterChipOption[] = [
@@ -176,17 +178,22 @@ export class OverviewGlanceComponent {
 
   protected rowLabel(row: OverviewStanceRow): string {
     const counts = row.counts;
-    return `${row.label} ${counts.total} รายการ เสร็จ ${counts.done} กำลังทำ ${counts.moving} รอ ${counts.waiting}`;
+    const id = row.id;
+    return `${row.label} ${counts.total} รายการ ${this.stanceLabel('done', id)} ${counts.done} ${this.stanceLabel('moving', id)} ${counts.moving} ${this.stanceLabel('waiting', id)} ${counts.waiting}`;
   }
 
-  protected stanceLabel(stance: WorkStance): string {
+  /** The SLA row counts deadlines, not work states: met · not due yet · missed. */
+  protected stanceLabel(stance: WorkStance, rowId?: string): string {
+    if (rowId === 'sla') {
+      return stance === 'done' ? 'ทันกำหนด' : stance === 'moving' ? 'ยังไม่ถึงกำหนด' : 'เลยกำหนด';
+    }
     return stance === 'done' ? 'เสร็จ' : stance === 'moving' ? 'กำลังทำ' : 'รอ';
   }
 
   /** ตัวเลข/แถบของแถวสถานะ → ใบงานที่แถวนั้นนับ (ทั้งแถว หรือเฉพาะช่วงที่กด) */
   protected openRow(row: OverviewStanceRow, stance: WorkStance | null = null): void {
     const tickets = stanceRowTickets(row.id, this.tickets(), stance);
-    const part = stance ? ` · ${this.stanceLabel(stance)}` : '';
+    const part = stance ? ` · ${this.stanceLabel(stance, row.id)}` : '';
     this.chartDrill.openTickets(`${row.label}${part}`, tickets, {
       note: row.id === 'projects' ? 'ใบงานทั้งหมดของโปรเจกต์ในกลุ่มนี้' : row.detail,
       more: { label: `เปิด${row.label}`, commands: [row.route] },

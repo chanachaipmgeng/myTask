@@ -76,9 +76,7 @@
     />
     <app-kpi-stat
       title="เวลาใช้จริงสะสม"
-      [value]="myTicketStats().totalActualMd"
-      trendValue="MD"
-      trendDirection="flat"
+      [value]="myTicketStats().totalActualMd + ' MD'"
       [hint]="'ใบที่ปิดใน 180 วัน ' + myTicketStats().closedCount + ' ใบ · 1 MD = 6 ชม.'"
       iconCss="e-icons e-timeline-today"
       accent="info"

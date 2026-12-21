@@ -196,7 +196,7 @@
     <div class="tab-stage-in flex flex-col gap-3">
       <app-section-card
         title="งานที่กำลังทำ"
-        [badge]="view().openWork.length + ' ใบ'"
+        [badge]="view().openWork.length.toLocaleString('th-TH') + ' ใบ'"
         badgeTone="info"
       >
         @if (view().openWork.length === 0) {
@@ -213,7 +213,7 @@
 
       <app-section-card
         title="งานที่ปิดแล้ว"
-        [badge]="view().closedWork.length + ' ใบ'"
+        [badge]="view().closedWork.length.toLocaleString('th-TH') + ' ใบ'"
         badgeTone="success"
       >
         @if (view().closedWork.length === 0) {

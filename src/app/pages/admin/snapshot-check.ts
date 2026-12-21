@@ -89,6 +89,7 @@ export class SnapshotCheckPage {
     sourceCount: number;
     lastStatus: 'ok' | 'error' | null;
     unmappedPeople?: number;
+    hrEmployeeCodes?: number;
   } | null>(null);
 
   protected readonly report = computed(() => {

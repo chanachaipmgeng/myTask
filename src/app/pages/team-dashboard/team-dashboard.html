@@ -43,7 +43,7 @@
       [value]="liveContext().onTimePct + '%'"
       [trendValue]="liveContext().onTimePct >= 75 ? 'ผ่านเป้า' : 'ต่ำกว่า 75'"
       [trendDirection]="liveContext().onTimePct >= 75 ? 'up' : 'down'"
-      [hint]="'ทั้งปี ' + liveContext().yearLabel + ' · เทียบวันส่งครั้งแรก'"
+      [hint]="'ใบที่ปิดในปี ' + liveContext().yearLabel + ' · ส่งเข้า QA ทันวันส่งครั้งแรก (เกณฑ์เดียวกับคะแนน)'"
       iconCss="e-icons e-clock"
       [accent]="liveContext().onTimePct >= 75 ? 'success' : 'danger'"
       layout="icon-start"
@@ -146,7 +146,7 @@
       }
 
       @if (!viewingLive()) {
-        <app-section-card title="ตารางคะแนน Snapshot" [badge]="snapshotTableRows().length + ' คน'" badgeTone="info">
+        <app-section-card title="ตารางคะแนน Snapshot" [badge]="snapshotTableRows().length.toLocaleString('th-TH') + ' คน'" badgeTone="info">
           <app-sf-grid [data]="snapshotTableRows()" [columns]="snapshotColumns" [options]="snapshotGridOptions" />
         </app-section-card>
       } @else {
@@ -172,7 +172,7 @@
 
   <!-- RIGHT ASIDE: member list (click = preview card) + open-ticket alerts (shared across tabs) -->
   <div aside class="flex flex-col gap-3">
-    <app-section-card variant="nested" title="สมาชิกในทีม" [badge]="teamMembers().length + ' คน'" badgeTone="info">
+    <app-section-card variant="nested" title="สมาชิกในทีม" [badge]="teamMembers().length.toLocaleString('th-TH') + ' คน'" badgeTone="info">
       @if (teamMembers().length > 8) {
         <app-sf-textbox
           class="mb-2 block"

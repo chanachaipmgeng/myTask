@@ -70,6 +70,8 @@ export interface LeaveSyncStatus {
   lastStatus: 'ok' | 'error' | null;
   /** Active people with no HR employee code: their leave is never synced. */
   unmappedPeople: number;
+  /** Distinct HR employee codes the leave source has returned. */
+  hrEmployeeCodes: number;
 }
 
 export async function leaveSyncStatus(db: Queryable): Promise<LeaveSyncStatus> {
@@ -82,11 +84,15 @@ export async function leaveSyncStatus(db: Queryable): Promise<LeaveSyncStatus> {
   const unmapped = await db.query<{ n: string | number }>(
     'SELECT count(*) AS n FROM people WHERE active AND hr_employee_id IS NULL',
   );
+  const codes = await db.query<{ n: string | number }>(
+    'SELECT count(DISTINCT employee_id) AS n FROM hr_leave_records',
+  );
   return {
     lastSyncAt: latest?.at ?? null,
     sourceCount: enabled.length,
     lastStatus: latest?.status ?? null,
     unmappedPeople: Number(unmapped[0]?.n ?? 0),
+    hrEmployeeCodes: Number(codes[0]?.n ?? 0),
   };
 }
 

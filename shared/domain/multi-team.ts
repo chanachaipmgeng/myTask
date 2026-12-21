@@ -231,6 +231,8 @@ export interface PreflightLeaveSync {
   lastStatus: 'ok' | 'error' | null;
   /** Active people not matched to an HR employee code: their leave never reaches the quota. */
   unmappedPeople?: number;
+  /** Distinct HR employee codes the leave source returned; omit when unknown. */
+  hrEmployeeCodes?: number;
   /** Company holidays on record for the period's year; omit when unknown. */
   holidaysInYear?: number;
 }
@@ -279,7 +281,16 @@ export function leaveReadinessCheck(
   else if (sync.lastStatus === 'error') issues.push('ซิงก์วันลาครั้งล่าสุดล้มเหลว');
   if (sync.sourceCount > 0 && !syncedOn) issues.push('ยังไม่เคยซิงก์วันลา');
   else if (syncedOn && syncedOn < needThrough) issues.push(`ซิงก์วันลาล่าสุด ${syncedOn} ยังไม่ถึง ${needThrough}`);
-  if ((sync.unmappedPeople ?? 0) > 0) issues.push(`พนักงาน ${sync.unmappedPeople} คนยังไม่จับคู่รหัส HR วันลาของคนกลุ่มนี้จะไม่ถูกหัก`);
+  const unmapped = sync.unmappedPeople ?? 0;
+  if (unmapped > 0) {
+    // HR returned far fewer codes than people: the token most likely sees only its owner's leave.
+    const fewCodes = sync.hrEmployeeCodes != null && sync.hrEmployeeCodes < unmapped;
+    issues.push(
+      fewCodes
+        ? `พนักงาน ${unmapped} คนยังไม่จับคู่รหัส HR แต่แหล่ง HR ส่งวันลามาเพียง ${sync.hrEmployeeCodes} รหัส — token อาจเห็นเฉพาะวันลาของเจ้าของ ต้องใช้ token ระดับองค์กรก่อนจึงจะจับคู่ได้`
+        : `พนักงาน ${unmapped} คนยังไม่จับคู่รหัส HR วันลาของคนกลุ่มนี้จะไม่ถูกหัก`,
+    );
+  }
   if (sync.holidaysInYear === 0) issues.push(`ยังไม่มีวันหยุดบริษัทของปี ${(bounds?.startOn ?? today).slice(0, 4)}`);
   if (issues.length > 0) {
     return {
@@ -598,15 +609,17 @@ export function computeQualityAuditSummary(
   const dodTotal = dodChecklist.length;
   const dodCompleteCount = dodChecklist.filter((r) => r.isComplete).length;
 
+  // Percentages to one decimal, like every other rate in the app (80.2%, not 80.19%).
+  const pct1 = (count: number, total: number) => Math.round((count / total) * 1000) / 10;
   const kpis: QualityKpis = {
-    firstTimeRightPct: totalClosed > 0 ? roundMd((cleanFirstTime.length / denom) * 100) : 0,
-    reopenRatePct: totalClosed > 0 ? roundMd((reopenedTickets.length / denom) * 100) : 0,
+    firstTimeRightPct: totalClosed > 0 ? pct1(cleanFirstTime.length, denom) : 0,
+    reopenRatePct: totalClosed > 0 ? pct1(reopenedTickets.length, denom) : 0,
     reopenCount: reopenedTickets.length,
     reopenOpenCount: tickets.filter((t) => !t.closed && t.reopenCount > 0).length,
     totalClosed,
-    bugEscapePct: totalClosed > 0 ? roundMd((bugEscapes.length / denom) * 100) : 0,
+    bugEscapePct: totalClosed > 0 ? pct1(bugEscapes.length, denom) : 0,
     bugEscapeCount: bugEscapes.length,
-    dodEvidencePct: dodTotal > 0 ? roundMd((dodCompleteCount / dodTotal) * 100) : 100,
+    dodEvidencePct: dodTotal > 0 ? pct1(dodCompleteCount, dodTotal) : 100,
     dodMissingCount: dodTotal - dodCompleteCount,
     dodWithMrCount: dodChecklist.filter((r) => r.ciPassed !== null).length,
   };

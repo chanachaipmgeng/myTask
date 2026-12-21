@@ -28,7 +28,7 @@ const MODE_OPTIONS: FilterChipOption[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SectionCardComponent, FilterChipsComponent, SfChartComponent, SfMessageComponent],
   template: `
-    <app-section-card [title]="title()" [subtitle]="subtitleText()" [badge]="tickets().length + ' ใบ'" badgeTone="info">
+    <app-section-card [title]="title()" [subtitle]="subtitleText()" [badge]="tickets().length.toLocaleString('th-TH') + ' ใบ'" badgeTone="info">
       <div actions>
         <app-filter-chips [options]="modeOptions" [value]="mode()" (valueChange)="setMode($event)" />
       </div>

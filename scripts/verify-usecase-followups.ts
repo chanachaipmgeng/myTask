@@ -70,6 +70,11 @@ const ok = { lastSyncAt: '2026-12-21T01:00:00Z', sourceCount: 1, lastStatus: 'ok
 assert.equal(leaveReadinessCheck(5, 3, dec, ok, '2026-12-21').status, 'PASS', 'running period synced through yesterday');
 assert.equal(leaveReadinessCheck(5, 3, dec, ok, '2027-01-05').status, 'WARN', 'closed period needs sync to its last day');
 assert.equal(leaveReadinessCheck(5, 3, dec, { ...ok, unmappedPeople: 2 }, '2026-12-21').status, 'WARN');
+assert.match(
+  leaveReadinessCheck(5, 3, dec, { ...ok, unmappedPeople: 4, hrEmployeeCodes: 1 }, '2026-12-21').summary,
+  /token ระดับองค์กร/,
+  'few HR codes points at the token scope',
+);
 assert.equal(leaveReadinessCheck(5, 3, dec, { ...ok, holidaysInYear: 0 }, '2026-12-21').status, 'WARN');
 assert.equal(leaveReadinessCheck(5, 3, dec, { ...ok, sourceCount: 0, lastSyncAt: null, lastStatus: null }, '2026-12-21').status, 'WARN');
 assert.equal(leaveReadinessCheck(5, 3, dec, { ...ok, lastStatus: 'error' }, '2026-12-21').status, 'WARN');

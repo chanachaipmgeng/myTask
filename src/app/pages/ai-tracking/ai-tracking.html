@@ -89,7 +89,7 @@
     <app-section-card
       title="รายการใบงาน AI และ Spike"
       subtitle="ตารางรายละเอียดใบงานพร้อมผลรวม MD ท้ายตาราง"
-      [badge]="points().length + ' ใบ'"
+      [badge]="points().length.toLocaleString('th-TH') + ' ใบ'"
       badgeTone="info"
     >
       @if (points().length === 0) {

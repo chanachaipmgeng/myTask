@@ -33,7 +33,7 @@
           <app-section-card
             title="ข้อเสนอจ่ายงานตามโควตา"
             subtitle="จับคู่อัตโนมัติตามโควตาสัปดาห์ (กันนอกแผน 1 MD, งานค้างไม่เกิน 2, XL ไม่เกิน 1) · แบ่งหน้าละ 10 รายการ"
-            [badge]="allOrderedPlans().length + ' รายการ'"
+            [badge]="allOrderedPlans().length.toLocaleString('th-TH') + ' รายการ'"
             badgeTone="secondary"
           >
             @if (planTotalPages() > 1) {

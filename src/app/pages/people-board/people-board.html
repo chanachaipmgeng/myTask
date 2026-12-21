@@ -78,7 +78,7 @@
     <app-section-card
       title="ตารางสรุปผลงานและโควตารายคน"
       subtitle="คลิกชื่อพนักงานเพื่อเปิด Workspace และใบงานของคนนั้น"
-      [badge]="rows().length + ' คน'"
+      [badge]="rows().length.toLocaleString('th-TH') + ' คน'"
       badgeTone="info"
     >
       <ng-template #personTpl let-data>

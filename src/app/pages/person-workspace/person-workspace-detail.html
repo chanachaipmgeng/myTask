@@ -198,7 +198,7 @@
                 }
               </ul>
             </app-section-card>
-            <app-section-card variant="nested" title="ใบงานครบกำหนด" [badge]="calendarDue().length + ' ใบ'" badgeTone="warning">
+            <app-section-card variant="nested" title="ใบงานครบกำหนด" [badge]="calendarDue().length.toLocaleString('th-TH') + ' ใบ'" badgeTone="warning">
               <ul class="person-ws__ticket-list">
                 @for (row of calendarDue(); track row.id) {
                   <li>
@@ -295,7 +295,7 @@
         <app-section-card
           title="ฟีดกิจกรรม Git"
           subtitle="Push · MR · แท็ก จาก mygitplus — กดป้ายใบงานเพื่อเปิดรายละเอียด 360°"
-          [badge]="recentGitEvents().length + ' รายการ'"
+          [badge]="recentGitEvents().length.toLocaleString('th-TH') + ' รายการ'"
           badgeTone="info"
         >
           @if (gitActivityMessage()) {

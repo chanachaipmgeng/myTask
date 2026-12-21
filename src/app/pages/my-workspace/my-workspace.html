@@ -70,9 +70,7 @@
     />
     <app-kpi-stat
       title="โควตาว่างสัปดาห์นี้"
-      [value]="freeMdLabel()"
-      trendValue="MD"
-      trendDirection="flat"
+      [value]="freeMdLabel() + ' MD'"
       [hint]="quotaHint()"
       iconCss="e-icons e-timeline-today"
       [accent]="openNoEstimateCount() > 0 ? 'warning' : 'default'"
@@ -107,7 +105,7 @@
       <app-section-card
         title="สิ่งที่ต้องทำวันนี้"
         subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อเปิด 360°"
-        [badge]="topTodoItems().length + ' รายการ'"
+        [badge]="topTodoItems().length.toLocaleString('th-TH') + ' รายการ'"
         badgeTone="warning"
       >
         <div actions class="flex flex-wrap items-center gap-2">
@@ -305,7 +303,7 @@
         <app-section-card
           title="งานที่เปิดของฉัน"
           subtitle="กำหนดส่งใกล้สุด 5 ใบ · รายการเต็มอยู่ที่รายการใบงาน"
-          [badge]="openRows().length + ' ใบ'"
+          [badge]="openRows().length.toLocaleString('th-TH') + ' ใบ'"
           badgeTone="info"
         >
           <app-sf-button actions cssClass="e-primary e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">เปิดรายการงานที่เปิด</app-sf-button>

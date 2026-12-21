@@ -1591,6 +1591,7 @@ export class ApiClient {
     sourceCount: number;
     lastStatus: 'ok' | 'error' | null;
     unmappedPeople?: number;
+    hrEmployeeCodes?: number;
   }> {
     return api('/api/data-sources/leaves/sync-status');
   }

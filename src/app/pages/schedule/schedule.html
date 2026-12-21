@@ -209,7 +209,7 @@
   <app-section-card
     [title]="isMine() ? 'วันลาของฉัน' : 'วันลาของทีม'"
     subtitle="วันลาและวันหยุดบริษัทลดโควตาของสัปดาห์นั้น (Net Quota) อัตโนมัติ · ลาตรงวันหยุดหรือเสาร์-อาทิตย์ไม่หักซ้ำ"
-    [badge]="scopedLeaves().length + ' รายการ'"
+    [badge]="scopedLeaves().length.toLocaleString('th-TH') + ' รายการ'"
     [badgeTone]="scopedLeaves().length > 0 ? 'info' : 'secondary'"
   >
     <app-sf-message severity="Info" class="schedule-leave-source" [compact]="true" [content]="leaveSourceNote()" />

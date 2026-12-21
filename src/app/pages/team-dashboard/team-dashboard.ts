@@ -471,9 +471,9 @@ export class TeamDashboard {
   protected readonly liveContext = computed(() => {
     const tickets = this.scoredTickets();
     const members = this.teamMembers();
-    const dated = tickets.filter((ticket) => ticket.firstDueOn && ticket.devDeliveredOn);
-    const onTimeHit = dated.filter((ticket) => (ticket.devDeliveredOn ?? '') <= (ticket.firstDueOn ?? '')).length;
     const closed = tickets.filter((ticket) => ticket.closed);
+    // Same rule as the score and /cockpit: a closed ticket is on time when it reached QA by its first due date.
+    const onTimeHit = closed.filter((ticket) => (ticket.weekOffset ?? 0) <= 0).length;
     const firstPass = closed.filter((ticket) => (ticket.reopenCount ?? 0) <= 0).length;
     const indexed = members.filter((member) => member.index > 0);
     const avgIndex = indexed.length
@@ -484,7 +484,7 @@ export class TeamDashboard {
       yearLabel: String(year),
       tasks: tickets.length,
       tasksLabel: tickets.length.toLocaleString('th-TH'),
-      onTimePct: dated.length ? Math.round((onTimeHit / dated.length) * 1000) / 10 : 0,
+      onTimePct: closed.length ? Math.round((onTimeHit / closed.length) * 1000) / 10 : 0,
       firstPassQaPct: closed.length ? Math.round((firstPass / closed.length) * 1000) / 10 : 0,
       avgIndex,
     };
