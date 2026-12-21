@@ -175,16 +175,22 @@
       <app-status-badge [value]="data.workflowStatus" [toneMap]="workflowStatusToneMap"></app-status-badge>
     </ng-template>
     <ng-template #manageTpl let-data>
-      <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex items-center gap-1">
         @if (canUpdateTicket(data.assigneeId)) {
           <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-edit" type="button" (click)="openSelfUpdate(data.id)">
-            อัปเดตงาน
+            อัปเดต
           </app-sf-button>
         }
         @if (ownsTicket(data.assigneeId) && (data.score == null || data.score < 100)) {
-          <app-sf-button cssClass="e-warning e-outline e-small" iconCss="e-icons e-warning" type="button" (click)="goToDispute(data.id)">
-            ขอทบทวนคะแนน
-          </app-sf-button>
+          <!-- Secondary action: icon only so each row has one labelled button. -->
+          <app-sf-button
+            cssClass="e-warning e-flat e-small"
+            iconCss="e-icons e-warning"
+            type="button"
+            [title]="'ขอทบทวนคะแนน ' + data.id"
+            [attr.aria-label]="'ขอทบทวนคะแนน ' + data.id"
+            (click)="goToDispute(data.id)"
+          />
         }
         @if (!canUpdateTicket(data.assigneeId)) {
           <span class="text-muted">—</span>

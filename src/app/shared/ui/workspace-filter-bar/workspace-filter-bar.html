@@ -7,7 +7,7 @@
   }
 
   <div class="workspace-filter-bar__desktop">
-    @if (role() !== 'member' && orgOn('team')) {
+    @if (showGroup()) {
       <label class="workspace-filter-field workspace-filter-field--inline">
         <span>กลุ่ม</span>
         <app-sf-dropdown
@@ -26,7 +26,7 @@
 
   <div class="workspace-filter-bar__desktop workspace-filter-bar__extras">
     <ng-container *ngTemplateOutlet="extraFilterFields; context: { inline: true }" />
-    @if (role() !== 'member' && orgOn('track')) {
+    @if (showTrack()) {
       <app-filter-chips
         class="workspace-filter-track"
         [options]="workspaceFilter.trackChipOptions()"
@@ -60,7 +60,7 @@
     @if (filterPopoverOpen()) {
       <div class="filter-popover" [class.is-align-end]="popoverAlignEnd()" role="dialog" aria-label="ตัวกรอง">
         <div class="filter-popover__primary">
-          @if (role() !== 'member' && orgOn('team')) {
+          @if (showGroup()) {
             <label class="workspace-filter-field">
               <span>กลุ่ม</span>
               <app-sf-dropdown
@@ -75,7 +75,7 @@
         <div class="filter-popover__grid">
           <ng-container *ngTemplateOutlet="extraFilterFields; context: { inline: false }" />
         </div>
-        @if (role() !== 'member' && orgOn('track')) {
+        @if (showTrack()) {
           <div class="filter-popover__tracks">
             <span class="filter-popover__label">สายงาน</span>
             <app-filter-chips

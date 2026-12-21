@@ -84,6 +84,27 @@ export const OVERDUE_RULE_HINT = 'นับจากวันส่งล่า�
 export type OverdueAge = 'recent' | 'stale';
 
 /**
+ * Order for capped views (board columns, Gantt): what needs attention now first.
+ * Recent slips and anything due in the next two weeks, then later dues, then no due date,
+ * then tickets late for months; earliest due first within each group. Stable for ties.
+ */
+export function attentionOrder<T extends Ticket>(tickets: readonly T[], today = todayInBangkok()): T[] {
+  const soon = addCalendarDaysIso(today, 14);
+  const rank = (t: Ticket): number => {
+    const age = overdueAgeOf(t, today);
+    if (age === 'stale') return 3;
+    if (age === 'recent') return 0;
+    const due = ticketDueDay(t);
+    if (!due) return 2;
+    return due <= soon ? 0 : 1;
+  };
+  return tickets
+    .map((t, i) => ({ t, i, r: rank(t), d: ticketDueDay(t) ?? '9999-12-31' }))
+    .sort((a, b) => a.r - b.r || a.d.localeCompare(b.d) || a.i - b.i)
+    .map((x) => x.t);
+}
+
+/**
  * The one overdue rule: an open ticket (not closed, not Done) whose latest due date
  * (`dueOn`, else `firstDueOn`) is before today. `stale` when it is more than
  * {@link STALE_OVERDUE_DAYS} days late, `null` when it is not overdue.

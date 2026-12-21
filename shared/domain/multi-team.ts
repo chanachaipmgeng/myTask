@@ -30,6 +30,9 @@ export interface HandoffKpis {
   waitingReviewOverdue: number;
   waitingQaCount: number;
   waitingQaOverdue: number;
+  /** Calendar days since reaching QA (`readyForQaAt`), over the QA queue: median and longest. */
+  qaWaitMedianDays: number;
+  qaWaitOldestDays: number;
   /** ใบเปิดที่ติด Blocker จริง (blocker / BLK / ENV) */
   blockedCount: number;
   blockedInfraCount: number;
@@ -308,11 +311,27 @@ export function leaveReadinessCheck(
   };
 }
 
+/** How long the QA queue has waited, in calendar days since each ticket reached QA. */
+export function qaWaitDays(
+  queue: readonly Ticket[],
+  today = todayInBangkok(),
+): { qaWaitMedianDays: number; qaWaitOldestDays: number } {
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  const days = queue
+    .map((t) => (t.readyForQaAt ?? '').slice(0, 10))
+    .filter(Boolean)
+    .map((since) => Math.max(0, Math.floor((todayMs - Date.parse(`${since}T00:00:00Z`)) / 86_400_000)))
+    .sort((a, b) => a - b);
+  if (days.length === 0) return { qaWaitMedianDays: 0, qaWaitOldestDays: 0 };
+  return { qaWaitMedianDays: days[Math.floor(days.length / 2)]!, qaWaitOldestDays: days[days.length - 1]! };
+}
+
 /** Computes Handoff & SLA Report (Screen 21) */
 export function computeHandoffSlaSummary(
   tickets: readonly Ticket[],
   stageLogs: readonly TicketStageLog[] = [],
   people: readonly Person[] = [],
+  today = todayInBangkok(),
 ): HandoffSlaReport {
   const personMap = new Map(people.map((p) => [p.id, p]));
 
@@ -383,6 +402,7 @@ export function computeHandoffSlaSummary(
     blockedInfraCount: ticketRows.filter((r) => r.blockerFlag === 'ENV').length,
     reopenedWaitingCount: reopenedWaiting.length,
     avgHandoffHours: handoffCount > 0 ? roundMd(totalHandoffHours / handoffCount) : 0,
+    ...qaWaitDays(inQa.filter((t) => !t.closed), today),
   };
 
   const stageAging = deriveStageAging(tickets, stageLogs, people);

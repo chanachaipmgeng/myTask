@@ -142,6 +142,24 @@ export class TicketDetailDialogComponent {
     (this.data()?.attachments ?? []).filter((a) => a.previewKind !== 'image'),
   );
 
+  /**
+   * The description with each「[รูปภาพ]」placeholder replaced by the matching inline image
+   * (the API lists them in the order they appear). Images without a placeholder stay in the strip.
+   */
+  protected readonly descriptionParts = computed(() => {
+    const d = this.data();
+    const text = d?.description ?? '';
+    const images = d?.descriptionImages ?? [];
+    const pieces = text.split(/\s*\[รูปภาพ\]\s*/);
+    const parts: { text?: string; image?: TicketInlineImageDto }[] = [];
+    pieces.forEach((piece, i) => {
+      if (piece.trim()) parts.push({ text: piece.trim() });
+      if (i < pieces.length - 1 && images[i]) parts.push({ image: images[i] });
+    });
+    const placed = Math.min(pieces.length - 1, images.length);
+    return { parts, leftover: images.slice(placed) };
+  });
+
   protected readonly previewableFiles = computed<TicketAttachmentDto[]>(() => {
     const d = this.data();
     if (!d) return [];

@@ -60,7 +60,7 @@ import {
   todayInBangkok,
   workflowStatusOf,
 } from '../../core/workflow';
-import { resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
+import { attentionOrder, resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
 import { PROJECT_STAGE_COLUMNS } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
@@ -319,7 +319,7 @@ export class WorkBoard {
     // เราจัดกลุ่มและจำกัดจำนวนการ์ดไม่เกิน 50 ใบต่อคอลัมน์บน Kanban board โดยเรียงตามลำดับความสำคัญ
     const countsByStatus = new Map<string, number>();
 
-    const filteredList = this.visibleTickets().filter((ticket) => {
+    const filteredList = attentionOrder(this.visibleTickets()).filter((ticket) => {
       const status = workflowStatusOf(ticket);
       const count = countsByStatus.get(status) ?? 0;
       if (count >= MAX_CARDS_PER_COLUMN) {
@@ -384,7 +384,7 @@ export class WorkBoard {
       }
     }
     if (capped.length === 0) return null;
-    return `แสดง ${MAX_CARDS_PER_COLUMN} การ์ดแรกต่อคอลัมน์ (${capped.join(', ')}) — ดูครบที่แท็บ“รายการใบงาน”`;
+    return `แสดง ${MAX_CARDS_PER_COLUMN} การ์ดที่ใกล้วันส่งที่สุดต่อคอลัมน์ (${capped.join(', ')}) ใบค้างนานอยู่ท้าย — ดูครบที่แท็บ“รายการใบงาน”`;
   });
 
   // Velocity / on-time / first-pass are team KPIs over every status in the people scope: the board opens
@@ -597,6 +597,11 @@ export class WorkBoard {
     const bounced = moved.reopenCount > current.reopenCount;
     if (bounced) {
       this.notice.warning(`ตีกลับ ${moved.id} แล้ว Reopen Count เป็น ${moved.reopenCount}`);
+    } else if (target === 'Done' && !(moved.actualMd > 0)) {
+      // Closing without actual MD leaves the accuracy score empty for this ticket.
+      this.notice.warning(
+        `ปิด ${moved.id} แล้ว แต่ยังไม่มีเวลาใช้จริง — ลงเวลาใน myProject ให้ครบ คะแนนความแม่นจึงจะคิดได้`,
+      );
     } else {
       this.notice.success(`ย้าย ${moved.id} ไป ${target}`);
     }

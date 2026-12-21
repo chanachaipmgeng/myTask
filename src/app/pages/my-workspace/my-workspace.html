@@ -99,11 +99,11 @@
       (activate)="openOverdueOrRisk()"
     />
     <app-kpi-stat
-      title="โควตาว่างสัปดาห์นี้"
-      [value]="freeMdLabel() + ' MD'"
+      [title]="freeMd() < 0 ? 'งานเกินโควตาสัปดาห์นี้' : 'โควตาว่างสัปดาห์นี้'"
+      [value]="freeMdLabel()"
       [hint]="quotaHint()"
       iconCss="e-icons e-timeline-today"
-      [accent]="openNoEstimateCount() > 0 ? 'warning' : 'default'"
+      [accent]="freeMd() < 0 ? 'danger' : freeMd() < 1 ? 'warning' : 'success'"
       layout="icon-start"
     />
   </div>

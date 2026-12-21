@@ -26,7 +26,7 @@ import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
-import { workGanttTasks } from '../../core/work-views';
+import { attentionOrder, workGanttTasks } from '../../core/work-views';
 import { buildProjectSlate } from '../../../../shared/domain/project-work';
 import { todayInBangkok } from '../../core/workflow';
 import {
@@ -253,18 +253,17 @@ export class WorkTimeline {
     return ['/org/projects', hit.routeId];
   }
 
-  protected readonly tasks = computed(() =>
-    workGanttTasks(
-      workHubBrowsedTickets(
-        this.scorecard.tickets(),
-        this.scorecard.people(),
-        this.hubOptions(),
-        this.browseQuery(),
-      ),
+  protected readonly tasks = computed(() => {
+    const browsed = workHubBrowsedTickets(
+      this.scorecard.tickets(),
       this.scorecard.people(),
-      workHubBaseOptions(this.hubOptions()),
-    ),
-  );
+      this.hubOptions(),
+      this.browseQuery(),
+    );
+    // Over the cap, the Gantt keeps the first rows: put what is due around now first.
+    const ordered = browsed.length > WorkTimeline.VIRTUALIZE_THRESHOLD ? attentionOrder(browsed) : browsed;
+    return workGanttTasks(ordered, this.scorecard.people(), workHubBaseOptions(this.hubOptions()));
+  });
 
   protected onBrowseStatus(value: string): void {
     this.browse.setStatus(value);

@@ -657,11 +657,15 @@ export class MyWorkspacePage {
     return missing > 0 ? `${base} · รวม ${missing} ใบที่ไม่มี Est คิดตามขนาด (ไม่มีขนาดคิด 1 MD)` : base;
   });
 
+  /** Quota left this week; negative when open work already exceeds it. */
+  protected readonly freeMd = computed(() => {
+    if (!this.activePerson()) return 0;
+    return Math.round((this.weekQuota().net - this.openMdNumeric() - 1) * 10) / 10;
+  });
+
   protected readonly freeMdLabel = computed(() => {
-    const person = this.activePerson();
-    if (!person) return '0.0';
-    const free = Math.max(0, this.weekQuota().net - this.openMdNumeric() - 1);
-    return free.toFixed(1);
+    const free = this.freeMd();
+    return free < 0 ? `เกิน ${Math.abs(free).toFixed(1)} MD` : `${free.toFixed(1)} MD`;
   });
 
   protected readonly closedProgressPct = computed(() => {
