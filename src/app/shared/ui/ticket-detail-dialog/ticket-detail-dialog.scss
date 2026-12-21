@@ -165,6 +165,26 @@ a.ticket-drawer__project--link {
   background: color-mix(in srgb, #94a3b8 18%, transparent);
 }
 
+.meta-chip--warn {
+  color: var(--warning, #b45309);
+  background: color-mix(in srgb, var(--warning, #d97706) 14%, transparent);
+}
+
+/* Why a ticket was paused (urgent MD work) and how far its due date moved. */
+.ticket-drawer__paused {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-nested, 14px);
+  font-size: 0.82rem;
+  border: 1px solid color-mix(in srgb, var(--warning, #d97706) 35%, transparent);
+  background: color-mix(in srgb, var(--warning, #d97706) 8%, transparent);
+
+  &.is-active {
+    border-color: color-mix(in srgb, var(--danger, #e11d48) 35%, transparent);
+    background: color-mix(in srgb, var(--danger, #e11d48) 8%, transparent);
+  }
+}
+
 .tab-pane {
   padding: 0.5rem 0 0.25rem;
 }

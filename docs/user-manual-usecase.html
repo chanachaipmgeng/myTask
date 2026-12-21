@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>คู่มือ Use Case myTask ส่งใบงาน · ลาและวันหยุด · งานแทรก · branch · คะแนน · งานโหลด</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4;
+      margin: 14mm 12mm 16mm 12mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Sarabun', Tahoma, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.55;
+      color: #0f172a;
+      margin: 0;
+    }
+    .cover {
+      min-height: 92vh;
+      padding: 48px 36px;
+      page-break-after: always;
+      background: linear-gradient(145deg, #0b1120, #1e3a8a 55%, #2746b3);
+      color: #fff;
+      border-radius: 12px;
+    }
+    .cover h1 { font-size: 26pt; line-height: 1.3; margin: 40px 0 16px; }
+    .cover .meta { opacity: 0.92; font-size: 11pt; margin: 0.4rem 0; }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: rgba(56,189,248,.18); border: 1px solid rgba(56,189,248,.4);
+      color: #7dd3fc; font-weight: 700;
+    }
+    h1 { font-size: 18pt; color: #2746b3; page-break-after: avoid; }
+    h2.section {
+      font-size: 14pt; color: #fff; background: #2746b3;
+      padding: 8px 12px; border-radius: 8px; margin: 22px 0 12px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 12.5pt; color: #1e3a8a; margin: 0 0 8px;
+      page-break-after: avoid; border-bottom: 2px solid #dbeafe; padding-bottom: 4px;
+    }
+    article.screen {
+      page-break-inside: avoid;
+      break-inside: avoid;
+      margin: 0 0 18px;
+      padding: 12px 14px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #fafbff;
+    }
+    p { margin: 0.35rem 0 0.55rem; }
+    ul, ol { margin: 0.35rem 0 0.7rem; padding-left: 1.25rem; }
+    li { margin: 0.2rem 0; }
+    blockquote {
+      margin: 0.6rem 0 1rem;
+      padding: 8px 12px;
+      border-left: 4px solid #f59e0b;
+      background: #fffbeb;
+      color: #78350f;
+    }
+    code {
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 9pt;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    a { color: #2746b3; text-decoration: none; }
+    hr { border: none; border-top: 1px solid #cbd5e1; margin: 16px 0; }
+    .detail-grid {
+      display: grid;
+      gap: 0;
+      margin: 8px 0 12px;
+      border: 1px solid #dbeafe;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .detail-row {
+      display: grid;
+      grid-template-columns: 7.5rem 1fr;
+      gap: 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row dt {
+      margin: 0;
+      padding: 7px 10px;
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 9.5pt;
+    }
+    .detail-row dd {
+      margin: 0;
+      padding: 7px 10px;
+      font-size: 10pt;
+    }
+    table.md-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 9.5pt;
+    }
+    table.md-table th, table.md-table td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.md-table th { background: #eff6ff; color: #1e40af; }
+    figure.shot {
+      margin: 10px 0 4px;
+      page-break-inside: avoid;
+    }
+    figure.shot img {
+      display: block;
+      width: 100%;
+      max-height: 118mm;
+      object-fit: contain;
+      object-position: top;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    figure.shot figcaption {
+      font-size: 8.5pt;
+      color: #64748b;
+      margin-top: 4px;
+      text-align: center;
+    }
+    .missing { color: #b91c1c; }
+    .callout {
+      margin: 10px 0;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    pre.flow {
+      white-space: pre-wrap;
+      font-size: 8.5pt;
+      margin: 6px 0 0;
+      color: #334155;
+    }
+    /* ซ่อน h1 ซ้ำจาก md บนหน้าปกแยกแล้ว — แสดงเป็น intro */
+    body > h1:first-of-type { display: none; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="badge">Man-day Scorecard · v3.0.0 (Enterprise)</div>
+    <h1>คู่มือ Use Case myTask<br/>ส่งใบงาน · ลาและวันหยุด · งานแทรก · branch · คะแนน · งานโหลด</h1>
+    <p class="meta">ฉบับ 21 ธ.ค. 2026 — จำลองสถานการณ์ด้วยสูตรจริง ทดสอบด้วยบัญชีชนะชัย · โหมดสว่าง</p>
+    <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
+    <p class="meta">แหล่ง: docs/คู่มือ-use-case-งานแทรก-ลา-branch-คะแนน.md</p>
+  </section>
+  <h1>คู่มือ Use Case: ส่งใบงานปกติ · ลาและวันหยุด · งานแทรก · สร้าง branch · คะแนน · งานโหลด (อัปเดต 21 ธ.ค. 2026)</h1>
+<p>คู่มือนี้ตอบคำถามว่า &quot;ถ้าเกิดเหตุการณ์นี้ ระบบแสดงอะไร และต้องทำอะไรต่อ&quot; โดยไล่ทีละสถานการณ์ แต่ละสถานการณ์มีขั้นตอนการกระทำ หน้าจอที่เกี่ยวข้อง และคะแนนที่ได้จริงจากสูตรของระบบ</p>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ทดสอบเมื่อ</dt><dd>21 ธ.ค. 2026 บน Docker stack ในเครื่อง (branch <code>claude/usecase-manual</code> จาก main <code>9be7cb1</code>)</dd></div>
+<div class="detail-row"><dt>บัญชีที่ใช้</dt><dd><strong>ชนะชัย</strong> (สิทธิ์ <code>admin</code> · สาย R&amp;D · ระดับ Senior · โควตาฐาน 3.5 MD/สัปดาห์) · โหมดสว่าง · Desktop 1440×900</dd></div>
+<div class="detail-row"><dt>ข้อมูลจริง</dt><dd>วันลาของชนะชัยจาก HRPlus (4, 21, 22, 30 ธ.ค. 2026) · วันหยุดบริษัท (7, 10, 31 ธ.ค. 2026 และ 1 ม.ค. 2027) · ใบงานและคะแนนจริงที่ซิงก์จาก myProject</dd></div>
+<div class="detail-row"><dt>ข้อมูลจำลอง</dt><dd>ฐานข้อมูลจริง<strong>ยังไม่เคยมีงานแทรก (MD-Direct) และยังไม่มี branch ที่ผูกใบงาน</strong> จึงจำลองใบงาน 6 ใบที่ขึ้นต้นด้วย <code>[จำลอง]</code> (OP-90001 ถึง OP-90003, OP-90099 ถึง OP-90101) ใส่เฉพาะในเบราว์เซอร์ตอนแคปภาพ</dd></div>
+<div class="detail-row"><dt>ความปลอดภัย</dt><dd>ตอนแคปภาพ คำสั่งเขียนทุกชนิด (POST/PATCH/PUT/DELETE) ถูกบล็อกที่เบราว์เซอร์ <strong>ไม่มีอะไรถูกบันทึกลงฐานข้อมูล myProject หรือ GitLab</strong> · ไม่ลากการ์ดบนบอร์ดจริง · อีเมลบนจอถูกปิดก่อนแคป</dd></div>
+<div class="detail-row"><dt>คะแนนในตาราง</dt><dd>คำนวณด้วยโค้ดสูตรจริงของระบบ (<code>scoreTicket</code>, <code>moveWorkflow</code>, <code>addWorkingDays</code>, <code>weekDeductions</code>) ไม่ได้คิดมือ</dd></div>
+</dl>
+<p><strong>อ่านคู่กับ:</strong> <a href="./คู่มือโฟลว์ใช้งานจริง-ตั้งค่าถึงคะแนน.md">คู่มือโฟลว์ใช้งานจริง-ตั้งค่าถึงคะแนน.md</a> (ทุกหน้าจอตามลำดับโฟลว์) · <a href="./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md">คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md</a> (สูตรละเอียด)</p>
+<hr />
+<h2 class="section" id="คำตอบด่วน">คำตอบด่วน</h2>
+<table class="md-table"><tbody>
+<tr><th>คำถาม</th><th>คำตอบ</th></tr>
+<tr><td><strong>มีงานแทรก ระบบบอกไหมว่าแทรกมาจากใบไหน</strong></td><td><strong>บอก</strong> ใบที่ถูกพักจะเก็บรหัสใบงานด่วนไว้ (<code>pausedByTicketId</code>) และแสดงใน 5 จุด: การ์ดบนบอร์ด「พักงาน · ให้ OP-xxxx」, แถบบนหัว drawer ใบงาน, เส้นเหตุการณ์「จากใบ OP-xxxx」, tooltip บนปฏิทิน, และกล่องแจ้งในหน้าต่างแก้ไขบนบอร์ด (ก่อนรอบนี้มีแค่ในเส้นเหตุการณ์ รอบนี้เพิ่มอีก 4 จุด) นอกจากนี้ยังบันทึกใน Audit Log และถ้าเปิด writeback จะคอมเมนต์ในใบงาน myProject ด้วย</td></tr>
+<tr><td><strong>ระบบพักงานเดิมให้อัตโนมัติไหม</strong></td><td><strong>อัตโนมัติหลังกดยืนยัน</strong> ไม่ทำเงียบ ๆ ทุกทางมีหน้าต่างให้ยืนยันก่อน ระบบหางานที่กำลังทำ (In Progress / Reopened) ของคนนั้นให้ แล้วพักงานและเลื่อนวันส่งออกไปตามขนาดงานด่วน (วันทำการ ข้ามเสาร์-อาทิตย์และวันหยุดบริษัท)</td></tr>
+<tr><td><strong>งานแทรกแสดงเป็น type อะไร</strong></td><td><strong>ไม่มี type ใหม่</strong> ใบงานยังเป็นประเภทเดิมจาก myProject (เช่น <code>DEV-Bugs Fix</code>, <code>DEV-Enhancement</code>) แต่มีป้ายเพิ่ม: ใบด่วนมีป้าย <strong>MD-DIRECT</strong> (ใน drawer เป็น「งานด่วน MD」) ใบที่ถูกพักมีป้าย <strong>พักงาน</strong> ส่วน「นอกแผน」เป็นคนละเรื่อง มาจากฟิลด์งานนอกแผนใน myProject</td></tr>
+<tr><td><strong>งานเดิมที่ถูกพักโดนหักคะแนนไหม</strong></td><td><strong>ไม่โดน</strong> วันส่งถูกเลื่อนออกไปเท่ากับวันที่พัก และวันพักถูกหักออกจากเวลาใช้จริงก่อนคิดความแม่น เมื่อปลดพักแล้ว ใบนั้นได้คะแนนตรงเวลาและความแม่นเต็ม (ดูตารางในส่วนที่ 4)</td></tr>
+<tr><td><strong>ลาหรือวันหยุด ระบบรู้ได้อย่างไร</strong></td><td>ซิงก์จาก HRPlus อัตโนมัติ ไม่ต้องกรอกในระบบนี้ วันลาและวันหยุดลดโควตาของสัปดาห์นั้น และลดเป้า MD ของงวดคะแนน</td></tr>
+<tr><td><strong>สร้าง branch จากใบงานได้ไหม</strong></td><td>ได้ ใน drawer ใบงาน แท็บ「โค้ด &amp; MR」ระบบตั้งชื่อให้ (เช่น <code>feat/OP-61913-...</code>) และสร้างบน mygitplus (GitLab) จริง ชื่อ branch มีรหัส OP จึงจับคู่ MR กลับเข้าใบงานเองตอนซิงก์</td></tr>
+</tbody></table>
+<hr />
+<h2 class="section" id="ส่วนที่-1-ส่งใบงานแบบปกติ">ส่วนที่ 1: ส่งใบงานแบบปกติ</h2>
+<article class="screen"><h3 id="ขั้นตอนการกระทำ">ขั้นตอนการกระทำ</h3>
+
+<table class="md-table"><tbody>
+<tr><th>ขั้น</th><th>ใครทำ</th><th>ทำอะไรบนระบบ</th><th>ระบบบันทึกอะไร</th></tr>
+<tr><td>1</td><td>หัวหน้า / ผู้จ่ายงาน</td><td>จ่ายงานจาก「งานรอจัด」หรือคิวจ่ายงาน ใส่ขนาด (Story Points) และวันส่ง</td><td>วันส่งครั้งแรก (<code>firstDueOn</code>) <strong>ถูกล็อก</strong> แก้ไม่ได้อีก</td></tr>
+<tr><td>2</td><td>ผู้พัฒนา</td><td>ลากการ์ดไป「กำลังทำ」</td><td>วันเริ่มงานจริง (<code>actualStartOn</code>)</td></tr>
+<tr><td>3</td><td>ผู้พัฒนา</td><td>แนบลิงก์ MR แล้วย้ายไป「ตรวจโค้ด」</td><td>ถ้ายังไม่มีลิงก์ MR ระบบไม่ให้ย้าย ขึ้นข้อความ「ขาด ลิงก์ MR」</td></tr>
+<tr><td>4</td><td>ผู้พัฒนา</td><td>ย้ายไป「พร้อมตรวจ QA」</td><td><strong>จุดวัดตรงเวลาของ Dev (Fair Cutoff)</strong> เก็บวันที่เข้าครั้งแรก เวลารอคิว QA ไม่นับ</td></tr>
+<tr><td>5</td><td>QA</td><td>ย้ายไป「กำลังตรวจ QA」ถ้าไม่ผ่านให้ตีกลับ</td><td>ตีกลับจากตรวจโค้ดหรือ QA จะนับ Reopen +1</td></tr>
+<tr><td>6</td><td>หัวหน้า / admin</td><td>ย้ายไป「ปิดแล้ว」(สมาชิกปิดเองไม่ได้)</td><td>วันปิด และคำนวณคะแนนใบทันที</td></tr>
+</tbody></table>
+<p><strong>ข้อบังคับตามสถานะ:</strong> ตั้งแต่「กำลังทำ」ต้องมีผู้รับ ขนาด และวันส่ง · ตั้งแต่「ตรวจโค้ด」ต้องมีลิงก์ MR · ปิดใบ Bug ต้องระบุสาเหตุของ Bug</p>
+</article>
+<article class="screen"><h3 id="11-บอร์ด-kanban-ของฉัน-workboard--เฉพาะฉัน">1.1 บอร์ด Kanban ของฉัน (<code>/work/board</code> → เฉพาะฉัน)</h3>
+
+<figure class="shot"><img src="manual-usecase/u01-board-mine.webp" alt="บอร์ด Kanban ของฉัน" /><figcaption>บอร์ด Kanban ของฉัน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูและย้ายใบงานของตัวเองตามสถานะ งานรอจัด → กำลังทำ → ตรวจโค้ด → พร้อมตรวจ QA → กำลังตรวจ QA → ปิดแล้ว</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>ชนะชัยมีใบเปิด 38 ใบ: งานรอจัด 15 · กำลังทำ 5 · ตรวจโค้ด 1 · พร้อมตรวจ QA 12 · กำลังตรวจ QA 5 (รวมใบจำลอง) · ส่งตรงเวลา 55% · ผ่านรอบแรก 85%</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>แถบสีบนการ์ดบอกสถานะ (เขียว = ปกติ · ฟ้า = อยู่ในขั้นตรวจ · ส้ม = งานด่วนหรือพักงาน · แดง = หลุดสัปดาห์หรือเปิดซ้ำ 2 ครั้งขึ้นไป) · คอลัมน์「กำลังทำ」และ「ตรวจโค้ด」มีเพดาน 3 ใบเมื่อดูทีละคน</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>คลิกการ์ดเพื่อเปิดหน้าต่างแก้ไข · ใบจาก myProject ย้ายแล้วจะถามยืนยันก่อนอัปเดตสถานะกลับ myProject</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="12-หน้าต่างแก้ไขใบงานบนบอร์ด">1.2 หน้าต่างแก้ไขใบงานบนบอร์ด</h3>
+
+<figure class="shot"><img src="manual-usecase/u02-edit-normal.webp" alt="หน้าต่างแก้ไขใบงาน" /><figcaption>หน้าต่างแก้ไขใบงาน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>แก้ฟิลด์ที่ต้องใช้ก่อนย้ายสถานะ ได้แก่ สายงาน หมวด ขนาด วันส่งครั้งแรก และลิงก์ MR</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>OP-90002 (จำลอง) อยู่ขั้นตรวจโค้ด มีลิงก์ MR แล้ว ขนาด 3 pts วันส่ง 23/12/2026</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>3 แท็บ: ข้อมูลงานและส่งมอบ · เส้นเหตุการณ์ (ลำดับ milestone) · งานด่วนผู้บริหาร</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>วันส่งครั้งแรกขึ้นว่า「ล็อกเมื่อบันทึกแล้ว」แก้ได้ทางเดียวคือการเลื่อนวันส่งที่อนุมัติแล้ว (เช่นจากงานแทรก) · ช่อง「ลิงก์ MR」บอกว่า「จำเป็นก่อนเข้า Code Review」</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="13-เส้นเหตุการณ์ส่งมอบของใบที่ปิดแล้ว">1.3 เส้นเหตุการณ์ส่งมอบของใบที่ปิดแล้ว</h3>
+
+<figure class="shot"><img src="manual-usecase/u03-drawer-timeline-done.webp" alt="เส้นเหตุการณ์ส่งมอบของใบที่ปิดแล้ว" /><figcaption>เส้นเหตุการณ์ส่งมอบของใบที่ปิดแล้ว</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูว่าใบงานผ่านแต่ละจุดเมื่อไร ใช้ตรวจว่าคะแนนตรงเวลาถูกต้อง</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>OP-73741 (ข้อมูลจริง ปิดแล้ว): เริ่มงาน 8/12 · วันส่งครั้งแรก 11/12 · ส่งเข้า Ready for QA 8/12 (จุดวัดตรงเวลา) · ถูกตีกลับ 1 ครั้ง · ยังไม่มีลิงก์ MR</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>แต่ละขั้นมีคำอธิบาย เช่น「จุดวัด On-time ของ Dev (Fair Cutoff) — ไม่นับคิวรอ QA」</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>ใบนี้ส่งก่อนวันส่งจึงได้ตรงเวลาเต็ม แต่ตีกลับ 1 ครั้งจึงได้ส่วน Reopen 10 จาก 20</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="คะแนนตามสถานการณ์-ใบขนาด-m-ประมาณการ-2-md-วันส่ง-18-ธค">คะแนนตามสถานการณ์ (ใบขนาด M ประมาณการ 2 MD วันส่ง 18 ธ.ค.)</h3>
+
+<table class="md-table"><tbody>
+<tr><th>สถานการณ์</th><th>ตรงเวลา (40)</th><th>ความแม่น (20)</th><th>รีวิว (20)</th><th>Reopen (20)</th><th><strong>รวม</strong></th></tr>
+<tr><td>ส่ง QA 17 ธ.ค. ใช้จริง 2.2 MD (สัดส่วน 1.1)</td><td>40</td><td>20</td><td>20</td><td>20</td><td><strong>100</strong></td></tr>
+<tr><td>ส่งตรงเวลา แต่ใช้จริง 3.5 MD (สัดส่วน 1.75 เกินกรอบ M 0.8–1.5)</td><td>40</td><td>10</td><td>20</td><td>20</td><td><strong>90</strong></td></tr>
+<tr><td>ส่ง QA 23 ธ.ค. ช้า 5 วัน (ไม่เกิน 7 วัน)</td><td>20</td><td>20</td><td>20</td><td>20</td><td><strong>80</strong></td></tr>
+<tr><td>ส่ง QA 4 ม.ค. ช้าเกิน 7 วัน</td><td>0</td><td>20</td><td>20</td><td>20</td><td><strong>60</strong></td></tr>
+<tr><td>ส่งตรงเวลา แต่ QA ตีกลับ 1 ครั้ง และรีวิว 3 รอบ</td><td>40</td><td>20</td><td>10</td><td>10</td><td><strong>80</strong></td></tr>
+</tbody></table>
+<blockquote>ความแม่นใช้กรอบตามขนาด: XS/S 0.5–2.0 · M 0.8–1.5 · L/XL 0.85–1.3 (นอกกรอบเล็กน้อยได้ครึ่ง นอกกว่านั้นได้ 0) · ถ้ายังไม่ลงเวลาจริง (0 MD) ระบบให้ความแม่นเต็มชั่วคราว</blockquote>
+</article>
+<hr />
+<h2 class="section" id="ส่วนที่-2-การได้คะแนน">ส่วนที่ 2: การได้คะแนน</h2>
+<table class="md-table"><tbody>
+<tr><th>ส่วน</th><th>เต็ม</th><th>เงื่อนไข</th></tr>
+<tr><td>ตรงเวลา</td><td>40</td><td>ส่งเข้า Ready for QA ภายในวันส่งครั้งแรก = 40 · ช้า 1–7 วัน = 20 · ช้ากว่านั้น = 0</td></tr>
+<tr><td>ความแม่น</td><td>20</td><td>เวลาใช้จริงสุทธิ ÷ ประมาณการ อยู่ในกรอบตามขนาด (เวลาใช้จริงสุทธิ = ใช้จริง − วันพักงาน)</td></tr>
+<tr><td>รีวิว</td><td>20</td><td>รีวิวไม่เกิน 2 รอบและไม่ติดบล็อก = 20 · 3 รอบ = 10 · มากกว่านั้น = 0</td></tr>
+<tr><td>Reopen</td><td>20</td><td>ไม่ถูกเปิดซ้ำ = 20 · 1 ครั้ง = 10 · 2 ครั้งขึ้นไป = 0</td></tr>
+<tr><td><strong>คุ้มครอง</strong></td><td></td><td>ใบที่ใส่เหตุผลคลาดเคลื่อน REQ (เปลี่ยน requirement) / BLK (ติดบล็อก) / ENV (สภาพแวดล้อม) และใบที่เคยพักให้งานแทรกแล้วปลดพัก ได้ตรงเวลาและความแม่นเต็ม</td></tr>
+</tbody></table>
+<article class="screen"><h3 id="21-ตารางคะแนนใบงาน-qualitytickets">2.1 ตารางคะแนนใบงาน (<code>/quality/tickets</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u04-score-tickets.webp" alt="ตารางคะแนนใบงาน" /><figcaption>ตารางคะแนนใบงาน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูคะแนนรายใบของทีมหรือของตัวเอง และขอทบทวนคะแนนถ้าคิดว่าไม่ถูก</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>คะแนนเฉลี่ยใบที่ปิด <strong>85.2</strong> (ผ่านเป้า) · เวลาใช้จริงสะสม 455.67 MD · คำอธิบายสูตรบนหัวตาราง「สัปดาห์ 40/20/0, ความแม่น 20/10/0, รีวิว 20/10/0, reopen 20/10/0」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ปุ่ม「ขอทบทวนคะแนน」ส่งคำขอให้หัวหน้าพิจารณา · คลิกแถวเพื่อเปิด drawer ดูที่มาของคะแนน</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>คะแนนใบคิดตอนปิดใบเท่านั้น ใบที่ยังเปิดไม่มีคะแนน</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="22-พื้นที่ของฉัน-me">2.2 พื้นที่ของฉัน (<code>/me</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u05-me.webp" alt="พื้นที่ของฉัน" /><figcaption>พื้นที่ของฉัน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>หน้าแรกหลังล็อกอิน ดูงานที่ต้องทำวันนี้ คะแนน และโควตาที่ยังว่าง</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>ดัชนีคะแนน 64.2 · ตรงเวลา 57.7% · กำลังทำ 5 ใบ (ขึ้นว่า「งานค้างล้น」เพราะเกิน 2 ใบ) · เลยกำหนด/เสี่ยง 13 ใบ · โควตาว่างสัปดาห์นี้ 0.0 MD · ใบที่ยังไม่มีประมาณการ 24 ใบ</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>การ์ด KPI กดแล้วไปที่รายการใบงานที่ตรงกัน · ปุ่ม「เติม Estimate ที่ยังขาด」</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>แก้รอบนี้:</strong> โควตาว่างสัปดาห์นี้หักวันลาและวันหยุดของสัปดาห์แล้ว (เดิมใช้โควตาฐานเต็ม ไม่ตรงกับคิวจ่ายงาน) คำอธิบายใต้ตัวเลขบอกเช่น「ฐาน 3.5 MD หักลา/วันหยุด 2 วัน = 2.1 MD − เปิดค้าง … − สำรอง 1 MD」</dd></div>
+</dl>
+</article>
+<hr />
+<h2 class="section" id="ส่วนที่-3-มีการลาและวันหยุด">ส่วนที่ 3: มีการลาและวันหยุด</h2>
+<article class="screen"><h3 id="ขั้นตอนการกระทำ">ขั้นตอนการกระทำ</h3>
+
+<table class="md-table"><tbody>
+<tr><th>ขั้น</th><th>ใครทำ</th><th>ทำอะไร</th></tr>
+<tr><td>1</td><td>พนักงาน</td><td><strong>ยื่นลาใน HRPlus ตามปกติ</strong> ระบบนี้ไม่มีฟอร์มขอลา</td></tr>
+<tr><td>2</td><td>ระบบ</td><td>ซิงก์วันลาและวันหยุดบริษัทจาก HRPlus (admin ตั้งค่าที่「เชื่อมต่อ &amp; ซิงก์ → ข้อมูล HR」และจับคู่รหัสพนักงานกับคน)</td></tr>
+<tr><td>3</td><td>ระบบ</td><td>ลดโควตาสัปดาห์ที่มีวันลา/วันหยุด และลดเป้า MD ของงวดคะแนน</td></tr>
+<tr><td>4</td><td>พนักงาน / หัวหน้า</td><td>ตรวจวันลาบนปฏิทินของตัวเองหรือของทีม ถ้าไม่ตรงกับ HR ให้แจ้งผู้ดูแลระบบ</td></tr>
+</tbody></table>
+<p><strong>สูตรโควตาสุทธิ:</strong> โควตาสัปดาห์ = โควตาฐาน × (5 − วันลา − วันหยุด) ÷ 5 · ลาตรงเสาร์-อาทิตย์หรือวันหยุดบริษัทไม่หักซ้ำ · ลาครึ่งวันหักครึ่ง</p>
+</article>
+<article class="screen"><h3 id="ตัวอย่างจริงของชนะชัย-senior-ฐาน-35-mdสัปดาห์-เดือน-ธค-2026">ตัวอย่างจริงของชนะชัย (Senior ฐาน 3.5 MD/สัปดาห์) เดือน ธ.ค. 2026</h3>
+
+<table class="md-table"><tbody>
+<tr><th>สัปดาห์ (จันทร์)</th><th>วันลา</th><th>วันหยุดบริษัท</th><th><strong>โควตาสุทธิ</strong></th></tr>
+<tr><td>30 พ.ย.</td><td>1 (ลาพักร้อน 4 ธ.ค.)</td><td>0</td><td><strong>2.8 MD</strong></td></tr>
+<tr><td>7 ธ.ค.</td><td>0</td><td>2 (7 และ 10 ธ.ค.)</td><td><strong>2.1 MD</strong></td></tr>
+<tr><td>14 ธ.ค.</td><td>0</td><td>0</td><td><strong>3.5 MD</strong></td></tr>
+<tr><td>21 ธ.ค.</td><td>2 (21, 22 ธ.ค.)</td><td>0</td><td><strong>2.1 MD</strong></td></tr>
+<tr><td>28 ธ.ค.</td><td>1 (30 ธ.ค.)</td><td>2 (31 ธ.ค., 1 ม.ค.)</td><td><strong>1.4 MD</strong></td></tr>
+</tbody></table>
+<p><strong>ผลต่อคะแนนงวด:</strong> งวด ธ.ค. มีวันทำการ 20 วัน ชนะชัยลา 4 วัน ระบบจึงคิดเป้า MD ของงวดเป็น <strong>3.2 สัปดาห์</strong> แทน 4 สัปดาห์ เป้าที่ต้องปิดจึงลดลง 20% ไม่เสียเปรียบคนที่ไม่ได้ลา</p>
+</article>
+<article class="screen"><h3 id="31-ปฏิทินงานและวันลาของฉัน-schedule">3.1 ปฏิทินงานและวันลาของฉัน (<code>/schedule</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u06-schedule.webp" alt="ปฏิทินงานและวันลาของฉัน" /><figcaption>ปฏิทินงานและวันลาของฉัน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูช่วงเวลาทำงานของแต่ละใบเทียบกับวันลาและวันหยุด</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>ไทม์ไลน์เดือน ธ.ค. มีใบที่ทับช่วง 14 ใบ · วันนี้ (21 ธ.ค.) มี 8 ใบ · ด้านล่างมี「วันลาของฉัน」7 รายการ (ซิงก์ล่าสุด 20/12/2026 12:30) และวันหยุดบริษัทที่จะถึง: วันสิ้นปี (อีก 10 วัน) วันขึ้นปีใหม่ (อีก 11 วัน)</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ช่องสีชมพู = วันหยุดบริษัท · แถบสีส้ม = ใบที่หลุดจากสัปดาห์ที่สัญญา · ปุ่ม「กราฟโหลด」ดูภาระงานรายคน</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>หน้านี้อ่านอย่างเดียว ข้อความบอกชัดว่า「ยื่นลาในระบบ HR (HRPlus) ตามปกติ — หน้านี้ไม่มีฟอร์มขอลา」</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="32-วันหยุดบริษัท-adminholidays">3.2 วันหยุดบริษัท (<code>/admin/holidays</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u07-holidays.webp" alt="วันหยุดบริษัท" /><figcaption>วันหยุดบริษัท</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูและแก้วันหยุดบริษัทที่ใช้นับวันทำการ</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>วันหยุดทั้งหมด 38 วัน (31 ธ.ค. 2025 ถึง 31 ธ.ค. 2027) ซิงก์จาก HRPlus</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>วันหยุดในตารางนี้ถูกข้ามเมื่อระบบเลื่อนวันส่ง คิดวันครบกำหนด SLA และคิดโควตา</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>ตัวอย่าง: ถ้าต้องเลื่อนวันส่งจาก 29 ธ.ค. ออกไป 2 วันทำการ ระบบได้ <strong>4 ม.ค. 2027</strong> เพราะข้าม 31 ธ.ค., 1 ม.ค. และเสาร์-อาทิตย์</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="33-ปฏิทินทีมและวันลา-teamschedule">3.3 ปฏิทินทีมและวันลา (<code>/team/schedule</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u08-team-schedule.webp" alt="ปฏิทินทีมและวันลา" /><figcaption>ปฏิทินทีมและวันลา</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>หัวหน้าดูว่าสัปดาห์นี้ใครลา ใครงานล้น ก่อนจ่ายงานเพิ่ม</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>แถวละคน แสดงใบงานที่ทับช่วงเดือน ธ.ค. 2026 พร้อมช่องวันหยุดสีชมพู</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>การ์ด「วันลาของทีม」ด้านล่าง · ปุ่ม「กราฟโหลด」</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>ใช้คู่กับคิวจ่ายงาน (ส่วนที่ 6) ซึ่งหักวันลาในโควตาให้แล้ว</dd></div>
+</dl>
+</article>
+<hr />
+<h2 class="section" id="ส่วนที่-4-มีงานแทรก-งานด่วนผู้บริหาร--md-direct">ส่วนที่ 4: มีงานแทรก (งานด่วนผู้บริหาร / MD-Direct)</h2>
+<article class="screen"><h3 id="สถานการณ์ตัวอย่าง-จำลอง">สถานการณ์ตัวอย่าง (จำลอง)</h3>
+
+<ul>
+<li>14 ธ.ค. ชนะชัยเริ่มทำ <strong>OP-90001 Export รายงานวันลาเป็น Excel</strong> (ขนาด M ประมาณการ 2 MD วันส่ง 18 ธ.ค.)</li>
+<li>21 ธ.ค. ผู้บริหารสั่งงานด่วน <strong>OP-90099 แก้รายงานภาษีสิ้นปีให้ลูกค้า</strong> (ขนาด S ประมาณการ 1.5 MD)</li>
+<li>หัวหน้าจ่าย OP-90099 เป็นงานด่วน ระบบพัก OP-90001 และเลื่อนวันส่งออกไป <strong>+2 วันทำการ</strong> (ปัดขึ้นจาก 1.5 MD) จาก 18 ธ.ค. เป็น <strong>22 ธ.ค.</strong></li>
+</ul>
+</article>
+<article class="screen"><h3 id="3-ทางที่จ่ายงานแทรกได้-admin-หรือ-lead">3 ทางที่จ่ายงานแทรกได้ (admin หรือ lead)</h3>
+
+<table class="md-table"><tbody>
+<tr><th>ทาง</th><th>อยู่ที่ไหน</th><th>เกิดอะไรขึ้น</th></tr>
+<tr><td><strong>ก. คิวจ่ายงาน</strong></td><td>「งานรอจัด」→「ยังไม่มีผู้รับ」→ ปุ่ม <strong>⚡ งานด่วน MD</strong> บนข้อเสนอ</td><td>จ่ายใบให้คนที่ระบบเสนอ ติดป้ายงานด่วน แล้วพักงานที่กำลังทำทั้งหมดของคนนั้น <strong>รอบนี้เพิ่มหน้าต่างยืนยันที่บอกว่าจะพักใบไหนบ้าง</strong> (เดิมทำทันทีโดยไม่ถาม)</td></tr>
+<tr><td><strong>ข. ติ๊กในหน้าต่างแก้ไข</strong></td><td>บอร์ด → คลิกการ์ด → แท็บ「งานด่วนผู้บริหาร」→ ติ๊ก「งานด่วนผู้บริหาร (MD-Direct)」→ เลือกใบที่จะพัก → บันทึกฟิลด์</td><td>พักเฉพาะใบที่เลือก</td></tr>
+<tr><td><strong>ค. ลากใบด่วนเข้า「กำลังทำ」</strong></td><td>บอร์ด Kanban</td><td>ถ้าผู้รับมีงานกำลังทำอยู่ ระบบเปิดหน้าต่าง「ตรวจพบงานที่ค้างอยู่ในมือ」ให้เลือก <strong>ยืนยันพักงานและเลื่อนวันส่ง</strong> หรือ <strong>ทำคู่ขนาน (ไม่พักงานเดิม)</strong></td></tr>
+</tbody></table>
+</article>
+<article class="screen"><h3 id="ระบบบันทึกอะไรเมื่อยืนยัน">ระบบบันทึกอะไรเมื่อยืนยัน</h3>
+
+<table class="md-table"><tbody>
+<tr><th>ใบงาน</th><th>สิ่งที่เปลี่ยน</th></tr>
+<tr><td>ใบด่วน (OP-90099)</td><td>ติดป้าย MD-DIRECT</td></tr>
+<tr><td>ใบที่ถูกพัก (OP-90001)</td><td>สถานะพักงาน · เหตุผล「Paused (By MD Mandate)」· <strong>รหัสใบด่วนที่ทำให้พัก</strong> · วันส่งเดิมเก็บไว้ (18 ธ.ค.) · วันส่งใหม่ 22 ธ.ค. · วันพักสะสม +2</td></tr>
+<tr><td>ประวัติ</td><td>รายการเลื่อนวันส่ง (สถานะอนุมัติแล้ว เหตุผล「MD Mandate pause from OP-90099」) · Audit Log <code>work_item.md_mandate_shift</code></td></tr>
+<tr><td>myProject (เฉพาะเมื่อเปิด writeback)</td><td>เลื่อนวันส่งในใบเดิม และคอมเมนต์「⚡ MD Central Sync — Auto-Shift Notification」บอกเลขใบด่วนและชื่องาน</td></tr>
+</tbody></table>
+</article>
+<article class="screen"><h3 id="41-บอร์ดเมื่อมีงานแทรก">4.1 บอร์ดเมื่อมีงานแทรก</h3>
+
+<figure class="shot"><img src="manual-usecase/u10-board-insert.webp" alt="บอร์ดเมื่อมีงานแทรก" /><figcaption>บอร์ดเมื่อมีงานแทรก</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>เห็นทันทีว่าใบไหนเป็นงานด่วน ใบไหนถูกพัก และพักให้ใบไหน</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>คอลัมน์กำลังทำ: OP-90099 ป้าย <strong>MD-DIRECT</strong> แถบสีส้ม · OP-90001 ป้าย <strong>พักงาน · ให้ OP-90099</strong> การ์ดจางลง</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ชี้เมาส์ที่ป้ายพักงานขึ้น「พักเพราะงานด่วน OP-90099」</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>แก้รอบนี้:</strong> เดิมป้ายบอกแค่「พักงาน」ไม่รู้ว่าพักให้ใบไหน</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="42-แท็บงานด่วนผู้บริหารในหน้าต่างแก้ไข">4.2 แท็บงานด่วนผู้บริหารในหน้าต่างแก้ไข</h3>
+
+<figure class="shot"><img src="manual-usecase/u11-md-tab.webp" alt="แท็บงานด่วนผู้บริหาร" /><figcaption>แท็บงานด่วนผู้บริหาร</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ทำเครื่องหมายว่าใบนี้เป็นงานด่วน และเลือกงานที่จะพัก</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>OP-90099 ติ๊ก「งานด่วนผู้บริหาร (MD-Direct) — ได้รับสิทธิ์ Auto-Pause คุ้มครองคะแนนงานเดิม」แล้ว ชื่อแท็บเป็น「งานด่วนผู้บริหาร · เปิดอยู่」· ช่อง「งาน In Progress ที่จะ Auto-Shift」บอก「ขยับ +2 วันทำงานเมื่อบันทึก」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ติ๊กได้เฉพาะ lead, manager หรือ admin · ระบบเลือกงานที่กำลังทำของผู้รับไว้ให้ตอนติ๊ก</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>ถ้าเปิดใบที่ติ๊กไว้แล้วอีกครั้ง ช่องเลือกใบจะว่าง (เลือกให้เฉพาะตอนติ๊กครั้งแรก)</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="43-กล่องแจ้งพักงานในเส้นเหตุการณ์">4.3 กล่องแจ้งพักงานในเส้นเหตุการณ์</h3>
+
+<figure class="shot"><img src="manual-usecase/u12-paused-timeline.webp" alt="กล่องแจ้งพักงานในเส้นเหตุการณ์" /><figcaption>กล่องแจ้งพักงานในเส้นเหตุการณ์</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูว่าใบนี้พักเพราะอะไร เลื่อนวันส่งไปเท่าไร และปลดพักเมื่อกลับมาทำต่อ</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>「พักงานอยู่ เพราะงานด่วน OP-90099: กำหนดส่งเดิม 2026-12-18 → ใหม่ 2026-12-22 (เลื่อนชดเชย +2 วันทำการ)」· เส้นเหตุการณ์: เริ่มงาน 14/12 · วันส่งครั้งแรก「เดิม 2026-12-18 · ปัจจุบัน 2026-12-22」· พักงาน (MD Mandate)「+2 วันทำงาน · จากใบ OP-90099」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ปุ่ม <strong>ปลดพักงาน (Resume)</strong> (admin หรือ lead)</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>ต้องกดปลดพักเมื่อกลับมาทำงานเดิม</strong> การคุ้มครองคะแนนเต็มใช้กับใบที่ปลดพักแล้วเท่านั้น (ดูตารางคะแนนด้านล่าง)</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="44-drawer-ใบงานที่ถูกพัก">4.4 drawer ใบงานที่ถูกพัก</h3>
+
+<figure class="shot"><img src="manual-usecase/u13-paused-drawer.webp" alt="drawer ใบงานที่ถูกพัก" /><figcaption>drawer ใบงานที่ถูกพัก</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ทุกคนที่เปิดใบนี้จากหน้าไหนก็ตามเห็นเหตุผลที่พัก</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>แถบใต้หัว:「พักงานอยู่ เพราะงานด่วน OP-90099 · เลื่อนวันส่ง +2 วันทำการ (เดิม 18/12/2026 → 22/12/2026)」· วันส่งครั้งแรก 22/12/2026 · ประมาณการ 2 MD</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>หลังปลดพัก แถบเปลี่ยนเป็น「เคยพักงาน เพราะงานด่วน …」เพื่อให้รู้ว่าวันส่งเคยถูกเลื่อน · ใบด่วนมีชิป「งานด่วน MD」บนหัว drawer</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>แก้รอบนี้:</strong> เดิม drawer ไม่แสดงสถานะพักเลย ต้องไปดูที่บอร์ด</dd></div>
+</dl>
+<figure class="shot"><img src="manual-usecase/u13b-paused-drawer-activity.webp" alt="แท็บความเคลื่อนไหวของใบที่ถูกพัก" /><figcaption>แท็บความเคลื่อนไหวของใบที่ถูกพัก</figcaption></figure>
+<p>แท็บ「ความเคลื่อนไหว」→「เส้นเหตุการณ์ส่งมอบ」มีขั้น「พักงาน (MD Mandate)」และบอก「จากใบ OP-90099」เช่นกัน</p>
+</article>
+<article class="screen"><h3 id="45-ปฏิทินเมื่อมีงานแทรก">4.5 ปฏิทินเมื่อมีงานแทรก</h3>
+
+<figure class="shot"><img src="manual-usecase/u14-schedule-paused.webp" alt="ปฏิทินเมื่อมีงานแทรก" /><figcaption>ปฏิทินเมื่อมีงานแทรก</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูช่วงเวลาของงานที่ถูกพักเทียบกับงานด่วน</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>แถบ OP-90001 มีป้าย「พัก」· ชี้เมาส์ขึ้น「In Progress · ความคืบหน้า 30% · Feature · M · ตรงสัปดาห์ · พักงาน (ให้งานด่วน OP-90099)」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ใบด่วนมีป้าย「MD」</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>แก้รอบนี้:</strong> เพิ่มรหัสใบด่วนใน tooltip</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="46-หน้าต่างยืนยันจ่ายงานด่วนจากคิว">4.6 หน้าต่างยืนยันจ่ายงานด่วนจากคิว</h3>
+
+<figure class="shot"><img src="manual-usecase/u15-queue-md-confirm.webp" alt="หน้าต่างยืนยันจ่ายงานด่วน" /><figcaption>หน้าต่างยืนยันจ่ายงานด่วน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ยืนยันก่อนจ่ายงานด่วน เพราะจะพักงานคนอื่นและเลื่อนวันส่ง</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>「จ่าย OP-90100 ให้ piyamon(ตอง) · RD-Application Developer เป็นงานด่วน MD · จะพักงานที่กำลังทำของคนนี้ 1 ใบ (OP-90101) และเลื่อนวันส่งออกไป +1 วันทำการ งานเดิมไม่โดนหักคะแนนตรงเวลา」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ปุ่ม「จ่ายงานด่วน」และ「ยกเลิก」· ถ้าคนนั้นไม่มีงานกำลังทำ ข้อความบอกว่าไม่ต้องพักใบใด · ถ้าเปิด writeback บอกเพิ่มว่าจะเขียนผู้รับกลับ myProject</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>แก้รอบนี้:</strong> เดิมปุ่ม ⚡ พักงานทุกใบของคนนั้นทันทีโดยไม่ถาม (ถามเฉพาะตอนเปิด writeback)</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="47-สรุปงานทีมเมื่อมีงานด่วน-worksummary">4.7 สรุปงานทีมเมื่อมีงานด่วน (<code>/work/summary</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u16-summary-md.webp" alt="สรุปงานทีมเมื่อมีงานด่วน" /><figcaption>สรุปงานทีมเมื่อมีงานด่วน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>หัวหน้าดูว่างานด่วนกินแรงทีมไปเท่าไร</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>「ทีมรับงานด่วนผู้บริหาร (MD-Direct) รวม 1 ใบ (1.5 MD · 0.09%) — งานเดิมที่ถูกพักให้ได้เลื่อนวันส่ง และได้ On-time กับความแม่นเต็มเมื่อปลดพักแล้ว」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>การ์ด「นอกแผน」นับใบที่ myProject ติดป้ายงานนอกแผน (คนละเรื่องกับงานด่วน)</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>แก้รอบนี้:</strong> ข้อความเดิมบอกว่า「คุ้มครองคะแนนความแม่นยำและ On-Time อัตโนมัติ」ทำให้เข้าใจว่าใบด่วนได้คุ้มครองด้วย ที่จริงคุ้มครองเฉพาะงานเดิมที่ถูกพัก ใบด่วนคิดคะแนนตามปกติ</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="คะแนนเมื่อมีงานแทรก-op-90001-ส่ง-qa-22-ธค-ใช้จริงรวม-4-md-รวม-2-วันที่พัก">คะแนนเมื่อมีงานแทรก (OP-90001 ส่ง QA 22 ธ.ค. ใช้จริงรวม 4 MD รวม 2 วันที่พัก)</h3>
+
+<table class="md-table"><tbody>
+<tr><th>วิธีจัดการ</th><th>วันส่งที่ใช้วัด</th><th>ตรงเวลา</th><th>ความแม่น</th><th><strong>รวม</strong></th></tr>
+<tr><td><strong>พักงาน + ปลดพักก่อนปิด</strong></td><td>22 ธ.ค. (เลื่อนแล้ว)</td><td>40</td><td>20 (สุทธิ 4 − 2 = 2 MD สัดส่วน 1.0)</td><td><strong>100</strong> (ติดสถานะคุ้มครอง)</td></tr>
+<tr><td>พักงาน แต่ลืมปลดพักจนปิดใบ</td><td>22 ธ.ค.</td><td>40</td><td>20</td><td><strong>100</strong> (กรณีนี้ผ่านเพราะส่งทันวันใหม่ แต่ไม่ติดสถานะคุ้มครอง ถ้าส่งช้ากว่าวันใหม่จะโดนหัก)</td></tr>
+<tr><td><strong>ทำคู่ขนาน ไม่พักงาน</strong></td><td>18 ธ.ค. (เดิม)</td><td>20 (ช้า 4 วัน)</td><td>10 (สัดส่วน 2.0 นอกกรอบ M)</td><td><strong>70</strong></td></tr>
+<tr><td>ใบด่วน OP-90099 เอง (ส่ง 17 ธ.ค. ใช้จริง 1.5 MD)</td><td>วันส่งของใบด่วน</td><td>40</td><td>20</td><td><strong>100</strong> (คิดตามปกติ ไม่มีคุ้มครองพิเศษ)</td></tr>
+</tbody></table>
+<blockquote><strong>ข้อแนะนำ:</strong> เมื่อมีงานแทรกให้ <strong>พักงานเสมอ</strong> แทนการทำคู่ขนาน และ <strong>ปลดพักทันทีเมื่อกลับมาทำงานเดิม</strong> ส่วนต่างคะแนนในตัวอย่างนี้คือ 30 คะแนน</blockquote>
+</article>
+<hr />
+<h2 class="section" id="ส่วนที่-5-สร้าง-branch-จากใบงาน">ส่วนที่ 5: สร้าง branch จากใบงาน</h2>
+<article class="screen"><h3 id="ขั้นตอนการกระทำ">ขั้นตอนการกระทำ</h3>
+
+<table class="md-table"><tbody>
+<tr><th>ขั้น</th><th>ทำอะไร</th></tr>
+<tr><td>1</td><td>เปิดใบงาน (drawer) → แท็บ <strong>「โค้ด &amp; MR」</strong> (ใบต้องมีรหัส myProject ถ้าไม่มีขึ้นว่า「ใบงานนี้ยังไม่มีรหัส myProject — ซิงก์จาก myProject ก่อนจึงจะสร้าง branch ได้」)</td></tr>
+<tr><td>2</td><td>เลือก repo ที่จะสร้าง (เลือกได้หลาย repo เช่น หน้าบ้าน + API ระบบตั้งชื่อเดียวกันทุก repo)</td></tr>
+<tr><td>3</td><td>ตรวจชื่อ branch ที่ระบบตั้งให้ และ ref ที่จะแตกออกมา (เว้นว่าง = default branch ของแต่ละ repo)</td></tr>
+<tr><td>4</td><td>กด <strong>「สร้าง branch」</strong> ระบบสร้างบน mygitplus จริงทันที (ไม่มีโหมดทดลอง) และผูก branch กับใบงาน · ถ้ามี branch ชื่อนี้อยู่แล้วจะขึ้น「มีอยู่แล้ว · ผูกใบงาน」</td></tr>
+<tr><td>5</td><td>push โค้ดและเปิด MR ตามปกติ ตอนซิงก์ GitLab ระบบอ่านรหัส OP จากชื่อ branch แล้วจับคู่ MR เข้าใบงานเอง</td></tr>
+</tbody></table>
+<p><strong>สิทธิ์:</strong> สมาชิกสร้างได้เฉพาะใบของตัวเอง · repo ต้องผูกกับโปรเจกต์ของใบงานก่อน (admin ข้ามเงื่อนไขนี้ได้)</p>
+</article>
+<article class="screen"><h3 id="กติกาตั้งชื่อ-branch-ทดสอบด้วยโค้ดจริง">กติกาตั้งชื่อ branch (ทดสอบด้วยโค้ดจริง)</h3>
+
+<table class="md-table"><tbody>
+<tr><th>ประเภทใบ</th><th>ชื่อใบ</th><th>ชื่อ branch ที่ได้</th></tr>
+<tr><td>DEV-Enhancement</td><td>Export leave report to Excel</td><td><code>feat/OP-90001-export-leave-report-to-excel</code></td></tr>
+<tr><td>DEV-Bugs Fix</td><td>Fix payroll rounding</td><td><code>bug/OP-90002-fix-payroll-rounding</code></td></tr>
+<tr><td>DEV-Customization</td><td>แก้ไขหน้าจอลาออก (ชื่อไทย)</td><td><code>feat/OP-90003</code> (ตัดอักษรไทยออก เหลือแต่รหัส)</td></tr>
+<tr><td>Spike</td><td>POC OCR slip</td><td><code>spike/OP-90004-poc-ocr-slip</code></td></tr>
+</tbody></table>
+<p>คำนำหน้ามาจากประเภท: มีคำว่า bug/fix/hotfix → <code>bug</code> · spike/poc/research/ai → <code>spike</code> · อื่น ๆ → <code>feat</code> · ทุกชื่ออ่านรหัสใบงานกลับได้ถูกต้อง</p>
+</article>
+<article class="screen"><h3 id="51-แท็บโค้ด--mr-ใน-drawer-ใบงาน">5.1 แท็บโค้ด &amp; MR ใน drawer ใบงาน</h3>
+
+<figure class="shot"><img src="manual-usecase/u18-drawer-mr.webp" alt="แท็บโค้ด &amp; MR" /><figcaption>แท็บโค้ด &amp; MR</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>สร้าง branch และดู MR / กิจกรรม Git ของใบนี้</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>OP-61913 (ข้อมูลจริง) ชื่อ branch ที่ระบบตั้ง <code>feat/OP-61913-myhrplus-backoffice-single-entry-module</code> · Repo ที่จะสร้าง (0) เพราะโปรเจกต์ยังไม่ผูก repo · 「ยังไม่พบ MR ที่จับคู่ใบงานนี้」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>เตือน「โปรเจกต์ของใบงานนี้ยังไม่ได้ผูก repo — เลือกจาก repo ทั้งหมดได้ แต่ควรผูก repo ที่หน้าโปรเจกต์ (แท็บ Git) เพื่อกันเลือกผิด」</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>ปุ่ม「สร้าง branch」กดไม่ได้จนกว่าจะเลือก repo · ไม่ได้กดสร้างในการทดสอบนี้ เพราะจะสร้าง branch จริงบน GitLab</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="52-git--mr-ของฉัน-mygit">5.2 Git &amp; MR ของฉัน (<code>/mygit</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u19-mygit.webp" alt="Git &amp; MR ของฉัน" /><figcaption>Git &amp; MR ของฉัน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูกิจกรรม Git และ branch ที่ยังไม่มีใบงานรองรับ</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>การ์ด「Branch ยังไม่ผูกใบงาน」(สร้างใบงานได้ใน 1 คลิก) · ตอนนี้ฐานข้อมูลยังไม่มี branch ที่ผูกใบงานเลย</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>ทางกลับกันของส่วนที่ 5: ถ้าแตก branch ไปก่อนแล้ว กด「สร้างใบงาน」บน branch นั้นได้ ระบบสร้างใบใน myProject และผูกให้ (ต้องเปิด writeback)</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>ใช้ชื่อ branch ที่มีรหัส OP ตั้งแต่ต้น ลดงานจับคู่ภายหลัง</dd></div>
+</dl>
+</article>
+<hr />
+<h2 class="section" id="ส่วนที่-6-การแสดงผลเมื่องานโหลด">ส่วนที่ 6: การแสดงผลเมื่องานโหลด</h2>
+<article class="screen"><h3 id="กติกาจ่ายงานตามโควตา">กติกาจ่ายงานตามโควตา</h3>
+
+<table class="md-table"><tbody>
+<tr><th>กติกา</th><th>ค่า</th></tr>
+<tr><td>โควตาฐานต่อสัปดาห์</td><td>Senior 3.5 · Mid 4 · Junior 3 · เดือนแรก 2 MD (หักวันลา/วันหยุดแล้ว)</td></tr>
+<tr><td>กันไว้สำหรับงานนอกแผน</td><td>1 MD ทุกสัปดาห์</td></tr>
+<tr><td>งานที่เปิดค้างพร้อมกัน</td><td>ไม่เกิน 2 ใบ</td></tr>
+<tr><td>งานขนาด XL พร้อมกัน</td><td>ไม่เกิน 1 ใบ</td></tr>
+<tr><td><strong>โควตาว่าง</strong></td><td>โควตาสุทธิ − MD ที่เปิดอยู่ − 1 MD · ระบบเสนอคนที่ว่างมากสุดในสายงานเดียวกัน</td></tr>
+</tbody></table>
+</article>
+<article class="screen"><h3 id="61-คิวจ่ายงานและตารางกำลังคน-workbacklogassignunassigned">6.1 คิวจ่ายงานและตารางกำลังคน (<code>/work/backlog?assign=unassigned</code>)</h3>
+
+<figure class="shot"><img src="manual-usecase/u20-queue-capacity.webp" alt="ตารางกำลังคน" /><figcaption>ตารางกำลังคน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>เลือกคนที่ยังว่างพอจะรับงานใหม่</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>ว่าง 2 คนจาก 38 คน: piyamon ว่าง 2.5 MD (งานค้าง 1/2 รวมใบจำลอง OP-90101 0.5 MD) · Unchasa ว่าง 3 MD (งานค้าง 1/2) · คนอื่นขึ้น「ไม่ว่าง」</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>คอลัมน์ โควตา · MD ที่เปิดอยู่ · ว่างหลังกัน 1 MD · งานค้าง · ขนาดใหญ่ · สถานะ</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>พบจากข้อมูลจริง:</strong> ใบที่ไม่มีประมาณการนับเป็น 0 MD เช่น Anunya มีใบเปิด 192 ใบ แต่ MD ที่เปิดอยู่ 0.00 · ส่วน Aphisit เปิดอยู่ 29.69 MD ว่างติดลบ 26.69 MD ควรเติมประมาณการและปิดใบเก่าก่อนใช้ตัวเลขนี้ตัดสินใจ</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="62-กราฟโหลดงานตามคน-ปฏิทินทีม--กราฟโหลด">6.2 กราฟโหลดงานตามคน (ปฏิทินทีม → กราฟโหลด)</h3>
+
+<figure class="shot"><img src="manual-usecase/u21-load-chart.webp" alt="กราฟโหลดงานตามคน" /><figcaption>กราฟโหลดงานตามคน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>เทียบจำนวนใบที่แต่ละคนถืออยู่ในเดือน และดูว่าใครหลุดสัปดาห์เยอะ</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>นับใบที่ทับเดือน ธ.ค. 2026 ตามสายที่กรอง · แท่งเขียว = ตรงสัปดาห์ · ส้ม = หลุดสัปดาห์</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>กดที่แท่งเพื่อดูรายการใบ · ส่งออก PNG</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd>นับเป็นจำนวนใบ ไม่ใช่ MD ใช้คู่กับตารางกำลังคนที่นับเป็น MD</dd></div>
+</dl>
+</article>
+<article class="screen"><h3 id="63-สัดส่วนภาระงาน-ในแผน--นอกแผน--งานด่วน-md">6.3 สัดส่วนภาระงาน ในแผน / นอกแผน / งานด่วน MD</h3>
+
+<figure class="shot"><img src="manual-usecase/u17-person-load.webp" alt="สัดส่วนภาระงาน" /><figcaption>สัดส่วนภาระงาน</figcaption></figure>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใช้ทำอะไร</dt><dd>ดูแนวโน้มรายเดือนว่า MD ที่ปิดเป็นงานตามแผน งานนอกแผน หรืองานด่วนเท่าไร</dd></div>
+<div class="detail-row"><dt>ข้อมูลบนจอวันนี้</dt><dd>ชนะชัย ม.ค.–ธ.ค. 2026 เกือบทั้งหมดเป็นงานในแผน (สูงสุด มี.ค. ราว 75 MD)</dd></div>
+<div class="detail-row"><dt>ฟีเจอร์และวัตถุประสงค์</dt><dd>อยู่ที่หน้าคน → แท็บวิเคราะห์ →「สัดส่วนงาน &amp; คุณภาพ」(มีแบบรวมทีมที่หน้าทีมด้วย) · กดจุดเพื่อดูใบงาน</dd></div>
+<div class="detail-row"><dt>จุดสำคัญ</dt><dd><strong>แก้รอบนี้:</strong> ชื่อเส้นเป็นไทยทั้งหมด「งานในแผน / งานนอกแผน / งานด่วน MD」(เดิมปน Planned, Unplanned, MD Mandate)</dd></div>
+</dl>
+</article>
+<hr />
+<h2 class="section" id="สิ่งที่แก้ในรอบนี้">สิ่งที่แก้ในรอบนี้</h2>
+<table class="md-table"><tbody>
+<tr><th>จุด</th><th>ก่อน</th><th>หลัง</th></tr>
+<tr><td>การ์ดบนบอร์ด</td><td>「พักงาน」</td><td>「พักงาน · ให้ OP-xxxx」และ tooltip「พักเพราะงานด่วน …」</td></tr>
+<tr><td>drawer ใบงาน</td><td>ไม่แสดงสถานะพัก</td><td>แถบ「พักงานอยู่/เคยพักงาน เพราะงานด่วน … · เลื่อนวันส่ง +N วันทำการ (เดิม … → …)」และชิป「งานด่วน MD」บนใบด่วน</td></tr>
+<tr><td>หน้าต่างแก้ไขบนบอร์ด</td><td>「สถานะพักงาน (งานด่วนผู้บริหาร): กำหนดส่งเดิม …」</td><td>บอกใบด่วน วันส่งเดิมและวันส่งใหม่</td></tr>
+<tr><td>ปฏิทิน</td><td>tooltip「พักงาน」</td><td>「พักงาน (ให้งานด่วน OP-xxxx)」</td></tr>
+<tr><td>ปุ่ม ⚡ งานด่วน MD ในคิว</td><td>พักงานทุกใบของคนนั้นทันที</td><td>มีหน้าต่างยืนยันที่บอกใบที่จะพักและจำนวนวันที่เลื่อน</td></tr>
+<tr><td>ข้อความในสรุปงาน</td><td>「คุ้มครองคะแนนความแม่นยำและ On-Time อัตโนมัติ」</td><td>บอกว่าคุ้มครองงานเดิมที่ถูกพักเมื่อปลดพักแล้ว</td></tr>
+<tr><td>โควตาว่างใน /me</td><td>ไม่หักวันลา/วันหยุด</td><td>หักแบบเดียวกับคิวจ่ายงาน และบอกในคำอธิบาย</td></tr>
+<tr><td>ชื่อเส้นกราฟภาระงาน</td><td>Planned / Unplanned ทั่วไป / MD Mandate</td><td>งานในแผน / งานนอกแผน / งานด่วน MD</td></tr>
+</tbody></table>
+<h2 class="section" id="เรื่องที่ยังไม่ได้แก้-ต้องตัดสินใจ">เรื่องที่ยังไม่ได้แก้ (ต้องตัดสินใจ)</h2>
+<ol>
+<li><strong>คุ้มครองคะแนนเฉพาะใบที่ปลดพักแล้ว</strong> ใบที่ยังพักอยู่ตอนปิดไม่ติดสถานะคุ้มครอง ถ้าส่งช้ากว่าวันส่งใหม่จะโดนหัก ควรเตือนหรือปลดพักอัตโนมัติตอนย้ายใบกลับเข้า「กำลังทำ」หรือไม่ (เป็นการเปลี่ยนสูตรคะแนน)</li>
+<li><strong>เลื่อนวันส่งไม่ข้ามวันลาของคนนั้น</strong> ข้ามเฉพาะเสาร์-อาทิตย์และวันหยุดบริษัท ตัวอย่าง: OP-90001 เลื่อนเป็น 22 ธ.ค. ซึ่งชนะชัยลาทั้ง 21 และ 22 ธ.ค.</li>
+<li><strong>ด่านตรวจวันลาก่อนล็อกคะแนน (ด่านที่ 4 ใน /admin/snapshot-check) ผ่านเสมอ</strong> ถ้ามีพนักงานอย่างน้อย 1 คน ยังไม่ได้ตรวจว่าซิงก์วันลาครบ</li>
+<li><strong>ใบที่ไม่มีประมาณการนับเป็น 0 MD</strong> ทำให้โควตาว่างดูดีเกินจริง</li>
+<li><strong>ใบด่วนไม่บอกกลับว่าทำให้ใบไหนพัก</strong> ดูได้จากใบที่ถูกพักฝั่งเดียว</li>
+</ol>
+</body>
+</html>

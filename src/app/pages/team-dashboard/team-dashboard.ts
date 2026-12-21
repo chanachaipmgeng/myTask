@@ -373,9 +373,9 @@ export class TeamDashboard {
     // Markers give each month a click target (areas alone do not fire pointClick reliably).
     const marker = { visible: true, width: 6, height: 6, shape: 'Circle', isFilled: true };
     return [
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'plannedMd', name: 'Planned (ในแผน)', fill: '#2746b3', opacity: 0.84, marker },
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'unplannedGeneralMd', name: 'Unplanned ทั่วไป', fill: '#0d9488', opacity: 0.84, marker },
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: '⚡ MD Mandate (สั่งตรง)', fill: '#f59e0b', opacity: 0.9, marker },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'plannedMd', name: 'งานในแผน', fill: '#2746b3', opacity: 0.84, marker },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488', opacity: 0.84, marker },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: 'งานด่วน MD', fill: '#f59e0b', opacity: 0.9, marker },
     ];
   });
   protected readonly mdCompChartOptions: SfChartOptions = {
@@ -580,8 +580,8 @@ export class TeamDashboard {
     const point = this.mdCompositionPoints()[chartPointIndex(args)];
     const kinds: { kind: MdCompositionKind; label: string }[] = [
       { kind: 'planned', label: 'ในแผน' },
-      { kind: 'unplanned', label: 'นอกแผนทั่วไป' },
-      { kind: 'mandate', label: 'MD Mandate (สั่งตรง)' },
+      { kind: 'unplanned', label: 'งานนอกแผน' },
+      { kind: 'mandate', label: 'งานด่วน MD' },
     ];
     const series = kinds[chartSeriesIndex(args)];
     if (!point || !series) return;

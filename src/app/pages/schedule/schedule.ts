@@ -94,6 +94,8 @@ interface ScheduleEvent {
   WeekLabel: string;
   IsPaused: boolean;
   IsMdDirect: boolean;
+  /** The urgent ticket this one was paused for, when known. */
+  PausedBy: string;
 }
 
 interface TeamSchedule {
@@ -973,7 +975,7 @@ function buildTeamSchedule(
       ticket.size,
       status,
       weekLabel,
-      ticket.isPaused ? 'พักงาน' : '',
+      ticket.isPaused ? (ticket.pausedByTicketId ? `พักงานให้ ${ticket.pausedByTicketId}` : 'พักงาน') : '',
       ticket.isMdDirect ? 'MD-DIRECT' : '',
     ].filter(Boolean);
     events.push({
@@ -994,6 +996,7 @@ function buildTeamSchedule(
       WeekLabel: weekLabel,
       IsPaused: !!ticket.isPaused,
       IsMdDirect: !!ticket.isMdDirect,
+      PausedBy: ticket.pausedByTicketId ?? '',
     });
   }
   return {

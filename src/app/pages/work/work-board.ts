@@ -360,6 +360,7 @@ export class WorkBoard {
         isMdDirect: Boolean(ticket.isMdDirect),
         isPaused: Boolean(ticket.isPaused),
         pausedReason: ticket.pausedReason,
+        pausedByTicketId: ticket.pausedByTicketId ?? null,
         summary: [
           projectLabel,
           assigneeLabel,

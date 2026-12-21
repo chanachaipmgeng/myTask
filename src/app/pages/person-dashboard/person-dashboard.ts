@@ -386,9 +386,9 @@ export class PersonDashboard {
   protected readonly mdCompSeries = computed<SfChartSeriesConfig[]>(() => {
     const pts = this.mdComposition();
     return [
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'plannedMd', name: 'Planned (ในแผน)', fill: '#2746b3', opacity: 0.85 },
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'unplannedGeneralMd', name: 'Unplanned ทั่วไป', fill: '#0d9488', opacity: 0.85 },
-      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: '⚡ MD Mandate (สั่งตรง)', fill: '#f59e0b', opacity: 0.9 },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'plannedMd', name: 'งานในแผน', fill: '#2746b3', opacity: 0.85 },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'unplannedGeneralMd', name: 'งานนอกแผน', fill: '#0d9488', opacity: 0.85 },
+      { type: 'StackingArea', dataSource: pts, xName: 'month', yName: 'mdMandateMd', name: 'งานด่วน MD', fill: '#f59e0b', opacity: 0.9 },
     ];
   });
 
@@ -755,8 +755,8 @@ export class PersonDashboard {
     if (!point) return;
     const kinds = [
       { label: 'งานในแผน', match: (t: Ticket) => !t.isMdDirect && !t.unplanned },
-      { label: 'งานนอกแผนทั่วไป', match: (t: Ticket) => !t.isMdDirect && !!t.unplanned },
-      { label: 'MD Mandate (สั่งตรง)', match: (t: Ticket) => !!t.isMdDirect },
+      { label: 'งานนอกแผน', match: (t: Ticket) => !t.isMdDirect && !!t.unplanned },
+      { label: 'งานด่วน MD', match: (t: Ticket) => !!t.isMdDirect },
     ];
     const kind = kinds[chartSeriesIndex(args)];
     const inMonth = this.closedInMonth(idx);
