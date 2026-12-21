@@ -462,7 +462,7 @@ export class App implements AfterViewInit {
       tips['hub-work'] =
         this.role() === 'member'
           ? mine(counts['hub-work'])
-          : `ใบงานของทีมฉันที่ยังไม่ปิด ${counts['hub-work']} ใบ`;
+          : `ใบงานของทีมที่ยังไม่ปิด ${counts['hub-work']} ใบ`;
     }
     if (counts['hub-git']) tips['hub-git'] = `ใบงานที่รอตรวจโค้ดหรือมี MR ค้าง ${counts['hub-git']} ใบ`;
     return tips;
