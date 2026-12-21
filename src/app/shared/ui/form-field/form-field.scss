@@ -15,6 +15,20 @@
   color: var(--ink, inherit);
 }
 
+.app-form-field__required {
+  margin-left: 0.15rem;
+  color: var(--rose, #e11d48);
+}
+
+.app-form-field__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .app-form-field__hint {
   margin: 0;
 }

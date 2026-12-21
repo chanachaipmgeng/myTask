@@ -4,10 +4,11 @@
 import type { TicketAlert } from './alerts';
 import type { WorkflowStatus } from './models';
 
-export type NotificationKind = 'dispute-opened' | 'rubric-change' | 'qa-bounce';
+export type NotificationKind = 'dispute-opened' | 'dispute-resolved' | 'rubric-change' | 'qa-bounce';
 
 export const NOTIFICATION_KIND_LABEL: Record<NotificationKind, string> = {
   'dispute-opened': 'ขอทบทวนคะแนน',
+  'dispute-resolved': 'ผลการขอทบทวนคะแนน',
   'rubric-change': 'คำขอแก้เกณฑ์รออนุมัติ',
   'qa-bounce': 'ตีกลับจาก QA',
 };

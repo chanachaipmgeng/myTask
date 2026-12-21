@@ -417,6 +417,7 @@ export class V2EnterpriseController {
       comment: body.comment,
       ticketId: dispute.ticketId,
     });
+    await this.notifications?.disputeResolved(dispute);
 
     return {
       ok: true,

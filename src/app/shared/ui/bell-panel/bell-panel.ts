@@ -12,6 +12,7 @@ import { badgeToneClass, type BadgeTone } from '../badge';
 const SCOPE_LABEL: Record<BellScope, string> = { mine: 'งานของฉัน', team: 'ทีมที่ดูแล', all: 'ทั้งหมด' };
 const GROUP_TONE: Record<BellDigestGroup['kind'], BadgeTone> = {
   'dispute-opened': 'warning',
+  'dispute-resolved': 'info',
   'rubric-change': 'violet',
   'qa-bounce': 'danger',
   'policy-breach': 'danger',
@@ -111,11 +112,24 @@ export class BellPanelComponent {
     this.search.set(value ?? '');
   }
 
+  /** In-app page the row's newest message points to ('' when it has none). */
+  protected linkOf(row: BellDigestRow): string {
+    const link = row.notes[0]?.link ?? '';
+    return link.startsWith('/') && !link.startsWith('//') ? link : '';
+  }
+
   protected openRow(row: BellDigestRow): void {
     this.markRow(row);
-    const latest = row.notes[0];
-    if (latest?.link && latest.link.startsWith('/') && !latest.link.startsWith('//')) this.openLink.emit(latest.link);
+    const link = this.linkOf(row);
+    if (link) this.openLink.emit(link);
     else if (row.ticketId) this.openTicket.emit(row.ticketId);
+  }
+
+  /** The row's own「เปิดใบงาน」button: always the ticket detail, even when the row links to a page. */
+  protected openTicketOf(row: BellDigestRow): void {
+    if (!row.ticketId) return;
+    this.markRow(row);
+    this.openTicket.emit(row.ticketId);
   }
 
   protected markRow(row: BellDigestRow): void {

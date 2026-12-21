@@ -42,14 +42,8 @@
           แนบลิงก์ MR ในตารางใบงานของฉัน
         </app-sf-button>
       }
-      @if (!isMine() && gitlabInfo(); as info) {
-        <span
-          class="e-badge"
-          [class.e-badge-success]="info.configured && info.enabled"
-          [class.e-badge-secondary]="!info.configured || !info.enabled"
-        >
-          {{ info.configured && info.enabled ? 'GitLab (mygit) พร้อมซิงก์' : 'ยังไม่ได้ตั้งค่า GitLab' }}
-        </span>
+      @if (!isMine() && gitlabInfo() && !gitlabNotConnected()) {
+        <span class="e-badge e-badge-success">GitLab (mygit) พร้อมซิงก์</span>
       }
     </div>
   </app-page-head>
@@ -92,7 +86,7 @@
       <app-kpi-stat
         title="ใบงานที่ผูก MR"
         [value]="gitKpis().totalTickets > 0 ? gitKpis().mrPct + '%' : '—'"
-        [hint]="gitKpis().withMr + ' / ' + gitKpis().totalTickets + ' ใบ'"
+        [hint]="'นับจากลิงก์ MR ในใบงาน · ' + gitKpis().withMr + ' / ' + gitKpis().totalTickets + ' ใบ'"
         iconCss="e-icons e-link"
         accent="teal"
         layout="icon-start"
@@ -131,6 +125,7 @@
     <app-git-activity-heatmap
       [scope]="isMine() ? 'self' : 'team'"
       [compactWhenEmpty]="true"
+      [connectionExplained]="gitlabNotConnected()"
       (totalChange)="activityTotal.set($event)"
     />
   }
@@ -200,7 +195,9 @@
       [subtitle]="
         openMrSource() === 'live'
           ? 'MR ที่เปิดค้างจาก GitLab (mygit) พร้อมสถานะ CI'
-          : 'โหมดออฟไลน์ — แสดงจากใบงานที่ยังเปิดและมีลิงก์ MR'
+          : gitlabNotConnected()
+            ? 'คิวนี้ดึงจาก GitLab (mygit) — จะมีรายการเมื่อเชื่อมต่อแล้ว'
+            : 'โหมดออฟไลน์ — แสดงจากใบงานที่ยังเปิดและมีลิงก์ MR'
       "
       [badge]="openMrs().length.toLocaleString('th-TH') + ' รายการ'"
       badgeTone="warning"
@@ -317,7 +314,10 @@
   </div>
 
   <div aside class="flex flex-col gap-3">
-    <app-git-activity-summary [scope]="isMine() ? 'self' : 'team'" (openFull)="onInboxTab('activity')" />
+    <app-git-activity-summary
+      [scope]="isMine() ? 'self' : 'team'"
+      [connectionExplained]="gitlabNotConnected()"
+      (openFull)="onInboxTab('activity')" />
   </div>
 </app-page-workspace>
 

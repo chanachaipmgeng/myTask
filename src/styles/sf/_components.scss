@@ -1350,3 +1350,16 @@ ejs-heatmap [id*='_HeatMapRect_'] {
     color: var(--text-muted);
   }
 }
+
+/* Toast with one action («เลิกทำ» after a one-click step): a real tap target, not a text link. */
+.e-toast-container .e-toast .e-toast-actions .e-btn.shell-toast__action {
+  min-height: 32px;
+  padding-inline: 0.9rem;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .e-toast-container .e-toast .e-toast-actions .e-btn.shell-toast__action {
+    min-height: 36px;
+  }
+}

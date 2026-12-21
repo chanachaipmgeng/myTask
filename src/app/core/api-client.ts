@@ -736,6 +736,17 @@ export class ApiClient {
     });
   }
 
+  /** Takes back an assignment the caller just made from the queue. */
+  unassignWorkItem(
+    ticketId: string,
+    expectedAssigneeId: string,
+  ): Promise<{ ok: boolean; ticket?: Ticket; message?: string }> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/unassign`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedAssigneeId }),
+    });
+  }
+
   updateWorkItemDates(
     ticketId: string,
     dates: { startDate?: string | null; dueDate?: string | null },

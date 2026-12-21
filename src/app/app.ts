@@ -21,7 +21,7 @@ import { todayInBangkok } from './core/workflow';
 import { personDashboard } from './core/person-dashboard';
 import { AccessRole } from './core/models';
 import { ApiClient, registerUnauthorizedHandler } from './core/api-client';
-import { ShellNotice, shellNoticeCssClass, shellNoticeTitle } from './core/shell-notice';
+import { SHELL_NOTICE_ACTION_TIMEOUT_MS, SHELL_NOTICE_TIMEOUT_MS, ShellNotice, shellNoticeCssClass, shellNoticeTitle } from './core/shell-notice';
 import { ScorecardService } from './core/scorecard.service';
 import { currentSession, setSessionUser } from './core/session';
 import { ThemeService } from './core/theme.service';
@@ -264,6 +264,7 @@ export class App implements AfterViewInit {
     return roleOrLevel;
   });
   protected readonly toastPosition = { X: 'Right', Y: 'Bottom' };
+  protected readonly toastTimeOut = SHELL_NOTICE_TIMEOUT_MS;
   protected readonly sidebarSections = computed<SidebarSection[]>(() =>
     buildSidebarSections(this.role()),
   );
@@ -716,10 +717,37 @@ export class App implements AfterViewInit {
   ngAfterViewInit(): void {
     this.notice.bind((payload) => {
       const type = payload.type ?? 'info';
+      const action = payload.action;
+      if (!action) {
+        // show() keeps the last model on the component, so a plain toast resets what an
+        // action toast set (button, longer timeout).
+        this.toast?.show({
+          title: shellNoticeTitle(type, payload.title),
+          content: payload.text,
+          cssClass: shellNoticeCssClass(type),
+          timeOut: SHELL_NOTICE_TIMEOUT_MS,
+          buttons: [],
+        });
+        return;
+      }
+      let used = false;
       this.toast?.show({
         title: shellNoticeTitle(type, payload.title),
         content: payload.text,
-        cssClass: shellNoticeCssClass(type),
+        cssClass: `${shellNoticeCssClass(type)} shell-toast--action`,
+        timeOut: SHELL_NOTICE_ACTION_TIMEOUT_MS,
+        buttons: [
+          {
+            model: { content: action.label, cssClass: 'e-small e-outline shell-toast__action' },
+            click: (event: Event) => {
+              if (used) return;
+              used = true;
+              const toastEl = (event.currentTarget as HTMLElement | null)?.closest<HTMLElement>('.e-toast');
+              if (toastEl) this.toast?.hide(toastEl);
+              this.zone.run(() => action.run());
+            },
+          },
+        ],
       });
     });
     // Ensure initial viewport state and view hydration are synced on direct load

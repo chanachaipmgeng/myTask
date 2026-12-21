@@ -14,7 +14,7 @@ const MAX_MARK = 20_000;
 export const ALERT_KIND_LABEL: Record<TicketAlert['kind'], string> = {
   'policy-breach': 'เกิน Policy Date',
   deadline: 'เกิน / ใกล้กำหนดส่ง',
-  overrun: 'actual จะเกิน estimate',
+  overrun: 'เวลาจริงจะเกินประมาณการ',
   'policy-alert': 'ถึงวัน Alert SLA',
 };
 const ALERT_KIND_ORDER = Object.keys(ALERT_KIND_LABEL) as TicketAlert['kind'][];

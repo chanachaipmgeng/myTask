@@ -114,3 +114,8 @@
 :host ::ng-deep .disputes-pane .section-card-body > app-sf-grid {
   margin-top: 4px;
 }
+
+.dispute-required-mark {
+  color: var(--rose, #e11d48);
+  font-weight: 600;
+}

@@ -156,6 +156,37 @@ describe('P22-3 notifications - service', () => {
     assert.equal(posts[0]!.teamId, 'rd');
   });
 
+  it('tells the requester the outcome of a score review request, on the bell only', async () => {
+    const { db, inserted } = fakeDb();
+    const { outbox, posts } = fakeOutbox(true);
+    const service = new NotificationsService(db, outbox);
+    const resolved = {
+      disputeCode: 'DSP-2',
+      ticketId: 'OP-1',
+      requesterId: 'dev1',
+      requestedFlag: 'BLK',
+      status: 'APPROVED',
+      reviewerId: 'lead1',
+      reviewerComment: 'หลักฐานครบ',
+    } as unknown as TicketDispute;
+    await service.disputeResolved(resolved);
+    assert.equal(inserted.length, 1);
+    assert.deepEqual(inserted[0]!.recipients, ['dev1']);
+    assert.equal(inserted[0]!.kind, 'dispute-resolved');
+    assert.equal(inserted[0]!.dedupeKey, 'dispute-resolved:DSP-2');
+    assert.match(inserted[0]!.body, /^LEAD1 อนุมัติ/, 'names the reviewer by nickname');
+    assert.match(inserted[0]!.body, /BLK/);
+    assert.match(inserted[0]!.body, /หลักฐานครบ/);
+    assert.equal(posts.length, 0, 'a personal outcome is not posted to the team channel');
+
+    await service.disputeResolved({ ...resolved, disputeCode: 'DSP-3', status: 'REJECTED', reviewerComment: '' } as TicketDispute);
+    assert.match(inserted[1]!.body, /ปฏิเสธ.*คะแนนใบงานคงเดิม/);
+
+    await service.disputeResolved({ ...resolved, status: 'PENDING' } as TicketDispute);
+    await service.disputeResolved({ ...resolved, reviewerId: 'dev1' } as TicketDispute);
+    assert.equal(inserted.length, 2, 'nothing for a pending request or a self-resolved one');
+  });
+
   it('keeps the bell but skips Teams when the switch is off', async () => {
     const { db, inserted } = fakeDb({ settings: { notifyRubricChanges: false } });
     const { outbox, posts } = fakeOutbox(true);

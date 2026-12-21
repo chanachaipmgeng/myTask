@@ -74,9 +74,13 @@
           <app-status-badge [label]="'ขอป้าย ' + data.requestedFlag" tone="warning"></app-status-badge>
         </ng-template>
         <ng-template #scoreDiffTpl let-data>
-          <span class="text-xs font-mono">
-            {{ data.scoreBefore }} → <strong class="text-emerald-600">{{ data.scoreProjected }}</strong>
-          </span>
+          @if (data.ticketOpen) {
+            <span class="text-xs text-muted" title="ใบยังไม่ปิด จึงยังไม่มีคะแนนให้เทียบก่อน–หลัง">ใบยังไม่ปิด</span>
+          } @else {
+            <span class="text-xs font-mono">
+              {{ data.scoreBefore }} → <strong class="text-emerald-600">{{ data.scoreProjected }}</strong>
+            </span>
+          }
         </ng-template>
         <ng-template #opinionStarsTpl let-data>
           <app-sf-rating
@@ -105,7 +109,7 @@
           </div>
         } @else {
           <app-sf-grid
-            [data]="filteredDisputes()"
+            [data]="disputeRows()"
             [columns]="disputeColumns"
             [options]="disputeGridOptions"
             [cellTemplates]="{
@@ -160,6 +164,11 @@
         </div>
         @if (selectedDispute(); as sel) {
           <div class="flex flex-col gap-3 text-sm">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-muted">ผู้ยื่น</span>
+              <app-person-avatar [personId]="sel.requesterId" [name]="requesterName(sel)" [showName]="true" size="xs" />
+              <span class="text-muted">· ใบ {{ sel.ticketId }} · ขอป้าย {{ sel.requestedFlag }}</span>
+            </div>
             <app-form-field label="ความรู้สึกต่อคะแนน" hint="ความเห็นของผู้ยื่น ไม่แทนดัชนีที่คำนวณ">
               <app-sf-rating
                 label="ความรู้สึกต่อคะแนน"
@@ -243,14 +252,14 @@
                     <app-sf-button
                       cssClass="e-primary flex-1"
                       iconCss="e-icons e-check"
-                      (click)="resolve('APPROVED')"
+                      (click)="askResolve('APPROVED')"
                     >
                       อนุมัติและคำนวณใหม่
                     </app-sf-button>
                     <app-sf-button
                       cssClass="e-outline e-danger"
                       iconCss="e-icons e-close"
-                      (click)="resolve('REJECTED')"
+                      (click)="askResolve('REJECTED')"
                     >
                       ปฏิเสธคำขอ
                     </app-sf-button>
@@ -295,19 +304,27 @@
     (closed)="closeCreateDialog()"
   >
     <div class="flex flex-col gap-4">
-      <p class="fine m-0">กรอกใบงานและเหตุผลให้ครบ แล้วกดส่งคำขอ — หัวหน้าจะจำลองคะแนนก่อนอนุมัติ</p>
-      <app-form-field label="เลือกใบงานที่ต้องการขอทบทวน">
+      <p class="fine m-0">
+        ช่องที่มี <span class="dispute-required-mark" aria-hidden="true">*</span> ต้องกรอกก่อนส่งคำขอ — หัวหน้าจะจำลองคะแนนก่อนอนุมัติ
+      </p>
+      <app-form-field label="เลือกใบงานที่ต้องการขอทบทวน" [required]="true">
         <app-sf-dropdown
           [items]="ticketOptions()"
           [value]="newTicketId()"
           [options]="{ allowFiltering: true }"
           (valueChange)="newTicketId.set($event)"
         />
+        @if (selectedTicketIsOpen()) {
+          <span class="fine block mt-1">
+            ใบนี้ยังไม่ปิด จึงยังไม่มีคะแนน — ยื่นไว้ก่อนได้ ป้ายยกเว้นจะมีผลเมื่อปิดใบและคิดคะแนน
+          </span>
+        }
       </app-form-field>
 
       <app-form-field
         label="ความรู้สึกต่อคะแนน"
         hint="ให้ 1–5 ดาวตามความรู้สึกที่มีต่อคะแนนนี้ ไม่แทนดัชนีที่ระบบคำนวณ"
+        [required]="true"
       >
         <app-sf-rating
           label="ความรู้สึกต่อคะแนน"
@@ -324,14 +341,15 @@
         />
       </app-form-field>
 
-      <app-form-field label="เหตุผลประกอบการยื่นขอ">
+      <app-form-field label="เหตุผลประกอบการยื่นขอ" [required]="true">
         <div class="speech-prompt-row speech-prompt-row--stack">
           <app-sf-textbox
             [multiline]="true"
             [rows]="3"
             placeholder="พิมพ์หรือพูดอธิบายเหตุการณ์ เช่น รอ API ข้ามทีม หรือเซิร์ฟเวอร์มีปัญหา..."
             [value]="newReason()"
-            (valueChange)="newReason.set($event)"
+            (valueInput)="reasonDraft.set($event)"
+            (valueChange)="setReason($event)"
           />
           <div class="flex flex-wrap items-center gap-2">
             <button
@@ -373,14 +391,28 @@
     </div>
     <div sf-dialog-footer>
       <app-sf-button cssClass="e-outline" type="button" (click)="closeCreateDialog()">ยกเลิก</app-sf-button>
-      @if (newTicketId()) {
-        <span class="text-xs text-muted self-center mr-auto">ใบที่จะส่ง: {{ newTicketId() }}</span>
+      @if (missingFields().length > 0) {
+        <span class="text-xs text-muted self-center mr-auto" role="status">ยังขาด: {{ missingFields().join(' · ') }}</span>
+      } @else {
+        <span class="text-xs text-muted self-center mr-auto" role="status">พร้อมส่ง · ใบ {{ newTicketId() }}</span>
       }
       <app-sf-button
         cssClass="e-primary"
         type="button"
-        [disabled]="!newTicketId() || !newReason().trim()"
+        [disabled]="missingFields().length > 0"
         (click)="submitNewDispute()"
       >ส่งคำขอ</app-sf-button>
     </div>
   </app-sf-dialog>
+
+  <app-confirm-dialog
+    #resolveDialog
+    dialogId="disputeResolveConfirm"
+    [header]="resolveConfirm().header"
+    [message]="resolveConfirm().message"
+    [confirmLabel]="resolveConfirm().confirmLabel"
+    [confirmCssClass]="resolveConfirm().css"
+    cancelLabel="ยกเลิก"
+    (confirmed)="confirmResolve()"
+    (cancelled)="pendingResolve.set(null)"
+  ></app-confirm-dialog>

@@ -24,6 +24,8 @@ export class GitActivitySummaryComponent {
   private readonly workspace = inject(WorkspaceFilter);
 
   readonly scope = input<'self' | 'team'>('self');
+  /** The host page already says GitLab is not connected: show a plain "no data" line instead of repeating it. */
+  readonly connectionExplained = input<boolean>(false);
   /** "ดูแผนภาพเต็ม" — the page switches to its full heatmap. */
   readonly openFull = output<void>();
 
@@ -84,6 +86,7 @@ export class GitActivitySummaryComponent {
     if (this.failed()) return 'โหลดกิจกรรม Git ไม่สำเร็จ';
     const p = this.payload();
     if (!p) return '';
+    if (!p.configured && this.connectionExplained()) return 'ยังไม่มีข้อมูลกิจกรรม Git';
     if (p.message && this.total() === 0) return p.message;
     if (!p.configured) return 'ยังไม่ได้ตั้งค่า GitLab (mygitplus)';
     return this.total() === 0 ? 'ยังไม่มีกิจกรรม Git ในช่วงนี้' : '';

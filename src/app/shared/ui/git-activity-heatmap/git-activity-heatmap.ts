@@ -40,12 +40,20 @@ export class GitActivityHeatmapComponent {
   readonly scope = input<'self' | 'team'>('self');
   /** แสดงเป็นแถบกะทัดรัด 1 บรรทัดเมื่อไม่มีข้อมูล (เหมาะกับหน้า Bento) */
   readonly compactWhenEmpty = input<boolean>(false);
+  /** The host page already says GitLab is not connected: show a plain "no data" line instead of repeating it. */
+  readonly connectionExplained = input<boolean>(false);
   /** Number of activities shown (null while loading), for a count badge on a parent tab. */
   readonly totalChange = output<number | null>();
 
   protected readonly loading = signal(true);
   protected readonly payload = signal<GitActivityHeatmapPayload | null>(null);
   protected readonly emptyMessage = signal(EMPTY_MESSAGE);
+  protected readonly shownEmptyMessage = computed(() => {
+    const payload = this.payload();
+    return this.connectionExplained() && payload && !payload.configured
+      ? 'ยังไม่มีข้อมูลกิจกรรม Git'
+      : this.emptyMessage();
+  });
 
   protected readonly title = computed(() =>
     this.scope() === 'team' ? 'กิจกรรม Git ของทีม' : 'กิจกรรม Git ของฉัน',

@@ -23,9 +23,9 @@ export interface QaBounce {
 const MAX_BOUNCES_PER_POST = 20;
 
 /**
- * Events that used to be silent (P22-3 part 3): a score review request (to the team lead), a
- * rubric change waiting for approval (to the other admins) and a ticket sent back from QA (to
- * its assignee). Each goes to the bell, and to the team's Teams channel when switched on.
+ * Events that used to be silent (P22-3 part 3): a score review request (to the team lead) and
+ * its outcome (to the requester), a rubric change waiting for approval (to the other admins)
+ * and a ticket sent back from QA (to its assignee). Each goes to the bell, and to the team's Teams channel when switched on.
  * Never throws: a notification problem must not fail the action that caused it.
  */
 @Injectable()
@@ -85,6 +85,37 @@ export class NotificationsService {
         const route = routeAlert({ ...ticket, assigneeId: ticket.assigneeId || dispute.requesterId }, routing);
         await this.postTeams(`**${title}**\n\n${body}`, 'event.dispute', dispute.requesterId, route.destination);
       }
+    });
+  }
+
+  /**
+   * Tells the requester how their score review request ended. Bell only: the outcome concerns
+   * one person, so it is not posted to the team channel. Nothing is sent when the reviewer is
+   * the requester (an admin resolving their own request already saw the result).
+   */
+  async disputeResolved(dispute: TicketDispute): Promise<void> {
+    if (dispute.status !== 'APPROVED' && dispute.status !== 'REJECTED') return;
+    await this.safely('dispute-resolved', async () => {
+      const recipients = dispute.requesterId && dispute.requesterId !== dispute.reviewerId ? [dispute.requesterId] : [];
+      if (recipients.length === 0) return;
+      const name = await this.personNames();
+      const approved = dispute.status === 'APPROVED';
+      const title = `${approved ? 'อนุมัติ' : 'ปฏิเสธ'}คำขอทบทวนคะแนน ${dispute.disputeCode} · ใบ ${dispute.ticketId}`;
+      const by = name(dispute.reviewerId);
+      const outcome = approved
+        ? `ติดป้ายยกเว้น ${dispute.requestedFlag} ให้ใบงานแล้ว คะแนนคำนวณใหม่ตามป้ายนี้`
+        : 'คะแนนใบงานคงเดิม';
+      const comment = (dispute.reviewerComment ?? '').trim();
+      const body = `${by ? `${by} ` : ''}${approved ? 'อนุมัติ' : 'ปฏิเสธ'}คำขอของคุณ · ${outcome}${comment ? ` · หมายเหตุ: ${comment.slice(0, 300)}` : ''}`;
+      await insertNotifications(this.db, recipients, {
+        kind: 'dispute-resolved',
+        title,
+        body,
+        link: '/quality/disputes',
+        ticketId: dispute.ticketId,
+        dedupeKey: `dispute-resolved:${dispute.disputeCode}`,
+        createdBy: dispute.reviewerId ?? null,
+      });
     });
   }
 

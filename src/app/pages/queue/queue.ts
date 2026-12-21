@@ -471,9 +471,26 @@ export class QueuePage {
         this.notice.warning(text);
         return;
       }
-      this.notice.success(text);
+      // With writeback on and a myProject ticket the assignee is already written back (after a
+      // confirm), so there is nothing to undo from here.
+      const writtenBack = this.writebackEnabled() && typeof item.ticket.opId === 'number';
+      if (writtenBack) {
+        this.notice.success(text);
+        return;
+      }
+      this.notice.successWithAction(text, { label: 'เลิกทำ', run: () => void this.undoAssign(item) });
     } finally {
       this.accepting.set(false);
+    }
+  }
+
+  private async undoAssign(item: QueuePlan): Promise<void> {
+    if (!item.personId) return;
+    const result = await this.scorecard.unassignTicket(item.ticket.id, item.personId);
+    if (result.ok) {
+      this.notice.info(`เลิกทำแล้ว · ${item.ticket.id} กลับเข้ารายการรอจ่าย`);
+    } else {
+      this.notice.error(result.message ?? 'เลิกทำไม่สำเร็จ');
     }
   }
 
