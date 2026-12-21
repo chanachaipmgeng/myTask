@@ -10,7 +10,7 @@ import {
 } from './models';
 import { slugifyTeamName, teamLabelForId } from './op-team-staging';
 import { evaluatePolicySla, PolicySlaEvaluation } from './policy-sla';
-import { todayInBangkok, workflowStatusOf } from './workflow';
+import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
 import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
 import { sizeDisplayLabel } from './size-suggest';
 import { displayDate } from './date-display';
@@ -105,12 +105,12 @@ export function attentionOrder<T extends Ticket>(tickets: readonly T[], today = 
 }
 
 /**
- * The one overdue rule: an open ticket (not closed, not Done) whose latest due date
+ * The one overdue rule: an open ticket (not closed, not Done, not on hold) whose latest due date
  * (`dueOn`, else `firstDueOn`) is before today. `stale` when it is more than
  * {@link STALE_OVERDUE_DAYS} days late, `null` when it is not overdue.
  */
 export function overdueAgeOf(ticket: Ticket, today = todayInBangkok()): OverdueAge | null {
-  if (ticket.closed || workflowStatusOf(ticket) === 'Done') return null;
+  if (ticket.closed || workflowStatusOf(ticket) === 'Done' || isOnHold(ticket)) return null;
   const due = ticketDueDay(ticket);
   if (!due || due >= today) return null;
   return due < addCalendarDaysIso(today, -STALE_OVERDUE_DAYS) ? 'stale' : 'recent';

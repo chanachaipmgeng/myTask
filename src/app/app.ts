@@ -16,9 +16,7 @@ import {
   viewAsRole,
   weeklyQuotas,
 } from './core/admin-settings';
-import { openLoad } from './core/capacity';
-import { calculateNetWeeklyQuota } from './core/scoring';
-import { weekDeductions } from '../../shared/domain/leaves';
+import { weekLoadFor } from './core/capacity';
 import { todayInBangkok } from './core/workflow';
 import { personDashboard } from './core/person-dashboard';
 import { AccessRole } from './core/models';
@@ -415,14 +413,10 @@ export class App implements AfterViewInit {
       serverScore: this.scorecard.serverPersonScoreFor(person.id),
       leaves: this.scorecard.leaves(),
     });
-    // Same rule as /me and the queue: net of this week's leave/holidays, unestimated tickets by size.
-    const openIds = new Set(dash.openWork.map((item) => item.id));
-    const openMd = openLoad(tickets.filter((t) => openIds.has(t.id))).md;
-    const { leaveDays, holidayDays } = weekDeductions(
-      this.scorecard.leaves().filter((leave) => leave.userId === person.id),
-      todayInBangkok(),
-    );
-    const freeMd = Math.max(0, calculateNetWeeklyQuota(quota, leaveDays, holidayDays) - openMd - 1).toFixed(1);
+    // Same rule and numbers as /me and the queue (weekLoadFor); over quota reads "เกิน", not 0.
+    const week = weekLoadFor(person, tickets, weeklyQuotas(), this.scorecard.leaves(), todayInBangkok());
+    const freeMd =
+      week.freeMd < 0 ? `เกินโควตา ${Math.abs(week.freeMd).toFixed(1)} MD` : `เหลือ ${week.freeMd.toFixed(1)} MD`;
     const loading = this.scorecard.bootstrapState() === 'loading';
     if (tickets.length === 0 && this.lastSidebarScore) {
       return this.lastSidebarScore;
@@ -433,8 +427,8 @@ export class App implements AfterViewInit {
       indexLabel: pending || noClosed ? '—' : dash.indexLabel,
       passed: !pending && dash.index >= dash.target,
       noClosed,
-      freeMd: pending ? '—' : freeMd,
-      openCount: pending ? '—' : dash.openCount,
+      freeMd: pending ? 'เหลือ — MD' : freeMd,
+      openCount: pending ? '—' : week.count,
     };
     if (!loading && tickets.length > 0) {
       this.lastSidebarScore = next;

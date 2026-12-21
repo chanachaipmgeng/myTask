@@ -1,7 +1,8 @@
 import { EmployeeLeave, Person, Ticket, normalizeTrack, trackDisplayLabel } from './models';
 import { WEEKLY_QUOTA, calculateNetWeeklyQuota, formatMd, roundMd } from './scoring';
 import { weekDeductions } from './leaves';
-import { todayInBangkok } from './workflow';
+import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
+import { overdueAgeOf } from './work-views';
 import type { Size } from './models';
 
 /** MD to reserve for an open ticket that has no estimate yet, by confirmed size. */
@@ -31,6 +32,69 @@ export function openLoad(open: readonly Pick<Ticket, 'estimateMd' | 'size' | 'si
     if (!(ticket.estimateMd > 0)) guessed += 1;
   }
   return { md: roundMd(md), guessed };
+}
+
+/**
+ * Whether an open ticket takes part of its assignee's week. Not when the developer already handed
+ * it to QA (the fair cutoff: QA wait is not the developer's work; a QA person keeps those), when it
+ * is on hold, or when it is months overdue (listed apart, to close or re-date in myProject).
+ */
+export function countsAsWeekLoad(
+  ticket: Ticket,
+  today: string = todayInBangkok(),
+  options: { qaTrack?: boolean } = {},
+): boolean {
+  if (ticket.closed) return false;
+  const status = workflowStatusOf(ticket);
+  if (status === 'Done') return false;
+  if (!options.qaTrack && (status === 'Ready for QA' || status === 'In QA')) return false;
+  if (isOnHold(ticket)) return false;
+  return overdueAgeOf(ticket, today) !== 'stale';
+}
+
+export interface WeekLoad {
+  /** Weekly quota of the person's level. */
+  base: number;
+  /** Quota after this week's leave and company holidays. */
+  net: number;
+  offDays: number;
+  /** Load of the tickets that count ({@link countsAsWeekLoad}). */
+  md: number;
+  /** Of those, tickets counted by size (or 1 MD) because they have no estimate. */
+  guessed: number;
+  count: number;
+  /** net − md − reserve; negative when the load already exceeds the week. */
+  freeMd: number;
+}
+
+/** One person's week: the same numbers on /me, the sidebar card and the assignment queue. */
+export function weekLoadFor(
+  person: Pick<Person, 'id' | 'level' | 'track'>,
+  tickets: readonly Ticket[],
+  quotas: Record<Person['level'], number>,
+  leaves: readonly EmployeeLeave[] = [],
+  today: string = todayInBangkok(),
+): WeekLoad {
+  const qaTrack = normalizeTrack(person.track) === 'QA';
+  const load = tickets.filter(
+    (t) => t.assigneeId.trim() === person.id && countsAsWeekLoad(t, today, { qaTrack }),
+  );
+  const { md, guessed } = openLoad(load);
+  const { leaveDays, holidayDays } = weekDeductions(
+    leaves.filter((leave) => leave.userId === person.id),
+    today,
+  );
+  const base = quotas[person.level];
+  const net = calculateNetWeeklyQuota(base, leaveDays, holidayDays);
+  return {
+    base,
+    net,
+    offDays: leaveDays + holidayDays,
+    md,
+    guessed,
+    count: load.length,
+    freeMd: roundMd(net - md - UNPLANNED_RESERVE_MD),
+  };
 }
 
 export const UNPLANNED_RESERVE_MD = 1;
@@ -118,13 +182,14 @@ function capacityRow(
   personLeaves: readonly EmployeeLeave[] = [],
   today: string = todayInBangkok(),
 ): CapacityRow {
-  const { md: openMd, guessed: guessedCount } = openLoad(open);
   // Only this week's leave and holidays; a leave on a holiday or weekend does not count twice.
-  const { leaveDays, holidayDays } = weekDeductions(personLeaves, today);
-  const quota = calculateNetWeeklyQuota(quotas[person.level], leaveDays, holidayDays);
-  const freeMd = roundMd(quota - openMd - UNPLANNED_RESERVE_MD);
-  const openCount = open.length;
-  const xlCount = open.filter((ticket) => ticket.size === 'XL').length;
+  const week = weekLoadFor(person, open, quotas, personLeaves, today);
+  const qaTrack = normalizeTrack(person.track) === 'QA';
+  const inHand = open.filter((ticket) => countsAsWeekLoad(ticket, today, { qaTrack }));
+  const { md: openMd, guessed: guessedCount, freeMd } = week;
+  const quota = week.net;
+  const openCount = inHand.length;
+  const xlCount = inHand.filter((ticket) => ticket.size === 'XL').length;
   const available = freeMd > 0 && openCount < WIP_MAX;
   return {
     id: person.id,

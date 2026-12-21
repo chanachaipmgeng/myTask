@@ -80,6 +80,9 @@ export class GitActivityHeatmapComponent {
     if (payload.failedCount > 0) {
       notes.push(`โหลดไม่สำเร็จ ${payload.failedCount.toLocaleString('th-TH')} คน`);
     }
+    if (payload.historyFrom && payload.historyFrom > payload.from) {
+      notes.push(`GitLab ส่งกิจกรรมได้ถึงวันที่ ${formatDateOnly(payload.historyFrom)} ก่อนหน้านั้นอาจขาดหาย`);
+    }
     return notes.length ? `${base} · ${notes.join(' · ')}` : base;
   });
 

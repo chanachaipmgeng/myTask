@@ -148,6 +148,14 @@ export function workflowStatusOf(ticket: Ticket): WorkflowStatus {
   return 'In Progress';
 }
 
+/**
+ * Work stopped on purpose: On Hold in myProject, or paused here for urgent MD-direct work.
+ * Such a ticket is neither late nor part of anyone's load until it starts again.
+ */
+export function isOnHold(ticket: Pick<Ticket, 'opStatus' | 'isPaused'>): boolean {
+  return ticket.isPaused === true || (ticket.opStatus ?? '').trim().toLowerCase() === 'on hold';
+}
+
 export function todayInBangkok(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Bangkok',

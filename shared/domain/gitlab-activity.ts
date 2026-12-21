@@ -121,6 +121,14 @@ export function mapGitLabActivityKind(raw: GitLabActivityEventRaw): GitActivityK
   return 'other';
 }
 
+/**
+ * Whether an event counts as Git activity on the heatmap (push, MR, comment). Branch and tag
+ * deletions do not: a branch clean-up can delete thousands at once and drown the real work.
+ */
+export function isGitContribution(row: Pick<GitActivityRow, 'kind'>): boolean {
+  return row.kind !== 'deleted_branch';
+}
+
 export function mapGitLabActivityEvent(raw: GitLabActivityEventRaw): GitActivityRow | null {
   const createdAt = (raw.created_at ?? '').trim();
   if (!createdAt) return null;
@@ -365,6 +373,11 @@ export interface GitActivityHeatmapPayload {
   fetchedAt?: string;
   /** Some people's copies were old and are being refreshed in the background. */
   refreshing?: boolean;
+  /**
+   * GitLab returned as many events as one fetch takes, so older days may be missing: counts
+   * before this day (YYYY-MM-DD) are incomplete.
+   */
+  historyFrom?: string;
 }
 
 export interface GitActivityHeatmapCell {

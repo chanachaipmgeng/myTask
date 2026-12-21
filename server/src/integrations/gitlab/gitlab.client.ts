@@ -328,7 +328,7 @@ export class GitLabClient {
 
   async getUserEvents(
     userId: number | string,
-    params?: { after?: string; before?: string; perPage?: number },
+    params?: { after?: string; before?: string; perPage?: number; maxPages?: number },
   ): Promise<GitLabUserEvent[]> {
     const query = new URLSearchParams({
       per_page: String(params?.perPage ?? 100),
@@ -343,7 +343,10 @@ export class GitLabClient {
     if (id == null) {
       throw new Error(`GitLab user not found: ${String(userId)}`);
     }
-    return this.paginateAll<GitLabUserEvent>(`/api/v4/users/${id}/events?${query.toString()}`);
+    return this.paginateAll<GitLabUserEvent>(
+      `/api/v4/users/${id}/events?${query.toString()}`,
+      params?.maxPages ?? 50,
+    );
   }
 
   /**

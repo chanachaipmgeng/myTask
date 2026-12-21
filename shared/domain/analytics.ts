@@ -1,7 +1,7 @@
 import { Person, Size, Ticket, trackDisplayLabel } from './models';
 import { chartPeriodScoreOptions } from './kpi-snapshot';
 import { ScoreTicketOptions, scorePerson, scoreTicket } from './scoring';
-import { todayInBangkok, workflowStatusOf } from './workflow';
+import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
 
 export type HygieneIssueType =
   | 'missing-mr-link'
@@ -258,7 +258,8 @@ export function buildAnalyticsReport(
 
   const deliveryRisks: DeliveryRiskItem[] = [];
   for (const ticket of tickets) {
-    if (ticket.closed) {
+    // On hold: stopped on purpose, so not a delivery risk until it starts again.
+    if (ticket.closed || isOnHold(ticket)) {
       continue;
     }
     const reasons: string[] = [];

@@ -12,11 +12,9 @@ import { Ticket, normalizeTrack } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
-import { todayInBangkok } from '../../core/workflow';
+import { isOnHold, todayInBangkok } from '../../core/workflow';
 import { OVERDUE_RULE_HINT, overdueAgeOf, STALE_OVERDUE_DAYS } from '../../core/work-views';
-import { calculateNetWeeklyQuota } from '../../core/scoring';
-import { openLoad } from '../../core/capacity';
-import { weekDeductions } from '../../../../shared/domain/leaves';
+import { weekLoadFor } from '../../core/capacity';
 import { workflowStageHexColor } from '../../shared/ui/palette';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
@@ -532,17 +530,38 @@ export class MyWorkspacePage {
       ).length,
   );
 
-  protected readonly activeWipOverdueCount = computed(() => {
-    const riskIds = this.riskTicketIds();
-    return this.view().openWork.filter(
-      (item) => (item.status === 'In Progress' || item.status === 'Reopened') && riskIds.has(item.id),
-    ).length;
+
+  /** Active tickets still in hand this week: months-late and on-hold ones do not crowd the WIP limit. */
+  protected readonly activeWipInHandCount = computed(() => {
+    const stale = this.overdueByAge().stale;
+    const ids = new Set(
+      this.view()
+        .openWork.filter((item) => item.status === 'In Progress' || item.status === 'Reopened')
+        .map((item) => item.id),
+    );
+    return this.myTickets().filter((t) => ids.has(t.id) && !stale.has(t.id) && !isOnHold(t)).length;
   });
 
+  /** How the «กำลังทำ» count splits across the donut slices, so the two read the same. */
   protected readonly activeWipHint = computed(() => {
-    const base = `เปิดค้าง ${this.view().openCount} ใบ · รวมทั้งหมด ${this.totalTaskCount()} ใบ`;
-    const overdueWip = this.activeWipOverdueCount();
-    return overdueWip > 0 ? `${base} (เลยกำหนด ${overdueWip} ใบอยู่ในกลุ่มเสี่ยงบนกราฟ)` : base;
+    const active = this.view().openWork.filter(
+      (item) => item.status === 'In Progress' || item.status === 'Reopened',
+    );
+    const riskIds = this.riskTicketIds();
+    const staleIds = this.overdueByAge().stale;
+    let onPlan = 0;
+    let risk = 0;
+    let stale = 0;
+    for (const item of active) {
+      const seg = overviewSegmentOf(item, riskIds, staleIds);
+      if (seg === 'risk') risk++;
+      else if (seg === 'stale') stale++;
+      else onPlan++;
+    }
+    const parts = [`ตามแผน ${onPlan}`];
+    if (risk > 0) parts.push(`เสี่ยง/เลยกำหนด ${risk}`);
+    if (stale > 0) parts.push(`ค้างนาน ${stale}`);
+    return `กำลังทำ ${active.length} ใบ: ${parts.join(' · ')} · เปิดค้างทั้งหมด ${this.view().openCount} ใบ`;
   });
 
   /** Agenda งานเปิดเรียงตามกำหนดส่ง + checklist ส่งมอบถัดไป */
@@ -567,8 +586,8 @@ export class MyWorkspacePage {
           slipped: ticket.weekOffset > 0,
           weekOffset: ticket.weekOffset,
           priorityLevel: isHighRisk ? 'high' : isMedium ? 'medium' : 'normal',
-          priorityText: isHighRisk ? 'ด่วน / เสี่ยง' : isMedium ? 'รอตรวจ / QA' : 'กำลังทำ',
-          nextAction: nextDeliveryAction(status),
+          priorityText: isHighRisk ? 'ด่วน / เสี่ยง' : isMedium ? 'รอตรวจ / QA' : isOnHold(ticket) ? 'พักไว้' : 'กำลังทำ',
+          nextAction: isOnHold(ticket) ? 'พักไว้ (On Hold) · รอเริ่มใหม่ใน myProject' : nextDeliveryAction(status),
           checklist: deliveryChecklist(status, !!ticket.mrLink?.trim()),
         };
       })
@@ -628,42 +647,33 @@ export class MyWorkspacePage {
 
   protected readonly overdueOrRiskCount = computed(() => this.overdueOrRiskTickets().length);
 
-  /** Open load: estimate, else confirmed size, else 1 MD (same rule as the assignment queue). */
-  protected readonly openMdNumeric = computed(() => {
-    const ids = new Set(this.view().openWork.map((item) => item.id));
-    return openLoad(this.scorecard.tickets().filter((t) => ids.has(t.id))).md;
+  /**
+   * This week's load and quota: the same rule as the sidebar card and the assignment queue
+   * (tickets handed to QA, on hold or months overdue do not count; no estimate → size or 1 MD).
+   */
+  private readonly weekLoad = computed(() => {
+    const person = this.activePerson();
+    if (!person) return null;
+    return weekLoadFor(person, this.scorecard.tickets(), weeklyQuotas(), this.scorecard.leaves(), todayInBangkok());
   });
-
-  protected readonly openMdLabel = computed(() => this.openMdNumeric().toFixed(1));
 
   /** ใบเปิดที่ยังไม่มี Estimate — หักออกจากโควตาไม่ได้ จึงต้องบอกจำนวนให้เห็น ไม่ใช่เงียบ */
   protected readonly openNoEstimateCount = computed(
     () => this.view().openWork.filter((item) => !(item.estimateMd > 0)).length,
   );
 
-  /** This week's quota after leave and company holidays (same rule as the assignment queue). */
-  private readonly weekQuota = computed(() => {
-    const person = this.activePerson();
-    if (!person) return { base: 0, net: 0, offDays: 0 };
-    const base = weeklyQuotas()[person.level];
-    const mine = this.scorecard.leaves().filter((leave) => leave.userId === person.id);
-    const { leaveDays, holidayDays } = weekDeductions(mine, todayInBangkok());
-    return { base, net: calculateNetWeeklyQuota(base, leaveDays, holidayDays), offDays: leaveDays + holidayDays };
-  });
-
   protected readonly quotaHint = computed(() => {
-    const q = this.weekQuota();
-    const quotaPart = q.offDays > 0 ? `ฐาน ${q.base} MD หักลา/วันหยุด ${q.offDays} วัน = ${q.net} MD` : `ฐาน ${q.base} MD`;
-    const base = `${quotaPart} − เปิดค้าง ${this.openMdLabel()} MD − สำรอง 1 MD`;
-    const missing = this.openNoEstimateCount();
-    return missing > 0 ? `${base} · รวม ${missing} ใบที่ไม่มี Est คิดตามขนาด (ไม่มีขนาดคิด 1 MD)` : base;
+    const w = this.weekLoad();
+    if (!w) return '';
+    const quotaPart = w.offDays > 0 ? `ฐาน ${w.base} MD หักลา/วันหยุด ${w.offDays} วัน = ${w.net} MD` : `ฐาน ${w.base} MD`;
+    const base =
+      `${quotaPart} − งานในมือ ${w.count} ใบ ${w.md.toFixed(1)} MD − สำรอง 1 MD` +
+      ' · ไม่นับใบที่ส่ง QA แล้ว ใบที่พักไว้ และใบค้างเกิน 90 วัน';
+    return w.guessed > 0 ? `${base} · ${w.guessed} ใบไม่มี Est คิดตามขนาด (ไม่มีขนาดคิด 1 MD)` : base;
   });
 
-  /** Quota left this week; negative when open work already exceeds it. */
-  protected readonly freeMd = computed(() => {
-    if (!this.activePerson()) return 0;
-    return Math.round((this.weekQuota().net - this.openMdNumeric() - 1) * 10) / 10;
-  });
+  /** Quota left this week; negative when the load already exceeds it. */
+  protected readonly freeMd = computed(() => this.weekLoad()?.freeMd ?? 0);
 
   protected readonly freeMdLabel = computed(() => {
     const free = this.freeMd();
@@ -681,15 +691,19 @@ export class MyWorkspacePage {
     const closed = this.view().closedCount;
     const agenda = this.dueAgenda();
     const riskIds = this.riskTicketIds();
+    const staleIds = this.overdueByAge().stale;
     let inProgress = 0;
     let reviewQa = 0;
     let riskOverdue = 0;
+    let stale = 0;
     let backlog = 0;
 
     for (const item of agenda) {
-      const segment = overviewSegmentOf(item, riskIds);
+      const segment = overviewSegmentOf(item, riskIds, staleIds);
       if (segment === 'risk') {
         riskOverdue++;
+      } else if (segment === 'stale') {
+        stale++;
       } else if (segment === 'review') {
         reviewQa++;
       } else if (segment === 'progress') {
@@ -699,7 +713,7 @@ export class MyWorkspacePage {
       }
     }
 
-    const total = Math.max(1, closed + inProgress + reviewQa + riskOverdue + backlog);
+    const total = Math.max(1, closed + inProgress + reviewQa + riskOverdue + stale + backlog);
     const dark = this.theme.isDark();
     const rows = [
       { label: 'ปิดสมบูรณ์', count: closed, pct: Math.round((closed / total) * 100), color: workflowStageHexColor('Done', dark) },
@@ -707,6 +721,14 @@ export class MyWorkspacePage {
       { label: 'รอตรวจ / QA', count: reviewQa, pct: Math.round((reviewQa / total) * 100), color: workflowStageHexColor('In QA', dark) },
       { label: 'เสี่ยง / เลยกำหนด', count: riskOverdue, pct: Math.round((riskOverdue / total) * 100), color: workflowStageHexColor('Blocked', dark) },
     ];
+    if (stale > 0) {
+      rows.push({
+        label: STALE_SLICE_LABEL,
+        count: stale,
+        pct: Math.round((stale / total) * 100),
+        color: dark ? '#94a3b8' : '#475569',
+      });
+    }
     if (backlog > 0) {
       rows.push({
         label: 'รอเริ่ม',
@@ -768,9 +790,10 @@ export class MyWorkspacePage {
       tickets = this.myTickets().filter((t) => t.closed);
     } else {
       const riskIds = this.riskTicketIds();
+      const staleIds = this.overdueByAge().stale;
       const ids = new Set(
         this.dueAgenda()
-          .filter((item) => overviewSegmentOf(item, riskIds) === segment)
+          .filter((item) => overviewSegmentOf(item, riskIds, staleIds) === segment)
           .map((item) => item.id),
       );
       tickets = this.myTickets().filter((t) => ids.has(t.id));
@@ -973,7 +996,7 @@ export class MyWorkspacePage {
         headline: `ดัชนีปัจจุบัน ${this.view().indexLabel} / เป้า ${this.view().target}`,
         detail: c
           ? `ตรงเวลา ${c.onTimePct}% · แม่นยำ ${c.estimationAccuracyPct}% · รีวิวรอบแรก ${c.firstPassPct}% (Slope ${c.trendSlope})`
-          : `ปิดงานไปแล้ว ${this.view().closedCount} ใบในรอบปัจจุบัน`,
+          : `ปิดงานไปแล้ว ${this.view().closedCount} ใบใน 180 วันล่าสุด`,
         route: '/insights/ols',
         routeLabel: 'ดูกราฟวิเคราะห์เต็ม',
       });
@@ -984,10 +1007,11 @@ export class MyWorkspacePage {
     if (q.includes('โควตา') || q.includes('quota') || q.includes('md') || q.includes('ว่าง')) {
       this.coachReply.set({
         query: raw,
-        headline: `โควตาสัปดาห์คงเหลือประมาณ ${this.freeMdLabel()} MD`,
-        detail:
-          `ระดับ ${this.view().level} (ฐาน ${this.view().quota} MD) · ถือใบงานเปิด ${this.view().openCount} ใบ` +
-          (this.openNoEstimateCount() > 0 ? ` · ${this.openNoEstimateCount()} ใบยังไม่มี Est จึงยังไม่ได้หัก` : ''),
+        headline:
+          this.freeMd() < 0
+            ? `งานในมือเกินโควตาสัปดาห์นี้ ${Math.abs(this.freeMd()).toFixed(1)} MD`
+            : `โควตาสัปดาห์นี้เหลือประมาณ ${this.freeMd().toFixed(1)} MD`,
+        detail: `ระดับ ${this.view().level} · ${this.quotaHint()}`,
         route: '/schedule',
         routeLabel: 'เช็กปฏิทิน & วันลา',
       });
@@ -1070,7 +1094,9 @@ function deliveryChecklist(status: string, hasMr: boolean): DeliveryCheckItem[] 
   ];
 }
 
-type OverviewSegment = 'closed' | 'progress' | 'review' | 'risk' | 'backlog';
+const STALE_SLICE_LABEL = `ค้างนานเกิน ${STALE_OVERDUE_DAYS} วัน`;
+
+type OverviewSegment = 'closed' | 'progress' | 'review' | 'risk' | 'stale' | 'backlog';
 
 /** Labels of the overview donut slices → the bucket that slice counts. */
 const OVERVIEW_SEGMENT_BY_LABEL: Record<string, OverviewSegment> = {
@@ -1079,13 +1105,22 @@ const OVERVIEW_SEGMENT_BY_LABEL: Record<string, OverviewSegment> = {
   'กำลังพัฒนา': 'progress',
   'รอตรวจ / QA': 'review',
   'เสี่ยง / เลยกำหนด': 'risk',
+  [STALE_SLICE_LABEL]: 'stale',
   'รอเริ่ม': 'backlog',
   'รอเริ่ม (Backlog)': 'backlog',
 };
 
-/** Which overview donut slice an open agenda item falls in (risk first). */
-function overviewSegmentOf(item: { id: string; status: string }, riskIds: ReadonlySet<string>): Exclude<OverviewSegment, 'closed'> {
+/**
+ * Which overview donut slice an open agenda item falls in (risk first). Months-late tickets get
+ * their own slice: they are neither on plan nor waiting to start.
+ */
+function overviewSegmentOf(
+  item: { id: string; status: string },
+  riskIds: ReadonlySet<string>,
+  staleIds: ReadonlySet<string>,
+): Exclude<OverviewSegment, 'closed'> {
   if (riskIds.has(item.id)) return 'risk';
+  if (staleIds.has(item.id)) return 'stale';
   if (item.status === 'Code Review' || item.status === 'Ready for QA' || item.status === 'In QA') return 'review';
   if (item.status === 'In Progress' || item.status === 'Reopened') return 'progress';
   return 'backlog';
