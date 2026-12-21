@@ -31,6 +31,7 @@ import {
 } from '../../../shared/domain/work-views';
 import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../../shared/domain/workflow';
 import { isQaBounce } from '../../../shared/domain/notifications';
+import { assignUndoRefusal } from '../../../shared/domain/assign-undo';
 import type {
   OpEditableFieldsResponse,
   OpFieldEdits,
@@ -1459,6 +1460,51 @@ export class WorkItemsController {
     }
 
     return writebackError ? { ok: true, ticket: saved, writebackError } : { ok: true, ticket: saved };
+  }
+
+  /**
+   * Takes back a queue assignment the caller made a moment ago («เลิกทำ» in the toast). Not a
+   * general unassign: see assignUndoRefusal for when it is refused.
+   */
+  @Post(':id/unassign')
+  @Roles('admin', 'lead')
+  async undoAssign(
+    @Param('id') id: string,
+    @Body() body: { expectedAssigneeId?: string },
+    @Req() req: AuthedRequest,
+  ) {
+    const ctx = await this.scope.resolve(req.authUser);
+    const expectedAssigneeId = body.expectedAssigneeId?.trim() ?? '';
+    const ticket = await getWorkItem(this.db, id);
+    if (ticket) ctx.assertCanAccessTicket(ticket);
+    const trail = await this.db.query<{ action: string; actor_id: string | null; at: Date; assignee_id: string | null }>(
+      `SELECT action, actor_id, at, detail->>'assigneeId' AS assignee_id
+         FROM audit_log
+        WHERE target = $1 AND action IN ('work_item.assign', 'work_item.assign_writeback')
+        ORDER BY id DESC
+        LIMIT 4`,
+      [id],
+    );
+    const lastAssignAt = trail.findIndex((row) => row.action === 'work_item.assign');
+    const last = lastAssignAt >= 0 ? trail[lastAssignAt]! : null;
+    const refusal = assignUndoRefusal({
+      currentAssigneeId: ticket ? ticket.assigneeId : null,
+      expectedAssigneeId,
+      closed: !!ticket?.closed,
+      lastAssign: last
+        ? { actorId: last.actor_id, assigneeId: last.assignee_id ?? '', atMs: new Date(last.at).getTime() }
+        : null,
+      // Rows are newest first: a writeback row before the assign row was written after it.
+      writtenBack: lastAssignAt > 0 && trail.slice(0, lastAssignAt).some((row) => row.action === 'work_item.assign_writeback'),
+      callerId: ctx.selfId,
+      nowMs: Date.now(),
+    });
+    if (refusal || !ticket) {
+      return { ok: false, message: refusal ?? 'ไม่พบใบงาน' };
+    }
+    const saved = await upsertWorkItem(this.db, { ...ticket, assigneeId: '' });
+    await this.db.audit(ctx.selfId, 'work_item.unassign', id, { assigneeId: expectedAssigneeId, reason: 'undo' });
+    return { ok: true, ticket: saved };
   }
 
   @Post(':id/dates')

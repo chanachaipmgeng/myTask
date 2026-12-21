@@ -754,6 +754,36 @@ export class ScorecardService {
     }
   }
 
+  /**
+   * Undo of assignTicket right after it: the ticket goes back to the unassigned queue. The
+   * server refuses when the assignee changed meanwhile, the undo window passed, or the
+   * assignee was already written to myProject.
+   */
+  async unassignTicket(ticketId: string, expectedAssigneeId: string): Promise<{ ok: boolean; message?: string }> {
+    const previous = this.ticketsState().find((ticket) => ticket.id === ticketId);
+    if (!previous || previous.assigneeId !== expectedAssigneeId) {
+      return { ok: false, message: 'ผู้รับใบนี้เปลี่ยนไปแล้ว จึงเลิกทำไม่ได้' };
+    }
+    if (!this.apiOnline() || !this.api) {
+      this.ticketsState.update((current) =>
+        current.map((ticket) => (ticket.id === ticketId ? { ...ticket, assigneeId: '' } : ticket)),
+      );
+      return { ok: true };
+    }
+    try {
+      const result = await this.api.unassignWorkItem(ticketId, expectedAssigneeId);
+      if (!result.ok) {
+        return { ok: false, message: result.message ?? 'เลิกทำไม่สำเร็จ' };
+      }
+      this.ticketsState.update((current) =>
+        current.map((ticket) => (ticket.id === ticketId ? (result.ticket ?? { ...ticket, assigneeId: '' }) : ticket)),
+      );
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : 'เลิกทำไม่สำเร็จ' };
+    }
+  }
+
   async updateTicketDates(
     ticketId: string,
     dates: { startDate?: string | null; dueDate?: string | null },
