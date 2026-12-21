@@ -286,12 +286,23 @@ export class TeamDashboard {
     valueType: 'Category' as const,
     majorGridLines: { width: 0 },
     labelStyle: this.axisFont,
-    labelIntersectAction: 'Rotate45' as const,
+    // Bars draw bottom-up; inverted, the heaviest load is on top like the sorted list.
+    isInversed: true,
   };
   protected readonly percentAxis = {
     minimum: 0,
     opposedPosition: true,
     title: 'เปอร์เซ็นต์',
+    titleStyle: this.axisFont,
+    labelStyle: this.axisFont,
+    majorGridLines: { width: 1, dashArray: '4,4' },
+    majorTickLines: { width: 0 },
+    lineStyle: { width: 0 },
+  };
+  /** MD axis under the horizontal quota bars. */
+  protected readonly quotaValueAxis = {
+    minimum: 0,
+    title: 'MD',
     titleStyle: this.axisFont,
     labelStyle: this.axisFont,
     majorGridLines: { width: 1, dashArray: '4,4' },
@@ -334,7 +345,10 @@ export class TeamDashboard {
       centerLabel: formatMd(md),
       centerSubLabel: 'MD รวม',
       palettes: this.palette(),
-      legend: { visible: true, position: 'Bottom', alignment: 'Center' },
+      // Up to 36 slices: values in labels get cut off, so the legend and tooltip carry them.
+      showDataLabel: false,
+      // The chart's legend pages after one row; the list under the chart wraps and shows MD.
+      legend: { visible: false },
       tooltip: { enable: true, format: '${point.x}: <b>${point.y}</b> MD' },
       exportable: true,
       exportFileName: 'team-sample-donut',
@@ -364,21 +378,35 @@ export class TeamDashboard {
 
   protected readonly quotaSeries = computed<SfChartSeriesConfig[]>(() => {
     const pts = this.visibleQuotaPoints();
-    const freeFill = this.theme.isDark() ? '#1e3a5f' : '#99f6e4';
+    const dark = this.theme.isDark();
     return [
-      { type: 'StackingColumn', dataSource: pts, xName: 'nickname', yName: 'used', name: 'ใช้แล้ว', fill: '#0d9488', columnWidth: 0.48 },
-      { type: 'StackingColumn', dataSource: pts, xName: 'nickname', yName: 'free', name: 'ว่าง', fill: freeFill, columnWidth: 0.48, cornerRadius: { topLeft: 8, topRight: 8 } },
+      // sf-chart maps #0d9488 to its dark step and rounds the last bar's end itself.
+      { type: 'StackingBar', dataSource: pts, xName: 'nickname', yName: 'used', name: 'ใช้แล้ว', fill: '#0d9488', columnWidth: 0.6 },
+      {
+        type: 'StackingBar',
+        dataSource: pts,
+        xName: 'nickname',
+        yName: 'free',
+        name: 'ว่าง',
+        fill: dark ? '#5eead4' : '#99f6e4',
+        opacity: dark ? 0.55 : 1,
+        columnWidth: 0.6,
+      },
     ];
   });
-  protected readonly quotaChartOptions: SfChartOptions = {
-    height: '260px',
+  /**
+   * One row per person (28px), like the ticket-type chart. The floor 236px stays off sf-chart's
+   * standard heights (240–340px), which it would round to 320px and make 6 rows taller than 7.
+   */
+  protected readonly quotaChartOptions = computed<SfChartOptions>(() => ({
+    height: `${Math.max(236, this.visibleQuotaPoints().length * 28 + 90)}px`,
     exportable: true,
     fullscreenable: true,
     exportFileName: 'team-quota-bars',
     enableAnimation: true,
     legend: { visible: true, position: 'Top', alignment: 'Center', textStyle: this.axisFont },
-    tooltip: { enable: true, shared: true, enableMarker: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b>' },
-  };
+    tooltip: { enable: true, shared: true, enableMarker: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b> MD' },
+  }));
 
   protected readonly mdCompSeries = computed<SfChartSeriesConfig[]>(() => {
     const pts = this.mdCompositionPoints();
@@ -482,13 +510,19 @@ export class TeamDashboard {
     })),
   );
   protected readonly heatOptions = computed<SfHeatmapOptions>(() => ({
-    height: `${Math.min(560, Math.max(300, this.indexHeatmap().people.length * 36 + 108))}px`,
+    height: `${Math.max(300, this.indexHeatmap().people.length * 26 + 108)}px`,
     xTitle: 'เดือนที่ปิดงาน',
   }));
 
   protected readonly samplePoints = computed(() =>
     sampleWorkloadPoints(this.scopedTickets(), this.track()),
   );
+
+  /** Legend under the donut: slice colour (same palette order), name and MD. */
+  protected readonly sampleLegend = computed(() => {
+    const colors = this.palette();
+    return this.samplePoints().map((point, i) => ({ label: point.x, md: point.text ?? '', color: colors[i % colors.length] }));
+  });
 
   /** The donut's own total: closed tickets count actual MD, open ones their estimate. */
   protected readonly sampleSummary = computed(() => {
