@@ -121,7 +121,7 @@
                       } @else {
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
                           @for (rec of recs; track rec.personId) {
-                            <div class="rounded-xl border border-violet-500/25 bg-violet-500/5 p-2.5 flex flex-col justify-between gap-2">
+                            <div class="rounded-[var(--radius-nested)] border border-violet-500/25 bg-violet-500/5 p-2.5 flex flex-col justify-between gap-2">
                               <div class="flex items-center justify-between gap-1.5">
                                 <app-person-avatar [personId]="rec.personId" [showName]="true" size="xs" />
                                 <app-status-badge
@@ -231,7 +231,7 @@
         <app-sf-message content="สัปดาห์นี้ยังไม่มีพนักงานที่มีโควตาว่าง" severity="Warning" />
       } @else {
         @for (person of freePeople().slice(0, 20); track person.id) {
-          <div class="p-2.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--card)] flex items-center justify-between gap-2">
+          <div class="p-2.5 rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--card)] flex items-center justify-between gap-2">
             <div class="min-w-0 flex items-center gap-2">
               <app-person-avatar [personId]="person.id" [name]="person.personLabel" size="xs" />
               <div class="min-w-0">

@@ -103,7 +103,7 @@
               <span class="e-badge e-badge-violet">คะแนนเฉลี่ย {{ br.metrics.avgScore }}</span>
             }
           </div>
-          <div class="rounded-xl border border-slate-500/20 bg-slate-900/15 dark:bg-slate-900/35 p-3.5 text-sm leading-relaxed space-y-1.5">
+          <div class="rounded-[var(--radius-nested)] border border-slate-500/20 bg-slate-900/15 dark:bg-slate-900/35 p-3.5 text-sm leading-relaxed space-y-1.5">
             @for (line of briefingLines(); track $index) {
               @if (line.kind === 'spacer') {
                 <div class="h-1.5"></div>

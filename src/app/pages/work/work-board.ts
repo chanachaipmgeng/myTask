@@ -62,7 +62,7 @@ import {
 } from '../../core/workflow';
 import { attentionOrder, resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
-import { PROJECT_STAGE_COLUMNS } from '../../../../shared/domain/project-work';
+import { PROJECT_STAGE_COLUMNS, WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
   countTicketBrowseStatuses,
@@ -109,6 +109,10 @@ const MAX_CARDS_PER_COLUMN = 50;
 export class WorkBoard {
   protected readonly Math = Math;
   protected readonly formatDateOnly = formatDateOnly;
+  protected statusLabel(ticket: Ticket): string {
+    const status = workflowStatusOf(ticket);
+    return WORKFLOW_STATUS_LABEL_TH[status] ?? status;
+  }
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
   private readonly hub = inject(WorkHubFilter);
@@ -170,8 +174,8 @@ export class WorkBoard {
     this.role() === 'executive'
       ? `${ACCESS_LABEL_TH.executive}: ดูได้อย่างเดียว ย้ายสถานะหรือแก้ฟิลด์ไม่ได้`
       : this.canEditPlanning()
-      ? `${ACCESS_LABEL_TH[this.role()]}: ลากการ์ดได้ทุกสถานะ (รวมปิดงานเข้า Done) และแก้ไขฟิลด์วางแผน/ส่งมอบได้ครบ`
-      : `${ACCESS_LABEL_TH[this.role()]}: ลากสถานะทำงานได้ถึง Ready for QA / In QA และบันทึกได้เฉพาะลิงก์ MR / ผล PoC / สาเหตุ Bug (การปิดเข้า Done และการตั้ง Story Points/วันส่งครั้งแรกเป็นสิทธิ์ของหัวหน้าทีมหรือผู้ดูแลระบบ)`,
+      ? `${ACCESS_LABEL_TH[this.role()]}: ลากการ์ดได้ทุกสถานะ (รวมปิดงาน) และแก้ไขฟิลด์วางแผน/ส่งมอบได้ครบ`
+      : `${ACCESS_LABEL_TH[this.role()]}: ลากสถานะทำงานได้ถึงพร้อมตรวจ QA / กำลังตรวจ QA และบันทึกได้เฉพาะลิงก์ MR / ผล PoC / สาเหตุบั๊ก (การปิดงานและการตั้งแต้มขนาด/วันส่งครั้งแรกเป็นสิทธิ์ของหัวหน้าทีมหรือผู้ดูแลระบบ)`,
   );
 
   protected readonly fields = { text: 'text', value: 'value' };
@@ -407,7 +411,7 @@ export class WorkBoard {
    */
   protected readonly velocityLabel = computed(() => {
     const report = this.report();
-    if (report.doneTotal === 0) return 'ยังไม่มีใบ Done';
+    if (report.doneTotal === 0) return 'ยังไม่มีใบที่ปิดแล้ว';
     if (report.donePointed > 0) return `${this.velocityTotal()} pts`;
     const md = report.velocity.reduce((sum, row) => sum + row.md, 0);
     return `ปิด ${report.doneTotal} ใบ · ${Math.round(md * 10) / 10} MD`;
@@ -416,9 +420,9 @@ export class WorkBoard {
   protected readonly velocityNote = computed(() => {
     const report = this.report();
     if (report.doneTotal === 0) return '';
-    if (report.donePointed === 0) return 'ยังไม่มีใบ Done ที่กรอก Story Points จึงนับเป็น Estimate MD';
+    if (report.donePointed === 0) return 'ยังไม่มีใบที่ปิดแล้วและกรอกแต้มขนาด จึงนับเป็นประมาณการ MD';
     if (report.donePointed < report.doneTotal) {
-      return `กรอก Story Points ${report.donePointed} จาก ${report.doneTotal} ใบ Done`;
+      return `กรอกแต้มขนาด ${report.donePointed} จาก ${report.doneTotal} ใบที่ปิดแล้ว`;
     }
     return '';
   });

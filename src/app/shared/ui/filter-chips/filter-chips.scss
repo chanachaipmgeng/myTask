@@ -111,7 +111,6 @@
   color: var(--ink-2);
 }
 
-:host-context(body.e-light-mode) .chip-pill-btn:not(.is-active) .chip-pill-count,
 :host-context(.e-light-mode) .chip-pill-btn:not(.is-active) .chip-pill-count {
   background: rgba(20, 43, 80, 0.08);
 }

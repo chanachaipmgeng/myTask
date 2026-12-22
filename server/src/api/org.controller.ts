@@ -867,6 +867,7 @@ export class OrgController {
     let closedEstimateMd = 0;
     let blockerCount = 0;
     let defectCount = 0;
+    let blockerDefectCount = 0;
 
     const stageMap = new Map<string, { count: number; delayedCount: number }>();
     const trackMap = new Map<string, { count: number; estimateMd: number; actualMd: number }>();
@@ -891,12 +892,18 @@ export class OrgController {
         closedEstimateMd += est;
       }
 
-      if (d.isBlocked === true || d.isBlocked === 'true') {
+      const blocked = d.isBlocked === true || d.isBlocked === 'true';
+      const defect = Boolean(d.bugCause) || d.exceptionTag === 'BUG';
+      if (blocked) {
         blockerCount++;
       }
 
-      if (d.bugCause || d.exceptionTag === 'BUG') {
+      if (defect) {
         defectCount++;
+      }
+
+      if (blocked || defect) {
+        blockerDefectCount++;
       }
 
       const status = d.workflowStatus || d.status || (item.closed ? 'Done' : 'Backlog');
@@ -991,6 +998,7 @@ export class OrgController {
       progressPercent,
       blockerCount,
       defectCount,
+      blockerDefectCount,
       stageDistribution,
       trackBreakdown,
       agingTickets: agingTickets.slice(0, 10),

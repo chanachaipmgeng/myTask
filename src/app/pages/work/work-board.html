@@ -80,7 +80,7 @@
           @if (data.storyPoints) {
             <span>{{ data.storyPoints }} pts</span>
           } @else if (data.estimateMd) {
-            <span class="tabular-nums" title="ประมาณการ (ยังไม่มี Story Points)">{{ data.estimateMd }} MD</span>
+            <span class="tabular-nums" title="ประมาณการ (ยังไม่มีแต้มขนาด)">{{ data.estimateMd }} MD</span>
           }
         </div>
         <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
@@ -150,7 +150,7 @@
         <div>
           <p class="app-modal__intro-title">{{ ticket.id }} · {{ ticket.title || ticket.module }}</p>
           <p class="app-modal__intro-meta">
-            สถานะ: {{ ticket.workflowStatus }} · เริ่ม: {{ ticket.actualStartOn ? formatDateOnly(ticket.actualStartOn) : '—' }} · Reopen: {{ ticket.reopenCount }}
+            สถานะ: {{ statusLabel(ticket) }} · เริ่ม: {{ ticket.actualStartOn ? formatDateOnly(ticket.actualStartOn) : '—' }} · เปิดซ้ำ: {{ ticket.reopenCount }}
           </p>
         </div>
         <app-sf-button
@@ -190,7 +190,7 @@
             (valueChange)="setCategory($event)"
           />
         </app-form-field>
-        <app-form-field label="Story Points" hint="แต้มขนาดงาน · แก้ได้เฉพาะหัวหน้าทีมและผู้ดูแลระบบ">
+        <app-form-field label="แต้มขนาด" hint="แต้มขนาดงาน (1, 2, 3, 5, 8 หรือ 13) · แก้ได้เฉพาะหัวหน้าทีมและผู้ดูแลระบบ">
           <app-sf-dropdown
             [items]="storyOptions"
             [value]="storyValue()"
@@ -206,7 +206,7 @@
             (valueChange)="setDueIso($event)"
           />
         </app-form-field>
-        <app-form-field class="md:col-span-2" label="ลิงก์ MR" hint="จำเป็นก่อนเข้า Code Review">
+        <app-form-field class="md:col-span-2" label="ลิงก์ MR" hint="จำเป็นก่อนเข้าตรวจโค้ด">
           <app-sf-textbox [value]="mrLink()" (valueChange)="setMr($event)" placeholder="https://git.local/mr/..." />
         </app-form-field>
         @if (workCategory() === 'R&D-PoC') {
@@ -219,7 +219,7 @@
           </app-form-field>
         }
         @if (bugCategory()) {
-          <app-form-field label="สาเหตุ Bug" hint="จำเป็นก่อนปิด Done">
+          <app-form-field label="สาเหตุบั๊ก" hint="จำเป็นก่อนปิดงาน">
             <app-sf-dropdown
               [items]="causeOptions"
               [value]="bugCause()"
@@ -235,8 +235,8 @@
           variant="nested"
           class="md:col-span-2"
           title="เส้นเหตุการณ์ส่งมอบ"
-          subtitle="ลำดับ milestone จากฟิลด์ใบงาน + stage log · จุด Ready for QA คือ Fair Cutoff ของ Dev"
-          [badge]="'Reopen ' + (ticket.reopenCount || 0)"
+          subtitle="ลำดับขั้นจากฟิลด์ใบงานและบันทึกสถานะ · จุดพร้อมตรวจ QA คือวันที่วัดส่งตรงของ Dev"
+          [badge]="'เปิดซ้ำ ' + (ticket.reopenCount || 0)"
           [badgeTone]="ticket.reopenCount > 0 ? 'warning' : 'info'"
         >
           @if (ticket.isPaused) {
@@ -247,7 +247,7 @@
                 [content]="'พักงานอยู่' + (ticket.pausedByTicketId ? ' เพราะงานด่วน ' + ticket.pausedByTicketId : ' (งานด่วนผู้บริหาร)') + ': กำหนดส่งเดิม ' + (ticket.originalFirstDueOn || '—') + ' → ใหม่ ' + (ticket.firstDueOn || '—') + ' (เลื่อนชดเชย +' + (ticket.pausedDays || 0) + ' วันทำการ)'"
               />
               <app-sf-button cssClass="e-small e-outline e-success" type="button" (click)="resumePaused(ticket.id)">
-                ปลดพักงาน (Resume)
+                ปลดพักงาน
               </app-sf-button>
             </div>
           }
@@ -291,7 +291,7 @@
             @if (isMdDirect() && assigneeWipOptions().length > 0) {
               <div class="mt-1 flex flex-col gap-1 border-t border-[color:var(--line)] pt-3">
                 <app-form-field
-                  label="งาน In Progress ที่จะ Auto-Shift"
+                  label="งานที่กำลังทำที่จะพักและเลื่อนวันส่ง"
                   [hint]="'ขยับ +' + Math.max(1, Math.ceil(ticket.estimateMd || 1)) + ' วันทำงานเมื่อบันทึก'"
                 >
                   <app-sf-multiselect
@@ -305,7 +305,7 @@
                 </app-form-field>
               </div>
             } @else if (isMdDirect()) {
-              <p class="text-xs text-muted m-0">ไม่พบงาน In Progress / Reopened อื่นของผู้รับผิดชอบที่ต้องพักเวลา</p>
+              <p class="text-xs text-muted m-0">ไม่พบงานที่กำลังทำหรืองานเปิดซ้ำอื่นของผู้รับผิดชอบที่ต้องพักเวลา</p>
             }
           </div>
         </app-section-card>
@@ -356,7 +356,7 @@
   <div class="mt-3 flex flex-col gap-3">
     <app-sf-message
       severity="Warning"
-      [content]="'ใบงานด่วนสั่งตรงจาก MD: ' + (pendingMdTicket()?.id ?? '') + ' (ประมาณการ ' + (pendingMdTicket()?.estimateMd ?? 1) + ' MD) — พบงาน In Progress / Reopened ในมือ ' + conflictingWipTickets().length + ' ใบ'"
+      [content]="'ใบงานด่วนสั่งตรงจาก MD: ' + (pendingMdTicket()?.id ?? '') + ' (ประมาณการ ' + (pendingMdTicket()?.estimateMd ?? 1) + ' MD) — พบงานที่กำลังทำหรืองานเปิดซ้ำในมือ ' + conflictingWipTickets().length + ' ใบ'"
     />
     <app-section-card variant="nested" [showHead]="false">
       <ul class="m-0 pl-4 text-xs list-disc space-y-1">

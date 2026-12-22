@@ -222,7 +222,7 @@
 
                   @if (aiReviewResult(); as rev) {
                     @if (rev.ticketId === sel.ticketId) {
-                      <div class="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3 text-xs flex flex-col gap-1.5">
+                      <div class="rounded-[var(--radius-nested)] border border-violet-500/30 bg-violet-500/5 p-3 text-xs flex flex-col gap-1.5">
                         <div class="flex items-center justify-between gap-2">
                           <span class="font-semibold">{{ rev.res.summary }}</span>
                           <app-status-badge

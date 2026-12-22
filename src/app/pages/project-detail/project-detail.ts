@@ -468,6 +468,18 @@ export class ProjectDetailPage {
       (t) => ProjectDetailPage.isServerBlocked(t) || ProjectDetailPage.isServerDefect(t),
     ),
   );
+  /** Same unique count on the KPI card and the side panel: blocked or defect, counted once. */
+  readonly blockerDefectCount = computed(() => {
+    if (this.kpiListsReady()) return this.blockerDefectTickets().length;
+    const stats = this.project()?.stats;
+    if (!stats) return 0;
+    return stats.blockerDefectCount ?? stats.blockerCount + stats.defectCount;
+  });
+  readonly blockerDefectHint = computed(() => {
+    const stats = this.project()?.stats;
+    const unique = this.blockerDefectCount();
+    return `นับใบงานไม่ซ้ำ ${unique} ใบ · ติดขัด ${stats?.blockerCount ?? 0} · บั๊ก ${stats?.defectCount ?? 0}`;
+  });
 
   protected openWipKpi(): void {
     this.chartDrill.openTickets('ใบงานคงค้าง', this.openWipTickets(), {

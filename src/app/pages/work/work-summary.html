@@ -88,7 +88,7 @@
             @if (activeBucket(); as bucket) {
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 @for (project of pagedProjects(); track project.projectKey) {
-                  <div class="stuck-project p-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--card)]">
+                  <div class="stuck-project p-3 rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--card)]">
                     <div class="flex items-center justify-between gap-2 mb-2">
                       <h4 class="stuck-project__title m-0 truncate">
                         @if (projectRoute(project.projectKey); as link) {
