@@ -14,7 +14,8 @@ import {
   resolveSyncUserActive,
   teamLabelForId,
 } from '../../../../shared/domain/op-team-staging';
-import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import { stableStringify } from '../../../../shared/domain/score-ledger';
+import { autoResumeOnDelivery, todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { isQaBounce } from '../../../../shared/domain/notifications';
 import { NotificationsService, QaBounce } from '../../notifications/notifications.service';
 import { sendOpsAlert } from '../../common/ops-alert';
@@ -467,6 +468,14 @@ export class OpenProjectSyncService implements OnModuleInit {
               programmerCfKey,
             );
             const existing = await getWorkItemByOpId(this.db, wp.id);
+            // The overlap reads tickets again that are already stored. Mapping them once more would
+            // only undo edits made in myTask since then.
+            const notNewer = Boolean(since && existing && !isNewerThanStored(wp.updatedAt, existing.opUpdatedAt));
+            // Logging time may leave updatedAt as it was, so the logged time is compared as well.
+            if (notNewer && existing?.opSpentTime === (wp.spentTime ?? null)) {
+              unchanged += 1;
+              continue;
+            }
             // Activities (reopen) เฉพาะเมื่อใบใหม่หรือ WP อัปเดตหลัง opUpdatedAt ล่าสุด — ลด N+1
             let activities: Awaited<ReturnType<typeof client.getActivities>> | undefined;
             if (mapping.countReopens) {
@@ -481,7 +490,7 @@ export class OpenProjectSyncService implements OnModuleInit {
 
             const approvedDueShift = existing ? (approvedShiftsMap.get(existing.id) ?? null) : null;
 
-            const mapped = mapWorkPackage(wp, {
+            const fresh = mapWorkPackage(wp, {
               mapping,
               hoursPerMd: settings.hoursPerMd,
               personByOpUser: personByOp,
@@ -494,7 +503,14 @@ export class OpenProjectSyncService implements OnModuleInit {
               masterRules,
               sizingRubrics,
             });
-            if (existing && stableTicketJson(existing) === stableTicketJson(mapped)) {
+            // Only the logged time is new: leave everything else, edits made in myTask included.
+            const mapped =
+              notNewer && existing
+                ? { ...existing, actualMd: fresh.actualMd, opSpentTime: fresh.opSpentTime }
+                : fresh;
+            // Compare what would be stored: upsertWorkItem lifts a pause on delivery the same way.
+            const next = autoResumeOnDelivery(mapped, todayInBangkok());
+            if (existing && stableStringify(existing) === stableStringify(next)) {
               unchanged += 1;
               continue;
             }
@@ -522,7 +538,7 @@ export class OpenProjectSyncService implements OnModuleInit {
           }
         }
 
-        const status = errors.length > 0 && added + updated === 0 ? 'failed' : 'success';
+        const status = errors.length > 0 && added + updated + unchanged === 0 ? 'failed' : 'success';
         if (qaBounces.length > 0) await this.notifications?.qaBounced(qaBounces);
         await finishSyncRun(this.db, runId, { status, added, updated, unchanged, errors });
         await this.db.audit(startedBy, 'openproject.sync', 'openproject', {
@@ -1573,6 +1589,9 @@ function singleLink(link: OpLink | OpLink[] | undefined): OpLink | undefined {
   return Array.isArray(link) ? link[0] : link;
 }
 
-function stableTicketJson(ticket: unknown): string {
-  return JSON.stringify(ticket);
+/** Without a readable time on both sides the ticket counts as newer, so it is never skipped by mistake. */
+function isNewerThanStored(updatedAt: string | null | undefined, stored: string | null | undefined): boolean {
+  const incoming = Date.parse(updatedAt ?? '');
+  const known = Date.parse(stored ?? '');
+  return Number.isNaN(incoming) || Number.isNaN(known) || incoming > known;
 }

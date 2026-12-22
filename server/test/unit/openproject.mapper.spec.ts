@@ -637,6 +637,40 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     assert.equal(ticket.weekOffset, 0);
   });
 
+  describe('close date', () => {
+    const closedWp = (): OpWorkPackage => ({
+      ...sampleWp(),
+      updatedAt: '2026-12-21T03:00:00Z',
+      _links: { ...sampleWp()._links, status: { href: '/api/v3/statuses/12', title: 'Closed' } },
+    });
+    const map = (over: Partial<MapContext>) =>
+      mapWorkPackage(closedWp(), { ...baseCtx(), today: '2026-12-22', ...over });
+    const stored = (over: Partial<Ticket>): Ticket => ({ ...map({}), ...over });
+
+    it('keeps the stored close date when no history was read', () => {
+      assert.equal(map({ existing: stored({ closedOn: '2026-11-28' }) }).closedOn, '2026-11-28');
+    });
+
+    it('keeps the stored close date when the history shows no close', () => {
+      const existing = stored({ closedOn: '2026-11-28' });
+      assert.equal(map({ existing, activities: [] }).closedOn, '2026-11-28');
+    });
+
+    it('uses the last edit only when no close date is known', () => {
+      assert.equal(map({ activities: [] }).closedOn, '2026-12-21');
+      assert.equal(map({ existing: stored({ closed: false, closedOn: null }) }).closedOn, '2026-12-21');
+    });
+
+    it('takes the latest close from the history over the stored date', () => {
+      const activities = [
+        { createdAt: '2026-11-28T03:00:00Z', details: [{ raw: 'Status changed from In progress to Closed' }] },
+        { createdAt: '2026-12-01T03:00:00Z', details: [{ raw: 'Status changed from Closed to In progress' }] },
+        { createdAt: '2026-12-20T03:00:00Z', details: [{ raw: 'Status changed from In progress to Closed' }] },
+      ];
+      assert.equal(map({ existing: stored({ closedOn: '2026-11-28' }), activities }).closedOn, '2026-12-20');
+    });
+  });
+
   it('updates dodPassed to true on close and grants REQ fair credit for reviewed Rejected tickets', () => {
     const baseWp: OpWorkPackage = {
       id: 74102,

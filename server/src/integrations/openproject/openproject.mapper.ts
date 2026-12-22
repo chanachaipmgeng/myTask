@@ -377,6 +377,7 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'estimateMd',
   'estimateSource',
   'actualMd',
+  'opSpentTime',
   'weekOffset',
   'closed',
   'closedOn',
@@ -593,8 +594,11 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const rawPolicyDate = dateOnly(customValue(wp, cf.policyDate) ?? undefined);
 
   const actualStartOn = dateOnly(wp.startDate ?? undefined) ?? rawReceiptDate;
+  // Most syncs do not read the history: the last edit must then not replace a known close date.
   const closedOn = closed
-    ? (closedOnFromActivities(ctx.activities, mapping, ctx.masterRules) ?? dateOnly(wp.updatedAt))
+    ? (closedOnFromActivities(ctx.activities, mapping, ctx.masterRules) ??
+      (ctx.existing?.closed ? ctx.existing.closedOn : null) ??
+      dateOnly(wp.updatedAt))
     : null;
 
   const resolvedSla = resolveTicketSlaAndDueDates({
@@ -689,6 +693,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     source: 'openproject',
     opId: wp.id,
     opProject: project,
+    opSpentTime: wp.spentTime ?? null,
     opUpdatedAt: (wp.updatedAt ?? '').trim() || ctx.existing?.opUpdatedAt || null,
     opType: typeName || undefined,
     opTypeId,
@@ -901,7 +906,7 @@ export function firstReadyForQaFromActivities(
   return hit ? dateOnly(hit.at) : null;
 }
 
-function closedOnFromActivities(
+export function closedOnFromActivities(
   activities: readonly OpActivity[] | undefined,
   mapping: OpenProjectMapping,
   masterRules?: MasterMapperRules,
