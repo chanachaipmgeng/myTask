@@ -109,7 +109,7 @@ export class PersonWorkspaceDetailPage {
   private readonly chartDrill = inject(ChartDrillService);
   private readonly api = inject(ApiClient, { optional: true });
   protected readonly workspace = inject(WorkspaceFilter);
-  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => {
     const id = this.selectedPersonId();
     return id ? [id] : [];

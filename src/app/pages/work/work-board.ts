@@ -299,7 +299,7 @@ export class WorkBoard {
     () => currentSession()?.person.id ?? currentViewer().id,
   );
 
-  /** Closed tickets of the last 180 days from the server; the app's own list holds only part of them. */
+  /** Closed tickets of this year from the server; the app's own list holds only part of them. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
 
   protected readonly browseQuery = computed(() =>

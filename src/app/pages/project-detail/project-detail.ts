@@ -670,7 +670,7 @@ export class ProjectDetailPage {
     }
     const why = this.serverTickets()
       ? `ตารางโหลดสูงสุด ${(ProjectDetailPage.SERVER_TICKET_PAGE * ProjectDetailPage.SERVER_TICKET_MAX_PAGES).toLocaleString('th-TH')} ใบที่อัปเดตล่าสุด`
-      : 'ยังโหลดจากเซิร์ฟเวอร์ไม่ได้ จึงแสดงเฉพาะใบที่หน้าเว็บโหลดไว้ (ปิดภายใน 180 วัน)';
+      : 'ยังโหลดจากเซิร์ฟเวอร์ไม่ได้ จึงแสดงเฉพาะใบที่หน้าเว็บโหลดไว้ (ปิดในปีนี้)';
     return `แสดง ${shown.toLocaleString('th-TH')} จาก ${total.toLocaleString('th-TH')} ใบงาน · ${why}`;
   });
 

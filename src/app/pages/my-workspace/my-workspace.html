@@ -76,7 +76,7 @@
       [value]="view().closedCount"
       [trendValue]="view().closedCount === 0 ? 'ยังไม่มีงานปิด' : closedProgressPct() + '% ปิดแล้ว'"
       [trendDirection]="view().closedCount > 0 && view().index >= view().target ? 'up' : 'flat'"
-      [hint]="view().closedCount === 0 ? 'ดัชนีคะแนนเริ่มนับเมื่อปิดใบแรก · เป้า ' + view().target : 'ปิดใน 365 วันล่าสุด · ดัชนีคะแนน ' + view().indexLabel + ' (คิดจาก' + indexWindowNote() + ') / เป้า ' + view().target"
+      [hint]="view().closedCount === 0 ? 'ดัชนีคะแนนเริ่มนับเมื่อปิดใบแรก · เป้า ' + view().target : 'ปิดในปีนี้ · ดัชนีคะแนน ' + view().indexLabel + ' (คิดจาก' + indexWindowNote() + ') / เป้า ' + view().target"
       iconCss="e-icons e-check"
       accent="success"
       layout="icon-start"
@@ -212,8 +212,8 @@
       <!-- Priority 2: Overview Donut + Index Sparkline -->
       <app-section-card
         title="ภาพรวมสถานะงาน"
-        [subtitle]="'ใบที่เปิดอยู่ + ใบที่ปิดใน 365 วันล่าสุด · ดัชนีกลางวงคิดจาก' + indexWindowNote() + ' · กดที่กราฟเพื่อดูใบงาน'"
-        badge="ปิดใน 365 วัน"
+        [subtitle]="'ใบที่เปิดอยู่ + ใบที่ปิดในปีนี้ · ดัชนีกลางวงคิดจาก' + indexWindowNote() + ' · กดที่กราฟเพื่อดูใบงาน'"
+        badge="ปิดในปีนี้"
         badgeTone="violet"
       >
         <div class="me-overview-grid">

@@ -57,7 +57,7 @@ export class AnalyticsPage {
   protected readonly pageCrumb = pageCrumb;
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
-  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);

@@ -1,34 +1,36 @@
 /**
- * ช่วงเวลาของตัวเลขใบปิด — ทุกหน้าที่เขียน「180 วัน」ต้องนับจากกติกานี้
+ * ช่วงเวลาของตัวเลขใบปิด — ทุกหน้าที่เขียน「ปีนี้」ต้องนับจากกติกานี้
  * (บอร์ดเคยเขียน「เสร็จแล้ว 32 ใบ (180 วัน)」ทั้งที่ทุกใบปิดมาเกินปี)
  */
 import { Ticket } from './models';
 
-/** ช่วงใบปิดที่ใช้คิดตัวเลขทีม (ตรงกับ GET /api/cockpit/closed-tickets) */
-export const CLOSED_WINDOW_DAYS = 180;
+/** Most closed tickets one list sends to the browser (a full year of the whole company is about 17,000). */
+export const CLOSED_LIST_MAX = 30_000;
 
-function shiftDay(iso: string, days: number): string {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-  const date = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+/** วันแรก (YYYY-MM-DD) ของช่วงใบปิด: 1 ม.ค. ของปีปัจจุบัน — ใช้ทั้งสถิติและดัชนีคะแนน */
+export function closedWindowStart(todayIso: string): string {
+  return `${todayIso.slice(0, 4)}-01-01`;
 }
 
-/** วันแรก (YYYY-MM-DD) ของช่วงใบปิดย้อนหลัง `days` วัน */
-export function closedWindowStart(todayIso: string, days: number = CLOSED_WINDOW_DAYS): string {
-  return shiftDay(todayIso, -days);
-}
-
-export function isClosedWithinWindow(
-  ticket: Pick<Ticket, 'closed' | 'closedOn'>,
-  todayIso: string,
-  days: number = CLOSED_WINDOW_DAYS,
-): boolean {
+export function isClosedWithinWindow(ticket: Pick<Ticket, 'closed' | 'closedOn'>, todayIso: string): boolean {
   if (!ticket.closed) {
     return false;
   }
   const closedOn = (ticket.closedOn ?? '').slice(0, 10);
-  return !!closedOn && closedOn >= closedWindowStart(todayIso, days);
+  return !!closedOn && closedOn >= closedWindowStart(todayIso);
+}
+
+/** Open tickets plus the ones closed in the window; a closed ticket without a date stays. */
+export function withoutOlderClosed<T extends Pick<Ticket, 'closed' | 'closedOn'>>(
+  tickets: readonly T[],
+  todayIso: string,
+): T[] {
+  return tickets.filter((t) => !t.closed || !t.closedOn || isClosedWithinWindow(t, todayIso));
+}
+
+/** YYYY-MM of a month only partly inside the window, or '' when the window starts on the 1st. */
+export function partialWindowMonth(windowStart: string): string {
+  return windowStart && !windowStart.endsWith('-01') ? windowStart.slice(0, 7) : '';
 }
 
 /** ใบปิดที่ server ส่งมาให้ พร้อมขอบเขตคนและวันแรกของช่วง */
@@ -62,9 +64,8 @@ export interface ClosedTicketSplit {
 export function splitDoneByWindow(
   doneTickets: readonly Pick<Ticket, 'closedOn'>[],
   todayIso: string,
-  days: number = CLOSED_WINDOW_DAYS,
 ): ClosedTicketSplit {
-  const start = closedWindowStart(todayIso, days);
+  const start = closedWindowStart(todayIso);
   let inWindow = 0;
   for (const ticket of doneTickets) {
     const closedOn = (ticket.closedOn ?? '').slice(0, 10);
@@ -76,32 +77,32 @@ export function splitDoneByWindow(
 }
 
 /**
- * ป้ายช่วงเวลาของตัวเลขใบปิด — เขียน「180 วัน」ได้เฉพาะเมื่อทุกใบที่นับปิดในช่วงนั้นจริง
- * เช่น「32 ใบ (ปิดเกิน 180 วันทั้งหมด)」「40 ใบ (8 ใบใน 180 วันล่าสุด)」
+ * ป้ายช่วงเวลาของตัวเลขใบปิด — เขียน「ปีนี้」ได้เฉพาะเมื่อทุกใบที่นับปิดในช่วงนั้นจริง
+ * เช่น「32 ใบ (ปิดก่อนปีนี้ทั้งหมด)」「40 ใบ (8 ใบในปีนี้)」
  */
-export function closedCountLabel(split: ClosedTicketSplit, days: number = CLOSED_WINDOW_DAYS): string {
+export function closedCountLabel(split: ClosedTicketSplit): string {
   const total = `${split.total.toLocaleString('th-TH')} ใบ`;
   if (split.total === 0) {
     return total;
   }
   if (split.older === 0) {
-    return `${total} (ใน ${days} วันล่าสุด)`;
+    return `${total} (ในปีนี้)`;
   }
   if (split.inWindow === 0) {
-    return `${total} (ปิดเกิน ${days} วันทั้งหมด)`;
+    return `${total} (ปิดก่อนปีนี้ทั้งหมด)`;
   }
-  return `${total} (${split.inWindow.toLocaleString('th-TH')} ใบใน ${days} วันล่าสุด)`;
+  return `${total} (${split.inWindow.toLocaleString('th-TH')} ใบในปีนี้)`;
 }
 
 /** หมายเหตุช่วงเวลาอย่างเดียว (ไม่มีจำนวน) สำหรับวางใต้ตัวเลข */
-export function closedWindowNote(split: ClosedTicketSplit, days: number = CLOSED_WINDOW_DAYS): string {
+export function closedWindowNote(split: ClosedTicketSplit): string {
   if (split.total === 0 || split.older === 0) {
-    return `ใน ${days} วันล่าสุด`;
+    return 'ในปีนี้';
   }
   if (split.inWindow === 0) {
-    return `ปิดเกิน ${days} วันทั้งหมด`;
+    return 'ปิดก่อนปีนี้ทั้งหมด';
   }
-  return `${split.inWindow.toLocaleString('th-TH')} ใบใน ${days} วันล่าสุด`;
+  return `${split.inWindow.toLocaleString('th-TH')} ใบในปีนี้`;
 }
 
 /** อัตรา (%) ของใบปิด — ไม่มีใบปิดในช่วง = ไม่มีค่าให้แสดง ไม่ใช่ 0% */
@@ -113,4 +114,4 @@ export function closedRateLabel(ratePercent: number, closedCount: number, digits
   return `${digits > 0 ? text.replace(/\.0+$/, '') : text}%`;
 }
 
-export const NO_CLOSED_IN_WINDOW_HINT = `ยังไม่มีใบปิดใน ${CLOSED_WINDOW_DAYS} วันล่าสุด`;
+export const NO_CLOSED_IN_WINDOW_HINT = 'ยังไม่มีใบปิดในปีนี้';

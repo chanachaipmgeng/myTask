@@ -72,7 +72,7 @@ export class QualityAuditPage {
   protected readonly pageCrumb = pageCrumb;
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
-  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly browse = inject(TicketBrowseState);
 

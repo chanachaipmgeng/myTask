@@ -61,7 +61,7 @@
     <app-kpi-stat
       title="ดัชนีเฉลี่ย"
       [value]="directoryStats().avgIndex"
-      [hint]="directoryStats().scoredCount > 0 ? 'ใบปิดใน 180 วัน · เฉลี่ยจาก ' + directoryStats().scoredCount + ' คนที่มีคะแนน' : 'ยังไม่มีคนที่มีคะแนนปิดใบ'"
+      [hint]="directoryStats().scoredCount > 0 ? 'ใบปิดในปีนี้ · เฉลี่ยจาก ' + directoryStats().scoredCount + ' คนที่มีคะแนน' : 'ยังไม่มีคนที่มีคะแนนปิดใบ'"
       iconCss="e-icons e-star-filled"
       [accent]="directoryStats().scoredCount > 0 ? 'success' : 'default'"
       layout="icon-start"

@@ -148,7 +148,7 @@
       }
 
       @if (activeTab() === 'tickets') {
-        <app-section-card title="คะแนนใบงาน" subtitle="ดัชนีและใบที่ปิดของคนนี้ในรอบ 180 วัน">
+        <app-section-card title="คะแนนใบงาน" subtitle="ดัชนีและใบที่ปิดของคนนี้ในปีนี้">
           <p class="person-ws__hint">
             ดัชนี {{ closedTickets().length > 0 && personRow() ? personRow()!.index.toFixed(1) : '—' }}
             · แผน {{ closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—' }}
@@ -163,7 +163,7 @@
             </app-sf-button>
           </div>
           @if (closedWorkRows().length === 0) {
-            <p class="person-ws__empty m-0 mt-3">ยังไม่มีใบที่ปิดในรอบ 180 วัน</p>
+            <p class="person-ws__empty m-0 mt-3">ยังไม่มีใบที่ปิดในปีนี้</p>
           } @else {
             <div class="mt-3">
               <app-sf-grid

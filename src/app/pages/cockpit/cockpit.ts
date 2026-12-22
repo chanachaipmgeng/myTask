@@ -184,9 +184,8 @@ export class CockpitPage {
   }
 
   private readonly closedScopeIds = computed(() => [...new Set(this.glancePeople().map((p) => p.id))].sort());
-  /** The app's tickets plus the server's closed list for the people on screen (180-day window). */
+  /** The app's tickets plus the server's closed list for the people on screen (closed this year). */
   private readonly closed = createClosedTicketsSource(() => this.closedScopeIds());
-  private readonly closedRemote = this.closed.remote;
   private readonly sourceTickets = this.closed.tickets;
 
   /** True when viewing as Member (or legacy /me/cockpit); false for Lead/Admin team & org cockpit */
@@ -477,7 +476,7 @@ export class CockpitPage {
     const points = mdCompositionTrend(this.glanceTickets());
     // Months up to the one the server's closed window starts in are only partly loaded: say so on
     // the axis rather than let a short bar read as a slow month.
-    const partialMonth = this.closedRemote()?.windowStart.slice(0, 7) ?? '';
+    const partialMonth = this.closed.partialMonth();
     if (!partialMonth) return points;
     const keys = this.closedMonthKeys();
     return points.map((p, i) => (keys[i] && keys[i] <= partialMonth ? { ...p, month: `${p.month} (บางส่วน)` } : p));
@@ -524,7 +523,7 @@ export class CockpitPage {
     const indexByMonth = this.monthlyTeamIndex();
     // The month the server window starts in is only partly loaded, so its index would be scored
     // against a full month's quota; leave it out, like months nobody on screen closed anything in.
-    const partialMonth = this.closedRemote()?.windowStart.slice(0, 7) ?? '';
+    const partialMonth = this.closed.partialMonth();
     const points: OlsTrendPoint[] = raw.map((d, i) => {
       const key = keys[i] ?? '';
       const score = key && key > partialMonth ? (indexByMonth.get(key) ?? null) : null;

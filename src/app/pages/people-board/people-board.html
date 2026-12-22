@@ -25,7 +25,7 @@
       layout="icon-start"
       title="ดัชนีเฉลี่ย"
       [value]="summary().avg ?? '—'"
-      [hint]="'ใบปิดใน 180 วัน · เฉลี่ยจาก ' + summary().scored + ' คนที่มีคะแนน · ทั้งหมด ' + summary().people + ' คน'"
+      [hint]="'ใบปิดในปีนี้ · เฉลี่ยจาก ' + summary().scored + ' คนที่มีคะแนน · ทั้งหมด ' + summary().people + ' คน'"
       iconCss="e-icons e-star-filled"
       [accent]="summary().avg !== null && summary().avg! >= target ? 'success' : 'warning'"
     />
@@ -61,7 +61,7 @@
   <div main class="flex flex-col gap-4">
     <app-section-card
       [title]="'กราฟดัชนีพัฒนาการเทียบเกณฑ์มาตรฐาน (' + target + ')'"
-      subtitle="ดัชนีคิดจากใบที่ปิดใน 180 วัน · ส่วนแผนเทียบ MD ที่ปิดกับโควตาสัปดาห์ × จำนวนสัปดาห์ (หักวันลา). คอลัมน์งานค้างคือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วนใช้จริงต่อประมาณการอยู่ใน 0.8–1.5. กดที่กราฟเพื่อดูใบงาน"
+      subtitle="ดัชนีคิดจากใบที่ปิดในปีนี้ · ส่วนแผนเทียบ MD ที่ปิดกับโควตาสัปดาห์ × จำนวนสัปดาห์ (หักวันลา). คอลัมน์งานค้างคือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วนใช้จริงต่อประมาณการอยู่ใน 0.8–1.5. กดที่กราฟเพื่อดูใบงาน"
       [badge]="(summary().scored > chartMax ? chartMax + ' คนแรกจาก ' + summary().scored + ' คนที่มีคะแนน · ' : '') + 'เป้า ' + target"
       badgeTone="secondary"
     >
@@ -101,7 +101,7 @@
             />
           </div>
         } @else {
-          <span class="text-muted" title="ไม่มีใบที่ปิดใน 180 วัน จึงยังไม่มีดัชนี">—</span>
+          <span class="text-muted" title="ไม่มีใบที่ปิดในปีนี้ จึงยังไม่มีดัชนี">—</span>
         }
       </ng-template>
       <ng-template #alertTpl let-data>

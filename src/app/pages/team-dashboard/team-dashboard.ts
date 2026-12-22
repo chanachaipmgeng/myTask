@@ -121,7 +121,7 @@ export class TeamDashboard {
     }
   });
   /**
-   * The app's tickets plus the server's closed list (180 days) for the people on screen — the
+   * The app's tickets plus the server's closed list (this year) for the people on screen — the
    * bootstrap holds only a fraction of a team's closed tickets. Same source as /cockpit.
    */
   private readonly closed = createClosedTicketsSource(() => this.scopedPeople().map((p) => p.id));
@@ -562,7 +562,7 @@ export class TeamDashboard {
 
   /** เป้าส่งตรงเวลาจากตั้งค่าระบบ (เดียวกับ /cockpit) — 75 คือเป้าดัชนี ไม่ใช่เป้าตรงเวลา */
   protected readonly onTimeTarget = onTimeTargetPct;
-  /** Which closed tickets the KPIs and charts cover (180 days, or what loaded). */
+  /** Which closed tickets the KPIs and charts cover (this year, or what loaded). */
   protected readonly closedWindowHint = this.closed.windowHint;
   /** A member sees only their own score, so the card is theirs, not a team average. */
   protected readonly indexIsMine = computed(() => effectiveRole() === 'member');

@@ -61,7 +61,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 export class PeopleBoard {
   private readonly scorecard = inject(ScorecardService);
   protected readonly workspace = inject(WorkspaceFilter);
-  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly theme = inject(ThemeService);
   protected readonly viewport = inject(ViewportService);
@@ -137,7 +137,7 @@ export class PeopleBoard {
     exportFileName: 'people-scorecard',
   });
   protected readonly trackToneMap = trackToneMap;
-  /** Board summary over the people shown: index comes from tickets closed in the last 180 days. */
+  /** Board summary over the people shown: index comes from tickets closed this year. */
   protected readonly summary = computed(() => {
     const rows = this.rows();
     // Same rule as the people directory: people with an index.

@@ -157,7 +157,7 @@ export class TicketsPage {
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
-  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() =>
     this.isMine() ? [this.activePersonId()] : this.workspace.teamPeopleIds(),
   );
@@ -644,7 +644,7 @@ export class TicketsPage {
 
   /**
    * Card 1 counts what the table lists (from the server: closed tickets go back to the start).
-   * Cards 2–4 use the same scope as the work hub (team / people filter, closed in the last 180 days),
+   * Cards 2–4 use the same scope as the work hub (team / people filter, closed this year),
    * so they match /work and /cockpit instead of the 15 rows on the current page.
    */
   protected readonly myTicketStats = computed(() => {
@@ -674,7 +674,7 @@ export class TicketsPage {
       listedClosed,
       /** Open tickets in the same scope as the work hub. */
       openCount: counts.open,
-      /** Closed tickets loaded for the same scope (synced ones reach back 180 days; local ones stay). */
+      /** Closed tickets loaded for the same scope (synced ones reach back to 1 January; local ones stay). */
       closedCount: counts.done,
       closedWindowNote: closedWindowNote(
         splitDoneByWindow(scoped.filter((t) => ticketBrowseBucket(t) === 'done'), todayInBangkok()),
