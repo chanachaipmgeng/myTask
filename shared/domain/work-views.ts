@@ -689,11 +689,12 @@ function addCalendarDaysIso(iso: string, days: number): string {
 function sanitizeGanttLabel(raw: string): string {
   return raw
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '[')
     .replace(/&gt;/gi, ']')
     .replace(/<([^>]{1,24})>/g, '[$1]')
     .replace(/[<>]/g, '')
+    // Last, so that text such as "&amp;lt;" is decoded once, not twice.
+    .replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -1250,7 +1250,7 @@ export function validateMapping(input: unknown): { mapping: OpenProjectMapping |
   if (!TYPES.includes(merged.defaultType)) {
     errors.push('defaultType is invalid');
   }
-  const normalizedProjectTrack: Record<string, Track> = {};
+  const normalizedProjectTrack: [string, Track][] = [];
   for (const [project, track] of Object.entries(merged.projectTrack ?? {})) {
     const coerced = coerceTrack(String(track));
     if (!coerced) {
@@ -1258,10 +1258,10 @@ export function validateMapping(input: unknown): { mapping: OpenProjectMapping |
         `projectTrack["${project}"] must be one of Implement|RD|QA|UXBA|SUP|INFRA (or IMP|RND)`,
       );
     } else {
-      normalizedProjectTrack[project] = coerced;
+      normalizedProjectTrack.push([project, coerced]);
     }
   }
-  merged.projectTrack = normalizedProjectTrack;
+  merged.projectTrack = Object.fromEntries(normalizedProjectTrack);
   const coercedDefault = coerceTrack(String(merged.defaultTrack));
   if (!coercedDefault) {
     errors.push('defaultTrack must be one of Implement|RD|QA|UXBA|SUP|INFRA (or IMP|RND)');
