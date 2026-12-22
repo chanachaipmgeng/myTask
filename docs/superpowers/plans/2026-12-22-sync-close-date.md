@@ -115,8 +115,8 @@ export async function repairCloseDates(db: Db, client: OpenProjectClient,
 
 กฎ:
 - ตรวจใบ `source = 'openproject'` ที่ปิดแล้ว ไม่ถูกลบ และ `opUpdatedAt >= since` ดึงประวัติพร้อมกันไม่เกิน 3 ใบ
-- แก้เฉพาะ `closedOn` (ทั้งใน `data` และคอลัมน์) กับ `weekOffset`
-- คิด `weekOffset` ใหม่เฉพาะใบที่ไม่มี `readyForQaAt`, `devDeliveredOn` และ `replyDate` และค่าเดิมเท่ากับ `weekOffset(firstDueOn, from)`
+- แก้เฉพาะ `closedOn` (ทั้งใน `data` และคอลัมน์) กับ `weekOffset` และ `replyDate` ที่ระบบเติมเองจากวันที่ปิดเดิม (พบตอนลงมือ)
+- คิด `weekOffset` ใหม่เฉพาะใบที่ไม่มี `readyForQaAt`, `devDeliveredOn` และ `replyDate` ที่กรอกมา และค่าเดิมเท่ากับ `weekOffset(firstDueOn, from)`
 - ใบที่ `from` หรือ `to` อยู่ในเดือนหรือไตรมาสที่มีแถวใน `kpi_snapshots` ให้ใส่ใน `locked` และไม่แก้
 - `apply: true` เขียนทุกใบใน transaction เดียว ข้ามใบที่ `opUpdatedAt` เปลี่ยนระหว่างรัน และบันทึก audit `work_item.close_date_repair` ต่อใบพร้อมค่าเดิมและค่าใหม่
 

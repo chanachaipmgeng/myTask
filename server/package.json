@@ -11,6 +11,7 @@
     "seed": "tsc -p tsconfig.json && node dist/server/src/db/seed-cli.js",
     "seed:redate": "tsc -p tsconfig.json && node dist/server/src/db/seed-redate-cli.js",
     "rotate-keys": "tsc -p tsconfig.json && node dist/server/src/db/rotate-keys-cli.js",
+    "fix-closed-dates": "tsc -p tsconfig.json && node dist/server/src/db/fix-closed-dates-cli.js",
     "test": "tsc -p tsconfig.json && node --test --enable-source-maps \"dist/server/test/unit/**/*.spec.js\"",
     "test:e2e": "tsc -p tsconfig.json && node --test --test-concurrency=1 --enable-source-maps \"dist/server/test/e2e/**/*.spec.js\""
   },
