@@ -9,15 +9,21 @@ export interface FakeOpenProject {
   /** Work package ids whose history was read, in order. */
   activityCalls: number[];
   failActivitiesFor: Set<number>;
+  /** Single tickets read (GET /work_packages/:id), in order. */
+  opened: number[];
+  /** Answer every request with an error, as when myProject cannot be used. */
+  down: boolean;
   close(): Promise<void>;
 }
 
-/** Read-only myProject stand-in: work packages, their history, users and no time entries. Everything else is 404. */
+/** Read-only myProject stand-in: work packages, their history and users; the other parts of a ticket are empty. */
 export async function startFakeOpenProject(): Promise<FakeOpenProject> {
   const tickets = new Map<number, OpWorkPackage>();
   const activities = new Map<number, OpActivity[]>();
   const activityCalls: number[] = [];
   const failActivitiesFor = new Set<number>();
+  const opened: number[] = [];
+  const state = { down: false };
 
   const server = createServer((req, res) => {
     const send = (status: number, body: unknown) =>
@@ -25,6 +31,8 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     const collection = (elements: unknown[]) =>
       send(200, { total: elements.length, count: elements.length, _embedded: { elements } });
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://fake');
+    // 422 is not retried by the client, so failures do not slow the tests down.
+    if (state.down) return send(422, {});
     if (req.method !== 'GET') return send(405, {});
     if (pathname === '/api/v3/work_packages') {
       return collection(searchParams.get('offset') === '1' ? [...tickets.values()] : []);
@@ -34,9 +42,15 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     if (history) {
       const id = Number(history[1]);
       activityCalls.push(id);
-      // 422 is not retried by the client, so a failing ticket does not slow the test down.
       return failActivitiesFor.has(id) ? send(422, {}) : collection(activities.get(id) ?? []);
     }
+    const one = /^\/api\/v3\/work_packages\/(\d+)$/.exec(pathname);
+    if (one) {
+      const id = Number(one[1]);
+      opened.push(id);
+      return tickets.has(id) ? send(200, tickets.get(id)) : send(404, {});
+    }
+    if (/^\/api\/v3\/work_packages\/\d+\/(relations|attachments|watchers)$/.test(pathname)) return collection([]);
     const user = /^\/api\/v3\/users\/(\d+)$/.exec(pathname);
     if (user) return send(200, { id: Number(user[1]), name: `User ${user[1]}` });
     return send(404, {});
@@ -48,6 +62,13 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     activities,
     activityCalls,
     failActivitiesFor,
+    opened,
+    get down() {
+      return state.down;
+    },
+    set down(value: boolean) {
+      state.down = value;
+    },
     close: () =>
       new Promise<void>((done) => {
         server.closeAllConnections();

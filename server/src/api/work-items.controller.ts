@@ -19,9 +19,10 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { extractTicketIdFromText, GitLabMergeRequestRaw } from '../../../shared/domain/gitlab-mr';
-import { Size, Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
+import { LiveTicketFields, Size, Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
 import { applyMasterStatusToTicketPatch, opStatusCandidatesForStage } from '../../../shared/domain/master-registry';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
+import { scoreOptionsFromRubrics } from '../../../shared/domain/score-ledger';
 import { scoreTicket } from '../../../shared/domain/scoring';
 import {
   addWorkingDays,
@@ -50,10 +51,12 @@ import { APP_CONFIG, AppConfig } from '../config';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import { closeOpenStageLog, insertDueShift, insertStageLog, listLeaves } from '../data/multi-team.repo';
 import { getPerson } from '../data/people.repo';
+import { listRubrics } from '../data/rubrics.repo';
 import { connectionToken, getConnection, getSettings } from '../data/settings.repo';
 import {
   getWorkItem,
   insertWorkItems,
+  lastSuccessfulSync,
   listOpenWorkItemsByAssignee,
   listWorkItems,
   nextLocalTicketId,
@@ -365,12 +368,13 @@ export class WorkItemsController {
   @Roles('admin', 'lead', 'member')
   async detail(@Param('id') id: string, @Req() req: AuthedRequest) {
     const ctx = await this.scope.resolve(req.authUser);
-    const ticket = await getWorkItem(this.db, id);
-    if (!ticket) {
+    const stored = await getWorkItem(this.db, id);
+    if (!stored) {
       return { ok: false, message: 'ไม่พบใบงาน', source: 'offline' as const };
     }
-    ctx.assertCanAccessTicket(ticket);
-    const scores = scoreTicket(ticket);
+    ctx.assertCanAccessTicket(stored);
+    let ticket = stored;
+    let live: LiveTicketFields | null = null;
     const writeback = this.config.openproject.writeback;
     const [client, opCreds] = await Promise.all([
       this.openProject.getClient(),
@@ -444,6 +448,10 @@ export class WorkItemsController {
           client.getActivities(opId),
           client.listWorkPackageWatchers(opId).catch(() => []),
         ]);
+        const opened = await this.openProject.syncOpenedTicket(client, wp, acts);
+        live = opened.live;
+        if (opened.ticket) ticket = opened.ticket;
+        if (opened.error) errors.push(opened.error);
         const wpDesc = (wp as { description?: { raw?: string; html?: string } }).description;
         description = opFormattableToText(wpDesc);
         createdAt = wp.createdAt ?? null;
@@ -522,8 +530,11 @@ export class WorkItemsController {
       } catch (err) {
         errors.push(err instanceof Error ? err.message : String(err));
         source = 'offline';
+        live = null;
       }
     }
+    // The ticket may have moved to someone this person is not allowed to see.
+    ctx.assertCanAccessTicket(ticket);
 
     if (timeEntries.length === 0 && ticket.actualMd > 0) {
       timeEntries = [
@@ -537,7 +548,12 @@ export class WorkItemsController {
       ];
     }
 
-    const mrs = await this.resolveTicketMrs(ticket);
+    const [mrs, rubrics, lastSync] = await Promise.all([
+      this.resolveTicketMrs(ticket),
+      listRubrics(this.db),
+      lastSuccessfulSync(this.db, 'openproject'),
+    ]);
+    const scores = scoreTicket(ticket, scoreOptionsFromRubrics(rubrics));
 
     const opUrl = opId != null && opBase ? `${opBase}/work_packages/${opId}` : null;
 
@@ -546,6 +562,8 @@ export class WorkItemsController {
       source,
       writeback,
       ticket,
+      live,
+      lastSyncedAt: lastSync?.finished_at ?? null,
       scores: {
         week: scores.week,
         accuracy: scores.accuracy,

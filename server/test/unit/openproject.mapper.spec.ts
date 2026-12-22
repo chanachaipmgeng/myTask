@@ -6,6 +6,7 @@ import {
   countReopens,
   interpretUnitTestLabel,
   isoDurationToHours,
+  liveTicketFields,
   mapWorkPackage,
   sizeFromEstimate,
   validateMapping,
@@ -100,7 +101,7 @@ describe('mapWorkPackage', () => {
     };
     const ticket = mapWorkPackage(wp, { ...baseCtx(), mapping });
     assert.equal(ticket.priority, 'Normal');
-    assert.equal(ticket.opUnitTest, 'ไม่ได้ทดสอบ');
+    assert.equal(liveTicketFields(wp, mapping).opUnitTest, 'ไม่ได้ทดสอบ');
     assert.equal(ticket.opCheckPass, false);
     assert.equal(ticket.dodChecklist?.unitTest, false);
   });
@@ -562,31 +563,30 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
       },
     };
     const ticket = mapWorkPackage(wp, baseCtx());
+    const live = liveTicketFields(wp, baseCtx().mapping);
     assert.equal(ticket.problemCause, 'ลาเป็นชั่วโมงแต่ระบบตัดเป็นวัน');
-    assert.equal(ticket.solution, 'ปรับ Daily_Attendance.postLeave');
+    assert.equal(live.solution, 'ปรับ Daily_Attendance.postLeave');
     assert.equal(ticket.testFailedCount, 2);
     assert.equal(ticket.testFailedExtraCount, 1);
-    assert.deepEqual(ticket.testFailTypes, ['Logic', 'Data']);
-    assert.equal(ticket.testFailDetail, 'คำนวณผิดเมื่อ OT ข้ามวัน');
-    assert.equal(ticket.immediateId, '16289/16297');
-    assert.equal(ticket.effectFromImmediate, true);
+    assert.deepEqual(live.testFailTypes, ['Logic', 'Data']);
+    assert.equal(live.testFailDetail, 'คำนวณผิดเมื่อ OT ข้ามวัน');
+    assert.equal(live.immediateId, '16289/16297');
+    assert.equal(live.effectFromImmediate, true);
     assert.equal(ticket.bugCause, 'Logic');
     assert.equal(ticket.bugCauseDetail, 'Missing regression case');
     assert.ok(ticket.reopenCount >= 2);
   });
 
   it('falls back to the alternate cause/solution CFs and lets OpenProject clear them on resync', () => {
-    const first = mapWorkPackage(
-      { ...sampleWp(), customField222: 'สาเหตุ (support)', customField223: 'แก้ไข (support)' },
-      baseCtx(),
-    );
+    const wp = { ...sampleWp(), customField222: 'สาเหตุ (support)', customField223: 'แก้ไข (support)' };
+    const first = mapWorkPackage(wp, baseCtx());
+    const live = liveTicketFields(wp, baseCtx().mapping);
     assert.equal(first.problemCause, 'สาเหตุ (support)');
-    assert.equal(first.solution, 'แก้ไข (support)');
-    assert.deepEqual(first.testFailTypes, []);
+    assert.equal(live.solution, 'แก้ไข (support)');
+    assert.deepEqual(live.testFailTypes, []);
 
     const resynced = mapWorkPackage(sampleWp(), { ...baseCtx(), existing: first });
     assert.equal(resynced.problemCause, null);
-    assert.equal(resynced.solution, null);
   });
 
   it('falls back to customField190/189 man-hours and auto-sizes from estimate', () => {
