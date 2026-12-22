@@ -46,7 +46,7 @@ function printFixes(title: string, fixes: readonly CloseDateFix[]): void {
   console.log(`${title}:`);
   for (const f of fixes) {
     const late = f.weekOffsetFrom === f.weekOffsetTo ? '' : `  weeks late ${f.weekOffsetFrom} -> ${f.weekOffsetTo}`;
-    console.log(`  ${f.ticketId.padEnd(10)} ${f.assigneeId.padEnd(16)} ${f.from} -> ${f.to}${late}`);
+    console.log(`  ${f.ticketId.padEnd(10)} ${(f.assigneeId || '-').padEnd(16)} ${f.from} -> ${f.to}${late}`);
   }
 }
 
