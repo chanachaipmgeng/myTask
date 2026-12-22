@@ -45,6 +45,7 @@ export type { FilterChipOption } from './filter-chips/filter-chips';
 export { FilterChipsComponent } from './filter-chips/filter-chips';
 export { TicketBrowseBarComponent } from './ticket-browse-bar/ticket-browse-bar';
 export { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog';
+export { RelockDialogComponent } from './relock-dialog/relock-dialog';
 export { PersonAvatarComponent, type PersonAvatarSize } from './person-avatar/person-avatar';
 export { TicketAssigneeComponent } from './ticket-assignee/ticket-assignee';
 export {

@@ -1094,10 +1094,16 @@ export class ApiClient {
   captureKpiSnapshot(
     periodType: KpiPeriodType,
     periodKey: string,
-  ): Promise<{ ok: boolean; count?: number; message?: string }> {
+    /** Admin only: replace the stored scores of a locked period, with the reason. */
+    replaceReason?: string,
+  ): Promise<{ ok: boolean; count?: number; message?: string; locked?: boolean }> {
     return api('/api/kpi-snapshots/capture', {
       method: 'POST',
-      body: JSON.stringify({ periodType, periodKey }),
+      body: JSON.stringify({
+        periodType,
+        periodKey,
+        ...(replaceReason ? { replace: true, reason: replaceReason } : {}),
+      }),
     });
   }
 
@@ -1797,7 +1803,7 @@ export class ApiClient {
   getKpiPreflight(
     periodType: KpiPeriodType,
     periodKey: string,
-  ): Promise<{ ok: boolean; report: PreflightReport & { hygiene: SyncHygieneStats } }> {
+  ): Promise<{ ok: boolean; report: PreflightReport & { hygiene: SyncHygieneStats }; locked: { capturedAt: string; capturedBy: string | null } | null }> {
     const query = `periodType=${periodType}&periodKey=${encodeURIComponent(periodKey)}`;
     return api(`/api/kpi-snapshots/preflight?${query}`, {}, { timeoutMs: 60_000 });
   }

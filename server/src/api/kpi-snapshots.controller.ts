@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, Post, Query, Req } from '@n
 import { KpiPeriodType, parsePeriodKey } from '../../../shared/domain/kpi-snapshot';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
-import { listKpiSnapshotPeriods, listKpiSnapshots } from '../data/kpi-snapshots.repo';
+import { getKpiPeriodLock, listKpiSnapshotPeriods, listKpiSnapshots } from '../data/kpi-snapshots.repo';
 import { Db } from '../db/db.service';
 import { KpiSnapshotService } from '../kpi/kpi-snapshot.service';
 
@@ -86,7 +86,10 @@ export class KpiSnapshotsController {
     }
     const ctx = await this.scope.resolve(req.authUser);
     const visible = new Set(ctx.visiblePeople.map((p) => p.id));
-    const report = await this.snapshots.preflight(periodType, periodKey, visible);
+    const [report, locked] = await Promise.all([
+      this.snapshots.preflight(periodType, periodKey, visible),
+      getKpiPeriodLock(this.db, periodType, periodKey),
+    ]);
     const others = report.previewDiffs.map((row) => row.personId).filter((id) => id !== ctx.selfId);
     if (others.length > 0) {
       // PDPA: the preview shows other people's scores.
@@ -98,13 +101,13 @@ export class KpiSnapshotsController {
         personIds: others,
       });
     }
-    return { ok: true, report };
+    return { ok: true, report, locked };
   }
 
   @Post('capture')
   @Roles('admin', 'lead')
   async capture(
-    @Body() body: { periodType?: string; periodKey?: string },
+    @Body() body: { periodType?: string; periodKey?: string; replace?: boolean; reason?: string },
     @Req() req: AuthedRequest,
   ) {
     const periodType = body.periodType as KpiPeriodType;
@@ -115,8 +118,23 @@ export class KpiSnapshotsController {
     if (!periodKey) {
       return { ok: false, message: 'periodKey required' };
     }
+    const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
+    if (body.replace === true) {
+      const ctx = await this.scope.resolve(req.authUser);
+      if (ctx.access !== 'admin') {
+        return { ok: false, message: 'เฉพาะผู้ดูแลระบบที่แทนที่คะแนนที่ล็อกไว้ได้' };
+      }
+      if (!reason) {
+        return { ok: false, message: 'ระบุเหตุผลก่อนแทนที่คะแนนที่ล็อกไว้' };
+      }
+    }
     try {
-      return await this.snapshots.capture(periodType, periodKey, req.authUser?.person.id ?? null);
+      return await this.snapshots.capture(
+        periodType,
+        periodKey,
+        req.authUser?.person.id ?? null,
+        body.replace === true ? { reason } : undefined,
+      );
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : 'capture failed' };
     }

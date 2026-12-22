@@ -133,11 +133,20 @@
             <app-form-field label="ล็อกคะแนนงวด" variant="filter">
               <app-sf-dropdown [items]="captureOptions()" [value]="captureKey()" [options]="{ width: '230px', allowFiltering: false }" (valueChange)="onCaptureKey($event)" />
             </app-form-field>
-            <app-sf-button [isPrimary]="true" iconCss="e-icons e-lock" type="button" [disabled]="capturing()" (click)="requestCapture()">
-              {{ isExistingSnapshot() ? 'ล็อกงวดนี้ใหม่' : 'ล็อกคะแนนงวดนี้' }}
-            </app-sf-button>
-            @if (isExistingSnapshot()) {
-              <span class="e-badge e-badge-warning e-badge-pill">งวดนี้ล็อกไว้แล้ว · ล็อกใหม่จะเขียนทับด้วยค่าปัจจุบัน</span>
+            @if (!isExistingSnapshot()) {
+              <app-sf-button [isPrimary]="true" iconCss="e-icons e-lock" type="button" [disabled]="capturing()" (click)="requestCapture()">
+                ล็อกคะแนนงวดนี้
+              </app-sf-button>
+            } @else {
+              @if (canReplaceLocked()) {
+                <app-sf-button cssClass="e-warning e-outline" iconCss="e-icons e-lock" type="button" [disabled]="capturing()" (click)="requestCapture()">
+                  แทนที่คะแนนที่ล็อกไว้
+                </app-sf-button>
+              }
+              <span class="e-badge e-badge-success e-badge-pill">งวดนี้ล็อกไว้แล้ว</span>
+            }
+            @if (captureEndsLater()) {
+              <span class="e-badge e-badge-warning e-badge-pill">งวดยังไม่จบ · ใบที่ปิดหลังล็อกจะไม่ถูกนับ</span>
             }
           }
         </div>
@@ -182,16 +191,7 @@
       }
     </div>
   }
-  <app-confirm-dialog
-    #relockConfirm
-    dialogId="teamRelockConfirm"
-    header="ล็อกงวดนี้ใหม่"
-    [message]="relockMessage()"
-    confirmLabel="ล็อกใหม่"
-    confirmCssClass="e-warning"
-    width="460px"
-    (confirmed)="captureSnapshot()"
-  />
+  <app-relock-dialog [periodText]="capturePeriodText()" (confirmed)="captureSnapshot($event)" />
   </div>
 
   <!-- RIGHT ASIDE: member list (click = preview card) + open-ticket alerts (shared across tabs) -->

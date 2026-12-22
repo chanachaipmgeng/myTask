@@ -21,7 +21,13 @@ import { publicHolidays } from '../../../shared/domain/work-calendar';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { listPeople } from '../data/people.repo';
-import { upsertKpiSnapshots } from '../data/kpi-snapshots.repo';
+import {
+  KpiPeriodLock,
+  deleteKpiSnapshots,
+  getKpiPeriodLock,
+  listKpiSnapshots,
+  upsertKpiSnapshots,
+} from '../data/kpi-snapshots.repo';
 import { deleteExpiredSessions } from '../data/sessions.repo';
 import { listRubrics } from '../data/rubrics.repo';
 import { leaveSyncStatus } from '../data/data-sources.repo';
@@ -33,6 +39,10 @@ import { Db } from '../db/db.service';
 /** Advisory lock keys: 7270xx migrate, 7271xx scheduled jobs, 7272xx triggers. */
 export const SESSION_CLEANUP_LOCK = 727105;
 export const KPI_SCHEDULED_CAPTURE_LOCK = 727106;
+
+export type KpiCaptureResult =
+  | { ok: true; count: number; periodType: KpiPeriodType; periodKey: string }
+  | { ok: false; locked: true; message: string; lock: KpiPeriodLock };
 
 @Injectable()
 export class KpiSnapshotService {
@@ -56,7 +66,7 @@ export class KpiSnapshotService {
     }
   }
 
-  /** 1st of each month at 02:00 — capture previous month (and quarter when due). */
+  /** 1st of each month at 02:00 — capture previous month (and quarter when due), unless already locked. */
   @Cron('0 2 1 * *')
   async scheduledCapture(): Promise<void> {
     if (!jobsEnabled(this.config)) {
@@ -127,18 +137,48 @@ export class KpiSnapshotService {
     periodType: KpiPeriodType,
     periodKey: string,
     capturedBy: string | null,
-  ): Promise<{ ok: true; count: number; periodType: KpiPeriodType; periodKey: string }> {
+    replace?: { reason: string },
+  ): Promise<KpiCaptureResult> {
     parsePeriodKey(periodType, periodKey);
-    const outcome = await this.db.withAdvisoryLock(727102, async () => {
+    const outcome = await this.db.withAdvisoryLock(727102, async (): Promise<KpiCaptureResult> => {
+      const lock = await getKpiPeriodLock(this.db, periodType, periodKey);
+      if (lock && !replace) {
+        this.log.log(`${periodType} ${periodKey} is already locked, kept as is`);
+        return {
+          ok: false,
+          locked: true,
+          message: `งวด ${periodKey} ล็อกคะแนนไว้แล้ว จึงไม่เขียนทับ`,
+          lock,
+        };
+      }
+      const previous = lock ? await listKpiSnapshots(this.db, periodType, periodKey) : [];
       const { people, tickets, rubrics, weights, options } = await this.loadScoringInputs();
       const rows = buildPeriodSnapshots(people, tickets, periodType, periodKey, weights, {
         options,
         formulaVersion: FORMULA_VERSION,
         rubricVersion: rubricFingerprint(rubrics),
       });
-      const count = await upsertKpiSnapshots(this.db, rows, capturedBy);
+      const count = await this.db.tx(async (tx) => {
+        if (lock) {
+          await deleteKpiSnapshots(tx, periodType, periodKey);
+        }
+        return upsertKpiSnapshots(tx, rows, capturedBy);
+      });
+      await this.db.audit(
+        capturedBy,
+        lock ? 'kpi_snapshot.replace' : 'kpi_snapshot.capture',
+        `${periodType}:${periodKey}`,
+        lock
+          ? {
+              count,
+              reason: replace?.reason,
+              previousLock: lock,
+              previous: Object.fromEntries(previous.map((row) => [row.personId, row.score.developmentIndex])),
+            }
+          : { count },
+      );
       this.log.log(`captured ${count} KPI rows for ${periodType} ${periodKey}`);
-      return { ok: true as const, count, periodType, periodKey };
+      return { ok: true, count, periodType, periodKey };
     });
     if (!outcome.acquired) {
       throw new Error('KPI snapshot capture already running');

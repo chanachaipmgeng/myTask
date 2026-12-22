@@ -137,6 +137,9 @@ export const canAssignWork = computed(() => {
 /** Capture KPI snapshots for a period: same gate as assign. */
 export const canCaptureKpi = canAssignWork;
 
+/** Replacing the stored scores of a locked period is an admin decision (the API enforces it too). */
+export const canReplaceLockedKpi = computed(() => effectiveRole() === 'admin');
+
 export function setViewer(id: string): SampleViewer {
   if (SAMPLE_VIEWERS.some((viewer) => viewer.id === id)) {
     viewerId.set(id);

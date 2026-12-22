@@ -1,9 +1,11 @@
 import { pageCrumb, pageName } from '../../core/page-name';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { preflightShortValue, snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
+import { periodHasEnded, preflightShortValue, snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
+import { displayDateTime } from '../../../../shared/domain/date-display';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
+import { canReplaceLockedKpi } from '../../core/admin-settings';
 import { ApiClient } from '../../core/api-client';
 import type { PreflightReport } from '../../../../shared/domain/multi-team';
 import type { SyncHygieneStats } from '../../../../shared/domain/sync-hygiene';
@@ -17,6 +19,7 @@ import {
   PageHeadComponent,
   PageWorkspaceComponent,
   PersonAvatarComponent,
+  RelockDialogComponent,
   SectionCardComponent,
   StatusBadgeComponent,
 } from '../../shared/ui';
@@ -31,6 +34,7 @@ import {
 } from '../../shared/sf/sf-grid/sf-grid';
 
 type KpiPreflight = PreflightReport & { hygiene: SyncHygieneStats };
+type PeriodLock = { capturedAt: string; capturedBy: string | null };
 
 @Component({
   selector: 'app-snapshot-check',
@@ -49,6 +53,7 @@ type KpiPreflight = PreflightReport & { hygiene: SyncHygieneStats };
     SfDropdownComponent,
     FormFieldComponent,
     SfMessageComponent,
+    RelockDialogComponent,
   ],
   templateUrl: './snapshot-check.html',
 })
@@ -91,7 +96,7 @@ export class SnapshotCheckPage {
    * The checklist comes from the server, over the same tickets a freeze stores. The browser holds
    * only part of the closed tickets, so a checklist computed here would not match.
    */
-  private readonly loaded = signal<{ key: string; report: KpiPreflight } | null>(null);
+  private readonly loaded = signal<{ key: string; report: KpiPreflight; locked: PeriodLock | null } | null>(null);
   protected readonly loadFailed = signal(false);
   private loadSeq = 0;
   /** The checklist of the selected period; null while it is loading or failed to load. */
@@ -99,6 +104,24 @@ export class SnapshotCheckPage {
     const loaded = this.loaded();
     return loaded?.key === this.periodKey() ? loaded.report : null;
   });
+  protected readonly canReplaceLocked = canReplaceLockedKpi;
+  private readonly relockDialog = viewChild(RelockDialogComponent);
+  /** Set when the selected period already has stored scores: locking again never overwrites them. */
+  protected readonly lockedHint = computed(() => {
+    const loaded = this.loaded();
+    const lock = loaded?.key === this.periodKey() ? loaded.locked : null;
+    if (!lock) return null;
+    const by = lock.capturedBy
+      ? `โดย ${this.scorecard.people().find((p) => p.id === lock.capturedBy)?.nickname ?? lock.capturedBy}`
+      : 'โดยงานอัตโนมัติประจำเดือน';
+    return `งวดนี้ล็อกคะแนนไว้แล้วเมื่อ ${displayDateTime(lock.capturedAt)} ${by} · ${
+      this.canReplaceLocked() ? 'แทนที่ได้เมื่อระบุเหตุผล' : 'เฉพาะผู้ดูแลระบบที่แทนที่ได้'
+    }`;
+  });
+  /** Locking before the period ends leaves out later tickets, and the monthly job skips locked periods. */
+  protected readonly endsLater = computed(
+    () => !this.lockedHint() && !periodHasEnded(this.period().type, this.periodKey(), todayInBangkok()),
+  );
   protected readonly isLoading = computed(() => !this.report() && !this.loadFailed());
   /** Ready to freeze: checked on the server with no failed gate and no pending score review. */
   protected readonly canFreeze = computed(() => {
@@ -123,7 +146,7 @@ export class SnapshotCheckPage {
     try {
       if (!this.api) throw new Error('no api');
       const res = await this.api.getKpiPreflight(type, key);
-      if (seq === this.loadSeq) this.loaded.set({ key, report: res.report });
+      if (seq === this.loadSeq) this.loaded.set({ key, report: res.report, locked: res.locked });
     } catch (err) {
       if (seq !== this.loadSeq) return;
       console.warn('freeze checklist unavailable', err);
@@ -259,7 +282,12 @@ export class SnapshotCheckPage {
     return hints;
   });
 
-  protected async freezeSnapshot(): Promise<void> {
+  protected requestFreeze(): void {
+    if (this.lockedHint()) this.relockDialog()?.open();
+    else void this.freezeSnapshot();
+  }
+
+  protected async freezeSnapshot(replaceReason?: string): Promise<void> {
     if (!this.canFreeze()) {
       this.notice.warning('ยังล็อกคะแนนไม่ได้ — มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง แก้ให้ผ่านก่อน');
       return;
@@ -272,9 +300,10 @@ export class SnapshotCheckPage {
     const { key: periodKey, type: periodType } = this.period();
     try {
       if (this.scorecard.usingApi() && this.api) {
-        const result = await this.api.captureKpiSnapshot(periodType, periodKey);
+        const result = await this.api.captureKpiSnapshot(periodType, periodKey, replaceReason);
         if (!result.ok) {
           this.notice.error(result.message ?? 'ล็อกคะแนนรอบไม่สำเร็จ');
+          if (result.locked) void this.loadReport();
           return;
         }
         this.notice.success(`บันทึกและล็อกคะแนน KPI งวด ${periodKey} แล้ว ${result.count ?? 0} คน`);

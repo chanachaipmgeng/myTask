@@ -89,6 +89,15 @@
         <app-sf-button cssClass="e-outline e-small" (click)="loadReport()">ตรวจอีกครั้ง</app-sf-button>
       </div>
     }
+    @if (lockedHint(); as hint) {
+      <app-sf-message severity="Success" [content]="hint" />
+    }
+    @if (endsLater()) {
+      <app-sf-message
+        severity="Warning"
+        content="งวดนี้ยังไม่จบ ใบที่ปิดหลังล็อกจะไม่ถูกนับ และงานอัตโนมัติวันที่ 1 จะข้ามงวดที่ล็อกแล้ว"
+      />
+    }
     @if (isBlocked()) {
       <app-sf-message severity="Error" [content]="readinessView().hint" />
     }
@@ -107,10 +116,10 @@
         <app-sf-button
           cssClass="e-primary max-w-full !whitespace-normal !h-auto py-2 leading-snug"
           iconCss="e-icons e-lock"
-          [disabled]="!canFreeze() || !isConfirmed() || isFreezing()"
-          (click)="freezeSnapshot()"
+          [disabled]="!canFreeze() || !isConfirmed() || isFreezing() || (!!lockedHint() && !canReplaceLocked())"
+          (click)="requestFreeze()"
         >
-          {{ isFreezing() ? 'กำลังล็อกคะแนน...' : 'ยืนยันการล็อกคะแนนรอบ' }}
+          {{ isFreezing() ? 'กำลังล็อกคะแนน...' : lockedHint() ? 'แทนที่คะแนนที่ล็อกไว้' : 'ยืนยันการล็อกคะแนนรอบ' }}
         </app-sf-button>
       </div>
     </div>
@@ -179,3 +188,4 @@
     </app-section-card>
   </div>
 </app-page-workspace>
+<app-relock-dialog [periodText]="periodLabel()" (confirmed)="freezeSnapshot($event)" />
