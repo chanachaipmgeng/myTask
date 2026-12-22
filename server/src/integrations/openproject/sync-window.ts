@@ -4,7 +4,7 @@ import { CronTime } from 'cron';
  * How far back an incremental sync re-reads before the previous run started.
  * Covers clock skew between this server and OpenProject in either direction (a Docker host
  * clock was seen 5.5 min slow before it was corrected) and work packages updated while the
- * previous run was listing. Re-reading an unchanged work package is a cheap upsert.
+ * previous run was listing. The sync skips the ones that are not newer than what is stored.
  */
 export const SYNC_OVERLAP_MS = 10 * 60_000;
 

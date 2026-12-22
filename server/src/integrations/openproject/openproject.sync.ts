@@ -14,7 +14,8 @@ import {
   resolveSyncUserActive,
   teamLabelForId,
 } from '../../../../shared/domain/op-team-staging';
-import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import { stableStringify } from '../../../../shared/domain/score-ledger';
+import { autoResumeOnDelivery, todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
 import { isQaBounce } from '../../../../shared/domain/notifications';
 import { NotificationsService, QaBounce } from '../../notifications/notifications.service';
 import { sendOpsAlert } from '../../common/ops-alert';
@@ -467,6 +468,12 @@ export class OpenProjectSyncService implements OnModuleInit {
               programmerCfKey,
             );
             const existing = await getWorkItemByOpId(this.db, wp.id);
+            // The overlap reads tickets again that are already stored. Mapping them once more would
+            // only undo edits made in myTask since then.
+            if (since && existing && !isNewerThanStored(wp.updatedAt, existing.opUpdatedAt)) {
+              unchanged += 1;
+              continue;
+            }
             // Activities (reopen) เฉพาะเมื่อใบใหม่หรือ WP อัปเดตหลัง opUpdatedAt ล่าสุด — ลด N+1
             let activities: Awaited<ReturnType<typeof client.getActivities>> | undefined;
             if (mapping.countReopens) {
@@ -494,7 +501,9 @@ export class OpenProjectSyncService implements OnModuleInit {
               masterRules,
               sizingRubrics,
             });
-            if (existing && stableTicketJson(existing) === stableTicketJson(mapped)) {
+            // Compare what would be stored: upsertWorkItem lifts a pause on delivery the same way.
+            const next = autoResumeOnDelivery(mapped, todayInBangkok());
+            if (existing && stableStringify(existing) === stableStringify(next)) {
               unchanged += 1;
               continue;
             }
@@ -1573,6 +1582,9 @@ function singleLink(link: OpLink | OpLink[] | undefined): OpLink | undefined {
   return Array.isArray(link) ? link[0] : link;
 }
 
-function stableTicketJson(ticket: unknown): string {
-  return JSON.stringify(ticket);
+/** Without a readable time on both sides the ticket counts as newer, so it is never skipped by mistake. */
+function isNewerThanStored(updatedAt: string | null | undefined, stored: string | null | undefined): boolean {
+  const incoming = Date.parse(updatedAt ?? '');
+  const known = Date.parse(stored ?? '');
+  return Number.isNaN(incoming) || Number.isNaN(known) || incoming > known;
 }
