@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { closedWindowStart } from '../../../shared/domain/closed-window';
+import { todayInBangkok } from '../../../shared/domain/workflow';
 import type { Person } from '../../../shared/domain/models';
 import { FORMULA_VERSION, rubricFingerprint, scoreOptionsFromRubrics } from '../../../shared/domain/score-ledger';
 import { PersonScore, indexTicketsByPerson, scorePersonIndexed } from '../../../shared/domain/scoring';
@@ -22,7 +24,7 @@ export interface PeopleScores {
 const YIELD_AFTER_MS = 20;
 
 /**
- * Person scores over the 180-day window for the whole organisation, computed once per state of the
+ * Person scores over the tickets closed this year for the whole organisation, computed once per state of the
  * data. Callers pick the people they may see: the score of a person must not depend on who is
  * looking (review and QA credit comes from tickets of other teams as well).
  */
@@ -45,7 +47,9 @@ export class PeopleScoresService {
       this.ticketSignature(),
     ]);
     const rubricVersion = rubricFingerprint(rubrics);
+    const closedSince = closedWindowStart(todayInBangkok());
     const inputs = {
+      closedSince,
       signature,
       formula: FORMULA_VERSION,
       rubricVersion,
@@ -61,7 +65,7 @@ export class PeopleScoresService {
         mode: this.config.openproject.teamStaging === 'rd' ? 'rd' : 'all',
         activePeopleIds: ids,
         allowedAssigneeIds: ids,
-        closedWithinDays: 180,
+        closedSince,
         openWithinDays: 365,
         maxRows: MAX_WORKSPACE_ROWS,
       });
@@ -86,7 +90,7 @@ export class PeopleScoresService {
 
   /**
    * Changes when any ticket is added, edited or deleted. The sum catches a long sync that commits
-   * rows stamped earlier than the newest edit; the day moves the 180-day window.
+   * rows stamped earlier than the newest edit; the day moves the open-ticket window.
    */
   private async ticketSignature(): Promise<string> {
     const row = await this.db.one<{ sig: string }>(

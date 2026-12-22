@@ -417,7 +417,7 @@ export class DisputesPage implements OnInit {
     { text: 'ขอติดป้าย REQ (Requirement ไม่เคลียร์/มีการแก้สเปก)', value: 'REQ' },
   ];
 
-  /** Every ticket closed in the last 180 days, not only the closed ones the app happened to load. */
+  /** Every ticket closed this year, not only the closed ones the app happened to load. */
   protected readonly closedSource = createClosedTicketsSource(() =>
     this.isMine() ? [this.activePersonId()] : this.workspace.teamPeopleIds(),
   );

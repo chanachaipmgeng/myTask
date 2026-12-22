@@ -153,7 +153,7 @@ export class WorkList {
   private readonly scorecard = inject(ScorecardService);
   protected readonly hub = inject(WorkHubFilter);
   private readonly workspace = inject(WorkspaceFilter);
-  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
@@ -279,7 +279,7 @@ export class WorkList {
     return this.totalRowCount() > this.statusCounts()[status];
   });
 
-  /** Which closed tickets「ปิดแล้ว」counts: in the 180-day window, or older ones still loaded. */
+  /** Which closed tickets「ปิดแล้ว」counts: closed this year, or older ones still loaded. */
   protected readonly doneWindowNote = computed(() =>
     closedWindowNote(
       splitDoneByWindow(

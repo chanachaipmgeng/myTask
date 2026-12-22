@@ -1,7 +1,14 @@
 import { Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ClosedTicketList, mergeClosedTickets } from '../../../shared/domain/closed-window';
+import {
+  CLOSED_LIST_MAX,
+  ClosedTicketList,
+  closedWindowStart,
+  mergeClosedTickets,
+  partialWindowMonth,
+} from '../../../shared/domain/closed-window';
 import { ApiClient } from './api-client';
 import type { Ticket } from './models';
+import { todayInBangkok } from './workflow';
 import { ScorecardService } from './scorecard.service';
 
 export interface ClosedTicketsRemote extends ClosedTicketList {
@@ -36,7 +43,7 @@ export interface ClosedTicketsSource {
   readonly state: Signal<ClosedTicketsState>;
   /** True while the closed list for the people on screen is still on its way. */
   readonly pending: Signal<boolean>;
-  /** YYYY-MM of the month the window starts in (only partly loaded), or '' without a server list. */
+  /** YYYY-MM of the month the window starts in (only partly loaded), or '' without one. */
   readonly partialMonth: Signal<string>;
   /** Which closed tickets the numbers cover, in Thai. */
   readonly windowHint: Signal<string>;
@@ -47,7 +54,7 @@ const MAX_RETRIES = 3;
 const RETRY_MS = 30_000;
 
 /**
- * Closed tickets in the 180-day score window for the people on screen. The bootstrap list stops
+ * Closed tickets closed since 1 January (the score window) for the people on screen. The bootstrap list stops
  * at 2,500 rows with open work first, so it holds only a fraction of a team's closed tickets; team
  * pages ask the server (`GET /api/cockpit/closed-tickets`) and merge.
  *
@@ -100,14 +107,13 @@ export function createClosedTicketsSource(peopleIds: () => readonly string[]): C
       // A long list of ids makes a long URL; past that, ask for everyone visible and filter here.
       const res = await api.getCockpitClosedTickets(list.length <= 120 ? list : []);
       if (mine !== seq) return;
-      const days = res.closedWithinDays ?? 180;
       const people = new Set(list);
       const loaded: ClosedTicketsRemote = {
         key: list.join(','),
         people,
         tickets: (res.tickets ?? []).filter((t) => people.has(t.assigneeId)),
         truncated: !!res.truncated,
-        windowStart: new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10),
+        windowStart: res.closedSince ?? closedWindowStart(todayInBangkok()),
       };
       remote.set(loaded);
       memo.keep(loaded);
@@ -147,7 +153,7 @@ export function createClosedTicketsSource(peopleIds: () => readonly string[]): C
     if (pending()) return 'กำลังโหลดใบปิด…';
     const r = usable();
     if (!r) return 'ใบปิดเฉพาะที่โหลดได้ ตัวเลขอาจไม่ครบ';
-    return r.truncated ? 'ใบปิดใน 180 วันล่าสุด (10,000 ใบแรก)' : 'ใบปิดใน 180 วันล่าสุด';
+    return r.truncated ? `ใบปิดในปีนี้ (${CLOSED_LIST_MAX.toLocaleString('th-TH')} ใบแรก)` : 'ใบปิดในปีนี้';
   });
 
   return {
@@ -155,7 +161,7 @@ export function createClosedTicketsSource(peopleIds: () => readonly string[]): C
     remote: usable,
     state: state.asReadonly(),
     pending,
-    partialMonth: computed(() => usable()?.windowStart.slice(0, 7) ?? ''),
+    partialMonth: computed(() => partialWindowMonth(usable()?.windowStart ?? '')),
     windowHint,
   };
 }

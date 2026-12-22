@@ -269,7 +269,6 @@ export class BootstrapController {
       alwaysIncludeAssigneeId: authUser?.person.id ?? null,
       selfClosedWithinDays: 365,
       inactiveProjectKeys,
-      closedWithinDays: 180,
       openWithinDays: 365,
       maxRows: 2_500,
     } as const;

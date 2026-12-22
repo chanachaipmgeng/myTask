@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isClosedWithinWindow } from '../../../shared/domain/closed-window';
 import type { Ticket } from '../../../shared/domain/models';
 import { DEFAULT_TRACK_WEIGHTS, scorePerson, scoreTicket } from '../../../shared/domain/scoring';
 import {
@@ -110,12 +109,13 @@ describe('seed relative to today', () => {
     );
   });
 
-  it('puts every closed seed ticket inside the 180-day window, never in the future', () => {
+  it('puts every closed seed ticket inside the last 180 days, never in the future', () => {
     for (const today of TODAYS) {
       const closed = seedTicketsFor(today).filter((ticket) => ticket.closed);
       assert.ok(closed.length > 0);
       for (const ticket of closed) {
-        assert.ok(isClosedWithinWindow(ticket, today), `${ticket.id} closed ${ticket.closedOn} vs ${today}`);
+        const age = (Date.parse(today) - Date.parse(ticket.closedOn ?? '')) / 86_400_000;
+        assert.ok(age <= 180, `${ticket.id} closed ${ticket.closedOn} vs ${today}`);
         assert.ok((ticket.closedOn ?? '') <= today, `${ticket.id} closes after ${today}`);
       }
     }

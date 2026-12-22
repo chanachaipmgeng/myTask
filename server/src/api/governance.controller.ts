@@ -1,4 +1,6 @@
 import { Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { CLOSED_LIST_MAX, closedWindowStart } from '../../../shared/domain/closed-window';
+import { todayInBangkok } from '../../../shared/domain/workflow';
 import { FORMULA_VERSION, rubricFingerprint } from '../../../shared/domain/score-ledger';
 import { APP_CONFIG, AppConfig } from '../config';
 import { getSettings } from '../data/settings.repo';
@@ -8,8 +10,6 @@ import { listRubrics } from '../data/rubrics.repo';
 import { getWorkItem, listWorkItemsForWorkspace } from '../data/work-items.repo';
 import { joinQueryList } from '../common/list-query';
 
-/** The score window: tickets closed in the last 180 days (same as the bootstrap and scores/people). */
-const CLOSED_WINDOW_DAYS = 180;
 import { ticketFromRow, WorkItemRow } from '../data/types';
 import { Db } from '../db/db.service';
 import { RetentionService } from '../privacy/retention.service';
@@ -151,7 +151,7 @@ export class GovernanceController {
   }
 
   /**
-   * Person scores computed on the server over the score window (closed in the last 180 days, open
+   * Person scores computed on the server over the score window (closed since 1 January, open
    * with activity in the last 365) without the browser's 2,500-ticket cap. Every viewer gets the
    * same score for the same person; the scope only decides which people are returned.
    */
@@ -186,7 +186,7 @@ export class GovernanceController {
   }
 
   /**
-   * Closed tickets in the score window (last 180 days) for the people asked for, within the
+   * Closed tickets in the score window (since 1 January) for the people asked for, within the
    * caller's visibility. The SPA's bootstrap stops at 2,500 rows with open work first, so most
    * closed tickets never reach the browser; team charts read this instead.
    */
@@ -200,8 +200,9 @@ export class GovernanceController {
         .filter(Boolean),
     );
     const people = requested.size > 0 ? ctx.visiblePeople.filter((p) => requested.has(p.id)) : ctx.visiblePeople;
+    const closedSince = closedWindowStart(todayInBangkok());
     if (people.length === 0) {
-      return { ok: true, closedWithinDays: CLOSED_WINDOW_DAYS, truncated: false, tickets: [] };
+      return { ok: true, closedSince, truncated: false, tickets: [] };
     }
     const settings = await getSettings(this.db);
     const inactiveProjectKeys = (settings.openprojectProjectCatalog ?? [])
@@ -214,16 +215,16 @@ export class GovernanceController {
       activePeopleIds: ctx.allPeople.map((p) => p.id),
       allowedAssigneeIds: people.map((p) => p.id),
       inactiveProjectKeys,
-      closedWithinDays: CLOSED_WINDOW_DAYS,
+      closedSince,
       closedOnly: true,
       excludeUnassigned: true,
-      maxRows: 10_000,
+      maxRows: CLOSED_LIST_MAX,
     });
     // Safety net: team charts are per person.
     const ids = new Set(people.map((p) => p.id));
     return {
       ok: true,
-      closedWithinDays: CLOSED_WINDOW_DAYS,
+      closedSince,
       truncated,
       tickets: tickets.filter((t) => t.closed && ids.has(t.assigneeId)),
     };

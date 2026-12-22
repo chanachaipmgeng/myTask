@@ -59,10 +59,10 @@ const cockpitOpts = {
   activePeopleIds: ['a', 'b'],
   allowedAssigneeIds: ['a', 'b'],
   inactiveProjectKeys: ['OLD'],
-  closedWithinDays: 180,
+  closedSince: '2026-01-01',
   closedOnly: true,
   excludeUnassigned: true,
-  maxRows: 10_000,
+  maxRows: 30_000,
 };
 
 test('cockpit closed list asks for closed rows of the requested people only', async () => {
@@ -72,11 +72,12 @@ test('cockpit closed list asks for closed rows of the requested people only', as
   assert.equal(calls.length, 1, 'no self slice without alwaysIncludeAssigneeId');
   const { sql, params } = calls[0];
   assert.match(sql, /AND closed = true/);
-  // Unassigned rows would spend the 10,000-row cap on tickets no person chart shows.
+  assert.match(sql, /closed_on >= \$1::date/);
+  // Unassigned rows would spend the row cap on tickets no person chart shows.
   assert.match(sql, /AND assignee_id = ANY\(\$3::text\[\]\)/);
   assert.doesNotMatch(sql, /assignee_id = ''/);
   assert.match(sql, /NOT \(COALESCE\(op_project,''\) = ANY\(\$4::text\[\]\)\)/);
-  assert.deepEqual(params, [180, 365, ['a', 'b'], ['OLD'], 10_001]);
+  assert.deepEqual(params, ['2026-01-01', 365, ['a', 'b'], ['OLD'], 30_001]);
   assert.equal(truncated, false);
   assert.deepEqual(tickets.map((t) => t.id), ['OP-1']);
 });

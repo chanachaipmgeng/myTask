@@ -1,3 +1,4 @@
+import { withoutOlderClosed } from '../../../../shared/domain/closed-window';
 import { pageName } from '../../core/page-name';
 import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -298,16 +299,18 @@ export class MyWorkspacePage {
     () => currentSession()?.person.id ?? currentViewer().id,
   );
 
+  /** Open work plus what was closed this year; the app itself keeps the user's closed tickets for 365 days. */
+  private readonly yearTickets = computed(() => withoutOlderClosed(this.scorecard.tickets(), todayInBangkok()));
+
   protected readonly statusCounts = computed(() =>
     countTicketBrowseStatuses(
-      this.scorecard.tickets().filter((ticket) => ticket.assigneeId === this.selfId()),
+      this.yearTickets().filter((ticket) => ticket.assigneeId === this.selfId()),
     ),
   );
 
   private readonly visibleIds = computed(() => {
     const status = this.browse.status();
-    const ids = this.scorecard
-      .tickets()
+    const ids = this.yearTickets()
       .filter((ticket) => ticket.assigneeId === this.selfId() && ticketMatchesBrowseStatus(ticket, status))
       .map((ticket) => ticket.id);
     return new Set(ids);
@@ -354,15 +357,15 @@ export class MyWorkspacePage {
     return this.scorecard.roster().find((p) => p.id === id) ?? this.scorecard.roster()[0];
   });
 
-  /** The index comes from the server's 180-day score; offline it is the browser's own count over every loaded ticket. */
+  /** The index comes from the server's score for this year; offline it is the browser's own count over every loaded ticket. */
   protected readonly indexWindowNote = computed(() => {
     const person = this.activePerson();
-    return person && this.scorecard.serverPersonScoreFor(person.id) ? 'ใบที่ปิดใน 180 วันล่าสุด' : 'ใบที่ปิดทั้งหมดที่โหลดได้';
+    return person && this.scorecard.serverPersonScoreFor(person.id) ? 'ใบที่ปิดในปีนี้' : 'ใบที่ปิดทั้งหมดที่โหลดได้';
   });
 
   protected readonly view = computed(() => {
     const person = this.activePerson();
-    return personDashboard(person, this.scorecard.tickets(), {
+    return personDashboard(person, this.yearTickets(), {
       weights: trackWeights(),
       quota: person ? weeklyQuotas()[person.level] : undefined,
       serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
@@ -371,7 +374,7 @@ export class MyWorkspacePage {
   });
 
   protected readonly analytics = computed(() =>
-    buildAnalyticsReport(this.scorecard.roster(), this.scorecard.tickets(), 'typescript-fallback', {
+    buildAnalyticsReport(this.scorecard.roster(), this.yearTickets(), 'typescript-fallback', {
       leaves: this.scorecard.leaves(),
     }),
   );
@@ -773,7 +776,7 @@ export class MyWorkspacePage {
   // ==========================================
   private readonly myTickets = computed(() => {
     const personId = this.activePerson()?.id ?? '';
-    return this.scorecard.tickets().filter((ticket) => ticket.assigneeId === personId);
+    return this.yearTickets().filter((ticket) => ticket.assigneeId === personId);
   });
 
   /** Sorted yyyy-mm keys of my closed months — the same buckets as view().trend. */
@@ -1008,7 +1011,7 @@ export class MyWorkspacePage {
         headline: `ดัชนีปัจจุบัน ${this.view().indexLabel} / เป้า ${this.view().target}`,
         detail: c
           ? `ตรงเวลา ${c.onTimePct}% · แม่นยำ ${c.estimationAccuracyPct}% · รีวิวรอบแรก ${c.firstPassPct}% (Slope ${c.trendSlope})`
-          : `ปิดงานไปแล้ว ${this.view().closedCount} ใบใน 365 วันล่าสุด`,
+          : `ปิดงานไปแล้ว ${this.view().closedCount} ใบในปีนี้`,
         route: '/insights/ols',
         routeLabel: 'ดูกราฟวิเคราะห์เต็ม',
       });

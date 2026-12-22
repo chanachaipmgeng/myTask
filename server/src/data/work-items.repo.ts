@@ -1,3 +1,4 @@
+import { closedWindowStart } from '../../../shared/domain/closed-window';
 import { Ticket } from '../../../shared/domain/models';
 import { STALE_OVERDUE_DAYS } from '../../../shared/domain/work-views';
 import { autoResumeOnDelivery, todayInBangkok } from '../../../shared/domain/workflow';
@@ -10,14 +11,14 @@ export async function listWorkItems(db: Queryable): Promise<Ticket[]> {
   return rows.map(ticketFromRow);
 }
 
-/** Hard ceiling for one workspace slice: a guard against runaway memory, far above the 180-day window. */
+/** Hard ceiling for one workspace slice: a guard against runaway memory, far above one year of tickets. */
 export const MAX_WORKSPACE_ROWS = 50_000;
 
 export type WorkspaceTicketMode = 'all' | 'rd';
 
 /**
  * Bootstrap / hub slice — กรองตามช่วงเวลาและไม่ SELECT * ทั้งตาราง
- * - ใบปิดจากซิงก์: เฉพาะที่ปิดภายใน closedWithinDays (ค่าเริ่ม 180 วัน)
+ * - ใบปิดจากซิงก์: เฉพาะที่ปิดภายใน ช่วงใบปิด (closedSince ค่าเริ่ม 1 ม.ค. ของปีนี้)
  * - ใบปิดที่สร้างในสกอร์การ์ด (source = local) คงไว้เสมอ เพื่อให้ซีดเดโมและคะแนนไม่หายเมื่อวันที่ปิดเลย 180 วัน
  * - ใบเปิด: เฉพาะที่มีความเคลื่อนไหว/กำหนดส่งภายใน openWithinDays (ค่าเริ่ม 365 วัน) หรือ local
  * - ตัดใบงานจากโปรเจกต์ที่ถูกปิดใช้งานในแคตตาล็อก (inactiveProjectKeys)
@@ -33,7 +34,8 @@ export async function listWorkItemsForWorkspace(
     alwaysIncludeAssigneeId?: string | null;
     selfClosedWithinDays?: number;
     inactiveProjectKeys?: readonly string[];
-    closedWithinDays?: number;
+    /** First closing day (YYYY-MM-DD) of the window; defaults to 1 January of this year. */
+    closedSince?: string;
     openWithinDays?: number;
     maxRows?: number;
     /** Delta mode: only rows changed after this instant (see listWorkItemsDelta). */
@@ -44,7 +46,7 @@ export async function listWorkItemsForWorkspace(
     excludeUnassigned?: boolean;
   },
 ): Promise<{ tickets: Ticket[]; truncated: boolean }> {
-  const closedDays = Math.max(30, opts.closedWithinDays ?? 180);
+  const closedSince = opts.closedSince ?? closedWindowStart(todayInBangkok());
   const openDays = Math.max(60, opts.openWithinDays ?? 365);
   const selfClosedDays = Math.max(90, opts.selfClosedWithinDays ?? 365);
   const maxRows = Math.max(100, Math.min(MAX_WORKSPACE_ROWS, opts.maxRows ?? 2_500));
@@ -55,13 +57,13 @@ export async function listWorkItemsForWorkspace(
   let truncated = false;
 
   if (opts.allowedAssigneeIds == null || opts.allowedAssigneeIds.length > 0) {
-    const params: unknown[] = [closedDays, openDays];
+    const params: unknown[] = [closedSince, openDays];
     const where: string[] = [
       'deleted_at IS NULL',
       `(
         (closed = true AND (
           source = 'local'
-          OR closed_on >= (CURRENT_DATE - ($1::int * INTERVAL '1 day'))
+          OR closed_on >= $1::date
         ))
         OR (
           closed = false

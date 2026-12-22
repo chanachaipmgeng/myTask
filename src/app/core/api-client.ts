@@ -1633,10 +1633,10 @@ export class ApiClient {
     return api('/api/scores/people', {}, { timeoutMs: 60_000 });
   }
 
-  /** Closed tickets in the 180-day score window for these people (all visible when empty). */
+  /** Closed tickets in the score window (since 1 January) for these people (all visible when empty). */
   getCockpitClosedTickets(assigneeIds: readonly string[]): Promise<{
     ok: boolean;
-    closedWithinDays: number;
+    closedSince: string;
     truncated: boolean;
     tickets: Ticket[];
   }> {

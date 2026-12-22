@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { CLOSED_LIST_MAX } from '../../../../../shared/domain/closed-window';
 import type { ClosedTicketsSource } from '../../../core/closed-tickets-source';
 import { SfMessageComponent } from '../../sf/sf-message/sf-message';
 
@@ -24,13 +25,13 @@ export class ClosedDataNoticeComponent {
   protected readonly message = computed(() => {
     const source = this.source();
     if (source.pending()) {
-      return { severity: 'Info' as const, text: 'กำลังโหลดใบปิดย้อนหลัง 180 วัน ตัวเลขในหน้านี้ยังไม่ครบ' };
+      return { severity: 'Info' as const, text: 'กำลังโหลดใบปิดของปีนี้ ตัวเลขในหน้านี้ยังไม่ครบ' };
     }
     if (source.state() === 'error') {
       return { severity: 'Warning' as const, text: 'โหลดใบปิดย้อนหลังไม่สำเร็จ ตัวเลขในหน้านี้นับเฉพาะใบที่โหลดได้' };
     }
     if (source.remote()?.truncated) {
-      return { severity: 'Warning' as const, text: 'ใบปิดเกิน 10,000 ใบ ตัวเลขในหน้านี้ไม่ครบ ลองเลือกทีมให้แคบลง' };
+      return { severity: 'Warning' as const, text: `ใบปิดเกิน ${CLOSED_LIST_MAX.toLocaleString('th-TH')} ใบ ตัวเลขในหน้านี้ไม่ครบ ลองเลือกทีมให้แคบลง` };
     }
     return null;
   });

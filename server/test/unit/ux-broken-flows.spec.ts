@@ -15,7 +15,9 @@ import {
   closedWindowNote,
   closedWindowStart,
   isClosedWithinWindow,
+  partialWindowMonth,
   splitDoneByWindow,
+  withoutOlderClosed,
 } from '../../../shared/domain/closed-window';
 import type { Person, Ticket } from '../../../shared/domain/models';
 import { disputeScoreDisplay, formatDisputeScore } from '../../../shared/domain/multi-team';
@@ -236,19 +238,31 @@ describe('ticket counters shared by the work hub, sidebar and dashboards', () =>
 describe('closed-ticket window labels', () => {
   const closed = (closedOn: string) => ({ closed: true, closedOn });
 
-  it('says "180 days" only for tickets really closed inside the window', () => {
+  it('counts tickets closed since 1 January and says "this year" only for those', () => {
     const today = '2026-12-22';
-    assert.equal(closedWindowStart(today), '2026-06-25');
-    assert.equal(isClosedWithinWindow(closed('2026-06-25'), today), true);
-    assert.equal(isClosedWithinWindow(closed('2026-06-24'), today), false);
+    assert.equal(closedWindowStart(today), '2026-01-01');
+    assert.equal(closedWindowStart('2027-01-01'), '2027-01-01');
+    assert.equal(isClosedWithinWindow(closed('2026-01-01'), today), true);
+    assert.equal(isClosedWithinWindow(closed('2025-12-31'), today), false);
     assert.equal(isClosedWithinWindow({ closed: false, closedOn: '2026-12-01' }, today), false);
     const old = splitDoneByWindow([closed('2025-10-31'), closed('2025-08-29')], today);
-    assert.equal(closedCountLabel(old), '2 ใบ (ปิดเกิน 180 วันทั้งหมด)');
-    assert.equal(closedWindowNote(old), 'ปิดเกิน 180 วันทั้งหมด');
+    assert.equal(closedCountLabel(old), '2 ใบ (ปิดก่อนปีนี้ทั้งหมด)');
+    assert.equal(closedWindowNote(old), 'ปิดก่อนปีนี้ทั้งหมด');
     const mixed = splitDoneByWindow([closed('2026-12-01'), closed('2025-08-29'), closed('')], today);
     assert.deepEqual(mixed, { total: 3, inWindow: 1, older: 2 });
-    assert.equal(closedCountLabel(mixed), '3 ใบ (1 ใบใน 180 วันล่าสุด)');
-    assert.equal(closedCountLabel(splitDoneByWindow([closed('2026-12-01')], today)), '1 ใบ (ใน 180 วันล่าสุด)');
+    assert.equal(closedCountLabel(mixed), '3 ใบ (1 ใบในปีนี้)');
+    assert.equal(closedCountLabel(splitDoneByWindow([closed('2026-12-01')], today)), '1 ใบ (ในปีนี้)');
+  });
+
+  it('keeps open work and drops tickets closed before this year', () => {
+    const rows = [closed('2026-01-01'), closed('2025-12-31'), { closed: false, closedOn: null }];
+    assert.deepEqual(withoutOlderClosed(rows, '2026-12-22'), [rows[0], rows[2]]);
+  });
+
+  it('calls a month partial only when the window starts inside it', () => {
+    assert.equal(partialWindowMonth('2026-01-01'), '');
+    assert.equal(partialWindowMonth('2026-06-25'), '2026-06');
+    assert.equal(partialWindowMonth(''), '');
   });
 
   it('shows no rate, not 0%, when nothing was closed', () => {
