@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog';
+import { RelockDialogComponent } from '../../shared/ui/relock-dialog/relock-dialog';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { canCaptureKpi, effectiveRole, onTimeTargetPct, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { canCaptureKpi, canReplaceLockedKpi, effectiveRole, onTimeTargetPct, trackWeights, weeklyQuotas } from '../../core/admin-settings';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { countsAsWeekLoad } from '../../core/capacity';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
@@ -24,7 +24,7 @@ import {
   chartSeriesIndex,
 } from '../../core/chart-drill.service';
 import { kpiExplanations } from '../../core/kpi-meaning';
-import { KpiPeriodType, periodTypeOfKey, previousMonthKey, snapshotPeriodOptions } from '../../core/kpi-snapshot';
+import { KpiPeriodType, periodHasEnded, periodTypeOfKey, previousMonthKey, snapshotPeriodOptions } from '../../core/kpi-snapshot';
 import type { TicketAlert } from '../../../../shared/domain/alerts';
 import { closedRateLabel } from '../../../../shared/domain/closed-window';
 import { displayMonthLabel } from '../../../../shared/domain/date-display';
@@ -78,7 +78,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   selector: 'app-team-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ConfirmDialogComponent,
+    RelockDialogComponent,
     TicketAssigneeComponent,
     TicketTypeChartComponent,
     SfButtonComponent,
@@ -113,6 +113,7 @@ export class TeamDashboard {
   protected readonly theme = inject(ThemeService);
 
   protected readonly canCapture = canCaptureKpi;
+  protected readonly canReplaceLocked = canReplaceLockedKpi;
   protected readonly track = signal<TrackFilter>('All');
   private readonly syncWorkspaceTrack = effect(() => {
     const track = this.workspace.track();
@@ -759,19 +760,19 @@ export class TeamDashboard {
     }
   }
 
-  private readonly relockConfirm = viewChild<ConfirmDialogComponent>('relockConfirm');
-  protected readonly relockMessage = computed(
-    () =>
-      `งวด ${periodLabel(this.captureType(), this.captureKey())} ล็อกไว้แล้ว ล็อกใหม่จะเขียนทับคะแนนที่แช่ไว้ของทุกคนด้วยค่าที่คำนวณตอนนี้ (รวมใบที่ถูกแก้หรือเปิดซ้ำหลังล็อก)`,
+  private readonly relockDialog = viewChild(RelockDialogComponent);
+  protected readonly capturePeriodText = computed(() => periodLabel(this.captureType(), this.captureKey()));
+  protected readonly captureEndsLater = computed(
+    () => !this.isExistingSnapshot() && !periodHasEnded(this.captureType(), this.captureKey(), todayInBangkok()),
   );
 
-  /** A period already locked is overwritten only after a confirm. */
+  /** A period already locked is replaced only by an admin, with a reason. */
   protected requestCapture(): void {
-    if (this.isExistingSnapshot()) this.relockConfirm()?.open();
+    if (this.isExistingSnapshot()) this.relockDialog()?.open();
     else void this.captureSnapshot();
   }
 
-  protected async captureSnapshot(): Promise<void> {
+  protected async captureSnapshot(replaceReason?: string): Promise<void> {
     this.snapshotMessage.set('');
     if (!this.canCapture()) {
       this.snapshotError.set('เฉพาะผู้ดูแลระบบหรือหัวหน้าทีมที่ล็อกคะแนนได้');
@@ -790,7 +791,7 @@ export class TeamDashboard {
     this.capturing.set(true);
     this.snapshotError.set('');
     try {
-      const result = await this.api.captureKpiSnapshot(periodType, periodKey);
+      const result = await this.api.captureKpiSnapshot(periodType, periodKey, replaceReason);
       if (!result.ok) {
         const text = result.message ?? 'ล็อกคะแนนไม่สำเร็จ';
         this.snapshotError.set(text);

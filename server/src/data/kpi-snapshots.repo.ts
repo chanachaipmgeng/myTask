@@ -15,6 +15,12 @@ export interface StoredKpiSnapshot extends KpiSnapshotRow {
   capturedBy: string | null;
 }
 
+export interface KpiPeriodLock {
+  capturedAt: string;
+  /** null = the monthly job. */
+  capturedBy: string | null;
+}
+
 interface PeriodRow {
   period_type: KpiPeriodType;
   period_key: string;
@@ -52,6 +58,29 @@ export async function listKpiSnapshotPeriods(db: Queryable): Promise<KpiSnapshot
   }));
 }
 
+/** Who stored the scores of a period and when; null when the period is not locked yet. */
+export async function getKpiPeriodLock(
+  db: Queryable,
+  periodType: KpiPeriodType,
+  periodKey: string,
+): Promise<KpiPeriodLock | null> {
+  const rows = await db.query<{ captured_at: Date | string; captured_by: string | null }>(
+    `SELECT captured_at, captured_by FROM kpi_snapshots
+     WHERE period_type = $1 AND period_key = $2
+     ORDER BY captured_at DESC LIMIT 1`,
+    [periodType, periodKey],
+  );
+  return rows[0] ? { capturedAt: toIso(rows[0].captured_at), capturedBy: rows[0].captured_by } : null;
+}
+
+export async function deleteKpiSnapshots(
+  db: Queryable,
+  periodType: KpiPeriodType,
+  periodKey: string,
+): Promise<void> {
+  await db.query('DELETE FROM kpi_snapshots WHERE period_type = $1 AND period_key = $2', [periodType, periodKey]);
+}
+
 export async function listKpiSnapshots(
   db: Queryable,
   periodType: KpiPeriodType,
@@ -68,6 +97,7 @@ export async function listKpiSnapshots(
   return rows.map(fromRow);
 }
 
+/** Callers must check getKpiPeriodLock first: a locked period is only replaced on purpose. */
 export async function upsertKpiSnapshots(
   db: Queryable,
   rows: readonly KpiSnapshotRow[],

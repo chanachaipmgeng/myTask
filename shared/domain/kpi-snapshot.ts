@@ -51,6 +51,11 @@ export function parsePeriodKey(periodType: KpiPeriodType, periodKey: string): vo
   }
 }
 
+/** False while tickets can still close inside the period, so a lock now would miss them. */
+export function periodHasEnded(periodType: KpiPeriodType, periodKey: string, today: string): boolean {
+  return today >= periodBounds(periodType, periodKey).endOnExclusive;
+}
+
 export function periodBounds(periodType: KpiPeriodType, periodKey: string): KpiPeriodBounds {
   parsePeriodKey(periodType, periodKey);
   if (periodType === 'month') {
