@@ -22,6 +22,7 @@ import {
   BugCause,
   DISCIPLINES,
   Discipline,
+  LiveTicketFields,
   POC_RESULTS,
   PocResult,
   STORY_POINTS,
@@ -394,7 +395,6 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'opTypeId',
   'opStatus',
   'priority',
-  'opUnitTest',
   'opCheckPass',
   'opParentId',
   'parentId',
@@ -416,13 +416,8 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'spikeOutcome',
   'bugCauseDetail',
   'problemCause',
-  'solution',
   'testFailedCount',
   'testFailedExtraCount',
-  'testFailTypes',
-  'testFailDetail',
-  'immediateId',
-  'effectFromImmediate',
 ] as const;
 
 /** ISO 8601 duration (PT8H, P1DT2H30M, PT0.5H) -> hours. OpenProject uses P1D = 24h. */
@@ -483,6 +478,19 @@ export function inferTicketTypeFromOpName(typeName: string, mapping: OpenProject
   if (/refactor|debt/i.test(lower)) return 'TechDebt';
   if (/service|support|ops|helpdesk|customer|internal\s*rq/i.test(lower)) return 'Ops';
   return mapping.defaultType;
+}
+
+/** Fields only the ticket drawer shows: read when a ticket is opened, never stored. */
+export function liveTicketFields(wp: OpWorkPackage, mapping: OpenProjectMapping): LiveTicketFields {
+  const cf = mapping.customFields;
+  return {
+    solution: textValue(wp, cf.solution) ?? textValue(wp, cf.solutionAlt),
+    testFailTypes: customValues(wp, cf.testFailType),
+    testFailDetail: textValue(wp, cf.testFailDetail),
+    immediateId: textValue(wp, cf.immediateId, 200),
+    effectFromImmediate: asBool(customValue(wp, cf.effectFromImmediate)),
+    opUnitTest: customValue(wp, cf.unitTest)?.trim() || null,
+  };
 }
 
 export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
@@ -572,12 +580,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const bugCause = asBugCauseOrRaw(customValue(wp, cf.bugCause));
   const bugCauseDetail = textValue(wp, cf.bugCauseDetail);
   const problemCause = textValue(wp, cf.problemCause) ?? textValue(wp, cf.problemCauseAlt);
-  const solution = textValue(wp, cf.solution) ?? textValue(wp, cf.solutionAlt);
   const testFailedExtraCount = asNonNegInt(customValue(wp, cf.testFailedExtra));
-  const testFailTypes = customValues(wp, cf.testFailType);
-  const testFailDetail = textValue(wp, cf.testFailDetail);
-  const immediateId = textValue(wp, cf.immediateId, 200);
-  const effectFromImmediate = asBool(customValue(wp, cf.effectFromImmediate));
   const pocResult = asPocResultOrRaw(customValue(wp, cf.pocResult));
   const weekOffsetCf = asNonNegInt(customValue(wp, cf.weekOffset));
   const baselineDue = dateOnly(customValue(wp, cf.baselineDue) ?? undefined);
@@ -699,7 +702,6 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     opTypeId,
     opStatus: statusName || undefined,
     priority,
-    opUnitTest: opUnitTestRaw,
     opCheckPass,
     opParentId,
     parentId,
@@ -723,13 +725,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     bugCause: bugCause ?? undefined,
     bugCauseDetail,
     problemCause,
-    solution,
     testFailedCount: cfTestFailed,
     testFailedExtraCount,
-    testFailTypes,
-    testFailDetail,
-    immediateId,
-    effectFromImmediate,
     pocResult: pocResult ?? undefined,
     baselineDue: baselineDue ?? undefined,
     exceptionTag: exceptionTag ?? undefined,
@@ -818,9 +815,6 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   }
   if (priority) {
     merged.priority = priority;
-  }
-  if (opUnitTestRaw) {
-    merged.opUnitTest = opUnitTestRaw;
   }
   if (opCheckPass !== null) {
     merged.opCheckPass = opCheckPass;

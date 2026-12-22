@@ -516,8 +516,15 @@ export async function getWorkItem(db: Queryable, id: string): Promise<Ticket | n
   return rows[0] ? ticketFromRow(rows[0]) : null;
 }
 
-export async function getWorkItemByOpId(db: Queryable, opId: number): Promise<Ticket | null> {
-  const rows = await db.query<WorkItemRow>('SELECT * FROM work_items WHERE op_id = $1', [opId]);
+export async function getWorkItemByOpId(
+  db: Queryable,
+  opId: number,
+  options: { forUpdate?: boolean } = {},
+): Promise<Ticket | null> {
+  const rows = await db.query<WorkItemRow>(
+    `SELECT * FROM work_items WHERE op_id = $1${options.forUpdate ? ' FOR UPDATE' : ''}`,
+    [opId],
+  );
   return rows[0] ? ticketFromRow(rows[0]) : null;
 }
 

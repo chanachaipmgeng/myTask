@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
-import { AccessRole, Level, Person, WorkflowStatus } from '../../../../shared/domain/models';
+import { AccessRole, Level, LiveTicketFields, Person, Ticket, WorkflowStatus } from '../../../../shared/domain/models';
 import {
   buildMasterMapperRules,
   pickAllowedOpStatus,
@@ -21,7 +21,9 @@ import { NotificationsService, QaBounce } from '../../notifications/notification
 import { sendOpsAlert } from '../../common/ops-alert';
 import { listRubrics } from '../../data/rubrics.repo';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
-import { Db } from '../../db/db.service';
+import { Db, Queryable } from '../../db/db.service';
+import { AppSettings } from '../../data/types';
+import { RubricDefinition } from '../../../../shared/domain/rubrics';
 import {
   listPeople,
   personByOpUserMap,
@@ -102,7 +104,10 @@ import {
 import {
   idFromHref,
   isoDurationToHours,
+  liveTicketFields,
   mapWorkPackage,
+  OpActivity,
+  OpenProjectMapping,
   OpLink,
   OpWorkPackage,
   ticketIdFor,
@@ -364,48 +369,18 @@ export class OpenProjectSyncService implements OnModuleInit {
         } catch (catErr) {
           this.log.warn(`Skipped OP type/status catalog refresh: ${catErr instanceof Error ? catErr.message : catErr}`);
         }
-        const masterSnapshot = await getMasterRegistrySnapshot(this.db, { activeOnly: false });
-        const masterRules = buildMasterMapperRules(masterSnapshot);
-        const sizingRubrics = (await listRubrics(this.db)).filter((r) => r.category === 'SIZING');
         // Incremental sync (since != null) MUST NOT overwrite cumulative actualMd with delta time entries.
         // OpenProject v3 work packages already carry cumulative wp.spentTime; only aggregate all entries on full sync.
         const spentHours = since ? new Map<number, number>() : await this.loadSpentHours(client, null);
-        const staging = this.config.openproject.teamStaging;
-        const personByOp = await this.refreshUserMap(client, staging === 'rd');
-        const allPeople = await listPeople(this.db, false);
-        const peopleForTrack =
-          staging === 'rd' ? allPeople.filter((p) => p.active !== false) : allPeople;
-        const personTrackById = new Map(
-          peopleForTrack.filter((p) => p.track).map((p) => [p.id, p.track] as const),
-        );
-        const seenUnmappedOpUsers = new Set<number>();
+        const setup = await this.mapSetup(settings);
+        const { staging, programmerCfKey } = setup;
 
         // Preload latest APPROVED due shifts once instead of querying per work package (eliminates N+1 DB query).
-        const approvedShiftsMap = new Map<string, string>();
-        try {
-          const shiftRows = await this.db.query<{ ticket_id: string; shifted: string }>(
-            `SELECT DISTINCT ON (ticket_id) ticket_id, new_first_due_on::text AS shifted
-             FROM ticket_due_shifts
-             WHERE status = 'APPROVED'
-             ORDER BY ticket_id, approved_at DESC`,
-          );
-          for (const row of shiftRows) {
-            if (row.shifted) {
-              approvedShiftsMap.set(row.ticket_id, row.shifted.slice(0, 10));
-            }
-          }
-        } catch {
-          // Safe if table not populated or absent in minimal setups
-        }
+        const approvedShifts = await latestApprovedShifts(this.db);
 
-        let syncProjects = mapping.projects ?? [];
-        if (syncProjects.length === 0) {
-          const catalog = settings.openprojectProjectCatalog ?? [];
-          const hasInactive = catalog.some((p) => p.active === false);
-          if (hasInactive) {
-            syncProjects = catalog
-              .filter((p) => p.active !== false && p.identifier?.trim())
-              .map((p) => p.identifier.trim());
+        const syncProjects = syncedProjects(settings);
+        if ((mapping.projects ?? []).length === 0) {
+          if (syncProjects.length > 0) {
             this.log.log(
               `OpenProject sync: narrowing to ${syncProjects.length} active catalog projects (skipping disabled projects).`,
             );
@@ -422,16 +397,14 @@ export class OpenProjectSyncService implements OnModuleInit {
           : windowDays > 0
             ? new Date(Date.now() - windowDays * 86_400_000).toISOString()
             : null;
-        const blockedTickets = await getBlockedExternalIds(this.db, 'openproject', 'ticket');
-        const blockedProjects = await getBlockedExternalIds(this.db, 'openproject', 'project');
-
         // When staging is 'rd' and Programmer CF is NOT used, query specifically for RD assignees.
         // When Programmer CF (e.g. customField42) is mapped, fetch project WPs and filter locally
         // on Programmer ?? Assignee so tickets handed off to QA/BA still match their RD developer.
-        const programmerCfKey = mapping.customFields.programmer?.trim() || '';
         const targetAssigneeIds =
           staging === 'rd' && !programmerCfKey
-            ? peopleForTrack.filter((p) => p.openprojectUserId != null).map((p) => String(p.openprojectUserId))
+            ? setup.allPeople
+                .filter((p) => p.active !== false && p.openprojectUserId != null)
+                .map((p) => String(p.openprojectUserId))
             : undefined;
 
         for await (const wp of client.paginateWorkPackages({
@@ -440,99 +413,19 @@ export class OpenProjectSyncService implements OnModuleInit {
           assigneeIds: targetAssigneeIds,
         })) {
           try {
-            if (blockedTickets.has(String(wp.id))) {
+            if (isSkippedTicket(wp, setup)) {
               continue;
             }
-            const projId = idFromHref(singleLink(wp._links?.['project'])?.href);
-            if (projId !== null && blockedProjects.has(String(projId))) {
-              continue;
-            }
-
-            const programmerUser = programmerCfKey
-              ? idFromHref(singleLink(wp._links?.[programmerCfKey])?.href)
-              : null;
-            const assigneeUser = idFromHref(singleLink(wp._links?.['assignee'])?.href);
-            const effectiveOwnerUser = programmerUser ?? assigneeUser;
-            // โหมด rd (POC): ข้ามใบที่ผู้พัฒนา (Programmer หรือ fallback Assignee) ยังไม่อยู่ในคน active
-            // โหมด all: ซิงก์ทุกใบในโปรเจกต์ที่เลือก แม้ยังไม่แมปคน (จำ op_users_seen แทน)
-            if (staging === 'rd' && effectiveOwnerUser !== null && !personByOp.has(effectiveOwnerUser)) {
-              continue;
-            }
-
-            await this.rememberAssignee(
-              client,
-              wp,
-              personByOp,
-              allPeople,
-              seenUnmappedOpUsers,
-              programmerCfKey,
-            );
-            const existing = await getWorkItemByOpId(this.db, wp.id);
-            // The overlap reads tickets again that are already stored. Mapping them once more would
-            // only undo edits made in myTask since then.
-            const notNewer = Boolean(since && existing && !isNewerThanStored(wp.updatedAt, existing.opUpdatedAt));
-            // Logging time may leave updatedAt as it was, so the logged time is compared as well.
-            if (notNewer && existing?.opSpentTime === (wp.spentTime ?? null)) {
-              unchanged += 1;
-              continue;
-            }
-            // Activities (reopen) เฉพาะเมื่อใบใหม่หรือ WP อัปเดตหลัง opUpdatedAt ล่าสุด — ลด N+1
-            let activities: Awaited<ReturnType<typeof client.getActivities>> | undefined;
-            if (mapping.countReopens) {
-              const wpUpdated = (wp.updatedAt ?? '').trim();
-              const localUpdated = (existing?.opUpdatedAt ?? '').trim();
-              const needsActivities =
-                options?.full || !existing || !wpUpdated || !localUpdated || wpUpdated > localUpdated;
-              if (needsActivities) {
-                activities = await client.getActivities(wp.id);
-              }
-            }
-
-            const approvedDueShift = existing ? (approvedShiftsMap.get(existing.id) ?? null) : null;
-
-            const fresh = mapWorkPackage(wp, {
-              mapping,
-              hoursPerMd: settings.hoursPerMd,
-              personByOpUser: personByOp,
-              personTrackById,
+            const { result, bounce } = await this.storeWorkPackage(client, wp, setup, {
+              onlyIfNewer: Boolean(since),
+              readHistory: options?.full ? 'always' : 'if-newer',
               spentHours,
-              existing: existing ?? undefined,
-              activities,
-              today: todayInBangkok(),
-              approvedDueShift,
-              masterRules,
-              sizingRubrics,
+              approvedShifts,
             });
-            // Only the logged time is new: leave everything else, edits made in myTask included.
-            const mapped =
-              notNewer && existing
-                ? { ...existing, actualMd: fresh.actualMd, opSpentTime: fresh.opSpentTime }
-                : fresh;
-            // Compare what would be stored: upsertWorkItem lifts a pause on delivery the same way.
-            const next = autoResumeOnDelivery(mapped, todayInBangkok());
-            if (existing && stableStringify(existing) === stableStringify(next)) {
-              unchanged += 1;
-              continue;
-            }
-            await upsertWorkItem(this.db, mapped, new Date());
-            if (existing && !options?.full) {
-              const from = workflowStatusOf(existing);
-              const to = workflowStatusOf(mapped);
-              if (isQaBounce(from, to)) {
-                qaBounces.push({
-                  ticket: mapped,
-                  from,
-                  to,
-                  actorId: null,
-                  dedupeKey: `qa-bounce:${mapped.id}:op:${mapped.opUpdatedAt ?? ''}`,
-                });
-              }
-            }
-            if (existing) {
-              updated += 1;
-            } else {
-              added += 1;
-            }
+            if (result === 'added') added += 1;
+            else if (result === 'updated') updated += 1;
+            else unchanged += 1;
+            if (bounce && !options?.full) qaBounces.push(bounce);
           } catch (error) {
             errors.push(`WP ${wp.id}: ${error instanceof Error ? error.message : String(error)}`);
           }
@@ -606,12 +499,158 @@ export class OpenProjectSyncService implements OnModuleInit {
     }
   }
 
-  private async refreshUserMap(
+  /** Settings, people and rules needed to turn myProject tickets into stored ones. */
+  private async mapSetup(settings: AppSettings): Promise<MapSetup> {
+    const staging = this.config.openproject.teamStaging;
+    const [master, rubrics, personByOp, allPeople, blockedTickets, blockedProjects] = await Promise.all([
+      getMasterRegistrySnapshot(this.db, { activeOnly: false }),
+      listRubrics(this.db),
+      personByOpUserMap(this.db, staging === 'rd'),
+      listPeople(this.db, false),
+      getBlockedExternalIds(this.db, 'openproject', 'ticket'),
+      getBlockedExternalIds(this.db, 'openproject', 'project'),
+    ]);
+    return {
+      mapping: settings.openprojectMapping,
+      hoursPerMd: settings.hoursPerMd,
+      staging,
+      programmerCfKey: settings.openprojectMapping.customFields.programmer?.trim() || '',
+      masterRules: buildMasterMapperRules(master),
+      sizingRubrics: rubrics.filter((r) => r.category === 'SIZING'),
+      personByOp,
+      allPeople,
+      personTrackById: new Map(
+        allPeople
+          .filter((p) => p.track && (staging !== 'rd' || p.active !== false))
+          .map((p) => [p.id, p.track] as const),
+      ),
+      blockedTickets,
+      blockedProjects,
+      seenUnmappedOpUsers: new Set(),
+    };
+  }
+
+  /**
+   * The one way a myProject ticket becomes a stored ticket: the sync, opening a ticket and editing
+   * its fields all come through here, so they cannot disagree.
+   */
+  private async storeWorkPackage(
     client: OpenProjectClient,
-    activeOnly = true,
-  ): Promise<Map<number, string>> {
-    void client;
-    return personByOpUserMap(this.db, activeOnly);
+    wp: OpWorkPackage,
+    setup: MapSetup,
+    options: {
+      /** Leave tickets alone that myProject has not changed since they were stored. */
+      onlyIfNewer: boolean;
+      /** Reading the history costs one more request, so the regular sync only does it for newer tickets. */
+      readHistory: 'always' | 'if-newer';
+      /** History the caller has already read. */
+      activities?: OpActivity[];
+      /** Logged hours per ticket from a full sync; without it the ticket's own total counts. */
+      spentHours?: Map<number, number>;
+      approvedShifts?: Map<string, string>;
+    },
+  ): Promise<{ result: 'added' | 'updated' | 'unchanged'; ticket: Ticket; bounce: QaBounce | null }> {
+    await this.rememberAssignee(
+      client,
+      wp,
+      setup.personByOp,
+      setup.allPeople,
+      setup.seenUnmappedOpUsers,
+      setup.programmerCfKey,
+    );
+    const known = await getWorkItemByOpId(this.db, wp.id);
+    // Logging time may leave updatedAt as it was, so the logged time is compared as well.
+    const nothingNew = (stored: Ticket) =>
+      options.onlyIfNewer &&
+      !isNewerThanStored(wp.updatedAt, stored.opUpdatedAt) &&
+      stored.opSpentTime === (wp.spentTime ?? null);
+    // Mapping an unchanged ticket once more would only undo edits made in myTask since then.
+    if (known && nothingNew(known)) {
+      return { result: 'unchanged', ticket: known, bounce: null };
+    }
+    let activities: OpActivity[] | undefined;
+    if (
+      setup.mapping.countReopens &&
+      (options.readHistory === 'always' || !known || isNewerThanStored(wp.updatedAt, known.opUpdatedAt))
+    ) {
+      activities = options.activities ?? (await client.getActivities(wp.id));
+    }
+
+    return this.db.tx(async (tx) => {
+      // Read again under a lock: another save may have come in while the history was read.
+      const existing = await getWorkItemByOpId(tx, wp.id, { forUpdate: true });
+      const overtaken =
+        existing?.opUpdatedAt !== known?.opUpdatedAt && !isNewerThanStored(wp.updatedAt, existing?.opUpdatedAt);
+      if (existing && (overtaken || nothingNew(existing))) {
+        return { result: 'unchanged', ticket: existing, bounce: null };
+      }
+      const shifts = options.approvedShifts ?? (existing ? await latestApprovedShifts(tx, existing.id) : null);
+      const fresh = mapWorkPackage(wp, {
+        mapping: setup.mapping,
+        hoursPerMd: setup.hoursPerMd,
+        personByOpUser: setup.personByOp,
+        personTrackById: setup.personTrackById,
+        spentHours: options.spentHours ?? new Map(),
+        existing: existing ?? undefined,
+        activities,
+        today: todayInBangkok(),
+        approvedDueShift: (existing && shifts?.get(existing.id)) ?? null,
+        masterRules: setup.masterRules,
+        sizingRubrics: setup.sizingRubrics,
+      });
+      // Only the logged time is new: leave everything else, edits made in myTask included.
+      const onlyTime = options.onlyIfNewer && existing && !isNewerThanStored(wp.updatedAt, existing.opUpdatedAt);
+      const mapped = onlyTime
+        ? { ...existing, actualMd: fresh.actualMd, opSpentTime: fresh.opSpentTime }
+        : fresh;
+      // Compare what would be stored: upsertWorkItem lifts a pause on delivery the same way.
+      const next = autoResumeOnDelivery(mapped, todayInBangkok());
+      if (existing && stableStringify(existing) === stableStringify(next)) {
+        return { result: 'unchanged', ticket: existing, bounce: null };
+      }
+      const ticket = await upsertWorkItem(tx, mapped, new Date());
+      const from = existing ? workflowStatusOf(existing) : null;
+      const to = workflowStatusOf(mapped);
+      const bounce: QaBounce | null =
+        from && isQaBounce(from, to)
+          ? { ticket: mapped, from, to, actorId: null, dedupeKey: `qa-bounce:${mapped.id}:op:${mapped.opUpdatedAt ?? ''}` }
+          : null;
+      return { result: existing ? 'updated' : 'added', ticket, bounce };
+    });
+  }
+
+  /**
+   * Opening a ticket is an early sync of that one ticket, under the sync's own rules: what the sync
+   * would skip is not saved. Returns the ticket to show, or null to keep showing the stored one.
+   */
+  async syncOpenedTicket(
+    client: OpenProjectClient,
+    wp: OpWorkPackage,
+    activities: OpActivity[],
+  ): Promise<{ ticket: Ticket | null; live: LiveTicketFields; error: string | null }> {
+    const settings = await getSettings(this.db);
+    const live = liveTicketFields(wp, settings.openprojectMapping);
+    try {
+      const enabled = (await getSyncSourcesEnabled(this.db)).openproject;
+      if (!enabled || !isProjectInScope(wp, settings)) {
+        return { ticket: null, live, error: null };
+      }
+      const setup = await this.mapSetup(settings);
+      if (isSkippedTicket(wp, setup)) {
+        return { ticket: null, live, error: null };
+      }
+      const { ticket, bounce } = await this.storeWorkPackage(client, wp, setup, {
+        onlyIfNewer: true,
+        readHistory: 'if-newer',
+        activities,
+      });
+      if (bounce) await this.notifications?.qaBounced([bounce]);
+      return { ticket, live, error: null };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`saving opened OP-${wp.id} failed (next sync will pick it up): ${message}`);
+      return { ticket: null, live, error: message };
+    }
   }
 
   private async loadSpentHours(client: OpenProjectClient, since: Date | null): Promise<Map<number, number>> {
@@ -1459,45 +1498,11 @@ export class OpenProjectSyncService implements OnModuleInit {
     }
   }
 
-  /** Maps one fresh work package with the same context rules as the sync loop and stores it. */
+  /** Stores a ticket myTask has just written to myProject. */
   private async remapWorkPackage(client: OpenProjectClient, wp: OpWorkPackage): Promise<void> {
-    const settings = await getSettings(this.db);
-    const mapping = settings.openprojectMapping;
-    const staging = this.config.openproject.teamStaging;
-    const personByOp = await this.refreshUserMap(client, staging === 'rd');
-    const allPeople = await listPeople(this.db, false);
-    const personTrackById = new Map(
-      allPeople
-        .filter((p) => p.track && (staging !== 'rd' || p.active !== false))
-        .map((p) => [p.id, p.track] as const),
-    );
-    const existing = await getWorkItemByOpId(this.db, wp.id);
-    let approvedDueShift: string | null = null;
-    if (existing) {
-      const rows = await this.db
-        .query<{ shifted: string }>(
-          `SELECT new_first_due_on::text AS shifted FROM ticket_due_shifts
-           WHERE ticket_id = $1 AND status = 'APPROVED' ORDER BY approved_at DESC LIMIT 1`,
-          [existing.id],
-        )
-        .catch(() => [] as { shifted: string }[]);
-      approvedDueShift = rows[0]?.shifted?.slice(0, 10) ?? null;
-    }
-    const activities = mapping.countReopens ? await client.getActivities(wp.id) : undefined;
-    const masterRules = buildMasterMapperRules(await getMasterRegistrySnapshot(this.db, { activeOnly: false }));
-    const mapped = mapWorkPackage(wp, {
-      mapping,
-      hoursPerMd: settings.hoursPerMd,
-      personByOpUser: personByOp,
-      personTrackById,
-      spentHours: new Map(),
-      existing: existing ?? undefined,
-      activities,
-      today: todayInBangkok(),
-      approvedDueShift,
-      masterRules,
-    });
-    await upsertWorkItem(this.db, mapped, new Date());
+    const setup = await this.mapSetup(await getSettings(this.db));
+    const { bounce } = await this.storeWorkPackage(client, wp, setup, { onlyIfNewer: false, readHistory: 'always' });
+    if (bounce) await this.notifications?.qaBounced([bounce]);
   }
 
   /**
@@ -1583,6 +1588,73 @@ export class OpenProjectSyncService implements OnModuleInit {
       return { ok: false, message: `myProject ปฏิเสธการย้ายสถานะ: ${message}` };
     }
   }
+}
+
+interface MapSetup {
+  mapping: OpenProjectMapping;
+  hoursPerMd: number;
+  staging: string;
+  /** Custom field holding the programmer, '' when not mapped. */
+  programmerCfKey: string;
+  masterRules: ReturnType<typeof buildMasterMapperRules>;
+  sizingRubrics: RubricDefinition[];
+  personByOp: Map<number, string>;
+  allPeople: Person[];
+  personTrackById: Map<string, Person['track']>;
+  blockedTickets: Set<string>;
+  blockedProjects: Set<string>;
+  seenUnmappedOpUsers: Set<number>;
+}
+
+/** Latest approved first-due-date shift per ticket. */
+async function latestApprovedShifts(db: Queryable, ticketId: string | null = null): Promise<Map<string, string>> {
+  const rows = await db.query<{ ticket_id: string; shifted: string | null }>(
+    `SELECT DISTINCT ON (ticket_id) ticket_id, new_first_due_on::text AS shifted
+     FROM ticket_due_shifts
+     WHERE status = 'APPROVED' AND ($1::text IS NULL OR ticket_id = $1)
+     ORDER BY ticket_id, approved_at DESC`,
+    [ticketId],
+  );
+  return new Map(rows.flatMap((r) => (r.shifted ? [[r.ticket_id, r.shifted.slice(0, 10)] as const] : [])));
+}
+
+/** Blocked tickets and projects, and in the `rd` stage tickets whose owner is not an active person. */
+function isSkippedTicket(wp: OpWorkPackage, setup: MapSetup): boolean {
+  const projectId = idFromHref(singleLink(wp._links?.['project'])?.href);
+  if (setup.blockedTickets.has(String(wp.id)) || (projectId !== null && setup.blockedProjects.has(String(projectId)))) {
+    return true;
+  }
+  // โหมด all: ซิงก์ทุกใบในโปรเจกต์ที่เลือก แม้ยังไม่แมปคน (จำ op_users_seen แทน)
+  if (setup.staging !== 'rd') {
+    return false;
+  }
+  const programmer = setup.programmerCfKey ? idFromHref(singleLink(wp._links?.[setup.programmerCfKey])?.href) : null;
+  const owner = programmer ?? idFromHref(singleLink(wp._links?.['assignee'])?.href);
+  if (owner === null) {
+    // Without a programmer field the sync asks myProject only for tickets assigned to the linked people.
+    return !setup.programmerCfKey && setup.personByOp.size > 0;
+  }
+  return !setup.personByOp.has(owner);
+}
+
+/** Project identifiers the sync reads; an empty list means every project. */
+function syncedProjects(settings: AppSettings): string[] {
+  const chosen = settings.openprojectMapping.projects ?? [];
+  const catalog = settings.openprojectProjectCatalog ?? [];
+  if (chosen.length > 0 || !catalog.some((p) => p.active === false)) {
+    return chosen;
+  }
+  return catalog.filter((p) => p.active !== false && p.identifier?.trim()).map((p) => p.identifier.trim());
+}
+
+function isProjectInScope(wp: OpWorkPackage, settings: AppSettings): boolean {
+  const projects = syncedProjects(settings);
+  if (projects.length === 0) {
+    return true;
+  }
+  const projectId = idFromHref(singleLink(wp._links?.['project'])?.href);
+  const entry = (settings.openprojectProjectCatalog ?? []).find((p) => p.id === projectId);
+  return projects.includes(String(projectId)) || Boolean(entry && projects.includes(entry.identifier.trim()));
 }
 
 function singleLink(link: OpLink | OpLink[] | undefined): OpLink | undefined {

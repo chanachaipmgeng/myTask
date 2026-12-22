@@ -35,7 +35,7 @@ export async function resetDatabase(url: string): Promise<void> {
   }
 }
 
-export async function startApi(url: string): Promise<ChildProcess> {
+export async function startApi(url: string, env: Record<string, string> = {}): Promise<ChildProcess> {
   const main = resolve(__dirname, '../../src/main.js');
   const child = spawn(process.execPath, [main], {
     cwd: resolve(__dirname, '../../../..'),
@@ -54,6 +54,7 @@ export async function startApi(url: string): Promise<ChildProcess> {
       GEMINI_API_KEY: '',
       AI_CORE_API_KEY: '',
       RUBRIC_REQUIRE_APPROVAL: 'true',
+      ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

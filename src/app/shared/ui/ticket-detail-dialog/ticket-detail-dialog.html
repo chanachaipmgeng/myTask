@@ -70,7 +70,13 @@
             @if (t.opStatus && t.opStatus !== t.workflowStatus) {
               <span class="meta-chip meta-chip--soft">{{ t.opStatus }}</span>
             }
-            <span class="meta-chip">{{ data()!.source === 'live' ? 'สดจาก myProject' : 'โหมดออฟไลน์' }}</span>
+            @if (freshness() === 'latest') {
+              <span class="meta-chip">ข้อมูลล่าสุดจาก myProject</span>
+            } @else if (freshness() === 'stored') {
+              <span class="meta-chip meta-chip--warn">
+                ข้อมูลที่เก็บไว้{{ formatStamp(data()!.lastSyncedAt) ? ' · ซิงก์ล่าสุด ' + formatStamp(data()!.lastSyncedAt) : '' }}
+              </span>
+            }
             @if (t.isMdDirect) {
               <span class="meta-chip meta-chip--warn">งานด่วน MD</span>
             }
@@ -171,7 +177,7 @@
                 }
               </div>
             } @else {
-              <p class="muted">ไม่มีคำอธิบาย</p>
+              <p class="muted">{{ liveBlank() === '—' ? 'ไม่มีคำอธิบาย' : 'คำอธิบาย: ' + liveBlank() }}</p>
             }
 
             @if (descriptionParts().leftover.length) {
@@ -266,7 +272,7 @@
               <div class="field-grid">
                 <div class="field-cell">
                   <span class="field-cell__label">ชุดทดสอบ</span>
-                  <span class="field-cell__val">{{ t.opUnitTest || (t.dodChecklist?.unitTest ? 'ผ่าน' : '—') }}</span>
+                  <span class="field-cell__val">{{ live()?.opUnitTest || (t.dodChecklist?.unitTest ? 'ผ่าน' : liveBlank()) }}</span>
                 </div>
                 <div class="field-cell">
                   <span class="field-cell__label">Check pass</span>
@@ -320,7 +326,7 @@
                 </div>
                 <div class="field-cell field-cell--wide">
                   <span class="field-cell__label">แนวทางแก้ไข</span>
-                  <span class="field-cell__val field-cell__val--text">{{ t.solution || '—' }}</span>
+                  <span class="field-cell__val field-cell__val--text">{{ live()?.solution || liveBlank() }}</span>
                 </div>
                 <div class="field-cell">
                   <span class="field-cell__label">Test Failed</span>
@@ -333,17 +339,17 @@
                 </div>
                 <div class="field-cell">
                   <span class="field-cell__label">Test Failed Type</span>
-                  <span class="field-cell__val">{{ t.testFailTypes?.length ? t.testFailTypes!.join(', ') : '—' }}</span>
+                  <span class="field-cell__val">{{ live()?.testFailTypes?.join(', ') || liveBlank() }}</span>
                 </div>
                 <div class="field-cell field-cell--wide">
                   <span class="field-cell__label">Test Failed Detail</span>
-                  <span class="field-cell__val field-cell__val--text">{{ t.testFailDetail || '—' }}</span>
+                  <span class="field-cell__val field-cell__val--text">{{ live()?.testFailDetail || liveBlank() }}</span>
                 </div>
                 <div class="field-cell">
                   <span class="field-cell__label">Immediate ID</span>
                   <span class="field-cell__val">
-                    {{ t.immediateId || '—' }}
-                    @if (t.effectFromImmediate) {
+                    {{ live()?.immediateId || liveBlank() }}
+                    @if (live()?.effectFromImmediate) {
                       <span class="e-badge e-badge-warning e-badge-pill">Effect</span>
                     }
                   </span>

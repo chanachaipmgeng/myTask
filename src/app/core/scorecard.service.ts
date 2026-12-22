@@ -436,7 +436,7 @@ export class ScorecardService {
     this.ticketScoreCache.clear();
   }
 
-  private rubricOptions(): { rubrics?: Record<string, RubricDefinition> } | undefined {
+  rubricOptions(): { rubrics?: Record<string, RubricDefinition> } | undefined {
     const map = this.rubricsMapState();
     return Object.keys(map).length > 0 ? { rubrics: map } : undefined;
   }
@@ -907,6 +907,14 @@ export class ScorecardService {
     this.peopleState.update((current) =>
       current.map((person) => (person.id === next.id ? { ...person, ...next } : person)),
     );
+  }
+
+  /** Opening a ticket may have fetched newer values; keep the lists the same as the drawer. */
+  showLatest(next: Ticket): void {
+    const current = this.ticketsState().find((ticket) => ticket.id === next.id);
+    if (current && (current.opUpdatedAt !== next.opUpdatedAt || current.actualMd !== next.actualMd)) {
+      this.replaceLocal(next);
+    }
   }
 
   private replaceLocal(next: Ticket): void {

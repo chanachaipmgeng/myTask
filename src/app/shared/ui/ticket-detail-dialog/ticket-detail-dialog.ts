@@ -369,6 +369,18 @@ export class TicketDetailDialogComponent {
     }
   }
 
+  protected readonly live = computed(() => this.data()?.live ?? null);
+  /** Whether the values shown are what myProject has now; null for tickets made in myTask. */
+  protected readonly freshness = computed<'latest' | 'stored' | null>(() => {
+    const res = this.data();
+    if (res?.ticket?.source !== 'openproject') return null;
+    return res.source === 'live' && !res.errors?.length ? 'latest' : 'stored';
+  });
+  /** An empty field and one that could not be read must not look the same. */
+  protected readonly liveBlank = computed(() =>
+    this.data()?.ticket?.source === 'openproject' && !this.live() ? 'ดูไม่ได้ตอนนี้' : '—',
+  );
+
   protected readonly isOpen = computed(() => !!this.detail.ticketId());
   protected readonly policySla = computed<PolicySlaEvaluation | null>(() => {
     const t = this.data()?.ticket;
@@ -798,6 +810,7 @@ export class TicketDetailDialogComponent {
         const res = await this.api.getWorkItemDetail(id);
         if (seq !== this.loadSeq) return;
         this.data.set(res);
+        if (res.ticket && res.source === 'live') this.scorecard.showLatest(res.ticket);
         if (!res.ok) {
           const local = this.offlineDetail(id);
           if (local) {
@@ -958,7 +971,7 @@ export class TicketDetailDialogComponent {
   private offlineDetail(id: string): TicketDetailResponse | null {
     const ticket = this.scorecard.tickets().find((t) => t.id.toUpperCase() === id.toUpperCase());
     if (!ticket) return null;
-    const scores = scoreTicket(ticket);
+    const scores = scoreTicket(ticket, this.scorecard.rubricOptions());
     return {
       ok: true,
       source: 'offline',

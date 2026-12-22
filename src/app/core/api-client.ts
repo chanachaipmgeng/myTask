@@ -1,7 +1,7 @@
 import type { AccessChange, AccessPlan, DerivedAccess } from '../../../shared/domain/access-from-roles';
 import { Injectable } from '@angular/core';
 import { AnalyticsReport } from './analytics';
-import { AccessRole, Department, Level, Person, Team, Ticket, Track } from './models';
+import { AccessRole, Department, Level, LiveTicketFields, Person, Team, Ticket, Track } from './models';
 import type {
   OpEditableFieldsResponse,
   OpFieldEdits,
@@ -2300,6 +2300,9 @@ export interface TicketDetailResponse {
   source: 'live' | 'offline';
   writeback: boolean;
   ticket?: Ticket;
+  /** Fields read from myProject just now; null when they could not be read. */
+  live?: LiveTicketFields | null;
+  lastSyncedAt?: string | null;
   scores?: {
     week: number;
     accuracy: number;
