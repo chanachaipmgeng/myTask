@@ -1,16 +1,16 @@
 import { DEFAULT_RUBRICS, RubricDefinition } from '../../../shared/domain/rubrics';
-import { Db } from '../db/db.service';
+import { Db, Queryable } from '../db/db.service';
 
-export async function listRubrics(db: Db): Promise<RubricDefinition[]> {
-  const result = await db.pool.query<RubricDefinition>(
+export async function listRubrics(db: Queryable): Promise<RubricDefinition[]> {
+  const rows = await db.query<RubricDefinition>(
     `SELECT rubric_id, version, category, title, applicable_track, params, description, is_active, updated_by, updated_at
      FROM rubric_registry
      ORDER BY category, rubric_id ASC`,
   );
-  if (result.rows.length === 0) {
+  if (rows.length === 0) {
     return Object.values(DEFAULT_RUBRICS);
   }
-  return result.rows;
+  return rows;
 }
 
 export async function getRubric(db: Db, rubricId: string): Promise<RubricDefinition | null> {

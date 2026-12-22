@@ -774,6 +774,7 @@ export class TicketDetailDialogComponent {
   protected scoreReasonLabel(reason: string): string {
     if (reason.endsWith(':new')) return 'บันทึกครั้งแรก';
     if (reason.endsWith(':version')) return 'สูตรหรือเกณฑ์เปลี่ยน';
+    if (reason === 'dispute:input') return 'อนุมัติคำขอทบทวนคะแนน';
     if (reason.endsWith(':input')) return 'ข้อมูลใบงานเปลี่ยน';
     return reason;
   }

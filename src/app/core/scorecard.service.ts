@@ -1214,6 +1214,11 @@ export class ScorecardService {
         if (res.ticket) {
           this.replaceLocal(res.ticket);
         }
+        if (res.scoreTotal !== undefined) {
+          this.ledgerTotalsState.update((map) => map && new Map(map).set(res.dispute.ticketId, res.scoreTotal));
+          // The person's index moved too; reload it without holding up the reviewer.
+          void this.loadLedgerTotals();
+        }
         return true;
       } catch (err) {
         this.notice?.error(err instanceof Error ? err.message : 'พิจารณาคำขอทบทวนคะแนนไม่สำเร็จ');

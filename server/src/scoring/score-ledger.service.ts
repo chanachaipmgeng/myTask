@@ -6,6 +6,7 @@ import {
   buildTicketScoreLedger,
   rubricFingerprint,
 } from '../../../shared/domain/score-ledger';
+import { Ticket } from '../../../shared/domain/models';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { listRubrics } from '../data/rubrics.repo';
 import { listWorkItems } from '../data/work-items.repo';
@@ -97,26 +98,7 @@ export class ScoreLedgerService implements OnApplicationBootstrap {
         ).map((row) => [row.ticket_id, row]),
       );
 
-      const changed: TicketScoreLedgerRow[] = [];
-      const history: Array<TicketScoreLedgerRow & { previousTotal: number | null; reason: string }> = [];
-      for (const row of ledger) {
-        const prev = stored.get(row.ticketId);
-        const prevTotal = prev?.total == null ? null : Number(prev.total);
-        const sameVersions =
-          prev?.formula_version === row.formulaVersion && prev?.rubric_version === row.rubricVersion;
-        if (prev && sameVersions && prev.input_hash === row.inputHash) {
-          continue;
-        }
-        changed.push(row);
-        const totalMoved = !prev || !sameTotal(prevTotal, row.total);
-        if (totalMoved || !sameVersions) {
-          history.push({
-            ...row,
-            previousTotal: prevTotal,
-            reason: !prev ? `${reason}:new` : !sameVersions ? `${reason}:version` : `${reason}:input`,
-          });
-        }
-      }
+      const { changed, history } = diffLedger(ledger, stored, reason);
       const liveIds = new Set(ledger.map((row) => row.ticketId));
       const removedIds = [...stored.keys()].filter((id) => !liveIds.has(id));
 
@@ -175,6 +157,58 @@ export class ScoreLedgerService implements OnApplicationBootstrap {
   }
 }
 
+type LedgerHistoryRow = TicketScoreLedgerRow & { previousTotal: number | null; reason: string };
+
+/**
+ * Re-scores one ticket right away, for actions whose whole point is the new score. Runs on the
+ * caller's transaction so the score commits with the change; the 5-minute refresh covers the rest.
+ */
+export async function refreshTicketScore(db: Queryable, ticket: Ticket, reason: string): Promise<number | null> {
+  const ledger = buildTicketScoreLedger([ticket], await listRubrics(db));
+  const rows = await db.query<StoredRow>(
+    `SELECT ticket_id, total::text AS total, formula_version, rubric_version, input_hash
+       FROM ticket_scores WHERE ticket_id = $1`,
+    [ticket.id],
+  );
+  const { changed, history } = diffLedger(ledger, new Map(rows.map((row) => [row.ticket_id, row])), reason);
+  if (changed.length > 0) {
+    await upsertScores(db, changed);
+  }
+  if (history.length > 0) {
+    await insertHistory(db, history);
+  }
+  return ledger[0]?.total ?? null;
+}
+
+/** Rows whose inputs, formula or rubrics moved, and the history entries they call for. */
+function diffLedger(
+  ledger: readonly TicketScoreLedgerRow[],
+  stored: ReadonlyMap<string, StoredRow>,
+  reason: string,
+): { changed: TicketScoreLedgerRow[]; history: LedgerHistoryRow[] } {
+  const changed: TicketScoreLedgerRow[] = [];
+  const history: LedgerHistoryRow[] = [];
+  for (const row of ledger) {
+    const prev = stored.get(row.ticketId);
+    const prevTotal = prev?.total == null ? null : Number(prev.total);
+    const sameVersions =
+      prev?.formula_version === row.formulaVersion && prev?.rubric_version === row.rubricVersion;
+    if (prev && sameVersions && prev.input_hash === row.inputHash) {
+      continue;
+    }
+    changed.push(row);
+    const totalMoved = !prev || !sameTotal(prevTotal, row.total);
+    if (totalMoved || !sameVersions) {
+      history.push({
+        ...row,
+        previousTotal: prevTotal,
+        reason: !prev ? `${reason}:new` : !sameVersions ? `${reason}:version` : `${reason}:input`,
+      });
+    }
+  }
+  return { changed, history };
+}
+
 function sameTotal(a: number | null, b: number | null): boolean {
   if (a === null || b === null) return a === b;
   return Math.abs(a - b) < 0.005;
@@ -213,7 +247,7 @@ async function upsertScores(db: Queryable, rows: readonly TicketScoreLedgerRow[]
 
 async function insertHistory(
   db: Queryable,
-  rows: ReadonlyArray<TicketScoreLedgerRow & { previousTotal: number | null; reason: string }>,
+  rows: readonly LedgerHistoryRow[],
 ): Promise<void> {
   const payload = rows.map((row) => ({
     ticket_id: row.ticketId,
