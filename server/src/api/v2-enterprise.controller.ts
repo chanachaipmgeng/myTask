@@ -58,6 +58,7 @@ import { getWorkItem, listWorkItems, upsertWorkItem } from '../data/work-items.r
 import { Db } from '../db/db.service';
 import { TeamsOutboxService } from '../integrations/teams/teams-outbox.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { refreshTicketScore } from '../scoring/score-ledger.service';
 
 const ALLOWED_DISPUTE_FLAGS = new Set(['REQ', 'BLK', 'ENV']);
 
@@ -399,6 +400,7 @@ export class V2EnterpriseController {
         return null;
       }
       let ticket = null;
+      let scoreTotal: number | null | undefined;
       if (body.status === 'APPROVED') {
         const current = await getWorkItem(tx, dispute.ticketId);
         if (current) {
@@ -412,15 +414,16 @@ export class V2EnterpriseController {
                 : current.reopenCount),
             blocker: dispute.requestedFlag === 'BLK' ? false : current.blocker,
           });
+          scoreTotal = await refreshTicketScore(tx, ticket, 'dispute');
         }
       }
-      return { dispute, ticket };
+      return { dispute, ticket, scoreTotal };
     });
 
     if (!result) {
       throw new ConflictException('คำขอนี้ได้รับการพิจารณาไปแล้ว');
     }
-    const { dispute, ticket } = result;
+    const { dispute, ticket, scoreTotal } = result;
 
     await this.db.audit(ctx.selfId, 'dispute.resolve', id, {
       status: body.status,
@@ -433,6 +436,7 @@ export class V2EnterpriseController {
       ok: true,
       dispute,
       ticket,
+      scoreTotal,
       id,
       status: body.status,
       resolvedAt: dispute.resolvedAt,
