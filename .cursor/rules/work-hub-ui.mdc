@@ -45,7 +45,7 @@ alwaysApply: false
 - **Modern Bento Grid Cockpit (P16)**:
   - **100vh Viewport Fit & Fluid Scaling**: ล็อกความสูง `calc(100vh - 78px)` เฉพาะจอเดสก์ท็อปขนาดใหญ่ `@media (min-width: 1200px) and (min-height: 850px)` หากความสูง $< 850$px (Scaling 125%/150%) ให้ยืดหยุ่นเป็น `min-height` พร้อม `overflow-y: auto` และผูก `ResizeObserver` ยิง resize event เมื่อพับ/ขยาย Sidebar โดยที่ `.shell-appbar` / `.appbar-actions` ต้องมี `flex-wrap: nowrap !important;` ล็อกความสูง 56px เพื่อไม่ให้ดันเกิด Vertical Scrollbar บนจอเดสก์ท็อปขนาดใหญ่
   - **Overview layout (Brisko-inspired)**: ใช้ `.ov-grid` = คอลัมน์หลัก + แถบขวา `clamp(300px, 26vw, 400px)` · `.ov-low` คู่ DoD + Stage · `.ov-side` pace + Radar · การ์ดรัศมี `24px` · ไม่บังคับย้าย `/team` `/work/summary` เป็น ov-grid ในคลื่น polish ทั่วไป
-  - **Interactive Features**: รองรับ TV Presentation Mode (`isTvMode` ปิด AppBar/Sidebar แสดงผล 100vw/100vh) และ Maximize Dialog (`[ ⛶ ]` ขยายกราฟพร้อมตาราง Breakdown Data Table)
+  - **Interactive Features**: รองรับ Maximize Dialog (`[ ⛶ ]` ขยายกราฟพร้อมตาราง Breakdown Data Table)
 - **Advanced Syncfusion Charts & Visual Standards**:
   - **Dual-Axis & Stripline**: ใช้ `primaryYAxis` ควบคู่ `axes: [{ name: 'yAxis2', opposedPosition: true }]` และใส่ `stripLines` แสดงเส้นเป้าหมายเสมอ (90% On-time, 80% Pareto cutoff)
   - **Polar / Radar Chart Sizing**: ชาร์ตเรดาร์ 6 มิติต้องมีพื้นที่กว้าง $\ge 400$px (ใช้ `.card-grid-2`) ห้ามวางในคอลัมน์แคบ $< 300$px เพื่อป้องกันป้ายมิติถูกตัดทอน
