@@ -35,6 +35,7 @@ describe('e2e: myProject sync writes only what changed', () => {
     await db.query('DELETE FROM sync_runs');
     op.tickets.clear();
     op.activities.clear();
+    op.failActivitiesFor.clear();
     op.tickets.set(100, fakeTicket(100, '2026-12-21T03:00:00Z', 'Closed'));
     op.activities.set(100, closedAt('2026-11-28T03:00:00Z'));
     const first = await sync.sync('manual', null, { full: true });
@@ -68,6 +69,31 @@ describe('e2e: myProject sync writes only what changed', () => {
     await upsertWorkItem(db, { ...ticket, actualMd: 3 });
     await sync.sync('manual', null);
     assert.equal((await getWorkItem(db, 'OP-100'))?.actualMd, 3);
+  });
+
+  it('picks up time logged without another edit, and keeps the other local edits', async () => {
+    const ticket = (await getWorkItem(db, 'OP-100'))!;
+    await upsertWorkItem(db, { ...ticket, estimateMd: 4 });
+    op.tickets.set(100, { ...op.tickets.get(100)!, spentTime: 'PT6H' });
+    assert.equal((await sync.sync('manual', null)).updated, 1);
+    const after = (await getWorkItem(db, 'OP-100'))!;
+    assert.deepEqual([after.actualMd, after.estimateMd, after.closedOn], [1, 4, '2026-11-28']);
+    assert.equal((await sync.sync('manual', null)).unchanged, 1);
+  });
+
+  it('reads logged time once for tickets stored before it was tracked', async () => {
+    await db.query(`UPDATE work_items SET data = data - 'opSpentTime' WHERE op_id = 100`);
+    op.tickets.set(100, { ...op.tickets.get(100)!, spentTime: 'PT6H' });
+    await sync.sync('manual', null);
+    assert.equal((await getWorkItem(db, 'OP-100'))?.actualMd, 1);
+    assert.equal((await sync.sync('manual', null)).unchanged, 1);
+  });
+
+  it('is not a failed run when one ticket cannot be read and the rest did not change', async () => {
+    op.tickets.set(101, fakeTicket(101, '2026-12-22T03:00:00Z', 'Closed'));
+    op.failActivitiesFor.add(101);
+    const res = await sync.sync('manual', null);
+    assert.deepEqual([res.status, res.unchanged, res.errors.length], ['success', 1, 1]);
   });
 
   it('saves a ticket edited after its close without moving the close date', async () => {

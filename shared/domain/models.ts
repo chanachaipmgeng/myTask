@@ -165,6 +165,8 @@ export interface Ticket {
   opProject?: string;
   /** Timestamp (ISO) of the last OpenProject WP update seen during sync (prevents N+1 activity fetch). */
   opUpdatedAt?: string | null;
+  /** Logged time as myProject last reported it (ISO duration), so the sync notices time logged without another edit. */
+  opSpentTime?: string | null;
   /** Raw OpenProject Type name (e.g. 'DEV-Bugs Fix', 'CS-Service Request', 'PM-Implement') & id */
   opType?: string;
   opTypeId?: number | null;
