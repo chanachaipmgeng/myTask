@@ -87,4 +87,3 @@ export function workingDaysInRange(from: string, to: string, holidays: HolidaySe
   }
   return out;
 }
-

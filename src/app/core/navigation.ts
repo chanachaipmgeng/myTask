@@ -643,4 +643,3 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/admin')) return 'สิทธิ์ & ตั้งค่า';
   return 'แดชบอร์ดทีม';
 }
-
