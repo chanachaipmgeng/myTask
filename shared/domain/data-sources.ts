@@ -11,9 +11,6 @@ export const DATA_SOURCE_KIND_LABEL: Record<DataSourceKind, string> = {
   leaves: 'วันลาพนักงาน',
 };
 
-/** Placeholders an endpoint template may use. */
-export const ENDPOINT_PLACEHOLDERS = ['{start}', '{end}', '{page}', '{size}'] as const;
-
 export interface DataSourcePreset {
   kind: DataSourceKind;
   name: string;

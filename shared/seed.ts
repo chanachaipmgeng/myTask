@@ -959,57 +959,6 @@ export function seedProjectCatalog(
     }));
 }
 
-export const SEED_TRACK_CONFIGS = [
-  {
-    trackCode: 'RND',
-    trackName: 'R&D (FE / BE / AI)',
-    targetIndex: 75.0,
-    formulaWeights: { dod: 0.4, spike: 0.25, plan_md: 0.2, review: 0.15 },
-    slaThresholds: { code_review_hours: 12, qa_hours: 18, env_unblock_hours: 6 },
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    trackCode: 'IMP',
-    trackName: 'Implement',
-    targetIndex: 75.0,
-    formulaWeights: { ticket: 0.5, plan: 0.2, accuracy: 0.15, rework: 0.15 },
-    slaThresholds: { code_review_hours: 12, qa_hours: 18 },
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    trackCode: 'QA',
-    trackName: 'QA / Tester',
-    targetIndex: 75.0,
-    formulaWeights: { test_exec: 0.4, turnaround: 0.3, bug_escape: 0.2, test_doc: 0.1 },
-    slaThresholds: { turnaround_hours: 8, bug_escape_max_pct: 5 },
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    trackCode: 'UXBA',
-    trackName: 'Product / BA / UX-UI',
-    targetIndex: 75.0,
-    formulaWeights: { spec_ontime: 0.4, req_stability: 0.3, design_review: 0.2, backlog_ready: 0.1 },
-    slaThresholds: { spec_review_hours: 16, req_return_max_pct: 10 },
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    trackCode: 'SUP',
-    trackName: 'Support / Helpdesk',
-    targetIndex: 75.0,
-    formulaWeights: { sla_resolution: 0.45, first_response: 0.25, fcr: 0.15, hygiene: 0.15 },
-    slaThresholds: { first_response_hours: 1, resolution_hours: 24 },
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    trackCode: 'INFRA',
-    trackName: 'Infra / DevOps / Sec',
-    targetIndex: 75.0,
-    formulaWeights: { uptime: 0.4, deploy_success: 0.25, env_unblock: 0.2, iac: 0.15 },
-    slaThresholds: { env_unblock_hours: 4 },
-    updatedAt: new Date().toISOString(),
-  },
-] as const;
-
 export const SEED_LEAVES = [
   {
     id: 'leave-1',

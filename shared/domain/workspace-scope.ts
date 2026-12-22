@@ -217,16 +217,6 @@ export function resolveTeamWorkspaceAccess(
   return 'ok';
 }
 
-export function peopleIdsForTeam(people: readonly Person[], teamId: string): Set<string> | null {
-  const id = teamId.trim();
-  if (!id) {
-    return null;
-  }
-  return new Set(
-    people.filter((person) => person.active !== false && resolvePersonTeamId(person) === id).map((p) => p.id),
-  );
-}
-
 export function resolveWorkspaceTeamAllowlist(
   scope: WorkspaceScope,
   cycle?: ScorecardCycle | null,

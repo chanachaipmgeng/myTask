@@ -4,7 +4,6 @@ import {
   TicketDispute,
   TicketDueShift,
   TicketStageLog,
-  TrackConfig,
   WorkflowStatus,
   VarianceCode,
   TrackCode,
@@ -12,28 +11,6 @@ import {
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
 import { normalizeLeaveType } from '../../../shared/domain/leaves';
 import { Queryable } from '../db/db.service';
-
-export async function listTrackConfigs(db: Queryable): Promise<TrackConfig[]> {
-  const rows = await db.query<{
-    track_code: string;
-    track_name: string;
-    target_index: string | number;
-    formula_weights: Record<string, number> | string;
-    sla_thresholds: Record<string, number> | string;
-    updated_by: string | null;
-    updated_at: Date | string;
-  }>('SELECT * FROM track_configs ORDER BY track_code');
-
-  return rows.map((r) => ({
-    trackCode: r.track_code as TrackConfig['trackCode'],
-    trackName: r.track_name,
-    targetIndex: Number(r.target_index),
-    formulaWeights: typeof r.formula_weights === 'string' ? JSON.parse(r.formula_weights) : r.formula_weights,
-    slaThresholds: typeof r.sla_thresholds === 'string' ? JSON.parse(r.sla_thresholds) : r.sla_thresholds,
-    updatedBy: r.updated_by,
-    updatedAt: r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at),
-  }));
-}
 
 function toIsoDateOnly(raw: Date | string | null | undefined): string {
   if (!raw) return '';
@@ -416,36 +393,4 @@ export async function insertDueShift(db: Queryable, shift: TicketDueShift): Prom
     ],
   );
   return shift;
-}
-
-export async function listDueShifts(db: Queryable, ticketId?: string): Promise<TicketDueShift[]> {
-  const sql = ticketId
-    ? 'SELECT * FROM ticket_due_shifts WHERE ticket_id = $1 ORDER BY created_at DESC'
-    : 'SELECT * FROM ticket_due_shifts ORDER BY created_at DESC';
-  const params = ticketId ? [ticketId] : [];
-  const rows = await db.query<{
-    id: string;
-    ticket_id: string;
-    previous_first_due_on: Date | string;
-    new_first_due_on: Date | string;
-    shift_days: string | number;
-    reason: string;
-    status: string;
-    approved_by: string | null;
-    approved_at: Date | string;
-    created_at: Date | string;
-  }>(sql, params);
-
-  return rows.map((r) => ({
-    id: r.id,
-    ticketId: r.ticket_id,
-    previousFirstDueOn: toIsoDateOnly(r.previous_first_due_on),
-    newFirstDueOn: toIsoDateOnly(r.new_first_due_on),
-    shiftDays: Number(r.shift_days),
-    reason: r.reason,
-    status: r.status as TicketDueShift['status'],
-    approvedBy: r.approved_by,
-    approvedAt: r.approved_at instanceof Date ? r.approved_at.toISOString() : String(r.approved_at),
-    createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
-  }));
 }

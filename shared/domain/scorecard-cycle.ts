@@ -176,15 +176,3 @@ export function ticketInDateRange(
   }
   return dates.some((day) => (!from || day >= from) && (!to || day <= to));
 }
-
-export function resolveCycleWindow(
-  cycle: ScorecardCycle | null | undefined,
-  override?: { fromDate?: string | null; toDate?: string | null },
-): { fromDate: string; toDate: string } | null {
-  const from = isIsoDay(override?.fromDate) ? override!.fromDate! : cycle?.startOn ?? '';
-  const to = isIsoDay(override?.toDate) ? override!.toDate! : cycle?.endOn ?? '';
-  if (!from && !to) {
-    return null;
-  }
-  return { fromDate: from, toDate: to };
-}

@@ -520,7 +520,6 @@ export interface SyncRunDto {
 export type {
   GitLabUsernameCheckResult,
   GitLabUsernameCheckRow,
-  GitLabUsernameFixItem,
   GitLabUsernameFixResult,
 } from '../../../shared/domain/gitlab-username';
 

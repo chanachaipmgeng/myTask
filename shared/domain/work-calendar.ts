@@ -14,7 +14,6 @@ export type HolidaySet = ReadonlySet<string>;
 
 let registered: Set<string> = new Set();
 let registeredNames: Map<string, string> = new Map();
-let version = 0;
 
 /** Replaces the company holiday calendar (active days only, YYYY-MM-DD). */
 export function setPublicHolidays(days: Iterable<string | { date: string; name?: string }>): void {
@@ -29,7 +28,6 @@ export function setPublicHolidays(days: Iterable<string | { date: string; name?:
   }
   registered = next;
   registeredNames = names;
-  version += 1;
 }
 
 /** The current company holiday calendar. */
@@ -42,11 +40,6 @@ export function publicHolidayName(iso: string): string | null {
   return registeredNames.get(iso.slice(0, 10)) ?? null;
 }
 
-/** Bumps whenever the calendar changes (for caches and signals). */
-export function publicHolidaysVersion(): number {
-  return version;
-}
-
 function utcDay(iso: string): number | null {
   const t = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
   return Number.isNaN(t) ? null : new Date(t).getUTCDay();
@@ -55,10 +48,6 @@ function utcDay(iso: string): number | null {
 export function isWeekend(iso: string): boolean {
   const day = utcDay(iso);
   return day === 0 || day === 6;
-}
-
-export function isPublicHoliday(iso: string, holidays: HolidaySet = registered): boolean {
-  return holidays.has(iso.slice(0, 10));
 }
 
 /** Monday–Friday and not a public holiday. */
@@ -97,9 +86,4 @@ export function workingDaysInRange(from: string, to: string, holidays: HolidaySe
     if (isWorkingDay(iso, holidays)) out.push(iso);
   }
   return out;
-}
-
-/** Public holidays that fall on Monday–Friday of the week containing `iso`. */
-export function weekdayHolidaysInWeek(iso: string, holidays: HolidaySet = registered): string[] {
-  return weekdaysOfWeek(iso).filter((day) => holidays.has(day));
 }

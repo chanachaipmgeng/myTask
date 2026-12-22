@@ -102,10 +102,6 @@ export function gitlabUsernameCandidate(raw: string | null | undefined): string 
   return isPlausibleGitLabUsername(candidate) ? candidate : null;
 }
 
-export function looksLikeEmailOrDomain(raw: string | null | undefined): boolean {
-  return gitlabUsernameCandidate(raw) !== null || (raw ?? '').includes('@');
-}
-
 /** What the people pages show about a person's GitLab (mygitplus) link. */
 export type GitLabLinkStatus = 'ok' | 'not-found' | 'empty' | 'unchecked';
 

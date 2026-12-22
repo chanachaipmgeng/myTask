@@ -218,47 +218,6 @@ export function parseFilterPredicates(raw: string | undefined): ListFilterPredic
   }
 }
 
-/** กรองแถวด้วย predicate ชุดย่อย (Excel filter ของ Syncfusion) */
-export function applyFilterPredicates<T>(
-  items: readonly T[],
-  filters: readonly ListFilterPredicate[],
-  resolve?: (row: T, key: string) => unknown,
-): T[] {
-  if (!filters.length) return [...items];
-  const getter = resolve ?? ((row: T, key: string) => (row as Record<string, unknown>)[key]);
-  return items.filter((row) =>
-    filters.every((pred) => matchPredicate(getter(row, pred.field), pred.operator, pred.value)),
-  );
-}
-
-function matchPredicate(
-  raw: unknown,
-  operator: ListFilterOperator,
-  expected: ListFilterPredicate['value'],
-): boolean {
-  if (operator === 'equal') {
-    if (expected === null) return raw == null || raw === '';
-    return String(raw ?? '').toLowerCase() === String(expected).toLowerCase();
-  }
-  if (operator === 'notequal') {
-    if (expected === null) return raw != null && raw !== '';
-    return String(raw ?? '').toLowerCase() !== String(expected).toLowerCase();
-  }
-  const left = String(raw ?? '').toLowerCase();
-  const right = String(expected ?? '').toLowerCase();
-  if (operator === 'contains') return left.includes(right);
-  if (operator === 'startswith') return left.startsWith(right);
-  if (operator === 'endswith') return left.endsWith(right);
-  const ln = Number(raw);
-  const rn = Number(expected);
-  if (!Number.isFinite(ln) || !Number.isFinite(rn)) return false;
-  if (operator === 'greaterthan') return ln > rn;
-  if (operator === 'greaterthanorequal') return ln >= rn;
-  if (operator === 'lessthan') return ln < rn;
-  if (operator === 'lessthanorequal') return ln <= rn;
-  return true;
-}
-
 /** แบ่งหน้าเมื่อ client ขอเพจ — ถ้าไม่ขอ คืนทั้งชุด (รองรับผู้เรียกเก่า) */
 export function toListPageResult<T>(
   items: readonly T[],

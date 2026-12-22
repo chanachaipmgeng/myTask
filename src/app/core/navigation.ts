@@ -11,14 +11,6 @@ export type NavLeaf = {
   searchHidden?: boolean;
 };
 
-export type NavGroup = {
-  id: string;
-  text: string;
-  expanded: boolean;
-  roles?: readonly AccessRole[];
-  children: NavLeaf[];
-};
-
 export type SidebarSubItem = {
   id: string;
   text: string;
@@ -651,5 +643,3 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/admin')) return 'สิทธิ์ & ตั้งค่า';
   return 'แดชบอร์ดทีม';
 }
-
-export const titleForUrl = screenTitle;

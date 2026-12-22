@@ -335,6 +335,12 @@ describe('weekOffset and workingDaysBetween', () => {
 });
 
 describe('validateMapping', () => {
+  it('keeps every project name as plain data', () => {
+    const projectTrack = JSON.parse('{"__proto__": "QA", "demo": "RND"}') as Record<string, never>;
+    const { mapping } = validateMapping({ ...DEFAULT_OPENPROJECT_MAPPING, projectTrack });
+    assert.deepEqual(Object.entries(mapping!.projectTrack), [['__proto__', 'QA'], ['demo', 'RD']]);
+  });
+
   it('rejects unknown workflow statuses', () => {
     const result = validateMapping({
       ...DEFAULT_OPENPROJECT_MAPPING,

@@ -10,9 +10,6 @@ export type BadgeTone =
   | 'coral'
   | 'indigo';
 
-/** @deprecated ใช้ BadgeTone — คง alias เพื่อไม่พัง import เดิมของ KPI */
-export type KpiBadgeTone = BadgeTone;
-
 const TONE_CLASS: Record<BadgeTone, string> = {
   info: 'e-badge-info',
   success: 'e-badge-success',
@@ -153,12 +150,6 @@ export const sizeToneMap: Record<string, BadgeTone> = {
   M: 'primary',
   L: 'violet',
   XL: 'coral',
-};
-
-/** ใช่/ไม่ — ทั่วไป */
-export const yesNoToneMap: Record<string, BadgeTone> = {
-  ใช่: 'success',
-  ไม่: 'secondary',
 };
 
 export const blockerToneMap: Record<string, BadgeTone> = {
