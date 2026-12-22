@@ -2,22 +2,16 @@ import {
   DEFAULT_ON_TIME_TARGET_PCT,
   DEFAULT_TRACK_WEIGHTS,
   FOCUS_HOURS_PER_MD,
-  TrackWeights,
   WEEKLY_QUOTA,
   normalizeOnTimeTargetPct,
 } from '../../../shared/domain/scoring';
 import { normalizeGitRepoRoles } from '../../../shared/domain/git-repo-mapping';
-import { Level } from '../../../shared/domain/models';
 import { DEFAULT_DIGEST_HOUR, normalizeDigestHour } from '../../../shared/domain/teams-digest';
 import {
   defaultCycleSettings,
   normalizeCycleSettings,
 } from '../../../shared/domain/scorecard-cycle';
-import {
-  DEFAULT_OPENPROJECT_MAPPING,
-  OpenProjectMapping,
-  validateMapping,
-} from '../integrations/openproject/openproject.mapper';
+import { DEFAULT_OPENPROJECT_MAPPING, validateMapping } from '../integrations/openproject/openproject.mapper';
 import type { Db, Queryable } from '../db/db.service';
 import { AlertRulesSetting, AppSettings, ConnectionRow } from './types';
 import { decryptSecret, encryptSecret } from '../common/crypto';
@@ -374,5 +368,3 @@ export function connectionToken(
     return '';
   }
 }
-
-export type { OpenProjectMapping, TrackWeights, Level };

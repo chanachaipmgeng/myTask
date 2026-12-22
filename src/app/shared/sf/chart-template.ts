@@ -15,10 +15,6 @@ export function resolveChartHeight(height: string | undefined, fallback = CHART_
   return STANDARD_HEIGHTS.has(height) ? CHART_HEIGHT : height;
 }
 
-export function chartTextStyle(size = '12px'): { fontFamily: string; size: string } {
-  return { fontFamily: CHART_FONT, size };
-}
-
 export function chartGridColor(isDark: boolean): string {
   return isDark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(100, 116, 139, 0.28)';
 }

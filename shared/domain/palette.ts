@@ -86,14 +86,6 @@ export function workflowStageHexColor(status: string | null | undefined, isDark 
   return isDark ? '#94a3b8' : '#64748b';
 }
 
-export function scoreBandHexColor(score: number, target = 75, isDark = false): string {
-  if (!Number.isFinite(score)) return isDark ? '#64748b' : '#94a3b8';
-  if (score >= 85) return isDark ? '#34d399' : '#10b981';
-  if (score >= target) return isDark ? '#2dd4bf' : '#0d9488';
-  if (score >= 60) return isDark ? '#fbbf24' : '#f59e0b';
-  return isDark ? '#fb7185' : '#e11d48';
-}
-
 export function wipLoadHexColor(openMd: number, isDark = false): string {
   if (openMd <= 2.5) return isDark ? '#34d399' : '#10b981';
   if (openMd <= 4.0) return isDark ? '#4f73f0' : '#2746b3';

@@ -49,11 +49,6 @@ const CACHE_MS = 60 * 60 * 1000;
 const discoveryCache = new Map<string, { at: number; value: OidcDiscovery }>();
 const jwksCache = new Map<string, { at: number; keys: Jwk[] }>();
 
-export function resetOidcCachesForTest(): void {
-  discoveryCache.clear();
-  jwksCache.clear();
-}
-
 export async function discover(issuerUrl: string, fetchImpl: typeof fetch = fetch): Promise<OidcDiscovery> {
   const key = issuerUrl.replace(/\/+$/, '');
   const cached = discoveryCache.get(key);

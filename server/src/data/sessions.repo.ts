@@ -16,15 +16,6 @@ export async function createSession(
   ]);
 }
 
-export async function findSessionPersonId(db: Queryable, rawToken: string): Promise<string | null> {
-  const rows = await db.query<{ person_id: string }>(
-    `SELECT person_id FROM sessions
-     WHERE id_hash = $1 AND expires_at > now()`,
-    [sha256(rawToken)],
-  );
-  return rows[0]?.person_id ?? null;
-}
-
 export async function findSessionPerson(db: Queryable, rawToken: string): Promise<Person | null> {
   const rows = await db.query<PersonRow>(
     `SELECT p.*

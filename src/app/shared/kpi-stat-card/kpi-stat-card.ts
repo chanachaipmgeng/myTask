@@ -10,7 +10,6 @@ import { SfSparklineComponent } from '../sf/sf-sparkline/sf-sparkline';
 import { BadgeTone, badgeToneClass } from '../ui/badge';
 import { CountUpDirective } from '../ui/count-up';
 
-export type { BadgeTone as KpiBadgeTone } from '../ui/badge';
 export type KpiAccent = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'teal' | 'violet' | 'coral';
 /** `loading` and `failed` hide the number: a 0 on screen must mean a real 0. */
 export type KpiState = 'ready' | 'loading' | 'failed';

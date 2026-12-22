@@ -43,8 +43,6 @@ export function normalizeOnTimeTargetPct(raw: unknown): number {
   }
   return Math.round(value);
 }
-export const PLAN_TARGET = 80;
-export const REWORK_TARGET = 0.1;
 export const UNPLANNED_TARGET = 0.25;
 export const UNPLANNED_DENOMINATOR = 5;
 export const SPIKE_RATIO_MIN = 0.15;

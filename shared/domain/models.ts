@@ -332,16 +332,6 @@ export interface TicketDispute {
   opinionStars?: number | null;
 }
 
-export interface TrackConfig {
-  trackCode: TrackCode;
-  trackName: string;
-  targetIndex: number;
-  formulaWeights: Record<string, number>;
-  slaThresholds: Record<string, number>;
-  updatedBy?: string | null;
-  updatedAt: string;
-}
-
 export const WORKFLOW_STATUSES = [
   'Backlog',
   'In Progress',

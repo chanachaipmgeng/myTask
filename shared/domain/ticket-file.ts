@@ -81,14 +81,6 @@ export function parseTicketRecords(text: string, peopleIds: readonly string[], r
   );
 }
 
-export function mapTicketRecords(records: unknown, peopleIds: readonly string[], requireClosed: boolean): Ticket[] {
-  return uniqueTickets(
-    ticketRecords(records).map((record, index) =>
-      normalizeTicket(record, `รายการ ${index + 1}`, { requireClosed, peopleIds }),
-    ),
-  );
-}
-
 function ticketRecords(body: unknown): unknown[] {
   if (Array.isArray(body)) {
     return body;

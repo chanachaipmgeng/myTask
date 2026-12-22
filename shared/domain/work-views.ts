@@ -482,23 +482,6 @@ export function filterWorkTickets(
   });
 }
 
-/** รายการทีมที่ใช้ในตัวกรอง (จาก roster) */
-export function listWorkTeamOptions(people: readonly Person[]): { id: string; label: string }[] {
-  const map = new Map<string, string>();
-  for (const person of people) {
-    if (person.active === false) {
-      continue;
-    }
-    const id = resolvePersonTeamId(person);
-    if (!map.has(id)) {
-      map.set(id, resolveTeamLabel(id, person));
-    }
-  }
-  return [...map.entries()]
-    .map(([id, label]) => ({ id, label }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'th'));
-}
-
 /** รายการโปรเจกต์จากใบในมุมมอง (ก่อนกรองโปรเจกต์) */
 export function listWorkProjectOptions(tickets: readonly Ticket[]): { id: string; label: string }[] {
   const map = new Map<string, string>();
@@ -951,10 +934,6 @@ export function workListRows(
       opProject: resolveProjectKey(ticket),
     };
   });
-}
-
-function formatMd(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
 /**
