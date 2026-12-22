@@ -172,6 +172,8 @@ export interface OpenProjectClientOptions {
   pageRetries?: number;
   /** Test seam for waiting between page retries. */
   sleepImpl?: (ms: number) => Promise<void>;
+  /** Ends every call of this client, waits and retries included: for when a person is waiting. */
+  deadline?: AbortSignal;
 }
 
 export const OPENPROJECT_DEFAULT_TIMEOUT_MS = 15_000;
@@ -208,6 +210,7 @@ export class OpenProjectClient {
   private readonly pageTimeoutMs: number;
   private readonly pageRetries: number;
   private readonly sleepImpl: (ms: number) => Promise<void>;
+  private readonly deadline: AbortSignal | undefined;
 
   constructor(
     private readonly baseUrl: string,
@@ -216,6 +219,7 @@ export class OpenProjectClient {
     options: OpenProjectClientOptions = {},
   ) {
     this.timeoutMs = positiveOr(options.timeoutMs, OPENPROJECT_DEFAULT_TIMEOUT_MS);
+    this.deadline = options.deadline;
     this.pageTimeoutMs = positiveOr(options.pageTimeoutMs, OPENPROJECT_DEFAULT_PAGE_TIMEOUT_MS);
     this.pageRetries = Math.max(0, Math.floor(options.pageRetries ?? OPENPROJECT_DEFAULT_PAGE_RETRIES));
     this.sleepImpl = options.sleepImpl ?? sleep;
@@ -1172,11 +1176,12 @@ export class OpenProjectClient {
     const url = `${this.baseUrl.replace(/\/+$/, '')}${path}`;
     const auth = Buffer.from(`apikey:${this.token}`).toString('base64');
 
+    const timeout = init.signal ?? AbortSignal.timeout(policy.timeoutMs);
     let response: Response;
     try {
       response = await this.fetchImpl(url, {
         ...init,
-        signal: init.signal ?? AbortSignal.timeout(policy.timeoutMs),
+        signal: this.deadline ? AbortSignal.any([timeout, this.deadline]) : timeout,
         headers: {
           Accept: 'application/hal+json, application/json',
           Authorization: `Basic ${auth}`,
@@ -1185,8 +1190,8 @@ export class OpenProjectClient {
         },
       });
     } catch (err) {
-      if (retryable && attempt < policy.retries) {
-        await sleep(backoffWithJitterMs(attempt));
+      if (retryable && attempt < policy.retries && !this.deadline?.aborted) {
+        await sleep(backoffWithJitterMs(attempt), this.deadline);
         return this.request<T>(path, init, attempt + 1, policy);
       }
       breaker.recordFailure();
@@ -1196,7 +1201,7 @@ export class OpenProjectClient {
     if (response.status === 429 || response.status >= 500) {
       if (retryable && attempt < policy.retries) {
         const retryAfter = parseRetryAfterMs(response.headers.get('retry-after'));
-        await sleep(backoffWithJitterMs(attempt, retryAfter));
+        await sleep(backoffWithJitterMs(attempt, retryAfter), this.deadline);
         return this.request<T>(path, init, attempt + 1, policy);
       }
       if (response.status >= 500) {
@@ -1222,6 +1227,15 @@ function positiveOr(value: number | undefined, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function sleep(ms: number, until?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (until?.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      until?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    until?.addEventListener('abort', done, { once: true });
+  });
 }

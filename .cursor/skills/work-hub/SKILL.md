@@ -47,11 +47,11 @@ description: >-
   - Tier 1: แถบ MyHR Blue แถวเดียว (Index, WIP MD, On-Time %, DoD Gate %)
   - Tier 2: กราฟภาระงาน 60% (`StackingArea`: Planned vs Unplanned vs MD) + กราฟแนวโน้ม 40% (OLS Trendline)
   - Tier 3: 3 คอลัมน์ปฏิบัติการ (DoD Gate Donut + Stage Aging SLA Stacked Bar + AI Bottlenecks & Risk Radar)
-- **TV Mode & Maximize Dialog**: รองรับการเปิดฉายจอทีวี (TV Presentation Mode) และการกดปุ่ม `[ ⛶ ]` ขยายกราฟพร้อมแสดงตารางตัวเลขแจกแจงเชิงลึก
+- **Maximize Dialog**: รองรับการกดปุ่ม `[ ⛶ ]` ขยายกราฟพร้อมแสดงตารางตัวเลขแจกแจงเชิงลึก
 
 ## Shared UI (`src/app/shared/ui/`)
 
-ใช้ซ้ำข้ามหน้า: `app-page-head`, `app-section-card`, `app-status-badge`, `app-form-field`, `app-flash-messages`, `app-filter-chips` (สวิตช์สถานะ/แท็บอินบ็อกซ์มาตรฐาน — ห้าม segmented ปุ่มดิบ), `app-confirm-dialog` (Fade) · KPI: `app-kpi-stat` (layout/trend/progress/sparkline/skeleton) · tone: `badge.ts` · แถวสถิติทุกหน้าต้องเรียก `app-kpi-stat` ห้ามห่อ `kpi-value` ดิบ · Toast ผ่าน `ShellNotice` (typed) · AppBar แจ้งเตือน = ปุ่มไอคอน `e-warning` + `e-badge-notification e-badge-overlap` · โปรไฟล์/ออกจากระบบอยู่ท้าย Sidebar · หลังล็อกอินทุกสิทธิ์ไป `/me`
+ใช้ซ้ำข้ามหน้า: `app-page-head`, `app-section-card`, `app-status-badge`, `app-form-field`, `app-filter-chips` (สวิตช์สถานะ/แท็บอินบ็อกซ์มาตรฐาน — ห้าม segmented ปุ่มดิบ), `app-confirm-dialog` (Fade) · KPI: `app-kpi-stat` (layout/trend/progress/sparkline/skeleton) · tone: `badge.ts` · แถวสถิติทุกหน้าต้องเรียก `app-kpi-stat` ห้ามห่อ `kpi-value` ดิบ · Toast ผ่าน `ShellNotice` (typed) · AppBar แจ้งเตือน = ปุ่มไอคอน `e-warning` + `e-badge-notification e-badge-overlap` · โปรไฟล์/ออกจากระบบอยู่ท้าย Sidebar · หลังล็อกอินทุกสิทธิ์ไป `/me`
 
 ### มือถือ (≤640px)
 

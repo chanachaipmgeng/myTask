@@ -327,12 +327,17 @@ export class TicketDetailDialogComponent {
     try {
       const saved = await this.scorecard.setTicketEstimate(res.ticket.id, offer.md);
       if (saved) {
-        this.data.set({ ...res, ticket: saved });
+        this.showSaved(saved);
         this.notice.success(`${saved.id} ใช้ Estimate ${saved.estimateMd} MD แล้ว`, 'ยืนยัน Estimate แล้ว');
       }
     } finally {
       this.confirmingEstimate.set(false);
     }
+  }
+
+  /** Another ticket may have been opened while this one was being saved. */
+  private showSaved(saved: Ticket): void {
+    this.data.update((now) => (now?.ticket?.id === saved.id ? { ...now, ticket: saved } : now));
   }
 
   protected sizeSourceHint(t: Ticket): string {
@@ -361,7 +366,7 @@ export class TicketDetailDialogComponent {
     try {
       const saved = await this.scorecard.setTicketSize(res.ticket.id, size);
       if (saved) {
-        this.data.set({ ...res, ticket: saved });
+        this.showSaved(saved);
         this.notice.success(`${saved.id} ใช้ขนาด ${saved.size} แล้ว`, 'ยืนยันขนาดแล้ว');
       }
     } finally {
@@ -374,7 +379,7 @@ export class TicketDetailDialogComponent {
   protected readonly freshness = computed<'latest' | 'stored' | null>(() => {
     const res = this.data();
     if (res?.ticket?.source !== 'openproject') return null;
-    return res.source === 'live' && !res.errors?.length ? 'latest' : 'stored';
+    return res.ticketIsCurrent ? 'latest' : 'stored';
   });
   /** An empty field and one that could not be read must not look the same. */
   protected readonly liveBlank = computed(() =>

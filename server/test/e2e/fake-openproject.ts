@@ -13,6 +13,10 @@ export interface FakeOpenProject {
   opened: number[];
   /** Answer every request with an error, as when myProject cannot be used. */
   down: boolean;
+  /** Accept requests but never answer. */
+  hang: boolean;
+  /** What the list pages say when it differs from the ticket itself, as when a page was read earlier. */
+  listed: Map<number, OpWorkPackage>;
   close(): Promise<void>;
 }
 
@@ -23,7 +27,8 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
   const activityCalls: number[] = [];
   const failActivitiesFor = new Set<number>();
   const opened: number[] = [];
-  const state = { down: false };
+  const listed = new Map<number, OpWorkPackage>();
+  const state = { down: false, hang: false };
 
   const server = createServer((req, res) => {
     const send = (status: number, body: unknown) =>
@@ -31,11 +36,12 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     const collection = (elements: unknown[]) =>
       send(200, { total: elements.length, count: elements.length, _embedded: { elements } });
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://fake');
+    if (state.hang) return;
     // 422 is not retried by the client, so failures do not slow the tests down.
     if (state.down) return send(422, {});
     if (req.method !== 'GET') return send(405, {});
     if (pathname === '/api/v3/work_packages') {
-      return collection(searchParams.get('offset') === '1' ? [...tickets.values()] : []);
+      return collection(searchParams.get('offset') === '1' ? [...tickets.values()].map((t) => listed.get(t.id) ?? t) : []);
     }
     if (pathname === '/api/v3/time_entries') return collection([]);
     const history = /^\/api\/v3\/work_packages\/(\d+)\/activities$/.exec(pathname);
@@ -69,6 +75,13 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     set down(value: boolean) {
       state.down = value;
     },
+    get hang() {
+      return state.hang;
+    },
+    set hang(value: boolean) {
+      state.hang = value;
+    },
+    listed,
     close: () =>
       new Promise<void>((done) => {
         server.closeAllConnections();

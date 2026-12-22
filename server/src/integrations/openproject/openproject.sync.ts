@@ -419,6 +419,7 @@ export class OpenProjectSyncService implements OnModuleInit {
             const { result, bounce } = await this.storeWorkPackage(client, wp, setup, {
               onlyIfNewer: Boolean(since),
               readHistory: options?.full ? 'always' : 'if-newer',
+              fromPage: true,
               spentHours,
               approvedShifts,
             });
@@ -543,6 +544,8 @@ export class OpenProjectSyncService implements OnModuleInit {
       onlyIfNewer: boolean;
       /** Reading the history costs one more request, so the regular sync only does it for newer tickets. */
       readHistory: 'always' | 'if-newer';
+      /** The ticket comes from a list page, which may have been read a while ago. */
+      fromPage?: boolean;
       /** History the caller has already read. */
       activities?: OpActivity[];
       /** Logged hours per ticket from a full sync; without it the ticket's own total counts. */
@@ -559,13 +562,24 @@ export class OpenProjectSyncService implements OnModuleInit {
       setup.programmerCfKey,
     );
     const known = await getWorkItemByOpId(this.db, wp.id);
+    let spentHours = options.spentHours;
+    // The time differs but updatedAt does not, so nothing tells which is newer: ask myProject now.
+    if (
+      options.fromPage &&
+      known?.opSpentTime !== undefined &&
+      Date.parse(wp.updatedAt ?? '') === Date.parse(known.opUpdatedAt ?? '') &&
+      known.opSpentTime !== (wp.spentTime ?? null)
+    ) {
+      wp = await client.getWorkPackage(wp.id);
+      spentHours = undefined;
+    }
     // Logging time may leave updatedAt as it was, so the logged time is compared as well.
     const nothingNew = (stored: Ticket) =>
       options.onlyIfNewer &&
       !isNewerThanStored(wp.updatedAt, stored.opUpdatedAt) &&
       stored.opSpentTime === (wp.spentTime ?? null);
     // Mapping an unchanged ticket once more would only undo edits made in myTask since then.
-    if (known && nothingNew(known)) {
+    if (known && (isOlderThanStored(wp.updatedAt, known.opUpdatedAt) || nothingNew(known))) {
       return { result: 'unchanged', ticket: known, bounce: null };
     }
     let activities: OpActivity[] | undefined;
@@ -581,7 +595,10 @@ export class OpenProjectSyncService implements OnModuleInit {
       const existing = await getWorkItemByOpId(tx, wp.id, { forUpdate: true });
       const overtaken =
         existing?.opUpdatedAt !== known?.opUpdatedAt && !isNewerThanStored(wp.updatedAt, existing?.opUpdatedAt);
-      if (existing && (overtaken || nothingNew(existing))) {
+      if (
+        existing &&
+        (overtaken || isOlderThanStored(wp.updatedAt, existing.opUpdatedAt) || nothingNew(existing))
+      ) {
         return { result: 'unchanged', ticket: existing, bounce: null };
       }
       const shifts = options.approvedShifts ?? (existing ? await latestApprovedShifts(tx, existing.id) : null);
@@ -590,7 +607,7 @@ export class OpenProjectSyncService implements OnModuleInit {
         hoursPerMd: setup.hoursPerMd,
         personByOpUser: setup.personByOp,
         personTrackById: setup.personTrackById,
-        spentHours: options.spentHours ?? new Map(),
+        spentHours: spentHours ?? new Map(),
         existing: existing ?? undefined,
         activities,
         today: todayInBangkok(),
@@ -621,7 +638,8 @@ export class OpenProjectSyncService implements OnModuleInit {
 
   /**
    * Opening a ticket is an early sync of that one ticket, under the sync's own rules: what the sync
-   * would skip is not saved. Returns the ticket to show, or null to keep showing the stored one.
+   * would skip is not saved. Returns the ticket to show, or null to keep showing the stored one,
+   * which may then be behind myProject.
    */
   async syncOpenedTicket(
     client: OpenProjectClient,
@@ -1075,19 +1093,20 @@ export class OpenProjectSyncService implements OnModuleInit {
   }
 
   /** Client with the configured timeouts (OPENPROJECT_TIMEOUT_MS / _PAGE_TIMEOUT_MS / _PAGE_RETRIES). */
-  private newClient(creds: { url: string; token: string }): OpenProjectClient {
+  private newClient(creds: { url: string; token: string }, deadline?: AbortSignal): OpenProjectClient {
     const op = this.config.openproject;
     return new OpenProjectClient(creds.url, creds.token, fetch, {
       timeoutMs: op.timeoutMs,
       pageTimeoutMs: op.pageTimeoutMs,
       pageRetries: op.pageRetries,
+      deadline,
     });
   }
 
     /** Returns a live OpenProject client when URL+token are configured; otherwise null. */
-  async getClient(): Promise<OpenProjectClient | null> {
+  async getClient(deadline?: AbortSignal): Promise<OpenProjectClient | null> {
     const creds = await this.resolveCredentials();
-    return creds ? this.newClient(creds) : null;
+    return creds ? this.newClient(creds, deadline) : null;
   }
 
   /** สร้างแถว departments/teams จากแผนกจริงที่เจอใน myProject ตอน sync-users */
@@ -1659,6 +1678,10 @@ function isProjectInScope(wp: OpWorkPackage, settings: AppSettings): boolean {
 
 function singleLink(link: OpLink | OpLink[] | undefined): OpLink | undefined {
   return Array.isArray(link) ? link[0] : link;
+}
+
+function isOlderThanStored(updatedAt: string | null | undefined, stored: string | null | undefined): boolean {
+  return Date.parse(updatedAt ?? '') < Date.parse(stored ?? '');
 }
 
 /** Without a readable time on both sides the ticket counts as newer, so it is never skipped by mistake. */
