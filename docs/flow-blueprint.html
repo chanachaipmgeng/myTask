@@ -152,51 +152,52 @@
 </head>
 <body>
   <section class="cover">
-    <div class="badge">Man-day Scorecard · v2.4.0 (Enterprise)</div>
+    <div class="badge">Man-day Scorecard · v3.0.0 (Enterprise)</div>
     <h1>คู่มือโฟลว์ เงื่อนไข สูตรคำนวณ และการวิเคราะห์ระบบ myTask</h1>
-    <p class="meta">8 แผนภาพ Diagram · เชื่อม 6 ระบบ · สูตร 100 คะแนน · Writeback myProject · ฉบับ 8 ธ.ค. 2026 (v2.4.0)</p>
+    <p class="meta">8 แผนภาพ Diagram · เชื่อม 6 ระบบ · สูตร 100 คะแนน · Writeback myProject · ฉบับ 22 ธ.ค. 2026</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md</p>
   </section>
-  <h1>คู่มือสถาปัตยกรรมโฟลว์ การเชื่อมต่อระบบ เงื่อนไข สูตรคำนวณ และการวิเคราะห์ — myTask (v2.4.0)</h1>
-<p>เอกสารฉบับนี้อธิบายภาพรวมทั้งระบบด้วย <strong>แผนภาพ Diagram (ความละเอียดสูง)</strong> พร้อมรายละเอียด <strong>การเชื่อมต่อ Integrate กับ 6 ระบบภายนอก, ฟิลด์ที่ใช้เชื่อม, วิธีการตั้งค่าทีละขั้น, เงื่อนไขการได้คะแนน, สูตรคำนวณครบทุกมิติ, ตัวอย่างข้อมูลจริงตั้งแต่ต้นจนจบ (<code>OP-75001</code>) และแนวทางนำไปใช้งานจริงในองค์กร</strong></p>
-<blockquote><strong>เอกสารคู่กัน:</strong> <a href="./คู่มือการใช้งานหน้าจอ.md">คู่มือหน้าจอครบทุกบทบาท (พร้อมภาพแคปจริง 50 จอ)</a> · <a href="./คู่มือ.md">คู่มือติดตั้ง &amp; Docker</a> · <a href="./ระบบ.md">สถาปัตยกรรมระบบ</a>   <strong>ไฟล์พร้อมพิมพ์/พรีเซนต์:</strong> <a href="./flow-blueprint.html">flow-blueprint.html</a> · <a href="./คู่มือโฟลว์และสูตรคำนวณระบบ.pdf">คู่มือโฟลว์และสูตรคำนวณระบบ.pdf</a></blockquote>
+  <h1>คู่มือสถาปัตยกรรมโฟลว์ การเชื่อมต่อระบบ เงื่อนไข สูตรคำนวณ และการวิเคราะห์ — myTask</h1>
+<p>เอกสารฉบับนี้อธิบายภาพรวมทั้งระบบด้วย <strong>แผนภาพ Diagram (ความละเอียดสูง)</strong> พร้อมรายละเอียด <strong>การเชื่อมต่อ Integrate กับ 7 ระบบภายนอก, ฟิลด์ที่ใช้เชื่อม, วิธีการตั้งค่าทีละขั้น, เงื่อนไขการได้คะแนน, สูตรคำนวณครบทุกมิติ, ตัวอย่างข้อมูลจริงตั้งแต่ต้นจนจบ (<code>OP-75001</code>) และแนวทางนำไปใช้งานจริงในองค์กร</strong></p>
+<blockquote><strong>เอกสารคู่กัน:</strong> <a href="./คู่มือการใช้งานหน้าจอ.md">คู่มือหน้าจอครบทุกบทบาท (พร้อมภาพแคปจริง 50 จอ)</a> · <a href="./คู่มือ.md">คู่มือติดตั้ง &amp; Docker</a> · <a href="./ระบบ.md">สถาปัตยกรรมระบบ</a>   <strong>เมนูและสิทธิ์ตามบทบาท:</strong> ดู <a href="./คู่มือการใช้งานหน้าจอ.md">คู่มือการใช้งานหน้าจอ §2.1</a> (แหล่งเดียวของตารางเมนู)   <strong>ไฟล์พร้อมพิมพ์/พรีเซนต์:</strong> <a href="./flow-blueprint.html">flow-blueprint.html</a> · <a href="./คู่มือโฟลว์และสูตรคำนวณระบบ.pdf">คู่มือโฟลว์และสูตรคำนวณระบบ.pdf</a></blockquote>
 <hr />
-<h2 class="section">บทที่ 1: ภาพรวมระบบ, สถาปัตยกรรม และประโยชน์ที่องค์กรได้รับ</h2>
+<h2 class="section" id="บทที่-1-ภาพรวมระบบ-สถาปัตยกรรม-และประโยชน์ที่องค์กรได้รับ">บทที่ 1: ภาพรวมระบบ, สถาปัตยกรรม และประโยชน์ที่องค์กรได้รับ</h2>
 <p>หัวใจของ <code>myTask</code> คือ <strong>Single Source of Truth ใน <code>shared/domain/</code></strong> — สูตรคะแนน 6 สายงาน, กฎ Auto-SLA ข้ามวันหยุด, กฎ Fair Cutoff และกฎการย้ายสถานะเขียนด้วย Pure TypeScript ชุดเดียวกันแล้วใช้ร่วมกันทั้งฝั่ง Backend (NestJS Ledger) และ Frontend (Angular 22 + Syncfusion) เพื่อรับประกันว่าตัวเลขทุกหน้าจอตรงกับฐานข้อมูล 100%</p>
 <figure class="shot"><img src="images/diagrams/01-system-integration-architecture.png" alt="แผนภาพสถาปัตยกรรมและการเชื่อมต่อระบบทั้ง 6 แหล่ง" /><figcaption>แผนภาพสถาปัตยกรรมและการเชื่อมต่อระบบทั้ง 6 แหล่ง</figcaption></figure>
-<article class="screen"><h3>ระบบนี้ช่วยแก้ปัญหาอะไรและดีต่อใครบ้าง (Value Matrix)</h3>
+<article class="screen"><h3 id="ระบบนี้ช่วยแก้ปัญหาอะไรและดีต่อใครบ้าง-value-matrix">ระบบนี้ช่วยแก้ปัญหาอะไรและดีต่อใครบ้าง (Value Matrix)</h3>
 
 <table class="md-table"><tbody>
 <tr><th>กลุ่มผู้ใช้งาน</th><th>ปัญหาก่อนมีระบบ</th><th>สิ่งที่ <code>myTask</code> ช่วยทำให้ดีขึ้นจริง</th><th>หน้าที่ใช้แก้ปัญหาโดยตรง</th></tr>
 <tr><td><strong>ผู้พัฒนา (Dev / UXBA / Support / Infra)</strong></td><td>ส่งเข้า QA แล้วโดนหักคะแนนเพราะ QA ติดคิวทดสอบ · งานด่วนแทรกทำแผนเดิมพัง · ไม่รู้เกณฑ์คะแนนที่ชัดเจน</td><td><strong>Fair Cutoff</strong> ตัดคะแนนตรงเวลาเมื่อเข้า <code>Ready for QA</code> · <strong>MD Mandate Auto-Shift</strong> เลื่อนวันส่งให้เมื่อแทรกงานด่วน · มีคำอธิบายที่มาคะแนน 100 คะแนนและ AI Coach ส่วนตัวโดย <strong>ไม่จัดอันดับแข่งกับเพื่อนร่วมงาน</strong></td><td><code>/me</code> · <code>/work/board</code> · <code>/quality/tickets</code> · <code>/quality/disputes</code></td></tr>
 <tr><td><strong>ทีมทดสอบ (QA)</strong></td><td>งานเข้ามาพร้อมกันท้ายสปรินต์ ไม่มีหลักฐาน MR/Unit Test ชัดเจน และงาน QA มักไม่ถูกนับเครดิตในสายพัฒนา</td><td>มี <strong>Pre-QA DoD Gate</strong> ตรวจ MR/Unit Test/CI/Staging ก่อนรับตรวจ พร้อม <strong>QA Credit 15–20% ของ Estimate MD</strong> และแยกติดตามงาน Reopen / Bug Escape</td><td><code>/quality/audit</code> · <code>/work/handoff</code></td></tr>
-<tr><td><strong>หัวหน้างาน (Lead / Manager)</strong></td><td>ไม่รู้กำลังคนว่างจริง ไม่เห็นว่างานค้างอยู่ขั้นไหนระหว่าง Dev–Review–QA และการประเมินรายปีขาดหลักฐานระยะยาว</td><td>เห็น <strong>Capacity คงเหลือหักวันลาจริง</strong> บนคิวจ่ายงาน, กราฟ <strong>Stage Aging SLA</strong>, <strong>3-Way Time Audit</strong> เทียบเวลาจริงกับ Git, และแนวโน้ม <strong>OLS Slope</strong> สำหรับ 1-on-1 Coaching</td><td><code>/cockpit</code> · <code>/work/queue</code> · <code>/work/handoff</code> · <code>/team</code></td></tr>
+<tr><td><strong>หัวหน้างาน (Lead / Manager)</strong></td><td>ไม่รู้กำลังคนว่างจริง ไม่เห็นว่างานค้างอยู่ขั้นไหนระหว่าง Dev–Review–QA และการประเมินรายปีขาดหลักฐานระยะยาว</td><td>เห็น <strong>Capacity คงเหลือหักวันลาจริง</strong> บนงานรอจัด (มุม「ยังไม่มีผู้รับ」), กราฟ <strong>Stage Aging SLA</strong>, <strong>3-Way Time Audit</strong> เทียบเวลาจริงกับ Git, และแนวโน้ม <strong>OLS Slope</strong> สำหรับ 1-on-1 Coaching</td><td><code>/cockpit</code> · <code>/work/backlog?assign=unassigned</code> · <code>/work/handoff</code> · <code>/team</code></td></tr>
 <tr><td><strong>ผู้ดูแลระบบ (Admin)</strong></td><td>ต้องคอยแกะ Excel จากหลายระบบ เสี่ยงแก้ข้อมูลต้นทางผิดพลาด และจัดการสิทธิ์ข้ามแผนกยาก</td><td>ตั้งค่า Mapping, Auto-SLA และ Rubric ได้จากหน้าเว็บ (<code>v2026.4</code>) · ล็อกความปลอดภัย <strong><code>writeback = false</code></strong> · บังคับสิทธิ์ <strong>2 ชั้น</strong> (Backend + Frontend) · มี <strong>Pre-Snapshot 4-Gate Check</strong></td><td><code>/integrations</code> · <code>/admin</code> · <code>/admin/rubrics</code> · <code>/admin/snapshot-check</code></td></tr>
-<tr><td><strong>ผู้บริหาร (Executive)</strong></td><td>เห็นเฉพาะเปอร์เซ็นต์รวม ไม่เห็นว่างานวางแผนถูกเบียดด้วยงานแทรก MD หรือ Bug มากน้อยแค่ไหน</td><td>แยกสัดส่วน <strong>Planned vs Unplanned vs MD Mandate</strong> บน <code>/cockpit</code>, มีโหมด <strong>TV Display</strong>, และรายงานงวดที่ <strong>แช่แข็งแล้ว (<code>/reports</code>)</strong> ห้ามแก้ย้อนหลัง</td><td><code>/cockpit</code> · <code>/reports</code> · <code>/teams</code> (AI Briefing)</td></tr>
+<tr><td><strong>ผู้บริหาร (Executive)</strong></td><td>เห็นเฉพาะเปอร์เซ็นต์รวม ไม่เห็นว่างานวางแผนถูกเบียดด้วยงานแทรก MD หรือ Bug มากน้อยแค่ไหน</td><td>แยกสัดส่วน <strong>Planned vs Unplanned vs MD Mandate</strong> บน <code>/cockpit</code>, มีโหมด <strong>TV Display</strong>, และรายงานงวดที่ <strong>ล็อกคะแนนแล้ว (<code>/reports</code>)</strong></td><td><code>/cockpit</code> · <code>/reports</code> · <code>/teams</code> (AI Briefing)</td></tr>
 </tbody></table>
 </article>
 <hr />
-<h2 class="section">บทที่ 2: การเชื่อมต่อ Integrate กับระบบภายนอกทั้ง 6 ระบบ, ฟิลด์ที่ใช้เชื่อม และวิธีการคอนฟิก</h2>
+<h2 class="section" id="บทที่-2-การเชื่อมต่อ-integrate-กับระบบภายนอกทั้ง-7-ระบบ-ฟิลด์ที่ใช้เชื่อม-และวิธีการคอนฟิก">บทที่ 2: การเชื่อมต่อ Integrate กับระบบภายนอกทั้ง 7 ระบบ, ฟิลด์ที่ใช้เชื่อม และวิธีการคอนฟิก</h2>
 <p><code>myTask</code> เชื่อมต่อแบบ <strong>Sync-First &amp; Read-First</strong> (อ่านจากต้นทางเป็นหลักและเข้ารหัส Token ในฐานข้อมูลด้วย <code>TOKEN_ENC_KEY</code>) พร้อมระบบป้องกันความล้มเหลวระดับองค์กร (<strong>Circuit Breaker 5 fails / 30s</strong>, <strong>Exponential Backoff</strong>, และ <strong>Transactional Outbox</strong>)</p>
-<article class="screen"><h3>2.1 ตารางสรุปการเชื่อมต่อทั้ง 6 ระบบ (Systems, Protocols, Join Keys &amp; Sync Mechanisms)</h3>
+<article class="screen"><h3 id="21-ตารางสรุปการเชื่อมต่อทั้ง-7-ระบบ-systems-protocols-join-keys--sync-mechanisms">2.1 ตารางสรุปการเชื่อมต่อทั้ง 7 ระบบ (Systems, Protocols, Join Keys &amp; Sync Mechanisms)</h3>
 
 <table class="md-table"><tbody>
 <tr><th>ระบบที่เชื่อมต่อ</th><th>โปรโตคอล &amp; การยืนยันตัวตน</th><th>Endpoint / API หลักที่เรียกใช้</th><th>ฟิลด์และคีย์ที่ใช้เชื่อมข้อมูล (<code>Join Keys</code>)</th><th>กลไกความเสถียร &amp; ทิศทางข้อมูล</th></tr>
 <tr><td><strong>1. myProject (OpenProject)</strong></td><td>REST API v3 · <strong>Basic Auth (<code>apikey:&lt;token&gt;</code>)</strong></td><td><code>/api/v3/work_packages</code> (1-based <code>offset += 1</code>), <code>/projects</code>, <code>/users</code>, <code>/statuses</code>, <code>/types</code>, <code>/time_entries</code>, <code>/custom_fields</code></td><td>• <code>WorkPackage.id</code> ↔ <code>tickets.opId</code> (<code>OP-xxxxx</code>)&lt;br/&gt;• <code>User.email / login / id</code> ↔ <code>people.email</code>&lt;br/&gt;• <code>User CF1/CF2/CF3</code> → แผนก / ฝ่าย / ตำแหน่ง&lt;br/&gt;• <code>WP CF43/44/45/46/163/185/219</code> → Policy SLA &amp; Bug Cause&lt;br/&gt;• <code>WP CF42</code> (Programmer) → เจ้าของงานหลัก · <code>Assignee</code> → ผู้ถือใบตอนนี้</td><td><strong>Read-First (<code>OPENPROJECT_WRITEBACK=false</code>)</strong> · Circuit Breaker (5 fail / 30s) · ห้ามเขียนทับ <code>first_due_on</code> · Incremental Sync (<code>since</code> = รอบสำเร็จล่าสุด −10 นาที, เพดาน now+1 วัน) + Watchdog · เมื่อเปิด Writeback: สร้างใบงาน / แก้ฟิลด์ / ย้ายสถานะ / ผู้รับ &amp; วันที่ แบบ Guarded PATCH หลังยืนยัน Dialog (ดู 2.4)</td></tr>
-<tr><td><strong>2. GitLab (<code>mygitplus</code>)</strong></td><td>REST API v4 · <strong>PAT (<code>PRIVATE-TOKEN</code>) + OAuth2 SSO</strong></td><td><code>/api/v4/projects</code>, <code>/merge_requests</code>, <code>/approvals</code>, <code>/branches</code>, <code>/commits</code>, <code>/pipelines</code>, <code>/users/:id/events</code></td><td>• Regex <code>OP-\d+</code> จากชื่อ Branch / MR Title ↔ <code>tickets.id</code>&lt;br/&gt;• <code>email / username</code> ↔ <code>people.gitlabUsername</code>&lt;br/&gt;• <code>project.gitRepoIds</code> ↔ GitLab Project IDs&lt;br/&gt;• <code>reviewers / approved_by</code> → Peer Review Credit</td><td><strong>Read-Only + 1-Click Create WP</strong> · ดึง MR, CI Pipeline, Approval และ Commit Span เข้า 3-Way Time Audit · จับ Unmatched Branches สร้างตั๋ว myProject กลับอัตโนมัติ</td></tr>
+<tr><td><strong>2. GitLab (<code>mygitplus</code>)</strong></td><td>REST API v4 · <strong>PAT (<code>PRIVATE-TOKEN</code>)</strong> (ไม่ใช้ล็อกอินผ่าน GitLab แล้ว)</td><td><code>/api/v4/projects</code>, <code>/merge_requests</code>, <code>/approvals</code>, <code>/branches</code>, <code>/commits</code>, <code>/pipelines</code>, <code>/users/:id/events</code></td><td>• Regex <code>OP-\d+</code> จากชื่อ Branch / MR Title ↔ <code>tickets.id</code>&lt;br/&gt;• <code>email / username</code> ↔ <code>people.gitlabUsername</code>&lt;br/&gt;• <code>project.gitRepoIds</code> ↔ GitLab Project IDs&lt;br/&gt;• <code>reviewers / approved_by</code> → Peer Review Credit</td><td><strong>Read-Only + 1-Click Create WP</strong> · ดึง MR, CI Pipeline, Approval และ Commit Span เข้า 3-Way Time Audit · จับ Unmatched Branches สร้างใบงาน myProject กลับอัตโนมัติ (ต้องเปิด writeback) · สร้าง Branch จากใบงานได้เมื่อตั้งค่า GitLab แล้วเท่านั้น</td></tr>
 <tr><td><strong>3. Microsoft Teams</strong></td><td>HTTP POST <strong>Incoming Webhook</strong></td><td>Webhook URL ใน <code>.env</code> หรือ <code>connections('teams')</code> (Token เข้ารหัส)</td><td>• <code>ticketId</code> + <code>alertKind</code> (<code>deadline</code>, <code>overrun</code>, <code>sla</code>)&lt;br/&gt;• ช่อง Teams (<code>teamsChannel</code>) จาก <code>/teams</code></td><td>**One-Way Outbox Cron (<code>*/1 * * * *</code>)<strong> · เมื่อยิงไม่สำเร็จ (408/429/5xx) ลงตาราง <code>outbound_messages</code> Retry <code>[1, 5, 15, 60, 360]</code> นาที (</strong>ไม่ส่งอันดับคะแนนรายคน**)</td></tr>
-<tr><td><strong>4. Corporate SSO (Entra ID / OIDC)</strong></td><td><strong>OpenID Connect (Authorization Code + PKCE)</strong></td><td><code>/.well-known/openid-configuration</code>, <code>/authorize</code>, <code>/token</code>, <code>JWKS</code></td><td>• Claims <code>email</code> / <code>upn</code> / <code>preferred_username</code> ↔ <code>people.email</code> → ออก Session Cookie / JWT</td><td><strong>Verify-Only Authentication</strong> · ตรวจสอบลายเซ็น JWKS + Issuer/Audience + PKCE S256 (พร้อม fallback Dev Quick Login เมื่อเปิด <code>AUTH_DEV_LOGIN=true</code>)</td></tr>
+<tr><td><strong>4. Corporate SSO (Entra ID / OIDC)</strong></td><td><strong>OpenID Connect (Authorization Code + PKCE)</strong></td><td><code>/.well-known/openid-configuration</code>, <code>/authorize</code>, <code>/token</code>, <code>JWKS</code></td><td>• Claims <code>email</code> / <code>upn</code> / <code>preferred_username</code> ↔ <code>people.email</code> → ออก Session Cookie / JWT</td><td><strong>Verify-Only Authentication</strong> · ตรวจสอบลายเซ็น JWKS + Issuer/Audience + PKCE S256 · <strong>ทางเข้าระบบมีทางเดียวคือบัญชีองค์กร Entra ID</strong> (production บังคับ <code>AUTH_DEV_LOGIN=false</code>) · แอดมินคนแรกกำหนดด้วย <code>OIDC_BOOTSTRAP_ADMIN_EMAILS</code></td></tr>
 <tr><td><strong>5. AI Gateway (<code>ai-core-service</code> / Gemini)</strong></td><td>HTTP JSON (<code>X-API-Key</code> หรือ Gemini API Key)</td><td><code>/health</code>, <code>/v1/llm/generate</code> (<code>AI_CORE_URL</code> / <code>AI_CORE_MGMT_URL</code>)</td><td>• ส่งบริบทที่ <strong>Mask ชื่อจริงด้วยรหัสพนักงาน (PDPA Guard)</strong> ก่อนส่งให้ AI (<code>ai-copilot.service.ts</code>)</td><td><strong>Dual-Mode Architecture</strong> · หาก AI Gateway ไม่พร้อม/ไม่เปิดใช้งาน ระบบสลับเป็น <strong>Rule-Based AI Engine</strong> ในเครื่องทันทีโดยหน้าจอไม่ล่ม</td></tr>
 <tr><td><strong>6. Python Analytics Sidecar</strong></td><td>CLI / Subprocess Bridge (<code>NestJS → Python</code>)</td><td><code>scripts/analytics_engine.py</code> (ถูกเรียกจาก <code>/api/analytics/run</code>)</td><td>• ส่งชุดข้อมูล JSON (<code>tickets</code>, <code>people</code>, <code>rubrics</code>) รับผล <strong>Z-Score Outlier + OLS Slope + Clustering</strong></td><td><strong>Dual-Path Analytics</strong> · หากไม่มี Python runtime จะสลับไปใช้ <strong><code>shared/domain/analytics.ts</code> (TypeScript Fallback)</strong> ให้อัตโนมัติ</td></tr>
+<tr><td><strong>7. HRPlus (ระบบ HR)</strong></td><td>HTTP JSON · <strong>Bearer token</strong> (<code>HRPLUS_TOKEN</code> หรือ token ของแหล่งข้อมูลที่เก็บเข้ารหัสด้วย <code>TOKEN_ENC_KEY</code> ไม่แสดงซ้ำ)</td><td>วันหยุด: <code>{HRPLUS_URL}/plus/employee/public-holiday</code> · วันลา: endpoint ที่แอดมินตั้งใน <code>/admin/data-integration</code> (ใส่ตัวแทน <code>{start}</code> <code>{end}</code> <code>{page}</code> <code>{size}</code>)</td><td>• วันหยุด → ตาราง <code>public_holidays</code> (1 แถวต่อวัน)&lt;br/&gt;• รหัสพนักงาน HR ↔ <code>people.hr_employee_id</code> → วันลาลง <code>employee_leaves</code></td><td><strong>Read-Only</strong> · วันหยุดซิงก์รายเดือน (<code>HRPLUS_HOLIDAY_SYNC_CRON</code>) + ปุ่ม「ซิงก์จาก HRPlus」ที่ <code>/admin/holidays</code> · วันลาซิงก์รายวัน (<code>HRPLUS_LEAVE_SYNC_CRON</code>) + ปุ่ม「ซิงก์ตอนนี้」· วันหยุดที่แอดมินแก้เองไม่ถูกซิงก์ทับ · วันลาที่กรอกเองชนะวันลาที่ซิงก์ (ดู 2.5)</td></tr>
 </tbody></table>
 </article>
 <hr />
-<article class="screen"><h3>2.2 โฟลว์การคอนฟิกระบบตั้งแต่เริ่มต้นจนพร้อมใช้งาน (7 ขั้นตอน)</h3>
+<article class="screen"><h3 id="22-โฟลว์การคอนฟิกระบบตั้งแต่เริ่มต้นจนพร้อมใช้งาน-7-ขั้นตอน">2.2 โฟลว์การคอนฟิกระบบตั้งแต่เริ่มต้นจนพร้อมใช้งาน (7 ขั้นตอน)</h3>
 
 <figure class="shot"><img src="images/diagrams/02-config-onboarding-flow.png" alt="โฟลว์การคอนฟิกระบบ 7 ขั้นตอน Configuration-to-Go-Live" /><figcaption>โฟลว์การคอนฟิกระบบ 7 ขั้นตอน Configuration-to-Go-Live</figcaption></figure>
 </article>
-<article class="screen"><h3>2.3 วิธีการตั้งค่าเชื่อมต่อทีละระบบ (Step-by-Step How-To)</h3>
+<article class="screen"><h3 id="23-วิธีการตั้งค่าเชื่อมต่อทีละระบบ-step-by-step-how-to">2.3 วิธีการตั้งค่าเชื่อมต่อทีละระบบ (Step-by-Step How-To)</h3>
 
 <ol>
 <li><strong>เตรียมโครงสร้างพื้นฐาน (<code>.env</code> และ Docker Stack)</strong>:</li>
@@ -219,26 +220,28 @@
 <ol>
 <li><strong>กำหนดสิทธิ์ RBAC, Staging และทีมรับผิดชอบ (<code>/admin</code> &amp; <code>/admin/projects</code>)</strong>:</li>
 </ol>
-<p>   - ปรับบทบาท (<code>member</code> / <code>lead</code> / <code>admin</code>), ระดับ (<code>FirstMonth</code> → <code>Senior</code>), สายงาน 6 สาย, และสิทธิ์มองเห็นข้ามแผนก (<code>Allowed Teams</code>) · หากอยู่ในช่วงนำร่องให้เปิดโหมด <strong>Staging</strong> (ตั้ง <code>people.active = false</code> สำหรับทีมที่ยังไม่เริ่มทดสอบโดยไม่ต้องลบแถว)</p>
+<p>   - ปรับบทบาท (<code>admin</code> / <code>executive</code> / <code>manager</code> / <code>lead</code> / <code>member</code>), ระดับ (<code>FirstMonth</code> → <code>Senior</code>), สายงาน 6 สาย, และสิทธิ์มองเห็นข้ามแผนก (<code>Allowed Teams</code>) · หากอยู่ในช่วงนำร่องให้เปิดโหมด <strong>Staging</strong> (ตั้ง <code>people.active = false</code> สำหรับทีมที่ยังไม่เริ่มทดสอบโดยไม่ต้องลบแถว)</p>
+<p>   - <strong>ตั้งวันหยุดและวันลา</strong>: <code>/admin/holidays</code> กด「ซิงก์จาก HRPlus」แล้วตรวจ/เพิ่มวันหยุดเอง · <code>/admin/data-integration</code> เพิ่มแหล่งข้อมูลวันลา → กด <strong>ทดสอบ</strong> → <strong>ซิงก์ตอนนี้</strong> → จับคู่รหัสพนักงานที่ค้างใน「รอจับคู่」ให้ครบ (ดู 2.5)</p>
 <ol>
 <li><strong>เชื่อมต่อ <code>Microsoft Teams Webhook</code> และทดสอบร่างแจ้งเตือน (<code>/teams</code>)</strong>:</li>
 </ol>
 <p>   - ใส่ Webhook URL ใน <code>.env</code> หรือฐานข้อมูล, กดปุ่ม <strong><code>จำลองร่างข้อความ (ไม่ส่งจริง)</code></strong> เพื่อตรวจข้อความก่อนใช้งานจริง, และทดสอบปุ่ม <strong><code>สร้างสรุปด้วย AI</code></strong></p>
 <ol>
-<li><strong>ตรวจเกณฑ์ Rubric &amp; ทดลองจำลอง (<code>/admin/rubrics</code> &amp; <code>/quality/mockup</code>)</strong>:</li>
+<li><strong>ตรวจเกณฑ์ Rubric &amp; ลองดูผลคะแนนก่อนใช้จริง (<code>/admin/rubrics</code>)</strong>:</li>
 </ol>
-<p>   - ตรวจทะเบียนเกณฑ์ <code>v2026.4</code> และทดสอบปรับค่าใน <strong>Dry-Run Simulator</strong> รวมถึงซ้อมโฟลว์ 9 ขั้นใน <code>/quality/mockup</code> ก่อนประกาศใช้จริง</p>
+<p>   - ตรวจทะเบียนเกณฑ์ <code>v2026.4</code> แล้วกดปุ่ม <strong>「จำลองผลคะแนน」</strong> → เลือกเกณฑ์ → ปรับพารามิเตอร์ → ดูว่าคะแนนใบงานขึ้น/ลง/เท่าเดิมกี่ใบ และการกระจายเกรด A–D เดิม → ใหม่ (ยังไม่บันทึกจนกว่าจะกดบันทึกเอง)</p>
+<p>   - เครื่องมือจำลองคะแนนที่มีอีก 2 จุด: <code>/quality/disputes</code> การ์ด <strong>「จำลองผลคะแนนหากอนุมัติ」</strong> (คะแนนเดิม → คะแนนหลังอนุมัติ ก่อนหัวหน้ากดอนุมัติ) และ <code>/quality/tickets</code> การ์ด <strong>「เพิ่มใบงาน &amp; จำลองคะแนน」</strong> (ฟอร์มแสดงคะแนนจำลองระหว่างกรอก · กด「เพิ่มใบงาน」แล้วเป็นใบงานจริงในระบบ · ไม่แสดงในมุม「ของฉัน」)</p>
 </article>
-<article class="screen"><h3>2.4 ทิศทางเขียนกลับ myProject (Writeback) และความทนทานของการซิงก์ (v2.4.0)</h3>
+<article class="screen"><h3 id="24-ทิศทางเขียนกลับ-myproject-writeback-และความทนทานของการซิงก์">2.4 ทิศทางเขียนกลับ myProject (Writeback) และความทนทานของการซิงก์</h3>
 
-<p>ตั้งแต่ <code>v2.4.0</code> ผู้ใช้ <strong>สร้าง แก้ และเดินใบงานจาก Scorecard แทนหน้าจอ myProject ได้</strong> โดยระบบเขียนกลับ myProject ผ่าน REST API v3 — แต่ทั้งหมดนี้ทำงานเฉพาะเมื่อผู้ดูแลตั้ง <strong><code>OPENPROJECT_WRITEBACK=true</code></strong> ใน env ของ api (ค่าเริ่มต้นคือ <strong><code>false</code></strong> และยังไม่มีสวิตช์ใน UI)</p>
+<p>ผู้ใช้ <strong>สร้าง แก้ และเดินใบงานจาก Scorecard แทนหน้าจอ myProject ได้</strong> โดยระบบเขียนกลับ myProject ผ่าน REST API v3 — แต่ทั้งหมดนี้ทำงานเฉพาะเมื่อผู้ดูแลตั้ง <strong><code>OPENPROJECT_WRITEBACK=true</code></strong> ใน env ของ api (ค่าเริ่มต้นคือ <strong><code>false</code></strong> และยังไม่มีสวิตช์ใน UI)</p>
 <table class="md-table"><tbody>
 <tr><th>เรื่องที่เขียนกลับ</th><th>ทำที่ไหน</th><th>ใครทำได้</th><th>เงื่อนไขสำคัญ</th></tr>
-<tr><td><strong>สร้างใบงานใหม่</strong></td><td><code>/work</code> ปุ่ม <strong>+ สร้างใบงาน</strong> (และ「+ สร้างใบงาน」จากกิ่งที่ยังไม่มีใบงานใน <code>/org/projects/:id</code> แท็บ Git)</td><td>ทุกสิทธิ์ยกเว้น executive · member ผู้รับเป็นตัวเองเสมอ</td><td>เลือกโปรเจกต์ → ประเภท → ระบบดึง <strong>ฟิลด์บังคับตามประเภทจากฟอร์มของ myProject</strong> (เช่น DEV-Bugs Fix: Service Channel · Chargeable · Check At) · ปุ่ม <strong>Auto วันที่ SLA</strong> เติม Receipt / Policy / Alert / Due (บวกวันทำการข้ามเสาร์-อาทิตย์) · สร้างแล้วเปิด drawer ของใบใหม่ (<code>OP-&lt;id&gt;</code>)</td></tr>
+<tr><td><strong>สร้างใบงานใหม่</strong></td><td><code>/work</code> ปุ่ม <strong>+ สร้างใบงาน</strong> (และ「+ สร้างใบงาน」จากกิ่งที่ยังไม่มีใบงานใน <code>/org/projects/:id</code> แท็บ Git)</td><td>ทุกสิทธิ์ยกเว้น executive · member ผู้รับเป็นตัวเองเสมอ</td><td>เลือกโปรเจกต์ → ประเภท → ระบบดึง <strong>ฟิลด์บังคับตามประเภทจากฟอร์มของ myProject</strong> (เช่น DEV-Bugs Fix: Service Channel · Chargeable · Check At) · ปุ่ม <strong>Auto วันที่ SLA</strong> เติม Receipt / Policy / Alert / Due (บวกวันทำการ ข้ามเสาร์-อาทิตย์และวันหยุดบริษัท) · สร้างแล้วเปิด drawer ของใบใหม่ (<code>OP-&lt;id&gt;</code>)</td></tr>
 <tr><td><strong>แก้ฟิลด์ใบงาน — กลุ่ม「ข้อมูลหลัก」</strong></td><td>drawer ใบงาน → การ์ด「สาเหตุ · การแก้ไข · ผลทดสอบ」→ <strong>แก้ไข</strong></td><td>หัวข้อ (≤255 ตัว) / Priority / <strong>รายละเอียด (description, Markdown ≤50,000 ตัว)</strong>: ผู้ที่แก้ฟิลด์ได้ · <strong>Estimate และประเภท: lead/admin เท่านั้น</strong> (มีผลกับขนาดงานและหมวดคะแนน)</td><td>เปลี่ยนประเภทแล้วระบบถามฟิลด์บังคับของประเภทใหม่ทันที (「ประเภทใหม่ต้องกรอกเพิ่ม」) ต้องกรอกครบก่อนบันทึก · รายละเอียดที่มีรูปฝังจะมีคำเตือนไม่ให้ลบลิงก์รูป</td></tr>
 <tr><td><strong>แก้ฟิลด์สาเหตุ / ผลทดสอบ / วันที่</strong></td><td>การ์ดเดียวกัน</td><td>ผู้ที่เห็นใบ (member เฉพาะใบตัวเอง)</td><td>สาเหตุของปัญหา · แนวทางแก้ · Root cause (Tester) · Immediate ID/Effect · Test Failed/+1/Type/Detail · Unit Test · Receipt/Reply/Alert/Policy · Actual Man-hours (รหัสฟิลด์ดูบทที่ 4.1)</td></tr>
 <tr><td><strong>ย้ายสถานะ</strong></td><td><code>/work/board</code> ลากการ์ด</td><td>admin/lead ทุกขั้นรวมปิดงาน · member ถึง Ready for QA / In QA</td><td>ใบ myProject ต้อง <strong>กดยืนยันใน dialog「ย้ายใบงาน myProject?」ก่อน</strong> ระบบเปลี่ยนสถานะบน myProject ก่อนแล้วจึงย้ายการ์ด (ตารางสถานะดูบทที่ 3.4)</td></tr>
-<tr><td><strong>ผู้รับผิดชอบ / วันที่</strong></td><td><code>/work/queue</code> (เฉพาะใบที่ยังไม่มีผู้รับ) · <code>/work/timeline</code> Gantt</td><td>admin/lead</td><td>มี Dialog ยืนยัน · Gantt <strong>ไม่ทับ <code>firstDueOn</code></strong> · เปลี่ยนผู้รับของใบที่มีผู้รับแล้วยังต้องทำบน myProject</td></tr>
+<tr><td><strong>ผู้รับผิดชอบ / วันที่</strong></td><td>งานรอจัด <code>/work/backlog?assign=unassigned</code> (ใบที่ยังไม่มีผู้รับ) · drawer ใบงาน → แท็บ「คนเกี่ยวข้อง」→ เปลี่ยน <strong>Programmer / ผู้รับผิดชอบ (Assignee)</strong> · <code>/work/timeline</code> Gantt</td><td>admin/manager/lead</td><td>มี Dialog ยืนยัน · ตัวเลือกคนมาจากสมาชิกโปรเจกต์บน myProject (ตรวจ <code>POST /form</code> ก่อน) · คะแนน Dev นับให้ Programmer (ถ้าว่างจึงนับ Assignee) · Gantt <strong>ไม่ทับ <code>firstDueOn</code></strong></td></tr>
 </tbody></table>
 <p><strong>ลำดับการเขียน 1 ครั้ง (Guarded Write):</strong></p>
 <ol>
@@ -249,11 +252,28 @@
 <li><strong>Remap</strong> — อ่านใบจาก myProject กลับมาแมปลง Scorecard ทันที แล้วบันทึก audit log: <code>work_item.op_fields</code> (แก้ฟิลด์) · <code>work_item.status_writeback</code> / <code>work_item.status_writeback_failed</code> (ย้ายสถานะ)</li>
 </ol>
 <blockquote>การเขียนทั้งหมดทำในนามเจ้าของ <code>OPENPROJECT_API_TOKEN</code> (ปรากฏเป็นผู้แก้ใน activity ของ myProject) — production ควรใช้ service account แทน token บัญชีส่วนตัว · วิธีเปิด/ปิดใน Docker ดู <a href="./คู่มือ.md">คู่มือ.md หัวข้อ Writeback ไป myProject</a></blockquote>
-<p><strong>ความทนทานของการซิงก์ (Incremental Sync):</strong> แต่ละรอบดึงเฉพาะใบที่เปลี่ยนตั้งแต่ <strong><code>since</code> = <code>started_at</code> ของรอบที่สำเร็จล่าสุด −10 นาที</strong> และกำหนดเพดาน <code>updatedAt</code> เป็น <strong>now + 1 วัน</strong> เพื่อไม่พลาดใบที่ myProject ประทับเวลา &quot;ล่วงหน้า&quot; จากนาฬิกาเครื่องคลาดเคลื่อน · มี <strong>watchdog</strong> ตามรอบ cron ที่พลาดไป (เช่นเมื่อนาฬิกาเครื่องถูกปรับ)</p>
+<p><strong>ความทนทานของการซิงก์ (Incremental Sync):</strong> แต่ละรอบดึงเฉพาะใบที่เปลี่ยนตั้งแต่ <strong><code>since</code> = <code>started_at</code> ของรอบที่สำเร็จล่าสุด −10 นาที</strong> และกำหนดเพดาน <code>updatedAt</code> เป็น <strong>now + 1 วัน</strong> เพื่อไม่พลาดใบที่ myProject ประทับเวลา &quot;ล่วงหน้า&quot; จากนาฬิกาเครื่องคลาดเคลื่อน · มี <strong>watchdog</strong> ตามรอบ cron ที่พลาดไป (เช่นเมื่อนาฬิกาเครื่องถูกปรับ) · ถ้าเรียก myProject ไม่สำเร็จ ระบบแจ้งข้อผิดพลาดจริง ไม่นำข้อมูลตัวอย่างเข้ามาแทน</p>
+<p><strong>แก้ข้อมูลโปรเจกต์ myProject จาก <code>/org/projects/:id</code>:</strong> การ์ดภาพรวมแสดงข้อมูลโปรเจกต์จาก myProject (สถานะ · คำอธิบายสถานะ · รายละเอียด · วันที่) ปุ่ม <strong>แก้ไข</strong> เปิดฟอร์มที่ PATCH โปรเจกต์บน myProject — ใช้ได้เมื่อ <code>OPENPROJECT_WRITEBACK=true</code> เท่านั้น ถ้าปิดอยู่จะขึ้นแถบแจ้งว่า writeback ปิดอยู่ · ข้อจำกัดที่ทราบ: ช่องคำอธิบายสถานะยังแสดง HTML ดิบจาก myProject</p>
+</article>
+<article class="screen"><h3 id="25-วันหยุดบริษัทและวันลา-จาก-hrplus-ถึงการคำนวณวันทำการและโควตา">2.5 วันหยุดบริษัทและวันลา: จาก HRPlus ถึงการคำนวณวันทำการและโควตา</h3>
+
+<pre><code>HRPlus วันหยุด ──(ซิงก์รายเดือน / ปุ่มซิงก์)──► public_holidays ◄── แอดมินเพิ่ม/แก้/ปิดเอง (「เพิ่มเอง」 ซิงก์ไม่ทับ)
+                                                     │
+HRPlus วันลา ──(ซิงก์รายวัน / ซิงก์ตอนนี้)──► hr_leave_records ──จับคู่ hr_employee_id──► employee_leaves ◄── วันลาที่กรอกเอง (ชนะเสมอ)
+                                                     │                                        │
+                                                     ▼                                        ▼
+                         ปฏิทินวันทำการ (จันทร์–ศุกร์ − วันหยุดบริษัท)              โควตาสัปดาห์ของแต่ละคน
+                         ใช้กับ Auto-SLA · addWorkingDays · วันทำการคงเหลือ ·          (หักเฉพาะวันลาในสัปดาห์นั้น)
+                         ความเสี่ยง · /team/time · ปฏิทิน</code></pre>
+<ol>
+<li><strong>วันหยุด (<code>/admin/holidays</code>)</strong> — ซิงก์จาก HRPlus ทุกเดือน (ปีนี้และปีหน้า) หรือกด「ซิงก์จาก HRPlus」· แอดมินเพิ่ม/แก้/ปิดวันหยุดเองได้ วันที่แก้เองติดป้าย <strong>「เพิ่มเอง」</strong> และไม่ถูกซิงก์ทับ · เซิร์ฟเวอร์โหลดปฏิทินใหม่หลังทุกการแก้/ซิงก์และทุก 10 นาที ส่วนเว็บได้รับผ่าน <code>/api/bootstrap</code></li>
+<li><strong>วันลา (<code>/admin/data-integration</code>)</strong> — แหล่งข้อมูลวันลาดึงทีละหน้าจาก endpoint ที่ตั้งไว้ เก็บคำขอลาไว้ก่อน (ไม่เก็บเหตุผลการลา) แล้วเขียน 1 แถวต่อวันทำการลง <code>employee_leaves</code> (ข้ามเสาร์-อาทิตย์และวันหยุดบริษัท) เฉพาะคนที่ <code>hr_employee_id</code> ตรง · รหัสที่ยังไม่ตรงกับใครรออยู่ใน「รอจับคู่」· ประเภทลาที่ไม่รู้จักเป็น <code>OTHER</code> · คำขอที่ถูกยกเลิกหายไปในรอบซิงก์ถัดไป · <strong>วันลาที่กรอกเองชนะวันลาที่ซิงก์</strong></li>
+<li><strong>ผลต่อการคำนวณ</strong> — ทุกจุดที่นับวันทำการข้ามทั้งเสาร์-อาทิตย์และวันหยุดบริษัท: Auto-SLA, เลื่อนวันส่ง MD Mandate (<code>addWorkingDays</code>), วันทำการคงเหลือ (คำนวณสดทุกครั้งที่อ่าน ใบเลยกำหนดติดลบทันที), คะแนนความเสี่ยง, <code>/team/time</code> (วันหยุด/วันลาไม่นับชั่วโมงที่ควรลง · ลาครึ่งวันนับครึ่ง), พลังทีมบน <code>/cockpit</code> (วันหยุด = 0) · <strong>โควตาสัปดาห์</strong> หักเฉพาะวันลาและวันหยุดที่อยู่ในสัปดาห์นั้น วันลาที่ตรงกับวันหยุดหรือเสาร์-อาทิตย์ไม่หักซ้ำ (สูตรในบทที่ 5.2)</li>
+</ol>
 </article>
 <hr />
-<h2 class="section">บทที่ 3: การไหลของโฟลว์การทำงานหลักทั้ง 4 เส้นทาง (Core Operational Flows)</h2>
-<article class="screen"><h3>3.1 วงจรชีวิตใบงาน 7 สถานะ และกติกา Fair Cutoff Rule</h3>
+<h2 class="section" id="บทที่-3-การไหลของโฟลว์การทำงานหลักทั้ง-4-เส้นทาง-core-operational-flows">บทที่ 3: การไหลของโฟลว์การทำงานหลักทั้ง 4 เส้นทาง (Core Operational Flows)</h2>
+<article class="screen"><h3 id="31-วงจรชีวิตใบงาน-7-สถานะ-และกติกา-fair-cutoff-rule">3.1 วงจรชีวิตใบงาน 7 สถานะ และกติกา Fair Cutoff Rule</h3>
 
 <figure class="shot"><img src="images/diagrams/03-workflow-fair-cutoff.png" alt="วงจรชีวิตใบงาน 7 สถานะและ Fair Cutoff" /><figcaption>วงจรชีวิตใบงาน 7 สถานะและ Fair Cutoff</figcaption></figure>
 <ul>
@@ -261,32 +281,32 @@
 <li><strong>Role-Based Transition Guard</strong>: <code>Member</code> ย้ายการ์ดได้ถึง <code>Ready for QA</code> / <code>In QA</code> (แก้ไขเฉพาะฟิลด์ส่งมอบ: <code>MR Link</code>, <code>PoC Result</code>, <code>Bug Cause</code>, <code>Self-DoD</code>, <code>Actual MD</code>) <strong>ห้ามลากปิด <code>Done</code> เอง</strong>; การย้ายเข้า <code>Done</code> และการปรับ Story Points / วันส่งเป็นสิทธิ์ของ <code>Lead</code> / <code>Admin</code> / QA</li>
 </ul>
 </article>
-<article class="screen"><h3>3.2 กลไก Policy Auto-SLA ข้ามวันหยุด และกฎปกป้อง <code>firstDueOn</code></h3>
+<article class="screen"><h3 id="32-กลไก-policy-auto-sla-ข้ามวันหยุด-และกฎปกป้อง-firstdueon">3.2 กลไก Policy Auto-SLA ข้ามวันหยุด และกฎปกป้อง <code>firstDueOn</code></h3>
 
 <figure class="shot"><img src="images/diagrams/04-auto-sla-first-due-lock.png" alt="กลไก Policy Auto-SLA และกฎล็อก firstDueOn" /><figcaption>กลไก Policy Auto-SLA และกฎล็อก firstDueOn</figcaption></figure>
 <ul>
 <li><strong><code>first_due_on</code> Protection Rule</strong>: ค่า <code>first_due_on</code> จะถูกเติมจากการซิงก์ครั้งแรกตามลำดับ <strong><code>dueDate → cfDueDate (CF46) → policyDate (CF185) → planDate (CF45)</code></strong> หลังจากนั้น <strong>ห้ามการซิงก์จาก myProject รอบถัดไปเขียนทับเด็ดขาด</strong> (เปลี่ยนได้เฉพาะเมื่อมีรายการอนุมัติ <code>APPROVED</code> ใน <code>ticket_due_shifts</code> หรือ MD Mandate Auto-Shift)</li>
-<li><strong>Auto-SLA Label (<code>Auto</code>)</strong>: ช่องวันที่ใดที่ถูกระบบคำนวณเติมให้โดยข้ามเสาร์-อาทิตย์ จะติดป้ายสีม่วง <code>Auto</code> บน Scorecard และ <strong>ไม่ถูกเขียนทับกลับไปที่ myProject</strong></li>
+<li><strong>Auto-SLA Label (<code>Auto</code>)</strong>: ช่องวันที่ใดที่ถูกระบบคำนวณเติมให้โดยข้ามเสาร์-อาทิตย์และวันหยุดบริษัท (ปฏิทินจาก <code>/admin/holidays</code>) จะติดป้ายสีม่วง <code>Auto</code> บน Scorecard และ <strong>ไม่ถูกเขียนทับกลับไปที่ myProject</strong></li>
 </ul>
 </article>
-<article class="screen"><h3>3.3 งานแทรกด่วน MD Mandate (<code>[MD-DIRECT]</code>) และ GitLab Branch/MR Automation</h3>
+<article class="screen"><h3 id="33-งานแทรกด่วน-md-mandate-md-direct-และ-gitlab-branchmr-automation">3.3 งานแทรกด่วน MD Mandate (<code>[MD-DIRECT]</code>) และ GitLab Branch/MR Automation</h3>
 
 <figure class="shot"><img src="images/diagrams/05-md-mandate-and-gitlab-flow.png" alt="โฟลว์งานแทรกด่วน MD Mandate และการเชื่อม GitLab MR" /><figcaption>โฟลว์งานแทรกด่วน MD Mandate และการเชื่อม GitLab MR</figcaption></figure>
 </article>
-<article class="screen"><h3>3.4 เดินใบงานครบวงจรจาก Scorecard และการย้ายบอร์ดแบบยืนยัน (Writeback Flow · v2.4.0)</h3>
+<article class="screen"><h3 id="34-เดินใบงานครบวงจรจาก-scorecard-และการย้ายบอร์ดแบบยืนยัน-writeback-flow">3.4 เดินใบงานครบวงจรจาก Scorecard และการย้ายบอร์ดแบบยืนยัน (Writeback Flow)</h3>
 
 <p>เส้นทางนี้ใช้ได้เมื่อเปิด <code>OPENPROJECT_WRITEBACK=true</code> เท่านั้น (ค่าเริ่ม <code>false</code>) — ถ้าปิดอยู่ ทุกขั้นด้านล่างยังกด「ตรวจกับ myProject」(dry run) ได้ แต่จะไม่บันทึกลง myProject</p>
 <p><strong>ทำใบงานครบจาก Scorecard (ไม่ต้องเปิด myProject):</strong></p>
 <ol>
 <li><strong>สร้าง</strong> — <code>/work</code> → <strong>+ สร้างใบงาน</strong> → เลือกโปรเจกต์ → ประเภท → กรอกฟิลด์บังคับตามประเภท → <strong>Auto วันที่ SLA</strong> → 「ตรวจกับ myProject」→「สร้างใบงานบน myProject」+ ยืนยัน → เปิด drawer ใบใหม่ <code>OP-&lt;id&gt;</code></li>
-<li><strong>จ่ายงาน &amp; วางวัน</strong> — lead/admin กำหนดผู้รับที่ <code>/work/queue</code> (ใบที่ยังไม่มีผู้รับ) และวันเริ่ม/ครบกำหนดบน <code>/work/timeline</code> (ไม่ทับ <code>firstDueOn</code>)</li>
-<li><strong>ทำงาน</strong> — ลากการ์ดบน <code>/work/board</code> ตามขั้น (ยืนยันทุกครั้ง ดูด้านล่าง) · ลงเวลาใน drawer แท็บ <strong>เวลา</strong> (Actual MD ขึ้นหลังซิงก์รอบถัดไป) · คอมเมนต์ในแท็บ <strong>ความเคลื่อนไหว</strong> · ดูรูป/ไฟล์แนบได้ใน drawer</li>
+<li><strong>จ่ายงาน &amp; วางวัน</strong> — lead/admin กำหนดผู้รับที่งานรอจัด <code>/work/backlog?assign=unassigned</code> (ใบที่ยังไม่มีผู้รับ) หรือเปลี่ยน Programmer / ผู้รับผิดชอบจาก drawer และวันเริ่ม/ครบกำหนดบน <code>/work/timeline</code> (ไม่ทับ <code>firstDueOn</code>)</li>
+<li><strong>ทำงาน</strong> — ลากการ์ดบน <code>/work/board</code> ตามขั้น (ยืนยันทุกครั้ง ดูด้านล่าง) · ลงเวลาใน drawer แท็บ <strong>เวลา</strong> (Actual MD ขึ้นเมื่อเปิดใบอีกครั้งหรือหลังซิงก์รอบถัดไป) · คอมเมนต์ในแท็บ <strong>ความเคลื่อนไหว</strong> · ดูรูป/ไฟล์แนบได้ใน drawer</li>
 <li><strong>บันทึกผล</strong> — drawer → การ์ด「สาเหตุ · การแก้ไข · ผลทดสอบ」→ <strong>แก้ไข</strong> → กรอกสาเหตุ / แนวทางแก้ / ผลทดสอบ / วันที่ (lead/admin ปรับ Estimate หรือประเภทได้ในกลุ่ม「ข้อมูลหลัก」) → 「ตรวจกับ myProject」→「บันทึกลง myProject」+ ยืนยัน</li>
 <li><strong>ส่ง QA → ปิดงาน</strong> — ย้ายเข้า「พร้อมตรวจ QA」(บันทึก Fair Cutoff ครั้งแรก) → QA ตรวจ → lead/admin ย้ายเข้า「ปิดแล้ว」→ ใบปิดและนับคะแนน (บทที่ 5)</li>
 </ol>
 <p><strong>การย้ายการ์ดบนบอร์ดแบบยืนยัน (<code>/work/board</code>):</strong></p>
 <ol>
-<li>ลากการ์ด → ผ่าน <strong>ด่านสิทธิ์</strong> (admin/lead ทุกขั้น · member ถึง Ready for QA / In QA ห้ามปิด Done เอง) และ <strong>ด่านข้อมูล</strong> (ขั้น ≥ กำลังทำ ต้องมี ผู้รับ / Story Points / วันส่ง · ขั้น ≥ ตรวจโค้ด ต้องมีลิงก์ MR — ขาดจะขึ้น dialog「ยังเปลี่ยนสถานะหรือบันทึกไม่ได้」)</li>
+<li>ลากการ์ด → ผ่าน <strong>ด่านสิทธิ์</strong> (admin/lead ทุกขั้น · member ถึง Ready for QA / In QA ห้ามปิด Done เอง) และ <strong>ด่านข้อมูล</strong> (ขั้น ≥ กำลังทำ ต้องมี ผู้รับ / วันส่ง · ไม่มีประมาณการ (MD) จะเตือนแต่ย้ายได้ · ขั้น ≥ ตรวจโค้ด ต้องมีลิงก์ MR — ขาดจะขึ้น dialog「ยังเปลี่ยนสถานะหรือบันทึกไม่ได้」)</li>
 <li>ใบ myProject ขึ้น dialog <strong>「ย้ายใบงาน myProject?」</strong> แสดงรหัส ชื่อใบงาน และขั้นต้นทาง → ปลายทาง · กด「ยกเลิก」การ์ดกลับที่เดิมไม่มีอะไรเปลี่ยน</li>
 <li>กด <strong>「ย้ายและอัปเดต myProject」</strong> → ระบบตรวจใบล่าสุดอีกรอบ (กันลากผิดใบ) → เลือก <strong>สถานะแรกของขั้นปลายทางที่ workflow ของประเภทนั้นอนุญาต</strong> (ตามลำดับใน Master Data สถานะ) → เปลี่ยนสถานะบน myProject <strong>ก่อน</strong> แล้วจึงย้ายการ์ด</li>
 <li>ถ้า myProject ไม่อนุญาต → คืนการ์ดพร้อมเหตุผล และบันทึก audit <code>work_item.status_writeback_failed</code> · สำเร็จบันทึก <code>work_item.status_writeback</code></li>
@@ -303,8 +323,8 @@
 </tbody></table>
 </article>
 <hr />
-<h2 class="section">บทที่ 4: พจนานุกรมฟิลด์ทั้งหมด (Complete Field Mapping &amp; Data Dictionary)</h2>
-<article class="screen"><h3>4.1 ฟิลด์หลักจาก myProject (OpenProject API v3) และ Custom Fields</h3>
+<h2 class="section" id="บทที่-4-พจนานุกรมฟิลด์ทั้งหมด-complete-field-mapping--data-dictionary">บทที่ 4: พจนานุกรมฟิลด์ทั้งหมด (Complete Field Mapping &amp; Data Dictionary)</h2>
+<article class="screen"><h3 id="41-ฟิลด์หลักจาก-myproject-openproject-api-v3-และ-custom-fields">4.1 ฟิลด์หลักจาก myProject (OpenProject API v3) และ Custom Fields</h3>
 
 <table class="md-table"><tbody>
 <tr><th>แหล่งข้อมูล / รหัสฟิลด์</th><th>ฟิลด์ใน <code>myTask</code></th><th>ความหมายและหน้าที่</th><th>กฎการซิงก์และผลต่อระบบ</th></tr>
@@ -327,16 +347,16 @@
 <tr><td><strong><code>customField220</code></strong></td><td><code>bugCause</code></td><td>หมวด Rootcause UAT/PRD (For Tester) — multi-select</td><td>ตรวจใน <code>Quality Audit</code> และ <code>Sync Hygiene</code> (ไม่หัก/บวกคะแนนตรงๆ) · แก้ได้จาก drawer (Root cause (Tester)) เมื่อเปิด writeback</td></tr>
 <tr><td><strong><code>customField219</code></strong></td><td><code>bugCauseDetail</code></td><td>รายละเอียด Rootcause (For Tester)</td><td>แสดงใน drawer ใบงาน · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
 <tr><td><strong><code>customField215</code></strong> (สำรอง <code>222</code>)</td><td><code>problemCause</code></td><td>สาเหตุของปัญหา</td><td>แสดงใน drawer ใบงาน · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
-<tr><td><strong><code>customField217</code></strong> (สำรอง <code>223</code>)</td><td><code>solution</code></td><td>แนวทางการแก้ไข</td><td>แสดงใน drawer ใบงาน · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
+<tr><td><strong><code>customField217</code></strong> (สำรอง <code>223</code>)</td><td><code>solution</code></td><td>แนวทางการแก้ไข</td><td>อ่านสดจาก myProject ตอนเปิด drawer ไม่เก็บในระบบ · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
 <tr><td><strong><code>customField127</code></strong> / <strong><code>128</code></strong></td><td><code>testFailedCount</code> / <code>testFailedExtraCount</code></td><td>Test Failed / Test Failed+1 (เคสเพิ่มเติม)</td><td><code>reopenCount = max(reopen จาก activity, customField127)</code> · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
-<tr><td><strong><code>customField198</code></strong> / <strong><code>199</code></strong></td><td><code>testFailTypes</code> / <code>testFailDetail</code></td><td>ประเภท / รายละเอียดการทดสอบไม่ผ่าน</td><td>แสดงใน drawer ใบงาน · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
-<tr><td><strong><code>customField48</code></strong> / <strong><code>47</code></strong></td><td><code>immediateId</code> / <code>effectFromImmediate</code></td><td>Immediate ID / Effect from immediate</td><td>แสดงใน drawer ใบงาน · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
+<tr><td><strong><code>customField198</code></strong> / <strong><code>199</code></strong></td><td><code>testFailTypes</code> / <code>testFailDetail</code></td><td>ประเภท / รายละเอียดการทดสอบไม่ผ่าน</td><td>อ่านสดจาก myProject ตอนเปิด drawer ไม่เก็บในระบบ · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
+<tr><td><strong><code>customField48</code></strong> / <strong><code>47</code></strong></td><td><code>immediateId</code> / <code>effectFromImmediate</code></td><td>Immediate ID / Effect from immediate</td><td>อ่านสดจาก myProject ตอนเปิด drawer ไม่เก็บในระบบ · แก้ได้จาก drawer เมื่อเปิด writeback</td></tr>
 <tr><td><strong><code>customField42</code></strong> (Programmer)</td><td><code>programmerId</code> → <code>assigneeId</code></td><td>ผู้พัฒนาหลักของใบ (User custom field)</td><td>ใช้เป็น <strong>เจ้าของงานหลักที่คิดคะแนน Dev</strong> · ถ้าว่างจึง fallback เป็น <code>Assignee</code></td></tr>
 <tr><td><code>OP.assignee</code></td><td><code>currentAssigneeId</code></td><td>ผู้ถือใบบน myProject ตอนนี้ (เช่น QA / BA / Lead ช่วงตรวจ)</td><td>เก็บแยกเป็น「ผู้ถือใบตอนนี้」แสดงใน drawer · <strong>ไม่เปลี่ยนเจ้าของงานที่คิดคะแนน</strong> เมื่อมี Programmer</td></tr>
 </tbody></table>
-<blockquote><strong>ฟิลด์ที่แก้จาก Scorecard ได้ (v2.4.0, เมื่อเปิด <code>OPENPROJECT_WRITEBACK=true</code>)</strong>: กลุ่ม「ข้อมูลหลัก」= <code>subject</code> (หัวข้อ) · <code>priority</code> · <code>description</code> (Markdown) · <code>estimatedHours</code> และ <code>opType</code> (ประเภท) (เฉพาะ lead/admin) และกลุ่มสาเหตุ/ผลทดสอบ/วันที่ = CF215/222, 217/223, 220/219, 48/47, 127/128/198/199, Unit Test, Receipt/Reply/Alert/Policy, Actual Man-hours — รายการฟิลด์ทั้งหมดอยู่ใน <code>shared/domain/op-fields.ts</code> (<code>GET|PATCH /api/work-items/:id/op-fields</code>)</blockquote>
+<blockquote><strong>ฟิลด์ที่แก้จาก Scorecard ได้ (เมื่อเปิด <code>OPENPROJECT_WRITEBACK=true</code>)</strong>: กลุ่ม「ข้อมูลหลัก」= <code>subject</code> (หัวข้อ) · <code>priority</code> · <code>description</code> (Markdown) · <code>estimatedHours</code> และ <code>opType</code> (ประเภท) (เฉพาะ lead/admin) และกลุ่มสาเหตุ/ผลทดสอบ/วันที่ = CF215/222, 217/223, 220/219, 48/47, 127/128/198/199, Unit Test, Receipt/Reply/Alert/Policy, Actual Man-hours — รายการฟิลด์ทั้งหมดอยู่ใน <code>shared/domain/op-fields.ts</code> (<code>GET|PATCH /api/work-items/:id/op-fields</code>)</blockquote>
 </article>
-<article class="screen"><h3>4.2 ฟิลด์จาก GitLab (<code>mygitplus</code>) และฟิลด์ควบคุมคะแนนภายใน Scorecard</h3>
+<article class="screen"><h3 id="42-ฟิลด์จาก-gitlab-mygitplus-และฟิลด์ควบคุมคะแนนภายใน-scorecard">4.2 ฟิลด์จาก GitLab (<code>mygitplus</code>) และฟิลด์ควบคุมคะแนนภายใน Scorecard</h3>
 
 <table class="md-table"><tbody>
 <tr><th>หมวด / ฟิลด์</th><th>แหล่งที่มา</th><th>ความหมายและบทบาทต่อการคำนวณ</th></tr>
@@ -350,12 +370,35 @@
 <tr><td><code>dodPassed</code>, <code>inTimeBox</code>, <code>childTicketsSized</code></td><td>Board / QA Audit</td><td>ใช้คิดคะแนน <strong>สาย R&amp;D</strong> และ <strong>Spike Quality (<code>100</code> / <code>0</code>)</strong></td></tr>
 <tr><td><code>isSplitEffort</code>, <code>allocations</code></td><td>Board / Ledger</td><td>แบ่งสัดส่วน MD จริงให้ผู้ร่วมทำงานหลายคนตาม <code>ticket_allocations</code></td></tr>
 <tr><td><code>qaEstimatedMd</code>, <code>qaReadinessStars</code></td><td>QA Audit</td><td><code>qaEstimatedMd</code> (หรือ <code>15% Est</code>) นับเป็น <strong>QA Credit</strong> · <strong>ดาว 1–5 เป็นความเห็น ไม่ใช้คำนวณคะแนน</strong></td></tr>
+<tr><td><code>sizeSource</code>, <code>suggestedSize</code></td><td>Sync / Lead</td><td>ที่มาของขนาด (<code>cf</code> ฟิลด์ขนาดบน myProject · <code>lead</code> หัวหน้ายืนยัน · <code>estimate</code> เทียบจากชั่วโมงประมาณ · <code>none</code> ยังไม่ระบุ) และขนาดที่ระบบเสนอ (ดู 4.3)</td></tr>
+<tr><td><code>estimateSource</code></td><td>Lead</td><td><code>lead</code> = หัวหน้ายืนยัน Estimate ที่ระบบเสนอ (ดู 4.3)</td></tr>
 </tbody></table>
 </article>
+<article class="screen"><h3 id="43-ขนาดงานและ-estimate-md-ที่ระบบเสนอ-shareddomainsize-suggestts">4.3 ขนาดงานและ Estimate MD ที่ระบบเสนอ (<code>shared/domain/size-suggest.ts</code>)</h3>
+
+<p><strong>ขนาดงาน (Size)</strong> — ลำดับที่มา: ฟิลด์ขนาดบน myProject → ขนาดที่หัวหน้ายืนยัน (ซิงก์ไม่ทับ ยกเว้น myProject มีฟิลด์ขนาด) → เทียบชั่วโมงประมาณกับ <code>base_md</code> ของเกณฑ์ <code>RUB-SIZE-*</code> (ขนาดแรกที่ <code>Estimate MD ≤ base_md</code> ไม่เข้าเลยเป็น XL) → ไม่มีเลยแสดง「ยังไม่ระบุขนาด」(สูตรคะแนนยังใช้ XS จนกว่าจะยืนยัน)</p>
+<ul>
+<li>ระบบเสนอขนาดจาก <strong>ชื่อใบงาน</strong> เทียบกับ <code>keywords</code> และ <code>examples</code> ของเกณฑ์ขนาดกลาง (<code>RUB-SIZE-M</code>) และเกณฑ์ของสายใบงานนั้น (<code>RUB-SIZE-QA-M</code>) · ชื่อตรงตัวอย่างทั้งชื่อชนะทุกอย่าง · นอกนั้นเลือกคำที่ตรงยาวที่สุด · เสมอกันเลือกเกณฑ์เฉพาะสาย แล้วเลือกขนาดเล็กกว่า · ไม่มีอะไรตรงก็ไม่เสนอ</li>
+<li>drawer แสดงป้าย <strong>「ระบบเสนอ L」</strong> เมื่อขนาดยังไม่ได้มาจาก myProject หรือหัวหน้า · lead/admin กด <strong>「ใช้ขนาด L」</strong> เพื่อยืนยัน</li>
+</ul>
+<p><strong>Estimate MD ที่ระบบเสนอ</strong> — เฉพาะใบที่ยังเปิดและยังไม่มีชั่วโมงประมาณ ตามลำดับ:</p>
+<ol>
+<li>ขนาดที่ยืนยันแล้ว (myProject หรือหัวหน้า) → <code>base_md</code> ของขนาดนั้น</li>
+<li>ขนาดที่ระบบเสนอ → <code>base_md</code></li>
+<li>ค่ากลาง (median) Estimate ของใบ <strong>โปรเจกต์ + ประเภทเดียวกัน</strong> (ต้องมีอย่างน้อย 5 ใบ)</li>
+<li>ค่ากลางของใบ <strong>ประเภท + สายเดียวกัน</strong> (อย่างน้อย 5 ใบ)</li>
+<li>ไม่เข้าข้อไหนเลย → ไม่เสนอ</li>
+</ol>
+<ul>
+<li>ค่ากลางไม่นับ Estimate ที่หัวหน้ายืนยันจากข้อเสนอ เพื่อไม่ให้ข้อเสนอวนกลับมาเป็นฐานของตัวเอง</li>
+<li>drawer แสดงป้าย <strong>「ระบบเสนอ X MD」</strong> · lead/admin กด <strong>「ใช้ X MD」</strong> (<code>PATCH /api/work-items/:id/estimate</code>, audit <code>work_item.estimate_confirm</code>) · <strong>ยังไม่นับคะแนนจนกว่าจะยืนยัน</strong> · ใบที่ปิดแล้วยืนยันไม่ได้ (คะแนนย้อนหลังไม่เปลี่ยน)</li>
+<li>Estimate ที่ยืนยันแล้วคงอยู่ข้ามรอบซิงก์ จนกว่า myProject จะมี Estimate ของตัวเอง (ค่าจาก myProject ชนะ) · <strong>ไม่เขียนกลับ myProject</strong></li>
+</ul>
+</article>
 <hr />
-<h2 class="section">บทที่ 5: เงื่อนไขการได้คะแนน สูตรคำนวณครบทุกมิติ (<code>shared/domain/scoring.ts</code>)</h2>
+<h2 class="section" id="บทที่-5-เงื่อนไขการได้คะแนน-สูตรคำนวณครบทุกมิติ-shareddomainscoringts">บทที่ 5: เงื่อนไขการได้คะแนน สูตรคำนวณครบทุกมิติ (<code>shared/domain/scoring.ts</code>)</h2>
 <figure class="shot"><img src="images/diagrams/06-scoring-decision-tree.png" alt="แผนภาพเงื่อนไขและสูตรคำนวณคะแนน 100 คะแนน และดัชนี 6 สายงาน" /><figcaption>แผนภาพเงื่อนไขและสูตรคำนวณคะแนน 100 คะแนน และดัชนี 6 สายงาน</figcaption></figure>
-<article class="screen"><h3>5.1 ตารางเงื่อนไขคะแนนรายใบงาน (0–100 คะแนน · เฉพาะใบที่ปิดแล้ว)</h3>
+<article class="screen"><h3 id="51-ตารางเงื่อนไขคะแนนรายใบงาน-0100-คะแนน--เฉพาะใบที่ปิดแล้ว">5.1 ตารางเงื่อนไขคะแนนรายใบงาน (0–100 คะแนน · เฉพาะใบที่ปิดแล้ว)</h3>
 
 <blockquote>ตัวเลขด้านล่างเป็นค่าเริ่มต้น 40/20/20/20 · Admin ปรับน้ำหนัก 4 แกนได้ที่เกณฑ์ <code>RUB-TICK-STD</code> (<code>/admin/rubrics</code>) โดยต้องรวมได้ 100 · ระดับกลางได้ครึ่งหนึ่งของน้ำหนักแกนนั้น และ Reopen 1 ครั้งหักตาม <code>reopen_penalty</code></blockquote>
 <ol>
@@ -372,14 +415,20 @@
 <li><strong>Spike Quality (<code>spikeScore</code>)</strong>: ได้ <strong><code>100</code></strong> เมื่อ <code>closed = true</code> + <code>estimateMd</code> เป็น <code>0.5</code> หรือ <code>1.0 MD</code> + <code>inTimeBox = true</code> + <code>childTicketsSized = true</code> (มิฉะนั้น <strong>0</strong>)</li>
 </ol>
 </article>
-<article class="screen"><h3>5.2 สูตรดัชนีพัฒนาการครบทั้ง 6 สายงาน (<code>INDEX_TARGET = 75</code>) และโควตาสัปดาห์</h3>
+<article class="screen"><h3 id="52-สูตรดัชนีพัฒนาการครบทั้ง-6-สายงาน-index_target--75-และโควตาสัปดาห์">5.2 สูตรดัชนีพัฒนาการครบทั้ง 6 สายงาน (<code>INDEX_TARGET = 75</code>) และโควตาสัปดาห์</h3>
 
 <ul>
 <li><strong>ตัวแปรรวมรายบุคคล (<code>scorePerson</code>)</strong>:</li>
 </ul>
 <p>  - <code>weightedScore</code> = ค่าเฉลี่ยคะแนนใบปิดถ่วงน้ำหนักตาม <code>SIZE_POINTS</code></p>
 <p>  - <code>closedMd</code> = <code>assignedClosedMd + splitClosedMd + peerReviewMd (10–15% Est) + qaCreditMd (15% Est หรือ qaEstimatedMd)</code></p>
-<p>  - <code>planIndexPct</code> = <code>min(100, (closedMd ÷ plannedMd) × 100)</code></p>
+<p>  - <code>planIndexPct</code> = <code>min(100, (closedMd ÷ plannedMd) × 100)</code> โดย <code>plannedMd</code> = <strong>โควตาสัปดาห์ × <code>planWeeks</code></strong> (สูตร <code>f2026.12.3</code>)</p>
+<p>    - <code>planWeeks</code> = (วันทำการของช่วงที่คิดคะแนน − วันลาของคนนั้นในช่วง) ÷ 5 · วันทำการเว้นเสาร์-อาทิตย์และวันหยุดบริษัท · ช่วงนับขั้นต่ำ 1 สัปดาห์ แล้วจึงหักวันลา (เหลืออย่างน้อย 1 วันทำการ) · ตรงกับ <code>Net Quota = Base × (5 − Leaves − Holidays) / 5</code></p>
+<p>    - วันลานับจาก <code>employee_leaves</code> เฉพาะวันทำการ วันละไม่เกิน 1 วัน (ครึ่งวัน = 0.5) รวมวันหยุดรายคน (<code>PUBLIC_HOLIDAY</code>) · <code>PersonScore.planLeaveDays</code> บอกจำนวนวันที่หัก</p>
+<p>    - ช่วงที่คิด: ช่วงที่ส่งมา (<code>ScoreTicketOptions.period</code> เช่น snapshot เดือน/ไตรมาส) หรือถ้าไม่ระบุ = ตั้งแต่ใบแรกที่คนนี้ปิด (รวมใบที่ได้เครดิตรีวิว/QA) ถึงวันปิดล่าสุดในชุดข้อมูล</p>
+<p>    - กราฟรายเดือน/รายไตรมาสใช้ช่วงเดือนหรือไตรมาสนั้นเต็มช่วง (<code>chartPeriodScoreOptions</code>) และเดือนหรือไตรมาสปัจจุบันนับถึงวันนี้ พร้อมหักวันลาในช่วงนั้น ได้แก่ Heatmap ดัชนีรายเดือนบน <code>/team</code> · แนวโน้มรายเดือนและข้อความเทียบไตรมาสในหน้ารายบุคคล · ความชัน OLS ของ Coaching ใน <code>/analytics</code> · ส่วนที่คิดทั้งชุดข้อมูลก็หักวันลาเหมือนกัน (กระดานดัชนีพนักงาน · สัดส่วน Spike ของ R&amp;D · ผลก่อน/หลังของคำขอทบทวนคะแนน) · ดัชนี R&amp;D ไม่ได้ใช้ <code>planIndexPct</code> วันลาจึงเปลี่ยนแค่ตัวเลขแผนและ <code>spikeRatio</code> ของ R&amp;D ไม่เปลี่ยนดัชนี · เอนจิน Python ของ <code>/analytics</code> คิดดัชนีจากคะแนนใบงานอย่างเดียว ไม่มีโควตา วันลาจึงไม่มีผลกับดัชนีที่เอนจินนี้คิด</p>
+<p>    - สูตรเดิมเอา MD ที่ปิดทั้งหมดหารโควตาสัปดาห์เดียว เกือบทุกคนที่มีประวัติจึงได้ 100 · คนที่ปิดใบเยอะแต่ไม่ลง actual MD จะได้ส่วนนี้ต่ำ (ดูหน้า「ตรวจข้อมูลใบงาน」)</p>
+<p>    - <code>spikeRatio</code> ของ R&amp;D ใช้ <code>plannedMd</code> ชุดเดียวกัน</p>
 <p>  - <code>accuracyPct</code> = <code>(% ใบงานที่ accuracyInBand = true) × 100</code> | <code>qualityPct</code> = <code>(1 − reopenCountRatio) × 100</code></p>
 <p>  - <code>dodWeightedScore</code> = คะแนนเฉลี่ยถ่วงน้ำหนักเฉพาะ <code>Feature/CR</code> ที่ <code>closed &amp;&amp; dodPassed</code></p>
 <p>  - <code>outcomeIndexPct</code> = <code>min(100, (acceptedOutcomeMd ÷ plannedOutcomeMd) × 100)</code></p>
@@ -398,17 +447,18 @@
 </ul>
 <p>  - <code>Net Weekly Quota = Base Quota × (5 − leaveDays − publicHolidays) ÷ 5</code></p>
 <p>  - <code>Free Weekly MD = max(0, Net Weekly Quota − Open Estimate MD − 1.0 MD Reserve)</code></p>
+<p>  - <code>leaveDays</code> และ <code>publicHolidays</code> นับเฉพาะวันจันทร์–ศุกร์ในสัปดาห์นั้น · <code>publicHolidays</code> มาจากปฏิทิน <code>/admin/holidays</code> (ซิงก์ HRPlus + เพิ่มเอง) · <code>leaveDays</code> มาจาก <code>employee_leaves</code> (ซิงก์ HR + กรอกเอง · แต่ละวันหักตามสัดส่วนที่ลา เช่นครึ่งวัน = 0.5) · วันลาที่ตรงกับวันหยุดไม่หักซ้ำ (ดู 2.5)</p>
 </article>
 <hr />
-<h2 class="section">บทที่ 6: ตัวอย่างเส้นทางข้อมูลจริงตั้งแต่ต้นจนจบโฟลว์ (<code>End-to-End Worked Trace: OP-75001</code>)</h2>
+<h2 class="section" id="บทที่-6-ตัวอย่างเส้นทางข้อมูลจริงตั้งแต่ต้นจนจบโฟลว์-end-to-end-worked-trace-op-75001">บทที่ 6: ตัวอย่างเส้นทางข้อมูลจริงตั้งแต่ต้นจนจบโฟลว์ (<code>End-to-End Worked Trace: OP-75001</code>)</h2>
 <p>เพื่อให้เห็นภาพว่า <strong>ทุกหน้าจอและทุกตารางใช้ข้อมูลชุดเดียวกันโดยไม่มีตัวเลขขัดแย้งกัน</strong> มาติดตามใบงานจำลองอ้างอิงตามกติกาจริง <strong><code>OP-75001</code></strong> (<code>Feature</code> ขนาด <strong><code>M</code> · <code>1.0 MD</code> · <code>3 pts</code></strong> ของ <strong>Anunya</strong> สาย <strong><code>R&amp;D</code> · ระดับ <code>Mid</code></strong> ฐานโควตา <code>4.0 MD</code>) ตั้งแต่วันเปิดใบงานจนถึงวันปิดงวด Snapshot:</p>
 <figure class="shot"><img src="images/diagrams/07-e2e-worked-example-op75001.png" alt="ตัวอย่างเส้นทางข้อมูลจริงตั้งแต่ต้นจนจบโฟลว์ OP-75001" /><figcaption>ตัวอย่างเส้นทางข้อมูลจริงตั้งแต่ต้นจนจบโฟลว์ OP-75001</figcaption></figure>
-<article class="screen"><h3>6.1 ตารางแสดงความสอดคล้องของข้อมูลข้ามทุกหน้าจอ (Data Consistency Trace Matrix)</h3>
+<article class="screen"><h3 id="61-ตารางแสดงความสอดคล้องของข้อมูลข้ามทุกหน้าจอ-data-consistency-trace-matrix">6.1 ตารางแสดงความสอดคล้องของข้อมูลข้ามทุกหน้าจอ (Data Consistency Trace Matrix)</h3>
 
 <table class="md-table"><tbody>
 <tr><th>ขั้นตอนเวลา</th><th>เหตุการณ์ที่เกิดขึ้นในระบบต้นทาง</th><th>ค่าที่คำนวณและบันทึกในฐานข้อมูล</th><th>หน้าจอที่อัปเดตให้เห็นตรงกันทันที</th></tr>
-<tr><td><strong>ขั้นที่ 1 (จ. 02/12)</strong> เปิดตั๋วบน myProject</td><td>สร้าง <code>OP-75001</code> ประเภท Feature, Estimate <code>6.0 ชม.</code>, <code>CF43 Receipt = 2026-12-02</code></td><td><code>estimateMd = 1.0</code>, <code>size = M (3 pts)</code>, Auto-SLA เติม <strong><code>policyDate = 2026-12-09 [Auto]</code></strong>, <strong><code>alertDate = 2026-12-08 [Auto]</code></strong>, ล็อก <strong><code>firstDueOn = 2026-12-09</code></strong></td><td><code>/work/backlog</code> แสดงใบงานรอจัด + <code>/work/list</code> แสดงป้าย Policy <code>ตามเกณฑ์ SLA</code> + Drawer 360° แสดงแท็บ SLA (<code>Auto</code>)</td></tr>
-<tr><td><strong>ขั้นที่ 2 (อ. 03/12)</strong> Lead จ่ายงาน &amp; รับเข้าทำ</td><td>Lead จ่ายจาก <code>/work/queue</code> ให้ Anunya แล้วย้ายเข้า <code>In Progress</code></td><td><code>Active WIP = 1 ใบ</code> (≤ 2), โควตาคงเหลือ = <code>4.0 − 1.0 − 1.0 = 2.0 MD</code>, คะแนนเสี่ยง = <code>15 (ต่ำ)</code></td><td><code>/me</code> ของ Anunya โชว์ Active WIP <code>1</code>, คงเหลือ <code>2.0 MD</code>, สิ่งที่ต้องทำวันนี้ · <code>/work/queue</code> ลด MD ว่างของ Anunya ลง <code>1.0 MD</code></td></tr>
+<tr><td><strong>ขั้นที่ 1 (จ. 02/12)</strong> เปิดใบงานบน myProject</td><td>สร้าง <code>OP-75001</code> ประเภท Feature, Estimate <code>6.0 ชม.</code>, <code>CF43 Receipt = 2026-12-02</code></td><td><code>estimateMd = 1.0</code>, <code>size = M (3 pts)</code>, Auto-SLA เติม <strong><code>policyDate = 2026-12-09 [Auto]</code></strong>, <strong><code>alertDate = 2026-12-08 [Auto]</code></strong>, ล็อก <strong><code>firstDueOn = 2026-12-09</code></strong></td><td><code>/work/backlog</code> แสดงใบงานรอจัด + <code>/work/list</code> แสดงป้าย Policy <code>ตามเกณฑ์ SLA</code> + Drawer 360° แสดงแท็บ SLA (<code>Auto</code>)</td></tr>
+<tr><td><strong>ขั้นที่ 2 (อ. 03/12)</strong> Lead จ่ายงาน &amp; รับเข้าทำ</td><td>Lead จ่ายจากงานรอจัด (<code>/work/backlog?assign=unassigned</code>) ให้ Anunya แล้วย้ายเข้า <code>In Progress</code></td><td><code>Active WIP = 1 ใบ</code> (≤ 2), โควตาคงเหลือ = <code>4.0 − 1.0 − 1.0 = 2.0 MD</code>, คะแนนเสี่ยง = <code>15 (ต่ำ)</code></td><td><code>/me</code> ของ Anunya โชว์ Active WIP <code>1</code>, คงเหลือ <code>2.0 MD</code>, สิ่งที่ต้องทำวันนี้ · คิวจ่ายงานในงานรอจัดลด MD ว่างของ Anunya ลง <code>1.0 MD</code></td></tr>
 <tr><td><strong>ขั้นที่ 3 (พ. 04/12)</strong> Dev สร้าง Branch &amp; เปิด MR</td><td>Push branch <code>feat/OP-75001-tax-export</code> และเปิด <code>MR !412</code> ให้ <strong>ชนะชัย</strong> รีวิว 1 รอบและ Approve</td><td>Regex <code>OP-75001</code> จับคู่ <code>mrLink</code> อัตโนมัติ, ดึง <code>approvedBy = [chanachai]</code>, Git Span = <code>1.1 MD</code>, คำนวณ <strong>Peer Review Credit = <code>+0.15 MD</code></strong> (15% ของ 1.0 MD) ให้ชนะชัยเมื่อปิดงาน</td><td><code>/mygit</code> ย้าย Branch จาก Unmatched เป็นจับคู่สำเร็จ · Drawer 360° แท็บ <strong>โค้ด &amp; MR</strong> โชว์ MR !412 &amp; Pipeline Passed</td></tr>
 <tr><td><strong>ขั้นที่ 4 (พฤ. 05/12)</strong> ส่งเข้า QA (<strong>Fair Cutoff ★</strong>)</td><td>Anunya ลากการ์ดบน <code>/work/board</code> จาก <code>Code Review</code> → <code>Ready for QA</code></td><td>บันทึก <strong><code>readyForQaAt = 2026-12-05</code></strong> และ <strong><code>replyDate = 2026-12-05 [Auto]</code></strong> · เทียบ <code>firstDueOn (12-09)</code> → <strong><code>weekOffset = 0</code></strong> · การ์ดค้างรอ QA นาน <code>1.8 ชม.</code> (<code>qaWaitHours = 1.8 = 0.30 MD</code>)</td><td><code>/work/handoff</code> นับคิวรอ QA (<code>0.30 วัน</code>) · <strong>คะแนน Dev ไม่ถูกหักแม้ QA จะเปิดตรวจวันรุ่งขึ้น</strong></td></tr>
 <tr><td><strong>ขั้นที่ 5 (ศ. 06/12)</strong> QA ตรวจ DoD และปิด <code>Done</code></td><td>ลงเวลาจริงบน myProject รวม <code>6.6 ชม.</code> (<code>1.10 MD</code>) · QA ตรวจ MR/Unit Test/Staging ครบและย้ายเข้า <code>Done</code></td><td><code>Net Actual MD = 1.10 − 0.30 (QA Wait) = 0.80 MD</code> → <code>Ratio = 0.80 ÷ 1.0 = 0.80x</code> (อยู่ในกรอบ M <code>[0.8, 1.5]</code>) · <strong>Score: 40 (Week) + 20 (Accuracy) + 20 (Review) + 20 (Reopen) = <code>100</code></strong> · QA ได้เครดิต <code>+0.15 MD</code></td><td><code>/quality/audit</code> โชว์ <code>DoD สมบูรณ์ 100%</code> · <code>/quality/tickets</code> โชว์คะแนน <code>100</code> ตรงกับ Server Ledger · <code>/me</code> ย้ายเข้าแท็บประวัติงานปิด (<code>closedCount +1</code>)</td></tr>
@@ -416,7 +466,7 @@
 <tr><td><strong>ขั้นที่ 7 (31/12)</strong> ปิดงวด Snapshot</td><td>Admin รัน 4 Gates ที่ <code>/admin/snapshot-check</code> และกดจับ Snapshot งวด <code>2026-12</code></td><td>ด่าน 1–4 <code>PASS</code>, บันทึกลง <code>kpi_snapshots</code>, คำนวณดัชนีสุทธิ (<code>weightedScore = 100</code>, <code>accuracy = 100%</code>, <code>quality = 100%</code>)</td><td><code>/reports</code> อ่านค่าจากงวด <code>2026-12</code> ถาวร · <code>/teams</code> ส่ง <strong>AI Executive Briefing</strong> สรุปภาพรวม (ไม่จัดอันดับพนักงาน)</td></tr>
 </tbody></table>
 </article>
-<article class="screen"><h3>6.2 กรณีข้อยกเว้น (Exception Branch): หากเกิดเหตุแทรกกลางสปรินต์บน <code>OP-75001</code></h3>
+<article class="screen"><h3 id="62-กรณีข้อยกเว้น-exception-branch-หากเกิดเหตุแทรกกลางสปรินต์บน-op-75001">6.2 กรณีข้อยกเว้น (Exception Branch): หากเกิดเหตุแทรกกลางสปรินต์บน <code>OP-75001</code></h3>
 
 <ol>
 <li><strong>กรณีโดนงานแทรกด่วน MD Mandate (<code>[MD-DIRECT]</code>)</strong>: หัวหน้างานจ่ายงานด่วนให้ Anunya แล้วกดยืนยันพักงาน <code>OP-75001</code> ไว้ <code>1.0 วันทำการ</code> → <code>originalFirstDueOn = 2026-12-09</code> ถูกเก็บไว้, <code>firstDueOn</code> เลื่อนเป็น <code>2026-12-10</code> (วันทำการถัดไป), <code>pausedDays = 1.0</code> → ตอนปิดงานได้ <code>Week 40 + Accuracy 20</code> อัตโนมัติแม้ส่งช้ากว่ากำหนดเดิม</li>
@@ -424,28 +474,28 @@
 </ol>
 </article>
 <hr />
-<h2 class="section">บทที่ 7: คู่มือปฏิบัติการจริง — ตั้งแต่สร้างเกณฑ์ Size → เอาใบงานเข้า Sprint → จบงาน → ผลงาน &amp; 6 เคสสถานการณ์</h2>
+<h2 class="section" id="บทที่-7-คู่มือปฏิบัติการจริง--ตั้งแต่สร้างเกณฑ์-size--เอาใบงานเข้า-sprint--จบงาน--ผลงาน--6-เคสสถานการณ์">บทที่ 7: คู่มือปฏิบัติการจริง — ตั้งแต่สร้างเกณฑ์ Size → เอาใบงานเข้า Sprint → จบงาน → ผลงาน &amp; 6 เคสสถานการณ์</h2>
 <p>ส่วนนี้ตอบคำถามสำคัญของการใช้งานจริงว่า <strong>&quot;ระบบรู้ได้อย่างไรว่าโปรแกรมเมอร์เริ่มทำ-จบงานเวลาไหน?&quot;, &quot;ถ้าสร้างเกณฑ์ Size แล้วเอาใบงานเข้า Sprint หลายใบพร้อมกันจะจัดการอย่างไร?&quot;</strong> และ <strong>&quot;เมื่อเกิดเหตุการณ์ต่างกัน คะแนนและผลงานจะออกมาแบบไหน?&quot;</strong></p>
 <figure class="shot"><img src="images/diagrams/08-sprint-lifecycle-and-cases.png" alt="ภาพรวมตั้งแต่สร้างเกณฑ์ Size จนจบงานจริงและ 6 เคสสถานการณ์" /><figcaption>ภาพรวมตั้งแต่สร้างเกณฑ์ Size จนจบงานจริงและ 6 เคสสถานการณ์</figcaption></figure>
-<article class="screen"><h3>7.1 ลำดับปฏิบัติ 5 ช่วง ตั้งแต่ตั้งเกณฑ์จนเกิดเป็นผลงานจริง (พร้อมภาพหน้าจอประกอบ)</h3>
+<article class="screen"><h3 id="71-ลำดับปฏิบัติ-5-ช่วง-ตั้งแต่ตั้งเกณฑ์จนเกิดเป็นผลงานจริง-พร้อมภาพหน้าจอประกอบ">7.1 ลำดับปฏิบัติ 5 ช่วง ตั้งแต่ตั้งเกณฑ์จนเกิดเป็นผลงานจริง (พร้อมภาพหน้าจอประกอบ)</h3>
 
-<p>#### ช่วงที่ 1 — สร้างเกณฑ์คะแนน &amp; Size (<code>/admin/rubrics</code> + <code>/integrations</code>)</p>
+<h4 id="ช่วงที่-1--สร้างเกณฑ์คะแนน--size-adminrubrics--integrations">ช่วงที่ 1 — สร้างเกณฑ์คะแนน &amp; Size (<code>/admin/rubrics</code> + <code>/integrations</code>)</h4>
 <ul>
 <li>ตั้งฐานเวลา <strong><code>1 Man-day = 6.0 ชั่วโมงโฟกัส</code></strong> และตั้งวันทำการ Auto-SLA บน <strong><code>/integrations</code></strong></li>
 <li>กำหนดขนาดงาน (<code>XS = 0.25 MD / 1 pt</code>, <code>S = 0.5 MD / 2 pts</code>, <code>M = 1.0 MD / 3 pts</code>, <code>L = 2.0 MD / 5 pts</code>, <code>XL = 3.0+ MD / 8 pts</code>) พร้อมกรอบความแม่นยำ Ratio และน้ำหนัก 6 สายงาน (เป้าดัชนีองค์กร <strong><code>75.0</code></strong>) บน <strong><code>/admin/rubrics</code></strong></li>
-<li><strong>ตัวอย่างใบงานของแต่ละขนาด (v2.4.0)</strong>: เก็บอยู่ใน **<code>params.examples</code> ของเกณฑ์ <code>RUB-SIZE-*</code><strong> (เดิมฝังในโค้ดหน้าจอ) · migration <code>029_rubric_size_examples.sql</code> ใส่ค่าเริ่มต้นขนาดละ 7 ตัวอย่าง (กลาง 1 + IMP/RND/QA/UXBA/SUP/INFRA อย่างละ 1) </strong>เฉพาะเกณฑ์ที่ยังไม่มีตัวอย่าง<strong> · แก้ได้ที่ปุ่ม「ตั้งเกณฑ์」→ ฟอร์มเกณฑ์ → ส่วน「ตัวอย่างใบงานของขนาดนี้ (n)」เพิ่ม/ลบได้ · การ์ด「คู่มือเทียบขนาดงาน 6 สายงาน」แสดงไม่เกิน 3 ตัวอย่างตามสายงานที่เลือก โดยหา </strong>เกณฑ์เฉพาะสาย (<code>RUB-SIZE-QA-M</code>) ก่อนเกณฑ์กลาง (<code>RUB-SIZE-M</code>)<strong> และในเกณฑ์เดียวกันใช้ตัวอย่างของสายนั้นก่อนตัวอย่างกลาง (ถ้ายังไม่มีขึ้น「ยังไม่มีตัวอย่างใบงาน」) · </strong>ตัวอย่างไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์**</li>
+<li><strong>ตัวอย่างใบงานของแต่ละขนาด</strong>: เก็บอยู่ใน **<code>params.examples</code> ของเกณฑ์ <code>RUB-SIZE-*</code><strong> (เดิมฝังในโค้ดหน้าจอ) · migration <code>029_rubric_size_examples.sql</code> ใส่ค่าเริ่มต้นขนาดละ 7 ตัวอย่าง (กลาง 1 + IMP/RND/QA/UXBA/SUP/INFRA อย่างละ 1) </strong>เฉพาะเกณฑ์ที่ยังไม่มีตัวอย่าง<strong> · แก้ได้ที่ปุ่ม「ตั้งเกณฑ์」→ ฟอร์มเกณฑ์ → ส่วน「ตัวอย่างใบงานของขนาดนี้ (n)」เพิ่ม/ลบได้ · การ์ด「คู่มือเทียบขนาดงาน 6 สายงาน」แสดงไม่เกิน 3 ตัวอย่างตามสายงานที่เลือก โดยหา </strong>เกณฑ์เฉพาะสาย (<code>RUB-SIZE-QA-M</code>) ก่อนเกณฑ์กลาง (<code>RUB-SIZE-M</code>)<strong> และในเกณฑ์เดียวกันใช้ตัวอย่างของสายนั้นก่อนตัวอย่างกลาง (ถ้ายังไม่มีขึ้น「ยังไม่มีตัวอย่างใบงาน」) · </strong>ตัวอย่างไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์**</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/admin-rubrics.webp" alt="ช่วงที่ 1 หน้าทะเบียนเกณฑ์คะแนนและ Size (/admin/rubrics)" /><figcaption>ช่วงที่ 1 หน้าทะเบียนเกณฑ์คะแนนและ Size (/admin/rubrics)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/integrations.webp" alt="ช่วงที่ 1 หน้าเชื่อมต่อระบบและตั้งค่า 1 MD = 6 ชม. (/integrations)" /><figcaption>ช่วงที่ 1 หน้าเชื่อมต่อระบบและตั้งค่า 1 MD = 6 ชม. (/integrations)</figcaption></figure>
-<p>#### ช่วงที่ 2 — เอาใบงานมาใส่เข้า Sprint / คิว (<code>/work/backlog</code> + <code>/work/queue</code> + myProject)</p>
+<h4 id="ช่วงที่-2--เอาใบงานมาใส่เข้า-sprint--คิว-workbacklog--myproject">ช่วงที่ 2 — เอาใบงานมาใส่เข้า Sprint / คิว (<code>/work/backlog</code> + myProject)</h4>
 <ul>
-<li>ใส่ <code>Estimate</code> (ชั่วโมง/MD) และ <code>Size</code> บน myProject (ถ้าไม่ใส่ CF Size ระบบจะเทียบขนาดอัตโนมัติจาก <code>Estimate MD</code>) แล้วเข้ามาจัดลำดับที่ <strong><code>/work/backlog</code></strong></li>
-<li><strong>กรณีทำงานแบบ Sprint (หลายใบจบพร้อมกัน)</strong>: ตั้ง <code>dueDate</code> (หรือ <code>CF45 Plan Date</code>) ของทุกใบใน Sprint เป็น <strong>วันปิด Sprint เดียวกัน</strong> (เช่น ศุกร์สิ้นสปรินต์) ระบบจะล็อกค่านั้นเป็น <code>firstDueOn</code> ของทุกใบใน Sprint · ส่วนงานด่วนรายวันที่ไม่ระบุวันส่ง ระบบ Auto-SLA จะคำนวณวันส่งให้ข้ามวันหยุดเสาร์-อาทิตย์</li>
-<li>Lead ตรวจโหลดรวมใน <strong><code>/work/queue</code></strong> ให้ไม่เกิน <code>Net Weekly Quota − 1 MD Reserve</code> ของแต่ละคน</li>
+<li>ใส่ <code>Estimate</code> (ชั่วโมง/MD) และ <code>Size</code> บน myProject (ถ้าไม่ใส่ CF Size ระบบจะเทียบขนาดอัตโนมัติจาก <code>Estimate MD</code> · ใบที่ไม่มี Estimate หัวหน้ากดยืนยันค่าที่ระบบเสนอใน drawer ได้ ดู 4.3) แล้วเข้ามาจัดลำดับที่ <strong><code>/work/backlog</code></strong></li>
+<li><strong>กรณีทำงานแบบ Sprint (หลายใบจบพร้อมกัน)</strong>: ตั้ง <code>dueDate</code> (หรือ <code>CF45 Plan Date</code>) ของทุกใบใน Sprint เป็น <strong>วันปิด Sprint เดียวกัน</strong> (เช่น ศุกร์สิ้นสปรินต์) ระบบจะล็อกค่านั้นเป็น <code>firstDueOn</code> ของทุกใบใน Sprint · ส่วนงานด่วนรายวันที่ไม่ระบุวันส่ง ระบบ Auto-SLA จะคำนวณวันส่งให้ข้ามเสาร์-อาทิตย์และวันหยุดบริษัท</li>
+<li>Lead ตรวจโหลดรวมในงานรอจัด ชิป <strong>「ยังไม่มีผู้รับ」</strong> (<code>/work/backlog?assign=unassigned</code> — คิวจ่ายงาน &amp; AI Match) ให้ไม่เกิน <code>Net Weekly Quota − 1 MD Reserve</code> ของแต่ละคน</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/work-backlog.webp" alt="ช่วงที่ 2 หน้างานรอจัดเข้า Sprint (/work/backlog)" /><figcaption>ช่วงที่ 2 หน้างานรอจัดเข้า Sprint (/work/backlog)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/work-backlog-assign.webp" alt="ช่วงที่ 2 หน้าคิวจ่ายงานและดูโควตาว่างรายสัปดาห์ (/work/queue)" /><figcaption>ช่วงที่ 2 หน้าคิวจ่ายงานและดูโควตาว่างรายสัปดาห์ (/work/queue)</figcaption></figure>
-<p>#### ช่วงที่ 3 — เริ่มทำจริง &amp; คุม Active WIP (<code>/work/board</code> + <code>/mygit</code>)</p>
+<figure class="shot"><img src="manual-screenshots/work-backlog-assign.webp" alt="ช่วงที่ 2 คิวจ่ายงานในงานรอจัดและโควตาว่างรายสัปดาห์ (/work/backlog?assign=unassigned)" /><figcaption>ช่วงที่ 2 คิวจ่ายงานในงานรอจัดและโควตาว่างรายสัปดาห์ (/work/backlog?assign=unassigned)</figcaption></figure>
+<h4 id="ช่วงที่-3--เริ่มทำจริง--คุม-active-wip-workboard--mygit">ช่วงที่ 3 — เริ่มทำจริง &amp; คุม Active WIP (<code>/work/board</code> + <code>/mygit</code>)</h4>
 <ul>
 <li><strong>รู้เวลาเริ่มทำจริงจากไหน?</strong>: ทันทีที่โปรแกรมเมอร์ลากการ์ดเข้า <strong><code>In Progress</code></strong> ครั้งแรกบน <strong><code>/work/board</code></strong> ระบบจะบันทึก <strong><code>actualStartOn = วันปัจจุบัน</code></strong> และเขียน timestamp ลง <code>ticket_stage_logs</code> (หรือดึงจาก <code>wp.startDate</code> → <code>CF43 Receipt Date</code> ของ myProject)</li>
 <li><strong>คุม WIP เมื่อมีหลายใบใน Sprint</strong>: ไม่ควรลากทั้ง 5–6 ใบใน Sprint เข้า <code>In Progress</code> พร้อมกัน ให้หยิบเข้า <code>In Progress</code> ทีละ <strong>1–2 ใบ</strong> (พอส่งเข้า <code>Ready for QA</code> ใบนั้นจะหลุดจาก Active WIP แล้วค่อยหยิบใบถัดไป)</li>
@@ -453,29 +503,29 @@
 </ul>
 <figure class="shot"><img src="manual-screenshots/work-board-mine.webp" alt="ช่วงที่ 3 หน้าบอร์ดงานของฉันคุม Active WIP ≤ 3 (/work/board)" /><figcaption>ช่วงที่ 3 หน้าบอร์ดงานของฉันคุม Active WIP ≤ 3 (/work/board)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/mygit.webp" alt="ช่วงที่ 3 หน้าเชื่อม Git &amp; MR และ Unmatched Branches (/mygit)" /><figcaption>ช่วงที่ 3 หน้าเชื่อม Git &amp; MR และ Unmatched Branches (/mygit)</figcaption></figure>
-<p>#### ช่วงที่ 4 — จบงานจริงแบบเป็นธรรม (<code>Ready for QA</code> Fair Cutoff → <code>/quality/audit</code> &amp; <code>/work/handoff</code>)</p>
+<h4 id="ช่วงที่-4--จบงานจริงแบบเป็นธรรม-ready-for-qa-fair-cutoff--qualityaudit--workhandoff">ช่วงที่ 4 — จบงานจริงแบบเป็นธรรม (<code>Ready for QA</code> Fair Cutoff → <code>/quality/audit</code> &amp; <code>/work/handoff</code>)</h4>
 <ul>
 <li><strong>รู้เวลาจบงานของโปรแกรมเมอร์จากไหน?</strong>: ทันทีที่โปรแกรมเมอร์ลากการ์ดเข้า <strong><code>Ready for QA</code></strong> ครั้งแรก ระบบจะล็อก <strong><code>readyForQaAt</code></strong> และ <strong><code>devDeliveredOn</code></strong> (หรือดึงจาก <code>CF44 Reply Date</code> ของ myProject) แล้วหยุดนับเวลาตรงนี้เพื่อเทียบกับ <code>firstDueOn</code></li>
 <li>QA ตรวจ DoD Gate บน <strong><code>/quality/audit</code></strong> แล้วลากปิดเข้า <strong><code>Done</code></strong> (<code>Member</code> ปิดเองไม่ได้) → บันทึก <code>closedOn</code> และคำนวณคะแนน ส่วนเวลารอคิว QA แยกติดตามที่ <strong><code>/work/handoff</code></strong></li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/quality-audit.webp" alt="ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)" /><figcaption>ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/work-handoff.webp" alt="ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)" /><figcaption>ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)</figcaption></figure>
-<p>#### ช่วงที่ 5 — แปลงเป็นผลงาน &amp; ดัชนี (<code>/me</code> + <code>/quality/tickets</code> + <code>/insights/ols</code> + <code>/reports</code>)</p>
+<h4 id="ช่วงที่-5--แปลงเป็นผลงาน--ดัชนี-me--qualitytickets--insightsols--reports">ช่วงที่ 5 — แปลงเป็นผลงาน &amp; ดัชนี (<code>/me</code> + <code>/quality/tickets</code> + <code>/insights/ols</code> + <code>/reports</code>)</h4>
 <ul>
 <li>ระบบคำนวณคะแนนรายใบ (<code>0–100</code>) แสดงที่ <strong><code>/quality/tickets</code></strong>, มอบเครดิต Reviewer (<code>10–15%</code>) / QA (<code>15–20%</code>), และอัปเดต <code>developmentIndex</code> บน <strong><code>/me</code></strong> กับ <strong><code>/insights/ols</code></strong> ทันที (หรือล็อกงวดเข้า <strong><code>/reports</code></strong> เมื่อผ่าน 4 ด่านใน <code>/admin/snapshot-check</code>)</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/me.webp" alt="ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)" /><figcaption>ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/quality-tickets.webp" alt="ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)" /><figcaption>ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/quality-ols.webp" alt="ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/insights/ols)" /><figcaption>ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/insights/ols)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/reports.webp" alt="ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)" /><figcaption>ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/reports.webp" alt="ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่ล็อกแล้ว (/reports)" /><figcaption>ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่ล็อกแล้ว (/reports)</figcaption></figure>
 </article>
 <hr />
-<article class="screen"><h3>7.2 ตารางเจาะลึก 6 เคสสถานการณ์จริงในการทำงาน (Real-World Cases)</h3>
+<article class="screen"><h3 id="72-ตารางเจาะลึก-6-เคสสถานการณ์จริงในการทำงาน-real-world-cases">7.2 ตารางเจาะลึก 6 เคสสถานการณ์จริงในการทำงาน (Real-World Cases)</h3>
 
 <table class="md-table"><tbody>
 <tr><th>เคสสถานการณ์จริง</th><th>สิ่งที่เกิดขึ้นหน้างาน</th><th>กลไกที่ระบบทำงานอัตโนมัติ</th><th>ผลลัพธ์ต่อคะแนนและหน้าจอ</th></tr>
-<tr><td><strong>เคส 1: ใบงานมาหลายใบ แต่ขอให้จบภายใน Sprint เดียวกัน</strong></td><td>เช่น รับงานเล็ก <code>S (0.5 MD)</code> เข้า Sprint เดียวกัน <strong>6 ใบ</strong> (<code>รวม 3.0 MD</code>) โดยขอให้เสร็จก่อนศุกร์สิ้นสปรินต์</td><td>1) ตั้ง <code>dueDate</code> ทั้ง 6 ใบเป็นวันศุกร์สิ้น Sprint → <code>firstDueOn</code> ล็อกเป็นวันเดียวกัน&lt;br/&gt;2) พนักงานหยิบเข้า <code>In Progress</code> ทีละ 1–2 ใบ ไม่ให้ Active WIP ล้น&lt;br/&gt;3) ส่งเข้า <code>Ready for QA</code> ครบก่อนวันศุกร์</td><td>ทั้ง 6 ใบได้ <strong><code>On-Time 40/40</code></strong> ทุกใบ, <strong><code>/work/board</code> ไม่ขึ้นเตือน WIP ล้น</strong>, และ <code>/work/queue</code> คำนวณโหลดรวมทั้ง Sprint (<code>3.0 MD</code>) ได้แม่นยำ</td></tr>
-<tr><td><strong>เคส 2: Dev ส่งทันกำหนด แต่ QA ติดคิวยาวจนปิดงานข้ามสัปดาห์</strong></td><td>Dev ส่งเข้า <code>Ready for QA</code> วันพฤหัส (ทัน <code>firstDueOn</code> วันศุกร์) แต่ QA ว่างมาตรวจวันอังคารหน้าและปิด <code>Done</code></td><td><code>Fair Cutoff</code> ใช้วัน <strong><code>readyForQaAt</code> (พฤหัส)</strong> มาคิด <code>weekOffset = 0</code> และหัก <strong><code>qaWaitHours</code></strong> ออกจาก <code>Net Actual MD</code></td><td>Dev ได้ <strong><code>On-Time 40/40</code> และ <code>Accuracy 20/20</code> เต็ม</strong> ส่วนเวลารอคิว QA ไปแสดงใน <code>/work/handoff</code> เพื่อบริหารคอขวดทีม</td></tr>
+<tr><td><strong>เคส 1: ใบงานมาหลายใบ แต่ขอให้จบภายใน Sprint เดียวกัน</strong></td><td>เช่น รับงานเล็ก <code>S (0.5 MD)</code> เข้า Sprint เดียวกัน <strong>6 ใบ</strong> (<code>รวม 3.0 MD</code>) โดยขอให้เสร็จก่อนศุกร์สิ้นสปรินต์</td><td>1) ตั้ง <code>dueDate</code> ทั้ง 6 ใบเป็นวันศุกร์สิ้น Sprint → <code>firstDueOn</code> ล็อกเป็นวันเดียวกัน&lt;br/&gt;2) พนักงานหยิบเข้า <code>In Progress</code> ทีละ 1–2 ใบ ไม่ให้ Active WIP ล้น&lt;br/&gt;3) ส่งเข้า <code>Ready for QA</code> ครบก่อนวันศุกร์</td><td>ทั้ง 6 ใบได้ <strong><code>On-Time 40/40</code></strong> ทุกใบ, <strong><code>/work/board</code> ไม่ขึ้นเตือน WIP ล้น</strong>, และคิวจ่ายงานในงานรอจัดคำนวณโหลดรวมทั้ง Sprint (<code>3.0 MD</code>) ได้แม่นยำ</td></tr>
+<tr><td><strong>เคส 2: Dev ส่งทันกำหนด แต่ QA ติดคิวยาวจนปิดงานข้ามสัปดาห์</strong></td><td>Dev ส่งเข้า <code>Ready for QA</code> วันพฤหัส (ทัน <code>firstDueOn</code> วันศุกร์) แต่ QA ว่างมาตรวจวันอังคารหน้าและปิด <code>Done</code></td><td><code>Fair Cutoff</code> ใช้วัน <strong><code>readyForQaAt</code> (พฤหัส)</strong> มาคิด <code>weekOffset = 0</code> และหัก <strong><code>qaWaitHours</code></strong> ออกจาก <code>Net Actual MD</code></td><td>Dev ได้ <strong><code>On-Time 40/40</code> และ <code>Accuracy 20/20</code> เต็ม</strong> ส่วนเวลารอคิว QA ไปแสดงใน <code>/work/handoff</code> เพื่อบริหารงานค้างของทีม</td></tr>
 <tr><td><strong>เคส 3: โดนงานแทรกด่วน MD Mandate (<code>[MD-DIRECT]</code>) กลาง Sprint</strong></td><td>ระหว่างทำใบงาน Sprint อยู่ โดนแทรกงานด่วนสั่งตรง <code>1.0 MD</code></td><td>Lead จ่าย/ลากงาน <code>[MD-DIRECT]</code> → ระบบตรวจเจอ WIP เดิม เปิด Dialog ให้ยืนยัน <strong>พักเวลา (<code>pausedDays = 1.0</code>) + เลื่อน <code>firstDueOn</code> ด้วยวันทำการ</strong></td><td>ใบเดิมเก็บ <code>originalFirstDueOn</code> ไว้, หัก <code>pausedDays</code> ออก, และได้รับ <strong><code>Week 40 + Accuracy 20</code> คุ้มครองอัตโนมัติ</strong></td></tr>
 <tr><td><strong>เคส 4: ลูกค้าแก้สเปก / ติดบล็อกทีมอื่น / Server พัง (<code>REQ / BLK / ENV</code>)</strong></td><td>งานล่าช้าหรือใช้เวลาเกิน Estimate เพราะสาเหตุภายนอกที่ควบคุมไม่ได้</td><td>Dev กด <strong><code>ขอทบทวนคะแนน</code></strong> บน <code>/quality/disputes</code> แนบหลักฐาน → Lead ดู <strong>Projected Score Diff</strong> แล้วกดอนุมัติ <code>varianceCode</code></td><td>ระบบคืนคะแนน <strong><code>Week 40 + Accuracy 20</code></strong> ทันที (เช่น คะแนนดีดจาก <code>60 → 100</code>) พร้อม Audit Log</td></tr>
 <tr><td><strong>เคส 5: ลืมลงเวลาจริง (<code>Actual = 0</code>) หรือไม่ระบุ <code>Estimate</code></strong></td><td>ปิดใบงานแล้วแต่ลืมกรอก Time Entries หรือ Estimate ใน myProject</td><td>ระบบ <strong>ไม่เดาหรือแต่งตัวเลขแทน</strong> (<code>Accuracy = 0</code>) และตรวจพบในการสแกนข้อมูล</td><td><code>/me</code> แสดงป้ายกลาง <strong><code>ความแม่นยำ: รอ Actual MD</code></strong>, <code>/quality/time-audit</code> &amp; <code>/quality/report</code> แจ้งเตือนให้ตามเก็บเวลาจริงก่อนจับ Snapshot</td></tr>
@@ -485,26 +535,27 @@
 <figure class="shot"><img src="manual-screenshots/quality-time-audit.webp" alt="หน้าเช็กเวลา 3 ทางตรวจจับขาด Actual MD และ Ghost WIP สำหรับเคส 5–6 (/quality/time-audit)" /><figcaption>หน้าเช็กเวลา 3 ทางตรวจจับขาด Actual MD และ Ghost WIP สำหรับเคส 5–6 (/quality/time-audit)</figcaption></figure>
 </article>
 <hr />
-<h2 class="section">บทที่ 8: การวิเคราะห์ข้อมูลเชิงลึก, พยากรณ์ความเสี่ยง และธรรมาภิบาลปิดงวด</h2>
+<h2 class="section" id="บทที่-8-การวิเคราะห์ข้อมูลเชิงลึก-พยากรณ์ความเสี่ยง-และธรรมาภิบาลปิดงวด">บทที่ 8: การวิเคราะห์ข้อมูลเชิงลึก, พยากรณ์ความเสี่ยง และธรรมาภิบาลปิดงวด</h2>
 <ol>
 <li><strong>Delivery Risk Radar (<code>0–100</code> คะแนน, <code>shared/domain/analytics.ts</code>)</strong>: คำนวณจากคะแนนฐาน <code>15</code> + อัตราใช้เวลาเกิน Estimate (<code>&gt;1.5x +40</code>, <code>&gt;1.0x +25</code>) + วันทำงานที่เหลือ (<code>≤1 วัน +30</code>, <code>≤2 วัน +15</code>) + WIP ล้น (<code>&gt;2 ใบ +15</code>) + ไม่มีผู้รับ (<code>+20</code>) + เคย Reopen (<code>+15</code>) → แบ่งระดับ <code>สูงมาก ≥65</code>, <code>ปานกลาง ≥40</code>, <code>ต่ำ &lt;40</code></li>
 <li><strong>Sync Hygiene &amp; Z-Score Outlier (<code>/quality/report</code>)</strong>: จับ 6 ประเด็นข้อมูลขาดหายและแจ้ง <strong>Outlier</strong> เมื่อ <code>|Z-Score| ≥ 1.8</code> หรือ <code>Actual ÷ Estimate ≥ 1.75x</code> เทียบกับกลุ่มขนาดเดียวกัน (<code>XS–XL</code>)</li>
 <li><strong>OLS Regression &amp; 1-on-1 Coaching (<code>/insights/ols</code> &amp; <code>/team</code>)</strong>: คำนวณความชันแนวโน้ม (Slope ต่อเดือน) ของพนักงานและทีม เพื่อระบุจุดแข็งและหัวข้อโค้ชเฉพาะบุคคล</li>
-<li><strong>3-Way Time Audit &amp; Stage Aging Handoff SLA</strong>: จับคู่เวลา 3 ทาง (Estimate vs OP Actual vs Git Span) เพื่อพบ Ghost In-Progress / ลืมลงเวลา และใช้กราฟ Stage Aging ปลดล็อกคอขวดข้ามแผนกด้วย <code>Ping Teams</code></li>
-<li><strong>Pre-Snapshot 4-Gate Check (<code>/admin/snapshot-check</code>)</strong>: ตรวจครบ 4 ด่าน (1. OpenProject ไม่มีใบเปิดไร้ผู้รับ · 2. ไม่มีคำขอค้างพิจารณา · 3. ตรวจวันลา &amp; แจ้งเตือนใบขาด Actual MD · 4. คำนวณโควตาครบ 100%) ก่อนแช่แข็งลง <code>/reports</code></li>
+<li><strong>3-Way Time Audit &amp; Stage Aging Handoff SLA</strong>: จับคู่เวลา 3 ทาง (Estimate vs OP Actual vs Git Span) เพื่อพบ Ghost In-Progress / ลืมลงเวลา และใช้กราฟ Stage Aging ปลดล็อกงานค้างข้ามแผนกด้วย <code>Ping Teams</code></li>
+<li><strong>Pre-Snapshot 4-Gate Check (<code>/admin/snapshot-check</code>)</strong>: ตรวจครบ 4 ด่าน (1. OpenProject ไม่มีใบเปิดไร้ผู้รับ · 2. ไม่มีคำขอค้างพิจารณา · 3. ตรวจวันลา &amp; แจ้งเตือนใบขาด Actual MD · 4. คำนวณโควตาครบ 100%) ก่อนล็อกคะแนนลง <code>/reports</code> · งวดที่ล็อกแล้วไม่ถูกเขียนทับ แทนที่ได้เฉพาะผู้ดูแลระบบโดยระบุเหตุผล</li>
+<li><strong>เจาะดูใบงานจากกราฟ (Chart Drill-down)</strong>: กดแท่ง ชิ้น หรือจุดบนกราฟใดก็ได้ ระบบเปิด dialog กลางชุดเดียวแสดงรายการใบงานที่อยู่เบื้องหลังตัวเลขนั้น (เช่น「ใบงานที่ปิดช่วง ก.ค.」พร้อม Estimate / Actual MD) และกดเปิด drawer ใบงานต่อได้ · มี <strong>กราฟประเภทใบงาน</strong> บนหน้าโปรเจกต์ ภาพรวมงาน สรุปงาน รายคน และทีม</li>
 </ol>
 <hr />
-<h2 class="section">บทที่ 9: แนวทางและวิธีการนำระบบไปใช้จริงในองค์กร (Adoption Roadmap &amp; Best Practices)</h2>
-<article class="screen"><h3>9.1 แผน Rollout 4 ระยะ</h3>
+<h2 class="section" id="บทที่-9-แนวทางและวิธีการนำระบบไปใช้จริงในองค์กร-adoption-roadmap--best-practices">บทที่ 9: แนวทางและวิธีการนำระบบไปใช้จริงในองค์กร (Adoption Roadmap &amp; Best Practices)</h2>
+<article class="screen"><h3 id="91-แผน-rollout-4-ระยะ">9.1 แผน Rollout 4 ระยะ</h3>
 
 <ul>
 <li><strong>ระยะที่ 1 (สัปดาห์ 1–2): Shadow Sync &amp; Clean Data</strong> — เปิด Staging เฉพาะทีมนำร่อง, คง <code>writeback = false</code>, ใช้ <code>/quality/report</code> อุดช่องโหว่การลง <code>Estimate</code> และ <code>Time Entries</code> บน myProject</li>
-<li><strong>ระยะที่ 2 (สัปดาห์ 3–4): Workflow, Git Link &amp; Fair Cutoff</strong> — บังคับตั้งชื่อ Branch มีรหัส <code>OP-xxxxx</code>, ลากการ์ดผ่าน <code>Ready for QA</code> เพื่อใช้ Fair Cutoff จริง, เปิด Auto-SLA ข้ามวันหยุด</li>
-<li><strong>ระยะที่ 3 (เดือนที่ 2): Capacity Queue &amp; Coaching</strong> — ใช้ <code>/work/queue</code> ดูกำลังคนว่างก่อนจ่ายงาน, ใช้ <code>/work/handoff</code> ปลดคอขวด QA, ใช้ <code>/insights/ols</code> คุย 1-on-1 เทียบพัฒนาการกับตัวเอง</li>
+<li><strong>ระยะที่ 2 (สัปดาห์ 3–4): Workflow, Git Link &amp; Fair Cutoff</strong> — บังคับตั้งชื่อ Branch มีรหัส <code>OP-xxxxx</code>, ลากการ์ดผ่าน <code>Ready for QA</code> เพื่อใช้ Fair Cutoff จริง, ซิงก์วันหยุดบริษัทที่ <code>/admin/holidays</code> แล้วเปิด Auto-SLA ข้ามวันหยุด</li>
+<li><strong>ระยะที่ 3 (เดือนที่ 2): Capacity Queue &amp; Coaching</strong> — ใช้งานรอจัด (<code>/work/backlog?assign=unassigned</code>) ดูกำลังคนว่างก่อนจ่ายงาน, ใช้ <code>/work/handoff</code> ปลดงานค้างรอ QA, ใช้ <code>/insights/ols</code> คุย 1-on-1 เทียบพัฒนาการกับตัวเอง</li>
 <li><strong>ระยะที่ 4 (เดือนที่ 3+): Multi-Team Snapshot Governance</strong> — ตรวจ 4 ด่านสิ้นเดือนใน <code>/admin/snapshot-check</code> ก่อนออกรายงาน <code>/reports</code> และ <code>/teams</code> AI Executive Briefing</li>
 </ul>
 </article>
-<article class="screen"><h3>9.2 แนวทางปฏิบัติที่ควรทำ (Do) และข้อห้าม (Don't)</h3>
+<article class="screen"><h3 id="92-แนวทางปฏิบัติที่ควรทำ-do-และข้อห้าม-dont">9.2 แนวทางปฏิบัติที่ควรทำ (Do) และข้อห้าม (Don't)</h3>
 
 <table class="md-table"><tbody>
 <tr><th>แนวทางที่ควรทำ (Do)</th><th>ข้อห้าม / กับดักที่ต้องเลี่ยง (Don't)</th></tr>

@@ -6,8 +6,9 @@
  *   node scripts/build-manual-pdf.mjs
  */
 import { spawn } from 'node:child_process';
-import { existsSync, writeFileSync, copyFileSync, statSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, writeFileSync, copyFileSync, statSync, readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 const argVal = (prefix) => {
   const found = process.argv.find((a) => a.startsWith(prefix));
@@ -194,6 +195,13 @@ function markdownToHtml(md) {
       out.push(`<article class="screen"><h3 id="${headingId(line.slice(4))}">${inlineMd(line.slice(4))}</h3>`);
       // close article later before next h3/h2 — use marker
       out.push('<!--screen-open-->');
+      i += 1;
+      continue;
+    }
+
+    if (line.startsWith('#### ')) {
+      closeLists();
+      out.push(`<h4 id="${headingId(line.slice(5))}">${inlineMd(line.slice(5))}</h4>`);
       i += 1;
       continue;
     }
@@ -414,7 +422,7 @@ function buildHtmlDocument(bodyHtml) {
   <section class="cover">
     <div class="badge">Man-day Scorecard · v${APP_VERSION} (Enterprise)</div>
     <h1>${COVER_TITLE || 'คู่มือการใช้งานระบบ myTask<br/>ครบทุกบทบาท (ผู้ใช้งานทั่วไป · หัวหน้างาน · ผู้ดูแลระบบ)'}</h1>
-    <p class="meta">${COVER_SUB || 'ฉบับล่าสุด 8 ธ.ค. 2026 (v2.4.0) — ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง'}</p>
+    <p class="meta">${COVER_SUB || 'ประโยชน์ที่ได้ · สูตรคำนวณคะแนน/โควตา/Auto-SLA · การคอนฟิก · มุมมองหน้าจอจริง'}</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: ${escapeHtml(SOURCE_LABEL)}</p>
   </section>
@@ -433,8 +441,7 @@ async function main() {
   const html = buildHtmlDocument(body);
 
   const htmlPath = OUT_HTML ? resolve(process.cwd(), OUT_HTML) : resolve(DOCS, 'user-manual.html');
-  const pdfPathEn = OUT_PDF ? resolve(process.cwd(), OUT_PDF) : resolve(DOCS, 'user-manual.pdf');
-  const pdfPathTh = resolve(DOCS, 'คู่มือการใช้งานระบบ.pdf');
+  const pdfPath = OUT_PDF ? resolve(process.cwd(), OUT_PDF) : resolve(DOCS, 'คู่มือการใช้งานระบบ.pdf');
 
   writeFileSync(htmlPath, html, 'utf-8');
   console.log('Wrote', htmlPath);
@@ -450,6 +457,9 @@ async function main() {
   const fileUrl = 'file:///' + htmlPath.replace(/\\/g, '/');
   console.log('Printing PDF via Edge (รายละเอียดจาก Markdown)...');
 
+  // Own profile: works while Edge is open and lets several manuals print at once.
+  const profile = mkdtempSync(join(tmpdir(), 'manual-pdf-'));
+  const printed = join(profile, 'out.pdf');
   await new Promise((resolvePromise, reject) => {
     const proc = spawn(
       edge,
@@ -458,33 +468,30 @@ async function main() {
         '--disable-gpu',
         '--run-all-compositor-stages-before-draw',
         '--no-pdf-header-footer',
-        `--print-to-pdf=${pdfPathEn}`,
+        `--user-data-dir=${profile}`,
+        `--print-to-pdf=${printed}`,
         fileUrl,
       ],
       { stdio: 'inherit' },
     );
     proc.on('close', (code) => {
-      if (code === 0 && existsSync(pdfPathEn)) resolvePromise();
+      if (code === 0) resolvePromise();
       else reject(new Error(`Edge PDF failed code=${code}`));
     });
   });
-
-  const mb = (statSync(pdfPathEn).size / 1024 / 1024).toFixed(2);
-  console.log(`✅ ${pdfPathEn} (${mb} MB)`);
-
-  if (!OUT_PDF) {
-    let copied = false;
-    for (let attempt = 0; attempt < 5 && !copied; attempt += 1) {
-      try {
-        copyFileSync(pdfPathEn, pdfPathTh);
-        copied = true;
-      } catch {
-        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
-      }
-    }
-    if (copied) console.log(`✅ ${pdfPathTh}`);
-    else console.warn(`⚠️ คัดลอกไปชื่อไทยไม่สำเร็จ (ไฟล์อาจถูกเปิดค้าง) — ใช้ docs/user-manual.pdf`);
+  // Edge hands the work to another process and returns early, so wait for a file that stops growing.
+  let size = 0;
+  for (let waited = 0; ; waited += 1) {
+    await new Promise((done) => setTimeout(done, 1000));
+    const now = existsSync(printed) ? statSync(printed).size : 0;
+    if (now > 0 && now === size) break;
+    if (waited > 180) throw new Error('Edge did not write the PDF within 3 minutes');
+    size = now;
   }
+  copyFileSync(printed, pdfPath);
+
+  const mb = (statSync(pdfPath).size / 1024 / 1024).toFixed(2);
+  console.log(`✅ ${pdfPath} (${mb} MB)`);
 }
 
 main().catch((err) => {

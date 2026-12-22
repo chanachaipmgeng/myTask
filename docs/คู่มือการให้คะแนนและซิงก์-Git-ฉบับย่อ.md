@@ -1,4 +1,4 @@
-# คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส) (v2.4.0)
+# คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส)
 
 เอกสารฉบับนี้สรุปเฉพาะ **กลไกการให้คะแนนทั้งหมด ฟิลด์ข้อมูลทุกตัวที่เกี่ยวข้อง วิธีการทำงานของ Auto-SLA / Git Merge / ซิงก์อัตโนมัติ** และ **ตัวอย่างการคำนวณจริงของพนักงาน 1 คนตั้งแต่รับงานจนปิดงวดเดือน** โดยไม่อธิบายรายละเอียดหน้าจออื่นที่ไม่เกี่ยวข้อง
 
@@ -22,7 +22,7 @@
 | **3. คุณภาพรีวิวโค้ด (Code Review)** | **20** | `reviewRounds ≤ 2` และ `blocker = false` | `reviewRounds = 3` (**10 คะแนน**) | `reviewRounds ≥ 4` หรือติด `blocker` |
 | **4. ไม่เปิดแก้ซ้ำ (No Reopen)** | **20** | `reopenCount = 0` | `reopenCount = 1` (**10 คะแนน**) | `reopenCount ≥ 2` |
 
-> **ใครได้คะแนน Dev ของใบ (v2.4.0):** ระบบใช้ฟิลด์ **Programmer (`customField42`)** ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ **Assignee** · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น `*Tested and Implement` และเข้าคิดคะแนน — member ปิด Done เองไม่ได้
+> **ใครได้คะแนน Dev ของใบ:** ระบบใช้ฟิลด์ **Programmer (`customField42`)** ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ **Assignee** · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น `*Tested and Implement` และเข้าคิดคะแนน — member ปิด Done เองไม่ได้
 
 ### 1.2 ตารางขนาดงาน (Size), กรอบความแม่นยำ และ `Net Actual MD`
 
@@ -100,7 +100,7 @@
 | **myTask Board** | `reopenCount` | **Auto** เมื่อการ์ดถูกตีกลับจาก QA/Done | คำนวณแกน **4. ไม่เปิดแก้ซ้ำ (`20 คะแนน`)** (`0` เต็ม, `1` ได้ 10, `≥ 2` ได้ 0) |
 | **myTask Board** | `closed` / `closedOn` | Lead / Admin / QA ลากเข้า `Done` (member ปิดเองไม่ได้ · ใบ myProject: หลังกดยืนยัน ระบบปิดบน myProject เป็น `*Tested and Implement`) | Trigger คำนวณคะแนนสุทธิลง `ticket_scores` และผูกเข้าเดือนของ `kpi_snapshots` |
 | **myTask Rules** | `isMdDirect` / `pausedDays` | **Auto** จาก MD Mandate Dialog | พักเวลา + เลื่อน `firstDueOn` ข้ามวันหยุด + การันตี Plan 40 + Accuracy 20 |
-| **myTask Rules** | `varianceCode` (`REQ/BLK/ENV`) | อนุมัติคำร้องขอทบทวน (`/quality/disputes`) | ยกเว้นการหักคะแนน Plan + Accuracy พร้อมคำนวณ Score Ledger ใหม่ |
+| **myTask Rules** | `varianceCode` (`REQ/BLK/ENV`) | อนุมัติคำร้องขอทบทวน (`/quality/disputes`) | ยกเว้นการหักคะแนน Plan + Accuracy และคะแนนทางการของใบเปลี่ยนทันที |
 | **myTask Rules** | `dodPassed` / `pocResult` | QA ตรวจ DoD / Dev สรุปผล Spike | ใช้คิดคะแนน `DoD` (40%) และ `Spike Quality` (25%) ของสาย `RND` |
 | **myTask Rules** | `params.examples` (เกณฑ์ `RUB-SIZE-*`) | Admin แก้ที่ `/admin/rubrics` (ฟอร์มเกณฑ์ → ตัวอย่างใบงานของขนาดนี้) | ตัวอย่างใบงานช่วยตกลง Size ร่วมกัน — **ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์** |
 
@@ -125,17 +125,17 @@
    - ระบบ `GitLabClient` ซิงก์ Branches + Merge Requests จาก Repo ที่ผูกกับโปรเจกต์ไว้ (และแปลงชื่อผู้ใช้ที่มีจุด เช่น `chanachai.o` เป็นตัวเลข `user_id` ด้วย `resolveUserId()` เพื่อป้องกัน HTTP 404)
    - ใช้ Regex **`OP-\d+`** จับคู่ Branch/MR เข้ากับใบงาน `OP-75001` อัตโนมัติ
    - **กรณีลืมใส่เลขใบงาน (`Unmatched Branch`)**: Branch จะไปโผล่ที่หน้า **`/mygit`** และแท็บ **Git & กิ่งโค้ด** ใน `/org/projects/:id` ให้กด **สร้างใบงาน myProject ในคลิกเดียว** แล้วผูกกลับให้อัตโนมัติ
-   - **(v2.4.0) ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด `OPENPROJECT_WRITEBACK=true`** (ค่าเริ่ม `false`) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)
+   - **ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด `OPENPROJECT_WRITEBACK=true`** (ค่าเริ่ม `false`) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)
 3. **ขั้นที่ 3 — เปิด MR → รีวิวโค้ด → Approve → Auto-Sync Merge**:
    - เมื่อเปิด MR บน GitLab และมีเพื่อนร่วมทีมรีวิว/คอมเมนต์ ระบบดึง **`mrLink`**, **`ciStatus`** (`passed`/`failed`), นับ **`reviewRounds`**, และดึงรายชื่อผู้กด Approve จาก endpoint `/approvals` มาเก็บใน **`approvedBy`**
    - เมื่อ MR ถูก **Merge** เข้า `main`/`develop` ระบบคำนวณช่วงเวลาการเขียนโค้ดจริง (**`gitCommitSpanMd`** = ช่วงวันจาก commit แรกถึง commit สุดท้าย) เพื่อใช้เทียบกับ `Estimate MD` และ `Actual MD` ในหน้า **ตรวจสอบเวลาทำงาน**
    - พร้อมบันทึกสิทธิ์ **Peer Review Credit (+10–15% ของ `estimateMd`)** ให้กับผู้ตรวจโค้ดใน `approvedBy` (จะนับเครดิตเมื่อใบงานปิดสมบูรณ์)
 4. **ขั้นที่ 4 — ลากเข้า `Ready for QA` (Fair Cutoff) → QA ปิด `Done` → คำนวณ Score Ledger**:
    - Dev ลากการ์ดบน `/work/board` เข้า **`Ready for QA`** → ระบบล็อก **`readyForQaAt`** และ **`devDeliveredOn`** ทันที (หยุดนาฬิกา On-time ของ Dev)
-   - **ใบ myProject (v2.4.0)**: ต้องกดยืนยันใน dialog「ย้ายใบงาน myProject?」ก่อน แล้วระบบเปลี่ยนสถานะบน myProject เป็น `*Developed` และบันทึก Fair Cutoff ครั้งแรก · ถ้า writeback ปิดอยู่ (ค่าเริ่ม) จะขึ้น「Writeback ปิดอยู่」และคืนการ์ดที่เดิม
+   - **ใบ myProject**: ต้องกดยืนยันใน dialog「ย้ายใบงาน myProject?」ก่อน แล้วระบบเปลี่ยนสถานะบน myProject เป็น `*Developed` และบันทึก Fair Cutoff ครั้งแรก · ถ้า writeback ปิดอยู่ (ค่าเริ่ม) จะขึ้น「Writeback ปิดอยู่」และคืนการ์ดที่เดิม
    - QA ตรวจ DoD และลากปิดเข้า **`Done`** (`Member` ปิดเองไม่ได้ · ใบ myProject ปิดบน myProject เป็น `*Tested and Implement` หลังกดยืนยัน) → Backend คำนวณ **`scoreTicket()`** อัตโนมัติ, บันทึกลง **`ticket_scores`** + **`ticket_score_history`**, และอัปเดตดัชนีบน `/me`, `/cockpit`, `/team` ทันที
 5. **ขั้นที่ 5 — ล็อกคะแนนประจำเดือน (`KPI Snapshot`)**:
-   - สิ้นเดือน Admin ตรวจ 4 ด่านที่ `/admin/snapshot-check` แล้วกดจับ Snapshot → บันทึกผลลง `kpi_snapshots` ถาวรสำหรับหน้ารายงาน `/reports`
+   - สิ้นเดือน Admin ตรวจ 4 ด่านที่ `/admin/snapshot-check` แล้วกดล็อกคะแนน → บันทึกผลลง `kpi_snapshots` สำหรับหน้ารายงาน `/reports` · งวดที่ล็อกแล้วไม่ถูกเขียนทับ แทนที่ได้เฉพาะผู้ดูแลระบบโดยระบุเหตุผล
 
 ---
 
@@ -184,4 +184,4 @@
    - `/me` (ของอนัญญา) → ดัชนี **`96.8 / 75`**, ประวัติงานปิด `4 ใบ`, คะแนนเฉลี่ย `95.6`
    - `/quality/tickets` → ตารางคะแนนทั้ง 4 ใบตรงกับ Server Ledger (`คะแนนตรงกับเซิร์ฟเวอร์`)
    - `/insights/ols` → กราฟเรดาร์ 6 มิติ + เส้นเทียบเดือน ก.ย.–พ.ย. 2026
-   - `/reports` → งวดแช่แข็ง `2026-11` บันทึกค่า **`96.8`** ถาวรใน `kpi_snapshots`
+   - `/reports` → งวดที่ล็อกแล้ว `2026-11` บันทึกค่า **`96.8`** ถาวรใน `kpi_snapshots`

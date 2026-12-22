@@ -152,19 +152,19 @@
 </head>
 <body>
   <section class="cover">
-    <div class="badge">Man-day Scorecard · v2.4.0 (Enterprise)</div>
+    <div class="badge">Man-day Scorecard · v3.0.0 (Enterprise)</div>
     <h1>คู่มือการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git</h1>
-    <p class="meta">สูตร 100 คะแนน · 6 สายงาน · พจนานุกรมฟิลด์ · GitLab Auto-Link · ฉบับ 8 ธ.ค. 2026 (v2.4.0)</p>
+    <p class="meta">สูตร 100 คะแนน · 6 สายงาน · พจนานุกรมฟิลด์ · GitLab Auto-Link · ฉบับ 22 ธ.ค. 2026</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือการให้คะแนนและซิงก์-Git-ฉบับย่อ.md</p>
   </section>
-  <h1>คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส) (v2.4.0)</h1>
+  <h1>คู่มือระบบการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git (ฉบับโฟกัส)</h1>
 <p>เอกสารฉบับนี้สรุปเฉพาะ <strong>กลไกการให้คะแนนทั้งหมด ฟิลด์ข้อมูลทุกตัวที่เกี่ยวข้อง วิธีการทำงานของ Auto-SLA / Git Merge / ซิงก์อัตโนมัติ</strong> และ <strong>ตัวอย่างการคำนวณจริงของพนักงาน 1 คนตั้งแต่รับงานจนปิดงวดเดือน</strong> โดยไม่อธิบายรายละเอียดหน้าจออื่นที่ไม่เกี่ยวข้อง</p>
 <blockquote><strong>อ้างอิงสูตรจากโค้ดจริง:</strong> <code>shared/domain/scoring.ts</code> · <code>shared/domain/policy-sla.ts</code> · <code>shared/domain/kpi-snapshot.ts</code> · <code>server/src/integrations/gitlab/</code> · <code>server/src/integrations/openproject/</code>   <strong>เอกสารคู่กัน:</strong> <a href="./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md">คู่มือโฟลว์และสูตรคำนวณฉบับเต็ม</a> · <a href="./คู่มือการใช้งานหน้าจอ.md">คู่มือแยกตามบทบาท</a> · <a href="./คู่มือ.md">สารบัญรวม</a></blockquote>
-<blockquote><strong>มีอะไรใหม่ใน v2.4.0 (เฉพาะส่วนที่กระทบคะแนน / Git)</strong> - <strong>เจ้าของงานหลักที่ได้คะแนน Dev = ฟิลด์ Programmer (<code>customField42</code>)</strong> ของ myProject ถ้าไม่มีจึงใช้ Assignee · Assignee ปัจจุบัน (เช่น QA ที่ถือใบช่วงตรวจ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev แทน - <strong>Estimate และประเภท (type) แก้จาก Scorecard ได้ เฉพาะ lead/admin</strong> (drawer ใบงาน → แก้ไข) เพราะกำหนดขนาดงานและหมวดคะแนน · เปลี่ยนประเภทแล้วระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก - <strong>ย้ายใบ myProject บนบอร์ดเขียนสถานะกลับ myProject</strong> (ต้องกดยืนยันใน dialog ก่อน): เข้า「พร้อมตรวจ QA」→ <code>*Developed</code> และบันทึก Fair Cutoff ครั้งแรก · 「ปิดแล้ว」→ <code>*Tested and Implement</code> ปิดใบและนับคะแนน · member ปิด Done เองไม่ได้ - <strong>ตัวอย่างใบงานของแต่ละขนาด</strong> (<code>params.examples</code> ในเกณฑ์ <code>RUB-SIZE-*</code>, แก้ที่ <code>/admin/rubrics</code>) ใช้ช่วยตกลงขนาดงาน — <strong>ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์</strong> - <strong>「+ สร้างใบงาน」จาก Unmatched Branch</strong> (<code>/org/projects/:id</code> แท็บ Git) ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code> — ค่าเริ่มต้นเป็น <code>false</code> ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างอะไรบน myProject - ทุกการเขียนกลับ myProject ต้องเปิด writeback ก่อน (ค่าเริ่ม <code>false</code>) และมี dialog ยืนยันก่อนบันทึกจริง</blockquote>
+<blockquote><strong>มีอะไรใหม่:</strong> ดู <a href="../CHANGELOG.md">CHANGELOG.md</a> · ทุกการเขียนกลับ myProject ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code> ก่อน (ค่าเริ่ม <code>false</code>) และมี dialog ยืนยันก่อนบันทึกจริง</blockquote>
 <hr />
-<h2 class="section">บทที่ 1: โครงสร้างการให้คะแนนทั้งหมด (Scoring System)</h2>
-<article class="screen"><h3>1.1 คะแนนรายใบงาน (เต็ม <code>100 คะแนน</code> — คิดเมื่อปิดใบงาน <code>closed = true</code>)</h3>
+<h2 class="section" id="บทที่-1-โครงสร้างการให้คะแนนทั้งหมด-scoring-system">บทที่ 1: โครงสร้างการให้คะแนนทั้งหมด (Scoring System)</h2>
+<article class="screen"><h3 id="11-คะแนนรายใบงาน-เต็ม-100-คะแนน--คิดเมื่อปิดใบงาน-closed--true">1.1 คะแนนรายใบงาน (เต็ม <code>100 คะแนน</code> — คิดเมื่อปิดใบงาน <code>closed = true</code>)</h3>
 
 <p>ใบงานที่ยังไม่ปิด (<code>closed = false</code>) จะยังไม่ถูกนำมาคิดคะแนนเฉลี่ย เพื่อไม่ให้ดัชนีตกหล่นระหว่างกำลังทำ เมื่อปิดงานแล้วจะคิดจาก <strong>4 แกน (40 + 20 + 20 + 20 = 100)</strong> — เป็นค่าเริ่มต้น Admin ปรับน้ำหนักได้ที่ <code>/admin/rubrics</code> (เกณฑ์ <code>RUB-TICK-STD</code>, ต้องรวม 100):</p>
 <table class="md-table"><tbody>
@@ -174,9 +174,9 @@
 <tr><td><strong>3. คุณภาพรีวิวโค้ด (Code Review)</strong></td><td><strong>20</strong></td><td><code>reviewRounds ≤ 2</code> และ <code>blocker = false</code></td><td><code>reviewRounds = 3</code> (<strong>10 คะแนน</strong>)</td><td><code>reviewRounds ≥ 4</code> หรือติด <code>blocker</code></td></tr>
 <tr><td><strong>4. ไม่เปิดแก้ซ้ำ (No Reopen)</strong></td><td><strong>20</strong></td><td><code>reopenCount = 0</code></td><td><code>reopenCount = 1</code> (<strong>10 คะแนน</strong>)</td><td><code>reopenCount ≥ 2</code></td></tr>
 </tbody></table>
-<blockquote><strong>ใครได้คะแนน Dev ของใบ (v2.4.0):</strong> ระบบใช้ฟิลด์ <strong>Programmer (<code>customField42</code>)</strong> ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ <strong>Assignee</strong> · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น <code>*Tested and Implement</code> และเข้าคิดคะแนน — member ปิด Done เองไม่ได้</blockquote>
+<blockquote><strong>ใครได้คะแนน Dev ของใบ:</strong> ระบบใช้ฟิลด์ <strong>Programmer (<code>customField42</code>)</strong> ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ <strong>Assignee</strong> · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น <code>*Tested and Implement</code> และเข้าคิดคะแนน — member ปิด Done เองไม่ได้</blockquote>
 </article>
-<article class="screen"><h3>1.2 ตารางขนาดงาน (Size), กรอบความแม่นยำ และ <code>Net Actual MD</code></h3>
+<article class="screen"><h3 id="12-ตารางขนาดงาน-size-กรอบความแม่นยำ-และ-net-actual-md">1.2 ตารางขนาดงาน (Size), กรอบความแม่นยำ และ <code>Net Actual MD</code></h3>
 
 <ul>
 <li><strong>ฐานเวลา:</strong> <code>1 Man-day = 6.0 ชั่วโมงโฟกัส</code> (<code>hoursPerMd = 6</code>)</li>
@@ -198,7 +198,7 @@
 <tr><td><strong>XL</strong></td><td>8</td><td>3.00+ MD</td><td>18.0+ ชม.</td><td><code>0.85x – 1.30x</code></td><td><code>0.70x – 1.60x</code></td></tr>
 </tbody></table>
 </article>
-<article class="screen"><h3>1.3 กติกาคุ้มครองความเป็นธรรม (Fairness Rules)</h3>
+<article class="screen"><h3 id="13-กติกาคุ้มครองความเป็นธรรม-fairness-rules">1.3 กติกาคุ้มครองความเป็นธรรม (Fairness Rules)</h3>
 
 <ol>
 <li><strong>Fair Cutoff Rule (ตัดเวลาที่ <code>Ready for QA</code>)</strong>: ความตรงเวลา (<code>weekOffset</code>) ของ Dev วัดจากวันที่ลากการ์ดเข้า <strong><code>Ready for QA</code> ครั้งแรก (<code>readyForQaAt</code>)</strong> (หรือ fallback ที่ <code>Reply Date</code> จาก myProject) เทียบกับ <code>firstDueOn</code> — <strong>เวลารอคิว QA (<code>qaWaitHours</code>) ไม่หักคะแนนส่งตรงเวลา และถูกหักออกจาก <code>Net Actual MD</code> ก่อนคิดความแม่นยำ</strong></li>
@@ -210,9 +210,9 @@
 <p>   - <strong>QA Credit</strong>: ทีม QA ที่ตรวจรับและปิดงานได้รับเครดิต <strong>15–20% ของ <code>estimateMd</code></strong></p>
 <p>   - <strong>Split Effort</strong>: งานทำร่วมกันหลายสายงานแบ่งสัดส่วนผ่าน <code>ticket_allocations</code> (<code>isSplitEffort = true</code>)</p>
 </article>
-<article class="screen"><h3>1.4 สูตรดัชนีพัฒนาการรายบุคคล (6 สายงาน · เป้ามาตรฐาน <code>75</code>) &amp; โควตาสัปดาห์</h3>
+<article class="screen"><h3 id="14-สูตรดัชนีพัฒนาการรายบุคคล-6-สายงาน--เป้ามาตรฐาน-75--โควตาสัปดาห์">1.4 สูตรดัชนีพัฒนาการรายบุคคล (6 สายงาน · เป้ามาตรฐาน <code>75</code>) &amp; โควตาสัปดาห์</h3>
 
-<p class="missing">ยังไม่มีรูป images/diagrams/06-scoring-and-6track-formula.png</p>
+<figure class="shot"><img src="images/diagrams/06-scoring-decision-tree.png" alt="สูตรคำนวณคะแนน 100 คะแนนและดัชนี 6 สายงาน" /><figcaption>สูตรคำนวณคะแนน 100 คะแนนและดัชนี 6 สายงาน</figcaption></figure>
 <table class="md-table"><tbody>
 <tr><th>สายงาน</th><th>สูตรคำนวณดัชนีพัฒนาการ (<code>developmentIndex</code>, เต็ม 100 · เป้า 75)</th></tr>
 <tr><td><strong><code>IMP</code> (Implement)</strong></td><td><code>(50% × คะแนนถ่วงน้ำหนักใบงาน) + (20% × ส่งตรงแผน) + (15% × ความแม่นยำ) + (15% × คุณภาพไม่แก้ซ้ำ)</code></td></tr>
@@ -229,16 +229,18 @@
 <p>  Net Weekly Quota = Base Quota × (5 − leaveDays − publicHolidays) ÷ 5</p>
 <p>  Free Weekly MD   = max(0, Net Weekly Quota − Open Estimate MD − 1.0 MD กันสำรองงานด่วน)</p>
 <p>  ```</p>
+<p>  - <code>publicHolidays</code> = วันหยุดบริษัทที่ตรงวันจันทร์–ศุกร์ในสัปดาห์นั้น จากปฏิทิน <strong><code>/admin/holidays</code></strong> (ซิงก์จาก HRPlus + แอดมินเพิ่มเอง)</p>
+<p>  - <code>leaveDays</code> = วันลาในสัปดาห์นั้น (ซิงก์จาก HR ที่ <code>/admin/data-integration</code> + กรอกเอง · วันลาที่ตรงวันหยุดไม่หักซ้ำ)</p>
 </article>
 <hr />
-<h2 class="section">บทที่ 2: ตารางฟิลด์ทั้งหมดที่มีผลต่อคะแนน (Complete Scoring Field Dictionary)</h2>
+<h2 class="section" id="บทที่-2-ตารางฟิลด์ทั้งหมดที่มีผลต่อคะแนน-complete-scoring-field-dictionary">บทที่ 2: ตารางฟิลด์ทั้งหมดที่มีผลต่อคะแนน (Complete Scoring Field Dictionary)</h2>
 <table class="md-table"><tbody>
 <tr><th>หมวด / แหล่งที่มา</th><th>ชื่อฟิลด์ (API / DB)</th><th>วิธีได้ค่า (<code>Auto</code> หรือ <code>Manual</code>)</th><th>ส่งผลต่อส่วนใดของการคำนวณ</th></tr>
 <tr><td><strong>myProject</strong></td><td><code>opId</code> (<code>OP-xxxxx</code>)</td><td><strong>Auto</strong> (ซิงก์ OpenProject)</td><td>กุญแจหลักเชื่อมใบงาน ↔ GitLab Branch/MR ↔ Score Ledger</td></tr>
 <tr><td><strong>myProject</strong></td><td><code>CF42 Programmer</code> (ถ้าว่างใช้ <code>Assignee</code>)</td><td><strong>Auto</strong> (ซิงก์ OpenProject)</td><td><strong>เจ้าของงานหลักที่ได้คะแนน Dev</strong> ของใบ · Assignee ปัจจุบัน (เช่น QA ที่ถือใบ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」ไม่ได้คะแนน Dev</td></tr>
-<tr><td><strong>myProject</strong></td><td><code>estimateMd</code> (<code>estimatedHours ÷ 6</code>)</td><td>Manual ใน myProject (หรือเทียบจาก Size) · แก้จาก Scorecard ได้ (drawer → แก้ไข) <strong>เฉพาะ lead/admin</strong></td><td>ตัวหารของ <strong>Accuracy</strong>, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ <strong>Free Weekly MD</strong></td></tr>
+<tr><td><strong>myProject</strong></td><td><code>estimateMd</code> (<code>estimatedHours ÷ 6</code>)</td><td>Manual ใน myProject (หรือเทียบจาก Size) · แก้จาก Scorecard ได้ (drawer → แก้ไข) <strong>เฉพาะ lead/admin</strong> · ใบเปิดที่ไม่มี Estimate มีป้าย「ระบบเสนอ X MD」ให้ lead/admin กด「ใช้ X MD」(ยังไม่นับคะแนนจนกว่าจะยืนยัน · ไม่เขียนกลับ myProject · ลำดับการเสนอดู <a href="./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md">คู่มือโฟลว์ 4.3</a>)</td><td>ตัวหารของ <strong>Accuracy</strong>, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ <strong>Free Weekly MD</strong></td></tr>
 <tr><td><strong>myProject</strong></td><td><code>actualMd</code> (<code>Time Entries ÷ 6</code>)</td><td>Manual ลงเวลาใน myProject / อัปเดตงาน</td><td>ตัวตั้งของ <strong>Net Actual MD</strong> (ถ้าเป็น <code>0</code> ระบบไม่แต่งคะแนนและขึ้น <code>รอ Actual MD</code>)</td></tr>
-<tr><td><strong>myProject</strong></td><td><code>size</code> (<code>XS/S/M/L/XL</code>)</td><td>Manual หรือ <strong>Auto</strong> เทียบจาก <code>estimateMd</code></td><td>กำหนดกรอบ <strong>Tiered Tolerance</strong> (<code>[0.5,2.0]</code> ถึง <code>[0.85,1.3]</code>)</td></tr>
+<tr><td><strong>myProject</strong></td><td><code>size</code> (<code>XS/S/M/L/XL</code>)</td><td>Manual หรือ <strong>Auto</strong> เทียบจาก <code>estimateMd</code> · ไม่มีทั้งคู่แสดง「ยังไม่ระบุขนาด」และอาจมีป้าย「ระบบเสนอ L」จากคำสำคัญ/ตัวอย่างในเกณฑ์ขนาด (lead/admin กด「ใช้ขนาด L」)</td><td>กำหนดกรอบ <strong>Tiered Tolerance</strong> (<code>[0.5,2.0]</code> ถึง <code>[0.85,1.3]</code>)</td></tr>
 <tr><td><strong>myProject</strong></td><td><code>type</code> / <code>workCategory</code></td><td><strong>Auto</strong> (ซิงก์จาก Type ใน myProject) · เปลี่ยนจาก Scorecard ได้ <strong>เฉพาะ lead/admin</strong> (ระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก)</td><td>เลือกจำนวนวัน <strong>Auto-SLA</strong> และแยกสูตร <strong>Spike Time-box</strong> ของสาย <code>RND</code></td></tr>
 <tr><td><strong>myProject</strong></td><td><code>dueDate</code> / <code>CF46</code> / <code>CF185</code> / <code>CF45</code></td><td>Manual ใน myProject หรือ <strong>Auto-SLA</strong></td><td>ใช้กำหนด <strong><code>firstDueOn</code></strong> แรกเข้า (ล็อกถาวรไม่ให้ซิงก์รอบถัดไปทับ)</td></tr>
 <tr><td><strong>myProject</strong></td><td><code>CF43 Receipt</code> / <code>CF44 Reply</code> / <code>CF163 Alert</code></td><td>Manual ใน myProject หรือ <strong>Auto</strong></td><td><code>CF43</code> เป็นวันรับงาน, <code>CF44</code> เป็น Fair Cutoff fallback, <code>CF163</code> แจ้งเตือนก่อนครบกำหนด</td></tr>
@@ -255,22 +257,22 @@
 <tr><td><strong>myTask Board</strong></td><td><code>reopenCount</code></td><td><strong>Auto</strong> เมื่อการ์ดถูกตีกลับจาก QA/Done</td><td>คำนวณแกน <strong>4. ไม่เปิดแก้ซ้ำ (<code>20 คะแนน</code>)</strong> (<code>0</code> เต็ม, <code>1</code> ได้ 10, <code>≥ 2</code> ได้ 0)</td></tr>
 <tr><td><strong>myTask Board</strong></td><td><code>closed</code> / <code>closedOn</code></td><td>Lead / Admin / QA ลากเข้า <code>Done</code> (member ปิดเองไม่ได้ · ใบ myProject: หลังกดยืนยัน ระบบปิดบน myProject เป็น <code>*Tested and Implement</code>)</td><td>Trigger คำนวณคะแนนสุทธิลง <code>ticket_scores</code> และผูกเข้าเดือนของ <code>kpi_snapshots</code></td></tr>
 <tr><td><strong>myTask Rules</strong></td><td><code>isMdDirect</code> / <code>pausedDays</code></td><td><strong>Auto</strong> จาก MD Mandate Dialog</td><td>พักเวลา + เลื่อน <code>firstDueOn</code> ข้ามวันหยุด + การันตี Plan 40 + Accuracy 20</td></tr>
-<tr><td><strong>myTask Rules</strong></td><td><code>varianceCode</code> (<code>REQ/BLK/ENV</code>)</td><td>อนุมัติคำร้องขอทบทวน (<code>/quality/disputes</code>)</td><td>ยกเว้นการหักคะแนน Plan + Accuracy พร้อมคำนวณ Score Ledger ใหม่</td></tr>
+<tr><td><strong>myTask Rules</strong></td><td><code>varianceCode</code> (<code>REQ/BLK/ENV</code>)</td><td>อนุมัติคำร้องขอทบทวน (<code>/quality/disputes</code>)</td><td>ยกเว้นการหักคะแนน Plan + Accuracy และคะแนนทางการของใบเปลี่ยนทันที</td></tr>
 <tr><td><strong>myTask Rules</strong></td><td><code>dodPassed</code> / <code>pocResult</code></td><td>QA ตรวจ DoD / Dev สรุปผล Spike</td><td>ใช้คิดคะแนน <code>DoD</code> (40%) และ <code>Spike Quality</code> (25%) ของสาย <code>RND</code></td></tr>
 <tr><td><strong>myTask Rules</strong></td><td><code>params.examples</code> (เกณฑ์ <code>RUB-SIZE-*</code>)</td><td>Admin แก้ที่ <code>/admin/rubrics</code> (ฟอร์มเกณฑ์ → ตัวอย่างใบงานของขนาดนี้)</td><td>ตัวอย่างใบงานช่วยตกลง Size ร่วมกัน — <strong>ไม่มีผลกับคะแนน และไม่ขึ้นเวอร์ชันเกณฑ์</strong></td></tr>
 </tbody></table>
 <hr />
-<h2 class="section">บทที่ 3: กลไก Auto, Merge, และซิงก์ Git ตั้งแต่สร้าง Branch จนจบงาน</h2>
+<h2 class="section" id="บทที่-3-กลไก-auto-merge-และซิงก์-git-ตั้งแต่สร้าง-branch-จนจบงาน">บทที่ 3: กลไก Auto, Merge, และซิงก์ Git ตั้งแต่สร้าง Branch จนจบงาน</h2>
 <figure class="shot"><img src="images/diagrams/03-workflow-fair-cutoff.png" alt="วงจรชีวิตใบงาน 7 สถานะและ Fair Cutoff" /><figcaption>วงจรชีวิตใบงาน 7 สถานะและ Fair Cutoff</figcaption></figure>
 <figure class="shot"><img src="images/diagrams/04-auto-sla-first-due-lock.png" alt="กลไก Policy Auto-SLA และกฎล็อก firstDueOn" /><figcaption>กลไก Policy Auto-SLA และกฎล็อก firstDueOn</figcaption></figure>
 <figure class="shot"><img src="images/diagrams/05-md-mandate-and-gitlab-flow.png" alt="โฟลว์งานแทรกด่วน MD Mandate และการเชื่อม GitLab MR" /><figcaption>โฟลว์งานแทรกด่วน MD Mandate และการเชื่อม GitLab MR</figcaption></figure>
-<article class="screen"><h3>ลำดับการทำงานอัตโนมัติ (End-to-End Automation Pipeline)</h3>
+<article class="screen"><h3 id="ลำดับการทำงานอัตโนมัติ-end-to-end-automation-pipeline">ลำดับการทำงานอัตโนมัติ (End-to-End Automation Pipeline)</h3>
 
 <ol>
 <li><strong>ขั้นที่ 1 — ซิงก์ใบงาน &amp; เติม Auto-SLA ข้ามวันหยุด (<code>myProject → myTask</code>)</strong>:</li>
 </ol>
 <p>   - Cron รันทุก <code>15 นาที</code> (หรือกดซิงก์มือบน <code>/integrations</code>) ดึง Work Packages จาก <code>myprojectplus.myhr.co.th</code> (API v3, pagination <code>offset += 1</code>)</p>
-<p>   - หากใบงานยังไม่มี <code>policyDate</code> / <code>dueDate</code> ระบบ <strong>Auto-SLA</strong> จะบวกวันทำการ (ข้ามเสาร์–อาทิตย์) จาก <code>CF43 Receipt Date</code> ตามชนิดงาน (<code>Bug-Investigate/Ops = 2 วัน</code>, <code>Bug-Fix/Spike = 3 วัน</code>, <code>Feature/CR/TechDebt = 5 วัน</code>) พร้อมเติม <code>alertDate</code> ล่วงหน้า <code>1 วันทำการ</code> และติดป้าย <strong><code>Auto</code></strong> เฉพาะใน Scorecard (<strong>ไม่เขียนทับ myProject</strong>)</p>
+<p>   - หากใบงานยังไม่มี <code>policyDate</code> / <code>dueDate</code> ระบบ <strong>Auto-SLA</strong> จะบวกวันทำการ (ข้ามเสาร์–อาทิตย์และวันหยุดบริษัทจาก <code>/admin/holidays</code>) จาก <code>CF43 Receipt Date</code> ตามชนิดงาน (<code>Bug-Investigate/Ops = 2 วัน</code>, <code>Bug-Fix/Spike = 3 วัน</code>, <code>Feature/CR/TechDebt = 5 วัน</code>) พร้อมเติม <code>alertDate</code> ล่วงหน้า <code>1 วันทำการ</code> และติดป้าย <strong><code>Auto</code></strong> เฉพาะใน Scorecard (<strong>ไม่เขียนทับ myProject</strong>)</p>
 <p>   - ระบบล็อกค่า <code>first_due_on</code> ครั้งแรกไว้ถาวร ป้องกันการแก้กำหนดส่งย้อนหลัง</p>
 <ol>
 <li><strong>ขั้นที่ 2 — สร้าง Branch &amp; ซิงก์ GitLab (<code>mygitplus → myTask</code>)</strong>:</li>
@@ -278,8 +280,8 @@
 <p>   - นักพัฒนาตั้งชื่อ Branch ให้มีรหัสใบงาน เช่น <strong><code>feat/OP-75001-pnd1k-export</code></strong> หรือ <strong><code>fix/OP-75055-ot-calc</code></strong></p>
 <p>   - ระบบ <code>GitLabClient</code> ซิงก์ Branches + Merge Requests จาก Repo ที่ผูกกับโปรเจกต์ไว้ (และแปลงชื่อผู้ใช้ที่มีจุด เช่น <code>chanachai.o</code> เป็นตัวเลข <code>user_id</code> ด้วย <code>resolveUserId()</code> เพื่อป้องกัน HTTP 404)</p>
 <p>   - ใช้ Regex <strong><code>OP-\d+</code></strong> จับคู่ Branch/MR เข้ากับใบงาน <code>OP-75001</code> อัตโนมัติ</p>
-<p>   - <strong>กรณีลืมใส่เลขตั๋ว (<code>Unmatched Branch</code>)</strong>: Branch จะไปโผล่ที่หน้า <strong><code>/mygit</code></strong> และแท็บ <strong>Git &amp; กิ่งโค้ด</strong> ใน <code>/org/projects/:id</code> ให้กด <strong>สร้างใบงาน myProject ในคลิกเดียว</strong> แล้วผูกกลับให้อัตโนมัติ</p>
-<p>   - <strong>(v2.4.0) ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code></strong> (ค่าเริ่ม <code>false</code>) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)</p>
+<p>   - <strong>กรณีลืมใส่เลขใบงาน (<code>Unmatched Branch</code>)</strong>: Branch จะไปโผล่ที่หน้า <strong><code>/mygit</code></strong> และแท็บ <strong>Git &amp; กิ่งโค้ด</strong> ใน <code>/org/projects/:id</code> ให้กด <strong>สร้างใบงาน myProject ในคลิกเดียว</strong> แล้วผูกกลับให้อัตโนมัติ</p>
+<p>   - <strong>ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code></strong> (ค่าเริ่ม <code>false</code>) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)</p>
 <ol>
 <li><strong>ขั้นที่ 3 — เปิด MR → รีวิวโค้ด → Approve → Auto-Sync Merge</strong>:</li>
 </ol>
@@ -290,17 +292,17 @@
 <li><strong>ขั้นที่ 4 — ลากเข้า <code>Ready for QA</code> (Fair Cutoff) → QA ปิด <code>Done</code> → คำนวณ Score Ledger</strong>:</li>
 </ol>
 <p>   - Dev ลากการ์ดบน <code>/work/board</code> เข้า <strong><code>Ready for QA</code></strong> → ระบบล็อก <strong><code>readyForQaAt</code></strong> และ <strong><code>devDeliveredOn</code></strong> ทันที (หยุดนาฬิกา On-time ของ Dev)</p>
-<p>   - <strong>ใบ myProject (v2.4.0)</strong>: ต้องกดยืนยันใน dialog「ย้ายใบงาน myProject?」ก่อน แล้วระบบเปลี่ยนสถานะบน myProject เป็น <code>*Developed</code> และบันทึก Fair Cutoff ครั้งแรก · ถ้า writeback ปิดอยู่ (ค่าเริ่ม) จะขึ้น「Writeback ปิดอยู่」และคืนการ์ดที่เดิม</p>
+<p>   - <strong>ใบ myProject</strong>: ต้องกดยืนยันใน dialog「ย้ายใบงาน myProject?」ก่อน แล้วระบบเปลี่ยนสถานะบน myProject เป็น <code>*Developed</code> และบันทึก Fair Cutoff ครั้งแรก · ถ้า writeback ปิดอยู่ (ค่าเริ่ม) จะขึ้น「Writeback ปิดอยู่」และคืนการ์ดที่เดิม</p>
 <p>   - QA ตรวจ DoD และลากปิดเข้า <strong><code>Done</code></strong> (<code>Member</code> ปิดเองไม่ได้ · ใบ myProject ปิดบน myProject เป็น <code>*Tested and Implement</code> หลังกดยืนยัน) → Backend คำนวณ <strong><code>scoreTicket()</code></strong> อัตโนมัติ, บันทึกลง <strong><code>ticket_scores</code></strong> + <strong><code>ticket_score_history</code></strong>, และอัปเดตดัชนีบน <code>/me</code>, <code>/cockpit</code>, <code>/team</code> ทันที</p>
 <ol>
 <li><strong>ขั้นที่ 5 — ล็อกคะแนนประจำเดือน (<code>KPI Snapshot</code>)</strong>:</li>
 </ol>
-<p>   - สิ้นเดือน Admin ตรวจ 4 ด่านที่ <code>/admin/snapshot-check</code> แล้วกดจับ Snapshot → บันทึกผลลง <code>kpi_snapshots</code> ถาวรสำหรับหน้ารายงาน <code>/reports</code></p>
+<p>   - สิ้นเดือน Admin ตรวจ 4 ด่านที่ <code>/admin/snapshot-check</code> แล้วกดล็อกคะแนน → บันทึกผลลง <code>kpi_snapshots</code> สำหรับหน้ารายงาน <code>/reports</code> · งวดที่ล็อกแล้วไม่ถูกเขียนทับ แทนที่ได้เฉพาะผู้ดูแลระบบโดยระบุเหตุผล</p>
 </article>
 <hr />
-<h2 class="section">บทที่ 4: ตัวอย่างการคำนวณจริงของพนักงาน 1 คนครบทั้งเดือน</h2>
-<blockquote><strong>พนักงานตัวอย่าง (อ้างอิงชุดข้อมูลจริงใน <code>manday_demo</code>):</strong> - <strong>ชื่อ:</strong> อนัญญา รัตนวงศ์ (<strong>แพรว</strong>) · ทีม <code>R&amp;D Platform</code> - <strong>สายงาน:</strong> <strong><code>RND</code> (R&amp;D)</strong> · <strong>ระดับ:</strong> <strong><code>Mid</code></strong> · <strong>ฐานโควตา:</strong> <code>4.0 MD / สัปดาห์</code> - <strong>วันลาในสัปดาห์ตัวอย่าง:</strong> ลากิจครึ่งวัน (<code>0.5 วัน</code>) → <code>Net Weekly Quota = 4.0 × (5 − 0.5) ÷ 5 = 3.6 MD</code> · <code>Free MD (หลังกันสำรอง 1 MD) = 2.6 MD</code> - <strong>งวดประเมิน:</strong> <strong>พฤศจิกายน 2026 (<code>2026-11</code>)</strong> — ปิดงานทั้งหมด <strong>4 ใบ</strong> + รีวิว MR ให้เพื่อน <strong>2 ใบ</strong></blockquote>
-<article class="screen"><h3>4.1 รายละเอียดฟิลด์และเหตุการณ์ Git/Auto ของทั้ง 4 ใบงาน</h3>
+<h2 class="section" id="บทที่-4-ตัวอย่างการคำนวณจริงของพนักงาน-1-คนครบทั้งเดือน">บทที่ 4: ตัวอย่างการคำนวณจริงของพนักงาน 1 คนครบทั้งเดือน</h2>
+<blockquote><strong>พนักงานตัวอย่าง (ข้อมูลสมมติเพื่ออธิบายสูตร):</strong> - <strong>ชื่อ:</strong> อนัญญา รัตนวงศ์ (<strong>แพรว</strong>) · ทีม <code>R&amp;D Platform</code> - <strong>สายงาน:</strong> <strong><code>RND</code> (R&amp;D)</strong> · <strong>ระดับ:</strong> <strong><code>Mid</code></strong> · <strong>ฐานโควตา:</strong> <code>4.0 MD / สัปดาห์</code> - <strong>วันลาในสัปดาห์ตัวอย่าง:</strong> ลากิจครึ่งวัน (<code>0.5 วัน</code>) → <code>Net Weekly Quota = 4.0 × (5 − 0.5) ÷ 5 = 3.6 MD</code> · <code>Free MD (หลังกันสำรอง 1 MD) = 2.6 MD</code> - <strong>งวดประเมิน:</strong> <strong>พฤศจิกายน 2026 (<code>2026-11</code>)</strong> — ปิดงานทั้งหมด <strong>4 ใบ</strong> + รีวิว MR ให้เพื่อน <strong>2 ใบ</strong></blockquote>
+<article class="screen"><h3 id="41-รายละเอียดฟิลด์และเหตุการณ์-gitauto-ของทั้ง-4-ใบงาน">4.1 รายละเอียดฟิลด์และเหตุการณ์ Git/Auto ของทั้ง 4 ใบงาน</h3>
 
 <table class="md-table"><tbody>
 <tr><th>ใบงาน</th><th>ชนิด / Size</th><th>Est MD</th><th>Actual MD</th><th>เหตุการณ์ Git Merge &amp; Auto-SLA</th><th><code>Net Actual MD</code> &amp; Ratio</th></tr>
@@ -310,7 +312,7 @@
 <tr><td><strong><code>OP-75068</code></strong>&lt;br&gt;เชื่อม Webhook AI Core</td><td>CR (<code>S</code>)</td><td><code>0.5</code></td><td><code>1.10</code></td><td>กลางทางเปลี่ยนสเปก Auth Header → ยื่นขอทบทวน <strong><code>REQ</code></strong> บน <code>/quality/disputes</code> → Lead อนุมัติ <strong><code>REQ</code> (Exempt)</strong> · MR <code>!1068</code> รีวิว <strong>2 รอบ</strong> · ไม่ Reopen</td><td><strong>Exempt (<code>REQ</code>)</strong>&lt;br&gt;ได้ Plan <code>40</code> + Accuracy <code>20</code> เต็ม</td></tr>
 </tbody></table>
 </article>
-<article class="screen"><h3>4.2 ตารางคำนวณคะแนนรายใบงาน (<code>0–100</code>)</h3>
+<article class="screen"><h3 id="42-ตารางคำนวณคะแนนรายใบงาน-0100">4.2 ตารางคำนวณคะแนนรายใบงาน (<code>0–100</code>)</h3>
 
 <table class="md-table"><tbody>
 <tr><th>ใบงาน</th><th>Est MD (น้ำหนัก)</th><th>1. ส่งตรงสัปดาห์ (40)</th><th>2. ความแม่นยำ (20)</th><th>3. รีวิวโค้ด (20)</th><th>4. ไม่ Reopen (20)</th><th><strong>คะแนนรวมใบงาน</strong></th><th>หมายเหตุสำคัญ</th></tr>
@@ -321,7 +323,7 @@
 <tr><td><strong>รวม / เฉลี่ยถ่วงน้ำหนัก</strong></td><td><strong><code>4.5 MD</code></strong></td><td>—</td><td>—</td><td>—</td><td>—</td><td><strong><code>95.6</code></strong></td><td><code>((100×1)+(100×1)+(90×2)+(100×0.5)) ÷ 4.5</code></td></tr>
 </tbody></table>
 </article>
-<article class="screen"><h3>4.3 รวมเครดิต Peer Review และคำนวณดัชนีประจำเดือน (<code>RND</code> Formula)</h3>
+<article class="screen"><h3 id="43-รวมเครดิต-peer-review-และคำนวณดัชนีประจำเดือน-rnd-formula">4.3 รวมเครดิต Peer Review และคำนวณดัชนีประจำเดือน (<code>RND</code> Formula)</h3>
 
 <ol>
 <li><strong>เครดิต Peer Review จาก GitLab Approvals</strong>:</li>
@@ -347,7 +349,7 @@
 <p>   - <code>/me</code> (ของอนัญญา) → ดัชนี <strong><code>96.8 / 75</code></strong>, ประวัติงานปิด <code>4 ใบ</code>, คะแนนเฉลี่ย <code>95.6</code></p>
 <p>   - <code>/quality/tickets</code> → ตารางคะแนนทั้ง 4 ใบตรงกับ Server Ledger (<code>คะแนนตรงกับเซิร์ฟเวอร์</code>)</p>
 <p>   - <code>/insights/ols</code> → กราฟเรดาร์ 6 มิติ + เส้นเทียบเดือน ก.ย.–พ.ย. 2026</p>
-<p>   - <code>/reports</code> → งวดแช่แข็ง <code>2026-11</code> บันทึกค่า <strong><code>96.8</code></strong> ถาวรใน <code>kpi_snapshots</code></p></article>
+<p>   - <code>/reports</code> → งวดที่ล็อกแล้ว <code>2026-11</code> บันทึกค่า <strong><code>96.8</code></strong> ถาวรใน <code>kpi_snapshots</code></p></article>
 
 </body>
 </html>
