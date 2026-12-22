@@ -103,6 +103,8 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   protected readonly projects = signal<OpenProjectCatalogEntry[]>([]);
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
+  /** The summary cards keep their numbers while the table reloads for another page or filter. */
+  protected readonly summaryState = signal<'ready' | 'loading' | 'failed'>('loading');
   protected readonly syncing = signal(false);
   protected readonly searchQuery = signal('');
   protected readonly filterStatus = signal<'all' | 'active' | 'inactive'>('all');
@@ -367,7 +369,9 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
           ).length,
         });
       }
+      this.summaryState.set('ready');
     } catch (err) {
+      if (this.summaryState() === 'loading') this.summaryState.set('failed');
       this.notice.error(
         err instanceof Error ? err.message : String(err),
         'โหลดข้อมูลโปรเจกต์ล้มเหลว',

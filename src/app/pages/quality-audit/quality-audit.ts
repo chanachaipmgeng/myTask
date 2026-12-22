@@ -1,3 +1,4 @@
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -21,7 +22,7 @@ import {
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
-import { PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, StatusBadgeComponent } from '../../shared/ui';
+import { PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, StatusBadgeComponent, ClosedDataNoticeComponent } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
   SfGridColumn,
@@ -48,6 +49,7 @@ const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยั�
   selector: 'app-quality-audit',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     SfButtonComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
@@ -70,6 +72,8 @@ export class QualityAuditPage {
   protected readonly pageCrumb = pageCrumb;
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly browse = inject(TicketBrowseState);
 
   constructor() {
@@ -101,7 +105,7 @@ export class QualityAuditPage {
   protected readonly periodBadge = computed(() => {
     const cycle = this.workspace.activeCycle();
     const range = resolveWorkspaceDateRange(this.workspace.scope(), cycle);
-    if (!range) return 'ข้อมูล: ทุกช่วงเวลา';
+    if (!range) return `ข้อมูล: ใบเปิดทั้งหมด · ${this.closedSource.windowHint()}`;
     const span = `${range.fromDate || '…'} ถึง ${range.toDate || '…'}`;
     return cycle ? `รอบ ${cycle.label}: ${span}` : `ช่วง ${span}`;
   });
@@ -121,7 +125,7 @@ export class QualityAuditPage {
     const scope = this.workspace.scope();
     const query = this.browseQuery();
     const base = filterTicketsByWorkspace(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       { ...scope, personId: '', personIds: [], statusScope: 'all' },
       this.workspace.activeCycle(),
@@ -329,7 +333,7 @@ export class QualityAuditPage {
         .filter((item) => causes.has(item.bugCause?.trim() || 'ไม่ระบุสาเหตุ'))
         .map((item) => item.ticketId),
     );
-    const tickets = this.scorecard.tickets().filter((t) => ids.has(t.id));
+    const tickets = this.closedSource.tickets().filter((t) => ids.has(t.id));
     if (cumulative) {
       this.chartDrill.openTickets(`ใบงานตีกลับ ${causes.size} สาเหตุแรก (สะสม ${point.cumPct}%)`, tickets, {
         note: `รวม ${point.cumCount} ครั้ง`,

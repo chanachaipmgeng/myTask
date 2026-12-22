@@ -28,7 +28,7 @@ import {
   unownedOpenNote,
   unownedTicketTracksForTeams,
 } from '../../../shared/domain/ticket-counts';
-import { filterWorkTickets, ganttTimelineWindow } from '../../../shared/domain/work-views';
+import { attentionOrder, filterWorkTickets, ganttTimelineWindow, nearestDueOrder } from '../../../shared/domain/work-views';
 import { resolveTeamWorkspaceAccess } from '../../../shared/domain/workspace-scope';
 
 describe('team workspace access (/org/teams/:teamId)', () => {
@@ -51,6 +51,31 @@ describe('team workspace access (/org/teams/:teamId)', () => {
 
   it('treats an allowed team without active members as existing', () => {
     assert.equal(resolveTeamWorkspaceAccess('staging', known, ['implement', 'staging']), 'ok');
+  });
+});
+
+describe('Board card order over the cap (/work/board)', () => {
+  it('does not put a ticket on hold since long ago above work that is due now', () => {
+    const rows = [
+      { id: 'held', dueOn: '2024-07-05', closed: false, workflowStatus: 'Backlog', opStatus: 'On Hold', isPaused: true },
+      { id: 'late', dueOn: '2026-12-20', closed: false, workflowStatus: 'In Progress' },
+      { id: 'none', dueOn: null, closed: false, workflowStatus: 'Backlog' },
+    ] as unknown as Ticket[];
+    assert.deepEqual(attentionOrder(rows, '2026-12-22').map((t) => t.id), ['late', 'none', 'held']);
+  });
+});
+
+describe('Gantt row order over the cap (/work/timeline)', () => {
+  const t = (id: string, dueOn: string | null, closed = false) =>
+    ({ id, dueOn, firstDueOn: dueOn, closed, workflowStatus: closed ? 'Done' : 'In Progress' }) as unknown as Ticket;
+
+  it('keeps the tickets due closest to today, before or after it, so the first rows have a bar in view', () => {
+    const rows = [t('old', '2026-09-23'), t('none', null), t('closed', '2026-12-22', true), t('late', '2026-12-19'), t('next', '2026-12-24')];
+    assert.deepEqual(nearestDueOrder(rows, '2026-12-22').map((x) => x.id), ['next', 'late', 'old', 'none', 'closed']);
+  });
+
+  it('puts the upcoming ticket first when both are equally far', () => {
+    assert.deepEqual(nearestDueOrder([t('late', '2026-12-20'), t('next', '2026-12-24')], '2026-12-22').map((x) => x.id), ['next', 'late']);
   });
 });
 

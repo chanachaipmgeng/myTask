@@ -16,6 +16,8 @@ import type {
 } from '../../../shared/domain/op-create';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { TeamVisibilityRule, VisibilityConfig } from '../../../shared/domain/team-visibility';
+import type { PreflightReport } from '../../../shared/domain/multi-team';
+import type { SyncHygieneStats } from '../../../shared/domain/sync-hygiene';
 import type { TrackingGroup } from '../../../shared/domain/tracking-groups';
 import {
   CreateTicketFromBranchPayload,
@@ -1791,8 +1793,13 @@ export class ApiClient {
     });
   }
 
-  getPreflightCheck(): Promise<any> {
-    return api('/api/v2/snapshots/preflight-check');
+  /** Freeze checklist and per-person preview, computed on the server from the tickets a freeze uses. */
+  getKpiPreflight(
+    periodType: KpiPeriodType,
+    periodKey: string,
+  ): Promise<{ ok: boolean; report: PreflightReport & { hygiene: SyncHygieneStats } }> {
+    const query = `periodType=${periodType}&periodKey=${encodeURIComponent(periodKey)}`;
+    return api(`/api/kpi-snapshots/preflight?${query}`, {}, { timeoutMs: 60_000 });
   }
 
   getLeaves(params?: ListQueryParams): Promise<

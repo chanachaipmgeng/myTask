@@ -1,3 +1,4 @@
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -24,6 +25,7 @@ import {
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfGridColumn, SfGridComponent, SfGridOptions, listGridOptions } from '../../shared/sf/sf-grid/sf-grid';
@@ -70,6 +72,7 @@ const SEVERITY_LABEL: Record<DataGapSeverity | 'ok', string> = {
   selector: 'app-data-gaps',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     SfButtonComponent,
     KpiStatCardComponent,
     PageHeadComponent,
@@ -90,6 +93,10 @@ export class DataGapsPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() =>
+    this.isMine() ? [this.activePersonId()] : this.workspace.teamPeopleIds(),
+  );
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
 
@@ -122,7 +129,7 @@ export class DataGapsPage {
   private readonly scopedTickets = computed(() => {
     const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
     const tickets = filterTicketsByWorkspace(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       scope,
       this.workspace.activeCycle(),

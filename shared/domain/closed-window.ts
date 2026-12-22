@@ -31,6 +31,27 @@ export function isClosedWithinWindow(
   return !!closedOn && closedOn >= closedWindowStart(todayIso, days);
 }
 
+/** ใบปิดที่ server ส่งมาให้ พร้อมขอบเขตคนและวันแรกของช่วง */
+export interface ClosedTicketList {
+  people: ReadonlySet<string>;
+  tickets: readonly Ticket[];
+  /** First day (YYYY-MM-DD) of the server's closed window. */
+  windowStart: string;
+}
+
+/**
+ * The browser's tickets plus the closed ones only the server has. The browser's copy wins (it is
+ * live: closed, reopened or edited during the visit). Closed tickets older than the window are
+ * dropped for covered people, so everyone is counted over the same window.
+ */
+export function mergeClosedTickets(local: readonly Ticket[], remote: ClosedTicketList): Ticket[] {
+  const kept = local.filter(
+    (t) => !(t.closed && remote.people.has(t.assigneeId) && t.closedOn && t.closedOn.slice(0, 10) < remote.windowStart),
+  );
+  const localIds = new Set(local.map((t) => t.id));
+  return [...kept, ...remote.tickets.filter((t) => remote.people.has(t.assigneeId) && !localIds.has(t.id))];
+}
+
 export interface ClosedTicketSplit {
   total: number;
   inWindow: number;

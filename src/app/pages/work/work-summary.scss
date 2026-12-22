@@ -59,6 +59,8 @@
 }
 
 a.health-row__title {
+  min-height: 24px;
+  line-height: 24px;
   color: var(--link);
 
   &:hover {
@@ -200,6 +202,21 @@ a.health-row__title {
   padding: 0.4rem 0.5rem;
   border-radius: var(--radius-tile);
   background: color-mix(in srgb, #fff 70%, transparent);
+}
+
+.stuck-list__item > app-sf-button {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.stuck-list__item ::ng-deep > app-sf-button .e-btn {
+  display: block;
+  max-width: 100%;
+  min-height: 32px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stuck-list__open {

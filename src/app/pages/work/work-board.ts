@@ -1,3 +1,6 @@
+import { WorkspaceFilter } from '../../core/workspace-filter';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
+import { ClosedDataNoticeComponent } from '../../shared/ui/closed-data-notice/closed-data-notice';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { DragEventArgs, SwimlaneSettingsModel } from '@syncfusion/ej2-kanban';
@@ -85,6 +88,7 @@ const MAX_CARDS_PER_COLUMN = 50;
   selector: 'app-work-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     SfButtonComponent,
     ConfirmDialogComponent,
     FilterChipsComponent,
@@ -115,6 +119,7 @@ export class WorkBoard {
   }
   private readonly scorecard = inject(ScorecardService);
   private readonly notice = inject(ShellNotice);
+  private readonly workspace = inject(WorkspaceFilter);
   private readonly hub = inject(WorkHubFilter);
   protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
@@ -278,6 +283,8 @@ export class WorkBoard {
     }
   }
   protected readonly blockMessage = signal('');
+  /** The card whose missing fields stopped the move; null when the reason is not about fields. */
+  protected readonly blockedTicketId = signal<string | null>(null);
 
   protected readonly discipline = signal<string>('');
   protected readonly workCategory = signal<string>('');
@@ -292,6 +299,9 @@ export class WorkBoard {
     () => currentSession()?.person.id ?? currentViewer().id,
   );
 
+  /** Closed tickets of the last 180 days from the server; the app's own list holds only part of them. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
+
   protected readonly browseQuery = computed(() =>
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
@@ -300,7 +310,7 @@ export class WorkBoard {
 
   private readonly peopleTickets = computed(() =>
     workHubPeopleTickets(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       this.hubOptions(),
       this.browseQuery(),
@@ -311,7 +321,7 @@ export class WorkBoard {
 
   protected readonly visibleTickets = computed(() =>
     workHubBrowsedTickets(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       this.hubOptions(),
       this.browseQuery(),
@@ -515,6 +525,11 @@ export class WorkBoard {
   protected onCardClick(args: { data?: Record<string, any> }): void {
     const id = args.data?.['id'];
     if (typeof id === 'string' && id) {
+      if (!this.scorecard.tickets().some((ticket) => ticket.id === id)) {
+        // An older closed ticket from the server list: read it in the drawer, nothing to edit here.
+        this.ticketDetail.open(id);
+        return;
+      }
       this.selectedId.set(id);
       this.editDialogTab.set('general');
       this.editDialog?.open();
@@ -540,6 +555,7 @@ export class WorkBoard {
     const current = this.scorecard.tickets().find((ticket) => ticket.id === id);
     if (!current || !isWorkflowStatus(target)) {
       args.cancel = true;
+      if (id && !current) this.notice.warning(`${id} ปิดแล้วและเป็นใบย้อนหลัง ย้ายจากบอร์ดไม่ได้ — เปิดใบงานเพื่อดูรายละเอียด`);
       this.boardRevision.update((value) => value + 1);
       return;
     }
@@ -551,6 +567,7 @@ export class WorkBoard {
     if (!roleCheck.ok) {
       args.cancel = true;
       this.blockMessage.set(roleCheck.message);
+      this.blockedTicketId.set(null);
       this.boardRevision.update((value) => value + 1);
       this.blockDialog?.open();
       return;
@@ -559,6 +576,7 @@ export class WorkBoard {
     if (!result.ok) {
       args.cancel = true;
       this.blockMessage.set(result.message);
+      this.blockedTicketId.set(current.id);
       this.boardRevision.update((value) => value + 1);
       this.blockDialog?.open();
       return;
@@ -575,6 +593,11 @@ export class WorkBoard {
     this.applyMove(current, result.ticket, target);
   }
 
+  protected openBlockedTicket(): void {
+    const id = this.blockedTicketId();
+    if (id) this.ticketDetail.open(id);
+  }
+
   /** Confirmed move of a myProject ticket: checks again against the latest ticket, then moves it. */
   protected confirmPendingMove(): void {
     const pending = this.pendingMove();
@@ -588,6 +611,7 @@ export class WorkBoard {
     const result = moveWorkflow(latest, pending.target, todayInBangkok());
     if (!result.ok) {
       this.blockMessage.set(result.message);
+      this.blockedTicketId.set(latest.id);
       this.blockDialog?.open();
       return;
     }
@@ -613,6 +637,8 @@ export class WorkBoard {
       this.notice.warning(
         `ปิด ${moved.id} แล้ว แต่ยังไม่มีเวลาใช้จริง — ลงเวลาใน myProject ให้ครบ คะแนนความแม่นจึงจะคิดได้`,
       );
+    } else if (target === 'In Progress' && !(moved.estimateMd > 0)) {
+      this.notice.warning(`ย้าย ${moved.id} แล้ว แต่ยังไม่มี Estimate (MD) — เติมใน myProject เพื่อให้คิดภาระงานและความแม่นได้`);
     } else {
       this.notice.success(`ย้าย ${moved.id} ไป ${target}`);
     }
@@ -732,6 +758,7 @@ export class WorkBoard {
     });
     if (!result.ok) {
       this.blockMessage.set(result.message);
+      this.blockedTicketId.set(null);
       this.blockDialog?.open();
       return;
     }

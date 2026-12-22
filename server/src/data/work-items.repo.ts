@@ -1,4 +1,5 @@
 import { Ticket } from '../../../shared/domain/models';
+import { STALE_OVERDUE_DAYS } from '../../../shared/domain/work-views';
 import { autoResumeOnDelivery, todayInBangkok } from '../../../shared/domain/workflow';
 import { ListFilterPredicate, ListSortDir } from '../common/list-query';
 import { Queryable } from '../db/db.service';
@@ -8,6 +9,9 @@ export async function listWorkItems(db: Queryable): Promise<Ticket[]> {
   const rows = await db.query<WorkItemRow>('SELECT * FROM work_items WHERE deleted_at IS NULL ORDER BY id');
   return rows.map(ticketFromRow);
 }
+
+/** Hard ceiling for one workspace slice: a guard against runaway memory, far above the 180-day window. */
+export const MAX_WORKSPACE_ROWS = 50_000;
 
 export type WorkspaceTicketMode = 'all' | 'rd';
 
@@ -43,7 +47,7 @@ export async function listWorkItemsForWorkspace(
   const closedDays = Math.max(30, opts.closedWithinDays ?? 180);
   const openDays = Math.max(60, opts.openWithinDays ?? 365);
   const selfClosedDays = Math.max(90, opts.selfClosedWithinDays ?? 365);
-  const maxRows = Math.max(100, Math.min(10_000, opts.maxRows ?? 2_500));
+  const maxRows = Math.max(100, Math.min(MAX_WORKSPACE_ROWS, opts.maxRows ?? 2_500));
   const selfId = opts.alwaysIncludeAssigneeId?.trim() || '';
   const inactive = (opts.inactiveProjectKeys ?? []).map((s) => s.trim()).filter(Boolean);
 
@@ -186,7 +190,25 @@ function slimTicketForWorkspace(ticket: Ticket): Ticket {
   };
 }
 
+/** Bangkok calendar day, and the ticket's due day when it is a real date. */
+const TODAY_SQL = `(now() AT TIME ZONE 'Asia/Bangkok')::date`;
+const DUE_TEXT_SQL = `COALESCE(NULLIF(due_on, ''), first_due_on)`;
+const DUE_SQL = `(CASE WHEN ${DUE_TEXT_SQL} ~ '^\\d{4}-\\d{2}-\\d{2}' THEN left(${DUE_TEXT_SQL}, 10)::date END)`;
+
+/**
+ * What needs attention first (ascending), like `attentionOrder` in shared/domain/work-views: open
+ * tickets by due date with slips up to 90 days on top, then no due date, then older slips, then
+ * closed tickets from the latest.
+ */
+const ATTENTION_SQL = `(CASE
+    WHEN closed THEN 3000000 + COALESCE(${TODAY_SQL} - closed_on, 900000)
+    WHEN ${DUE_SQL} IS NULL THEN 1000000
+    WHEN ${DUE_SQL} < ${TODAY_SQL} - ${STALE_OVERDUE_DAYS} THEN 2000000 + (${TODAY_SQL} - ${DUE_SQL})
+    ELSE ${DUE_SQL} - ${TODAY_SQL}
+  END)`;
+
 const SORT_SQL: Record<string, string> = {
+  attention: ATTENTION_SQL,
   id: 'id',
   assigneeId: 'assignee_id',
   closed: 'closed',

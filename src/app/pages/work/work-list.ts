@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { projectDetailCommands } from '../../core/project-link';
 import type { DataStateChangeEventArgs } from '@syncfusion/ej2-angular-grids';
 import {
@@ -50,6 +51,7 @@ import {
   toneForWeekLabel,
   workflowStatusToneMap,
   type BadgeTone,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import {
   SfGridColumn,
@@ -81,6 +83,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
   selector: 'app-work-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     RouterLink,
     FilterChipsComponent,
     SfButtonComponent,
@@ -150,6 +153,8 @@ export class WorkList {
   private readonly scorecard = inject(ScorecardService);
   protected readonly hub = inject(WorkHubFilter);
   private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly api = inject(ApiClient, { optional: true });
@@ -161,7 +166,8 @@ export class WorkList {
 
   private readonly remotePage = signal(1);
   private readonly remotePageSize = signal(15);
-  private readonly remoteSort = signal('id');
+  /** Opens on what needs attention: recent slips, then the next due dates (closed tickets last, newest first). */
+  private readonly remoteSort = signal('attention');
   private readonly remoteDir = signal<'asc' | 'desc'>('asc');
   /** Column filter menus (status, type), sent to the API as predicates. */
   private readonly remoteFilters = signal<NonNullable<ListQueryParams['filters']>>([]);
@@ -221,15 +227,15 @@ export class WorkList {
     listGridOptions({
       id: this.viewport.isMobile()
         ? this.useRemote()
-          ? 'work-operational-list-grid-v18-mobile-remote'
-          : 'work-operational-list-grid-v18-mobile'
+          ? 'work-operational-list-grid-v19-mobile-remote'
+          : 'work-operational-list-grid-v19-mobile'
         : this.isSelfScope()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v18-remote'
-          : 'my-work-operational-list-grid-v18'
+          ? 'my-work-operational-list-grid-v19-remote'
+          : 'my-work-operational-list-grid-v19'
         : this.useRemote()
-          ? 'work-operational-list-grid-v18-remote'
-          : 'work-operational-list-grid-v18',
+          ? 'work-operational-list-grid-v19-remote'
+          : 'work-operational-list-grid-v19',
       enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),
@@ -257,7 +263,7 @@ export class WorkList {
   /** ใบที่ผ่านสัปดาห์/ถังวัน/ค้นหา และทีม-สายจาก Global — คนที่เลือกบน Global มาก่อนแถบสถานะ */
   private readonly peopleTickets = computed(() =>
     workHubPeopleTickets(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       this.hubOptions(),
       this.browseQuery(),
@@ -265,6 +271,13 @@ export class WorkList {
   );
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.peopleTickets()));
+
+  /** Only these two tabs list closed tickets, and the server's go back further than the chips count. */
+  protected readonly olderClosedListed = computed(() => {
+    const status = this.browse.status();
+    if (!this.useRemote() || this.closedSource.pending() || (status !== 'done' && status !== 'all')) return false;
+    return this.totalRowCount() > this.statusCounts()[status];
+  });
 
   /** Which closed tickets「ปิดแล้ว」counts: in the 180-day window, or older ones still loaded. */
   protected readonly doneWindowNote = computed(() =>
@@ -279,7 +292,7 @@ export class WorkList {
   protected readonly localRows = computed(() =>
     workListRows(
       workHubBrowsedTickets(
-        this.scorecard.tickets(),
+        this.closedSource.tickets(),
         this.scorecard.people(),
         this.hubOptions(),
         this.browseQuery(),

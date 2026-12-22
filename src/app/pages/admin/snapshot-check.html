@@ -29,7 +29,7 @@
     <app-kpi-stat
       class="h-full"
       title="ใบงานปิดในงวด"
-      [value]="(report().period?.ticketCount ?? 0) + ' ใบ'"
+      [value]="report() ? (report()?.period?.ticketCount ?? 0).toLocaleString('th-TH') + ' ใบ' : '…'"
       hint="ใบงานที่จะถูกล็อกคะแนนเมื่อยืนยันงวดนี้"
       accent="teal"
       iconCss="e-icons e-check-box"
@@ -38,7 +38,7 @@
     <app-kpi-stat
       class="h-full"
       title="ด่านที่ควรตรวจ"
-      [value]="checks().filter((item) => item.status !== 'PASS').length + ' ด่าน'"
+      [value]="report() ? checks().filter((item) => item.status !== 'PASS').length + ' ด่าน' : '…'"
       hint="แก้ก่อนล็อกคะแนนถ้ามี"
       [accent]="checks().some((item) => item.status !== 'PASS') ? 'warning' : 'default'"
       iconCss="e-icons e-warning"
@@ -80,6 +80,15 @@
         <a routerLink="/admin/data-integration">ไปจับคู่รหัส HR / ซิงก์วันลา</a>
       </p>
     }
+    @if (isLoading()) {
+      <app-sf-message severity="Info" content="กำลังตรวจใบงานทั้งงวดบนเซิร์ฟเวอร์…" />
+    }
+    @if (loadFailed()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <app-sf-message severity="Error" content="โหลดผลตรวจไม่สำเร็จ จึงยังล็อกคะแนนไม่ได้" />
+        <app-sf-button cssClass="e-outline e-small" (click)="loadReport()">ตรวจอีกครั้ง</app-sf-button>
+      </div>
+    }
     @if (isBlocked()) {
       <app-sf-message severity="Error" [content]="readinessView().hint" />
     }
@@ -98,7 +107,7 @@
         <app-sf-button
           cssClass="e-primary max-w-full !whitespace-normal !h-auto py-2 leading-snug"
           iconCss="e-icons e-lock"
-          [disabled]="isBlocked() || !isConfirmed() || isFreezing()"
+          [disabled]="!canFreeze() || !isConfirmed() || isFreezing()"
           (click)="freezeSnapshot()"
         >
           {{ isFreezing() ? 'กำลังล็อกคะแนน...' : 'ยืนยันการล็อกคะแนนรอบ' }}
@@ -110,7 +119,7 @@
   <app-section-card
     main
     title="เปรียบเทียบดัชนีรายบุคคลก่อนล็อกคะแนน"
-    [subtitle]="'ดัชนีงวด ' + periodKey() + ' ที่จะถูกล็อกคะแนน เทียบกับงวดก่อนหน้า (' + (report().period?.previousKey ?? '—') + ')'"
+    [subtitle]="'ดัชนีงวด ' + periodKey() + ' ที่จะถูกล็อกคะแนน เทียบกับงวดก่อนหน้า (' + (report()?.period?.previousKey ?? '—') + ')'"
   >
     <ng-template #nickTpl let-data>
       <app-person-avatar [name]="data.nickname" [showName]="true" size="xs" />

@@ -2,9 +2,11 @@
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  max-width: 100%;
 }
 
 .person-av-link {
+  min-height: 24px;
   display: inline-flex;
   align-items: center;
   min-width: 0;
@@ -42,6 +44,7 @@
 }
 
 .person-av-wrap {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -89,7 +92,8 @@
 .person-av--xs {
   width: 22px;
   height: 22px;
-  font-size: 9.5px;
+  font-size: 11px;
+  letter-spacing: -0.04em;
 }
 
 .person-av--sm {

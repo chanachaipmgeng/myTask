@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildWorkItemWhere, queryWorkItemFilterValues } from '../../src/data/work-items.repo';
+import { buildWorkItemWhere, queryWorkItemFilterValues, queryWorkItemsPage } from '../../src/data/work-items.repo';
 
 describe('buildWorkItemWhere team staging', () => {
   it('adds no staging clause by default', () => {
@@ -146,5 +146,30 @@ describe('queryWorkItemFilterValues', () => {
     const db = { query: async () => { queried = true; return []; } };
     assert.deepEqual(await queryWorkItemFilterValues(db as never, { limit: 1, offset: 0 }, 'score'), []);
     assert.equal(queried, false);
+  });
+});
+
+describe('work item page sort', () => {
+  async function orderBy(sort: string): Promise<string> {
+    let page = '';
+    const db = {
+      query: async (sql: string) => {
+        if (/ORDER BY/.test(sql)) page = sql;
+        return [];
+      },
+    };
+    await queryWorkItemsPage(db as never, { sort, limit: 5, offset: 0 });
+    return page;
+  }
+
+  it('orders by attention on the server', async () => {
+    const sql = await orderBy('attention');
+    assert.match(sql, /WHEN closed THEN/);
+    assert.match(sql, /- 90 THEN/);
+    assert.match(sql, /\^\\d\{4\}-/);
+  });
+
+  it('falls back to id for an unknown sort', async () => {
+    assert.match(await orderBy('drop table'), /ORDER BY id ASC/);
   });
 });

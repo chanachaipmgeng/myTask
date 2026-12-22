@@ -496,7 +496,8 @@
 
 .saas-nav__label {
   padding: 0 10px 3px;
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 1.6;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -562,7 +563,7 @@
 
 .saas-nav__count {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   min-width: 20px;
   height: 18px;
@@ -677,7 +678,7 @@
 }
 
 .sidebar-profile__sub {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--shell-section-label);
   white-space: nowrap;
   overflow: hidden;
@@ -883,6 +884,10 @@
 .navbar-search-input {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border: 0;
   background: transparent;
   color: var(--shell-omni-color);
@@ -912,7 +917,7 @@
 
   kbd {
     font-family: inherit;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     padding: 1px 5px;
     border-radius: 5px;
@@ -993,7 +998,7 @@
   .e-badge-notification {
     top: -6px !important;
     right: -8px !important;
-    font-size: 9.5px !important;
+    font-size: 11px !important;
     min-width: 20px !important;
     width: auto !important;
     max-width: none !important;

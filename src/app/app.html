@@ -172,9 +172,9 @@
           >
             <div class="sidebar-score-card__top">
               <span class="sidebar-score-card__label">ดัชนีคะแนนของฉัน</span>
-              @if (!sc.noClosed) {
+              @if (!sc.noClosed && !sc.pending) {
                 <span class="sidebar-score-card__pill" [class.is-good]="sc.passed">
-                  {{ sc.passed ? 'ผ่านเกณฑ์' : 'ต่ำกว่าเป้า' }}
+                  {{ sc.passed ? 'ถึงเป้า' : 'ต่ำกว่าเป้า' }}
                 </span>
               }
             </div>

@@ -112,7 +112,14 @@ describe('GET /api/privacy/retention', () => {
   });
 
   it('returns the configured day counts only', () => {
-    const controller = new GovernanceController({} as never, {} as never, {} as never, {} as never, config as never);
+    const controller = new GovernanceController(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      config as never,
+    );
     const res = controller.retentionPolicy();
     assert.deepEqual(res, { ok: true, retentionDays: 1825, auditDays: 2555 });
     assert.ok(!JSON.stringify(res).includes('k'.repeat(8)));

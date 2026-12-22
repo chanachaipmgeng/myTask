@@ -529,6 +529,54 @@ export function planPeriodWeeks(
   return { weeks: Math.max(1, days - leaveDays) / 5, leaveDays };
 }
 
+/** Tickets grouped by everyone they credit, so scoring many people does not rescan the whole list. */
+export interface PersonTicketIndex {
+  byPerson: ReadonlyMap<string, readonly Ticket[]>;
+  /** Latest close (YYYY-MM-DD) among all tickets: the end of an open-ended plan period. */
+  lastClosedOn: string;
+}
+
+export function indexTicketsByPerson(tickets: readonly Ticket[]): PersonTicketIndex {
+  const byPerson = new Map<string, Ticket[]>();
+  let lastClosedOn = '';
+  for (const ticket of tickets) {
+    const closedOn = ticket.closed ? (ticket.closedOn ?? '').slice(0, 10) : '';
+    if (closedOn > lastClosedOn) lastClosedOn = closedOn;
+    // Everyone creditsPerson() is true for.
+    const credited = new Set([
+      ticket.assigneeId,
+      ticket.reviewerId,
+      ticket.qaAssigneeId,
+      ...(ticket.allocations ?? []).map((alloc) => alloc.userId),
+      ...(ticket.reviewers ?? []),
+      ...(ticket.approvedBy ?? []),
+    ]);
+    for (const id of credited) {
+      if (!id) continue;
+      const list = byPerson.get(id);
+      if (list) list.push(ticket);
+      else byPerson.set(id, [ticket]);
+    }
+  }
+  return { byPerson, lastClosedOn };
+}
+
+/** Same result as `scorePerson` over the full ticket list the index was built from. */
+export function scorePersonIndexed(
+  person: Person,
+  index: PersonTicketIndex,
+  weights: TrackWeights = DEFAULT_TRACK_WEIGHTS,
+  options?: ScoreTicketOptions,
+): PersonScore {
+  return scorePerson(person, index.byPerson.get(person.id) ?? [], weights, {
+    ...options,
+    period: {
+      fromDate: options?.period?.fromDate ?? '',
+      toDate: options?.period?.toDate || index.lastClosedOn,
+    },
+  });
+}
+
 export function scorePerson(
   person: Person,
   tickets: readonly Ticket[],

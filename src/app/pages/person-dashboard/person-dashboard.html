@@ -280,7 +280,7 @@
     subtitle="ที่ปรึกษาพูดคุย 1-on-1 สิ้นเดือน"
   >
     @if (aiProvider(); as provider) {
-      <span actions class="e-badge e-badge-info e-badge-pill text-[10px]">
+      <span actions class="e-badge e-badge-info e-badge-pill text-[11px]">
         {{ provider === 'gemini-2.5-flash' ? '✨ Gemini 2.5' : '⚡ Rule Engine' }}
       </span>
     }
@@ -497,6 +497,7 @@
       </div>
     </app-page-head>
 
+    <app-closed-data-notice notices [source]="closedSource" />
     <div kpi class="pw-kpi-grid-4">
       <app-kpi-stat
         title="ดัชนีพัฒนาการ"
@@ -644,7 +645,7 @@
               [options]="{ placeholder: 'เลือกหัวหน้าสายงาน', popupWidth: '320px' }"
               (valueChange)="manageManagerId.set($event)"
             />
-            <span class="text-[10px] text-muted">
+            <span class="text-[11px] text-muted">
               กำหนดสำหรับโครงสร้างสายบังคับบัญชา เพื่อให้ Manager อนุมัติและติดตามงานของลูกทีมได้
             </span>
           </div>
@@ -706,7 +707,7 @@
                 />
                 <div class="flex flex-col min-w-0">
                   <span class="font-semibold text-xs truncate">{{ t.name }}</span>
-                  <span class="text-[10px] text-muted font-mono">{{ t.id }}</span>
+                  <span class="text-[11px] text-muted font-mono">{{ t.id }}</span>
                 </div>
               </label>
             }

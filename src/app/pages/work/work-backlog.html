@@ -13,14 +13,18 @@
     main
     [title]="backlogTitle()"
     [subtitle]="backlogSubtitle()"
-    [badge]="rows().length.toLocaleString('th-TH') + ' ใบ'"
+    [badge]="dataState() === 'ready' ? rows().length.toLocaleString('th-TH') + ' ใบ' : ''"
     badgeTone="info"
   >
     @if (isMine()) {
       <app-sf-button actions cssClass="e-outline e-small" [routerLink]="boardLink">เปิดบอร์ดของฉัน</app-sf-button>
     }
 
-    @if (rows().length === 0) {
+    @if (dataState() === 'loading') {
+      <app-loading-skeleton variant="table" [rows]="6" />
+    } @else if (dataState() === 'failed') {
+      <app-sf-message severity="Error" content="โหลดใบงานไม่สำเร็จ ลองรีเฟรชหน้า" />
+    } @else if (rows().length === 0) {
       <p class="fine">{{ isMine() ? 'ยังไม่มีงานรอจัดที่มอบหมายให้คุณ' : 'ไม่มีงานรอจัดตามตัวกรองปัจจุบัน' }}</p>
     } @else {
       <ng-template #idTpl let-data>
@@ -38,7 +42,7 @@
     }
   </app-section-card>
 
-  @if (!isMine() && assignChip() === 'unassigned' && canAssign()) {
+  @if (dataState() === 'ready' && !isMine() && assignChip() === 'unassigned' && canAssign()) {
     <app-queue />
   }
 </app-page-workspace>

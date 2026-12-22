@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
+import { WorkspaceFilter } from '../../core/workspace-filter';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -43,6 +45,7 @@ import {
   wipLoadHexColor,
   workflowStageHexColor,
   workflowStatusToneMap,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../shared/sf/sf-donut-chart/sf-donut-chart';
@@ -55,6 +58,7 @@ import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/tick
   selector: 'app-work-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     TicketTypeChartComponent,
     RouterLink,
     FilterChipsComponent,
@@ -75,6 +79,9 @@ import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/tick
 })
 export class WorkSummary {
   private readonly scorecard = inject(ScorecardService);
+  private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   private readonly hub = inject(WorkHubFilter);
   protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
@@ -110,7 +117,7 @@ export class WorkSummary {
 
   private readonly peopleTickets = computed(() =>
     workHubPeopleTickets(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       this.hubOptions(),
       this.browseQuery(),
@@ -121,7 +128,7 @@ export class WorkSummary {
 
   private readonly browsedTickets = computed(() =>
     workHubBrowsedTickets(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       this.hubOptions(),
       this.browseQuery(),
@@ -193,7 +200,7 @@ export class WorkSummary {
   protected readonly healthRollups = computed(() =>
     buildProjectRollups(
       workHubPeopleTickets(
-        this.scorecard.tickets(),
+        this.closedSource.tickets(),
         this.scorecard.people(),
         { ...this.hubOptions(), dueBucket: 'all' },
         this.browseQuery(),
@@ -361,7 +368,7 @@ export class WorkSummary {
     const today = workHubBaseOptions(this.hubOptions()).today ?? todayInBangkok();
     const isDone = (ticket: Ticket) => Boolean(ticket.closed) || workflowStatusOf(ticket) === 'Done';
     if (id === 'openMd') {
-      this.chartDrill.openTickets('ใบที่ยังเปิด (MD ค้างทำ)', tickets.filter((t) => !isDone(t)), {
+      this.chartDrill.openTickets('ใบที่ยังเปิด (MD งานเปิดทั้งหมด)', tickets.filter((t) => !isDone(t)), {
         emptyText: 'ไม่มีใบที่เปิดอยู่',
       });
     } else if (id === 'unassigned') {

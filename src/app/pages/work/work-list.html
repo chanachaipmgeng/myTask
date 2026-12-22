@@ -47,16 +47,17 @@
       }
     </div>
 
+    <app-closed-data-notice [source]="closedSource" />
     <app-ticket-browse-bar
       [status]="browse.status()"
       [statusCounts]="statusCounts()"
       (statusChange)="onBrowseStatus($event)"
     />
 
-    @if (useRemote() && totalRowCount() > statusCounts().all) {
+    @if (olderClosedListed()) {
       <app-sf-message
         severity="Info"
-        [content]="'ปิดย้อนหลังทั้งหมด ' + totalRowCount().toLocaleString('th-TH') + ' รายการในตาราง รวมงานที่ปิดเกิน 180 วัน · ชิปปิดแล้วนับเฉพาะรอบ 180 วันล่าสุด'"
+        content="ตารางนี้รวมใบที่ปิดเกิน 180 วันด้วย จึงมีมากกว่าตัวเลขบนชิปสถานะ ซึ่งนับเฉพาะ 180 วันล่าสุด"
       />
     }
 
@@ -114,7 +115,7 @@
       </span>
     </ng-template>
     <ng-template #policySlaTpl let-data>
-      <app-status-badge [label]="data.policySlaLabel === 'ทัน SLA' ? 'ทัน Policy' : data.policySlaLabel" [tone]="data.policySlaTone" title="สถานะ Policy ของใบ ไม่ใช่จำนวนงานเปิดที่เลยวันส่ง" />
+      <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone" title="สถานะ Policy ของใบ ไม่ใช่จำนวนงานเปิดที่เลยวันส่ง" />
     </ng-template>
     <ng-template #weekTpl let-data>
       <app-status-badge [label]="data.weekOffsetLabel" [tone]="weekTone(data.weekOffsetLabel)" />

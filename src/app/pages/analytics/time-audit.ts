@@ -1,3 +1,4 @@
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -22,6 +23,7 @@ import {
   PersonAvatarComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import {
   SfChartComponent,
@@ -41,6 +43,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   selector: 'app-time-audit',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     SfButtonComponent,
     KpiStatCardComponent,
     PageHeadComponent,
@@ -61,6 +64,10 @@ export class TimeAuditPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() =>
+    this.isMine() ? [this.activePersonId()] : this.workspace.teamPeopleIds(),
+  );
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
@@ -101,7 +108,7 @@ export class TimeAuditPage {
   private readonly scopedAllTickets = computed(() => {
     const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
     return filterTicketsByWorkspace(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       scope,
       this.workspace.activeCycle(),
@@ -181,7 +188,7 @@ export class TimeAuditPage {
   protected readonly axisFont = { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' };
   protected readonly scatterPoints = computed(() => {
     const ids = new Set(this.filteredRows().map((row) => row.ticketId));
-    return accuracyScatterPoints(this.scorecard.tickets().filter((ticket) => ids.has(ticket.id)));
+    return accuracyScatterPoints(this.closedSource.tickets().filter((ticket) => ids.has(ticket.id)));
   });
   protected readonly scatterXAxis = {
     valueType: 'Double' as const,
@@ -235,7 +242,7 @@ export class TimeAuditPage {
     const ids = new Set(
       points.filter((p) => p.estimateMd === point.estimateMd && p.ratio === point.ratio).map((p) => p.ticketId),
     );
-    const tickets = this.scorecard.tickets().filter((t) => ids.has(t.id));
+    const tickets = this.closedSource.tickets().filter((t) => ids.has(t.id));
     this.chartDrill.openTickets(`ใบงาน Est ${point.estimateMd} MD · อัตราส่วน ${point.ratio}×`, tickets, {
       note: point.bandLabel,
     });

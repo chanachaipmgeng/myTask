@@ -1205,8 +1205,8 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
 const blockedStart = moveWorkflow(seeded('Q-RD-1'), 'In Progress', '2025-11-12');
 assert.equal(blockedStart.ok, false);
 if (!blockedStart.ok) {
-  assert.match(blockedStart.message, /Assignee/);
-  assert.match(blockedStart.message, /Story Points/);
+  assert.match(blockedStart.message, /ผู้รับผิดชอบ/);
+  assert.doesNotMatch(blockedStart.message, /Story Points/);
   assert.match(blockedStart.message, /วันส่ง/);
 }
 const blockedReview = moveWorkflow(seeded('RD-OPEN'), 'Code Review', '2025-11-12');

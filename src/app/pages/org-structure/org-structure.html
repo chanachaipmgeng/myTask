@@ -34,6 +34,7 @@
     />
     <app-kpi-stat
       title="แผนกทั้งหมด"
+      [state]="loading() ? 'loading' : 'ready'"
       [value]="departments().length"
       hint="โครงสร้างสายงานระดับฝ่าย"
       iconCss="e-icons e-grid-view"
@@ -42,6 +43,7 @@
     />
     <app-kpi-stat
       title="ทีมปฏิบัติการ"
+      [state]="loading() ? 'loading' : 'ready'"
       [value]="teams().length"
       hint="แบ่งตามฟังก์ชันและเป้าหมาย"
       iconCss="e-icons e-people"
@@ -50,6 +52,7 @@
     />
     <app-kpi-stat
       title="บุคลากรในระบบ"
+      [state]="loading() ? 'loading' : 'ready'"
       [value]="people().length"
       [hint]="scopeLimited() ? 'เฉพาะทีมที่คุณดูแล' : 'พนักงานที่เปิดใช้งานในระบบ'"
       iconCss="e-icons e-user"

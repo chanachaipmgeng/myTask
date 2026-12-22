@@ -1,3 +1,4 @@
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
@@ -33,6 +34,7 @@ import {
   pageSlice,
   totalPages,
   trackToneMap,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
@@ -49,6 +51,7 @@ type DirectoryView = 'people' | 'teams';
   selector: 'app-person-directory',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     TabScrollerDirective,
     SfButtonComponent,
     SfDropdownComponent,
@@ -72,6 +75,8 @@ export class PersonDirectoryPage {
   private readonly scorecard = inject(ScorecardService);
   private readonly chartDrill = inject(ChartDrillService);
   protected readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
 
   protected readonly query = signal('');
   protected readonly sortMode = signal<CardSortMode>('name');
@@ -262,7 +267,7 @@ export class PersonDirectoryPage {
 
   protected readonly personCards = computed(() => {
     const rowsById = new Map(this.scorecard.personRows().map((r) => [r.id, r]));
-    const tickets = this.scorecard.tickets();
+    const tickets = this.closedSource.tickets();
     const teams = this.scorecard.teams();
     const cards = this.filteredPeople().map((person) => {
       const row = rowsById.get(person.id);
@@ -324,7 +329,7 @@ export class PersonDirectoryPage {
   /** ใบเปิดของทุกคนในหน้านี้ — แหล่งเดียวของการ์ด «งานเปิดรวม» ทั้งตัวเลขและรายการเมื่อกด */
   private readonly directoryOpenTickets = computed(() => {
     const ids = new Set(this.filteredPeople().map((p) => p.id));
-    return this.scorecard.tickets().filter((t) => !t.closed && ids.has(t.assigneeId));
+    return this.closedSource.tickets().filter((t) => !t.closed && ids.has(t.assigneeId));
   });
 
   /** การ์ด «งานเปิดรวม» → ใบเปิดของคนในหน้านี้ */

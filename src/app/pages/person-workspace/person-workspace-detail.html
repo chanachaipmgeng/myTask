@@ -33,6 +33,7 @@
       </div>
     </app-page-head>
 
+    <app-closed-data-notice notices [source]="closedSource" />
     <div kpi class="pw-kpi-grid-4" appStagger [staggerStep]="45">
       <app-kpi-stat
         title="ดัชนีพัฒนาการ"
@@ -400,7 +401,7 @@
                         <span>โปรเจกต์: <strong>{{ b.projectName }}</strong></span>
                       }
                       @if (b.lastCommitSha) {
-                        <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-[color:var(--text-muted)] border border-slate-200 dark:border-slate-700">{{ b.lastCommitSha }}</code>
+                        <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono text-[color:var(--text-muted)] border border-slate-200 dark:border-slate-700">{{ b.lastCommitSha }}</code>
                       }
                       @if (b.lastCommitTitle) {
                         <span>· <em>{{ b.lastCommitTitle }}</em></span>

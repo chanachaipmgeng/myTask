@@ -415,7 +415,7 @@ export class CockpitPage {
   protected readonly bandMetrics = computed((): HeroBandMetric[] => {
     if (this.dataLoading()) {
       return [
-        { label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม', value: '…', hint: 'กำลังโหลดข้อมูล' },
+        { label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีเฉลี่ยรายคนของทีม', value: '…', hint: 'กำลังโหลดข้อมูล' },
         { label: 'ภาระงานในมือ', value: '…', unit: 'MD', hint: 'กำลังโหลดข้อมูล' },
         { label: 'ส่งมอบตรงเวลา', value: '…', unit: '%', hint: this.periodScopeHint() },
         { label: 'คุณภาพส่งมอบ', value: '…', unit: '%', hint: 'กำลังโหลดข้อมูล' },
@@ -435,7 +435,7 @@ export class CockpitPage {
         : '';
     return [
       {
-        label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีคะแนนเฉลี่ยทีม',
+        label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีเฉลี่ยรายคนของทีม',
         value: kpis.mainScore,
         hint: onScore
           ? `ผ่านเป้า +${(kpis.mainScore - target).toFixed(1)} · เป้า ${target}`

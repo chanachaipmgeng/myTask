@@ -1,12 +1,10 @@
 import { Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
-import { FORMULA_VERSION, rubricFingerprint, scoreOptionsFromRubrics } from '../../../shared/domain/score-ledger';
-import { scorePerson } from '../../../shared/domain/scoring';
+import { FORMULA_VERSION, rubricFingerprint } from '../../../shared/domain/score-ledger';
 import { APP_CONFIG, AppConfig } from '../config';
 import { getSettings } from '../data/settings.repo';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { listRubrics } from '../data/rubrics.repo';
-import { listLeaves } from '../data/multi-team.repo';
 import { getWorkItem, listWorkItemsForWorkspace } from '../data/work-items.repo';
 import { joinQueryList } from '../common/list-query';
 
@@ -15,6 +13,7 @@ const CLOSED_WINDOW_DAYS = 180;
 import { ticketFromRow, WorkItemRow } from '../data/types';
 import { Db } from '../db/db.service';
 import { RetentionService } from '../privacy/retention.service';
+import { PeopleScoresService } from '../scoring/people-scores.service';
 import { ScoreLedgerService } from '../scoring/score-ledger.service';
 
 interface ScoreRow {
@@ -58,6 +57,7 @@ export class GovernanceController {
     private readonly db: Db,
     private readonly scope: VisibilityScopeService,
     private readonly ledger: ScoreLedgerService,
+    private readonly peopleScoring: PeopleScoresService,
     private readonly retention: RetentionService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
@@ -151,9 +151,9 @@ export class GovernanceController {
   }
 
   /**
-   * Person scores computed on the server over the same ticket window the web app loads
-   * (closed in the last 180 days, open with activity in the last 365) but without the
-   * browser's 2,500-ticket cap, using the same weights and rubric map.
+   * Person scores computed on the server over the score window (closed in the last 180 days, open
+   * with activity in the last 365) without the browser's 2,500-ticket cap. Every viewer gets the
+   * same score for the same person; the scope only decides which people are returned.
    */
   @Get('scores/people')
   async peopleScores(@Req() req: AuthedRequest) {
@@ -162,21 +162,11 @@ export class GovernanceController {
       ctx.access === 'member'
         ? ctx.allPeople.filter((p) => p.id === ctx.selfId)
         : ctx.visiblePeople;
-    const [settings, rubrics, leaves] = await Promise.all([getSettings(this.db), listRubrics(this.db), listLeaves(this.db)]);
-    const { tickets, truncated } = await listWorkItemsForWorkspace(this.db, {
-      mode: this.config.openproject.teamStaging === 'rd' ? 'rd' : 'all',
-      activePeopleIds: ctx.allPeople.map((p) => p.id),
-      allowedAssigneeIds: people.map((p) => p.id),
-      closedWithinDays: 180,
-      openWithinDays: 365,
-      maxRows: 10_000,
+    const result = await this.peopleScoring.scores(ctx.allPeople);
+    const rows = people.flatMap((person) => {
+      const score = result.scores.get(person.id);
+      return score ? [{ personId: person.id, score }] : [];
     });
-    // Leave comes off each person's plan quota for the same period.
-    const options = { ...scoreOptionsFromRubrics(rubrics), leaves };
-    const rows = people.map((person) => ({
-      personId: person.id,
-      score: scorePerson(person, tickets, settings.trackWeights, options),
-    }));
     const others = people.map((p) => p.id).filter((id) => id !== ctx.selfId);
     if (others.length > 0) {
       await this.db.audit(ctx.selfId, 'privacy.score_view', null, {
@@ -188,9 +178,9 @@ export class GovernanceController {
     return {
       ok: true,
       formulaVersion: FORMULA_VERSION,
-      rubricVersion: rubricFingerprint(rubrics),
-      ticketCount: tickets.length,
-      truncated,
+      rubricVersion: result.rubricVersion,
+      ticketCount: result.ticketCount,
+      truncated: result.truncated,
       people: rows,
     };
   }

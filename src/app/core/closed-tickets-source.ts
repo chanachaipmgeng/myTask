@@ -1,15 +1,30 @@
-import { Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ClosedTicketList, mergeClosedTickets } from '../../../shared/domain/closed-window';
 import { ApiClient } from './api-client';
 import type { Ticket } from './models';
 import { ScorecardService } from './scorecard.service';
 
-export interface ClosedTicketsRemote {
+export interface ClosedTicketsRemote extends ClosedTicketList {
   key: string;
-  people: ReadonlySet<string>;
-  tickets: readonly Ticket[];
   truncated: boolean;
-  /** First day (YYYY-MM-DD) of the server's closed window. */
-  windowStart: string;
+}
+
+/** How long a loaded list serves the next page before it is asked for again. */
+const REUSE_MS = 5 * 60_000;
+
+/** The last closed list loaded, so moving between team pages does not download it each time. */
+@Injectable({ providedIn: 'root' })
+class ClosedTicketsMemo {
+  private last: { list: ClosedTicketsRemote; at: number } | null = null;
+
+  find(ids: readonly string[]): ClosedTicketsRemote | null {
+    const hit = this.last;
+    return hit && Date.now() - hit.at < REUSE_MS && ids.every((id) => hit.list.people.has(id)) ? hit.list : null;
+  }
+
+  keep(list: ClosedTicketsRemote): void {
+    this.last = { list, at: Date.now() };
+  }
 }
 
 export type ClosedTicketsState = 'idle' | 'loading' | 'ready' | 'error';
@@ -46,6 +61,7 @@ const RETRY_MS = 30_000;
 export function createClosedTicketsSource(peopleIds: () => readonly string[]): ClosedTicketsSource {
   const scorecard = inject(ScorecardService);
   const api = inject(ApiClient, { optional: true });
+  const memo = inject(ClosedTicketsMemo);
 
   const remote = signal<ClosedTicketsRemote | null>(null);
   const state = signal<ClosedTicketsState>('idle');
@@ -71,6 +87,12 @@ export function createClosedTicketsSource(peopleIds: () => readonly string[]): C
       return;
     }
     const mine = ++seq;
+    const known = memo.find(list);
+    if (known) {
+      remote.set(known);
+      state.set('ready');
+      return;
+    }
     state.set('loading');
     await new Promise((resolve) => setTimeout(resolve, 250));
     if (mine !== seq) return;
@@ -80,13 +102,15 @@ export function createClosedTicketsSource(peopleIds: () => readonly string[]): C
       if (mine !== seq) return;
       const days = res.closedWithinDays ?? 180;
       const people = new Set(list);
-      remote.set({
+      const loaded: ClosedTicketsRemote = {
         key: list.join(','),
         people,
         tickets: (res.tickets ?? []).filter((t) => people.has(t.assigneeId)),
         truncated: !!res.truncated,
         windowStart: new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10),
-      });
+      };
+      remote.set(loaded);
+      memo.keep(loaded);
       state.set('ready');
       retries = 0;
     } catch (err) {
@@ -110,12 +134,7 @@ export function createClosedTicketsSource(peopleIds: () => readonly string[]): C
   const tickets = computed<readonly Ticket[]>(() => {
     const all = scorecard.tickets();
     const r = usable();
-    if (!r) return all;
-    const kept = all.filter(
-      (t) => !(t.closed && r.people.has(t.assigneeId) && t.closedOn && t.closedOn.slice(0, 10) < r.windowStart),
-    );
-    const localIds = new Set(all.map((t) => t.id));
-    return [...kept, ...r.tickets.filter((t) => !localIds.has(t.id))];
+    return r ? mergeClosedTickets(all, r) : all;
   });
 
   const pending = computed(
