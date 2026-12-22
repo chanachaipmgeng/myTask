@@ -2302,6 +2302,8 @@ export interface TicketDetailResponse {
   ticket?: Ticket;
   /** Fields read from myProject just now; null when they could not be read. */
   live?: LiveTicketFields | null;
+  /** Whether `ticket` has what myProject has now; false when it could not be read or the sync skips it. */
+  ticketIsCurrent?: boolean;
   lastSyncedAt?: string | null;
   scores?: {
     week: number;

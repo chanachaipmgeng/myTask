@@ -73,6 +73,9 @@ import { isoDurationToHours } from '../integrations/openproject/openproject.mapp
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
 import { NotificationsService } from '../notifications/notifications.service';
 
+/** Time myProject gets to answer when a ticket is opened; the browser itself gives up after 30 s. */
+const OPEN_TICKET_BUDGET_MS = 12_000;
+
 @Controller('api/work-items')
 export class WorkItemsController {
   private readonly mrListCache = new TtlCache<GitLabMergeRequestRaw[]>(60_000, 100);
@@ -375,9 +378,11 @@ export class WorkItemsController {
     ctx.assertCanAccessTicket(stored);
     let ticket = stored;
     let live: LiveTicketFields | null = null;
+    // False when the values shown may be behind myProject: not read, not saved, or skipped by the sync.
+    let ticketIsCurrent = false;
     const writeback = this.config.openproject.writeback;
     const [client, opCreds] = await Promise.all([
-      this.openProject.getClient(),
+      this.openProject.getClient(AbortSignal.timeout(OPEN_TICKET_BUDGET_MS)),
       this.openProject.resolveCredentials(),
     ]);
     const opBase = (opCreds?.url ?? '').replace(/\/+$/, '');
@@ -450,7 +455,10 @@ export class WorkItemsController {
         ]);
         const opened = await this.openProject.syncOpenedTicket(client, wp, acts);
         live = opened.live;
-        if (opened.ticket) ticket = opened.ticket;
+        if (opened.ticket) {
+          ticket = opened.ticket;
+          ticketIsCurrent = true;
+        }
         if (opened.error) errors.push(opened.error);
         const wpDesc = (wp as { description?: { raw?: string; html?: string } }).description;
         description = opFormattableToText(wpDesc);
@@ -531,6 +539,7 @@ export class WorkItemsController {
         errors.push(err instanceof Error ? err.message : String(err));
         source = 'offline';
         live = null;
+        ticketIsCurrent = false;
       }
     }
     // The ticket may have moved to someone this person is not allowed to see.
@@ -563,6 +572,7 @@ export class WorkItemsController {
       writeback,
       ticket,
       live,
+      ticketIsCurrent,
       lastSyncedAt: lastSync?.finished_at ?? null,
       scores: {
         week: scores.week,

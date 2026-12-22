@@ -34,6 +34,7 @@ describe('e2e: myProject sync writes only what changed', () => {
     await db.query('DELETE FROM work_items');
     await db.query('DELETE FROM sync_runs');
     op.tickets.clear();
+    op.listed.clear();
     op.activities.clear();
     op.failActivitiesFor.clear();
     op.tickets.set(100, fakeTicket(100, '2026-12-21T03:00:00Z', 'Closed'));
@@ -103,6 +104,27 @@ describe('e2e: myProject sync writes only what changed', () => {
     assert.equal((await getWorkItem(db, 'OP-100'))?.title, 'Renamed');
     assert.equal((await row()).closed_on, '2026-11-28');
   });
+
+  it('never puts an older copy over a newer one, not even in a full sync', async () => {
+    op.listed.set(100, op.tickets.get(100)!);
+    op.tickets.set(100, { ...fakeTicket(100, '2026-12-22T03:00:00Z', 'Closed'), subject: 'Renamed' });
+    const ticket = (await getWorkItem(db, 'OP-100'))!;
+    await upsertWorkItem(db, { ...ticket, title: 'Renamed', opUpdatedAt: '2026-12-22T03:00:00Z' });
+    await sync.sync('manual', null, { full: true });
+    assert.equal((await getWorkItem(db, 'OP-100'))?.title, 'Renamed');
+  });
+
+  for (const full of [false, true]) {
+    it(`does not put back older logged time from a page read earlier (${full ? 'full' : 'regular'} sync)`, async () => {
+      op.listed.set(100, op.tickets.get(100)!);
+      op.tickets.set(100, { ...op.tickets.get(100)!, spentTime: 'PT6H' });
+      const ticket = (await getWorkItem(db, 'OP-100'))!;
+      await upsertWorkItem(db, { ...ticket, actualMd: 1, opSpentTime: 'PT6H' });
+      await sync.sync('manual', null, { full });
+      const after = (await getWorkItem(db, 'OP-100'))!;
+      assert.deepEqual([after.actualMd, after.opSpentTime], [1, 'PT6H']);
+    });
+  }
 
   it('applies changed settings in a full sync although myProject did not change', async () => {
     const setHours = (hours: number) =>

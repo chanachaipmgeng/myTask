@@ -18,6 +18,7 @@ interface Detail {
   source: 'live' | 'offline';
   ticket: Ticket;
   live: Record<string, unknown> | null;
+  ticketIsCurrent: boolean;
   lastSyncedAt: string | null;
   scores: { week: number; accuracy: number; review: number; reopen: number; total: number | null };
 }
@@ -91,8 +92,8 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     op.activities.set(100, closedAt('2026-12-18T03:00:00Z'));
     const { body } = await open();
     assert.deepEqual(
-      [body.source, body.ticket.title, body.ticket.closedOn, body.ticket.actualMd],
-      ['live', 'Renamed', '2026-12-18', 1],
+      [body.source, body.ticketIsCurrent, body.ticket.title, body.ticket.closedOn, body.ticket.actualMd],
+      ['live', true, 'Renamed', '2026-12-18', 1],
     );
     assert.equal((await stored()).title, 'Renamed');
     // Same result as the sync: a full sync afterwards finds nothing to write.
@@ -103,7 +104,7 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     await upsertWorkItem(db, { ...(await stored()), estimateMd: 4 });
     const before = await updatedAt();
     const { body } = await open();
-    assert.equal(body.ticket.estimateMd, 4);
+    assert.deepEqual([body.ticket.estimateMd, body.ticketIsCurrent], [4, true]);
     assert.equal(await updatedAt(), before);
   });
 
@@ -119,7 +120,10 @@ describe('e2e: opening a ticket reads it from myProject', () => {
   it('shows the stored ticket and the last sync time when myProject cannot be used', async () => {
     op.down = true;
     const { body } = await open();
-    assert.deepEqual([body.ok, body.source, body.live, body.ticket.title], [true, 'offline', null, 'Ticket 100']);
+    assert.deepEqual(
+      [body.ok, body.source, body.live, body.ticketIsCurrent, body.ticket.title],
+      [true, 'offline', null, false, 'Ticket 100'],
+    );
     assert.ok(body.lastSyncedAt);
   });
 
@@ -136,6 +140,7 @@ describe('e2e: opening a ticket reads it from myProject', () => {
       try {
         const { body } = await open();
         assert.deepEqual([body.ticket.title, body.live!['solution']], ['Ticket 100', 'Patched postLeave']);
+        assert.equal(body.ticketIsCurrent, false);
         assert.equal((await stored()).title, 'Ticket 100');
       } finally {
         await setProjects([]);
@@ -188,7 +193,7 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     try {
       op.tickets.set(100, { ...wp(NEW, 'In progress'), subject: 'Renamed' });
       const { status, body } = await open();
-      assert.deepEqual([status, body.ok, body.ticket.title], [200, true, 'Ticket 100']);
+      assert.deepEqual([status, body.ok, body.ticketIsCurrent, body.ticket.title], [200, true, false, 'Ticket 100']);
     } finally {
       await db.query('ALTER TABLE work_items DROP CONSTRAINT tmp_no_save');
     }
@@ -205,5 +210,19 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     assert.deepEqual(LIVE_KEYS.filter((key) => key in row), []);
     assert.equal(row['problemCause'], 'Hours cut as days');
     assert.equal(await updatedAt(), before);
+  });
+
+  // Last: the API stops calling myProject for a while after this many failures.
+  it('shows the stored ticket before the browser gives up when myProject does not answer', async () => {
+    op.hang = true;
+    try {
+      const started = Date.now();
+      const { body } = await open();
+      assert.deepEqual([body.source, body.ticketIsCurrent, body.ticket.title], ['offline', false, 'Ticket 100']);
+      assert.ok(body.lastSyncedAt);
+      assert.ok(Date.now() - started < 20_000, `took ${Date.now() - started} ms`);
+    } finally {
+      op.hang = false;
+    }
   });
 });

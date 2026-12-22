@@ -398,14 +398,6 @@
   }
 }
 
-:host-context(.is-tv-mode) .hero-band__title {
-  font-size: 28px !important;
-}
-
-:host-context(.is-tv-mode) .hero-band__value {
-  font-size: 34px !important;
-}
-
 @container (max-width: 640px) {
   .hero-band__top {
     padding: 14px 14px 14px 18px;
