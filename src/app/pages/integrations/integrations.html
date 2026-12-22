@@ -1055,7 +1055,7 @@
 
           @if (blocklistFilter() === 'archived_tickets') {
             @if (archivedTickets().length === 0) {
-              <div class="p-6 rounded-xl border border-dashed border-[color:var(--border)] text-center text-xs text-muted">
+              <div class="p-6 rounded-[var(--radius-nested)] border border-dashed border-[color:var(--border)] text-center text-xs text-muted">
                 ไม่มีใบงานในถังขยะ (ถังขยะว่างเปล่า)
               </div>
             } @else {
@@ -1113,7 +1113,7 @@
             }
           } @else {
             @if (syncBlocklist().length === 0) {
-              <div class="p-6 rounded-xl border border-dashed border-[color:var(--border)] text-center text-xs text-muted">
+              <div class="p-6 rounded-[var(--radius-nested)] border border-dashed border-[color:var(--border)] text-center text-xs text-muted">
                 ไม่มีรายการบล็อกลิสต์
               </div>
             } @else {

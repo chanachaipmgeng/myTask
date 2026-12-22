@@ -10,7 +10,7 @@ html {
 :root,
 .e-dark-mode {
   --ink: #f1f5ff;
-  --muted: #9aa7c2;
+  --muted: #b4c0d6;
   --paper: #06070d;
   --surface: #0c0f1c;
   --card: rgba(12, 15, 28, 0.86);
@@ -118,7 +118,7 @@ html {
 body.e-light-mode {
   color-scheme: light;
   --ink: #142b50;
-  --muted: #5d6e8c;
+  --muted: #4b5d7a;
   --paper: #f3f6fd;
   --surface: #ffffff;
   --card: rgba(255, 255, 255, 0.86);
@@ -1124,7 +1124,7 @@ app-section-card:hover .e-card.section-card,
 
 .page-toolbar {
   margin: 0 0 12px;
-  border-radius: 14px !important;
+  border-radius: var(--radius-nested) !important;
   border: 1px solid var(--line) !important;
   background: rgba(15, 23, 42, 0.72) !important;
   backdrop-filter: blur(10px);
@@ -1164,7 +1164,7 @@ app-section-card:hover .e-card.section-card,
   gap: 6px;
   align-items: center;
   padding: 6px 8px;
-  border-radius: 14px;
+  border-radius: var(--radius-nested);
   background: rgba(15, 23, 42, 0.72);
   border: 1px solid var(--line);
   backdrop-filter: blur(10px);
@@ -1742,7 +1742,7 @@ body.e-light-mode {
   width: 100%;
   max-width: 440px;
   padding: 32px 28px;
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--surface, #131f37);
   border: 1px solid rgba(148, 163, 184, 0.22);
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);

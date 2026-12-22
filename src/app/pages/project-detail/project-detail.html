@@ -86,8 +86,8 @@
 
         <app-kpi-stat
           title="งานติดขัด / บั๊ก"
-          [value]="kpiListsReady() ? blockerDefectTickets().length : p.stats.blockerCount + p.stats.defectCount"
-          [hint]="'ติดขัด ' + p.stats.blockerCount + ' · บั๊ก ' + p.stats.defectCount + ' ใบ'"
+          [value]="blockerDefectCount()"
+          [hint]="blockerDefectHint()"
           iconCss="e-icons e-warning"
           [accent]="p.stats.blockerCount > 0 ? 'danger' : 'violet'"
           layout="icon-start"
@@ -780,7 +780,7 @@
             </span>
           </li>
           <li><span>ใบงานทั้งหมด</span><span class="tabular-nums">{{ p.stats.totalTickets }} ใบ · ปิด {{ p.stats.closedTicketsCount }}</span></li>
-          <li><span>งานติดขัด / บั๊ก</span><span class="tabular-nums">{{ p.stats.blockerCount }} / {{ p.stats.defectCount }} ใบ</span></li>
+          <li><span>งานติดขัด / บั๊ก</span><span class="tabular-nums">{{ blockerDefectCount() }} ใบ · ติดขัด {{ p.stats.blockerCount }} · บั๊ก {{ p.stats.defectCount }}</span></li>
         </ul>
 
         <div class="pd-aside__bars">

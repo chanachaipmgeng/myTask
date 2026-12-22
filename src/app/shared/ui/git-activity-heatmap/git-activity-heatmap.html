@@ -1,5 +1,5 @@
 @if (!loading() && !chart() && compactWhenEmpty()) {
-  <div class="rounded-xl border border-[color:var(--line)] bg-[color:var(--surface)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[color:var(--text-muted)]">
+  <div class="rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--surface)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[color:var(--text-muted)]">
     <span class="font-semibold text-[color:var(--ink)]">{{ title() }}</span>
     <span>{{ shownEmptyMessage() }}</span>
   </div>

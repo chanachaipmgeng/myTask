@@ -238,8 +238,7 @@ a.health-row__title {
   font-size: 0.82rem;
 }
 
-:host-context(.e-dark-mode),
-:host-context(body.e-dark-mode) {
+:host-context(.e-dark-mode) {
   .stuck-list__item {
     background: color-mix(in srgb, #0f1838 80%, transparent);
   }

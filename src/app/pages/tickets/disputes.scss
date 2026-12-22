@@ -65,12 +65,12 @@
   border-bottom: 1px solid rgba(148, 163, 184, 0.35);
 }
 
-:host-context(body.e-dark-mode) ::ng-deep .disputes-splitter .e-split-bar.e-split-bar-horizontal {
+:host-context(.e-dark-mode) ::ng-deep .disputes-splitter .e-split-bar.e-split-bar-horizontal {
   border-left-color: rgba(148, 163, 184, 0.28);
   border-right-color: rgba(148, 163, 184, 0.28);
 }
 
-:host-context(body.e-dark-mode) ::ng-deep .disputes-splitter .e-split-bar.e-split-bar-vertical {
+:host-context(.e-dark-mode) ::ng-deep .disputes-splitter .e-split-bar.e-split-bar-vertical {
   border-top-color: rgba(148, 163, 184, 0.28);
   border-bottom-color: rgba(148, 163, 184, 0.28);
 }

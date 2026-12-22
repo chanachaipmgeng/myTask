@@ -424,6 +424,13 @@ body:not(.e-dark-mode) .section-card .e-grid .e-headercell {
 }
 
 /* ลิงก์ชื่อยาวในเซลล์ (เช่น「OP-50417 · …」) ตัดด้วย … — ไม่งั้นคลิกแล้วเบราว์เซอร์เลื่อนข้อความหลุดซ้าย */
+/* มือถือ/จอสัมผัส: ไม่ตัดพื้นที่แตะของลิงก์อวาตาร์ในเซลล์ตาราง */
+@media (pointer: coarse), (max-width: 640px) {
+  .e-grid .e-rowcell:has(a.person-av-link) {
+    overflow: visible;
+  }
+}
+
 .e-grid .e-rowcell .e-btn.e-link {
   display: inline-block;
   max-width: 100%;
@@ -969,7 +976,7 @@ body.e-dark-mode .delivery-timeline__card[data-tone='warning'] .delivery-timelin
   min-width: 0;
   height: 100%;
   min-height: 220px;
-  border-radius: 14px;
+  border-radius: var(--radius-nested);
   overflow: hidden;
 }
 
@@ -1101,7 +1108,7 @@ body.e-light-mode .e-dashboardlayout .e-panel-header {
 .e-multiselect.e-popup,
 .e-datepicker.e-popup,
 .e-daterangepicker.e-popup {
-  border-radius: 18px !important;
+  border-radius: var(--radius-card) !important;
   background: var(--surface-glass-strong) !important;
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);

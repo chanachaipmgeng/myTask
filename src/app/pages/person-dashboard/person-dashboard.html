@@ -693,7 +693,7 @@
             @for (t of allTeams(); track t.id) {
               @let isChecked = manageAllowedTeams().includes(t.id);
               <label
-                class="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all"
+                class="flex items-center gap-2 p-2.5 rounded-[var(--radius-nested)] border cursor-pointer transition-all"
                 [class.border-blue-500]="isChecked"
                 [class.bg-blue-500/10]="isChecked"
                 [class.border-[color:var(--line)]]="!isChecked"

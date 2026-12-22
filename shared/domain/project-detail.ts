@@ -10,6 +10,8 @@ export interface ProjectStats {
   progressPercent: number;
   blockerCount: number;
   defectCount: number;
+  /** Unique tickets that are blocked or defects. A ticket that is both counts once. */
+  blockerDefectCount: number;
   stageDistribution: {
     status: string;
     label: string;

@@ -460,13 +460,13 @@
 </ul>
 <figure class="shot"><img src="manual-screenshots/quality-audit.webp" alt="ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)" /><figcaption>ช่วงที่ 4 หน้าตรวจคุณภาพ QA และ DoD Gate (/quality/audit)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/work-handoff.webp" alt="ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)" /><figcaption>ช่วงที่ 4 หน้างานค้าง &amp; SLA แยกเวลารอคิว QA (/work/handoff)</figcaption></figure>
-<p>#### ช่วงที่ 5 — แปลงเป็นผลงาน &amp; ดัชนี (<code>/me</code> + <code>/quality/tickets</code> + <code>/quality/ols</code> + <code>/reports</code>)</p>
+<p>#### ช่วงที่ 5 — แปลงเป็นผลงาน &amp; ดัชนี (<code>/me</code> + <code>/quality/tickets</code> + <code>/insights/ols</code> + <code>/reports</code>)</p>
 <ul>
-<li>ระบบคำนวณคะแนนรายใบ (<code>0–100</code>) แสดงที่ <strong><code>/quality/tickets</code></strong>, มอบเครดิต Reviewer (<code>10–15%</code>) / QA (<code>15–20%</code>), และอัปเดต <code>developmentIndex</code> บน <strong><code>/me</code></strong> กับ <strong><code>/quality/ols</code></strong> ทันที (หรือล็อกงวดเข้า <strong><code>/reports</code></strong> เมื่อผ่าน 4 ด่านใน <code>/admin/snapshot-check</code>)</li>
+<li>ระบบคำนวณคะแนนรายใบ (<code>0–100</code>) แสดงที่ <strong><code>/quality/tickets</code></strong>, มอบเครดิต Reviewer (<code>10–15%</code>) / QA (<code>15–20%</code>), และอัปเดต <code>developmentIndex</code> บน <strong><code>/me</code></strong> กับ <strong><code>/insights/ols</code></strong> ทันที (หรือล็อกงวดเข้า <strong><code>/reports</code></strong> เมื่อผ่าน 4 ด่านใน <code>/admin/snapshot-check</code>)</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/me.webp" alt="ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)" /><figcaption>ช่วงที่ 5 หน้าพื้นที่ของฉันสรุป Active WIP โควตา และดัชนี (/me)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/quality-tickets.webp" alt="ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)" /><figcaption>ช่วงที่ 5 หน้าตารางคะแนนรายใบงาน (/quality/tickets)</figcaption></figure>
-<figure class="shot"><img src="manual-screenshots/quality-ols.webp" alt="ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/quality/ols)" /><figcaption>ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/quality/ols)</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/quality-ols.webp" alt="ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/insights/ols)" /><figcaption>ช่วงที่ 5 หน้าวิเคราะห์พัฒนาการรายคน 6 มิติ (/insights/ols)</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/reports.webp" alt="ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)" /><figcaption>ช่วงที่ 5 หน้ารายงานผลคะแนนงวดที่แช่แข็ง (/reports)</figcaption></figure>
 </article>
 <hr />
@@ -489,7 +489,7 @@
 <ol>
 <li><strong>Delivery Risk Radar (<code>0–100</code> คะแนน, <code>shared/domain/analytics.ts</code>)</strong>: คำนวณจากคะแนนฐาน <code>15</code> + อัตราใช้เวลาเกิน Estimate (<code>&gt;1.5x +40</code>, <code>&gt;1.0x +25</code>) + วันทำงานที่เหลือ (<code>≤1 วัน +30</code>, <code>≤2 วัน +15</code>) + WIP ล้น (<code>&gt;2 ใบ +15</code>) + ไม่มีผู้รับ (<code>+20</code>) + เคย Reopen (<code>+15</code>) → แบ่งระดับ <code>สูงมาก ≥65</code>, <code>ปานกลาง ≥40</code>, <code>ต่ำ &lt;40</code></li>
 <li><strong>Sync Hygiene &amp; Z-Score Outlier (<code>/quality/report</code>)</strong>: จับ 6 ประเด็นข้อมูลขาดหายและแจ้ง <strong>Outlier</strong> เมื่อ <code>|Z-Score| ≥ 1.8</code> หรือ <code>Actual ÷ Estimate ≥ 1.75x</code> เทียบกับกลุ่มขนาดเดียวกัน (<code>XS–XL</code>)</li>
-<li><strong>OLS Regression &amp; 1-on-1 Coaching (<code>/quality/ols</code> &amp; <code>/team</code>)</strong>: คำนวณความชันแนวโน้ม (Slope ต่อเดือน) ของพนักงานและทีม เพื่อระบุจุดแข็งและหัวข้อโค้ชเฉพาะบุคคล</li>
+<li><strong>OLS Regression &amp; 1-on-1 Coaching (<code>/insights/ols</code> &amp; <code>/team</code>)</strong>: คำนวณความชันแนวโน้ม (Slope ต่อเดือน) ของพนักงานและทีม เพื่อระบุจุดแข็งและหัวข้อโค้ชเฉพาะบุคคล</li>
 <li><strong>3-Way Time Audit &amp; Stage Aging Handoff SLA</strong>: จับคู่เวลา 3 ทาง (Estimate vs OP Actual vs Git Span) เพื่อพบ Ghost In-Progress / ลืมลงเวลา และใช้กราฟ Stage Aging ปลดล็อกคอขวดข้ามแผนกด้วย <code>Ping Teams</code></li>
 <li><strong>Pre-Snapshot 4-Gate Check (<code>/admin/snapshot-check</code>)</strong>: ตรวจครบ 4 ด่าน (1. OpenProject ไม่มีใบเปิดไร้ผู้รับ · 2. ไม่มีคำขอค้างพิจารณา · 3. ตรวจวันลา &amp; แจ้งเตือนใบขาด Actual MD · 4. คำนวณโควตาครบ 100%) ก่อนแช่แข็งลง <code>/reports</code></li>
 </ol>
@@ -500,7 +500,7 @@
 <ul>
 <li><strong>ระยะที่ 1 (สัปดาห์ 1–2): Shadow Sync &amp; Clean Data</strong> — เปิด Staging เฉพาะทีมนำร่อง, คง <code>writeback = false</code>, ใช้ <code>/quality/report</code> อุดช่องโหว่การลง <code>Estimate</code> และ <code>Time Entries</code> บน myProject</li>
 <li><strong>ระยะที่ 2 (สัปดาห์ 3–4): Workflow, Git Link &amp; Fair Cutoff</strong> — บังคับตั้งชื่อ Branch มีรหัส <code>OP-xxxxx</code>, ลากการ์ดผ่าน <code>Ready for QA</code> เพื่อใช้ Fair Cutoff จริง, เปิด Auto-SLA ข้ามวันหยุด</li>
-<li><strong>ระยะที่ 3 (เดือนที่ 2): Capacity Queue &amp; Coaching</strong> — ใช้ <code>/work/queue</code> ดูกำลังคนว่างก่อนจ่ายงาน, ใช้ <code>/work/handoff</code> ปลดคอขวด QA, ใช้ <code>/quality/ols</code> คุย 1-on-1 เทียบพัฒนาการกับตัวเอง</li>
+<li><strong>ระยะที่ 3 (เดือนที่ 2): Capacity Queue &amp; Coaching</strong> — ใช้ <code>/work/queue</code> ดูกำลังคนว่างก่อนจ่ายงาน, ใช้ <code>/work/handoff</code> ปลดคอขวด QA, ใช้ <code>/insights/ols</code> คุย 1-on-1 เทียบพัฒนาการกับตัวเอง</li>
 <li><strong>ระยะที่ 4 (เดือนที่ 3+): Multi-Team Snapshot Governance</strong> — ตรวจ 4 ด่านสิ้นเดือนใน <code>/admin/snapshot-check</code> ก่อนออกรายงาน <code>/reports</code> และ <code>/teams</code> AI Executive Briefing</li>
 </ul>
 </article>

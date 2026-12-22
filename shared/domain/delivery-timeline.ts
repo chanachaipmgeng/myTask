@@ -40,8 +40,8 @@ export function buildDeliveryTimeline(
       id: 'start',
       title: 'เริ่มงานจริง',
       detail: started
-        ? 'เข้า In Progress แล้ว — นับเป็นวันเริ่มงานจริง'
-        : 'ยังไม่เข้า In Progress',
+        ? 'เข้ากำลังทำแล้ว — นับเป็นวันเริ่มงานจริง'
+        : 'ยังไม่เข้ากำลังทำ',
       at: ticket.actualStartOn ?? null,
       done: started,
       current: status === 'In Progress' || status === 'Reopened',
@@ -58,7 +58,7 @@ export function buildDeliveryTimeline(
       detail: dueLocked
         ? ticket.originalFirstDueOn && ticket.originalFirstDueOn !== ticket.firstDueOn
           ? `เดิม ${ticket.originalFirstDueOn} · ปัจจุบัน ${ticket.firstDueOn ?? ticket.dueOn}`
-          : `First Due ${ticket.firstDueOn ?? ticket.dueOn}`
+          : `วันส่งครั้งแรก ${ticket.firstDueOn ?? ticket.dueOn}`
         : 'ยังไม่ล็อกวันส่งครั้งแรก',
       at: ticket.firstDueOn ?? ticket.dueOn ?? null,
       done: dueLocked,
@@ -73,7 +73,7 @@ export function buildDeliveryTimeline(
     step({
       id: 'mr',
       title: 'แนบลิงก์ MR',
-      detail: hasMr ? ticket.mrLink!.trim() : 'ยังไม่มีลิงก์ Merge Request',
+      detail: hasMr ? ticket.mrLink!.trim() : 'ยังไม่มีลิงก์ MR',
       at: hasMr ? (ticket.devDeliveredOn ?? ticket.readyForQaAt ?? ticket.actualStartOn ?? null) : null,
       done: hasMr || rank >= STATUS_RANK['Code Review'],
       current: status === 'Code Review' && !hasMr,
@@ -108,10 +108,10 @@ export function buildDeliveryTimeline(
   items.push(
     step({
       id: 'ready-qa',
-      title: 'ส่งเข้า Ready for QA',
+      title: 'ส่งเข้าพร้อมตรวจ QA',
       detail: delivered
-        ? 'จุดวัด On-time ของ Dev (Fair Cutoff) — ไม่นับคิวรอ QA'
-        : 'ยังไม่ย้ายเข้า Ready for QA',
+        ? 'จุดวัดส่งตรงของ Dev — ไม่นับคิวรอ QA'
+        : 'ยังไม่ย้ายเข้าพร้อมตรวจ QA',
       at: ticket.readyForQaAt ?? ticket.devDeliveredOn ?? null,
       done: delivered,
       current: status === 'Ready for QA' || status === 'In QA',
@@ -124,8 +124,8 @@ export function buildDeliveryTimeline(
     items.push(
       step({
         id: 'reopen',
-        title: `ตีกลับ / Reopen × ${ticket.reopenCount}`,
-        detail: 'มีรอบ reopen จาก QA หรือรีวิว',
+        title: `ตีกลับ / เปิดซ้ำ × ${ticket.reopenCount}`,
+        detail: 'มีรอบเปิดซ้ำจาก QA หรือรีวิว',
         at: null,
         done: true,
         current: status === 'Reopened',
@@ -139,8 +139,8 @@ export function buildDeliveryTimeline(
   items.push(
     step({
       id: 'done',
-      title: 'ปิดงาน Done',
-      detail: closed ? 'ปิดการ์ดแล้ว' : 'ยังไม่ปิดเข้า Done',
+      title: 'ปิดงาน',
+      detail: closed ? 'ปิดการ์ดแล้ว' : 'ยังไม่ปิดงาน',
       at: ticket.closedOn ?? null,
       done: closed,
       current: status === 'Done',
