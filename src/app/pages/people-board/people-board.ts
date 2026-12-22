@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { canOpenPersonWorkspace } from '../../core/person-nav';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { trackWeights, weeklyQuotas } from '../../core/admin-settings';
@@ -20,6 +21,7 @@ import {
   toneForAlertLabel,
   trackToneMap,
   type BadgeTone,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
@@ -38,6 +40,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
   selector: 'app-people-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     SfButtonComponent,
     DecimalPipe,
     KpiStatCardComponent,
@@ -58,6 +61,8 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 export class PeopleBoard {
   private readonly scorecard = inject(ScorecardService);
   protected readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly theme = inject(ThemeService);
   protected readonly viewport = inject(ViewportService);
   private readonly chartDrill = inject(ChartDrillService);
@@ -65,10 +70,19 @@ export class PeopleBoard {
   protected readonly target = INDEX_TARGET;
   protected readonly fields = { text: 'text', value: 'value' };
 
+  /** The chart is readable up to about this many people; the table below lists everyone. */
+  protected readonly chartMax = 20;
+  protected readonly chartRows = computed(() =>
+    this.rows()
+      .filter((row) => row.index > 0)
+      .sort((a, b) => b.index - a.index)
+      .slice(0, this.chartMax),
+  );
+
   protected readonly chartSeries = computed<SfChartSeriesConfig[]>(() => [
     {
       type: 'Column',
-      dataSource: this.rows(),
+      dataSource: this.chartRows(),
       xName: 'nickname',
       yName: 'index',
       pointColorMapping: 'color',
@@ -142,7 +156,7 @@ export class PeopleBoard {
   /** ใบเปิดของคนในกระดานนี้ — แหล่งเดียวของการ์ด «ใบเปิดรวม» ทั้งตัวเลขและรายการเมื่อกด */
   private readonly boardOpenTickets = computed(() => {
     const ids = new Set(this.rows().map((row) => row.id));
-    return this.scorecard.tickets().filter((t) => !t.closed && !!t.assigneeId && ids.has(t.assigneeId));
+    return this.closedSource.tickets().filter((t) => !t.closed && !!t.assigneeId && ids.has(t.assigneeId));
   });
 
   /** การ์ด «ใบเปิดรวม» → ใบเปิดของคนในกระดาน */
@@ -209,7 +223,7 @@ export class PeopleBoard {
   };
 
   private readonly roster = computed(() =>
-    buildPeopleRoster(this.scorecard.roster(), this.scorecard.tickets(), {
+    buildPeopleRoster(this.scorecard.roster(), this.closedSource.tickets(), {
       weights: trackWeights(),
       quotas: weeklyQuotas(),
       leaves: this.scorecard.leaves(),
@@ -249,9 +263,9 @@ export class PeopleBoard {
 
   /** แท่งดัชนี → ใบที่ปิดของคนนั้น (ชุดที่ใช้คิดดัชนี) */
   protected onIndexPointClick(args: ChartPointArgs): void {
-    const row = this.rows()[chartPointIndex(args)];
+    const row = this.chartRows()[chartPointIndex(args)];
     if (!row) return;
-    const tickets = this.scorecard.tickets().filter((ticket) => ticket.assigneeId === row.id && ticket.closed);
+    const tickets = this.closedSource.tickets().filter((ticket) => ticket.assigneeId === row.id && ticket.closed);
     this.chartDrill.openTickets(`ใบงานที่ปิดของ ${row.nickname}`, tickets, {
       note: `ดัชนี ${row.index} · ยังเปิดอยู่ ${row.openCount} ใบ`,
       emptyText: 'ยังไม่มีใบที่ปิด ดัชนีจึงยังไม่มีข้อมูล',

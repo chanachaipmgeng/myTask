@@ -14,6 +14,7 @@ import { workBacklogRows } from '../../core/work-views';
 import {
   FilterChipOption,
   FilterChipsComponent,
+  LoadingSkeletonComponent,
   PageWorkspaceComponent,
   SectionCardComponent,
 } from '../../shared/ui';
@@ -24,6 +25,7 @@ import {
   SfGridOptions,
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
+import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { workHubBacklogTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
@@ -38,6 +40,8 @@ import { WorkHubFilter } from './work-hub-filter';
     SfGridComponent,
     FilterChipsComponent,
     QueuePage,
+    LoadingSkeletonComponent,
+    SfMessageComponent,
   ],
   templateUrl: './work-backlog.html',
 })
@@ -82,6 +86,7 @@ export class WorkBacklog {
       }
     });
   private readonly scorecard = inject(ScorecardService);
+  protected readonly dataState = this.scorecard.ticketsDataState;
   private readonly hub = inject(WorkHubFilter);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);

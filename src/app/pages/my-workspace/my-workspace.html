@@ -58,6 +58,7 @@
     }
     <app-kpi-stat
       title="กำลังทำ"
+      [state]="dataState()"
       [value]="activeWipCount()"
       [trendValue]="activeWipInHandCount() <= 2 ? 'งานค้างปกติ' : 'งานค้างล้น'"
       [trendDirection]="activeWipInHandCount() <= 2 ? 'up' : 'down'"
@@ -71,6 +72,7 @@
     />
     <app-kpi-stat
       title="ปิดสมบูรณ์แล้ว"
+      [state]="dataState()"
       [value]="view().closedCount"
       [trendValue]="view().closedCount === 0 ? 'ยังไม่มีงานปิด' : closedProgressPct() + '% ปิดแล้ว'"
       [trendDirection]="view().closedCount > 0 && view().index >= view().target ? 'up' : 'flat'"
@@ -84,6 +86,7 @@
     />
     <app-kpi-stat
       title="เลยกำหนด / เสี่ยง"
+      [state]="dataState()"
       [value]="overdueOrRiskCount()"
       [trendValue]="overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องติดตาม'"
       [trendDirection]="overdueOrRiskCount() === 0 ? 'up' : 'down'"
@@ -97,6 +100,7 @@
     />
     <app-kpi-stat
       [title]="freeMd() < 0 ? 'งานเกินโควตาสัปดาห์นี้' : 'โควตาว่างสัปดาห์นี้'"
+      [state]="dataState()"
       [value]="freeMdLabel()"
       [hint]="quotaHint()"
       iconCss="e-icons e-timeline-today"
@@ -121,7 +125,7 @@
       <app-section-card
         title="สิ่งที่ต้องทำวันนี้"
         subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อดูรายละเอียด"
-        [badge]="topTodoItems().length.toLocaleString('th-TH') + ' รายการ'"
+        [badge]="dataState() === 'ready' ? topTodoItems().length.toLocaleString('th-TH') + ' รายการ' : ''"
         badgeTone="warning"
       >
         <div actions class="flex flex-wrap items-center gap-2">
@@ -132,11 +136,15 @@
             (valueChange)="setTodoFilter($event)"
           />
           <app-sf-button cssClass="e-flat e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">
-            ดูทั้งหมด ({{ view().openWork.length }})
+            ดูทั้งหมด{{ dataState() === 'ready' ? ' (' + view().openWork.length + ')' : '' }}
           </app-sf-button>
         </div>
 
-        @if (topTodoItems().length === 0) {
+        @if (dataState() === 'loading') {
+          <app-loading-skeleton variant="table" [rows]="4" />
+        } @else if (dataState() === 'failed') {
+          <app-sf-message severity="Error" content="โหลดใบงานไม่สำเร็จ จึงยังบอกไม่ได้ว่ามีงานค้างหรือไม่ ลองรีเฟรชหน้า" />
+        } @else if (topTodoItems().length === 0) {
           <div class="me-empty-state">
             <span class="me-empty-state__icon e-icons e-check"></span>
             <p class="me-empty-state__title">{{ todoFilter() === 'focus' && dueAgenda().length > 0 ? 'ไม่มีงานครบกำหนดในสัปดาห์นี้' : 'ไม่มีใบงานค้างในมือ' }}</p>
@@ -221,7 +229,7 @@
             } @else {
               <div class="me-empty-state">
                 <span class="me-empty-state__icon e-icons e-chart" aria-hidden="true"></span>
-                <p class="me-empty-state__title">ยังไม่มีใบงานในรอบนี้</p>
+                <p class="me-empty-state__title">{{ dataState() === 'loading' ? 'กำลังโหลด…' : dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีใบงานในรอบนี้' }}</p>
               </div>
             }
           </div>
@@ -285,7 +293,7 @@
         @if (activityFeed().length === 0) {
           <div class="me-empty-state">
             <span class="me-empty-state__icon e-icons e-timeline-today"></span>
-            <p class="me-empty-state__title">ยังไม่มีประวัติกิจกรรมในรอบนี้</p>
+            <p class="me-empty-state__title">{{ dataState() === 'loading' ? 'กำลังโหลด…' : dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีประวัติกิจกรรมในรอบนี้' }}</p>
           </div>
         } @else {
           <ng-template #activityStepTpl let-data>
@@ -325,7 +333,9 @@
           badgeTone="info"
         >
           <app-sf-button actions cssClass="e-primary e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">เปิดรายการงานที่เปิด</app-sf-button>
-          @if (topTodoItems().length === 0) {
+          @if (dataState() !== 'ready') {
+            <app-sf-message [content]="dataState() === 'loading' ? 'กำลังโหลดใบงาน…' : 'โหลดใบงานไม่สำเร็จ ลองรีเฟรชหน้า'" [severity]="dataState() === 'loading' ? 'Info' : 'Error'" />
+          } @else if (topTodoItems().length === 0) {
             <app-sf-message content="ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ" severity="Success" />
           } @else {
             <ul class="m-0 flex list-none flex-col gap-2 p-0">
@@ -435,7 +445,7 @@
 
         <div
           class="me-insight-row"
-          [attr.data-tone]="overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
+          [attr.data-tone]="dataState() !== 'ready' ? null : overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
           [class.is-clickable]="myRisks().length > 0"
           [attr.role]="myRisks().length > 0 ? 'button' : null"
           [attr.tabindex]="myRisks().length > 0 ? 0 : null"
@@ -444,7 +454,9 @@
         >
           <span class="me-insight-row__icon e-icons" [class.e-warning]="overdueOrRiskCount() > 0" [class.e-check]="overdueOrRiskCount() === 0" aria-hidden="true"></span>
           <div class="me-insight-row__text">
-            @if (overdueOrRiskCount() > 0) {
+            @if (dataState() !== 'ready') {
+              <strong>{{ dataState() === 'loading' ? 'กำลังโหลดใบงาน…' : 'โหลดใบงานไม่สำเร็จ' }}</strong>
+            } @else if (overdueOrRiskCount() > 0) {
               <strong>มี {{ overdueOrRiskCount() }} งานต้องเฝ้าระวัง</strong>
               <span>{{ myRisks()[0]?.ticketId ? myRisks()[0].ticketId + ' · ' + myRisks()[0].title : 'ตรวจกำหนดส่งเพื่อรักษาคะแนน On-time' }}</span>
             } @else {

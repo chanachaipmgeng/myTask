@@ -19,6 +19,7 @@
     </div>
   </app-page-head>
 
+  <app-closed-data-notice notices [source]="closedSource" />
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       layout="icon-start"
@@ -61,7 +62,7 @@
     <app-section-card
       [title]="'กราฟดัชนีพัฒนาการเทียบเกณฑ์มาตรฐาน (' + target + ')'"
       subtitle="ดัชนีคิดจากใบที่ปิดใน 180 วัน · ส่วนแผนเทียบ MD ที่ปิดกับโควตาสัปดาห์ × จำนวนสัปดาห์ (หักวันลา). คอลัมน์งานค้างคือใบที่ยังไม่ปิด ความแม่นคือสัดส่วนใบที่อัตราส่วนใช้จริงต่อประมาณการอยู่ใน 0.8–1.5. กดที่กราฟเพื่อดูใบงาน"
-      [badge]="'เป้า ' + target"
+      [badge]="(summary().scored > chartMax ? chartMax + ' คนแรกจาก ' + summary().scored + ' คนที่มีคะแนน · ' : '') + 'เป้า ' + target"
       badgeTone="secondary"
     >
       <div class="chart-frame m-0">
@@ -88,16 +89,20 @@
         <app-status-badge [value]="data.trackLabel" [toneMap]="trackToneMap" />
       </ng-template>
       <ng-template #indexTpl let-data>
-        <div class="grid-index-cell">
-          <span class="grid-index-value">{{ data.index | number: '1.0-1' }}</span>
-          <app-sf-progress
-            [id]="'people-index-' + data.id"
-            class="grid-cell-progress"
-            height="12"
-            [value]="data.index"
-            [options]="{ tone: 'auto' }"
-          />
-        </div>
+        @if (data.index > 0) {
+          <div class="grid-index-cell">
+            <span class="grid-index-value">{{ data.index | number: '1.0-1' }}</span>
+            <app-sf-progress
+              [id]="'people-index-' + data.id"
+              class="grid-cell-progress"
+              height="12"
+              [value]="data.index"
+              [options]="{ tone: 'auto' }"
+            />
+          </div>
+        } @else {
+          <span class="text-muted" title="ไม่มีใบที่ปิดใน 180 วัน จึงยังไม่มีดัชนี">—</span>
+        }
       </ng-template>
       <ng-template #alertTpl let-data>
         <app-status-badge [label]="data.alertLabel" [tone]="alertTone(data.alertLabel)" />

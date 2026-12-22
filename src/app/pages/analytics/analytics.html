@@ -78,6 +78,7 @@
   </div>
 
   <div notices>
+    <app-closed-data-notice [source]="closedSource" />
     @if (message()) {
       <app-sf-message [content]="message()" severity="Success" />
     }

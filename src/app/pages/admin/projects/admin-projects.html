@@ -20,6 +20,7 @@
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="โปรเจกต์ทั้งหมด"
+      [state]="summaryState()"
       [value]="summary().totalProjects"
       hint="ตามตัวกรองปัจจุบัน"
       iconCss="e-icons e-folder"
@@ -29,6 +30,7 @@
 
     <app-kpi-stat
       title="เปิดใช้งาน"
+      [state]="summaryState()"
       [value]="summary().activeProjects"
       hint="โปรเจกต์ที่มองเห็นในระบบ"
       iconCss="e-icons e-check"
@@ -38,6 +40,7 @@
 
     <app-kpi-stat
       title="ใบงานคงค้างรวม"
+      [state]="summaryState()"
       [value]="summary().totalActiveTickets"
       hint="ทุกใบที่ยังไม่ปิดในโปรเจกต์เหล่านี้ · ทุกทีม รวมใบที่ยังไม่มีผู้รับ"
       iconCss="e-icons e-chart"
@@ -47,6 +50,7 @@
 
     <app-kpi-stat
       title="ยังไม่ระบุทีม"
+      [state]="summaryState()"
       [value]="summary().unassignedTeamsCount"
       hint="โปรเจกต์ส่วนกลางที่เปิดให้ทุกทีม"
       iconCss="e-icons e-people"

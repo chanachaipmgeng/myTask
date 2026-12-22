@@ -17,8 +17,10 @@ import {
   PersonScore,
   ScoreTicketOptions,
   TrackWeights,
+  indexTicketsByPerson,
   roundMd,
   scorePerson,
+  scorePersonIndexed,
   scoreTicket,
 } from './scoring';
 import { opinionStarsOrNull } from './opinion-stars';
@@ -951,12 +953,14 @@ export function runPreflightChecklist(
   // Same plan quota as the freeze (buildPeriodSnapshots): the weekly quota over the whole period.
   const currentOptions = bounds ? periodScoreOptions(bounds, scoreOptions) : scoreOptions;
   const previousOptions = previousBounds ? periodScoreOptions(previousBounds, scoreOptions) : scoreOptions;
+  const currentIndex = indexTicketsByPerson(scoped);
+  const previousIndex = previousScoped ? indexTicketsByPerson(previousScoped) : null;
   const previewDiffs: SnapshotPreviewDiffRow[] = people.map((p) => {
-    const liveScore = scorePerson(p, scoped, weights, currentOptions);
+    const liveScore = scorePersonIndexed(p, currentIndex, weights, currentOptions);
     const curr = roundMd(liveScore.developmentIndex);
     // Period mode compares with the period before; without a period there is no earlier round, so the target stands in.
-    const prev = previousScoped
-      ? roundMd(scorePerson(p, previousScoped, weights, previousOptions).developmentIndex)
+    const prev = previousIndex
+      ? roundMd(scorePersonIndexed(p, previousIndex, weights, previousOptions).developmentIndex)
       : INDEX_TARGET;
     const diff = roundMd(curr - prev);
     const isTargetMet = curr >= INDEX_TARGET;

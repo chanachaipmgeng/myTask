@@ -32,6 +32,7 @@
   </div>
 
   <div notices class="flex flex-col gap-2">
+    <app-closed-data-notice [source]="closedSource" />
     @if (statusMessage()) {
       <app-sf-message [content]="statusMessage()" severity="Success" />
     }
@@ -46,7 +47,7 @@
     }
     @if (viewMode() !== 'slate' && isVirtualized()) {
       <app-sf-message
-        [content]="'แสดง 150 ใบที่ใกล้วันส่งที่สุด (จากทั้งหมด ' + tasks().length.toLocaleString('th-TH') + ' รายการ) ใบค้างนานอยู่ท้าย — เลือกโปรเจกต์หรือคนเพื่อดูส่วนที่เหลือ'"
+        [content]="'แสดง 150 ใบที่วันส่งใกล้วันนี้ที่สุด (จากทั้งหมด ' + tasks().length.toLocaleString('th-TH') + ' รายการ) ใบค้างนานอยู่ท้าย — เลือกโปรเจกต์หรือคนเพื่อดูส่วนที่เหลือ'"
         severity="Info"
       />
     }

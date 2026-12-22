@@ -281,10 +281,20 @@ export function evaluatePolicySla(
 
   if (reply) {
     if (!policy || reply <= policy) {
+      // Answered in time says nothing about delivery: an open ticket past its due date must not read as fine.
+      const due = normalizeIsoDateOnly(ticket.dueOn);
+      if (!ticket.closed && due && due < today) {
+        return {
+          state: 'replied-on-time',
+          label: `ตอบทัน Policy แต่งานยังเปิดและเลยกำหนดส่ง (${due})`,
+          shortLabel: 'ตอบทัน · เลยกำหนด',
+          tone: 'warning',
+        };
+      }
       return {
         state: 'replied-on-time',
-        label: 'ทัน Policy SLA',
-        shortLabel: 'ทัน SLA',
+        label: 'ตอบทัน Policy',
+        shortLabel: 'ตอบทัน Policy',
         tone: 'success',
       };
     }

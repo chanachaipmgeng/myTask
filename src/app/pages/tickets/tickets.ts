@@ -1,3 +1,4 @@
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageName } from '../../core/page-name';
 import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -67,6 +68,7 @@ import {
   weekToneMap,
   workflowStatusToneMap,
   type BadgeTone,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import { SfAccordionComponent, SfAccordionItem } from '../../shared/sf/sf-accordion/sf-accordion';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
@@ -96,6 +98,7 @@ import {
 /** ฟิลด์เรียงที่ API รองรับบน Ticket ดิบ (คะแนนคำนวณฝั่ง client หลังโหลดหน้า) */
 const TICKET_REMOTE_SORT_FIELDS = new Set([
   'id',
+  'title',
   'module',
   'estimateMd',
   'actualMd',
@@ -116,6 +119,7 @@ type TypeFilter = string;
   selector: 'app-tickets',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     SfButtonComponent,
     PersonAvatarComponent,
     PageHeadComponent,
@@ -153,6 +157,10 @@ export class TicketsPage {
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() =>
+    this.isMine() ? [this.activePersonId()] : this.workspace.teamPeopleIds(),
+  );
   protected readonly browse = inject(TicketBrowseState);
   protected readonly viewport = inject(ViewportService);
 
@@ -204,7 +212,7 @@ export class TicketsPage {
   private readonly workspaceTickets = computed(() => {
     const scope = this.workspace.scope();
     return filterTicketsByWorkspace(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       { ...scope, personId: '', personIds: [], statusScope: 'all' },
       this.workspace.activeCycle(),
@@ -240,7 +248,8 @@ export class TicketsPage {
 
   protected readonly ticketColumns = computed<SfGridColumn[]>(() => [
     { field: 'id', headerText: 'รหัส', width: 92 },
-    { field: 'module', headerText: 'ชื่องาน / โมดูล', width: this.isMine() ? 180 : 150, visible: true },
+    { field: 'title', headerText: 'ชื่องาน', width: this.isMine() ? 220 : 200, visible: true },
+    { field: 'module', headerText: 'โมดูล', width: 130, visible: false },
     { field: 'workflowStatus', headerText: 'สถานะงาน', width: 124, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
     { field: 'manage', headerText: 'จัดการ', width: 128, allowFiltering: false, allowSorting: false },
     { field: 'trackLabel', headerText: 'สาย', width: 100, visible: false },
@@ -298,18 +307,19 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v14-remote'
-          : 'my-tickets-score-grid-v14'
+          ? 'my-tickets-score-grid-v15-remote'
+          : 'my-tickets-score-grid-v15'
         : this.useRemote()
-          ? 'tickets-score-grid-v14-remote'
-          : 'tickets-score-grid-v14',
+          ? 'tickets-score-grid-v15-remote'
+          : 'tickets-score-grid-v15',
       enablePersistence: true,
       search: false,
-      sortSettings: {
+      // Online the server opens on the latest closed tickets (remoteSort), which is not a grid column.
+      sortSettings: this.useRemote() ? { columns: [] } : {
         columns: [
           {
-            field: this.useRemote() ? 'id' : 'score',
-            direction: this.useRemote() ? 'Ascending' : 'Descending',
+            field: 'score',
+            direction: 'Descending',
           },
         ],
       },
@@ -407,8 +417,8 @@ export class TicketsPage {
   /** Remote page state (เมื่อ API ออนไลน์) */
   private readonly remotePage = signal(1);
   private readonly remotePageSize = signal(15);
-  private readonly remoteSort = signal('id');
-  private readonly remoteDir = signal<'asc' | 'desc'>('asc');
+  private readonly remoteSort = signal('closedOn');
+  private readonly remoteDir = signal<'asc' | 'desc'>('desc');
   /** Column filter menus (status, type, size), sent to the API as predicates. */
   private readonly remoteFilters = signal<NonNullable<ListQueryParams['filters']>>([]);
   private readonly remoteRows = signal<TicketRow[]>([]);
@@ -546,7 +556,7 @@ export class TicketsPage {
       { text: 'Dropped (ยุติแนวทางนี้)', value: 'Dropped' },
     ];
     const seen = new Set(base.map((b) => b.value));
-    for (const t of this.scorecard.tickets()) {
+    for (const t of this.closedSource.tickets()) {
       const val = (t.pocResult ?? '').trim();
       if (val && !seen.has(val)) {
         seen.add(val);
@@ -566,7 +576,7 @@ export class TicketsPage {
       { text: 'Environment (เซิร์ฟเวอร์/ตั้งค่า)', value: 'Environment' },
     ];
     const seen = new Set(base.map((b) => b.value));
-    for (const t of this.scorecard.tickets()) {
+    for (const t of this.closedSource.tickets()) {
       const val = (t.bugCause ?? '').trim();
       if (val && !seen.has(val)) {
         seen.add(val);
@@ -611,7 +621,7 @@ export class TicketsPage {
       .filter(
         (row) =>
           query === '' ||
-          `${row.id} ${row.module} ${row.displayType} ${row.assignee}`.toLowerCase().includes(query),
+          `${row.id} ${row.title} ${row.module} ${row.displayType} ${row.assignee}`.toLowerCase().includes(query),
       );
   });
 
@@ -651,8 +661,7 @@ export class TicketsPage {
         .filter((p) => !narrowed || narrowed.has(p.id))
         .map((p) => p.id),
     );
-    const closedIds = new Set(scoped.filter((t) => t.closed).map((t) => t.id));
-    const closedRows = this.scorecard.ticketRows().filter((r) => closedIds.has(r.id) && r.score !== null);
+    const closedRows = this.scorecard.mapTicketsToRows(scoped.filter((t) => t.closed)).filter((r) => r.score !== null);
     const avgScore =
       closedRows.length > 0
         ? Math.round((closedRows.reduce((sum, r) => sum + (r.score ?? 0), 0) / closedRows.length) * 10) / 10
@@ -675,7 +684,7 @@ export class TicketsPage {
         ? ''
         : unownedOpenNote(
             countUnownedOpenForPeople(
-              this.scorecard.tickets(),
+              this.closedSource.tickets(),
               this.scorecard.people(),
               // A narrowed people pick is not a whole team, so the helper returns 0 for it.
               this.scorecard.people().filter((p) => ownerIds.has(p.id)),
@@ -693,7 +702,7 @@ export class TicketsPage {
     const ids = new Set(this.localRows().map((row) => row.id));
     this.chartDrill.openTickets(
       this.isMine() ? 'ใบงานของฉันในตาราง' : 'ใบงานในตาราง',
-      this.scorecard.tickets().filter((t) => ids.has(t.id)),
+      this.closedSource.tickets().filter((t) => ids.has(t.id)),
       { emptyText: 'ไม่มีใบงานในตาราง' },
     );
   }

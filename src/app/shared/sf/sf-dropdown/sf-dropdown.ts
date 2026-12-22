@@ -28,6 +28,7 @@ export interface SfDropdownOptions {
       [enabled]="!disabled()"
       [placeholder]="options().placeholder ?? placeholder()"
       [allowFiltering]="options().allowFiltering ?? allowFiltering()"
+      filterType="Contains"
       [filterBarPlaceholder]="options().filterBarPlaceholder ?? filterBarPlaceholder()"
       [showClearButton]="options().showClearButton ?? showClearButton()"
       [enableVirtualization]="options().enableVirtualization ?? false"

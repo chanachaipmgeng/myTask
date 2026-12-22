@@ -31,6 +31,7 @@
   </div>
 
   <div notices class="flex flex-col gap-2">
+    <app-closed-data-notice [source]="closedSource" />
     <p class="fine m-0 hidden sm:block">{{ boardWeekNote() }}</p>
     @if (boardNotice(); as note) {
       <app-sf-message [content]="note" severity="Info" />
@@ -323,9 +324,11 @@
   dialogId="boardBlockDialog"
   header="ยังเปลี่ยนสถานะหรือบันทึกไม่ได้"
   [message]="blockMessage()"
-  confirmLabel="รับทราบ"
-  [showCancel]="false"
+  [confirmLabel]="blockedTicketId() ? 'เปิดใบงานเพื่อเติมข้อมูล' : 'รับทราบ'"
+  cancelLabel="ปิด"
+  [showCancel]="!!blockedTicketId()"
   width="440px"
+  (confirmed)="openBlockedTicket()"
 ></app-confirm-dialog>
 
 <app-confirm-dialog

@@ -32,6 +32,7 @@ import { OpenProjectSyncService } from './integrations/openproject/openproject.s
 import { KpiSnapshotService } from './kpi/kpi-snapshot.service';
 import { RetentionService } from './privacy/retention.service';
 import { RubricApprovalService } from './scoring/rubric-approval.service';
+import { PeopleScoresService } from './scoring/people-scores.service';
 import { ScoreLedgerService } from './scoring/score-ledger.service';
 import { TeamsAlertsService } from './integrations/teams/teams-alerts.service';
 import { TeamsOutboxService } from './integrations/teams/teams-outbox.service';
@@ -71,6 +72,7 @@ import { GitLabEventsSyncService } from './integrations/gitlab/gitlab-events-syn
     OpenProjectSyncService,
     KpiSnapshotService,
     ScoreLedgerService,
+    PeopleScoresService,
     TeamsOutboxService,
     TeamsAlertsService,
     NotificationsService,

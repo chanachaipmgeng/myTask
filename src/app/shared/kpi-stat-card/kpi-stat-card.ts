@@ -12,6 +12,8 @@ import { CountUpDirective } from '../ui/count-up';
 
 export type { BadgeTone as KpiBadgeTone } from '../ui/badge';
 export type KpiAccent = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'teal' | 'violet' | 'coral';
+/** `loading` and `failed` hide the number: a 0 on screen must mean a real 0. */
+export type KpiState = 'ready' | 'loading' | 'failed';
 export type KpiLayout = 'stack' | 'icon-start' | 'icon-end';
 export type KpiTrendDirection = 'up' | 'down' | 'flat';
 export type KpiSparklineType = 'Line' | 'Area' | 'Column' | 'WinLoss';
@@ -49,6 +51,7 @@ export class KpiStatCardComponent {
   @Input() title = '';
   @Input() value: string | number = '';
   @Input() hint = '';
+  @Input() state: KpiState = 'ready';
   @Input() badge = '';
   @Input() badgeTone: BadgeTone = 'info';
   @Input() iconCss = '';
@@ -70,19 +73,37 @@ export class KpiStatCardComponent {
   @Input() active: boolean | null = null;
   @Output() readonly activate = new EventEmitter<void>();
 
+  protected shownValue(): string | number {
+    return this.state === 'loading' ? '…' : this.state === 'failed' ? '—' : this.value;
+  }
+
+  protected shownHint(): string {
+    if (this.state === 'loading') return 'กำลังโหลดข้อมูล';
+    if (this.state === 'failed') return 'โหลดข้อมูลไม่สำเร็จ ลองรีเฟรชหน้า';
+    return this.trendLabel || this.hint;
+  }
+
+  protected shownAccent(): KpiAccent {
+    return this.state === 'ready' ? this.accent : 'default';
+  }
+
+  protected canClick(): boolean {
+    return this.clickable && this.state === 'ready';
+  }
+
   /** Long text values (「ยังไม่ได้ตั้งค่า」, 「ธ.ค. 2026 (เดือนนี้)」) use a smaller size so they stay on one line. */
   protected isLongValue(): boolean {
-    return typeof this.value === 'string' && this.value.trim().length > 10;
+    return this.state === 'ready' && typeof this.value === 'string' && this.value.trim().length > 10;
   }
 
   protected onActivate(event?: Event): void {
-    if (!this.clickable) return;
+    if (!this.canClick()) return;
     event?.preventDefault();
     this.activate.emit();
   }
 
   protected mappedGlowTone(): MotionGlowTone {
-    switch (this.accent) {
+    switch (this.shownAccent()) {
       case 'success':
       case 'teal':
         return 'good';

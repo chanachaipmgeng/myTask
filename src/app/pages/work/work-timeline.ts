@@ -1,3 +1,6 @@
+import { WorkspaceFilter } from '../../core/workspace-filter';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
+import { ClosedDataNoticeComponent } from '../../shared/ui/closed-data-notice/closed-data-notice';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,7 +29,7 @@ import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
-import { GANTT_WINDOW_MAX_DAYS, attentionOrder, ganttTimelineWindow, workGanttTasks } from '../../core/work-views';
+import { GANTT_WINDOW_MAX_DAYS, ganttTimelineWindow, nearestDueOrder, workGanttTasks } from '../../core/work-views';
 import { buildProjectSlate } from '../../../../shared/domain/project-work';
 import { todayInBangkok } from '../../core/workflow';
 import {
@@ -49,6 +52,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   selector: 'app-work-timeline',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     TicketAssigneeComponent,
     RouterLink,
     PageWorkspaceComponent,
@@ -66,6 +70,7 @@ export class WorkTimeline {
   private readonly hub = inject(WorkHubFilter);
   protected readonly browse = inject(TicketBrowseState);
   private readonly notice = inject(ShellNotice);
+  private readonly workspace = inject(WorkspaceFilter);
   private readonly ticketDetail = inject(TicketDetailService);
   protected readonly theme = inject(ThemeService);
 
@@ -195,6 +200,9 @@ export class WorkTimeline {
     () => currentSession()?.person.id ?? currentViewer().id,
   );
 
+  /** Closed tickets of the last 180 days from the server; the app's own list holds only part of them. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
+
   protected readonly browseQuery = computed(() =>
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
@@ -204,7 +212,7 @@ export class WorkTimeline {
   protected readonly statusCounts = computed(() =>
     countTicketBrowseStatuses(
       workHubPeopleTickets(
-        this.scorecard.tickets(),
+        this.closedSource.tickets(),
         this.scorecard.people(),
         this.hubOptions(),
         this.browseQuery(),
@@ -215,7 +223,7 @@ export class WorkTimeline {
   /** สเลตโปรเจกต์นับใบที่ปิดด้วย จึงไม่ตามชิปสถานะใบงานหรือถังวัน */
   protected readonly slateTickets = computed(() =>
     workHubPeopleTickets(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       { ...this.hubOptions(), dueBucket: 'all' },
       this.browseQuery(),
@@ -257,13 +265,13 @@ export class WorkTimeline {
 
   protected readonly tasks = computed(() => {
     const browsed = workHubBrowsedTickets(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       this.hubOptions(),
       this.browseQuery(),
     );
-    // Over the cap, the Gantt keeps the first rows: put what is due around now first.
-    const ordered = browsed.length > WorkTimeline.VIRTUALIZE_THRESHOLD ? attentionOrder(browsed) : browsed;
+    // Over the cap, the Gantt keeps the first rows: keep what is due closest to today.
+    const ordered = browsed.length > WorkTimeline.VIRTUALIZE_THRESHOLD ? nearestDueOrder(browsed) : browsed;
     return workGanttTasks(ordered, this.scorecard.people(), workHubBaseOptions(this.hubOptions()));
   });
 

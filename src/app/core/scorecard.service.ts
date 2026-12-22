@@ -96,6 +96,7 @@ export interface TicketRow {
   displayType: string;
   opType?: string;
   opStatus?: string;
+  title: string;
   module: string;
   size: Ticket['size'];
   points: number;
@@ -126,6 +127,8 @@ export interface TicketRow {
   browserScore: number | null;
   scoreMismatch: boolean;
   scoreMeaning: string;
+  /** Closed without an estimate or without actual time: the score rests on missing data. */
+  dataIncomplete: boolean;
   alertLabel: string;
   receiptDateLabel: string;
   alertDateLabel: string;
@@ -282,6 +285,12 @@ export class ScorecardService {
   readonly bootstrapState = this.bootstrapStateSig.asReadonly();
   readonly bootstrapError = this.bootstrapErrorSig.asReadonly();
   readonly ticketsLoadError = this.ticketsLoadErrorSig.asReadonly();
+  /** Ticket numbers on screen: still on the way, failed with nothing to show, or real. */
+  readonly ticketsDataState = computed<'ready' | 'loading' | 'failed'>(() => {
+    if (this.ticketsState().length > 0 && !this.ticketsLoading()) return 'ready';
+    if (this.bootstrapState() === 'loading' || this.ticketsLoading()) return 'loading';
+    return this.ticketsLoadErrorSig() ? 'failed' : 'ready';
+  });
   readonly usingApi = this.apiOnline.asReadonly();
   readonly activeRubrics = this.rubricsMapState.asReadonly();
   /** base_md ของแต่ละขนาดจากเกณฑ์ RUB-SIZE-* (ไม่มี → ค่ามาตรฐาน) ใช้เสนอ Estimate MD */
@@ -304,19 +313,6 @@ export class ScorecardService {
   readonly preflightReport = computed<PreflightReport>(() =>
     runPreflightChecklist(this.roster(), this.ticketsState(), this.disputesState(), this.leavesState()),
   );
-
-  /**
-   * Pre-flight checklist scoped to one freeze period (tickets closed in that month/quarter),
-   * scored with the current weights and rubrics. Reads signals, so call it inside computed().
-   */
-  preflightReportFor(period: { type: KpiPeriodType; key: string }, leaveSync?: PreflightLeaveSync): PreflightReport {
-    return runPreflightChecklist(this.roster(), this.ticketsState(), this.disputesState(), this.leavesState(), {
-      period,
-      weights: trackWeights(),
-      scoreOptions: this.rubricOptions(),
-      leaveSync,
-    });
-  }
 
   /**
    * Ticket score and requester index now vs. after approving the dispute, from the formula itself
@@ -993,6 +989,9 @@ export class ScorecardService {
     }
     if (people.status === 'fulfilled') {
       this.serverPersonScoresState.set(new Map(people.value.people.map((row) => [row.personId, row.score])));
+      if (people.value.truncated) {
+        this.notice?.warning('ใบงานในระบบมากกว่าที่คำนวณคะแนนได้ในครั้งเดียว คะแนนรายคนอาจไม่ครบ กรุณาแจ้งผู้ดูแลระบบ');
+      }
     } else {
       this.serverPersonScoresState.set(null);
       console.warn('server person scores unavailable', people.reason);
@@ -1048,6 +1047,7 @@ export class ScorecardService {
         displayType: ticket.opType?.trim() || ticket.type,
         opType: ticket.opType,
         opStatus: ticket.opStatus,
+        title: ticket.title?.trim() || ticket.module,
         module: ticket.module,
         size: ticket.size,
         points: score.points,
@@ -1077,6 +1077,7 @@ export class ScorecardService {
         scoreMeaning: mismatch
           ? `${scorePartNotes(score)} · เซิร์ฟเวอร์บันทึก ${ledgerTotal ?? '—'} แต่หน้าเว็บคำนวณได้ ${score.total ?? '—'} (เซิร์ฟเวอร์คำนวณใหม่ทุก 5 นาที)`
           : scorePartNotes(score),
+        dataIncomplete: ticket.closed && !(ticket.estimateMd > 0 && ticket.actualMd > 0),
         alertLabel: alerts.length > 0 ? alerts.map((alert) => alert.shortLabel).join(', ') : '—',
         receiptDateLabel: formatDate(ticket.receiptDate ?? null),
         alertDateLabel: formatDate(ticket.alertDate ?? null),

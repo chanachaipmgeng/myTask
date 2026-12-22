@@ -1,6 +1,13 @@
 import { displayMonthLabel } from './date-display';
 import { Person, Ticket, Track } from './models';
-import { DEFAULT_TRACK_WEIGHTS, PersonScore, ScoreTicketOptions, TrackWeights, scorePerson } from './scoring';
+import {
+  DEFAULT_TRACK_WEIGHTS,
+  PersonScore,
+  ScoreTicketOptions,
+  TrackWeights,
+  indexTicketsByPerson,
+  scorePersonIndexed,
+} from './scoring';
 
 export type KpiPeriodType = 'month' | 'quarter';
 
@@ -148,13 +155,14 @@ export function buildPeriodSnapshots(
   const bounds = periodBounds(periodType, periodKey);
   const inPeriod = ticketsClosedInPeriod(tickets, bounds);
   const options = periodScoreOptions(bounds, scoring?.options);
+  const index = indexTicketsByPerson(inPeriod);
   return people.map((person) => ({
     personId: person.id,
     nickname: person.nickname,
     track: person.track,
     periodType,
     periodKey,
-    score: scorePerson(person, inPeriod, weights, options),
+    score: scorePersonIndexed(person, index, weights, options),
     ...(scoring?.formulaVersion ? { formulaVersion: scoring.formulaVersion } : {}),
     ...(scoring?.rubricVersion ? { rubricVersion: scoring.rubricVersion } : {}),
   }));

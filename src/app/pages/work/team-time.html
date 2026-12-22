@@ -37,6 +37,7 @@
       <app-kpi-stat
         layout="icon-start"
         title="สมาชิก"
+        [state]="data() ? 'ready' : 'loading'"
         [value]="summaryStats().memberCount"
         hint="ในขอบเขตทีมปัจจุบัน"
         accent="default"
@@ -44,6 +45,7 @@
       <app-kpi-stat
         layout="icon-start"
         [title]="isCurrentWeek() ? 'ชั่วโมงรวมสัปดาห์นี้' : 'ชั่วโมงรวมสัปดาห์ที่เลือก'"
+        [state]="data() ? 'ready' : 'loading'"
         [value]="summaryStats().totalHours + ' ชม.'"
         [hint]="displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
         accent="info"
@@ -51,6 +53,7 @@
       <app-kpi-stat
         layout="icon-start"
         title="ลงเวลาแล้ว"
+        [state]="data() ? 'ready' : 'loading'"
         [value]="summaryStats().loggedPeopleCount"
         [hint]="'จาก ' + summaryStats().memberCount + ' คน'"
         [accent]="summaryStats().loggedPeopleCount > 0 ? 'success' : 'warning'"
@@ -58,6 +61,7 @@
       <app-kpi-stat
         layout="icon-start"
         title="วันที่มีกิจกรรม Git"
+        [state]="data() ? 'ready' : 'loading'"
         [value]="summaryStats().gitActiveDays"
         hint="จุดเขียวบนตาราง"
         accent="teal"
@@ -83,10 +87,10 @@
     [subtitle]="
       data()
         ? (displayDate(data()!.from) + ' → ' + displayDate(data()!.to) + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ประมาณจาก MD ของใบที่ปิด (ดึง myProject ไม่ได้)'))
-        : (loading() ? 'กำลังโหลด…' : 'ยังไม่มีข้อมูล')
+        : 'กำลังโหลด…'
     "
   >
-    @if (loading() && !data()) {
+    @if (!data()) {
       <p class="muted">กำลังโหลดตารางเวลา…</p>
     } @else if (data(); as matrix) {
       <div class="matrix-wrap">

@@ -44,7 +44,7 @@
     </span>
     @if (showName()) {
       <span class="person-av__copy">
-        <span class="person-av__name">{{ displayName() }}</span>
+        <span class="person-av__name" [title]="displayName()">{{ displayName() }}</span>
         @if (subtitle()) {
           <span class="person-av__sub">{{ subtitle() }}</span>
         }

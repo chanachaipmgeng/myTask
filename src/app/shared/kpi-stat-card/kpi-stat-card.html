@@ -1,20 +1,21 @@
 <app-motion-wrapper
   [config]="motion"
   variant="scale-glass"
-  [refreshKey]="value"
+  [refreshKey]="shownValue()"
   [glowTone]="mappedGlowTone()"
 >
   <div
     class="e-card kpi-stat"
     appBentoSpotlight
-    [class.is-clickable]="clickable"
+    [class.is-clickable]="canClick()"
     [class.is-active]="active === true"
-    [attr.aria-pressed]="clickable && active !== null ? active : null"
-    [attr.data-accent]="accent"
+    [attr.aria-pressed]="canClick() && active !== null ? active : null"
+    [attr.data-accent]="shownAccent()"
+    [attr.aria-busy]="state === 'loading' ? true : null"
     [attr.data-layout]="layout"
-    [attr.role]="clickable ? 'button' : null"
-    [attr.tabindex]="clickable ? 0 : null"
-    [attr.aria-label]="clickable ? title + ' ' + value + ' · ' + clickLabel : null"
+    [attr.role]="canClick() ? 'button' : null"
+    [attr.tabindex]="canClick() ? 0 : null"
+    [attr.aria-label]="canClick() ? title + ' ' + value + ' · ' + clickLabel : null"
     (click)="onActivate($event)"
     (keydown.enter)="onActivate($event)"
     (keydown.space)="onActivate($event)"
@@ -26,13 +27,13 @@
         <div class="e-card-header-caption kpi-stat__caption">
           <div class="e-card-header-title kpi-stat__title">
             {{ title }}
-            @if (trendLabel || hint) {
-              <app-sf-tooltip [content]="trendLabel || hint" position="TopCenter">
-                <span class="kpi-stat__info e-icons e-circle-info" tabindex="0" role="img" [attr.aria-label]="trendLabel || hint"></span>
+            @if (shownHint(); as note) {
+              <app-sf-tooltip [content]="note" position="TopCenter">
+                <span class="kpi-stat__info e-icons e-circle-info" tabindex="0" role="img" [attr.aria-label]="note"></span>
               </app-sf-tooltip>
             }
           </div>
-          @if (badge || trendValue) {
+          @if (state === 'ready' && (badge || trendValue)) {
             <div class="kpi-stat__chips">
               @if (badge) {
                 <span [class]="badgeClass()">{{ badge }}</span>
@@ -53,11 +54,11 @@
       <div class="e-card-content kpi-stat__body">
         <div class="kpi-stat__value-row">
           <p class="kpi-value kpi-stat__value" [class.kpi-stat__value--long]="isLongValue()">
-            <span [appCountUp]="value" [countUpDelay]="80"></span>
+            <span [appCountUp]="shownValue()" [countUpDelay]="80"></span>
           </p>
         </div>
 
-        @if (progress !== null && progress !== undefined) {
+        @if (state === 'ready' && progress !== null && progress !== undefined) {
           <div
             class="kpi-stat__progress w-full h-2 rounded-full overflow-hidden relative"
             [style.backgroundColor]="theme.progressTrack()"
@@ -75,7 +76,7 @@
           </div>
         }
 
-        @if (hasSparkline()) {
+        @if (state === 'ready' && hasSparkline()) {
           <div class="kpi-stat__spark">
             <app-sf-sparkline
               [id]="resolvedSparkId()"
@@ -89,7 +90,7 @@
           </div>
         }
 
-        @if (clickable) {
+        @if (canClick()) {
           <span class="kpi-stat__more">{{ clickLabel }} →</span>
         }
       </div>

@@ -4,22 +4,28 @@ import {
   KpiPeriodType,
   buildPeriodSnapshots,
   parsePeriodKey,
+  periodBounds,
   previousMonthKey,
   previousQuarterKey,
   shouldCapturePreviousQuarter,
+  ticketsClosedInPeriod,
 } from '../../../shared/domain/kpi-snapshot';
 import {
   FORMULA_VERSION,
   rubricFingerprint,
   scoreOptionsFromRubrics,
 } from '../../../shared/domain/score-ledger';
+import { PreflightReport, runPreflightChecklist } from '../../../shared/domain/multi-team';
+import { SyncHygieneStats, syncHygieneStats } from '../../../shared/domain/sync-hygiene';
+import { publicHolidays } from '../../../shared/domain/work-calendar';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { listPeople } from '../data/people.repo';
 import { upsertKpiSnapshots } from '../data/kpi-snapshots.repo';
 import { deleteExpiredSessions } from '../data/sessions.repo';
 import { listRubrics } from '../data/rubrics.repo';
-import { listLeaves } from '../data/multi-team.repo';
+import { leaveSyncStatus } from '../data/data-sources.repo';
+import { listDisputes, listLeaves } from '../data/multi-team.repo';
 import { getSettings } from '../data/settings.repo';
 import { listWorkItems } from '../data/work-items.repo';
 import { Db } from '../db/db.service';
@@ -70,6 +76,53 @@ export class KpiSnapshotService {
     }
   }
 
+  /** Everything a freeze scores. The preflight reads the same, so it shows what would be frozen. */
+  private async loadScoringInputs() {
+    const [people, tickets, settings, rubrics, leaves] = await Promise.all([
+      listPeople(this.db, true),
+      listWorkItems(this.db),
+      getSettings(this.db),
+      listRubrics(this.db),
+      listLeaves(this.db),
+    ]);
+    // Same rubric set the live scorecard uses, so frozen numbers match what people saw.
+    const options = { ...scoreOptionsFromRubrics(rubrics), leaves };
+    return { people, tickets, rubrics, weights: settings.trackWeights, options };
+  }
+
+  /**
+   * The freeze checklist and per-person preview for one period, from the same tickets `capture`
+   * freezes. A freeze covers everyone, so the gates count the whole organisation; only the
+   * per-person rows are limited to `visiblePersonIds` (null = everyone). Writes nothing.
+   */
+  async preflight(
+    periodType: KpiPeriodType,
+    periodKey: string,
+    visiblePersonIds: ReadonlySet<string> | null,
+  ): Promise<PreflightReport & { hygiene: SyncHygieneStats }> {
+    parsePeriodKey(periodType, periodKey);
+    const [inputs, disputes, leaveSync] = await Promise.all([
+      this.loadScoringInputs(),
+      listDisputes(this.db),
+      leaveSyncStatus(this.db),
+    ]);
+    const year = periodKey.slice(0, 4);
+    const holidaysInYear = [...publicHolidays()].filter((day) => day.startsWith(year)).length;
+    const report = runPreflightChecklist(inputs.people, inputs.tickets, disputes, inputs.options.leaves, {
+      period: { type: periodType, key: periodKey },
+      weights: inputs.weights,
+      scoreOptions: inputs.options,
+      leaveSync: { ...leaveSync, holidaysInYear },
+    });
+    return {
+      ...report,
+      previewDiffs: visiblePersonIds
+        ? report.previewDiffs.filter((row) => visiblePersonIds.has(row.personId))
+        : report.previewDiffs,
+      hygiene: syncHygieneStats(ticketsClosedInPeriod(inputs.tickets, periodBounds(periodType, periodKey))),
+    };
+  }
+
   async capture(
     periodType: KpiPeriodType,
     periodKey: string,
@@ -77,16 +130,9 @@ export class KpiSnapshotService {
   ): Promise<{ ok: true; count: number; periodType: KpiPeriodType; periodKey: string }> {
     parsePeriodKey(periodType, periodKey);
     const outcome = await this.db.withAdvisoryLock(727102, async () => {
-      const [people, tickets, settings, rubrics, leaves] = await Promise.all([
-        listPeople(this.db, true),
-        listWorkItems(this.db),
-        getSettings(this.db),
-        listRubrics(this.db),
-        listLeaves(this.db),
-      ]);
-      // Same rubric set the live scorecard uses, so frozen numbers match what people saw.
-      const rows = buildPeriodSnapshots(people, tickets, periodType, periodKey, settings.trackWeights, {
-        options: { ...scoreOptionsFromRubrics(rubrics), leaves },
+      const { people, tickets, rubrics, weights, options } = await this.loadScoringInputs();
+      const rows = buildPeriodSnapshots(people, tickets, periodType, periodKey, weights, {
+        options,
         formulaVersion: FORMULA_VERSION,
         rubricVersion: rubricFingerprint(rubrics),
       });

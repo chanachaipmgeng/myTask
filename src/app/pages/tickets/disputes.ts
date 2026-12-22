@@ -17,6 +17,13 @@ import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-se
 import { ApiClient, AiDisputeCopilotResponse } from '../../core/api-client';
 import { TicketDispute, VarianceCode } from '../../core/models';
 import { disputeScoreDisplay, formatDisputeScore } from '../../../../shared/domain/multi-team';
+import {
+  DISPUTE_NO_SCORE_MESSAGE,
+  DISPUTE_SELF_REVIEW_MESSAGE,
+  canReviewDispute,
+  disputeCandidates,
+} from '../../../../shared/domain/dispute-rules';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { scoreTicket } from '../../core/scoring';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
@@ -31,6 +38,7 @@ import {
 } from '../../shared/speech-to-text';
 import {
   BadgeTone,
+  ClosedDataNoticeComponent,
   ConfirmDialogComponent,
   FilterChipOption,
   FilterChipsComponent,
@@ -65,6 +73,7 @@ type DisputeStatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
     SpeechToTextModule,
     PageHeadComponent,
     SectionCardComponent,
+    ClosedDataNoticeComponent,
     FilterChipsComponent,
     FormFieldComponent,
     StatusBadgeComponent,
@@ -290,6 +299,13 @@ export class DisputesPage implements OnInit {
   }
 
   protected readonly selectedDispute = signal<TicketDispute | null>(null);
+  /** Own request: someone else has to decide it (the server refuses too). */
+  protected readonly selectedIsOwn = computed(() => {
+    const sel = this.selectedDispute();
+    return !!sel && !canReviewDispute(sel, this.activePersonId());
+  });
+  protected readonly selfReviewMessage = DISPUTE_SELF_REVIEW_MESSAGE;
+  protected readonly noScoreMessage = DISPUTE_NO_SCORE_MESSAGE;
 
   /**
    * Score card for the selected request. Pending: recomputed now with the real formula
@@ -347,6 +363,7 @@ export class DisputesPage implements OnInit {
   protected readonly missingFields = computed(() => {
     const missing: string[] = [];
     if (!this.newTicketId()) missing.push('ใบงาน');
+    else if (this.selectedTicketIsOpen()) missing.push('ใบที่ปิดแล้ว');
     if (this.newOpinionStars() == null) missing.push('ดาวความรู้สึกต่อคะแนน');
     if (!this.reasonDraft().trim()) missing.push('เหตุผล');
     return missing;
@@ -400,20 +417,20 @@ export class DisputesPage implements OnInit {
     { text: 'ขอติดป้าย REQ (Requirement ไม่เคลียร์/มีการแก้สเปก)', value: 'REQ' },
   ];
 
+  /** Every ticket closed in the last 180 days, not only the closed ones the app happened to load. */
+  protected readonly closedSource = createClosedTicketsSource(() =>
+    this.isMine() ? [this.activePersonId()] : this.workspace.teamPeopleIds(),
+  );
+
   protected readonly ticketOptions = computed(() => {
+    if (!this.showCreateDialog()) return [];
     const personId = this.activePersonId();
-    const mineOnly = this.isMine();
-    const tickets = mineOnly
-      ? this.scorecard.tickets().filter((t) => t.assigneeId === personId)
-      : this.workspace.applyToTickets(this.scorecard.tickets());
-    return tickets.map((t) => {
-      const score = t.closed ? scoreTicket(t).total : null;
-      const scoreLabel = score !== null ? `คะแนน: ${score} คะแนน` : `ยังไม่ปิด · ${t.actualMd} MD`;
-      return {
-        text: `${t.id} - ${t.title || t.module} (${scoreLabel})`,
-        value: t.id,
-      };
-    });
+    const all = this.closedSource.tickets();
+    const tickets = this.isMine() ? all.filter((t) => t.assigneeId === personId) : this.workspace.applyToTickets(all);
+    return disputeCandidates(tickets, personId).map((t) => ({
+      text: `${t.id} - ${t.title || t.module} (${scoreTicket(t).total} คะแนน)`,
+      value: t.id,
+    }));
   });
 
   protected readonly statusToneMap: Record<string, BadgeTone> = {
@@ -556,7 +573,11 @@ export class DisputesPage implements OnInit {
       return;
     }
     if (status === 'APPROVED') {
-      this.notice.success(`อนุมัติคำขอ ${sel.disputeCode} และคำนวณคะแนนใหม่เรียบร้อยแล้ว`);
+      this.notice.success(
+        this.openTicketIds().has(sel.ticketId)
+          ? `อนุมัติคำขอ ${sel.disputeCode} แล้ว · ใบยังไม่ปิด ป้ายยกเว้นจะมีผลเมื่อปิดใบ`
+          : `อนุมัติคำขอ ${sel.disputeCode} และคำนวณคะแนนใหม่เรียบร้อยแล้ว`,
+      );
     } else {
       this.notice.warning(`ปฏิเสธคำขอ ${sel.disputeCode}`);
     }

@@ -156,13 +156,16 @@ export function isOnHold(ticket: Pick<Ticket, 'opStatus' | 'isPaused'>): boolean
   return ticket.isPaused === true || (ticket.opStatus ?? '').trim().toLowerCase() === 'on hold';
 }
 
+/** Built once: creating a formatter costs ~0.1 ms, and this runs for every ticket read from the database. */
+const BANGKOK_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Bangkok',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 export function todayInBangkok(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Bangkok',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  return BANGKOK_DAY.format(now);
 }
 
 /**
@@ -344,12 +347,12 @@ export function pipelineReport(
     categoryPoints.set(key, 0);
   }
   for (const ticket of tickets) {
-    if (ticket.reopenCount <= 0) {
-      firstTimeHit += 1;
-    }
     // Same rule as the score: closed tickets, on time when they reached QA by the first due date.
     if (ticket.closed) {
       onTimeTotal += 1;
+      if (ticket.reopenCount <= 0) {
+        firstTimeHit += 1;
+      }
       if ((ticket.weekOffset ?? 0) <= 0) {
         onTimeHit += 1;
       }
@@ -390,9 +393,9 @@ export function pipelineReport(
     onTimePct: percent(onTimeHit, onTimeTotal),
     onTimeHit,
     onTimeTotal,
-    firstTimePct: percent(firstTimeHit, tickets.length),
+    firstTimePct: percent(firstTimeHit, onTimeTotal),
     firstTimeHit,
-    firstTimeTotal: tickets.length,
+    firstTimeTotal: onTimeTotal,
     categories: WORK_CATEGORIES.map((key) => {
       const points = categoryPoints.get(key) ?? 0;
       return { key, label: CATEGORY_LABELS[key], points, pct: percent(points, categoryTotal) };
@@ -460,10 +463,7 @@ function missingFields(ticket: Ticket, target: WorkflowStatus): string[] {
   const missing: string[] = [];
   if (RANK[target] >= RANK['In Progress']) {
     if (ticket.assigneeId.trim() === '') {
-      missing.push('Assignee');
-    }
-    if (!isStoryPoint(ticket.storyPoints)) {
-      missing.push('Story Points');
+      missing.push('ผู้รับผิดชอบ');
     }
     if (!ticket.firstDueOn) {
       missing.push('วันส่ง');

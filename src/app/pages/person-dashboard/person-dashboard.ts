@@ -1,3 +1,4 @@
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageName } from '../../core/page-name';
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
 import { NgTemplateOutlet } from '@angular/common';
@@ -38,6 +39,7 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   prismChartPalette,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import {
   SfChartComponent,
@@ -80,6 +82,7 @@ interface OlsSummaryInfo {
   selector: 'app-person-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     NgTemplateOutlet,
     TicketTypeChartComponent,
     SfButtonComponent,
@@ -114,6 +117,8 @@ export class PersonDashboard {
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
   private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => (this.personId() ? [this.personId()] : []));
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
   private readonly chartDrill = inject(ChartDrillService);
@@ -309,7 +314,7 @@ export class PersonDashboard {
   };
 
   protected readonly ownTickets = computed(() =>
-    this.scorecard.tickets().filter((ticket) => ticket.assigneeId === this.personId()),
+    this.closedSource.tickets().filter((ticket) => ticket.assigneeId === this.personId()),
   );
   protected readonly personScatter = computed(() => accuracyScatterPoints(this.ownTickets()));
   protected readonly personWaterfall = computed(() => scoreWaterfall(this.ownTickets()));
@@ -468,7 +473,7 @@ export class PersonDashboard {
 
   protected readonly view = computed(() => {
     const person = this.scorecard.roster().find((item) => item.id === this.personId());
-    return personDashboard(person, this.scorecard.tickets(), {
+    return personDashboard(person, this.closedSource.tickets(), {
       weights: trackWeights(),
       quota: person ? weeklyQuotas()[person.level] : undefined,
       serverScore: person ? this.scorecard.serverPersonScoreFor(person.id) : undefined,
@@ -495,7 +500,7 @@ export class PersonDashboard {
   );
 
   protected readonly mdComposition = computed(() =>
-    mdCompositionTrend(this.scorecard.tickets(), this.personId()),
+    mdCompositionTrend(this.closedSource.tickets(), this.personId()),
   );
 
   // ==========================================

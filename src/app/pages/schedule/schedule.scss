@@ -159,10 +159,10 @@
 }
 
 /* Schedule measures a bare `.e-appointment` to stack events (default 38px). The 3-line task
-   template needs ~52px, so the base height must match or rows overlap the next event's badges. */
+   template needs ~74px (Thai vowels above and below the line), so the base height must match or rows overlap the next event's badges. */
 :host ::ng-deep .team-schedule.e-schedule .e-timeline-month-view .e-appointment,
 :host ::ng-deep .team-schedule.e-schedule .e-timeline-view .e-appointment {
-  height: 54px;
+  height: 76px;
 }
 
 /* แท่งงาน Timeline — โหมด task อ่านอย่างเดียว */
@@ -171,13 +171,15 @@
   display: flex !important;
   align-items: stretch;
   padding: 4px 8px;
-  line-height: 1.2;
-  overflow: hidden;
+  line-height: 1.45;
+  /* clip, not hidden: hidden makes the bar its own scroller and the sticky label scrolls away with it */
+  overflow: clip;
   border-radius: 6px;
-  min-height: 52px;
+  min-height: 74px;
 }
 
 :host ::ng-deep .team-schedule .e-appointment.sched-task-appt .e-appointment-details {
+  overflow: visible;
   width: 100%;
   padding: 0;
 }
@@ -189,8 +191,9 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  width: 100%;
-  max-width: max-content;
+  /* Shorter than a long bar, so the label can stay in view when the bar starts before the visible days */
+  width: max-content;
+  max-width: min(100%, 260px);
   color: inherit;
 }
 
@@ -227,7 +230,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.9;
   overflow: hidden;
   white-space: nowrap;
@@ -367,7 +370,7 @@
 }
 
 .schedule-holiday-chip__weekday {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -423,7 +426,7 @@
   border-radius: 999px;
   background: rgba(244, 63, 94, 0.16);
   color: #e11d48;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 16px;
   vertical-align: middle;

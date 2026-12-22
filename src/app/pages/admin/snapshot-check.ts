@@ -1,11 +1,12 @@
 import { pageCrumb, pageName } from '../../core/page-name';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { preflightShortValue, snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
-import { publicHolidays } from '../../../../shared/domain/work-calendar';
 import { ApiClient } from '../../core/api-client';
+import type { PreflightReport } from '../../../../shared/domain/multi-team';
+import type { SyncHygieneStats } from '../../../../shared/domain/sync-hygiene';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
@@ -28,6 +29,8 @@ import {
   SfGridOptions,
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
+
+type KpiPreflight = PreflightReport & { hygiene: SyncHygieneStats };
 
 @Component({
   selector: 'app-snapshot-check',
@@ -83,34 +86,49 @@ export class SnapshotCheckPage {
   protected readonly periodLabel = computed(() => this.period().label);
   protected readonly isConfirmed = signal(false);
   protected readonly isFreezing = signal(false);
-  /** A failed gate (or a pending score review) blocks the freeze; a warning still allows it. */
-  protected readonly isBlocked = computed(() => this.report().readiness === 'blocked');
 
-  /** HR leave-sync health for gate 4; null until loaded (the gate then only checks people). */
-  private readonly leaveSync = signal<{
-    lastSyncAt: string | null;
-    sourceCount: number;
-    lastStatus: 'ok' | 'error' | null;
-    unmappedPeople?: number;
-    hrEmployeeCodes?: number;
-  } | null>(null);
-
+  /**
+   * The checklist comes from the server, over the same tickets a freeze stores. The browser holds
+   * only part of the closed tickets, so a checklist computed here would not match.
+   */
+  private readonly loaded = signal<{ key: string; report: KpiPreflight } | null>(null);
+  protected readonly loadFailed = signal(false);
+  private loadSeq = 0;
+  /** The checklist of the selected period; null while it is loading or failed to load. */
   protected readonly report = computed(() => {
-    const period = this.period();
-    const sync = this.leaveSync();
-    const year = period.key.slice(0, 4);
-    const holidaysInYear = [...publicHolidays()].filter((day) => day.startsWith(year)).length;
-    return this.scorecard.preflightReportFor(
-      { type: period.type, key: period.key },
-      sync ? { ...sync, holidaysInYear } : undefined,
-    );
+    const loaded = this.loaded();
+    return loaded?.key === this.periodKey() ? loaded.report : null;
   });
+  protected readonly isLoading = computed(() => !this.report() && !this.loadFailed());
+  /** Ready to freeze: checked on the server with no failed gate and no pending score review. */
+  protected readonly canFreeze = computed(() => {
+    const report = this.report();
+    return !!report && report.readiness !== 'blocked';
+  });
+  protected readonly isBlocked = computed(() => this.report()?.readiness === 'blocked');
 
   constructor() {
-    void this.api
-      ?.getLeaveSyncStatus()
-      .then((res) => this.leaveSync.set(res))
-      .catch(() => undefined);
+    effect(() => {
+      if (!this.scorecard.apiReady()) return;
+      this.period();
+      untracked(() => void this.loadReport());
+    });
+  }
+
+  protected async loadReport(): Promise<void> {
+    const { type, key } = this.period();
+    const seq = ++this.loadSeq;
+    this.loadFailed.set(false);
+    this.loaded.set(null);
+    try {
+      if (!this.api) throw new Error('no api');
+      const res = await this.api.getKpiPreflight(type, key);
+      if (seq === this.loadSeq) this.loaded.set({ key, report: res.report });
+    } catch (err) {
+      if (seq !== this.loadSeq) return;
+      console.warn('freeze checklist unavailable', err);
+      this.loadFailed.set(true);
+    }
   }
 
   protected setPeriod(key: string): void {
@@ -120,14 +138,23 @@ export class SnapshotCheckPage {
     // A new period means a new set of tickets — ask for the check again.
     this.isConfirmed.set(false);
   }
-  protected readonly readinessScore = computed(() => this.report().overallReadinessScore);
+  protected readonly readinessScore = computed(() => this.report()?.overallReadinessScore ?? 0);
   /** «ผ่าน 3/4 ด่าน» — a WARN gate is not counted as passed, so 75% never reads as "all clear". */
   protected readonly gatesPassedLabel = computed(() => {
     const report = this.report();
+    if (!report) return this.isLoading() ? 'กำลังตรวจ…' : 'ตรวจไม่สำเร็จ';
     return `ผ่าน ${report.passCount}/${report.checks.length} ด่าน`;
   });
   protected readonly readinessView = computed(() => {
     const report = this.report();
+    if (!report) {
+      return {
+        badge: this.isLoading() ? 'กำลังตรวจ' : 'ตรวจไม่สำเร็จ',
+        tone: 'secondary' as const,
+        accent: 'default' as const,
+        hint: this.isLoading() ? 'กำลังตรวจใบงานทั้งงวดบนเซิร์ฟเวอร์' : 'โหลดผลตรวจไม่สำเร็จ จึงยังล็อกคะแนนไม่ได้',
+      };
+    }
     if (report.readiness === 'ready') {
       return {
         badge: 'พร้อม',
@@ -159,7 +186,7 @@ export class SnapshotCheckPage {
   };
 
   protected readonly checks = computed(() =>
-    this.report().checks.map((item) => {
+    (this.report()?.checks ?? []).map((item) => {
       // Gate 4 lists several kinds of issue, so a bare count would not say what it counts.
       const shortValue =
         item.stage === 4 && item.status !== 'PASS'
@@ -177,7 +204,7 @@ export class SnapshotCheckPage {
     }),
   );
   protected readonly previewDiffs = computed(() => {
-    const all = this.report().previewDiffs;
+    const all = this.report()?.previewDiffs ?? [];
     if (!this.workspace.hasActiveFilter()) return all;
     const allowedIds = new Set(this.workspace.applyToPeople(this.scorecard.people()).map((p) => p.id));
     return all.filter((row) => allowedIds.has(row.personId));
@@ -185,16 +212,17 @@ export class SnapshotCheckPage {
 
   /** Why gate 4 warns, in full: it is otherwise only in the badge tooltip. */
   protected readonly leaveGateHint = computed(() => {
-    const gate = this.report().checks.find((c) => c.stage === 4);
+    const gate = this.report()?.checks.find((c) => c.stage === 4);
     return gate && gate.status !== 'PASS' ? gate.summary : null;
   });
 
   /** ใบปิดในงวดที่เลือกที่ยังไม่มี Actual MD — แช่แข็งแล้วด้านความแม่นจะว่าง */
   protected readonly closedWithoutActual = computed(
-    () => this.report().period?.closedWithoutMdCount ?? 0,
+    () => this.report()?.period?.closedWithoutMdCount ?? 0,
   );
 
   protected readonly freezeImpactHint = computed(() => {
+    if (!this.report()) return '';
     const missing = this.closedWithoutActual();
     if (missing <= 0) {
       return `ใบปิดในงวด ${this.periodKey()} มี Actual MD ครบ — ดัชนีด้านความแม่นคำนวณได้`;
@@ -204,21 +232,16 @@ export class SnapshotCheckPage {
 
   /** เกตเบาๆ: mapping CF / ความครบของ estimate·due — ไม่บล็อก freeze */
   protected readonly syncHygieneHints = computed(() => {
-    const tickets = this.scorecard.tickets();
+    const hygiene = this.report()?.hygiene;
     const hints: string[] = [];
-    if (!tickets.length) {
+    if (!hygiene) return hints;
+    if (!hygiene.total) {
       hints.push('ยังไม่มีใบงานในระบบ — ตรวจการซิงก์ myProject / bootstrap');
       return hints;
     }
-    const missingEstimate = tickets.filter((t) => !(t.estimateMd > 0)).length;
-    const missingDue = tickets.filter((t) => !t.dueOn && !t.firstDueOn).length;
-    const missingTrackCfProxy = tickets.filter((t) => {
-      const tr = String(t.track ?? '');
-      return !tr || tr === 'Implement';
-    }).length;
-    const estPct = Math.round((missingEstimate / tickets.length) * 100);
-    const duePct = Math.round((missingDue / tickets.length) * 100);
-    const impPct = Math.round((missingTrackCfProxy / tickets.length) * 100);
+    const estPct = Math.round((hygiene.missingEstimate / hygiene.total) * 100);
+    const duePct = Math.round((hygiene.missingDue / hygiene.total) * 100);
+    const impPct = Math.round((hygiene.missingTrack / hygiene.total) * 100);
     if (estPct >= 40) {
       hints.push(`ใบงานไม่มี estimate MD สูง (~${estPct}%) — ตรวจ CF Size / ชั่วโมงใน myProject`);
     }
@@ -237,7 +260,7 @@ export class SnapshotCheckPage {
   });
 
   protected async freezeSnapshot(): Promise<void> {
-    if (this.isBlocked()) {
+    if (!this.canFreeze()) {
       this.notice.warning('ยังล็อกคะแนนไม่ได้ — มีด่านไม่ผ่านหรือคำขอทบทวนคะแนนค้าง แก้ให้ผ่านก่อน');
       return;
     }

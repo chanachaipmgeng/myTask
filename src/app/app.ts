@@ -488,6 +488,7 @@ export class App implements AfterViewInit {
     passed: boolean;
     /** ยังไม่มีใบปิด — ดัชนียังไม่มีความหมาย ไม่โชว์ 0.0 + 「เร่งสปีด」 */
     noClosed: boolean;
+    pending: boolean;
     freeMd: string;
     openCount: number | string;
   } | null = null;
@@ -511,16 +512,18 @@ export class App implements AfterViewInit {
     if (tickets.length === 0 && this.lastSidebarScore) {
       return this.lastSidebarScore;
     }
-    const pending = loading || tickets.length === 0;
+    // Before the server score is in, the browser would score from a part of the tickets.
+    const pending = loading || tickets.length === 0 || this.scorecard.ticketsLoading() || !this.scorecard.ledgerSettled();
     const noClosed = !pending && dash.closedCount === 0;
     const next = {
       indexLabel: pending || noClosed ? '—' : dash.indexLabel,
       passed: !pending && dash.index >= dash.target,
       noClosed,
+      pending,
       freeMd: pending ? 'เหลือ — MD' : freeMd,
       openCount: pending ? '—' : week.count,
     };
-    if (!loading && tickets.length > 0) {
+    if (!pending) {
       this.lastSidebarScore = next;
     }
     return next;

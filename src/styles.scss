@@ -2048,7 +2048,7 @@ body.e-light-mode .sidebar-score-card {
 }
 
 .sidebar-score-card__label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2056,7 +2056,9 @@ body.e-light-mode .sidebar-score-card {
 }
 
 .sidebar-score-card__pill {
-  font-size: 10px;
+  flex: none;
+  white-space: nowrap;
+  font-size: 11px;
   font-weight: 700;
   padding: 1.5px 7px;
   border-radius: 999px;
@@ -2087,7 +2089,7 @@ body.e-light-mode .sidebar-score-card {
 }
 
 .sidebar-score-card__sub {
-  font-size: 10.5px;
+  font-size: 11px;
   color: rgba(226, 232, 255, 0.84);
   white-space: nowrap;
   overflow: hidden;
@@ -2108,7 +2110,7 @@ body.e-light-mode .sidebar-score-card {
   font-weight: 700;
 
   .e-icons {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 
@@ -2120,7 +2122,7 @@ body.e-light-mode .sidebar-score-card {
  * ============================================================================= */
 .saas-nav__chev {
   margin-left: auto;
-  font-size: 10px !important;
+  font-size: 11px !important;
   opacity: 0.42;
   transition: opacity 160ms ease, transform 160ms ease;
 }
@@ -2320,7 +2322,7 @@ body.e-light-mode .nav-flyout__item.is-active .nav-flyout__icon {
   height: 14px;
   padding: 0 3px;
   border-radius: 999px;
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 700;
   line-height: 14px;
   text-align: center;
@@ -2349,8 +2351,14 @@ body.e-light-mode .nav-flyout__item.is-active .nav-flyout__icon {
 
     .saas-nav__icon {
       color: #ffffff;
-      transform: scale(1.08);
     }
+  }
+
+  /* A transform would make the icon the badge's anchor and put the count on top of the icon. */
+  &:hover .saas-nav__icon,
+  &.is-active .saas-nav__icon,
+  &.has-flyout-open .saas-nav__icon {
+    transform: none !important;
   }
 }
 
@@ -2636,8 +2644,21 @@ body:not(.e-dark-mode) .shell-alert-panel__count {
     gap: 8px;
   }
 
-  @media (max-width: 480px) {
-    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Five cards that double as tabs */
+.pw-kpi-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 1280px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 

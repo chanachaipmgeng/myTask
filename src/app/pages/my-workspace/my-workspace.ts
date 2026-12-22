@@ -29,6 +29,7 @@ import {
   PageWorkspaceComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  LoadingSkeletonComponent,
   TicketBrowseBarComponent,
   workflowStatusToneMap,
 } from '../../shared/ui';
@@ -79,6 +80,7 @@ interface SmartCoachReply {
     SfChartComponent,
     SfDonutChartComponent,
     SfMessageComponent,
+    LoadingSkeletonComponent,
     SfTimelineComponent,
   ],
   providers: [TicketBrowseState],
@@ -638,6 +640,8 @@ export class MyWorkspacePage {
       this.todoFilterChoice.set(id);
     }
   }
+
+  protected readonly dataState = this.scorecard.ticketsDataState;
 
   protected readonly topTodoItems = computed(() => {
     const source = this.todoFilter() === 'focus' ? this.focusTodoItems() : this.dueAgenda();

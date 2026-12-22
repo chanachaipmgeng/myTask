@@ -38,6 +38,7 @@
   </div>
 
   <div notices>
+    <app-closed-data-notice [source]="closedSource" />
     @if (mdMandate().mdDirectCount > 0) {
       <div class="flex flex-wrap items-center gap-2">
         <span class="e-badge e-badge-warning e-badge-pill">สั่ง MD ตรง</span>
@@ -111,7 +112,7 @@
                     <ul class="stuck-list">
                       @for (item of project.items; track item.id) {
                         <li class="stuck-list__item">
-                          <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">
+                          <app-sf-button cssClass="e-link e-small" type="button" [title]="item.title" (click)="openTicket(item.id)">
                             <span class="stuck-list__id">{{ item.id }}</span>
                             <span class="stuck-list__title">{{ item.title }}</span>
                           </app-sf-button>

@@ -938,6 +938,15 @@ export class WorkspaceFilter {
     this.yearCe.set(null);
   }
 
+  /** People in the team/track scope, whoever is picked in the person filter. */
+  readonly teamPeopleIds = computed(() =>
+    filterPeopleByWorkspace(
+      this.scorecard.people(),
+      { ...this.scope(), personId: '', personIds: [] },
+      this.activeCycle(),
+    ).map((p) => p.id),
+  );
+
   applyToPeople(people: readonly Person[]): Person[] {
     return filterPeopleByWorkspace(people, this.scope(), this.activeCycle());
   }

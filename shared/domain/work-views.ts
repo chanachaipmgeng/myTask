@@ -87,7 +87,7 @@ export type OverdueAge = 'recent' | 'stale';
 /**
  * Order for capped views (board columns, Gantt): what needs attention now first.
  * Recent slips and anything due in the next two weeks, then later dues, then no due date,
- * then tickets late for months; earliest due first within each group. Stable for ties.
+ * then tickets late for months and past-due ones on hold or done; earliest due first within each group. Stable for ties.
  */
 export function attentionOrder<T extends Ticket>(tickets: readonly T[], today = todayInBangkok()): T[] {
   const soon = addCalendarDaysIso(today, 14);
@@ -97,11 +97,35 @@ export function attentionOrder<T extends Ticket>(tickets: readonly T[], today = 
     if (age === 'recent') return 0;
     const due = ticketDueDay(t);
     if (!due) return 2;
+    // Past due but not "overdue": on hold or done, so nobody has to act on it now.
+    if (due < today) return 3;
     return due <= soon ? 0 : 1;
   };
   return tickets
     .map((t, i) => ({ t, i, r: rank(t), d: ticketDueDay(t) ?? '9999-12-31' }))
     .sort((a, b) => a.r - b.r || a.d.localeCompare(b.d) || a.i - b.i)
+    .map((x) => x.t);
+}
+
+/**
+ * Order for the capped Gantt: open tickets due closest to today first, on either side of it, because
+ * the chart opens around today and the first rows should have a bar there. Upcoming wins a tie;
+ * tickets without a due date come after, closed ones last.
+ */
+export function nearestDueOrder<T extends Ticket>(tickets: readonly T[], today = todayInBangkok()): T[] {
+  const now = Date.parse(today);
+  return tickets
+    .map((t, i) => {
+      const due = ticketDueDay(t);
+      const gap = due ? Date.parse(due) - now : Infinity;
+      return { t, i, group: t.closed ? 2 : due ? 0 : 1, distance: Math.abs(gap), late: gap < 0 ? 1 : 0 };
+    })
+    .sort(
+      (a, b) =>
+        a.group - b.group ||
+        (a.distance === b.distance ? a.late - b.late : a.distance - b.distance) ||
+        a.i - b.i,
+    )
     .map((x) => x.t);
 }
 
@@ -647,9 +671,9 @@ export function workSummaryStats(
       // Open/closed counts already sit on the status chips above the cards — the cards show what the chips do not.
       {
         id: 'openMd',
-        label: 'MD ค้างทำ',
+        label: 'MD งานเปิดทั้งหมด',
         value: `${Number(openMd.toFixed(1)).toLocaleString('en-US')} MD`,
-        hint: `ประมาณการรวมของ ${open.length} ใบที่ยังเปิด · ปิดแล้ว ${closedCountLabel(splitDoneByWindow(closed, today))}`,
+        hint: `ประมาณการของทุกใบที่ยังเปิด ${open.length} ใบ รวมที่ส่ง QA พักไว้ และค้างนาน จึงมากกว่า「ภาระงานในมือ」 · ปิดแล้ว ${closedCountLabel(splitDoneByWindow(closed, today))}`,
       },
       {
         id: 'unassigned',
@@ -659,10 +683,10 @@ export function workSummaryStats(
       },
       {
         id: 'overdue',
-        label: 'เลยกำหนด',
+        label: `เลยกำหนดไม่เกิน ${STALE_OVERDUE_DAYS} วัน`,
         value: overdue.length.toLocaleString('en-US'),
         hint:
-          `${OVERDUE_RULE_HINT} · เลยไม่เกิน ${STALE_OVERDUE_DAYS} วัน · อยู่ขั้น QA แล้ว ${overdueAtQa} ใบ` +
+          `${OVERDUE_RULE_HINT} · อยู่ขั้น QA แล้ว ${overdueAtQa} ใบ` +
           (overdueStale > 0 ? ` · ค้างนานอีก ${overdueStale.toLocaleString('en-US')} ใบ แยกไว้ที่ถัง「ค้างนาน」` : ''),
       },
       { id: 'unplanned', label: 'นอกแผน', value: unplanned.length.toLocaleString('en-US'), hint: 'ใบที่ติดป้ายงานนอกแผน' },

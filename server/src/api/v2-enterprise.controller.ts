@@ -21,6 +21,12 @@ import {
   runPreflightChecklist,
   simulateDisputeImpact,
 } from '../../../shared/domain/multi-team';
+import {
+  DISPUTE_NO_SCORE_MESSAGE,
+  DISPUTE_SELF_REVIEW_MESSAGE,
+  canReviewDispute,
+  isDisputable,
+} from '../../../shared/domain/dispute-rules';
 import { leaveSyncStatus } from '../data/data-sources.repo';
 import { CENTRAL_DESTINATION, routeAlert } from '../../../shared/domain/alert-routing';
 import { EmployeeLeave, TicketAllocation, TicketDispute } from '../../../shared/domain/models';
@@ -321,6 +327,10 @@ export class V2EnterpriseController {
       throw new ForbiddenException('สมาชิกยื่นคำขอทบทวนคะแนนได้เฉพาะใบงานของตนเอง');
     }
 
+    if (!isDisputable(ticket)) {
+      throw new BadRequestException(DISPUTE_NO_SCORE_MESSAGE);
+    }
+
     const person = await getPerson(this.db, ctx.selfId);
     if (!person) {
       return { ok: false, message: 'ไม่พบผู้ยื่นคำขอ' };
@@ -374,8 +384,8 @@ export class V2EnterpriseController {
     if (!existing) {
       return { ok: false, message: 'ไม่พบคำขอทบทวนคะแนน' };
     }
-    if (existing.requesterId === ctx.selfId && !ctx.isAdmin) {
-      throw new ForbiddenException('ไม่สามารถอนุมัติคำขอทบทวนคะแนนของตนเองได้');
+    if (!canReviewDispute(existing, ctx.selfId)) {
+      throw new ForbiddenException(DISPUTE_SELF_REVIEW_MESSAGE);
     }
     ctx.assertCanAccessPerson(existing.requesterId);
 

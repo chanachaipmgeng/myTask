@@ -1,3 +1,4 @@
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -20,6 +21,7 @@ import {
   PageWorkspaceComponent,
   PersonAvatarComponent,
   SectionCardComponent,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
@@ -34,6 +36,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
   selector: 'app-analytics',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     SfButtonComponent,
     FilterChipsComponent,
     PageHeadComponent,
@@ -54,6 +57,8 @@ export class AnalyticsPage {
   protected readonly pageCrumb = pageCrumb;
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
@@ -250,7 +255,7 @@ export class AnalyticsPage {
   private readonly scopedTickets = computed(() => {
     const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
     return filterTicketsByWorkspace(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       scope,
       this.workspace.activeCycle(),
@@ -289,7 +294,7 @@ export class AnalyticsPage {
   protected readonly outlierCount = computed(() => this.outlierIssues().length);
 
   private ticketsByIds(ids: readonly string[]): Ticket[] {
-    const byId = new Map(this.scorecard.tickets().map((t) => [t.id, t] as const));
+    const byId = new Map(this.closedSource.tickets().map((t) => [t.id, t] as const));
     return ids.map((id) => byId.get(id)).filter((t): t is Ticket => !!t);
   }
 

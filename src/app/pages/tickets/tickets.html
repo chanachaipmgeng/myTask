@@ -61,11 +61,11 @@
       (activate)="openListedTickets()"
     />
     <app-kpi-stat
-      title="คะแนนเฉลี่ยใบที่ปิด"
+      title="คะแนนเฉลี่ยต่อใบ"
       [value]="myTicketStats().scoredCount > 0 ? myTicketStats().avgScore : '—'"
       [trendValue]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'ผ่านเป้า' : 'ต่ำกว่า 75') : 'ยังไม่ปิดใบ'"
       [trendDirection]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'up' : 'down') : 'flat'"
-      [hint]="'ใบที่ปิด ' + myTicketStats().scoredCount + ' ใบ (' + myTicketStats().closedWindowNote + ') · เป้า ≥ 75'"
+      [hint]="'ใบที่ปิด ' + myTicketStats().scoredCount + ' ใบ (' + myTicketStats().closedWindowNote + ') · เป้า ≥ 75 · คนละค่ากับดัชนีรายคน ซึ่งคิดแผนและงานตีกลับด้วย'"
       iconCss="e-icons e-star-filled"
       [accent]="myTicketStats().scoredCount > 0 ? (myTicketStats().avgScore >= 75 ? 'success' : 'warning') : 'default'"
       layout="icon-start"
@@ -92,6 +92,7 @@
   </div>
 
   <div notices class="flex flex-col gap-2">
+    <app-closed-data-notice [source]="closedSource" />
     @if (error()) {
       <app-sf-message [content]="error()" severity="Error" />
     }
@@ -177,7 +178,7 @@
             อัปเดต
           </app-sf-button>
         }
-        @if (ownsTicket(data.assigneeId) && (data.score == null || data.score < 100)) {
+        @if (ownsTicket(data.assigneeId) && data.score != null && data.score < 100) {
           <!-- Secondary action: icon only so each row has one labelled button. -->
           <app-sf-button
             cssClass="e-warning e-flat e-small"
@@ -192,6 +193,9 @@
           <span class="text-muted">—</span>
         }
       </div>
+    </ng-template>
+    <ng-template #titleTpl let-data>
+      <span class="block truncate" [title]="data.title + (data.module && data.module !== data.title ? ' · ' + data.module : '')">{{ data.title }}</span>
     </ng-template>
     <ng-template #trackTpl let-data>
       <app-status-badge [value]="data.trackLabel" [toneMap]="trackToneMap"></app-status-badge>
@@ -238,9 +242,12 @@
         }
         {{ data.score ?? '—' }}
       </span>
+      @if (data.score != null && data.dataIncomplete) {
+        <app-status-badge class="ml-1" label="ข้อมูลไม่ครบ" tone="warning" title="ไม่มี Estimate หรือเวลาใช้จริง คะแนนนี้จึงยังเชื่อไม่ได้เต็มที่"></app-status-badge>
+      }
     </ng-template>
     <ng-template #policySlaTpl let-data>
-      <app-status-badge [label]="data.policySlaLabel === 'ทัน SLA' ? 'ทัน Policy' : data.policySlaLabel" [tone]="data.policySlaTone"></app-status-badge>
+      <app-status-badge [label]="data.policySlaLabel" [tone]="data.policySlaTone"></app-status-badge>
     </ng-template>
 
     <app-sf-grid
@@ -251,6 +258,7 @@
       [options]="ticketGridOptions()"
       [cellTemplates]="{
         id: idTpl,
+        title: titleTpl,
         workflowStatus: wfStatusTpl,
         manage: manageTpl,
         trackLabel: trackTpl,

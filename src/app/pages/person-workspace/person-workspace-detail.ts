@@ -17,6 +17,7 @@ import {
 import { filterPeopleByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
 import { periodDelivery } from '../../../../shared/domain/period-delivery';
 import { shiftIsoDay } from '../../../../shared/domain/work-views';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { ApiClient } from '../../core/api-client';
 import { ChartDrillService } from '../../core/chart-drill.service';
 import { canOpen } from '../../core/route-access';
@@ -43,6 +44,7 @@ import {
   TicketBrowseBarComponent,
   TicketCreateDialogComponent,
   workflowStatusToneMap,
+  ClosedDataNoticeComponent,
 } from '../../shared/ui';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
@@ -74,6 +76,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
   selector: 'app-person-workspace-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ClosedDataNoticeComponent,
     TabScrollerDirective,
     SfButtonComponent,
     SfDropdownComponent,
@@ -106,6 +109,11 @@ export class PersonWorkspaceDetailPage {
   private readonly chartDrill = inject(ChartDrillService);
   private readonly api = inject(ApiClient, { optional: true });
   protected readonly workspace = inject(WorkspaceFilter);
+  /** App tickets plus every ticket closed in the last 180 days: the numbers here must not come from the capped list. */
+  protected readonly closedSource = createClosedTicketsSource(() => {
+    const id = this.selectedPersonId();
+    return id ? [id] : [];
+  });
   protected readonly browse = inject(TicketBrowseState);
 
   protected readonly personBranches = signal<GitBranchItem[]>([]);
@@ -256,7 +264,7 @@ export class PersonWorkspaceDetailPage {
       resolveWorkspaceDateRange(this.workspace.scope(), this.workspace.activeCycle() ?? this.workspace.systemCycle()) ??
       { fromDate: shiftIsoDay(today, -27), toDate: today };
     const fromDate = range.fromDate || shiftIsoDay(today, -27);
-    return periodDelivery(person.id, person.plannedMd, this.scorecard.tickets(), { fromDate, toDate: range.toDate || today }, today);
+    return periodDelivery(person.id, person.plannedMd, this.closedSource.tickets(), { fromDate, toDate: range.toDate || today }, today);
   });
 
   protected readonly planDeliveryHint = computed(() => {
@@ -269,7 +277,7 @@ export class PersonWorkspaceDetailPage {
   protected readonly personTickets = computed(() => {
     const id = this.selectedPersonId();
     if (!id) return [];
-    return this.scorecard.tickets().filter((t) => t.assigneeId === id);
+    return this.closedSource.tickets().filter((t) => t.assigneeId === id);
   });
 
   protected readonly statusCounts = computed(() => countTicketBrowseStatuses(this.personTickets()));

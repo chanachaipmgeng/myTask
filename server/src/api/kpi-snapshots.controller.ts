@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
 import { KpiPeriodType, parsePeriodKey } from '../../../shared/domain/kpi-snapshot';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
@@ -64,6 +64,41 @@ export class KpiSnapshotsController {
       });
     }
     return { ok: true, rows };
+  }
+
+  /** What a freeze of this period would store, and what to fix first. Reads only. */
+  @Get('preflight')
+  @Roles('admin', 'lead')
+  async preflight(
+    @Query('periodType') periodTypeRaw: string | undefined,
+    @Query('periodKey') periodKeyRaw: string | undefined,
+    @Req() req: AuthedRequest,
+  ) {
+    const periodType = periodTypeRaw as KpiPeriodType;
+    const periodKey = (periodKeyRaw ?? '').trim();
+    if (periodType !== 'month' && periodType !== 'quarter') {
+      throw new BadRequestException('periodType must be month or quarter');
+    }
+    try {
+      parsePeriodKey(periodType, periodKey);
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'invalid period');
+    }
+    const ctx = await this.scope.resolve(req.authUser);
+    const visible = new Set(ctx.visiblePeople.map((p) => p.id));
+    const report = await this.snapshots.preflight(periodType, periodKey, visible);
+    const others = report.previewDiffs.map((row) => row.personId).filter((id) => id !== ctx.selfId);
+    if (others.length > 0) {
+      // PDPA: the preview shows other people's scores.
+      await this.db.audit(ctx.selfId, 'privacy.score_view', null, {
+        source: 'kpi-snapshots/preflight',
+        periodType,
+        periodKey,
+        people: others.length,
+        personIds: others,
+      });
+    }
+    return { ok: true, report };
   }
 
   @Post('capture')

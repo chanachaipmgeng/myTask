@@ -492,7 +492,7 @@
                                 [tone]="rel.source === 'release' ? 'success' : 'info'"
                               ></app-status-badge>
                               @if (rel.tagName && rel.tagName !== rel.name) {
-                                <code class="text-[10px] text-muted">{{ rel.tagName }}</code>
+                                <code class="text-[11px] text-muted">{{ rel.tagName }}</code>
                               }
                             </div>
                             <div class="text-xs text-[color:var(--text-muted)] mt-0.5">
@@ -572,7 +572,7 @@
                           <span>โปรเจกต์: <strong>{{ b.projectName }}</strong></span>
                         }
                         @if (b.lastCommitSha) {
-                          <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono border border-slate-200 dark:border-slate-700">{{ b.lastCommitSha }}</code>
+                          <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono border border-slate-200 dark:border-slate-700">{{ b.lastCommitSha }}</code>
                         }
                         @if (b.lastCommitTitle) {
                           <span>· <em>{{ b.lastCommitTitle }}</em></span>
