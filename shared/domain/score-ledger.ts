@@ -9,7 +9,7 @@ import { ScoreTicketOptions, TicketScore, scoreTicket } from './scoring';
  * `npm run verify` locks the reference numbers; this constant labels which formula
  * produced each stored score so old results stay explainable after a change.
  */
-export const FORMULA_VERSION = 'f2026.12.3';
+export const FORMULA_VERSION = 'f2026.12.4';
 
 export interface TicketScoreLedgerRow {
   ticketId: string;

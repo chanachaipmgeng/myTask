@@ -79,6 +79,7 @@ import {
   formatMd,
   formatPercent,
   PersonScore,
+  indexTicketScore,
   scorePerson,
   scoreTicket,
 } from './scoring';
@@ -1123,7 +1124,7 @@ export class ScorecardService {
     return people.map((person) => {
       const score = server?.get(person.id) ?? scorePerson(person, tickets, weights, rubricOpts);
       const isRd = normalizeTrack(person.track) === 'RND';
-      const weighted = isRd ? score.dodWeightedScore : score.weightedScore;
+      const weighted = indexTicketScore(score, isRd);
       const sidePct = isRd ? score.spikeRatio * 100 : score.unplannedRatio * 100;
       const sideState = isRd
         ? score.spikeInBand
