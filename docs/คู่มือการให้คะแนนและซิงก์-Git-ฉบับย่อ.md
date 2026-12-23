@@ -18,11 +18,11 @@
 | แกนคะแนน | เต็ม | เงื่อนไขได้คะแนนเต็ม | เงื่อนไขได้ครึ่งหนึ่ง | ได้ 0 คะแนน |
 |---|---:|---|---|---|
 | **1. ส่งตรงสัปดาห์ (Plan / Week)** | **40** | `weekOffset ≤ 0` (ส่งเข้า `Ready for QA` ทัน `firstDueOn`) | `weekOffset = 1` (**20 คะแนน** — เลื่อน 1 สัปดาห์) | `weekOffset ≥ 2` |
-| **2. ความแม่นยำเวลา (Tiered Accuracy)** | **20** | `Ratio = Net Actual MD ÷ Estimate MD` อยู่ในช่วงมาตรฐานตาม Size | อยู่ในช่วงอนุโลมตาม Size (**10 คะแนน**) | นอกช่วงอนุโลม หรือไม่มี Est/Actual |
+| **2. ความแม่นยำเวลา (Tiered Accuracy)** | **20** | `Ratio = Net Actual MD ÷ Estimate MD` อยู่ในช่วงมาตรฐานตาม Size | อยู่ในช่วงอนุโลมตาม Size (**10 คะแนน**) | นอกช่วงอนุโลม หรือลงเวลาแล้วแต่ไม่มี Estimate · ปิดโดยไม่ลงเวลา ได้ 20 เต็มไปก่อนโดยยังไม่ได้วัด |
 | **3. คุณภาพรีวิวโค้ด (Code Review)** | **20** | `reviewRounds ≤ 2` และ `blocker = false` | `reviewRounds = 3` (**10 คะแนน**) | `reviewRounds ≥ 4` หรือติด `blocker` |
 | **4. ไม่เปิดแก้ซ้ำ (No Reopen)** | **20** | `reopenCount = 0` | `reopenCount = 1` (**10 คะแนน**) | `reopenCount ≥ 2` |
 
-> **ใครได้คะแนน Dev ของใบ:** ระบบใช้ฟิลด์ **Programmer (`customField42`)** ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ **Assignee** · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น `*Tested and Implement` และเข้าคิดคะแนน — member ปิด Done เองไม่ได้
+> **ใครได้คะแนน Dev ของใบ:** ระบบใช้ฟิลด์ **Programmer (`customField42`)** ของ myProject เป็นเจ้าของงานหลัก ถ้าว่างจึงใช้ **Assignee** · ผู้ที่ถือใบอยู่ตอนนี้ (เช่น QA ช่วงตรวจ) แสดงแยกเป็น「ผู้ถือใบตอนนี้」และไม่ได้คะแนน Dev ของใบนั้น · จึงต้องใส่ Programmer ก่อนส่งใบต่อ (งานรอจัด → ชิป「รอใส่ Programmer」) · ใบ myProject ที่ลากเข้า「ปิดแล้ว」บนบอร์ด (หลังกดยืนยัน) จะถูกปิดบน myProject เป็น `*Tested and Implement` และเข้าคิดคะแนน — member ปิด Done เองไม่ได้
 
 ### 1.2 ตารางขนาดงาน (Size), กรอบความแม่นยำ และ `Net Actual MD`
 
@@ -82,7 +82,7 @@
 | **myProject** | `opId` (`OP-xxxxx`) | **Auto** (ซิงก์ OpenProject) | กุญแจหลักเชื่อมใบงาน ↔ GitLab Branch/MR ↔ Score Ledger |
 | **myProject** | `CF42 Programmer` (ถ้าว่างใช้ `Assignee`) | **Auto** (ซิงก์ OpenProject) | **เจ้าของงานหลักที่ได้คะแนน Dev** ของใบ · Assignee ปัจจุบัน (เช่น QA ที่ถือใบ) เก็บแยกเป็น「ผู้ถือใบตอนนี้」ไม่ได้คะแนน Dev |
 | **myProject** | `estimateMd` (`estimatedHours ÷ 6`) | Manual ใน myProject (หรือเทียบจาก Size) · แก้จาก Scorecard ได้ (drawer → แก้ไข) **เฉพาะ lead/admin** · ใบเปิดที่ไม่มี Estimate มีป้าย「ระบบเสนอ X MD」ให้ lead/admin กด「ใช้ X MD」(ยังไม่นับคะแนนจนกว่าจะยืนยัน · ไม่เขียนกลับ myProject · ลำดับการเสนอดู [คู่มือโฟลว์ 4.3](./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md)) | ตัวหารของ **Accuracy**, ตัวถ่วงน้ำหนักใบงาน, และคำนวณ **Free Weekly MD** |
-| **myProject** | `actualMd` (`Time Entries ÷ 6`) | Manual ลงเวลาใน myProject / อัปเดตงาน | ตัวตั้งของ **Net Actual MD** (ถ้าเป็น `0` ระบบไม่แต่งคะแนนและขึ้น `รอ Actual MD`) |
+| **myProject** | `actualMd` (`Time Entries ÷ 6`) | Manual ลงเวลาใน myProject / อัปเดตงาน | ตัวตั้งของ **Net Actual MD** (ถ้าเป็น `0` จอขึ้น `รอ Actual MD` ความแม่นได้ 20 เต็มไปก่อนโดยยังไม่ได้วัด แต่ MD ของใบนับเป็น 0 ในดัชนี) |
 | **myProject** | `size` (`XS/S/M/L/XL`) | Manual หรือ **Auto** เทียบจาก `estimateMd` · ไม่มีทั้งคู่แสดง「ยังไม่ระบุขนาด」และอาจมีป้าย「ระบบเสนอ L」จากคำสำคัญ/ตัวอย่างในเกณฑ์ขนาด (lead/admin กด「ใช้ขนาด L」) | กำหนดกรอบ **Tiered Tolerance** (`[0.5,2.0]` ถึง `[0.85,1.3]`) |
 | **myProject** | `type` / `workCategory` | **Auto** (ซิงก์จาก Type ใน myProject) · เปลี่ยนจาก Scorecard ได้ **เฉพาะ lead/admin** (ระบบถามฟิลด์บังคับของประเภทใหม่ก่อนบันทึก) | เลือกจำนวนวัน **Auto-SLA** และแยกสูตร **Spike Time-box** ของสาย `RND` |
 | **myProject** | `dueDate` / `CF46` / `CF185` / `CF45` | Manual ใน myProject หรือ **Auto-SLA** | ใช้กำหนด **`firstDueOn`** แรกเข้า (ล็อกถาวรไม่ให้ซิงก์รอบถัดไปทับ) |
