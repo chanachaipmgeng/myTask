@@ -148,6 +148,8 @@ export interface ResolveSlaDatesInput {
   cfDueDate?: string | null;
   startDate?: string | null;
   createdDate?: string | null;
+  /** The work may be older than the ticket, so a Policy Date from before the opening day is a promise too. */
+  openedAfterWork?: boolean;
   ticketType: TicketType;
   priority?: string | null;
   opType?: string | null;
@@ -168,6 +170,8 @@ export interface ResolvedSlaDatesResult {
   cfDueDate: string | null;
   slaAutoFilled?: TicketSlaAutoFlags;
   resolvedDueOn: string | null;
+  /** The due date is from before the ticket was opened and nobody has filled in a Policy Date: not a promise yet. */
+  awaitingPolicyDate: boolean;
 }
 
 export function resolveTicketSlaAndDueDates(input: ResolveSlaDatesInput): ResolvedSlaDatesResult {
@@ -239,6 +243,15 @@ export function resolveTicketSlaAndDueDates(input: ResolveSlaDatesInput): Resolv
     }
   }
 
+  // A sub-ticket takes over its parent's due date, often long past. The Policy Date people fill in is the promise.
+  const openedOn = normalizeIsoDateOnly(input.createdDate);
+  const dueBeforeOpened =
+    resolvedDueOn !== null && resolvedDueOn === wpDueDate && openedOn !== null && resolvedDueOn < openedOn;
+  const typedPolicyDate = flags.policy ? null : policyDate;
+  if (dueBeforeOpened && typedPolicyDate && (typedPolicyDate >= openedOn || input.openedAfterWork)) {
+    resolvedDueOn = typedPolicyDate;
+  }
+
   const hasAuto = Boolean(flags.receipt || flags.alert || flags.policy || flags.reply);
   return {
     receiptDate,
@@ -249,6 +262,7 @@ export function resolveTicketSlaAndDueDates(input: ResolveSlaDatesInput): Resolv
     cfDueDate,
     slaAutoFilled: hasAuto ? flags : undefined,
     resolvedDueOn,
+    awaitingPolicyDate: dueBeforeOpened && !typedPolicyDate,
   };
 }
 

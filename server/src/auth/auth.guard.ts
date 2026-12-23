@@ -23,7 +23,11 @@ export type AuthedRequest = Request & { authUser?: AuthUser };
 /** Reads only: an admin browsing a non-admin page sees their own teams, writes keep full rights. */
 function withTeamScope(user: AuthUser, req: Request): AuthUser {
   const method = String(req.method ?? 'GET').toUpperCase();
-  if (method !== 'GET' && method !== 'HEAD') return user;
+  return method === 'GET' || method === 'HEAD' ? withHomeScope(user, req) : user;
+}
+
+/** Narrows an admin to their own teams when the request asks for it (header `X-Team-Scope: home`). */
+export function withHomeScope(user: AuthUser, req: Request): AuthUser {
   const raw = req.headers?.[TEAM_SCOPE_HEADER];
   const value = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase();
   return value === 'home' ? { ...user, teamScope: 'home' } : user;

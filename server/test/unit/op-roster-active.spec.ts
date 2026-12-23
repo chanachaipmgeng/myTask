@@ -68,4 +68,11 @@ describe('resolveSyncUserActive (roster groups)', () => {
       true,
     );
   });
+
+  it('when roster empty: someone in use stays on in the rd stage, unless locked', () => {
+    const opts = { useRosterGroups: false, inRoster: false, staging: 'rd' as const, isRd: false, inUse: true };
+    assert.equal(resolveSyncUserActive({ ...opts, locked: false }), true);
+    assert.equal(resolveSyncUserActive({ ...opts, locked: true }), false);
+    assert.equal(resolveSyncUserActive({ ...opts, useRosterGroups: true, locked: false }), false);
+  });
 });

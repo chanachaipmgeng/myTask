@@ -30,9 +30,16 @@ import {
   detectActiveWipTickets,
   personDaysOff,
 } from '../../../shared/domain/work-views';
-import { canMoveWorkflowByRole, todayInBangkok, workflowStatusOf } from '../../../shared/domain/workflow';
+import {
+  canMoveWorkflowByRole,
+  statusFollowsMyProject,
+  todayInBangkok,
+  workflowStatusOf,
+} from '../../../shared/domain/workflow';
+import { withLateOpeningDecision } from '../../../shared/domain/late-opening';
 import { isQaBounce } from '../../../shared/domain/notifications';
 import { assignUndoRefusal } from '../../../shared/domain/assign-undo';
+import { OP_EDITABLE_FIELDS } from '../../../shared/domain/op-fields';
 import type {
   OpEditableFieldsResponse,
   OpFieldEdits,
@@ -40,6 +47,13 @@ import type {
   OpTypeExtraValues,
   OpTypeRequirementsResponse,
 } from '../../../shared/domain/op-fields';
+import {
+  defaultTimeActivity,
+  statusChoices,
+  type TicketStatusChangeResponse,
+  type TicketStatusOptionsResponse,
+  type TimeEntryOptionsResponse,
+} from '../../../shared/domain/ticket-writes';
 import { unownedTicketTracksForTeams } from '../../../shared/domain/ticket-counts';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { ScopeContext, VisibilityScopeService } from '../auth/visibility-scope.service';
@@ -48,6 +62,7 @@ import { resolveAttachmentDeliveryPolicy, sanitizeEvidenceUrl } from '../common/
 import { extractInlineAttachmentIds, opFormattableToText } from '../integrations/openproject/rich-text';
 import { TtlCache } from '../common/ttl-cache';
 import { APP_CONFIG, AppConfig } from '../config';
+import { lockedPeriodCheck } from '../data/kpi-snapshots.repo';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import { closeOpenStageLog, insertDueShift, insertStageLog, listLeaves } from '../data/multi-team.repo';
 import { getPerson } from '../data/people.repo';
@@ -55,8 +70,10 @@ import { listRubrics } from '../data/rubrics.repo';
 import { connectionToken, getConnection, getSettings } from '../data/settings.repo';
 import {
   getWorkItem,
+  getWorkItemByOpId,
   insertWorkItems,
   lastSuccessfulSync,
+  listInterruptLinks,
   listOpenWorkItemsByAssignee,
   listWorkItems,
   nextLocalTicketId,
@@ -72,6 +89,7 @@ import { resolveGitLabConnection } from '../integrations/gitlab/gitlab-resolver'
 import { isoDurationToHours } from '../integrations/openproject/openproject.mapper';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
 import { NotificationsService } from '../notifications/notifications.service';
+import { refreshTicketScore } from '../scoring/score-ledger.service';
 
 /** Time myProject gets to answer when a ticket is opened; the browser itself gives up after 30 s. */
 const OPEN_TICKET_BUDGET_MS = 12_000;
@@ -557,11 +575,21 @@ export class WorkItemsController {
       ];
     }
 
-    const [mrs, rubrics, lastSync] = await Promise.all([
+    const [mrs, rubrics, lastSync, links] = await Promise.all([
       this.resolveTicketMrs(ticket),
       listRubrics(this.db),
       lastSuccessfulSync(this.db, 'openproject'),
+      listInterruptLinks(this.db, ticket),
     ]);
+    // A ticket this person may not open, or that was never synced, shows its number only.
+    const linked = (id: string, other?: Ticket) => ({
+      id,
+      title: other && ctx.canAccessTicket(other) ? other.title?.trim() || other.id : null,
+    });
+    const interrupts = {
+      by: (ticket.interruptedBy ?? []).map((id) => linked(id, links.by.find((t) => t.id === id))),
+      of: links.of.map((t) => linked(t.id, t)),
+    };
     const scores = scoreTicket(ticket, scoreOptionsFromRubrics(rubrics));
 
     const opUrl = opId != null && opBase ? `${opBase}/work_packages/${opId}` : null;
@@ -574,6 +602,7 @@ export class WorkItemsController {
       live,
       ticketIsCurrent,
       lastSyncedAt: lastSync?.finished_at ?? null,
+      interrupts,
       scores: {
         week: scores.week,
         accuracy: scores.accuracy,
@@ -631,14 +660,19 @@ export class WorkItemsController {
       throw new NotFoundException('ไม่พบไฟล์แนบใน OpenProject');
     }
 
-    const containerId = idFromHrefSafe(att._links?.container?.href);
-    let belongsToTicket = containerId === opId;
-    if (!belongsToTicket && containerId == null) {
+    const container = /\/work_packages\/(\d+)(?:\?|$)/.exec(att._links?.container?.href ?? '');
+    const containerId = container ? Number(container[1]) : null;
+    let allowed = containerId === opId;
+    if (containerId == null) {
       const wpAtts = await client.getWorkPackageAttachments(opId).catch(() => []);
-      belongsToTicket = wpAtts.some((item) => item.id === attId);
+      allowed = wpAtts.some((item) => item.id === attId);
+    } else if (!allowed) {
+      // Text copied from another ticket keeps that ticket's images: show them to people who may open it.
+      const owner = await getWorkItemByOpId(this.db, containerId);
+      allowed = !!owner && ctx.canAccessTicket(owner);
     }
-    if (!belongsToTicket) {
-      throw new ForbiddenException('ไฟล์แนบนี้ไม่ได้อยู่ในใบงานที่ระบุ');
+    if (!allowed) {
+      throw new ForbiddenException('ไฟล์นี้อยู่ในใบงานอื่นที่คุณไม่มีสิทธิ์เปิด');
     }
 
     const fetched = await client.fetchAttachmentContent(
@@ -672,11 +706,132 @@ export class WorkItemsController {
     res.send(fetched.bytes);
   }
 
+  /** The person a change on myProject is made for, as myProject knows them. */
+  private async myProjectActor(ctx: ScopeContext): Promise<{ opUserId: number | null; name: string; track: string | null }> {
+    const person = ctx.selfId ? await getPerson(this.db, ctx.selfId) : null;
+    return {
+      opUserId: person?.openprojectUserId ?? null,
+      name: person?.fullName || person?.nickname || ctx.selfId || 'ผู้ใช้ myTask',
+      track: person?.track ?? null,
+    };
+  }
+
+  private async masterStatuses() {
+    return (await getMasterRegistrySnapshot(this.db, { activeOnly: false })).statuses;
+  }
+
+  /** Kinds of work to log hours under, and the one that fits the person. */
+  @Get(':id/time-entry-options')
+  @Roles('admin', 'lead', 'member')
+  async timeEntryOptions(@Param('id') id: string, @Req() req: AuthedRequest): Promise<TimeEntryOptionsResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    ctx.assertCanAccessTicket(ticket, { allowUnassignedForMember: false });
+    const actor = await this.myProjectActor(ctx);
+    const base = {
+      writeback: this.config.openproject.writeback,
+      loggedAs: actor.opUserId ? actor.name : null,
+      activities: [],
+      defaultActivityId: null,
+    };
+    if (typeof ticket.opId !== 'number') {
+      return { ...base, ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject' };
+    }
+    try {
+      const activities = await this.openProject.getTimeActivities(ticket.opId);
+      return { ...base, ok: true, activities, defaultActivityId: defaultTimeActivity(actor.track, activities) };
+    } catch (error) {
+      return { ...base, ok: false, message: `โหลดประเภทงานจาก myProject ไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+
+  /** Statuses this person may move the ticket to on myProject. */
+  @Get(':id/op-status')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async opStatusOptions(@Param('id') id: string, @Req() req: AuthedRequest): Promise<TicketStatusOptionsResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    ctx.assertCanAccessTicket(ticket);
+    const base = { writeback: this.config.openproject.writeback, current: ticket.opStatus ?? null, choices: [] };
+    if (typeof ticket.opId !== 'number') {
+      return { ...base, ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject' };
+    }
+    if (!this.canEditOpFields(ctx, ticket)) {
+      return { ...base, ok: true };
+    }
+    try {
+      const [allowed, master] = await Promise.all([
+        this.openProject.getAllowedStatuses(ticket.opId),
+        this.masterStatuses(),
+      ]);
+      return { ...base, ok: true, choices: statusChoices(ctx.access, ticket.opStatus, allowed, master) };
+    } catch (error) {
+      return { ...base, ok: false, message: `โหลดสถานะจาก myProject ไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+
+  @Post(':id/op-status')
+  @Roles('admin', 'manager', 'lead', 'member')
+  async changeOpStatus(
+    @Param('id') id: string,
+    @Body() body: { statusId?: number },
+    @Req() req: AuthedRequest,
+  ): Promise<TicketStatusChangeResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    ctx.assertCanAccessTicket(ticket, { allowUnassignedForMember: false });
+    if (!this.canEditOpFields(ctx, ticket)) {
+      throw new ForbiddenException('เปลี่ยนสถานะได้เฉพาะใบงานที่คุณรับผิดชอบ');
+    }
+    if (typeof ticket.opId !== 'number') {
+      return { ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject' };
+    }
+    if (!this.config.openproject.writeback) {
+      return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
+    }
+    const statusId = Number(body?.statusId);
+    if (!Number.isInteger(statusId) || statusId <= 0) {
+      throw new BadRequestException('statusId ต้องเป็นตัวเลข');
+    }
+    let allowed;
+    try {
+      allowed = await this.openProject.getAllowedStatuses(ticket.opId);
+    } catch (error) {
+      return { ok: false, message: `อ่านสถานะจาก myProject ไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}` };
+    }
+    if (!allowed.some((s) => s.id === statusId)) {
+      return { ok: false, message: `myProject ไม่อนุญาตให้เปลี่ยนจาก "${ticket.opStatus ?? 'สถานะปัจจุบัน'}" ไปสถานะนี้` };
+    }
+    if (!statusChoices(ctx.access, ticket.opStatus, allowed, await this.masterStatuses()).some((s) => s.id === statusId)) {
+      throw new ForbiddenException('สถานะนี้ให้หัวหน้าทีม ผู้จัดการ หรือผู้ดูแลระบบเป็นผู้เปลี่ยน');
+    }
+    const result = await this.openProject.writebackStatus(ticket.opId, statusId);
+    await this.db.audit(ctx.selfId, result.ok ? 'work_item.op_status' : 'work_item.op_status_failed', id, {
+      opId: ticket.opId,
+      from: ticket.opStatus ?? null,
+      statusId,
+      ...(result.ok ? { to: result.status.name } : { error: result.message }),
+    });
+    if (result.ok) {
+      await this.openProject.noteActor(ticket.opId, await this.myProjectActor(ctx), `เปลี่ยนสถานะเป็น ${result.status.name}`);
+    }
+    return result;
+  }
+
   @Post(':id/time-entries')
   @Roles('admin', 'lead', 'member')
   async createTimeEntry(
     @Param('id') id: string,
-    @Body() body: { hours?: number; spentOn?: string; comment?: string },
+    @Body() body: { hours?: number; spentOn?: string; comment?: string; activityId?: number },
     @Req() req: AuthedRequest,
   ) {
     const ctx = await this.scope.resolve(req.authUser);
@@ -692,8 +847,8 @@ export class WorkItemsController {
     if (typeof opId !== 'number') {
       return { ok: false, message: 'ใบงานนี้ยังไม่ได้ผูกกับ myProject' };
     }
-    if (ctx.access === 'member' && ticket.assigneeId !== ctx.selfId) {
-      throw new ForbiddenException('ลงเวลาได้เฉพาะใบงานของตัวเอง');
+    if (!this.canEditOpFields(ctx, ticket)) {
+      throw new ForbiddenException('ลงเวลาได้เฉพาะใบงานที่คุณรับผิดชอบ');
     }
     const hours = typeof body.hours === 'number' && Number.isFinite(body.hours) ? body.hours : 0;
     if (hours <= 0 || hours > 24) {
@@ -703,12 +858,19 @@ export class WorkItemsController {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(spentOn)) {
       return { ok: false, message: 'spentOn ต้องเป็นรูปแบบ YYYY-MM-DD' };
     }
+    const actor = await this.myProjectActor(ctx);
+    if (!actor.opUserId) {
+      return { ok: false, message: 'บัญชีของคุณยังไม่ได้ผูกกับ myProject จึงลงเวลาในชื่อคุณไม่ได้ แจ้งผู้ดูแลระบบให้ผูกบัญชี' };
+    }
+    const activityId = Number.isInteger(body.activityId) && Number(body.activityId) > 0 ? body.activityId : undefined;
     const isoHours = hoursToIsoDuration(hours);
     const err = await this.openProject.writebackTimeEntry({
       workPackageId: opId,
       hours: isoHours,
       spentOn,
       comment: body.comment?.trim().slice(0, 2000) || undefined,
+      opUserId: actor.opUserId,
+      activityId,
     });
     if (err === 'writebackDisabled') {
       return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่' };
@@ -716,7 +878,7 @@ export class WorkItemsController {
     if (err) {
       return { ok: false, message: err };
     }
-    await this.db.audit(ctx.selfId, 'work_item.time_entry', id, { hours, spentOn });
+    await this.db.audit(ctx.selfId, 'work_item.time_entry', id, { hours, spentOn, ...(activityId ? { activityId } : {}) });
     return { ok: true };
   }
 
@@ -852,6 +1014,8 @@ export class WorkItemsController {
         fields: result.changed ?? [],
         ...(result.extraChanged?.length ? { requiredFields: result.extraChanged } : {}),
       });
+      const labels = (result.changed ?? []).map((key) => OP_EDITABLE_FIELDS.find((f) => f.key === key)?.label ?? key);
+      await this.openProject.noteActor(ticket.opId, await this.myProjectActor(ctx), `แก้ ${labels.join(', ')}`);
     }
     return result;
   }
@@ -883,7 +1047,7 @@ export class WorkItemsController {
     if (comment.length > 10_000) {
       return { ok: false, message: 'comment ต้องไม่เกิน 10,000 ตัวอักษร' };
     }
-    const err = await this.openProject.writebackComment(opId, comment);
+    const err = await this.openProject.writebackComment(opId, comment, await this.myProjectActor(ctx));
     if (err === 'writebackDisabled') {
       return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่' };
     }
@@ -1202,6 +1366,56 @@ export class WorkItemsController {
     return { ok: true, ticket: saved };
   }
 
+  /**
+   * ใบ R&D ที่เปิดหลังทำงานเสร็จ: หัวหน้ายืนยันว่าจะใช้วันส่งจริงที่กรอกไว้วัดตรงเวลาหรือไม่
+   * ใบของตัวเองต้องให้คนอื่นยืนยัน และงวดที่ล็อกคะแนนแล้วไม่เปลี่ยน
+   */
+  @Patch(':id/late-opening')
+  @Roles('admin', 'lead')
+  async decideLateOpening(
+    @Param('id') id: string,
+    @Body() body: { decision?: string },
+    @Req() req: AuthedRequest,
+  ) {
+    const decision = body.decision;
+    if (decision !== 'accepted' && decision !== 'rejected') {
+      throw new BadRequestException('decision must be accepted or rejected');
+    }
+    const ctx = await this.scope.resolve(req.authUser);
+    return this.db.tx(async (tx) => {
+      await tx.query('SELECT id FROM work_items WHERE id = $1 FOR UPDATE', [id]);
+      const existing = await getWorkItem(tx, id);
+      if (!existing) {
+        return { ok: false, message: 'ไม่พบใบงาน' };
+      }
+      ctx.assertCanAccessTicket(existing);
+      if (existing.assigneeId === ctx.selfId) {
+        throw new ForbiddenException('ยืนยันวันส่งของใบตัวเองไม่ได้ ให้หัวหน้าคนอื่นยืนยัน');
+      }
+      if (!existing.lateOpening?.sentOn) {
+        return { ok: false, message: 'ใบนี้ไม่มีวันส่งจริงก่อนวันเปิดใบให้ยืนยัน' };
+      }
+      if (existing.closed && existing.closedOn && (await lockedPeriodCheck(tx))(existing.closedOn)) {
+        return { ok: false, message: 'คะแนนงวดนี้ล็อกแล้ว จึงเปลี่ยนวันส่งไม่ได้' };
+      }
+      const ticket = await upsertWorkItem(tx, withLateOpeningDecision(existing, decision, ctx.selfId));
+      await refreshTicketScore(tx, ticket, 'late-opening');
+      await tx.query('INSERT INTO audit_log (actor_id, action, target, detail) VALUES ($1, $2, $3, $4)', [
+        ctx.selfId,
+        'work_item.late_opening',
+        id,
+        JSON.stringify({
+          decision,
+          sentOn: existing.lateOpening.sentOn,
+          openedOn: existing.lateOpening.openedOn,
+          weekOffsetFrom: existing.weekOffset,
+          weekOffsetTo: ticket.weekOffset,
+        }),
+      ]);
+      return { ok: true, ticket };
+    });
+  }
+
   @Patch(':id/qa-readiness')
   @Roles('admin', 'lead')
   async setQaReadiness(
@@ -1247,12 +1461,7 @@ export class WorkItemsController {
     const currentStatus = workflowStatusOf(existing);
     const sameOpStatus =
       (body.ticket.opStatus ?? '').trim().toLowerCase() === (existing.opStatus ?? '').trim().toLowerCase();
-    if (
-      existing.source === 'openproject' &&
-      typeof existing.opId === 'number' &&
-      requestedStatus !== currentStatus &&
-      sameOpStatus
-    ) {
+    if (statusFollowsMyProject(existing) && requestedStatus !== currentStatus && sameOpStatus) {
       const moveCheck = canMoveWorkflowByRole(ctx.access, currentStatus, requestedStatus);
       if (!moveCheck.ok) {
         throw new ForbiddenException(moveCheck.message);
@@ -1291,6 +1500,7 @@ export class WorkItemsController {
         opStatus: moved.status.name,
         opStatusId: moved.status.id,
       });
+      await this.openProject.noteActor(existing.opId, await this.myProjectActor(ctx), `เปลี่ยนสถานะเป็น ${moved.status.name}`);
       body.ticket = { ...body.ticket, opStatus: moved.status.name };
     }
 
@@ -1405,6 +1615,8 @@ export class WorkItemsController {
           ctx.isAdmin || !existing.firstDueOn
             ? body.ticket.firstDueOn
             : existing.firstDueOn,
+        // เปลี่ยนได้ทาง :id/late-opening เท่านั้น
+        lateOpening: existing.lateOpening,
         // ดาวความพร้อมส่งมอบเป็นความเห็น QA — คงค่าเดิมถ้า PATCH ทั่วไปไม่ได้ส่งดาวที่ถูกต้อง
         qaReadinessStars:
           opinionStarsOrNull(body.ticket.qaReadinessStars) ?? existing.qaReadinessStars ?? null,
@@ -1505,6 +1717,7 @@ export class WorkItemsController {
         });
       } else {
         await this.db.audit(ctx.selfId, 'work_item.assign_writeback', id, { opId, opUserId });
+        await this.openProject.noteActor(opId, await this.myProjectActor(ctx), 'มอบหมายงาน');
       }
     }
 
@@ -1598,6 +1811,7 @@ export class WorkItemsController {
         });
       } else {
         await this.db.audit(ctx.selfId, 'work_item.dates_writeback', id, { opId });
+        await this.openProject.noteActor(opId, await this.myProjectActor(ctx), 'แก้วันเริ่ม/วันส่ง');
       }
     }
 

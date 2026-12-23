@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
 import { KpiPeriodType, parsePeriodKey } from '../../../shared/domain/kpi-snapshot';
+import { freezeBlockers } from '../../../shared/domain/multi-team';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { getKpiPeriodLock, listKpiSnapshotPeriods, listKpiSnapshots } from '../data/kpi-snapshots.repo';
@@ -129,6 +130,11 @@ export class KpiSnapshotsController {
       }
     }
     try {
+      // The same gates as /admin/snapshot-check, whichever page asks. The monthly job does not come here.
+      const report = await this.snapshots.preflight(periodType, periodKey, null);
+      if (report.readiness === 'blocked') {
+        return { ok: false, message: `ยังล็อกคะแนนไม่ได้ — ${freezeBlockers(report).join(' · ')}` };
+      }
       return await this.snapshots.capture(
         periodType,
         periodKey,

@@ -23,6 +23,8 @@ export type OpEditableFieldKey =
   | 'subject'
   | 'description'
   | 'priority'
+  | 'startDate'
+  | 'dueDate'
   | 'estimatedHours'
   | 'opType'
   | 'assignee'
@@ -52,7 +54,7 @@ export interface OpEditableFieldDef {
   /** Keys of OpenProjectMapping.customFields, tried in order (primary, then fallback). Empty for core fields. */
   mappingKeys: readonly string[];
   /** Built-in work-package property instead of a custom field (schema / PATCH key). */
-  coreProp?: 'subject' | 'description' | 'priority' | 'estimatedTime' | 'type' | 'assignee';
+  coreProp?: 'subject' | 'description' | 'priority' | 'startDate' | 'dueDate' | 'estimatedTime' | 'type' | 'assignee';
   /**
    * A myProject user (assignee, Programmer CF): the choices are the project's members, fetched from the
    * form schema's allowedValues link (not embedded in the form like priority / type).
@@ -66,6 +68,9 @@ export const OP_EDITABLE_FIELDS: readonly OpEditableFieldDef[] = [
   { key: 'subject', label: 'หัวข้อใบงาน', kind: 'text', group: 'core', mappingKeys: [], coreProp: 'subject' },
   { key: 'description', label: 'รายละเอียด', kind: 'markdown', group: 'core', mappingKeys: [], coreProp: 'description' },
   { key: 'priority', label: 'Priority', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'priority' },
+  // The first due date the score uses (firstDueOn) stays as promised: only an approved shift moves it.
+  { key: 'startDate', label: 'วันเริ่ม (Start date)', kind: 'date', group: 'core', mappingKeys: [], coreProp: 'startDate', restricted: true },
+  { key: 'dueDate', label: 'วันส่ง (Due date)', kind: 'date', group: 'core', mappingKeys: [], coreProp: 'dueDate', restricted: true },
   { key: 'estimatedHours', label: 'Estimate (ชม.)', kind: 'hours', group: 'core', mappingKeys: [], coreProp: 'estimatedTime', restricted: true },
   { key: 'opType', label: 'ประเภทใบงาน', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'type', restricted: true },
   // Who the work is scored for: Programmer when set, otherwise Assignee (see openproject.mapper).
@@ -75,8 +80,8 @@ export const OP_EDITABLE_FIELDS: readonly OpEditableFieldDef[] = [
   { key: 'solution', label: 'แนวทางแก้ไข', kind: 'text', group: 'cause', mappingKeys: ['solution', 'solutionAlt'] },
   { key: 'bugCause', label: 'Root cause (Tester)', kind: 'options', group: 'cause', mappingKeys: ['bugCause'] },
   { key: 'bugCauseDetail', label: 'Root cause detail (Tester)', kind: 'text', group: 'cause', mappingKeys: ['bugCauseDetail'] },
-  { key: 'immediateId', label: 'Immediate ID', kind: 'text', group: 'cause', mappingKeys: ['immediateId'] },
-  { key: 'effectFromImmediate', label: 'Effect from immediate', kind: 'bool', group: 'cause', mappingKeys: ['effectFromImmediate'] },
+  { key: 'immediateId', label: 'เลขใบงานด่วนที่แทรก (Immediate ID)', kind: 'text', group: 'cause', mappingKeys: ['immediateId'] },
+  { key: 'effectFromImmediate', label: 'ถูกงานด่วนแทรก (Effect from immediate)', kind: 'bool', group: 'cause', mappingKeys: ['effectFromImmediate'] },
   { key: 'testFailedCount', label: 'Test Failed', kind: 'int', group: 'test', mappingKeys: ['testFailedCount'] },
   { key: 'testFailedExtraCount', label: 'Test Failed+1 (เคสเพิ่มเติม)', kind: 'int', group: 'test', mappingKeys: ['testFailedExtra'] },
   { key: 'testFailTypes', label: 'Test Failed Type', kind: 'options', group: 'test', mappingKeys: ['testFailType'] },

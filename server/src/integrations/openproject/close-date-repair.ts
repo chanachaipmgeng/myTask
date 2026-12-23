@@ -1,13 +1,14 @@
-import { quarterKeyOf } from '../../../../shared/domain/kpi-snapshot';
 import { buildMasterMapperRules } from '../../../../shared/domain/master-registry';
 import { Ticket } from '../../../../shared/domain/models';
+import { weeksLate } from '../../../../shared/domain/work-calendar';
 import { mapPool } from '../../common/ttl-cache';
+import { lockedPeriodCheck } from '../../data/kpi-snapshots.repo';
 import { getMasterRegistrySnapshot } from '../../data/master-registry.repo';
 import { getSettings } from '../../data/settings.repo';
 import { WorkItemRow, ticketFromRow } from '../../data/types';
 import { Db } from '../../db/db.service';
 import { OpenProjectClient } from './openproject.client';
-import { closedOnFromActivities, weekOffset } from './openproject.mapper';
+import { closedOnFromActivities } from './openproject.mapper';
 
 export interface CloseDateFix {
   ticketId: string;
@@ -93,10 +94,7 @@ export async function repairCloseDates(
   });
 
   await db.tx(async (tx) => {
-    const lockedKeys = new Set(
-      (await tx.query<{ period_key: string }>('SELECT DISTINCT period_key FROM kpi_snapshots')).map((r) => r.period_key),
-    );
-    const isLocked = (day: string) => lockedKeys.has(day.slice(0, 7)) || lockedKeys.has(quarterKeyOf(day));
+    const isLocked = await lockedPeriodCheck(tx);
     for (const fix of wrong) {
       (isLocked(fix.from) || isLocked(fix.to) ? result.locked : result.fixes).push(fix);
     }
@@ -143,8 +141,8 @@ function correctedWeekOffset(ticket: Ticket, from: string, to: string): number {
     !ticket.readyForQaAt &&
     !ticket.devDeliveredOn &&
     (!ticket.replyDate || replyDateFromClose(ticket, from)) &&
-    ticket.weekOffset === weekOffset(ticket.firstDueOn, from);
-  return fromCloseDate ? weekOffset(ticket.firstDueOn, to) : ticket.weekOffset;
+    ticket.weekOffset === weeksLate(ticket.firstDueOn, from);
+  return fromCloseDate ? weeksLate(ticket.firstDueOn, to) : ticket.weekOffset;
 }
 
 /** Auto-SLA fills an empty reply date with the close date when no delivery date is known. */

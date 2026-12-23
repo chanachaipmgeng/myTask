@@ -101,6 +101,70 @@
               }
             </p>
           }
+          @if (t.interruptedBy) {
+            <p class="ticket-drawer__paused m-0">
+              ถูกงานด่วนแทรก
+              @if (interrupts().by.length) {
+                {{ interrupts().by.length }} ใบ: <ng-container [ngTemplateOutlet]="ticketLinks" [ngTemplateOutletContext]="{ $implicit: interrupts().by }"></ng-container>
+              } @else {
+                (myProject ไม่ได้ระบุใบ)
+              }
+              @if (canAskReview()) {
+                · งานนี้ส่งช้ากว่าสัปดาห์ที่กำหนด ถ้าช้าเพราะงานด่วน
+                <a class="ticket-drawer__paused-link" routerLink="/quality/disputes" [queryParams]="{ ticketId: t.id }" (click)="onClose()">ขอทบทวนคะแนน</a>
+              }
+            </p>
+          }
+          @if (t.lateOpening; as late) {
+            <div class="ticket-drawer__paused">
+              เปิดใบย้อนหลัง: เปิดใบวันที่ {{ late.openedOn | dateOnly }}
+              @if (late.sentOn) {
+                แต่ส่งงานจริงแล้ววันที่ {{ late.sentOn | dateOnly }}
+              } @else {
+                หลังรับเรื่องแล้ว
+              }
+              · {{ lateOpeningHint() }}
+              @if (canDecideLateOpening()) {
+                <span class="ticket-drawer__decide">
+                  @if (lateState() !== 'counted') {
+                    <app-sf-button
+                      type="button"
+                      cssClass="e-small e-success e-outline"
+                      [disabled]="decidingLateOpening()"
+                      (click)="decideLateOpening('accepted')"
+                    >
+                      ใช้วันส่งจริงนี้
+                    </app-sf-button>
+                  }
+                  @if (lateState() !== 'rejected') {
+                    <app-sf-button
+                      type="button"
+                      cssClass="e-small e-outline"
+                      [disabled]="decidingLateOpening()"
+                      (click)="decideLateOpening('rejected')"
+                    >
+                      ไม่ใช้วันนี้
+                    </app-sf-button>
+                  }
+                </span>
+              }
+            </div>
+          }
+          @if (interrupts().of.length) {
+            <p class="ticket-drawer__paused m-0">
+              งานด่วนนี้แทรกงาน {{ interrupts().of.length }} ใบ:
+              <ng-container [ngTemplateOutlet]="ticketLinks" [ngTemplateOutletContext]="{ $implicit: interrupts().of }"></ng-container>
+            </p>
+          }
+          <ng-template #ticketLinks let-links>
+            @for (link of links; track link.id; let last = $last) {
+              @if (link.title) {
+                <button type="button" class="ticket-drawer__paused-link" [title]="link.title" (click)="openRelated(link.id)">{{ link.id }}</button>
+              } @else {
+                <span title="ใบนี้อยู่นอกขอบเขตที่คุณดูได้ หรือไม่ได้ซิงก์เข้าระบบ">{{ link.id }}</span>
+              }{{ last ? '' : ', ' }}
+            }
+          </ng-template>
           <p class="ticket-drawer__meta m-0">
             @if (data()!.authorName) {
               <span>สร้างโดย {{ data()!.authorName }}</span>
@@ -157,6 +221,11 @@
       }
 
       <div class="ticket-drawer__body">
+        @if (data()!.writeback && t.source === 'openproject' && t.opId) {
+          @for (id of [t.id]; track id) {
+            <app-ticket-quick-actions [ticket]="t" (saved)="refresh()"></app-ticket-quick-actions>
+          }
+        }
         <ng-template #overviewTabTpl>
           <div class="tab-pane">
             @if (data()!.description) {
@@ -820,41 +889,12 @@
             </table>
 
             <div class="log-form">
-              <h4>+ ลงเวลา (Log Time)</h4>
-              @if (!data()!.writeback) {
+              <h4>ลงเวลา (Log Time)</h4>
+              @if (data()!.writeback && data()!.ticket?.opId) {
+                <app-ticket-time-form [ticketId]="data()!.ticket!.id" (saved)="refresh()"></app-ticket-time-form>
+              } @else {
                 <p class="muted">การเขียนกลับ myProject ยังปิดอยู่ (ผู้ดูแลระบบเปิดได้ที่เซิร์ฟเวอร์) — ลงเวลาได้เมื่อเปิดแล้ว</p>
               }
-              <div class="log-grid">
-                <app-form-field label="ชั่วโมง">
-                  <app-sf-number
-                    [value]="logHours()"
-                    [min]="0.25"
-                    [step]="0.25"
-                    (valueChange)="logHours.set($event)"
-                  />
-                </app-form-field>
-                <app-form-field label="วันที่">
-                  <app-sf-datepicker
-                    [value]="logDate()"
-                    [options]="{ format: 'dd/MM/yyyy', width: '100%', placeholder: 'เลือกวันที่' }"
-                    (valueChange)="logDate.set($event)"
-                  />
-                </app-form-field>
-                <app-form-field label="หมายเหตุ" class="span-2">
-                  <app-sf-textbox
-                    [value]="logComment()"
-                    (valueChange)="logComment.set($event)"
-                  />
-                </app-form-field>
-              </div>
-              <app-sf-button
-                [isPrimary]="true"
-                type="button"
-                [disabled]="!data()!.writeback"
-                (click)="submitTime()"
-              >
-                บันทึกลง myProject
-              </app-sf-button>
             </div>
           </div>
         </ng-template>

@@ -189,6 +189,8 @@ export class BootstrapController {
       ticketsDeferred: true as const,
       settings,
       teamStaging: staging,
+      /** Off: the status of a myProject ticket cannot be changed from here. */
+      openprojectWriteback: this.config.openproject.writeback,
       departments,
       teams,
       disputes: scopedDisputes,

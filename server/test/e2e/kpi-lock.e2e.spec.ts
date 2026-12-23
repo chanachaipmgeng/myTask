@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { ChildProcess } from 'node:child_process';
 import { after, before, describe, it } from 'node:test';
-import { previousMonthKey } from '../../../shared/domain/kpi-snapshot';
+import { periodBounds, previousMonthKey } from '../../../shared/domain/kpi-snapshot';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { readConfig } from '../../src/config';
 import { Db } from '../../src/db/db.service';
@@ -54,6 +54,26 @@ describe('e2e: a locked period keeps its scores', () => {
          FROM kpi_snapshots WHERE period_key = $1`,
       [PERIOD],
     );
+
+  it('refuses while a score review of that period is pending, whichever page asks', async () => {
+    const bounds = periodBounds('month', PERIOD);
+    const ticket = await db.one<{ id: string }>(
+      `SELECT id FROM work_items WHERE closed AND closed_on >= $1 AND closed_on < $2 ORDER BY id LIMIT 1`,
+      [bounds.startOn, bounds.endOnExclusive],
+    );
+    assert.ok(ticket, 'the seed has a ticket closed in the period');
+    await db.query(
+      `INSERT INTO ticket_disputes (id, dispute_code, ticket_id, requester_id, requested_flag, reason, score_before, score_projected)
+       VALUES ('d-lock', 'D-LOCK', $1, $2, 'other', 'test', 50, 80)`,
+      [ticket.id, LEAD],
+    );
+    const refused = await capture(lead);
+    assert.equal(refused.ok, false);
+    assert.match(refused.message ?? '', /คำขอทบทวนคะแนน/);
+    assert.equal((await capture(admin, { replace: true, reason: 'late fix' })).ok, false);
+    assert.equal((await counts())!.total, 0);
+    await db.query(`DELETE FROM ticket_disputes WHERE id = 'd-lock'`);
+  });
 
   it('locks a period once and refuses to lock it again', async () => {
     const first = await capture(lead);

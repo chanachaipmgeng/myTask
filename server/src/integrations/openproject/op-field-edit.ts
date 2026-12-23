@@ -97,6 +97,10 @@ function coreValue(wp: OpWorkPackage, def: OpEditableFieldDef): OpEditableFieldV
       const link = wp._links?.[def.coreProp!] as OpLink | undefined;
       return trailingId(link?.href);
     }
+    case 'date': {
+      const raw = (wp as unknown as Record<string, unknown>)[def.coreProp!];
+      return typeof raw === 'string' && raw !== '' ? raw.slice(0, 10) : null;
+    }
     default:
       return null;
   }

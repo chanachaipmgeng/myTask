@@ -1,6 +1,6 @@
 import { KpiExplanation } from './kpi-meaning';
 import { displayDate, displayMonthLabel } from './date-display';
-import { Person, Ticket, WorkCategory } from './models';
+import { Person, Ticket, TrackCode, WorkCategory, normalizeTrack, trackShortLabel } from './models';
 import { CATEGORY_LABELS, todayInBangkok, workflowStatusOf } from './workflow';
 import { chartPeriodScoreOptions } from './kpi-snapshot';
 import {
@@ -61,6 +61,8 @@ export interface PersonWorkRow {
   unplannedLabel: string;
 }
 
+export type PersonFormulaId = 'Implement' | 'RD' | 'QA' | 'UXBA' | 'SUP' | 'INFRA';
+
 export interface PersonDashboardView {
   found: boolean;
   id: string;
@@ -72,7 +74,7 @@ export interface PersonDashboardView {
   index: number;
   indexLabel: string;
   target: number;
-  formulaId: 'Implement' | 'RD';
+  formulaId: PersonFormulaId;
   formula: string;
   calculation: string;
   quarterText: string;
@@ -88,8 +90,26 @@ export interface PersonDashboardView {
   closedCount: number;
 }
 
-const IMPLEMENT_FORMULA =
-  'สูตร Implement: คะแนนถ่วง 50% + ปิดตามแผน (MD ที่ปิดเทียบโควตาของสัปดาห์เดียวกัน เพดาน 100) 20% + สัดส่วนความแม่น 15% + คุณภาพจาก rework 15%';
+type DeliveryTrack = Exclude<TrackCode, 'RND'>;
+
+/** Weights (%) of each delivery track's index, as scorePerson computes it. R&D has its own parts below. */
+const DELIVERY_WEIGHTS: Record<DeliveryTrack, { weighted: number; plan: number; accuracy: number; quality: number }> = {
+  IMP: { weighted: 50, plan: 20, accuracy: 15, quality: 15 },
+  QA: { weighted: 40, plan: 15, accuracy: 25, quality: 20 },
+  UXBA: { weighted: 25, plan: 15, accuracy: 40, quality: 20 },
+  SUP: { weighted: 45, plan: 20, accuracy: 15, quality: 20 },
+  INFRA: { weighted: 40, plan: 15, accuracy: 20, quality: 25 },
+};
+
+function deliveryFormula(track: DeliveryTrack): string {
+  const w = DELIVERY_WEIGHTS[track];
+  const plan =
+    track === 'QA'
+      ? 'คะแนน DoD (ไม่มีใบที่ผ่าน DoD ใช้ปิดตามแผน เพดาน 100)'
+      : 'ปิดตามแผน (MD ที่ปิดเทียบโควตาของสัปดาห์เดียวกัน เพดาน 100)';
+  return `สูตร ${trackShortLabel(track)}: คะแนนถ่วง ${w.weighted}% + ${plan} ${w.plan}% + สัดส่วนความแม่น ${w.accuracy}% + คุณภาพจาก rework ${w.quality}%`;
+}
+
 const RESEARCH_FORMULA =
   'สูตร R&D: คะแนน Feature/CR ที่ผ่าน DoD 40% + คุณภาพ Spike 25% + MD ที่รับเข้าต่อ MD ที่วางไว้ 20% + คุณภาพรีวิวและ reopen 15%';
 
@@ -112,7 +132,8 @@ export function personDashboard(
   const base: ScoreTicketOptions = { leaves: options?.leaves };
   const asOf = options?.asOf ?? todayInBangkok();
   const score = options?.serverScore ?? scorePerson(person, tickets, options?.weights, base);
-  const research = person.track === 'RD';
+  const track = normalizeTrack(person.track);
+  const usesDod = track === 'QA' && score.dodWeightedScore > 0;
   const indexLabel = formatPercent(score.developmentIndex);
   const own = tickets.filter((ticket) => ticket.assigneeId === person.id);
   const closed = own.filter((ticket) => ticket.closed);
@@ -123,19 +144,19 @@ export function personDashboard(
     name: person.nickname,
     role: person.role,
     level: person.level === 'FirstMonth' ? 'เดือนแรก' : person.level,
-    trackLabel: research ? 'R&D' : 'Implement',
+    trackLabel: trackShortLabel(track),
     quota: options?.quota ?? WEEKLY_QUOTA[person.level],
     index: round1(score.developmentIndex),
     indexLabel,
     target: INDEX_TARGET,
-    formulaId: research ? 'RD' : 'Implement',
-    formula: research ? RESEARCH_FORMULA : IMPLEMENT_FORMULA,
-    calculation: research
+    formulaId: track === 'RND' ? 'RD' : track === 'IMP' ? 'Implement' : track,
+    formula: track === 'RND' ? RESEARCH_FORMULA : deliveryFormula(track),
+    calculation: track === 'RND'
       ? `คำนวณได้ ${indexLabel} จาก DoD ${formatPercent(score.dodWeightedScore)} คุณภาพ Spike ${formatPercent(score.spikeQuality)} รับเข้า ${formatPercent(score.outcomeIndexPct)} รีวิวและ reopen ${formatPercent(score.reviewReopenQuality)}`
-      : `คำนวณได้ ${indexLabel} จากคะแนนถ่วง ${formatPercent(score.weightedScore)} ปิดตามแผน ${formatPercent(score.planIndexPct)} ความแม่น ${formatPercent(score.accuracyShare * 100)} คุณภาพ ${formatPercent(score.quality * 100)}`,
+      : `คำนวณได้ ${indexLabel} จากคะแนนถ่วง ${formatPercent(score.weightedScore)} ${usesDod ? `DoD ${formatPercent(score.dodWeightedScore)}` : `ปิดตามแผน ${formatPercent(score.planIndexPct)}`} ความแม่น ${formatPercent(score.accuracyShare * 100)} คุณภาพ ${formatPercent(score.quality * 100)}`,
     quarterText: quarterText(person, tickets, options?.weights, base, asOf),
     trend: selfTrend(person, tickets, options?.weights, base, asOf),
-    kpis: research ? researchKpis(score) : implementKpis(score),
+    kpis: track === 'RND' ? researchKpis(score) : deliveryKpis(score, track),
     effortBars: effortBars(closed),
     slipShare: slipShare(closed),
     categoryShare: categoryShare(closed),
@@ -320,35 +341,39 @@ function quarterText(
   return `${current.label} ดัชนี ${currentIndex} เทียบ${previous.label} ดัชนี ${previousIndex} ${direction} ${formatPercent(Math.abs(delta))}`;
 }
 
-function implementKpis(score: ReturnType<typeof scorePerson>): KpiExplanation[] {
+function deliveryKpis(score: ReturnType<typeof scorePerson>, track: DeliveryTrack): KpiExplanation[] {
+  const w = DELIVERY_WEIGHTS[track];
   return [
     {
       id: 'weighted',
       label: 'คะแนนถ่วง',
       value: formatPercent(score.weightedScore),
       meaning: 'ความน่าเชื่อถือของแผน ไม่ใช่ความเร็ว',
-      criterion: '40 มาจากส่งตรงสัปดาห์ น้ำหนัก 50% ในดัชนี',
+      criterion: `40 มาจากส่งตรงสัปดาห์ น้ำหนัก ${w.weighted}% ในดัชนี`,
     },
     {
       id: 'plan',
       label: 'ปิดตามแผน',
       value: `${formatPercent(score.planRawPct)}%`,
       meaning: 'ปิดได้ตาม MD ที่รับไว้',
-      criterion: 'ดัชนีใช้ไม่เกิน 100 แม้ตัวเลขจริงจะเกิน น้ำหนัก 20%',
+      criterion:
+        track === 'QA'
+          ? `ใช้คะแนน DoD แทนเมื่อมีใบที่ผ่าน DoD น้ำหนัก ${w.plan}%`
+          : `ดัชนีใช้ไม่เกิน 100 แม้ตัวเลขจริงจะเกิน น้ำหนัก ${w.plan}%`,
     },
     {
       id: 'accuracy',
       label: 'ความแม่น estimate',
       value: `${formatPercent(score.accuracyShare * 100)}%`,
       meaning: 'การตีขนาดเก่งขึ้น เทียบกับตัวเอง',
-      criterion: '20 มาจากอัตราส่วน 0.8–1.5 น้ำหนัก 15%',
+      criterion: `20 มาจากอัตราส่วน 0.8–1.5 น้ำหนัก ${w.accuracy}%`,
     },
     {
       id: 'rework',
       label: 'คุณภาพจาก rework',
       value: `${formatPercent(score.quality * 100)}%`,
       meaning: 'ของที่ส่งแล้วอยู่ได้หลัง DEV/UAT',
-      criterion: '20 มาจากไม่ reopen น้ำหนัก 15%',
+      criterion: `20 มาจากไม่ reopen น้ำหนัก ${w.quality}%`,
     },
     {
       id: 'unplanned',

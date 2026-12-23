@@ -716,6 +716,62 @@ export async function listTrackingGroupRows(
   return rows.map((r) => ({ id: r.id, name: r.name, personIds: r.person_ids ?? [] }));
 }
 
+type MasterTable = 'master_groups' | 'master_types' | 'master_statuses' | 'master_priorities' | 'master_roles';
+
+const MASTER_OP_ID: Record<MasterTable, string> = {
+  master_groups: 'op_group_id',
+  master_types: 'op_type_id',
+  master_statuses: 'op_status_id',
+  master_priorities: 'op_priority_id',
+  master_roles: 'op_role_id',
+};
+
+/** `row` is the stored row the item belongs to, with the name it had until now. */
+interface MasterMatch<T> {
+  item: T;
+  name: string;
+  row: { id: string; name: string } | null;
+}
+
+/**
+ * Pairs myProject items with stored rows: by myProject id, or by name when the row has no id or its id
+ * is gone from myProject. Names are unique here but can move between items in myProject ("Delayed"
+ * takes over "Waiting for Code Review"), so names about to be used by another row are freed first.
+ */
+async function matchMasterRows<T extends { id: number; name?: string }>(
+  tx: Queryable,
+  table: MasterTable,
+  label: string,
+  items: readonly T[],
+): Promise<MasterMatch<T>[]> {
+  const opId = MASTER_OP_ID[table];
+  const rows = await tx.query<{ id: string; op_id: number | null; name: string }>(
+    `SELECT id, ${opId} AS op_id, name FROM ${table} FOR UPDATE`,
+  );
+  const wanted = new Map<string, { item: T; name: string }>();
+  for (const item of items) {
+    const name = (item.name ?? `${label} #${item.id}`).trim();
+    if (!wanted.has(name.toLowerCase())) wanted.set(name.toLowerCase(), { item, name });
+  }
+  const opIds = new Set([...wanted.values()].map((w) => w.item.id));
+  const byOpId = new Map(rows.filter((r) => r.op_id != null).map((r) => [r.op_id!, r]));
+  const byName = new Map(
+    rows.filter((r) => r.op_id == null || !opIds.has(r.op_id)).map((r) => [r.name.trim().toLowerCase(), r]),
+  );
+  const matches = [...wanted.values()].map(({ item, name }) => ({
+    item,
+    name,
+    row: byOpId.get(item.id) ?? byName.get(name.toLowerCase()) ?? null,
+  }));
+  const ownerOf = new Map(matches.map((m) => [m.name, m.row?.id]));
+  for (const row of rows) {
+    if (ownerOf.has(row.name) && ownerOf.get(row.name) !== row.id) {
+      await tx.query(`UPDATE ${table} SET name = $2 WHERE id = $1`, [row.id, `${row.name} (เดิม ${row.op_id ?? row.id})`]);
+    }
+  }
+  return matches;
+}
+
 /**
  * Groups from myProject and their members (people already linked to a myProject user).
  * Smart Merge: keeps the admin's team_id, description and active flag; replaces only the
@@ -728,17 +784,10 @@ export async function upsertOpGroupsWithMembers(
   let members = 0;
   const teamRows = await tx.query<{ id: string }>(`SELECT id FROM teams`);
   const knownTeamIds = teamRows.map((r) => r.id);
-  for (let i = 0; i < groups.length; i++) {
-    const g = groups[i]!;
-    const name = (g.name ?? `Group #${g.id}`).trim();
-    const id = slugifyMasterId('grp', name, g.id);
+  for (const [i, { item: g, name, row }] of (await matchMasterRows(tx, 'master_groups', 'Group', groups)).entries()) {
     const inferredTeamId = inferTeamIdFromOpGroupName(name, knownTeamIds);
-    const existingByName = await tx.query<{ id: string }>(
-      `SELECT id FROM master_groups WHERE op_group_id = $1 OR lower(name) = lower($2) LIMIT 1`,
-      [g.id, name],
-    );
-    const targetId = existingByName[0]?.id ?? id;
-    if (existingByName[0]) {
+    const targetId = row?.id ?? slugifyMasterId('grp', name, g.id);
+    if (row) {
       await tx.query(
         `UPDATE master_groups
          SET op_group_id = $2,
@@ -799,17 +848,11 @@ export async function syncMasterRegistryFromOpenProject(
     groupMembersCount = await upsertOpGroupsWithMembers(tx, input.groups);
 
     // 2. Types (Smart Merge: preserve admin scoring_category/default_track/active)
-    for (let i = 0; i < input.types.length; i++) {
-      const t = input.types[i]!;
-      const name = (t.name ?? `Type #${t.id}`).trim();
+    for (const [i, { item: t, name, row }] of (await matchMasterRows(tx, 'master_types', 'Type', input.types)).entries()) {
       const id = slugifyMasterId('type', name, t.id);
       const scoringCategory = inferTicketTypeFromOpName(name, input.mapping);
       const inferredTrack = inferDefaultTrackFromOpTypeName(name);
-      const existing = await tx.query<{ id: string }>(
-        `SELECT id FROM master_types WHERE op_type_id = $1 OR lower(name) = lower($2) LIMIT 1`,
-        [t.id, name],
-      );
-      if (existing[0]) {
+      if (row) {
         await tx.query(
           `UPDATE master_types
            SET op_type_id = $2,
@@ -819,7 +862,7 @@ export async function syncMasterRegistryFromOpenProject(
                default_track = COALESCE(default_track, $6),
                updated_at = now()
            WHERE id = $1`,
-          [existing[0].id, t.id, name, t.color ?? null, Boolean(t.isMilestone), inferredTrack],
+          [row.id, t.id, name, t.color ?? null, Boolean(t.isMilestone), inferredTrack],
         );
       } else {
         await tx.query(
@@ -832,21 +875,30 @@ export async function syncMasterRegistryFromOpenProject(
     }
 
     // 3. Statuses (Smart Merge: preserve admin stage_bucket/fair_cutoff/reopen/active)
-    for (let i = 0; i < input.statuses.length; i++) {
-      const s = input.statuses[i]!;
-      const name = (s.name ?? `Status #${s.id}`).trim();
+    const statusMatches = await matchMasterRows(tx, 'master_statuses', 'Status', input.statuses);
+    for (const [i, { item: s, name, row }] of statusMatches.entries()) {
       const id = slugifyMasterId('st', name, s.id);
       const sem = inferStatusSemantics(name, Boolean(s.isClosed), input.mapping.statusMap);
-      const existing = await tx.query<{ id: string }>(
-        `SELECT id FROM master_statuses WHERE op_status_id = $1 OR lower(name) = lower($2) LIMIT 1`,
-        [s.id, name],
-      );
-      if (existing[0]) {
+      if (row) {
+        if (row.name !== name) {
+          // Another name usually means another stage. A stage the admin chose for the old name stays.
+          const old = inferStatusSemantics(row.name, false, input.mapping.statusMap);
+          await tx.query(
+            `UPDATE master_statuses
+             SET stage_bucket = $2, is_fair_cutoff = $3, is_reopen_trigger = $4, active = $5
+             WHERE id = $1 AND stage_bucket = $6 AND is_fair_cutoff = $7 AND is_reopen_trigger = $8 AND active = $9`,
+            [
+              row.id,
+              ...[sem.stageBucket, sem.isFairCutoff, sem.isReopenTrigger, sem.active],
+              ...[old.stageBucket, old.isFairCutoff, old.isReopenTrigger, old.active],
+            ],
+          );
+        }
         await tx.query(
           `UPDATE master_statuses
            SET op_status_id = $2, name = $3, color = COALESCE($4, color), is_closed = $5, updated_at = now()
            WHERE id = $1`,
-          [existing[0].id, s.id, name, s.color ?? null, Boolean(s.isClosed)],
+          [row.id, s.id, name, s.color ?? null, Boolean(s.isClosed)],
         );
       } else {
         await tx.query(
@@ -870,21 +922,16 @@ export async function syncMasterRegistryFromOpenProject(
     }
 
     // 4. Priorities
-    for (const p of priorities) {
-      const name = (p.name ?? `Priority #${p.id}`).trim();
+    for (const { item: p, name, row } of await matchMasterRows(tx, 'master_priorities', 'Priority', priorities)) {
       const id = slugifyMasterId('pri', name, p.id);
       const rank = inferPriorityRank(name);
       const isDefault = name.toLowerCase() === 'normal';
-      const existing = await tx.query<{ id: string }>(
-        `SELECT id FROM master_priorities WHERE op_priority_id = $1 OR lower(name) = lower($2) LIMIT 1`,
-        [p.id, name],
-      );
-      if (existing[0]) {
+      if (row) {
         await tx.query(
           `UPDATE master_priorities
            SET op_priority_id = $2, name = $3, color = COALESCE($4, color), updated_at = now()
            WHERE id = $1`,
-          [existing[0].id, p.id, name, p.color ?? null],
+          [row.id, p.id, name, p.color ?? null],
         );
       } else {
         await tx.query(
@@ -896,22 +943,16 @@ export async function syncMasterRegistryFromOpenProject(
     }
 
     // 5. Roles (Smart Merge: preserve admin base_access/description/active)
-    for (let i = 0; i < input.roles.length; i++) {
-      const r = input.roles[i]!;
-      const name = (r.name ?? `Role #${r.id}`).trim();
+    for (const [i, { item: r, name, row }] of (await matchMasterRows(tx, 'master_roles', 'Role', input.roles)).entries()) {
       const id = slugifyMasterId('role', name, r.id);
       const code = extractRoleCode(name);
       const baseAccess = inferBaseAccessFromOpRole(name);
-      const existing = await tx.query<{ id: string }>(
-        `SELECT id FROM master_roles WHERE op_role_id = $1 OR lower(name) = lower($2) LIMIT 1`,
-        [r.id, name],
-      );
-      if (existing[0]) {
+      if (row) {
         await tx.query(
           `UPDATE master_roles
            SET op_role_id = $2, name = $3, code = COALESCE(code, $4), updated_at = now()
            WHERE id = $1`,
-          [existing[0].id, r.id, name, code],
+          [row.id, r.id, name, code],
         );
       } else {
         await tx.query(

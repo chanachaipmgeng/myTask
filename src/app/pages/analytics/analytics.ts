@@ -7,6 +7,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { AnalyticsReport, buildAnalyticsReport } from '../../core/analytics';
 import { ApiClient } from '../../core/api-client';
 import { Ticket } from '../../core/models';
+import { canOpen } from '../../core/route-access';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ShellNotice } from '../../core/shell-notice';
@@ -55,6 +56,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 export class AnalyticsPage {
   protected readonly pageName = pageName;
   protected readonly pageCrumb = pageCrumb;
+  protected readonly canSetUpSync = computed(() => canOpen('/integrations'));
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */

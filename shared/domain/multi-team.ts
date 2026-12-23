@@ -868,6 +868,13 @@ export function simulateDisputeImpact(
   };
 }
 
+/** What keeps a period from being locked: failed gates and pending score reviews (stage 2 only warns). */
+export function freezeBlockers(report: PreflightReport): string[] {
+  return report.checks
+    .filter((check) => check.status === 'FAIL' || (check.stage === 2 && check.status !== 'PASS'))
+    .map((check) => check.summary);
+}
+
 /** Pre-flight Readiness & Freeze Gate (Screen 25) */
 export function runPreflightChecklist(
   people: readonly Person[],
@@ -911,9 +918,12 @@ export function runPreflightChecklist(
           ? bounds
             ? `${periodPrefix}ยังไม่มีใบงานที่ปิดในงวดนี้`
             : 'ยังไม่มีใบงานในระบบ'
-          : bounds
-            ? `${periodPrefix}ใบงานปิดในงวด ${scoped.length} ใบ (จาก myProject ${syncedTicketsCount} ใบ · ยังไม่ระบุผู้รับผิดชอบ ${unassignedCount} ใบ)`
-            : `พบ ${tickets.length} ใบงาน (จาก myProject ${syncedTicketsCount} ใบ · ยังไม่ระบุผู้รับผิดชอบ ${unassignedCount} ใบ)`,
+          : unassignedCount > 0
+            ? // The page shows the first number, so what needs fixing comes first.
+              `${periodPrefix}${unassignedCount} ใบยังไม่ระบุผู้รับผิดชอบ จาก${bounds ? 'ใบที่ปิดในงวด' : 'ใบงานทั้งหมด'} ${scoped.length} ใบ (จาก myProject ${syncedTicketsCount} ใบ)`
+            : bounds
+              ? `${periodPrefix}ใบงานปิดในงวด ${scoped.length} ใบ (จาก myProject ${syncedTicketsCount} ใบ)`
+              : `พบ ${tickets.length} ใบงาน (จาก myProject ${syncedTicketsCount} ใบ)`,
       detail:
         unassignedCount === 0
           ? bounds
@@ -925,7 +935,7 @@ export function runPreflightChecklist(
       stage: 2,
       name: 'คำขอทบทวนคะแนนที่ค้างอยู่ (Disputes)',
       status: pendingDisputes.length === 0 ? 'PASS' : 'WARN',
-      summary: pendingDisputes.length === 0 ? 'ไม่มีคำขอค้างพิจารณา' : `มีคำขอรออนุมัติ ${pendingDisputes.length} รายการ`,
+      summary: pendingDisputes.length === 0 ? 'ไม่มีคำขอค้างพิจารณา' : `มีคำขอทบทวนคะแนนรอพิจารณา ${pendingDisputes.length} รายการ`,
       detail: pendingDisputes.length === 0 ? 'คำขอทั้งหมดได้รับการพิจารณาแล้ว' : 'แนะนำให้หัวหน้าทีมหรือผู้ดูแลระบบพิจารณาคำขอใน /tickets/disputes ก่อนล็อกคะแนนรอบ',
     },
     {

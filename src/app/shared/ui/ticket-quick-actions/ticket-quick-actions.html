@@ -1,0 +1,147 @@
+@if (canWork()) {
+  @let t = ticket();
+  <section class="quick" aria-label="ทำงานกับใบนี้">
+    <div class="quick__bar">
+      <app-sf-button type="button" cssClass="e-small e-primary{{ panel() === 'status' ? '' : ' e-outline' }}" (click)="toggle('status')">
+        เปลี่ยนสถานะ
+      </app-sf-button>
+      <app-sf-button type="button" cssClass="e-small e-btn-teal{{ panel() === 'time' ? '' : ' e-outline' }}" (click)="toggle('time')">
+        ลงเวลา
+      </app-sf-button>
+      @if (canPlan()) {
+        <app-sf-button type="button" cssClass="e-small e-primary{{ panel() === 'dates' ? '' : ' e-outline' }}" (click)="toggle('dates')">
+          แก้วันส่ง
+        </app-sf-button>
+      }
+      <app-sf-button type="button" cssClass="e-small e-warning{{ panel() === 'interrupt' ? '' : ' e-outline' }}" (click)="toggle('interrupt')">
+        ถูกงานด่วนแทรก
+      </app-sf-button>
+      @if (canPlan()) {
+        <app-sf-button type="button" cssClass="e-small e-primary{{ panel() === 'people' ? '' : ' e-outline' }}" (click)="toggle('people')">
+          จ่ายงาน / เปลี่ยนคน
+        </app-sf-button>
+      }
+    </div>
+
+    @switch (panel()) {
+      @case ('status') {
+        <div class="quick__panel">
+          @if (statusOptions(); as o) {
+            @if (o.ok && statusItems().length === 0) {
+              <p class="quick__note">ใบนี้เปลี่ยนสถานะต่อไม่ได้ด้วยสิทธิ์ของคุณ ให้หัวหน้าทีมเป็นผู้เปลี่ยน</p>
+            } @else if (o.ok) {
+              <app-form-field label="สถานะใหม่ (เฉพาะที่ myProject อนุญาต)">
+                <app-sf-dropdown
+                  [items]="statusItems()"
+                  [fields]="{ text: 'text', value: 'value', groupBy: 'stage' }"
+                  [value]="statusId()"
+                  width="100%"
+                  placeholder="เลือกสถานะ"
+                  (valueChange)="statusId.set($event ? '' + $event : null)"
+                ></app-sf-dropdown>
+              </app-form-field>
+              @if (pickedStatus(); as s) {
+                @if (s.countsAsDelivered) {
+                  <p class="quick__note">สถานะนี้คือการส่งงาน วันที่ส่งครั้งแรกใช้วัดคะแนนตรงเวลา</p>
+                }
+                @if (s.sendsBack) {
+                  <p class="quick__note">สถานะนี้คือการตีกลับให้แก้ นับเป็นงานที่ถูกส่งกลับ 1 ครั้ง</p>
+                }
+                @if (s.closes && !(t.actualMd > 0)) {
+                  <p class="quick__note quick__note--warn">ใบนี้ยังไม่ได้ลงเวลา ลงเวลาก่อนปิดงาน ไม่เช่นนั้นคะแนนความแม่นยำจะคิดไม่ได้</p>
+                }
+              }
+            }
+          } @else if (!error()) {
+            <p class="quick__note">กำลังโหลดสถานะจาก myProject…</p>
+          }
+          @if (error()) {
+            <p class="quick__error" role="alert">{{ error() }}</p>
+          }
+          <div class="quick__actions">
+            <app-sf-button type="button" cssClass="e-flat e-small" (click)="close()">ยกเลิก</app-sf-button>
+            <app-sf-button type="button" cssClass="e-primary e-small" [disabled]="!pickedStatus() || busy()" (click)="askStatus()">
+              {{ busy() ? 'กำลังเปลี่ยน…' : 'เปลี่ยนสถานะ' }}
+            </app-sf-button>
+          </div>
+        </div>
+      }
+      @case ('time') {
+        <div class="quick__panel">
+          <app-ticket-time-form [ticketId]="t.id" (saved)="onSaved()"></app-ticket-time-form>
+        </div>
+      }
+      @case ('dates') {
+        @if (t.firstDueOn) {
+          <p class="quick__note">
+            คะแนนตรงเวลาวัดจากวันส่งแรก {{ t.firstDueOn | dateOnly }} การแก้วันส่งที่นี่ไม่เปลี่ยนวันนั้น
+          </p>
+        }
+        <app-ticket-op-fields-editor
+          heading="แก้วันเริ่ม / วันส่ง"
+          [ticketId]="t.id"
+          [onlyKeys]="dateKeys"
+          (saved)="onSaved()"
+          (closed)="close()"
+        ></app-ticket-op-fields-editor>
+      }
+      @case ('interrupt') {
+        <div class="quick__panel">
+          <app-form-field label="เลขใบงานด่วนที่เข้ามาแทรกใบนี้" hint="ใส่ได้หลายใบ คั่นด้วยจุลภาค เช่น OP-74049, OP-74046">
+            <app-sf-textbox
+              [value]="interruptText()"
+              placeholder="OP-74049"
+              (valueInput)="interruptText.set($event)"
+              (valueChange)="interruptText.set($event)"
+            ></app-sf-textbox>
+          </app-form-field>
+          @if (interruptPlan(); as plan) {
+            @if (plan.ok) {
+              <p class="quick__note">{{ t.id }} ถูก {{ plan.ids.join(', ') }} แทรก</p>
+            }
+          }
+          @if (error()) {
+            <p class="quick__error" role="alert">{{ error() }}</p>
+          }
+          <div class="quick__actions">
+            @if (t.interruptedBy) {
+              <app-sf-button type="button" cssClass="e-flat e-small e-danger" [disabled]="busy()" (click)="askClearInterrupt()">
+                ล้างข้อมูลแทรก
+              </app-sf-button>
+            }
+            <app-sf-button type="button" cssClass="e-flat e-small" (click)="close()">ยกเลิก</app-sf-button>
+            <app-sf-button type="button" cssClass="e-primary e-small" [disabled]="busy()" (click)="askInterrupt()">
+              {{ busy() ? 'กำลังบันทึก…' : 'บันทึกงานแทรก' }}
+            </app-sf-button>
+          </div>
+        </div>
+      }
+      @case ('people') {
+        <app-ticket-op-fields-editor
+          heading="จ่ายงาน / เปลี่ยนคน"
+          [ticketId]="t.id"
+          [onlyKeys]="ownerKeys"
+          (saved)="onSaved()"
+          (closed)="close()"
+        ></app-ticket-op-fields-editor>
+      }
+    }
+
+    <app-confirm-dialog
+      #statusDlg
+      dialogId="quickStatusConfirm"
+      header="เปลี่ยนสถานะบน myProject?"
+      [message]="statusMessage()"
+      confirmLabel="เปลี่ยนสถานะ"
+      (confirmed)="saveStatus()"
+    ></app-confirm-dialog>
+    <app-confirm-dialog
+      #interruptDlg
+      dialogId="quickInterruptConfirm"
+      header="บันทึกลง myProject?"
+      [message]="interruptMessage()"
+      confirmLabel="บันทึก"
+      (confirmed)="saveInterrupt()"
+    ></app-confirm-dialog>
+  </section>
+}

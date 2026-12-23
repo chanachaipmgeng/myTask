@@ -1,0 +1,174 @@
+import { expect, Page, test } from '@playwright/test';
+
+// Seed accounts: chanachai = admin in R&D, kanchawee = member of Implement, watchara = lead of Implement.
+const WEB = 'http://127.0.0.1:4310';
+
+async function loginAs(page: Page, personId: string): Promise<void> {
+  const res = await page.request.post('/api/auth/dev', { data: { personId }, headers: { Origin: WEB } });
+  expect(res.ok(), `dev login as ${personId}`).toBeTruthy();
+}
+
+/** Drags a board card to a column with the mouse, as a person does. */
+async function dragCard(page: Page, id: string, column: string): Promise<void> {
+  const card = page.locator(`.e-card[data-id="${id}"]`);
+  await card.scrollIntoViewIfNeeded();
+  const from = (await card.boundingBox())!;
+  const to = (await page.locator(`.e-content-cells[data-key="${column}"]`).first().boundingBox())!;
+  await page.mouse.move(from.x + 30, from.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 45, from.y + 25, { steps: 4 });
+  await page.mouse.move(to.x + to.width / 2, to.y + 60, { steps: 12 });
+  await page.mouse.up();
+}
+
+interface Patch {
+  ticket?: { id: string; patch: Record<string, unknown> };
+  writeback?: boolean;
+}
+
+/** `ticket` changes one ticket as the server sends it, `writeback` the myProject switch. */
+async function patchTickets(page: Page, options: Patch): Promise<void> {
+  await page.route(/\/api\/bootstrap(\/tickets)?(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (options.writeback !== undefined) body.openprojectWriteback = options.writeback;
+    if (options.ticket) {
+      body.tickets = body.tickets.map((t: { id: string }) =>
+        t.id === options.ticket!.id ? { ...t, ...options.ticket!.patch } : t,
+      );
+    }
+    await route.fulfill({ response, json: body });
+  });
+}
+
+async function openBoard(page: Page, options: Patch): Promise<void> {
+  await patchTickets(page, options);
+  await loginAs(page, 'watchara');
+  await page.goto('/work/board');
+  // The board is drawn again when the closed tickets arrive; dragging before that loses the card.
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('.e-kanban .e-card').first()).toBeVisible();
+}
+
+const toast = (page: Page, text: string) => page.locator('.e-toast[role="alert"]').filter({ hasText: text });
+
+const CARD = 'IMP-OPEN';
+/** Everything the board asks for before Code Review. */
+const READY = { firstDueOn: '2026-12-31', mrLink: 'https://git.example/mr/1' };
+const MY_PROJECT = { ...READY, opId: 900100, source: 'openproject' };
+
+test('admin: the people page shows the server score of every team, not only their own', async ({ page }) => {
+  await loginAs(page, 'chanachai');
+  // Outside the admin menus the server only returns the admin's own team.
+  await page.route('**/api/scores/people', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const row of body.people) if (row.personId === 'kanchawee') row.score.developmentIndex = 12.3;
+    await route.fulfill({ response, json: body });
+  });
+  const first = page.waitForResponse('**/api/scores/people');
+  await page.goto('/me');
+  expect(((await (await first).json()).people as { personId: string }[]).some((p) => p.personId === 'kanchawee')).toBe(false);
+
+  await page.evaluate(() => {
+    history.pushState(null, '', '/workspace/people');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByText('12.3').first()).toBeVisible();
+});
+
+/** One person of the people list as the server sends it, on another track. */
+async function patchTrack(page: Page, personId: string, track: string): Promise<void> {
+  await page.route(/\/api\/bootstrap(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.people = body.people.map((p: { id: string }) => (p.id === personId ? { ...p, track } : p));
+    await route.fulfill({ response, json: body });
+  });
+}
+
+test('person page: a Support person is labelled Support and sees the Support formula', async ({ page }) => {
+  await patchTrack(page, 'kanchawee', 'SUP');
+  await loginAs(page, 'chanachai');
+  await page.goto('/workspace/people/kanchawee');
+  await page.getByRole('tab', { name: 'วิเคราะห์', exact: true }).click();
+  const formula = page.locator('[data-formula="SUP"]').first();
+  await expect(formula).toContainText('สูตร Support: คะแนนถ่วง 45%');
+  await expect(page.getByText('สูตร Implement')).toHaveCount(0);
+});
+
+test('board: with writeback off a myProject card says why it cannot move and nothing is sent', async ({ page }) => {
+  const saves: string[] = [];
+  page.on('request', (r) => r.method() === 'PATCH' && saves.push(r.url()));
+  await openBoard(page, { ticket: { id: CARD, patch: MY_PROJECT } });
+  await dragCard(page, CARD, 'Code Review');
+  await expect(page.locator('.e-dialog.e-popup-open')).toContainText('ย้ายสถานะใน myProject');
+  await expect(page.locator('.e-dialog.e-popup-open')).not.toContainText('จะเปลี่ยนตามด้วย');
+  await page.locator('.e-dialog.e-popup-open').getByRole('button', { name: 'รับทราบ' }).click();
+  expect(saves).toEqual([]);
+});
+
+test('board: with writeback on a myProject card still asks before it moves', async ({ page }) => {
+  await openBoard(page, { ticket: { id: CARD, patch: MY_PROJECT }, writeback: true });
+  await dragCard(page, CARD, 'Code Review');
+  await expect(page.locator('.e-dialog.e-popup-open')).toContainText('จะเปลี่ยนตามด้วย');
+});
+
+test('board: a move the server refuses shows only the error', async ({ page }) => {
+  await openBoard(page, { ticket: { id: CARD, patch: READY } });
+  await page.route(`**/api/work-items/${CARD}`, (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({ json: { ok: false, message: 'บันทึกไม่ได้ (ทดสอบ)' } })
+      : route.continue(),
+  );
+  await dragCard(page, CARD, 'Code Review');
+  await expect(toast(page, 'บันทึกไม่ได้ (ทดสอบ)')).toBeVisible();
+  await expect(toast(page, `ย้าย ${CARD}`)).toHaveCount(0);
+});
+
+test('board: a saved move says so', async ({ page }) => {
+  await openBoard(page, { ticket: { id: CARD, patch: READY } });
+  await dragCard(page, CARD, 'Code Review');
+  await expect(toast(page, `ย้าย ${CARD}`)).toBeVisible();
+});
+
+test('scores table: an update the server refuses keeps the form open and shows only the error', async ({ page }) => {
+  await loginAs(page, 'watchara');
+  await page.route('**/api/work-items/*', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({ json: { ok: false, message: 'บันทึกไม่ได้ (ทดสอบ)' } })
+      : route.continue(),
+  );
+  await page.goto('/quality/tickets');
+  await page.locator('.e-grid .e-row button').filter({ hasText: 'อัปเดต' }).first().click();
+  await page.getByRole('button', { name: 'บันทึกการอัปเดต' }).click();
+  await expect(toast(page, 'บันทึกไม่ได้ (ทดสอบ)')).toBeVisible();
+  await expect(toast(page, 'เรียบร้อยแล้ว')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'บันทึกการอัปเดต' })).toBeVisible();
+});
+
+test('QA page: with writeback off sending back a myProject ticket says why it cannot, without asking', async ({ page }) => {
+  await patchTickets(page, { ticket: { id: CARD, patch: { ...MY_PROJECT, workflowStatus: 'Ready for QA' } } });
+  await loginAs(page, 'watchara');
+  await page.goto('/quality/audit');
+  await page.locator('.e-grid .e-row').filter({ hasText: CARD }).getByRole('button', { name: 'เลือกใบนี้' }).click();
+  await page.getByRole('button', { name: 'ตีกลับ Dev' }).click();
+  await expect(toast(page, 'ย้ายสถานะใน myProject')).toBeVisible();
+  await expect(page.locator('.e-dialog.e-popup-open')).toHaveCount(0);
+});
+
+test('a team lead is not offered buttons to pages only the admin may open', async ({ page }) => {
+  await loginAs(page, 'watchara');
+  await page.goto('/reports');
+  await expect(page.locator('app-section-card').getByText('ยังไม่มีรอบที่ล็อกคะแนน')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจก่อนล็อกคะแนน' })).toHaveCount(0);
+  await page.goto('/insights/report');
+  await expect(page.locator('#run-python-analytics')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toHaveCount(0);
+
+  await loginAs(page, 'chanachai');
+  await page.goto('/reports');
+  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจก่อนล็อกคะแนน' })).toBeVisible();
+  await page.goto('/insights/report');
+  await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toBeVisible();
+});

@@ -9,6 +9,7 @@ import { ShellNotice } from '../../../core/shell-notice';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
 import {
   autoCreateSlaDates,
+  mergeAutoDates,
   type OpCreateExtraField,
   type OpCreateFieldValue,
   type OpCreateFormResponse,
@@ -83,6 +84,8 @@ export class TicketOpCreateDialogComponent {
   protected readonly programmerId = signal('');
   protected readonly estimateMd = signal<number | null>(1);
   protected readonly dates = signal<Record<DateKey, string>>(this.emptyDates());
+  /** What Auto-SLA last filled in, so a new type or priority can replace it without touching typed dates. */
+  private autoDates: Partial<Record<DateKey, string>> = {};
   protected readonly extras = signal<Record<string, OpCreateFieldValue>>({});
 
   protected readonly form = signal<OpCreateFormResponse | null>(null);
@@ -121,6 +124,13 @@ export class TicketOpCreateDialogComponent {
       .sort((a, b) => a.text.localeCompare(b.text, 'th')),
   );
 
+  /** Picked instead of a person to open the ticket for the queue, to be assigned later. */
+  protected readonly unassigned = '__unassigned__';
+  protected readonly assigneeOptions = computed(() => [
+    { text: 'ยังไม่ระบุคน (ไว้จ่ายงานทีหลัง)', value: this.unassigned },
+    ...this.peopleOptions(),
+  ]);
+
   protected readonly assigneeLocked = computed(() => this.form()?.assigneeLocked ?? effectiveRole() === 'member');
 
   protected readonly dateKeys = computed<DateKey[]>(() => {
@@ -144,6 +154,7 @@ export class TicketOpCreateDialogComponent {
     this.description.set('');
     this.estimateMd.set(1);
     this.dates.set(this.emptyDates());
+    this.autoDates = {};
     this.extras.set({});
     this.errors.set([]);
     this.checkedOk.set(false);
@@ -229,8 +240,8 @@ export class TicketOpCreateDialogComponent {
     }
   }
 
-  /** Fills Receipt / Policy / Alert / due dates by the Auto-SLA rules (onlyEmpty keeps typed values). */
-  protected applyAutoSla(onlyEmpty = false): void {
+  /** Fills Receipt / Policy / Alert / due dates by the Auto-SLA rules (keepTyped leaves dates a person typed). */
+  protected applyAutoSla(keepTyped = false): void {
     const f = this.form();
     if (!f?.slaContext) return;
     const today = todayInBangkok();
@@ -239,24 +250,18 @@ export class TicketOpCreateDialogComponent {
     const startDate = current.startDate || today;
     const sla = autoCreateSlaDates(f.slaContext, {
       priority,
-      receiptDate: onlyEmpty ? current.receiptDate || null : null,
+      receiptDate: keepTyped ? current.receiptDate || null : null,
       startDate,
       today,
     });
-    const next = { ...current };
-    const put = (key: DateKey, value: string | null) => {
-      if (!value || !this.dateKeys().includes(key)) return;
-      if (onlyEmpty && next[key]) return;
-      next[key] = value;
-    };
-    put('startDate', startDate);
-    put('receiptDate', sla.receiptDate);
-    put('policyDate', sla.policyDate);
-    put('alertDate', sla.alertDate);
-    put('dueDate', sla.dueDate);
-    this.dates.set(next);
+    const filled: Partial<Record<DateKey, string>> = {};
+    for (const [key, value] of Object.entries({ startDate, ...sla }) as [DateKey, string | null][]) {
+      if (value && this.dateKeys().includes(key)) filled[key] = value;
+    }
+    this.dates.set(mergeAutoDates(current, keepTyped ? this.autoDates : current, filled));
+    this.autoDates = filled;
     this.checkedOk.set(false);
-    if (!onlyEmpty) {
+    if (!keepTyped) {
       this.notice.success('เติมวันที่ตามกฎ Auto-SLA แล้ว');
     }
   }
@@ -268,6 +273,7 @@ export class TicketOpCreateDialogComponent {
 
   protected setPriority(value: number): void {
     this.priorityId.set(Number(value) || null);
+    this.applyAutoSla(true);
     this.checkedOk.set(false);
   }
 

@@ -30,7 +30,7 @@
     @if (data()?.source === 'live' && isEmptyWeek()) {
       <app-data-source-notice
         [title]="'ยังไม่มีใครลงเวลาใน myProject ช่วง ' + displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
-        detail="หน้านี้อ่านเวลาที่ลง (Log Time) ในใบงาน myProject · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน · กดเซลล์ในตารางเพื่อเปิดใบงานแล้วลงเวลา"
+        detail="หน้านี้อ่านเวลาที่ลงในใบงาน · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน · กดเซลล์ในตารางเพื่อเปิดใบงานแล้วลงเวลา"
       />
     } @else {
       <div class="pw-kpi-grid-4">
@@ -168,7 +168,7 @@
             }
           </ul>
         } @else {
-          <p class="muted m-0 text-xs">ยังไม่มีใบงานในวันนี้ — เปิดใบงานจากคิวหรือค้นหา ⌘K แล้วกด Log Time ในแท็บเวลา</p>
+          <p class="muted m-0 text-xs">ยังไม่มีใบงานในวันนี้ — เปิดใบงานจากคิวหรือค้นหา ⌘K แล้วกด“ลงเวลา”</p>
         }
       </app-section-card>
     } @else {

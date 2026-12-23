@@ -13,6 +13,7 @@ import {
   applyMasterRegistrySnapshot,
   applyMyPermissions,
   applyRemoteSettings,
+  openprojectWriteback,
   teamStagingMode,
   levelOverrides,
   trackWeights,
@@ -25,11 +26,12 @@ import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { compareScoreTotals, rubricMap } from '../../../shared/domain/score-ledger';
 import { SIZE_STANDARD_MD } from '../../../shared/domain/scoring';
 import { buildEstimateHistory, sizingBaseMd } from '../../../shared/domain/size-suggest';
+import type { LateOpeningDecision } from '../../../shared/domain/late-opening';
 import { mergeTicketDelta } from '../../../shared/domain/ticket-delta';
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { displayDate } from '../../../shared/domain/date-display';
 import { alertKindEnabled, collectAlerts } from './alerts';
-import { ApiClient } from './api-client';
+import { ApiClient, readsHomeTeamOnly } from './api-client';
 import { planNewWork } from './capacity';
 import { setPublicHolidays } from '../../../shared/domain/work-calendar';
 import { MyGitCommit, MyGitMatch, MyGitSyncResult, MyGitUnmatched } from './mygit-sync';
@@ -48,6 +50,7 @@ import {
   Track,
   VarianceCode,
   normalizeTrack,
+  trackShortLabel,
 } from './models';
 import { ScorecardCycle, defaultCycleSettings, normalizeCycleSettings } from '../../../shared/domain/scorecard-cycle';
 import { TeamVisibilityRule, VisibilityConfig } from '../../../shared/domain/team-visibility';
@@ -167,23 +170,6 @@ export interface PersonRow {
   target: number;
 }
 
-function trackLabel(track: Track): string {
-  switch (normalizeTrack(track)) {
-    case 'RND':
-      return 'R&D';
-    case 'IMP':
-      return 'Implement';
-    case 'QA':
-      return 'QA';
-    case 'UXBA':
-      return 'UX/BA';
-    case 'SUP':
-      return 'Support';
-    case 'INFRA':
-      return 'Infra';
-  }
-}
-
 function yesNo(value: boolean): string {
   return value ? 'ใช่' : 'ไม่';
 }
@@ -240,6 +226,8 @@ export class ScorecardService {
   private readonly ledgerFormulaState = signal<string | null>(null);
   /** personId to PersonScore computed by the server; null until loaded or when offline. */
   private readonly serverPersonScoresState = signal<ReadonlyMap<string, PersonScore> | null>(null);
+  /** The server person scores were read outside the admin menus: an admin has only their own teams. */
+  readonly personScoresHomeOnly = signal(false);
   private readyPromise: Promise<void> | null = null;
   private reloadInFlight: Promise<boolean> | null = null;
   /** Last ticket slice load: who it was for and the server time to send as `updatedSince`. */
@@ -476,6 +464,7 @@ export class ScorecardService {
       if (data.teamStaging === 'all' || data.teamStaging === 'rd') {
         teamStagingMode.set(data.teamStaging);
       }
+      openprojectWriteback.set(data.openprojectWriteback === true);
 
       if (!data.auth.authenticated || !data.auth.person) {
         setSessionUser(null, null);
@@ -679,33 +668,38 @@ export class ScorecardService {
     return { added: added.map((ticket) => ticket.id), skipped };
   }
 
-  replaceTicket(next: Ticket): boolean {
+  /**
+   * Shows the change at once and saves it. When the server refuses, the old values come back with an
+   * error notice and the result is false: say that something was done only after a true.
+   */
+  async saveTicket(next: Ticket): Promise<boolean> {
     const previous = this.ticketsState().find((t) => t.id === next.id);
     if (!previous) {
+      this.notice?.error(`ไม่พบใบงาน ${next.id}`);
       return false;
     }
     this.replaceLocal({ ...next, id: previous.id });
-    if (this.apiOnline() && this.api) {
-      void this.api
-        .replaceWorkItem(next)
-        .then((res) => {
-          if (res.ok === false) {
-            this.replaceLocal(previous);
-            this.notice?.error(
-              res.message ? `${res.message} — ระบบคืนค่าเดิมแล้ว` : 'บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว',
-            );
-            return;
-          }
-          if (res.ticket) {
-            this.replaceLocal(res.ticket);
-          }
-        })
-        .catch((err) => {
-          this.replaceLocal(previous);
-          this.notice?.error(err instanceof Error ? err.message : 'บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว');
-        });
+    if (!this.apiOnline() || !this.api) {
+      return true;
     }
-    return true;
+    try {
+      const res = await this.api.replaceWorkItem(next);
+      if (res.ok === false) {
+        this.replaceLocal(previous);
+        this.notice?.error(
+          res.message ? `${res.message} — ระบบคืนค่าเดิมแล้ว` : 'บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว',
+        );
+        return false;
+      }
+      if (res.ticket) {
+        this.replaceLocal(res.ticket);
+      }
+      return true;
+    } catch (err) {
+      this.replaceLocal(previous);
+      this.notice?.error(err instanceof Error ? err.message : 'บันทึกใบงานไม่สำเร็จ ระบบคืนค่าเดิมแล้ว');
+      return false;
+    }
   }
 
   async assignTicket(
@@ -987,7 +981,7 @@ export class ScorecardService {
       this.ledgerSettled.set(true);
       return;
     }
-    const [totals, people] = await Promise.allSettled([this.api.getScoreTotals(), this.api.getPeopleScores()]);
+    const [totals] = await Promise.allSettled([this.api.getScoreTotals(), this.loadPersonScores()]);
     if (totals.status === 'fulfilled') {
       this.ledgerTotalsState.set(new Map(totals.value.totals.map((row) => [row.ticketId, row.total])));
       this.ledgerFormulaState.set(totals.value.formulaVersion ?? null);
@@ -995,16 +989,24 @@ export class ScorecardService {
       this.ledgerTotalsState.set(null);
       console.warn('score ledger totals unavailable', totals.reason);
     }
-    if (people.status === 'fulfilled') {
-      this.serverPersonScoresState.set(new Map(people.value.people.map((row) => [row.personId, row.score])));
-      if (people.value.truncated) {
+    this.ledgerSettled.set(true);
+  }
+
+  /** The server's score per person, for the people the page being shown may list. */
+  async loadPersonScores(): Promise<void> {
+    if (!this.api) return;
+    const homeOnly = readsHomeTeamOnly();
+    try {
+      const res = await this.api.getPeopleScores();
+      this.serverPersonScoresState.set(new Map(res.people.map((row) => [row.personId, row.score])));
+      this.personScoresHomeOnly.set(homeOnly);
+      if (res.truncated) {
         this.notice?.warning('ใบงานในระบบมากกว่าที่คำนวณคะแนนได้ในครั้งเดียว คะแนนรายคนอาจไม่ครบ กรุณาแจ้งผู้ดูแลระบบ');
       }
-    } else {
+    } catch (err) {
       this.serverPersonScoresState.set(null);
-      console.warn('server person scores unavailable', people.reason);
+      console.warn('server person scores unavailable', err);
     }
-    this.ledgerSettled.set(true);
   }
 
   /**
@@ -1050,7 +1052,7 @@ export class ScorecardService {
       return {
         id: ticket.id,
         track: ticket.track,
-        trackLabel: trackLabel(ticket.track),
+        trackLabel: trackShortLabel(ticket.track),
         type: ticket.type,
         displayType: ticket.opType?.trim() || ticket.type,
         opType: ticket.opType,
@@ -1131,7 +1133,7 @@ export class ScorecardService {
         personLabel: `${person.nickname} · ${person.role}`,
         level: person.level,
         track: person.track,
-        trackLabel: trackLabel(person.track),
+        trackLabel: trackShortLabel(person.track),
         quota: quotas[person.level],
         index: score.developmentIndex,
         planRawPct: score.planRawPct,
@@ -1265,6 +1267,27 @@ export class ScorecardService {
     }
 
     return true;
+  }
+
+  /** The score depends on it, so nothing is shown before the server has saved it. */
+  async decideLateOpening(ticketId: string, decision: LateOpeningDecision): Promise<Ticket | null> {
+    const failed = 'บันทึกการยืนยันวันส่งไม่สำเร็จ';
+    if (!this.usingApi() || !this.api) {
+      this.notice?.error('ต้องเชื่อมต่อเซิร์ฟเวอร์ก่อนจึงยืนยันวันส่งได้');
+      return null;
+    }
+    try {
+      const res = await this.api.decideLateOpening(ticketId, decision);
+      if (!res?.ok || !res.ticket) {
+        this.notice?.error(res?.message || failed);
+        return null;
+      }
+      this.replaceLocal(res.ticket);
+      return res.ticket;
+    } catch (err) {
+      this.notice?.error(err instanceof Error ? err.message : failed);
+      return null;
+    }
   }
 
   /** Lead/Admin ยืนยันขนาดใบงาน — ซิงก์ myProject ครั้งหน้าจะไม่ทับ (ยกเว้นมีฟิลด์ขนาดบน myProject) */

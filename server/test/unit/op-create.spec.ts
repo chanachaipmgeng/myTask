@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { autoCreateSlaDates, opCreateFieldKind } from '../../../shared/domain/op-create';
+import { autoCreateSlaDates, mergeAutoDates, opCreateFieldKind } from '../../../shared/domain/op-create';
 import { DEFAULT_AUTO_SLA_CONFIG } from '../../../shared/domain/policy-sla';
 import { DEFAULT_OPENPROJECT_MAPPING } from '../../src/integrations/openproject/openproject.mapper';
 import {
@@ -199,5 +199,29 @@ describe('op-create helpers', () => {
     assert.equal(sla.receiptDate, '2026-12-07');
     assert.ok(sla.policyDate && sla.policyDate >= '2026-12-07');
     assert.ok(sla.alertDate && sla.alertDate <= sla.policyDate!);
+  });
+
+  it('recalculates the dates it filled itself, and keeps the ones a person typed', () => {
+    const filled = { startDate: '2026-12-23', dueDate: '2026-12-28', policyDate: '2026-12-28', alertDate: '' };
+    const typed = { ...filled, dueDate: '2026-12-25' };
+    const next = { startDate: '2026-12-23', dueDate: '2026-12-24', policyDate: '2026-12-24', alertDate: null };
+    assert.deepEqual(mergeAutoDates(typed, filled, next), {
+      startDate: '2026-12-23',
+      dueDate: '2026-12-25',
+      policyDate: '2026-12-24',
+      alertDate: '',
+    });
+    assert.equal(mergeAutoDates({ dueDate: '' }, {}, { dueDate: '2026-12-24' }).dueDate, '2026-12-24');
+  });
+
+  it('uses the working days set for the priority, else those of the ticket type', () => {
+    const rule = { priority: 'Immediate', opType: '*', policyWorkingDays: 1, alertLeadWorkingDays: 0 };
+    const autoSla = { ...DEFAULT_AUTO_SLA_CONFIG, priorityTypeRules: [rule] };
+    const at = (ticketType: 'Bug-Fix' | 'Feature', priority: string) =>
+      autoCreateSlaDates({ ticketType, opType: 'DEV', autoSla }, { priority, startDate: '2026-12-07', today: '2026-12-07' })
+        .policyDate;
+    assert.equal(at('Bug-Fix', 'Immediate'), '2026-12-08');
+    assert.equal(at('Bug-Fix', 'Normal'), '2026-12-10');
+    assert.equal(at('Feature', 'Normal'), '2026-12-14');
   });
 });

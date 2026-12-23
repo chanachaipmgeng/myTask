@@ -66,12 +66,14 @@ export class AuthController {
   @Public()
   @Get('oidc/callback')
   async oidcCallback(
-    @Query('code') code: string | undefined,
-    @Query('state') state: string | undefined,
-    @Query('error') error: string | undefined,
+    @Query('code') codeRaw: unknown,
+    @Query('state') stateRaw: unknown,
+    @Query('error') errorRaw: unknown,
     @Req() req: AuthedRequest,
     @Res() res: Response,
   ): Promise<void> {
+    // A parameter given twice arrives as an array.
+    const [code, state, error] = [codeRaw, stateRaw, errorRaw].map((v) => (typeof v === 'string' ? v : undefined));
     const cookies = req.cookies as Record<string, string> | undefined;
     const raw = cookies?.[OIDC_TX_COOKIE] ?? '';
     res.clearCookie(OIDC_TX_COOKIE, { path: '/api/auth/oidc' });

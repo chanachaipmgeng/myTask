@@ -10,6 +10,7 @@ import { gitlabEventsCache, resolveGitLabConnection } from '../integrations/gitl
 import { missingGitLabUsernames } from '../data/gitlab-status.repo';
 import { isoDurationToHours } from '../integrations/openproject/openproject.mapper';
 import { OpenProjectSyncService } from '../integrations/openproject/openproject.sync';
+import { opFormattableToText } from '../integrations/openproject/rich-text';
 
 @Controller('api')
 export class TimeEntriesController {
@@ -240,7 +241,7 @@ export class TimeEntriesController {
             hours: Math.round(hours * 100) / 100,
             ticketId: opWpId != null ? byOpId.get(opWpId) ?? null : null,
             opWorkPackageId: opWpId,
-            comment: timeEntryComment(entry.comment),
+            comment: opFormattableToText(entry.comment),
           });
         }
       } catch (err) {
@@ -282,16 +283,6 @@ function normalizeDate(raw: string | Date | null | undefined): string {
   }
   const s = String(raw).trim();
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
-}
-
-function timeEntryComment(
-  comment: { raw?: string; html?: string } | string | null | undefined,
-): string {
-  if (!comment) return '';
-  if (typeof comment === 'string') return comment.trim();
-  const raw = comment.raw?.trim();
-  if (raw) return raw;
-  return (comment.html ?? '').replace(/<[^>]+>/g, '').trim();
 }
 
 function resolveWeekRange(fromRaw?: string, toRaw?: string): { from: string; to: string } {

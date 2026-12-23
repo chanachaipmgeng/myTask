@@ -1,8 +1,19 @@
+import type { OpAllowedStatus } from '../../../../shared/domain/ticket-writes';
 import { idFromHref } from './openproject.mapper';
 
 interface StatusSchemaField {
-  _embedded?: { allowedValues?: Array<{ id?: number }> };
-  _links?: { allowedValues?: Array<{ href?: string }> };
+  _embedded?: { allowedValues?: Array<{ id?: number; name?: string }> };
+  _links?: { allowedValues?: Array<{ href?: string; title?: string }> };
+}
+
+/** Statuses the work package may move to next, with their names; empty when the form does not list them. */
+export function allowedStatusesFromSchema(schema: Record<string, unknown>): OpAllowedStatus[] {
+  const field = schema['status'] as StatusSchemaField | undefined;
+  const embedded = (field?._embedded?.allowedValues ?? []).map((v) => ({ id: v.id, name: v.name }));
+  const listed = embedded.length
+    ? embedded
+    : (field?._links?.allowedValues ?? []).map((l) => ({ id: idFromHref(l.href) ?? undefined, name: l.title }));
+  return listed.filter((s): s is OpAllowedStatus => typeof s.id === 'number' && typeof s.name === 'string' && s.name !== '');
 }
 
 /**

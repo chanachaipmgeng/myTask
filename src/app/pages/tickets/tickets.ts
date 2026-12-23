@@ -886,9 +886,11 @@ export class TicketsPage {
     this.editBugCause.set(value ?? '');
   }
 
-  protected saveSelfUpdate(): void {
+  protected readonly savingSelfUpdate = signal(false);
+
+  protected async saveSelfUpdate(): Promise<void> {
     const id = this.editingTicketId();
-    if (!id) return;
+    if (!id || this.savingSelfUpdate()) return;
     const existing = this.scorecard.tickets().find((t) => t.id === id);
     if (!existing) return;
 
@@ -929,7 +931,10 @@ export class TicketsPage {
       note: this.editNote().trim(),
     };
 
-    this.scorecard.replaceTicket(next);
+    this.savingSelfUpdate.set(true);
+    const saved = await this.scorecard.saveTicket(next);
+    this.savingSelfUpdate.set(false);
+    if (!saved) return;
     if (this.useRemote()) {
       void this.loadRemoteTickets();
     }

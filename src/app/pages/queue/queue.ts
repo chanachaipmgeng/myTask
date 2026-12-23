@@ -410,7 +410,7 @@ export class QueuePage {
         const currentTicket = this.scorecard.tickets().find((t) => t.id === item.ticket.id);
         if (currentTicket) {
           const mdTicket = { ...currentTicket, isMdDirect: true };
-          this.scorecard.replaceTicket(mdTicket);
+          if (!(await this.scorecard.saveTicket(mdTicket))) return;
 
           // 3. Detect and Auto-Shift WIP tickets of assignee
           const shiftDays = this.mdShiftDays(mdTicket.estimateMd);

@@ -16,6 +16,12 @@ import {
 } from '../../../../shared/domain/op-team-staging';
 import { stableStringify } from '../../../../shared/domain/score-ledger';
 import { autoResumeOnDelivery, todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
+import {
+  LateOpening,
+  LateOpeningState,
+  lateOpeningState,
+  withLateOpening,
+} from '../../../../shared/domain/late-opening';
 import { isQaBounce } from '../../../../shared/domain/notifications';
 import { NotificationsService, QaBounce } from '../../notifications/notifications.service';
 import { sendOpsAlert } from '../../common/ops-alert';
@@ -62,7 +68,7 @@ import type {
   OpTypeExtraValues,
   OpTypeRequirementsResponse,
 } from '../../../../shared/domain/op-fields';
-import { OpenProjectClient } from './openproject.client';
+import { OpenProjectClient, OpenProjectHttpError } from './openproject.client';
 import {
   buildCustomFieldPatch,
   describeEditableFields,
@@ -85,8 +91,9 @@ import type {
   ProjectOverviewResponse,
   ProjectSaveResponse,
 } from '../../../../shared/domain/project-overview';
-import { allowedStatusIdsFromSchema } from './op-status';
-import { cronIntervalMs, incrementalSince, isSyncStale } from './sync-window';
+import { allowedStatusesFromSchema, allowedStatusIdsFromSchema } from './op-status';
+import { actorNote, signedComment, type OpAllowedStatus, type TimeActivity } from '../../../../shared/domain/ticket-writes';
+import { cronIntervalMs, failedTickets, incrementalSince, isSyncStale } from './sync-window';
 import type {
   OpCreateSlaContext,
   OpCreateTicketRequest,
@@ -102,7 +109,10 @@ import {
   type OpCreateFormInfo,
 } from './op-create';
 import {
+  userIdFromLink,
   idFromHref,
+  interruptedByOf,
+  lateOpeningOf,
   isoDurationToHours,
   liveTicketFields,
   mapWorkPackage,
@@ -119,6 +129,8 @@ export interface SyncResult {
   added: number;
   updated: number;
   unchanged: number;
+  /** Tickets left out: blocked, or in the pilot stage owned by someone who is switched off. */
+  skipped: number;
   errors: string[];
 }
 
@@ -150,11 +162,15 @@ function plannedMdForLevel(
 /** Watchdog cadence for missed sync ticks, and the delay before the first check after boot. */
 const SYNC_WATCHDOG_CRON = '*/5 * * * *';
 const SYNC_BOOT_CHECK_MS = 60_000;
+/** Missing tickets read in one run, so a run stays within a few minutes. */
+const MISSING_PER_RUN = 100;
 
 @Injectable()
 export class OpenProjectSyncService implements OnModuleInit {
   private readonly log = new Logger(OpenProjectSyncService.name);
   private running = false;
+  /** When a run last looked for tickets it never stored. */
+  private missingCheckedAt = 0;
 
   /** True while a sync run holds the lock in this process. */
   isRunning(): boolean {
@@ -282,6 +298,7 @@ export class OpenProjectSyncService implements OnModuleInit {
         added: 0,
         updated: 0,
         unchanged: 0,
+        skipped: 0,
         errors: ['OpenProject sync ถูกปิดการใช้งานโดยผู้ดูแลระบบ (Disabled by Admin)'],
       };
     }
@@ -310,6 +327,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       let added = 0;
       let updated = 0;
       let unchanged = 0;
+      let skipped = 0;
 
       try {
         const settings = await getSettings(this.db);
@@ -392,28 +410,26 @@ export class OpenProjectSyncService implements OnModuleInit {
         }
 
         const windowDays = mapping.syncUpdatedWithinDays ?? 365;
-        const updatedSince = since
-          ? since.toISOString()
-          : windowDays > 0
-            ? new Date(Date.now() - windowDays * 86_400_000).toISOString()
-            : null;
+        const windowStart = windowDays > 0 ? new Date(Date.now() - windowDays * 86_400_000).toISOString() : null;
+        const updatedSince = since ? since.toISOString() : windowStart;
         // When staging is 'rd' and Programmer CF is NOT used, query specifically for RD assignees.
         // When Programmer CF (e.g. customField42) is mapped, fetch project WPs and filter locally
         // on Programmer ?? Assignee so tickets handed off to QA/BA still match their RD developer.
         const targetAssigneeIds =
           staging === 'rd' && !programmerCfKey
-            ? setup.allPeople
-                .filter((p) => p.active !== false && p.openprojectUserId != null)
-                .map((p) => String(p.openprojectUserId))
+            ? [...setup.personByOp.keys()].map(String)
             : undefined;
 
+        const read = new Set<number>();
         for await (const wp of client.paginateWorkPackages({
           updatedSince,
           projects: syncProjects,
           assigneeIds: targetAssigneeIds,
         })) {
+          read.add(wp.id);
           try {
             if (isSkippedTicket(wp, setup)) {
+              skipped += 1;
               continue;
             }
             const { result, bounce } = await this.storeWorkPackage(client, wp, setup, {
@@ -432,17 +448,73 @@ export class OpenProjectSyncService implements OnModuleInit {
           }
         }
 
+        // A ticket the last run could not read is past the time this run starts from: read it again.
+        for (const opId of failedTickets(last)) {
+          if (errors.some((message) => message.startsWith(`WP ${opId}:`))) continue;
+          try {
+            const wp = await client.getWorkPackage(opId);
+            if (isSkippedTicket(wp, setup)) continue;
+            const { result } = await this.storeWorkPackage(client, wp, setup, {
+              onlyIfNewer: true,
+              readHistory: 'if-newer',
+              approvedShifts,
+            });
+            if (result === 'added') added += 1;
+            else if (result === 'updated') updated += 1;
+          } catch (error) {
+            // Deleted in myProject: nothing left to read.
+            if (error instanceof OpenProjectHttpError && error.status === 404) continue;
+            errors.push(`WP ${opId}: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+
+        // Tickets left out in an earlier run (their owner was not in use yet) are on none of these
+        // pages until myProject changes them.
+        const inWindow = { updatedSince: windowStart, projects: syncProjects, assigneeIds: targetAssigneeIds };
+        const missing = since && this.missingCheckDue(trigger) ? await this.missingTickets(client, inWindow, read) : [];
+        let filled = 0;
+        for (const opId of missing.slice(0, MISSING_PER_RUN)) {
+          try {
+            const wp = await client.getWorkPackage(opId);
+            if (isSkippedTicket(wp, setup)) continue;
+            await this.storeWorkPackage(client, wp, setup, { onlyIfNewer: true, readHistory: 'if-newer', approvedShifts });
+            filled += 1;
+          } catch (error) {
+            errors.push(`WP ${opId}: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+        added += filled;
+        // More to fill: go on in the next run instead of tomorrow.
+        if (filled > 0 && missing.length > MISSING_PER_RUN) this.missingCheckedAt = 0;
+
+        // myProject does not touch a ticket when its status is renamed, so no page above lists these.
+        for (const opId of await ticketsAgainstTheirStatus(this.db, setup)) {
+          try {
+            const wp = await client.getWorkPackage(opId);
+            if (isSkippedTicket(wp, setup)) continue;
+            const { result } = await this.storeWorkPackage(client, wp, setup, {
+              onlyIfNewer: false,
+              readHistory: 'always',
+              approvedShifts,
+            });
+            if (result === 'updated') updated += 1;
+          } catch (error) {
+            this.log.warn(`OP-${opId} does not match its status: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+
         const status = errors.length > 0 && added + updated + unchanged === 0 ? 'failed' : 'success';
         if (qaBounces.length > 0) await this.notifications?.qaBounced(qaBounces);
-        await finishSyncRun(this.db, runId, { status, added, updated, unchanged, errors });
+        await finishSyncRun(this.db, runId, { status, added, updated, unchanged, skipped, errors });
         await this.db.audit(startedBy, 'openproject.sync', 'openproject', {
           runId,
           status,
           added,
           updated,
           unchanged,
+          skipped,
         });
-        return { runId, status, added, updated, unchanged, errors };
+        return { runId, status, added, updated, unchanged, skipped, errors };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         errors.push(message);
@@ -451,6 +523,7 @@ export class OpenProjectSyncService implements OnModuleInit {
           added,
           updated,
           unchanged,
+          skipped,
           errors,
         });
         throw error;
@@ -462,6 +535,30 @@ export class OpenProjectSyncService implements OnModuleInit {
       throw new Error('OpenProject sync already running');
     }
     return lock.result;
+  }
+
+  /** Once a day in scheduled runs, and whenever someone starts the sync by hand. */
+  private missingCheckDue(trigger: 'manual' | 'schedule'): boolean {
+    if (trigger === 'schedule' && Date.now() - this.missingCheckedAt < 86_400_000) return false;
+    this.missingCheckedAt = Date.now();
+    return true;
+  }
+
+  /** Tickets in the sync's window that were never stored, newest first. */
+  private async missingTickets(
+    client: OpenProjectClient,
+    window: { updatedSince: string | null; projects: string[]; assigneeIds?: string[] },
+    alreadyRead: ReadonlySet<number>,
+  ): Promise<number[]> {
+    try {
+      const ids = await client.listWorkPackageIds(window);
+      const rows = await this.db.query<{ op_id: number }>('SELECT op_id FROM work_items WHERE op_id IS NOT NULL');
+      const stored = new Set(rows.map((row) => Number(row.op_id)));
+      return ids.filter((id) => !stored.has(id) && !alreadyRead.has(id)).sort((a, b) => b - a);
+    } catch (error) {
+      this.log.warn(`could not look for missing tickets: ${error instanceof Error ? error.message : String(error)}`);
+      return [];
+    }
   }
 
   private async rememberAssignee(
@@ -477,7 +574,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       singleLink(wp._links?.['assignee']),
     ];
     for (const link of candidateLinks) {
-      const opUserId = idFromHref(link?.href);
+      const opUserId = userIdFromLink(link);
       if (opUserId === null || personByOp.has(opUserId) || seenUnmappedOpUsers.has(opUserId)) {
         continue;
       }
@@ -511,6 +608,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       getBlockedExternalIds(this.db, 'openproject', 'ticket'),
       getBlockedExternalIds(this.db, 'openproject', 'project'),
     ]);
+    const inUse = new Set(personByOp.values());
     return {
       mapping: settings.openprojectMapping,
       hoursPerMd: settings.hoursPerMd,
@@ -522,7 +620,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       allPeople,
       personTrackById: new Map(
         allPeople
-          .filter((p) => p.track && (staging !== 'rd' || p.active !== false))
+          .filter((p) => p.track && (staging !== 'rd' || p.active !== false || inUse.has(p.id)))
           .map((p) => [p.id, p.track] as const),
       ),
       blockedTickets,
@@ -573,11 +671,14 @@ export class OpenProjectSyncService implements OnModuleInit {
       wp = await client.getWorkPackage(wp.id);
       spentHours = undefined;
     }
-    // Logging time may leave updatedAt as it was, so the logged time is compared as well.
+    // Logging time may leave updatedAt as it was, so the logged time is compared as well. The tickets
+    // that interrupted this one and the late opening are compared for copies stored before they were kept.
     const nothingNew = (stored: Ticket) =>
       options.onlyIfNewer &&
       !isNewerThanStored(wp.updatedAt, stored.opUpdatedAt) &&
-      stored.opSpentTime === (wp.spentTime ?? null);
+      stored.opSpentTime === (wp.spentTime ?? null) &&
+      stableStringify(stored.interruptedBy) === stableStringify(interruptedByOf(wp, setup.mapping)) &&
+      stableStringify(stored.lateOpening) === stableStringify(openedLate(wp, setup, stored));
     // Mapping an unchanged ticket once more would only undo edits made in myTask since then.
     if (known && (isOlderThanStored(wp.updatedAt, known.opUpdatedAt) || nothingNew(known))) {
       return { result: 'unchanged', ticket: known, bounce: null };
@@ -615,10 +716,14 @@ export class OpenProjectSyncService implements OnModuleInit {
         masterRules: setup.masterRules,
         sizingRubrics: setup.sizingRubrics,
       });
-      // Only the logged time is new: leave everything else, edits made in myTask included.
-      const onlyTime = options.onlyIfNewer && existing && !isNewerThanStored(wp.updatedAt, existing.opUpdatedAt);
-      const mapped = onlyTime
-        ? { ...existing, actualMd: fresh.actualMd, opSpentTime: fresh.opSpentTime }
+      // Only the logged time, the interrupt link or the late opening is new: leave everything else,
+      // edits made in myTask included.
+      const sameVersion = options.onlyIfNewer && existing && !isNewerThanStored(wp.updatedAt, existing.opUpdatedAt);
+      const mapped = sameVersion
+        ? withLateOpening(
+            { ...existing, actualMd: fresh.actualMd, opSpentTime: fresh.opSpentTime, interruptedBy: fresh.interruptedBy },
+            openedLate(wp, setup, existing),
+          )
         : fresh;
       // Compare what would be stored: upsertWorkItem lifts a pause on delivery the same way.
       const next = autoResumeOnDelivery(mapped, todayInBangkok());
@@ -634,6 +739,99 @@ export class OpenProjectSyncService implements OnModuleInit {
           : null;
       return { result: existing ? 'updated' : 'added', ticket, bounce };
     });
+  }
+
+  /**
+   * Stores which urgent tickets interrupted which work, for tickets stored before that link was kept.
+   * The regular sync only reads tickets myProject changed, so it would never reach the old ones.
+   */
+  async fillInterrupts(): Promise<{ read: number; updated: number; errors: string[] }> {
+    const settings = await getSettings(this.db);
+    const field = settings.openprojectMapping.customFields.effectFromImmediate?.trim();
+    if (!field) throw new Error('the myProject field "Effect from immediate" is not mapped');
+    const client = await this.getClient();
+    if (!client) throw new Error('the myProject connection is not set up');
+    const setup = await this.mapSetup(settings);
+    const windowDays = setup.mapping.syncUpdatedWithinDays ?? 365;
+    const result = { read: 0, updated: 0, errors: [] as string[] };
+    for await (const wp of client.paginateWorkPackages({
+      updatedSince: windowDays > 0 ? new Date(Date.now() - windowDays * 86_400_000).toISOString() : null,
+      projects: syncedProjects(settings),
+      ticked: field,
+    })) {
+      result.read += 1;
+      if (isSkippedTicket(wp, setup)) continue;
+      try {
+        const stored = await this.storeWorkPackage(client, wp, setup, {
+          onlyIfNewer: true,
+          readHistory: 'if-newer',
+          fromPage: true,
+        });
+        if (stored.result !== 'unchanged') result.updated += 1;
+      } catch (error) {
+        result.errors.push(`WP ${wp.id}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Stores which R&D tickets were opened after the work was done, for tickets stored before that was
+   * kept, and moves their lateness with it. Lists them only, unless `apply`.
+   */
+  async fillLateOpenings(options: {
+    closedFrom: string;
+    only?: readonly string[] | null;
+    apply: boolean;
+  }): Promise<LateOpeningFill> {
+    const client = await this.getClient();
+    if (!client) throw new Error('the myProject connection is not set up');
+    const setup = await this.mapSetup(await getSettings(this.db));
+    // Only a date people typed says when the work was done.
+    const rows = await this.db.query<{ op_id: number }>(
+      `SELECT op_id FROM work_items
+       WHERE source = 'openproject' AND op_id IS NOT NULL AND deleted_at IS NULL AND track IN ('RD', 'RND')
+         AND (NOT closed OR closed_on >= $1::date)
+         AND (NULLIF(data->>'receiptDate', '') IS NOT NULL AND COALESCE(data->'slaAutoFilled'->>'receipt', 'false') <> 'true'
+           OR NULLIF(data->>'replyDate', '') IS NOT NULL AND COALESCE(data->'slaAutoFilled'->>'reply', 'false') <> 'true')
+         AND ($2::text[] IS NULL OR id = ANY($2::text[]))
+       ORDER BY op_id`,
+      [options.closedFrom, options.only ?? null],
+    );
+    const result: LateOpeningFill = { read: 0, updated: 0, changes: [], errors: [] };
+    const visit = async (wp: OpWorkPackage) => {
+      result.read += 1;
+      const known = await getWorkItemByOpId(this.db, wp.id);
+      if (!known || isSkippedTicket(wp, setup)) return;
+      const lateOpening = openedLate(wp, setup, known);
+      if (stableStringify(known.lateOpening) === stableStringify(lateOpening)) return;
+      try {
+        let next = withLateOpening(known, lateOpening);
+        if (options.apply) {
+          const saved = await this.storeWorkPackage(client, wp, setup, {
+            onlyIfNewer: true,
+            readHistory: 'if-newer',
+            fromPage: true,
+          });
+          next = saved.ticket;
+          if (saved.result !== 'unchanged') result.updated += 1;
+        }
+        result.changes.push({
+          ticketId: known.id,
+          assigneeId: known.assigneeId,
+          openedOn: lateOpening?.openedOn ?? '',
+          sentOn: lateOpening?.sentOn ?? null,
+          state: lateOpeningState(next),
+          weekOffsetFrom: known.weekOffset,
+          weekOffsetTo: next.weekOffset,
+        });
+      } catch (error) {
+        result.errors.push(`WP ${wp.id}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    };
+    const unread = await client.readWorkPackages(rows.map((r) => r.op_id), visit);
+    if (unread.length > 0) result.errors.push(`not readable: ${unread.map((id) => `OP-${id}`).join(', ')}`);
+    return result;
   }
 
   /**
@@ -738,14 +936,13 @@ export class OpenProjectSyncService implements OnModuleInit {
     }
   }
 
-  async postActivity(opId: number, commentMarkdown: string): Promise<string | null> {
-    const creds = await this.resolveCredentials();
-    if (!creds) {
-      return 'OpenProject URL/token is not configured';
-    }
+  async postActivity(opId: number, commentMarkdown: string, options: { notify?: boolean } = {}): Promise<string | null> {
     try {
-      const client = this.newClient(creds);
-      await client.postActivityComment(opId, commentMarkdown);
+      const client = await this.getClient();
+      if (!client) {
+        return 'OpenProject URL/token is not configured';
+      }
+      await client.postActivityComment(opId, commentMarkdown, options);
       return null;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -793,6 +990,7 @@ export class OpenProjectSyncService implements OnModuleInit {
     const personByEmail = new Map<string, Person>();
     const personById = new Map<string, Person>();
     const usedGitlabUsernames = new Set<string>();
+    const teamsInUse = new Set(people.filter((p) => p.active !== false).map((p) => p.teamId));
 
     for (const p of people) {
       if (p.openprojectUserId != null) {
@@ -827,13 +1025,6 @@ export class OpenProjectSyncService implements OnModuleInit {
         const teamMap = mapDepartmentToTeam(deptTitle, unitTitle, roleTitle);
         const staging = this.config.openproject.teamStaging;
         const locked = user.status === 'locked';
-        const active = resolveSyncUserActive({
-          locked,
-          useRosterGroups,
-          inRoster: rosterMemberIds.has(opUserId),
-          staging,
-          isRd: teamMap.isRd,
-        });
 
         let existing: Person | null = personByOp.get(opUserId) ?? null;
         if (!existing && email) {
@@ -849,6 +1040,15 @@ export class OpenProjectSyncService implements OnModuleInit {
             existing = personById.get(prefix) ?? null;
           }
         }
+
+        const active = resolveSyncUserActive({
+          locked,
+          useRosterGroups,
+          inRoster: rosterMemberIds.has(opUserId),
+          staging,
+          isRd: teamMap.isRd,
+          inUse: existing ? existing.active !== false : teamsInUse.has(teamMap.teamId),
+        });
 
         if (existing) {
           let changed = false;
@@ -979,15 +1179,6 @@ export class OpenProjectSyncService implements OnModuleInit {
           await upsertPerson(this.db, { ...person, active: false });
           deactivated += 1;
         }
-      } else if (this.config.openproject.teamStaging === 'rd') {
-        // โหมด POC (rd): ปิดคนที่ไม่อยู่ในขอบเขต R&D — โหมด all ไม่บังคับปิด
-        await this.db.query(
-          `UPDATE people SET active = false
-           WHERE active = true
-             AND track != 'RD'
-             AND (department IS NULL OR department NOT LIKE 'RD-%')
-             AND COALESCE(team_id, '') != 'rd'`,
-        );
       }
 
       // รีเฟรช group catalog + สมาชิกกลุ่ม (best-effort) — กลุ่ม myProject ใช้เป็นตัวกรองติดตามงาน
@@ -1533,6 +1724,9 @@ export class OpenProjectSyncService implements OnModuleInit {
     hours: string;
     spentOn: string;
     comment?: string;
+    /** Whose hours these are. */
+    opUserId: number;
+    activityId?: number;
   }): Promise<string | null> {
     if (!this.config.openproject.writeback) {
       return 'writebackDisabled';
@@ -1543,19 +1737,122 @@ export class OpenProjectSyncService implements OnModuleInit {
     }
     try {
       await client.createTimeEntry(payload);
-      return null;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.log.warn(`writeback time entry OP-${payload.workPackageId} failed: ${message}`);
       return message;
     }
+    await this.refreshAfterWrite(client, payload.workPackageId);
+    return null;
   }
 
-  async writebackComment(opId: number, commentMarkdown: string): Promise<string | null> {
+  /** Kinds of work hours can be logged under on a ticket (Development, Testing, …). */
+  async getTimeActivities(opId: number): Promise<TimeActivity[]> {
+    const client = await this.getClient();
+    if (!client) {
+      throw new Error('ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject');
+    }
+    return client.getTimeActivities(opId);
+  }
+
+  /**
+   * Stores the ticket as myProject has it after a change made here. The change is already saved there, so a
+   * failure is only logged: reporting it would make people repeat the change. The next sync catches up.
+   */
+  private async refreshAfterWrite(client: OpenProjectClient, opId: number, wp?: OpWorkPackage): Promise<void> {
+    try {
+      await this.remapWorkPackage(client, wp?.id ? wp : await client.getWorkPackage(opId));
+    } catch (error) {
+      this.log.warn(`refresh OP-${opId} after a change failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  async writebackComment(
+    opId: number,
+    commentMarkdown: string,
+    actor?: { opUserId: number | null; name: string },
+  ): Promise<string | null> {
     if (!this.config.openproject.writeback) {
       return 'writebackDisabled';
     }
-    return this.postActivity(opId, commentMarkdown);
+    const own = !actor || (await this.isTokenOwner(actor.opUserId));
+    return this.postActivity(opId, own ? commentMarkdown : signedComment(commentMarkdown, actor.name));
+  }
+
+  private tokenOwner?: { at: number; id: number };
+
+  /** myProject shows everything written here as the owner of the API token. */
+  private async isTokenOwner(opUserId: number | null): Promise<boolean> {
+    if (!this.tokenOwner || Date.now() - this.tokenOwner.at > 10 * 60_000) {
+      const client = await this.getClient();
+      try {
+        const me = await client?.getCurrentUser();
+        if (!me) return false;
+        this.tokenOwner = { at: Date.now(), id: me.id };
+      } catch {
+        return false;
+      }
+    }
+    return this.tokenOwner.id === opUserId;
+  }
+
+  /** Notes on the ticket who made a change through myTask, unless myProject already shows the right name. */
+  async noteActor(opId: number, actor: { opUserId: number | null; name: string }, what: string): Promise<void> {
+    if (await this.isTokenOwner(actor.opUserId)) return;
+    await this.postActivity(opId, actorNote(what, actor.name), { notify: false });
+  }
+
+  /** Statuses myProject lets the ticket move to next. */
+  async getAllowedStatuses(opId: number): Promise<OpAllowedStatus[]> {
+    const client = await this.getClient();
+    if (!client) {
+      throw new Error('ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject');
+    }
+    const wp = await client.getWorkPackage(opId);
+    const { schema } = await client.getWorkPackageForm(opId, { lockVersion: wp.lockVersion ?? 0 });
+    return allowedStatusesFromSchema(schema);
+  }
+
+  /** Moves a ticket to one exact myProject status, then stores it as myProject has it (dates, score, history). */
+  async writebackStatus(
+    opId: number,
+    statusId: number,
+  ): Promise<{ ok: true; status: OpAllowedStatus } | { ok: false; message: string; writebackDisabled?: boolean }> {
+    if (!this.config.openproject.writeback) {
+      return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
+    }
+    const client = await this.getClient();
+    if (!client) {
+      return { ok: false, message: 'ยังไม่ได้ตั้งค่าการเชื่อมต่อ myProject' };
+    }
+    try {
+      const wp = await client.getWorkPackage(opId);
+      const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
+      const { schema } = await client.getWorkPackageForm(opId, { lockVersion });
+      const target = allowedStatusesFromSchema(schema).find((s) => s.id === statusId);
+      if (!target) {
+        const current = singleLink(wp._links?.['status'])?.title?.trim() || 'สถานะปัจจุบัน';
+        return { ok: false, message: `myProject ไม่อนุญาตให้เปลี่ยนจาก "${current}" ไปสถานะนี้` };
+      }
+      const check = await client.getWorkPackageForm(opId, {
+        lockVersion,
+        _links: { status: { href: `/api/v3/statuses/${statusId}` } },
+      });
+      const validation = formValidationMessages(check.validationErrors);
+      if (validation.length > 0) {
+        return { ok: false, message: `myProject ไม่รับสถานะนี้: ${validation.join(' · ')}` };
+      }
+      const patched = await client.patchStatus(opId, statusId, lockVersion);
+      await this.refreshAfterWrite(client, opId, patched);
+      return { ok: true, status: target };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.log.warn(`writeback status OP-${opId} failed: ${message}`);
+      if (/OpenProject 409\b/.test(message)) {
+        return { ok: false, message: 'ใบงานถูกแก้ใน myProject ระหว่างนี้ กรุณาลองอีกครั้ง' };
+      }
+      return { ok: false, message: `myProject ปฏิเสธการเปลี่ยนสถานะ: ${message}` };
+    }
   }
 
   /**
@@ -1609,6 +1906,29 @@ export class OpenProjectSyncService implements OnModuleInit {
   }
 }
 
+export interface LateOpeningFill {
+  read: number;
+  updated: number;
+  changes: {
+    ticketId: string;
+    assigneeId: string;
+    openedOn: string;
+    sentOn: string | null;
+    state: LateOpeningState | null;
+    weekOffsetFrom: number;
+    weekOffsetTo: number;
+  }[];
+  errors: string[];
+}
+
+function openedLate(wp: OpWorkPackage, setup: MapSetup, stored: Ticket): LateOpening | undefined {
+  return lateOpeningOf(
+    wp,
+    { mapping: setup.mapping, personByOpUser: setup.personByOp, personTrackById: setup.personTrackById },
+    stored,
+  );
+}
+
 interface MapSetup {
   mapping: OpenProjectMapping;
   hoursPerMd: number;
@@ -1637,7 +1957,25 @@ async function latestApprovedShifts(db: Queryable, ticketId: string | null = nul
   return new Map(rows.flatMap((r) => (r.shifted ? [[r.ticket_id, r.shifted.slice(0, 10)] as const] : [])));
 }
 
-/** Blocked tickets and projects, and in the `rd` stage tickets whose owner is not an active person. */
+/**
+ * Tickets stored as open whose myProject status means closed, or the other way round: they were
+ * stored before the status was renamed or its meaning changed. At most 200 a run.
+ */
+async function ticketsAgainstTheirStatus(db: Queryable, setup: MapSetup): Promise<number[]> {
+  const known = Object.keys(setup.masterRules.statusStageMap).map((name) => name.toLowerCase());
+  const rows = await db.query<{ op_id: number }>(
+    `SELECT op_id FROM work_items
+     WHERE source = 'openproject' AND op_id IS NOT NULL AND deleted_at IS NULL
+       AND lower(trim(data->>'opStatus')) = ANY($1::text[])
+       AND closed <> (lower(trim(data->>'opStatus')) = ANY($2::text[]))
+     ORDER BY op_id DESC
+     LIMIT 200`,
+    [known, setup.masterRules.closedStatusNames],
+  );
+  return rows.map((row) => row.op_id);
+}
+
+/** Blocked tickets and projects, and in the `rd` stage tickets of people outside the teams in use. */
 function isSkippedTicket(wp: OpWorkPackage, setup: MapSetup): boolean {
   const projectId = idFromHref(singleLink(wp._links?.['project'])?.href);
   if (setup.blockedTickets.has(String(wp.id)) || (projectId !== null && setup.blockedProjects.has(String(projectId)))) {
@@ -1647,8 +1985,8 @@ function isSkippedTicket(wp: OpWorkPackage, setup: MapSetup): boolean {
   if (setup.staging !== 'rd') {
     return false;
   }
-  const programmer = setup.programmerCfKey ? idFromHref(singleLink(wp._links?.[setup.programmerCfKey])?.href) : null;
-  const owner = programmer ?? idFromHref(singleLink(wp._links?.['assignee'])?.href);
+  const programmer = setup.programmerCfKey ? userIdFromLink(singleLink(wp._links?.[setup.programmerCfKey])) : null;
+  const owner = programmer ?? userIdFromLink(singleLink(wp._links?.['assignee']));
   if (owner === null) {
     // Without a programmer field the sync asks myProject only for tickets assigned to the linked people.
     return !setup.programmerCfKey && setup.personByOp.size > 0;

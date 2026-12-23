@@ -136,7 +136,10 @@ export function opFormattableToText(value: OpFormattable): string {
   return maskSecrets(rawToPlainText(value.raw ?? ''));
 }
 
-/** Extracts unique positive OpenProject attachment IDs referenced inline in description/comment HTML or markdown. */
+/**
+ * Unique ids of the pictures shown inside a description or comment, in order. Linked files are left
+ * out: only pictures get a「[รูปภาพ]」in the text, and the attachment list has the files.
+ */
 export function extractInlineAttachmentIds(value: OpFormattable): number[] {
   if (value == null) return [];
   const sources: string[] =
@@ -145,7 +148,7 @@ export function extractInlineAttachmentIds(value: OpFormattable): number[] {
       : [value.html ?? '', value.raw ?? ''].filter((s) => typeof s === 'string' && s.length > 0);
   const seen = new Set<number>();
   const out: number[] = [];
-  const pattern = /(?:\/api\/v3)?\/attachments\/(\d+)\/content/gi;
+  const pattern = /(?:<img\b[^>]*|!\[[^\]]*\]\([^)\s]*)\/attachments\/(\d+)\/content/gi;
   for (const src of sources) {
     pattern.lastIndex = 0;
     let m: RegExpExecArray | null;

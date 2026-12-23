@@ -1,3 +1,5 @@
+import type { LateOpening } from './late-opening';
+
 export type TrackCode = 'RND' | 'IMP' | 'QA' | 'UXBA' | 'SUP' | 'INFRA';
 
 export type Track = 'Implement' | 'RD' | TrackCode;
@@ -28,6 +30,24 @@ export function trackDisplayLabel(track: Track | string | null | undefined): str
       return 'Support / Helpdesk';
     case 'INFRA':
       return 'Infra / DevOps / Sec';
+  }
+}
+
+/** Short track name for badges and table cells. */
+export function trackShortLabel(track: Track | string | null | undefined): string {
+  switch (normalizeTrack(track)) {
+    case 'RND':
+      return 'R&D';
+    case 'IMP':
+      return 'Implement';
+    case 'QA':
+      return 'QA';
+    case 'UXBA':
+      return 'UX/BA';
+    case 'SUP':
+      return 'Support';
+    case 'INFRA':
+      return 'Infra';
   }
 }
 
@@ -160,6 +180,10 @@ export interface Ticket {
   testFailedCount?: number | null;
   /** Test Failed+1 (additional cases) from myProject (customField128) */
   testFailedExtraCount?: number | null;
+  /** Urgent tickets that interrupted this one (OP-…), from myProject "Effect from immediate" + "Immediate ID". Empty = marked, but no ticket named. Not used in the score. */
+  interruptedBy?: string[];
+  /** Set only when the typed Receipt or Reply Date is from before the ticket was opened. See late-opening.ts. */
+  lateOpening?: LateOpening;
   /** Set by the system when the card enters In Progress. */
   actualStartOn?: string | null;
   /** Set by the system when the card enters Ready for QA. */

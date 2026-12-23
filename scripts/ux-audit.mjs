@@ -75,6 +75,8 @@ const SCREENS = [
   { id: 'work-summary', path: '/work/summary', personas: ['admin', 'member'] },
   // First point of the first bar/line chart (not a donut, whose centre is the hole): opens the shared drill-down list.
   { id: 'chart-drill', path: '/cockpit', action: 'click', click: '[id^="chart_"][id*="_Series_0_Point_0"]' },
+  // Opens the form only (it reads the project list); nothing is created.
+  { id: 'work-create', path: '/work/summary', action: 'click', click: 'button:has-text("+ สร้างใบงาน")' },
   { id: 'work-backlog', path: '/work/backlog' },
   { id: 'work-board', path: '/work/board', personas: ['admin', 'member'] },
   { id: 'work-timeline', path: '/work/timeline' },
@@ -84,6 +86,7 @@ const SCREENS = [
   { id: 'work-handoff', path: '/work/handoff' },
   { id: 'schedule', path: '/schedule', personas: ['admin', 'member'] },
   { id: 'quality-tickets', path: '/quality/tickets', personas: ['admin', 'member'] },
+  { id: 'quality-ticket-drawer', path: '/quality/tickets', action: 'open-ticket-drawer' },
   { id: 'quality-ols', path: '/insights/ols' },
   { id: 'quality-time-audit', path: '/quality/time-audit' },
   { id: 'quality-disputes', path: '/quality/disputes', personas: ['admin', 'member'] },
@@ -92,6 +95,7 @@ const SCREENS = [
   { id: 'quality-audit', path: '/quality/audit' },
   { id: 'quality-report', path: '/insights/report' },
   { id: 'mygit', path: '/mygit', personas: ['admin', 'member'] },
+  { id: 'mygit-mine', path: '/mygit?scope=mine' },
   { id: 'teams', path: '/teams' },
   { id: 'integrations', path: '/integrations' },
   { id: 'integrations-ops', path: '/integrations', action: 'click', click: 'text=คิวส่งข้อความ & Webhook' },
@@ -107,6 +111,7 @@ const SCREENS = [
   { id: 'admin-rbac', path: '/admin?tab=rbac' },
   { id: 'admin-matrix', path: '/admin?tab=matrix' },
   { id: 'admin-scoring', path: '/admin?tab=scoring' },
+  { id: 'admin-cycles', path: '/admin?tab=cycles' },
   { id: 'admin-audit', path: '/admin?tab=audit' },
   { id: 'admin-governance', path: '/admin?tab=governance' },
   { id: 'admin-projects', path: '/admin/projects' },
@@ -205,10 +210,12 @@ async function settle(page) {
   // Live connections (SSE/polling) can keep the network busy, so idle is only waited for briefly.
   await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => null);
   await page.waitForTimeout(1500);
-  // Panels that load after the page (Git activity, heatmaps) show「กำลังโหลด…」: wait for them, up to 15 s.
+  // Panels that load after the page (Git activity, heatmaps) show「กำลังโหลด…」, and the pre-lock check「กำลังตรวจ…」: wait for them, up to 15 s.
   await page
-    .waitForFunction(() => !/กำลังโหลด/.test(document.body.innerText), null, { timeout: 15000, polling: 500 })
+    .waitForFunction(() => !/กำลังโหลด|กำลังตรวจ…/.test(document.body.innerText), null, { timeout: 15000, polling: 500 })
     .catch(() => null);
+  // Charts draw themselves in over about a second once their data is there.
+  if (await page.locator('ejs-chart, ejs-accumulationchart, ejs-heatmap').count()) await page.waitForTimeout(2000);
 }
 
 async function login(context, personId) {
@@ -234,8 +241,15 @@ async function runAction(page, action, screen = {}) {
   }
   if (action !== 'open-ticket-drawer') return;
   const drawer = page.locator('#ticket-detail-drawer, .ticket-drawer, .e-dialog').first();
-  // Open rows in turn and keep the first ticket whose drawer has nothing sensitive in it.
-  for (let i = 0; i < 8; i += 1) {
+  // CAPTURE_TICKET=OP-123 opens that ticket (one already known to be fit for the manual).
+  if (process.env.CAPTURE_TICKET) {
+    await page.locator('input[placeholder^="ค้นหารหัส"], input[placeholder^="รหัส โมดูล"]').first().fill(process.env.CAPTURE_TICKET);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1500);
+  }
+  // Open rows in turn and keep the first ticket whose drawer has nothing sensitive in it. Pasted pictures
+  // are often chats with customers, so a ticket whose drawer shows one is passed over too.
+  for (let i = 0; i < 15; i += 1) {
     const row = page.locator('.e-row').nth(i);
     if (!(await row.isVisible({ timeout: 3000 }).catch(() => false))) break;
     const button = row.locator('.e-rowcell button, .e-rowcell a').first();
@@ -246,7 +260,8 @@ async function runAction(page, action, screen = {}) {
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => null);
     await page.waitForTimeout(2000);
     const text = await page.evaluate(() => document.body.innerText).catch(() => '');
-    if (!SENSITIVE_TICKET_TEXT.test(text)) return;
+    const pictures = await page.evaluate(() => [...document.images].filter((i) => i.clientWidth > 80 && !i.closest('main, #app-nav')).length);
+    if (!SENSITIVE_TICKET_TEXT.test(text) && !pictures) return;
     await page.keyboard.press('Escape').catch(() => null);
     await page.locator('button[aria-label="ปิด"]:visible').first().click({ timeout: 2000 }).catch(() => null);
     await page.waitForTimeout(800);
@@ -269,7 +284,7 @@ async function run() {
   for (const persona of personas) {
     for (const vp of viewports) {
       for (const theme of themes) {
-        const context = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: theme, locale: 'th-TH' });
+        const context = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: theme, locale: 'th-TH', reducedMotion: 'reduce' });
         await context.addInitScript((t) => {
           try { localStorage.setItem('md-theme', t); } catch { /* ignore */ }
         }, theme);
@@ -297,7 +312,7 @@ async function run() {
           let target = page;
           let anonCtx = null;
           if (s.anon) {
-            anonCtx = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: theme, locale: 'th-TH' });
+            anonCtx = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: theme, locale: 'th-TH', reducedMotion: 'reduce' });
             target = await anonCtx.newPage();
           }
           const url = new URL(BASE + s.path);
@@ -335,8 +350,9 @@ async function run() {
             if (process.env.CAPTURE_MASK_EMAILS !== '0') await target.evaluate(maskEmails);
             if (s.action === 'open-ticket-drawer') {
               const drawerText = await target.evaluate(() => document.body.innerText).catch(() => '');
-              if (SENSITIVE_TICKET_TEXT.test(drawerText)) {
-                console.log(`  ${key} skipped: every tried ticket has server/login details`);
+              const open = (await target.locator('#ticket-detail-drawer:visible').count()) > 0;
+              if (!open || SENSITIVE_TICKET_TEXT.test(drawerText)) {
+                console.log(`  ${key} skipped: every tried ticket has pictures or server/login details`);
                 continue;
               }
             }

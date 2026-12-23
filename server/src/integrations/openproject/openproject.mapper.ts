@@ -1,5 +1,8 @@
 import { MasterMapperRules } from '../../../../shared/domain/master-registry';
 import { SIZE_STANDARD_MD } from '../../../../shared/domain/scoring';
+import { interruptedByFrom } from '../../../../shared/domain/interrupts';
+import { LateOpening, lateOpeningFrom, lateOpeningSentOn } from '../../../../shared/domain/late-opening';
+import { weeksLate } from '../../../../shared/domain/work-calendar';
 import { workingDaysBetween } from '../../../../shared/domain/workflow';
 import type { RubricDefinition } from '../../../../shared/domain/rubrics';
 import {
@@ -36,6 +39,7 @@ import {
   WORKFLOW_STATUSES,
   WorkCategory,
   WorkflowStatus,
+  normalizeTrack,
 } from '../../../../shared/domain/models';
 
 /** ค่า track ที่รับใน mapping / CF (รวม alias 6 สาย) */
@@ -73,6 +77,8 @@ export interface OpenProjectMapping {
   /** OpenProject type name -> scorecard type. */
   typeMap: Record<string, TicketType>;
   defaultType: TicketType;
+  /** Projects whose name starts with this are the company's own, not a customer's. Empty = none. */
+  internalProjectPrefix: string;
   /** Project identifier -> track. */
   projectTrack: Record<string, Track>;
   defaultTrack: Track;
@@ -238,6 +244,7 @@ export const DEFAULT_OPENPROJECT_MAPPING: OpenProjectMapping = {
     Support: 'Ops',
   },
   defaultType: 'Feature',
+  internalProjectPrefix: 'myHR Corporation',
   projectTrack: {},
   defaultTrack: 'Implement',
   customFields: {
@@ -418,6 +425,8 @@ export const OPENPROJECT_OWNED_FIELDS = [
   'problemCause',
   'testFailedCount',
   'testFailedExtraCount',
+  'interruptedBy',
+  'lateOpening',
 ] as const;
 
 /** ISO 8601 duration (PT8H, P1DT2H30M, PT0.5H) -> hours. OpenProject uses P1D = 24h. */
@@ -441,6 +450,11 @@ export function idFromHref(href: string | null | undefined): number | null {
   }
   const match = /\/(\d+)\/?$/.exec(href);
   return match ? Number(match[1]) : null;
+}
+
+/** The person a link points to. myProject also assigns tickets to groups, and those have no owner yet. */
+export function userIdFromLink(link: OpLink | null | undefined): number | null {
+  return link?.href?.includes('/groups/') ? null : idFromHref(link?.href);
 }
 
 export function projectIdentifierFromHref(href: string | null | undefined): string {
@@ -478,6 +492,44 @@ export function inferTicketTypeFromOpName(typeName: string, mapping: OpenProject
   if (/refactor|debt/i.test(lower)) return 'TechDebt';
   if (/service|support|ops|helpdesk|customer|internal\s*rq/i.test(lower)) return 'Ops';
   return mapping.defaultType;
+}
+
+/** Urgent tickets that interrupted this one, from its two myProject fields; undefined when none did. */
+export function interruptedByOf(wp: OpWorkPackage, mapping: OpenProjectMapping): string[] | undefined {
+  const cf = mapping.customFields;
+  return interruptedByFrom(asBool(customValue(wp, cf.effectFromImmediate)), textValue(wp, cf.immediateId), wp.id);
+}
+
+type OpenerContext = Pick<MapContext, 'mapping' | 'personByOpUser' | 'personTrackById'>;
+
+/** Who opened the ticket, and whether it is R&D work that R&D opened themselves in one of the company's own projects. */
+function openerOf(wp: OpWorkPackage, ctx: OpenerContext, ticket: Pick<Ticket, 'track' | 'lateOpening'>) {
+  const user = userIdFromLink(singleLink(wp._links?.['author']));
+  const openedById = (user !== null && ctx.personByOpUser.get(user)) || '';
+  // A later change of team must not change a score, so the first answer stays.
+  const previous = ticket.lateOpening;
+  if (openedById && previous?.openedById === openedById) return { openedById, trusted: previous.trusted };
+  const prefix = ctx.mapping.internalProjectPrefix.trim();
+  const internal = prefix !== '' && linkTitle(wp._links?.['project']).startsWith(prefix);
+  const isRd = (track: string | undefined) => normalizeTrack(track) === 'RND';
+  return { openedById, trusted: internal && isRd(ticket.track) && isRd(ctx.personTrackById?.get(openedById)) };
+}
+
+/** Set when people typed a Receipt or Reply Date from before the ticket was opened (R&D tickets only). */
+export function lateOpeningOf(
+  wp: OpWorkPackage,
+  ctx: OpenerContext,
+  ticket: Pick<Ticket, 'track' | 'lateOpening'>,
+): LateOpening | undefined {
+  const cf = ctx.mapping.customFields;
+  return lateOpeningFrom({
+    track: ticket.track,
+    openedOn: dateOnly(wp.createdAt),
+    ...openerOf(wp, ctx, ticket),
+    receiptDate: dateOnly(customValue(wp, cf.receiptDate) ?? undefined),
+    replyDate: dateOnly(customValue(wp, cf.replyDate) ?? undefined),
+    previous: ticket.lateOpening,
+  });
 }
 
 /** Fields only the ticket drawer shows: read when a ticket is opened, never stored. */
@@ -529,10 +581,10 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const estimateSource: Ticket['estimateSource'] = opEstimateMd > 0 ? 'op' : leadEstimateMd > 0 ? 'lead' : 'none';
   const actualMd = round2(spentHours / ctx.hoursPerMd);
 
-  const rawAssigneeUser = idFromHref(singleLink(links['assignee'])?.href);
+  const rawAssigneeUser = userIdFromLink(singleLink(links['assignee']));
   const currentAssigneeId =
     rawAssigneeUser === null ? '' : (ctx.personByOpUser.get(rawAssigneeUser) ?? unlinkedAssignee(rawAssigneeUser));
-  const programmerUser = cf.programmer ? idFromHref(singleLink(links[cf.programmer])?.href) : null;
+  const programmerUser = cf.programmer ? userIdFromLink(singleLink(links[cf.programmer])) : null;
   const programmerId =
     programmerUser === null ? '' : (ctx.personByOpUser.get(programmerUser) ?? unlinkedAssignee(programmerUser));
   /** Primary dev owner: prefer Programmer CF (e.g. customField42), fallback to Assignee when empty */
@@ -604,6 +656,10 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
       dateOnly(wp.updatedAt))
     : null;
 
+  const known = { track, lateOpening: ctx.existing?.lateOpening };
+  const lateOpening = lateOpeningOf(wp, ctx, known);
+  const lateSentOn = lateOpeningSentOn({ lateOpening });
+
   const resolvedSla = resolveTicketSlaAndDueDates({
     wpDueDate: wp.dueDate ?? null,
     receiptDate: rawReceiptDate,
@@ -614,6 +670,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     cfDueDate: rawCfDueDate,
     startDate: actualStartOn,
     createdDate: dateOnly(wp.createdAt),
+    openedAfterWork: lateSentOn !== null || openerOf(wp, ctx, known).trusted,
     ticketType: type,
     priority,
     opType: typeName || null,
@@ -632,7 +689,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     ctx.approvedDueShift ||
     ctx.existing?.firstDueOn ||
     firstDueOverride ||
-    dueOn;
+    // Locking is final, so a due date taken over from the parent waits for the Policy Date, at the latest until closing.
+    (resolvedSla.awaitingPolicyDate && !closed ? null : dueOn);
   const activityReopens =
     ctx.activities && mapping.countReopens
       ? countReopens(ctx.activities, mapping, ctx.masterRules)
@@ -655,12 +713,14 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     variance ?? (isRejectedStatus && hasReviewEvidence ? 'REQ' : 'NONE');
 
   // Fair cutoff: prefer Ready-for-QA / explicit Reply Date over final closedOn so QA queue does not penalize Dev.
+  // Work sent before the ticket was opened is measured from the day it was really sent.
   const deliveryAnchor =
+    lateSentOn ??
     effectiveReadyForQa ??
     ctx.existing?.devDeliveredOn ??
     rawReplyDate ??
     (closed ? closedOn : null);
-  const computedWeekOffset = deliveryAnchor ? weekOffset(firstDueOn, deliveryAnchor) : 0;
+  const computedWeekOffset = weeksLate(firstDueOn, deliveryAnchor);
 
   // ระบบเสนอขนาดจากชื่อใบงาน — เก็บแยก ไม่ทับ size (ขนาดมีผลกับคะแนน ต้องให้ Lead ยืนยัน)
   const suggestion = ctx.sizingRubrics ? suggestSizeFromRubrics(wp.subject, track, ctx.sizingRubrics) : null;
@@ -727,6 +787,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     problemCause,
     testFailedCount: cfTestFailed,
     testFailedExtraCount,
+    interruptedBy: interruptedByOf(wp, mapping),
+    lateOpening,
     pocResult: pocResult ?? undefined,
     baselineDue: baselineDue ?? undefined,
     exceptionTag: exceptionTag ?? undefined,
@@ -923,22 +985,7 @@ function isDone(status: string, mapping: OpenProjectMapping, masterRules?: Maste
   return lookup(mapping.statusMap, status) === 'Done';
 }
 
-/** Whole weeks between the Monday of the due week and the Monday of the close week. Never negative. */
-export function weekOffset(dueOn: string | null | undefined, closedOn: string | null | undefined): number {
-  if (!dueOn || !closedOn) {
-    return 0;
-  }
-  const diff = mondayOf(closedOn) - mondayOf(dueOn);
-  return Math.max(0, Math.round(diff / (7 * 86_400_000)));
-}
-
 export { workingDaysBetween };
-
-function mondayOf(iso: string): number {
-  const t = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
-  const weekday = (new Date(t).getUTCDay() + 6) % 7;
-  return t - weekday * 86_400_000;
-}
 
 function dateOnly(iso: string | undefined): string | null {
   if (!iso) {
@@ -1246,6 +1293,9 @@ export function validateMapping(input: unknown): { mapping: OpenProjectMapping |
     if (!TYPES.includes(type)) {
       errors.push(`typeMap["${name}"] = "${type}" is not one of ${TYPES.join(', ')}`);
     }
+  }
+  if (typeof merged.internalProjectPrefix !== 'string') {
+    errors.push('internalProjectPrefix must be text');
   }
   if (!TYPES.includes(merged.defaultType)) {
     errors.push('defaultType is invalid');

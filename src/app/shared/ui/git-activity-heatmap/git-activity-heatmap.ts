@@ -7,6 +7,7 @@ import {
   buildGitActivityHeatmap,
   formatThaiDayMonth,
   gitActivityKindLabel,
+  isGitContribution,
   mondayOf,
   weekdayLabel,
 } from '../../../../../shared/domain/gitlab-activity';
@@ -174,7 +175,7 @@ export class GitActivityHeatmapComponent {
       return;
     }
     if (this.chartDrill.current() !== request) return;
-    const matched = events.filter((event) => dates.has((event.createdAt ?? '').slice(0, 10)));
+    const matched = events.filter((event) => isGitContribution(event) && dates.has((event.createdAt ?? '').slice(0, 10)));
     if (matched.length !== total) return;
     const rows: ChartDrillRow[] = matched
       .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))

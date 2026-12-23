@@ -84,10 +84,13 @@ export const trackToneMap: Record<string, BadgeTone> = {
   'QA / Tester': 'info',
   UXBA: 'violet',
   'Product / BA / UX': 'violet',
+  'UX/BA': 'violet',
   SUP: 'warning',
   'Support / Helpdesk': 'warning',
+  Support: 'warning',
   INFRA: 'coral',
   'Infra / DevOps / Sec': 'coral',
+  Infra: 'coral',
 };
 
 /** ชนิดใบงาน (Ticket Type & OpenProject Dynamic Type) */

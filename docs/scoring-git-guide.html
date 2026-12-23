@@ -25,7 +25,7 @@
       color: #fff;
       border-radius: 12px;
     }
-    .cover h1 { font-size: 26pt; line-height: 1.3; margin: 40px 0 16px; }
+    .cover h1 { color: #fff; font-size: 26pt; line-height: 1.3; margin: 40px 0 16px; }
     .cover .meta { opacity: 0.92; font-size: 11pt; margin: 0.4rem 0; }
     .badge {
       display: inline-block; padding: 6px 14px; border-radius: 999px;
@@ -43,8 +43,6 @@
       page-break-after: avoid; border-bottom: 2px solid #dbeafe; padding-bottom: 4px;
     }
     article.screen {
-      page-break-inside: avoid;
-      break-inside: avoid;
       margin: 0 0 18px;
       padding: 12px 14px 14px;
       border: 1px solid #e2e8f0;
@@ -112,6 +110,12 @@
       vertical-align: top;
     }
     table.md-table th { background: #eff6ff; color: #1e40af; }
+    p.purpose { page-break-after: avoid; break-after: avoid; }
+    table.md-table tr:first-child { page-break-after: avoid; break-after: avoid; }
+    table.md-table tr, .detail-row { page-break-inside: avoid; break-inside: avoid; }
+    table.points td:first-child, table.points th:first-child { width: 2.6rem; text-align: center; }
+    table.points td:first-child { color: #be123c; font-weight: 700; }
+    table.points td:nth-child(2) { width: 32%; }
     figure.shot {
       margin: 10px 0 4px;
       page-break-inside: avoid;
@@ -126,6 +130,8 @@
       border-radius: 8px;
       background: #f8fafc;
     }
+    figure.shot.numbered { break-after: avoid; page-break-after: avoid; }
+    figure.shot.numbered img { max-height: 215mm; }
     figure.shot figcaption {
       font-size: 8.5pt;
       color: #64748b;
@@ -154,7 +160,7 @@
   <section class="cover">
     <div class="badge">Man-day Scorecard · v3.0.0 (Enterprise)</div>
     <h1>คู่มือการให้คะแนน ฟิลด์ที่ใช้ และกลไก Auto / Merge / ซิงก์ Git</h1>
-    <p class="meta">สูตร 100 คะแนน · 6 สายงาน · พจนานุกรมฟิลด์ · GitLab Auto-Link · ฉบับ 22 ธ.ค. 2026</p>
+    <p class="meta">สูตร 100 คะแนน · 6 สายงาน · พจนานุกรมฟิลด์ · GitLab Auto-Link · ฉบับ 23 ธ.ค. 2026</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือการให้คะแนนและซิงก์-Git-ฉบับย่อ.md</p>
   </section>
@@ -201,8 +207,8 @@
 <article class="screen"><h3 id="13-กติกาคุ้มครองความเป็นธรรม-fairness-rules">1.3 กติกาคุ้มครองความเป็นธรรม (Fairness Rules)</h3>
 
 <ol>
-<li><strong>Fair Cutoff Rule (ตัดเวลาที่ <code>Ready for QA</code>)</strong>: ความตรงเวลา (<code>weekOffset</code>) ของ Dev วัดจากวันที่ลากการ์ดเข้า <strong><code>Ready for QA</code> ครั้งแรก (<code>readyForQaAt</code>)</strong> (หรือ fallback ที่ <code>Reply Date</code> จาก myProject) เทียบกับ <code>firstDueOn</code> — <strong>เวลารอคิว QA (<code>qaWaitHours</code>) ไม่หักคะแนนส่งตรงเวลา และถูกหักออกจาก <code>Net Actual MD</code> ก่อนคิดความแม่นยำ</strong></li>
-<li><strong>การล็อก <code>firstDueOn</code></strong>: เมื่อใบงานเข้าครั้งแรก ระบบเลือกวันกำหนดส่งตามลำดับ <strong><code>dueDate → cfDueDate (CF46) → policyDate (CF185) → planDate (CF45)</code></strong> แล้ว <strong>ล็อกค่าใน <code>first_due_on</code> ห้ามซิงก์รอบถัดไปเขียนทับ</strong> (จะเปลี่ยนได้เฉพาะคำขอเลื่อนวันที่อนุมัติแล้วใน <code>ticket_due_shifts</code> หรือ MD Mandate Auto-Shift เท่านั้น)</li>
+<li><strong>Fair Cutoff Rule (ตัดเวลาที่ <code>Ready for QA</code>)</strong>: ความตรงเวลา (<code>weekOffset</code>) ของ Dev วัดจากวันที่ลากการ์ดเข้า <strong><code>Ready for QA</code> ครั้งแรก (<code>readyForQaAt</code>)</strong> (หรือ fallback ที่ <code>Reply Date</code> จาก myProject) เทียบกับ <code>firstDueOn</code> — <strong>เวลารอคิว QA (<code>qaWaitHours</code>) ไม่หักคะแนนส่งตรงเวลา และถูกหักออกจาก <code>Net Actual MD</code> ก่อนคิดความแม่นยำ</strong> · R&amp;D ที่เปิดใบหลังทำงานเสร็จวัดจากวันส่งจริงที่กรอกไว้ (Reply Date ก่อนวันเปิดใบ)</li>
+<li><strong>การล็อก <code>firstDueOn</code></strong>: เมื่อใบงานเข้าครั้งแรก ระบบเลือกวันกำหนดส่งตามลำดับ <strong><code>dueDate → cfDueDate (CF46) → policyDate (CF185) → planDate (CF45)</code></strong> แล้ว <strong>ล็อกค่าใน <code>first_due_on</code> ห้ามซิงก์รอบถัดไปเขียนทับ</strong> (จะเปลี่ยนได้เฉพาะคำขอเลื่อนวันที่อนุมัติแล้วใน <code>ticket_due_shifts</code> หรือ MD Mandate Auto-Shift เท่านั้น) · ถ้า <code>dueDate</code> อยู่ก่อนวันเปิดใบ (ใบลูกติดวันมาจากใบแม่) ระบบใช้ Policy Date ที่คนกรอกแทน และยังไม่ล็อกจนกว่าจะมีคนกรอกหรือปิดใบ</li>
 <li><strong>ข้อยกเว้นคุ้มครองคะแนน (<code>Exempt Variance</code>)</strong>: หากใบงานได้รับอนุมัติรหัสเหตุผล <strong><code>REQ</code></strong> (เปลี่ยน Requirement), <strong><code>BLK</code></strong> (ติดบล็อกภายนอก), <strong><code>ENV</code></strong> (ปัญหา Server/Environment) หรือถูกพักงานจาก <strong><code>[MD-DIRECT]</code> (<code>pausedDays &gt; 0</code>)</strong> → ระบบให้ <strong>Plan <code>40</code> + Accuracy <code>20</code> เต็มอัตโนมัติ</strong> เหลือวัดเพียง Review (<code>20</code>) และ No Reopen (<code>20</code>)</li>
 <li><strong>เครดิตการช่วยทีม &amp; งานร่วมหลายคน</strong>:</li>
 </ol>
@@ -277,9 +283,9 @@
 <ol>
 <li><strong>ขั้นที่ 2 — สร้าง Branch &amp; ซิงก์ GitLab (<code>mygitplus → myTask</code>)</strong>:</li>
 </ol>
-<p>   - นักพัฒนาตั้งชื่อ Branch ให้มีรหัสใบงาน เช่น <strong><code>feat/OP-75001-pnd1k-export</code></strong> หรือ <strong><code>fix/OP-75055-ot-calc</code></strong></p>
+<p>   - นักพัฒนาตั้งชื่อ Branch ให้มีรหัสใบงาน เช่น <strong><code>feat/OP-75001-pnd1k-export</code></strong> หรือแบบที่ทีมใช้อยู่ <strong><code>FEATURE/20261201-75055V2</code></strong></p>
 <p>   - ระบบ <code>GitLabClient</code> ซิงก์ Branches + Merge Requests จาก Repo ที่ผูกกับโปรเจกต์ไว้ (และแปลงชื่อผู้ใช้ที่มีจุด เช่น <code>chanachai.o</code> เป็นตัวเลข <code>user_id</code> ด้วย <code>resolveUserId()</code> เพื่อป้องกัน HTTP 404)</p>
-<p>   - ใช้ Regex <strong><code>OP-\d+</code></strong> จับคู่ Branch/MR เข้ากับใบงาน <code>OP-75001</code> อัตโนมัติ</p>
+<p>   - อ่าน <strong>เลขใบงานจากชื่อ</strong> (<code>parseTicketIdFromBranch</code>) จับคู่ Branch/MR เข้ากับใบงาน <code>OP-75001</code> อัตโนมัติ</p>
 <p>   - <strong>กรณีลืมใส่เลขใบงาน (<code>Unmatched Branch</code>)</strong>: Branch จะไปโผล่ที่หน้า <strong><code>/mygit</code></strong> และแท็บ <strong>Git &amp; กิ่งโค้ด</strong> ใน <code>/org/projects/:id</code> ให้กด <strong>สร้างใบงาน myProject ในคลิกเดียว</strong> แล้วผูกกลับให้อัตโนมัติ</p>
 <p>   - <strong>ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด <code>OPENPROJECT_WRITEBACK=true</code></strong> (ค่าเริ่ม <code>false</code>) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)</p>
 <ol>
@@ -306,10 +312,10 @@
 
 <table class="md-table"><tbody>
 <tr><th>ใบงาน</th><th>ชนิด / Size</th><th>Est MD</th><th>Actual MD</th><th>เหตุการณ์ Git Merge &amp; Auto-SLA</th><th><code>Net Actual MD</code> &amp; Ratio</th></tr>
-<tr><td><strong><code>OP-75001</code></strong>&lt;br&gt;API ส่งออกภาษี ภ.ง.ด.1ก</td><td>Feature (<code>M</code>)</td><td><code>1.0</code></td><td><code>1.10</code></td><td>Auto-SLA ตั้ง <code>firstDueOn = 23/11 [Auto]</code> · Branch <code>feat/OP-75001-pnd1k-batch-export</code> · MR <code>!1001</code> รีวิว <strong>1 รอบ</strong> (ชนะชัย Approve) · Merge 19/11 · ส่งเข้า <code>Ready for QA</code> 19/11 (<code>weekOffset = 0</code>) · รอ QA <code>1.8 ชม. (0.30 MD)</code></td><td><code>1.10 − 0.30 = 0.80 MD</code>&lt;br&gt;Ratio <code>0.80x</code> (ในกรอบ M <code>[0.8, 1.5]</code>)</td></tr>
-<tr><td><strong><code>OP-75042</code></strong>&lt;br&gt;Spike ประเมิน Gemini Flash</td><td>Spike (<code>M</code>)</td><td><code>1.0</code></td><td><code>0.95</code></td><td>Time-box <code>1.0 MD</code> (ถูกกติกา <code>≤ 1.0 MD</code>) · Branch <code>spike/OP-75042-gemini-bench</code> · MR <code>!1042</code> รีวิว <strong>1 รอบ</strong> · PoC <code>Passed</code> + แตกใบลูกเรียบร้อย · ส่งตรงกำหนด (<code>weekOffset = 0</code>)</td><td><code>0.95 MD</code>&lt;br&gt;Ratio <code>0.95x</code> (ในกรอบ M <code>[0.8, 1.5]</code>)</td></tr>
-<tr><td><strong><code>OP-75055</code></strong>&lt;br&gt;ระบบ AI Skill Match</td><td>Feature (<code>L</code>)</td><td><code>2.0</code></td><td><code>2.80</code></td><td><code>firstDueOn = 20/11</code> · Branch <code>feat/OP-75055-ai-skill-match</code> · MR <code>!1055</code> รีวิว <strong>3 รอบ</strong> (แก้ edge case) · ส่งเข้า <code>Ready for QA</code> 19/11 (<strong>Fair Cutoff ผ่าน!</strong> <code>weekOffset = 0</code>) · รอคิว QA <code>3.0 ชม. (0.50 MD)</code> · QA ปิด <code>Done</code> 24/11</td><td><code>2.80 − 0.50 = 2.30 MD</code>&lt;br&gt;Ratio <code>1.15x</code> (ในกรอบ L <code>[0.85, 1.3]</code>)</td></tr>
-<tr><td><strong><code>OP-75068</code></strong>&lt;br&gt;เชื่อม Webhook AI Core</td><td>CR (<code>S</code>)</td><td><code>0.5</code></td><td><code>1.10</code></td><td>กลางทางเปลี่ยนสเปก Auth Header → ยื่นขอทบทวน <strong><code>REQ</code></strong> บน <code>/quality/disputes</code> → Lead อนุมัติ <strong><code>REQ</code> (Exempt)</strong> · MR <code>!1068</code> รีวิว <strong>2 รอบ</strong> · ไม่ Reopen</td><td><strong>Exempt (<code>REQ</code>)</strong>&lt;br&gt;ได้ Plan <code>40</code> + Accuracy <code>20</code> เต็ม</td></tr>
+<tr><td><strong><code>OP-75001</code></strong><br />API ส่งออกภาษี ภ.ง.ด.1ก</td><td>Feature (<code>M</code>)</td><td><code>1.0</code></td><td><code>1.10</code></td><td>Auto-SLA ตั้ง <code>firstDueOn = 23/11 [Auto]</code> · Branch <code>feat/OP-75001-pnd1k-batch-export</code> · MR <code>!1001</code> รีวิว <strong>1 รอบ</strong> (ชนะชัย Approve) · Merge 19/11 · ส่งเข้า <code>Ready for QA</code> 19/11 (<code>weekOffset = 0</code>) · รอ QA <code>1.8 ชม. (0.30 MD)</code></td><td><code>1.10 − 0.30 = 0.80 MD</code><br />Ratio <code>0.80x</code> (ในกรอบ M <code>[0.8, 1.5]</code>)</td></tr>
+<tr><td><strong><code>OP-75042</code></strong><br />Spike ประเมิน Gemini Flash</td><td>Spike (<code>M</code>)</td><td><code>1.0</code></td><td><code>0.95</code></td><td>Time-box <code>1.0 MD</code> (ถูกกติกา <code>≤ 1.0 MD</code>) · Branch <code>spike/OP-75042-gemini-bench</code> · MR <code>!1042</code> รีวิว <strong>1 รอบ</strong> · PoC <code>Passed</code> + แตกใบลูกเรียบร้อย · ส่งตรงกำหนด (<code>weekOffset = 0</code>)</td><td><code>0.95 MD</code><br />Ratio <code>0.95x</code> (ในกรอบ M <code>[0.8, 1.5]</code>)</td></tr>
+<tr><td><strong><code>OP-75055</code></strong><br />ระบบ AI Skill Match</td><td>Feature (<code>L</code>)</td><td><code>2.0</code></td><td><code>2.80</code></td><td><code>firstDueOn = 20/11</code> · Branch <code>feat/OP-75055-ai-skill-match</code> · MR <code>!1055</code> รีวิว <strong>3 รอบ</strong> (แก้ edge case) · ส่งเข้า <code>Ready for QA</code> 19/11 (<strong>Fair Cutoff ผ่าน!</strong> <code>weekOffset = 0</code>) · รอคิว QA <code>3.0 ชม. (0.50 MD)</code> · QA ปิด <code>Done</code> 24/11</td><td><code>2.80 − 0.50 = 2.30 MD</code><br />Ratio <code>1.15x</code> (ในกรอบ L <code>[0.85, 1.3]</code>)</td></tr>
+<tr><td><strong><code>OP-75068</code></strong><br />เชื่อม Webhook AI Core</td><td>CR (<code>S</code>)</td><td><code>0.5</code></td><td><code>1.10</code></td><td>กลางทางเปลี่ยนสเปก Auth Header → ยื่นขอทบทวน <strong><code>REQ</code></strong> บน <code>/quality/disputes</code> → Lead อนุมัติ <strong><code>REQ</code> (Exempt)</strong> · MR <code>!1068</code> รีวิว <strong>2 รอบ</strong> · ไม่ Reopen</td><td><strong>Exempt (<code>REQ</code>)</strong><br />ได้ Plan <code>40</code> + Accuracy <code>20</code> เต็ม</td></tr>
 </tbody></table>
 </article>
 <article class="screen"><h3 id="42-ตารางคำนวณคะแนนรายใบงาน-0100">4.2 ตารางคำนวณคะแนนรายใบงาน (<code>0–100</code>)</h3>

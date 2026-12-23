@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <title>คู่มือการใช้งานระบบ myTask ครบทุกบทบาท</title>
+  <title>คู่มือการใช้งานระบบ myTask ครบทุกบทบาท (ผู้ใช้งานทั่วไป · หัวหน้างาน · ผู้ดูแลระบบ)</title>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     @page {
@@ -25,7 +25,7 @@
       color: #fff;
       border-radius: 12px;
     }
-    .cover h1 { font-size: 26pt; line-height: 1.3; margin: 40px 0 16px; }
+    .cover h1 { color: #fff; font-size: 26pt; line-height: 1.3; margin: 40px 0 16px; }
     .cover .meta { opacity: 0.92; font-size: 11pt; margin: 0.4rem 0; }
     .badge {
       display: inline-block; padding: 6px 14px; border-radius: 999px;
@@ -43,8 +43,6 @@
       page-break-after: avoid; border-bottom: 2px solid #dbeafe; padding-bottom: 4px;
     }
     article.screen {
-      page-break-inside: avoid;
-      break-inside: avoid;
       margin: 0 0 18px;
       padding: 12px 14px 14px;
       border: 1px solid #e2e8f0;
@@ -112,6 +110,12 @@
       vertical-align: top;
     }
     table.md-table th { background: #eff6ff; color: #1e40af; }
+    p.purpose { page-break-after: avoid; break-after: avoid; }
+    table.md-table tr:first-child { page-break-after: avoid; break-after: avoid; }
+    table.md-table tr, .detail-row { page-break-inside: avoid; break-inside: avoid; }
+    table.points td:first-child, table.points th:first-child { width: 2.6rem; text-align: center; }
+    table.points td:first-child { color: #be123c; font-weight: 700; }
+    table.points td:nth-child(2) { width: 32%; }
     figure.shot {
       margin: 10px 0 4px;
       page-break-inside: avoid;
@@ -126,6 +130,8 @@
       border-radius: 8px;
       background: #f8fafc;
     }
+    figure.shot.numbered { break-after: avoid; page-break-after: avoid; }
+    figure.shot.numbered img { max-height: 215mm; }
     figure.shot figcaption {
       font-size: 8.5pt;
       color: #64748b;
@@ -159,8 +165,8 @@
     <p class="meta">แหล่ง: docs/คู่มือการใช้งานหน้าจอ.md</p>
   </section>
   <h1>คู่มือการใช้งานระบบ myTask (Man-day Scorecard) — ฉบับครบทุกบทบาท</h1>
-<p>เอกสารฉบับนี้จัดทำจากหน้าจอจริงบน <strong>Docker Full-Stack</strong> (<code>http://127.0.0.1:8080</code>, แคปหน้าจอและตรวจข้อความใหม่ทั้งชุด ณ วันที่ <strong>20 ธ.ค. 2026</strong> · main <code>6f53c15</code> · Angular 22.3.3) เพื่อช่วยให้ทั้ง <strong>ผู้ใช้งานทั่วไป (Member)</strong>, <strong>หัวหน้างาน (Lead / Manager)</strong>, <strong>ผู้บริหาร (Executive)</strong> และ <strong>ผู้ดูแลระบบ (Admin)</strong> เห็นภาพตรงกันตั้งแต่ประโยชน์ที่ได้รับ วิธีคำนวณคะแนน-โควตา การคอนฟิกระบบ ไปจนถึงวิธีติดตามงานจริงในแต่ละวัน</p>
-<blockquote><strong>เอกสารอ้างอิงร่วม:</strong> <a href="./คู่มือ.md">คู่มือติดตั้ง &amp; Docker (คู่มือ.md)</a> · <a href="./ระบบ.md">สถาปัตยกรรมระบบ (ระบบ.md)</a> · <a href="./checklist-ทดสอบมือ.md">Checklist ทดสอบมือ</a>   <strong>ช่วงเวลาของสถิติ:</strong> ตัวเลขใน「ข้อมูลจริง (20 ธ.ค. 2026)」เก็บไว้ตอนที่สถิติยังนับย้อนหลัง 180 วัน ปัจจุบันนับใบที่ปิดตั้งแต่ 1 มกราคมของปีนี้ ตัวเลขบนจอจึงต่างจากในเล่ม   <strong>ชุดภาพประกอบล่าสุด:</strong> <code>docs/manual-screenshots/</code> เป็นชุดภาพ WebP ที่ใช้ร่วมกันทุกคู่มือ ตั้งชื่อตามหน้าจอ (เช่น <code>me.webp</code>, <code>cockpit.webp</code>) ไม่มีภาพ PNG แบบเลขลำดับแล้ว · โฟลเดอร์ย่อย <code>member/</code> = ภาพจากบัญชีตัวอย่างสิทธิ์ member (สาย R&amp;D · Mid), <code>dark/</code> = Obsidian Dark Mode, <code>mobile/</code> = มือถือ · ภาพขึ้นต้น <code>v24-</code> (dialog ของ v2.4.0) และ <code>work-list-drawer-estimate.webp</code> ยังเป็นภาพชุดเดิม · แคปด้วยบัญชี <strong>ชนะชัย (admin · ทีม RD-Research and Development · R&amp;D · Senior)</strong> และบัญชีตัวอย่างสิทธิ์ member บน Light Mode และ Obsidian Dark Mode   <strong>อ่านตัวเลขในคู่มือ:</strong> ย่อหน้า <strong>ข้อมูลจริง (20 ธ.ค. 2026)</strong> ใต้ภาพแต่ละหน้าอธิบายตัวเลขที่เห็นในภาพวันนั้น · ช่วงแคประบบเปิดโหมดทดลองเฉพาะทีม (ชิป「ช่วงทดลอง · เฉพาะคนที่เปิดใช้」บน AppBar) ตัวเลขหลายหน้าจึงนับเฉพาะคนที่เปิดใช้ (ทีม RD 38 คน) แม้ตัวกรองจะเป็น「ทุกทีมในสิทธิ์」   <strong>ไฟล์พร้อมแจกจ่าย/พิมพ์ PDF:</strong> <a href="./user-manual.html">user-manual.html</a> · <a href="./คู่มือการใช้งานระบบ.pdf">คู่มือการใช้งานระบบ.pdf</a> (<code>node scripts/build-manual-pdf.mjs</code>)</blockquote>
+<p>เอกสารฉบับนี้จัดทำจากหน้าจอจริงบน <strong>Docker Full-Stack</strong> (<code>http://127.0.0.1:8080</code>, แคปหน้าจอใหม่ทั้งชุด ณ วันที่ <strong>23 ธ.ค. 2026</strong>) เพื่อช่วยให้ทั้ง <strong>ผู้ใช้งานทั่วไป (Member)</strong>, <strong>หัวหน้างาน (Lead / Manager)</strong>, <strong>ผู้บริหาร (Executive)</strong> และ <strong>ผู้ดูแลระบบ (Admin)</strong> เห็นภาพตรงกันตั้งแต่ประโยชน์ที่ได้รับ วิธีคำนวณคะแนน-โควตา การคอนฟิกระบบ ไปจนถึงวิธีติดตามงานจริงในแต่ละวัน</p>
+<blockquote><strong>เอกสารอ้างอิงร่วม:</strong> <a href="./คู่มือ.md">คู่มือติดตั้ง &amp; Docker (คู่มือ.md)</a> · <a href="./ระบบ.md">สถาปัตยกรรมระบบ (ระบบ.md)</a> · <a href="./checklist-ทดสอบมือ.md">Checklist ทดสอบมือ</a>   <strong>ช่วงเวลาของสถิติ:</strong> สถิติและดัชนีนับใบที่ปิดตั้งแต่ 1 มกราคมของปีนี้   <strong>ชุดภาพประกอบล่าสุด:</strong> <code>docs/manual-screenshots/</code> เป็นชุดภาพ WebP ที่ใช้ร่วมกันทุกคู่มือ ตั้งชื่อตามหน้าจอ (เช่น <code>me.webp</code>, <code>cockpit.webp</code>) ไม่มีภาพ PNG แบบเลขลำดับแล้ว · โฟลเดอร์ย่อย <code>member/</code> = ภาพจากบัญชีตัวอย่างสิทธิ์ member (สาย R&amp;D · Mid), <code>dark/</code> = Obsidian Dark Mode · ภาพขึ้นต้น <code>v24-</code> (กล่องที่ใช้ได้เฉพาะตอนเปิดเขียนกลับ myProject) ยังเป็นภาพชุดเดิม · แคปด้วยบัญชี <strong>ชนะชัย (admin · ทีม RD-Research and Development · R&amp;D · Senior)</strong> และบัญชีตัวอย่างสิทธิ์ member บน Light Mode และ Obsidian Dark Mode   <strong>อ่านตัวเลขในคู่มือ:</strong> ตัวเลขในภาพเป็นค่าจริงในวันที่แคป และเปลี่ยนไปตามการซิงก์ ย่อหน้า <strong>อ่านภาพนี้</strong> ใต้ภาพบอกว่าแต่ละค่าหมายถึงอะไรและควรดูอะไรก่อน · ช่วงทดลองเฉพาะทีม (ชิป「ช่วงทดลอง · เฉพาะคนที่เปิดใช้」บน AppBar) หลายหน้านับเฉพาะคนที่เปิดใช้   <strong>ไฟล์พร้อมแจกจ่าย/พิมพ์ PDF:</strong> <a href="./user-manual.html">user-manual.html</a> · <a href="./คู่มือการใช้งานระบบ.pdf">คู่มือการใช้งานระบบ.pdf</a> (<code>node scripts/build-manual-pdf.mjs</code>)</blockquote>
 <hr />
 <h2 class="section" id="บทนำ-นำ-mytask-มาใช้แล้วดีและเหมาะสมกับทีมด้านใดบ้าง">บทนำ: นำ <code>myTask</code> มาใช้แล้วดีและเหมาะสมกับทีมด้านใดบ้าง?</h2>
 <p><code>myTask</code> ออกแบบมาเพื่อเชื่อม <strong>myProject (OpenProject)</strong>, <strong>GitLab (mygitplus)</strong> และ <strong>Microsoft Teams</strong> เข้าด้วยกันในพื้นที่เดียว โดยไม่ได้สร้างมาเพื่อจับผิดคนทำงาน แต่เพื่อให้ <strong>แผนงาน ความเป็นธรรมของตัวเลข และความก้าวหน้าของทีม</strong> มองเห็นตรงกันทุกฝ่าย:</p>
@@ -180,7 +186,7 @@
 <table class="md-table"><tbody>
 <tr><th>หมวดเนื้อหา</th><th>เหมาะสำหรับ</th><th>หัวข้อสำคัญในหมวด</th></tr>
 <tr><td><strong>บทที่ 1</strong></td><td><strong>ทุกคนในทีม</strong></td><td>สูตรคำนวณคะแนน 100 คะแนน · Tiered Tolerance · Net Actual MD · ดัชนี 6 สายงาน · โควตาสัปดาห์ &amp; วันลา · Fair Cutoff · Auto-SLA</td></tr>
-<tr><td><strong>บทที่ 2</strong></td><td><strong>ทุกคนในทีม</strong></td><td>ตารางเมนูและสิทธิ์ 5 บทบาท (ฉบับหลักของทุกคู่มือ) · การเข้าสู่ระบบ Microsoft Entra ID · Omnisearch (<code>Ctrl+K</code>) · Light Mode / Obsidian Dark Mode · กราฟกดดูใบงาน · ตาราง &amp; มือถือ</td></tr>
+<tr><td><strong>บทที่ 2</strong></td><td><strong>ทุกคนในทีม</strong></td><td>ตารางเมนูและสิทธิ์ 5 บทบาท (ฉบับหลักของทุกคู่มือ) · การเข้าสู่ระบบ Microsoft Entra ID · Omnisearch (<code>Ctrl+K</code>) · Light Mode / Obsidian Dark Mode · กราฟกดดูใบงาน · ตาราง &amp; ตัวสลับมุมมอง</td></tr>
 <tr><td><strong>บทที่ 3</strong></td><td><strong>ผู้ใช้งานทั่วไป (Member)</strong></td><td>พื้นที่ของฉัน <code>/me</code> · AI Coach &amp; AI Copilot · บอร์ดงานของฉัน <code>/work/board</code> (ยืนยันก่อนย้ายใบ myProject) · Drawer 360° &amp; แก้ข้อมูลใบงาน · ปฏิทิน &amp; วันลา · ตารางคะแนน · วิเคราะห์ 6 มิติ · ขอทบทวนคะแนน · Git &amp; MR · PDPA · <strong>สร้างใบงาน (<code>+ สร้างใบงาน</code>)</strong> · เมื่อ writeback ปิด</td></tr>
 <tr><td><strong>บทที่ 4</strong></td><td><strong>หัวหน้างาน (Lead / Manager)</strong></td><td>ภาพรวมงาน <code>/cockpit</code> · แดชบอร์ดทีม <code>/team</code> · ทำเนียบคน &amp; ทีม <code>/workspace/people</code> · ฮับงานทีม <code>/work/*</code> (สรุป/รอจัด &amp; จ่ายงาน/บอร์ด/Gantt/รายการ/ค้าง &amp; SLA) · ลงเวลาทีม <code>/team/time</code> · ศูนย์โปรเจกต์ &amp; ภาพรวมจาก myProject · QA &amp; เวลา 3 ทาง · AI &amp; Spike · Teams Briefing · รายงาน Snapshot · <strong>แก้ใบงาน &amp; เขียนกลับ myProject ในมุมหัวหน้า</strong></td></tr>
 <tr><td><strong>บทที่ 5</strong></td><td><strong>ผู้ดูแลระบบ (Admin)</strong></td><td>สิทธิ์ RBAC &amp; Staging <code>/admin</code> · โครงสร้างองค์กร <code>/org/structure</code> · ทะเบียนระบบ <code>/admin/master-data</code> · เกณฑ์ Rubric <code>/admin/rubrics</code> · แคตตาล็อกโปรเจกต์ <code>/admin/projects</code> · เชื่อมต่อ &amp; Auto-SLA <code>/integrations</code> · ปฏิทินวันหยุด <code>/admin/holidays</code> · เชื่อมต่อข้อมูล HR <code>/admin/data-integration</code> · ตรวจ 4 ด่านก่อนล็อก <code>/admin/snapshot-check</code> · ความเห็นผู้ใช้ · <strong>สวิตช์ <code>OPENPROJECT_WRITEBACK</code> &amp; service account</strong> · <strong>ตัวอย่างใบงานตามขนาด</strong></td></tr>
@@ -233,7 +239,7 @@
 <ul>
 <li><strong>เครดิตการช่วยทีม (Team Credits) &amp; Split Effort</strong>: ผู้ตรวจ MR (<code>reviewer</code>) ได้รับเครดิต <strong>10–15% ของ Estimate MD</strong>, ทีม <code>QA</code> ที่ตรวจรับได้รับเครดิต <strong>15–20% ของ Estimate MD</strong> และใบงานที่ทำร่วมกันหลายคนสามารถแบ่งสัดส่วนใน <code>ticket_allocations</code> (<code>isSplitEffort = true</code>)</li>
 <li><strong>ข้อเท็จจริงเมื่อยังไม่มี Actual/Estimate MD</strong>: เมื่อใบงานที่ซิงก์มาจาก myProject ยังไม่ได้กรอก Estimate หรือ Time Entry (Actual MD = <code>0</code>) ระบบ <strong>จะไม่แต่งตัวเลขคะแนนให้เกินจริง</strong> — องค์ประกอบที่ไม่มีข้อมูลจะเป็น <code>0</code> หรือว่างตามจริง</li>
-<li><strong>ตัวอย่างคำนวณจริง (ชนะชัย · สาย R&amp;D · 20 ธ.ค. 2026 จากแท็บวิเคราะห์ของ Workspace รายบุคคล)</strong>: DoD <code>83.8</code> · คุณภาพ Spike <code>0.0</code> (ไม่มีใบ Spike) · MD ที่รับเข้าต่อที่วางไว้ <code>81.9</code> · รีวิว &amp; ไม่ Reopen <code>95.2</code>  </li>
+<li><strong>ตัวอย่างคำนวณ (พนักงานสาย R&amp;D · ดูของตัวเองได้ที่แท็บวิเคราะห์ของ Workspace รายบุคคล)</strong>: DoD <code>83.8</code> · คุณภาพ Spike <code>0.0</code> (ไม่มีใบ Spike) · MD ที่รับเข้าต่อที่วางไว้ <code>81.9</code> · รีวิว &amp; ไม่ Reopen <code>95.2</code>  </li>
 </ul>
 <p>  → <code>(83.8 × 40%) + (0.0 × 25%) + (81.9 × 20%) + (95.2 × 15%) = 33.52 + 0 + 16.38 + 14.28 = 64.18 ≈ 64.2</code> ต่ำกว่าเป้า 75 อยู่ 10.8 คะแนน — ส่วนที่ฉุดหลักคือแกน Spike 25% ที่ได้ 0 เพราะไม่มีใบงาน Spike ในรอบ ไม่ใช่คุณภาพงานที่ปิด (คะแนนเฉลี่ยรายใบของ 96 ใบที่ปิดคือ <code>80.3</code> = ส่งตรงสัปดาห์ <code>24.2</code> + ความแม่น <code>18.0</code> + รีวิว <code>20.0</code> + ไม่ถูกเปิดซ้ำ <code>18.1</code>)</p>
 </article>
@@ -241,7 +247,7 @@
 
 <table class="md-table"><tbody>
 <tr><th>ระดับ (Level)</th><th>ฐานโควตา (<code>WEEKLY_QUOTA</code>)</th><th>ตัวอย่างคำนวณบนหน้า <code>/me</code> จริง (การ์ด「โควตาว่างสัปดาห์นี้」)</th></tr>
-<tr><td><strong>Senior</strong></td><td><strong>3.5 MD / สัปดาห์</strong></td><td><strong>ชนะชัย (R&amp;D · Senior · 20 ธ.ค. 2026)</strong> เปิดค้าง <code>35 ใบ</code> รวม Est <code>9.5 MD</code> (อีก <code>24 ใบ</code> ไม่มี Est จึงยังไม่ได้หัก) → <code>3.5 − 9.5 − 1.0 (สำรอง)</code> ติดลบ ระบบแสดง <strong><code>0.0 MD</code></strong> (โควตาว่างไม่ต่ำกว่า 0)</td></tr>
+<tr><td><strong>Senior</strong></td><td><strong>3.5 MD / สัปดาห์</strong></td><td><strong>ตัวอย่างพนักงาน R&amp;D · Senior</strong> เปิดค้าง <code>35 ใบ</code> รวม Est <code>9.5 MD</code> (อีก <code>24 ใบ</code> ไม่มี Est จึงยังไม่ได้หัก) → <code>3.5 − 9.5 − 1.0 (สำรอง)</code> ติดลบ ระบบแสดง <strong><code>0.0 MD</code></strong> (โควตาว่างไม่ต่ำกว่า 0)</td></tr>
 <tr><td><strong>Mid</strong></td><td><strong>4.0 MD / สัปดาห์</strong></td><td>การ์ดบนจอเขียนเป็น <code>ฐาน 4 MD − เปิดค้าง X MD − สำรอง 1 MD</code> (บัญชีตัวอย่างสิทธิ์ member ระดับ Mid ใช้ฐาน 4 MD)</td></tr>
 <tr><td><strong>Junior</strong></td><td><strong>3.0 MD / สัปดาห์</strong></td><td>—</td></tr>
 <tr><td><strong>FirstMonth</strong></td><td><strong>2.0 MD / สัปดาห์</strong></td><td>—</td></tr>
@@ -259,8 +265,8 @@
 <article class="screen"><h3 id="15-fair-cutoff-rule-การล็อก-firstdueon-และ-policy-auto-sla">1.5 Fair Cutoff Rule, การล็อก <code>firstDueOn</code> และ Policy Auto-SLA</h3>
 
 <ol>
-<li><strong>Fair Cutoff Rule</strong>: วันที่วัดว่า Dev ส่งงานตรงเวลาเทียบ <code>firstDueOn</code> คือ <strong>วันที่การ์ดเข้าสถานะ <code>Ready for QA</code> ครั้งแรก</strong> (หรือตกหล่นจาก <code>Reply Date</code> ของ myProject) เวลาระหว่างรอคิว QA และกำลังทดสอบ QA จะแยกไปติดตามใน <code>/work/handoff</code> โดยไม่หักคะแนน Dev</li>
-<li><strong>การล็อก <code>firstDueOn</code></strong>: เมื่อใบงานถูกซิงก์เข้าครั้งแรก ระบบหาวัตถุดิบตามลำดับความสำคัญ <strong><code>dueDate → cfDueDate → policyDate → planDate</code></strong> และ <strong>ล็อกค่าใน <code>first_due_on</code> ห้ามการซิงก์รอบถัดไปเขียนทับ</strong> (จะเปลี่ยนได้เฉพาะกรณีมีคำขอเลื่อนวันส่งหรือ MD Mandate Auto-Shift ที่อนุมัติแล้วเท่านั้น)</li>
+<li><strong>Fair Cutoff Rule</strong>: วันที่วัดว่า Dev ส่งงานตรงเวลาเทียบ <code>firstDueOn</code> คือ <strong>วันที่การ์ดเข้าสถานะ <code>Ready for QA</code> ครั้งแรก</strong> (หรือตกหล่นจาก <code>Reply Date</code> ของ myProject) เวลาระหว่างรอคิว QA และกำลังทดสอบ QA จะแยกไปติดตามใน <code>/work/handoff</code> โดยไม่หักคะแนน Dev · R&amp;D ที่เปิดใบหลังทำงานเสร็จวัดจากวันส่งจริงที่กรอกไว้ (Reply Date ก่อนวันเปิดใบ)</li>
+<li><strong>การล็อก <code>firstDueOn</code></strong>: เมื่อใบงานถูกซิงก์เข้าครั้งแรก ระบบหาวัตถุดิบตามลำดับความสำคัญ <strong><code>dueDate → cfDueDate → policyDate → planDate</code></strong> และ <strong>ล็อกค่าใน <code>first_due_on</code> ห้ามการซิงก์รอบถัดไปเขียนทับ</strong> (จะเปลี่ยนได้เฉพาะกรณีมีคำขอเลื่อนวันส่งหรือ MD Mandate Auto-Shift ที่อนุมัติแล้วเท่านั้น) · ถ้า <code>dueDate</code> อยู่ก่อนวันเปิดใบ (ใบลูกติดวันมาจากใบแม่) ระบบใช้ Policy Date ที่คนกรอกแทน และยังไม่ล็อกจนกว่าจะมีคนกรอกหรือปิดใบ</li>
 <li><strong>Policy Custom Fields &amp; Auto-SLA</strong>: เชื่อมตรงกับฟิลด์ของ <code>myprojectplus.myhr.co.th</code> (<code>CF43</code> Receipt, <code>CF44</code> Reply, <code>CF45</code> Plan, <code>CF46</code> CF Due, <code>CF163</code> Alert, <code>CF185</code> Policy, <code>CF219</code> Bug Cause) — หากเปิด Auto-SLA แล้วใบงานไม่มี Policy Date ระบบจะคำนวณให้โดย <strong>นับเฉพาะวันทำการ (ข้ามเสาร์-อาทิตย์และวันหยุดใน <code>/admin/holidays</code>)</strong> และติดป้ายม่วง <code>Auto</code> เฉพาะใน Scorecard โดยไม่เขียนทับ myProject</li>
 </ol>
 </article>
@@ -356,13 +362,13 @@
 <div class="detail-row"><dt>ถ้าเชื่อมต่อเซิร์ฟเวอร์ไม่ได้</dt><dd>หน้าจอจะแจ้ง「เชื่อมต่อเซิร์ฟเวอร์ไม่ได้」แทนการแสดงข้อมูล ให้ลองใหม่หรือแจ้งผู้ดูแลระบบ</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/login.webp" alt="หน้าเข้าสู่ระบบ myTask" /><figcaption>หน้าเข้าสู่ระบบ myTask</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> Docker บนเครื่องพัฒนาตั้ง Entra ID ไว้แล้ว จึงเห็นปุ่ม Microsoft และสถานะ「เซิร์ฟเวอร์พร้อมใช้งาน」 หน้าตาเดียวกับ production</p>
+<p><strong>อ่านภาพนี้:</strong> ปุ่ม Microsoft ขึ้นเมื่อผู้ดูแลตั้งค่า Entra ID แล้ว และสถานะ「เซิร์ฟเวอร์พร้อมใช้งาน」บอกว่าเข้าใช้ได้</p>
 <ul>
 <li><strong>Omnisearch (<code>Ctrl+K</code> / คลิกช่องค้นหาบน AppBar)</strong>: ค้นหาได้ทั้งรหัสใบงาน (<code>OP-...</code>), ชื่อใบงาน, พนักงาน, โปรเจกต์ และเมนูหน้าจอ พร้อมแสดงรายการแบบลอย (<code>z-index: 1050</code>) ไม่โดนแถบตัวกรองทับ · ผลค้นหาคนแสดงเป็น「ชื่อเล่น · ชื่อเต็ม」(ถ้าชื่อเต็มมีชื่อเล่นอยู่แล้วจะแสดงชื่อเต็มอย่างเดียว)</li>
 <li><strong>Sidebar พับ <code>64px</code> (Rail Mode) &amp; คีย์ลัด (<code>Ctrl+B</code> / <code>Escape</code>)</strong>: กด <code>Ctrl+B</code> เพื่อพับ/ขยาย Sidebar (ในโหมด <code>64px</code> โลโก้และปุ่มขยายเรียงแนวตั้งกึ่งกลางและมีเมนู Hover Flyout ทางขวา); กด <strong><code>Escape</code></strong> เพื่อปิด Omnisearch, Notifications Drawer, AI Copilot Drawer, Ticket 360° Drawer (แสดงรหัสเต็ม <code>OP-</code> และเส้นเวลา Policy &amp; SLA ชัดทั้ง Dark/Light Mode) และ Modal/Drawer ทุกหน้า</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/omnisearch.webp" alt="การค้นหาด่วน Omnisearch บน AppBar" /><figcaption>การค้นหาด่วน Omnisearch บน AppBar</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> พิมพ์ <code>OP</code> แล้วกลุ่ม「ใบงานในระบบ」ขึ้นใบล่าสุด 8 ใบก่อน (<code>OP-74098</code> ลงไปถึง <code>OP-74055</code>) ตามด้วยกลุ่ม「โปรเจกต์」ด้านล่าง · บน AppBar เห็นชิปส้ม「ช่วงทดลอง · เฉพาะคนที่เปิดใช้」(ช่วงนี้ระบบนับเฉพาะคนที่เปิดใช้งาน) · <code>ออนไลน์</code> · เลขบนกระดิ่ง 4 = มี 4 กลุ่มที่ยังไม่อ่าน · กดกระดิ่งแล้วแผงขวาแสดงกลุ่ม เกิน Policy Date 467 · เกิน / ใกล้กำหนดส่ง 1,275 · actual จะเกิน estimate 56 · ถึงวัน Alert SLA 3 (รวม 1,801 รายการ) พร้อมชิป งานของฉัน / ทีมที่ดูแล / ทั้งหมด ช่องค้นหา ปุ่ม「อ่านทั้งหมด」และปุ่มท้าย「ดูตารางคะแนน」「เปิดบอร์ด Kanban」</p>
+<p><strong>อ่านภาพนี้:</strong> พิมพ์คำค้นแล้วผลแยกเป็นกลุ่ม「ใบงานในระบบ」ตามด้วย「โปรเจกต์」· ชิปส้ม「ช่วงทดลอง · เฉพาะคนที่เปิดใช้」บอกว่าระบบนับเฉพาะคนที่เปิดใช้งาน · เลขบนกระดิ่งคือจำนวนกลุ่มที่ยังไม่อ่าน ไม่ใช่จำนวนใบ · กดกระดิ่งแล้วเห็นกลุ่ม เกิน Policy Date · เกิน / ใกล้กำหนดส่ง · actual จะเกิน estimate · ถึงวัน Alert SLA พร้อมชิป งานของฉัน / ทีมที่ดูแล / ทั้งหมด ช่องค้นหา และปุ่ม「อ่านทั้งหมด」</p>
 <ul>
 <li><strong>สลับธีม 2 โหมดแบบ Zero-Flash</strong>: ปุ่มพระจันทร์/พระอาทิตย์บน AppBar สลับระหว่าง <strong>Light Bento Mode</strong> และ <strong>Obsidian Cosmic Dark Mode</strong> (ค่าเริ่มต้นสำหรับผู้ใช้ใหม่) โดยยังคงสีหลัก <strong>Corporate Royal Blue</strong> และ <strong>Electric Violet</strong> ไว้ชัดเจน</li>
 </ul>
@@ -375,16 +381,15 @@
 <li><strong>กราฟประเภทใบงาน</strong> — อยู่บนหน้าภาพรวมงาน <code>/cockpit</code> · สรุปงาน <code>/work/summary</code> · ศูนย์โปรเจกต์ · โปรไฟล์คน · แดชบอร์ดทีม แสดงจำนวนใบแยกตามประเภท แต่ละแท่งแบ่ง <strong>เปิดอยู่ / ปิดแล้ว</strong> · สลับได้ 2 แบบ: <strong>「ประเภท myProject」</strong> (เช่น <code>DEV-Bugs Fix</code>) หรือ <strong>「หมวดคะแนน」</strong> (Feature · Ops · Bug-Fix · CR · Spike) · ประเภทที่มีน้อยรวมเป็น「ประเภทอื่นๆ」· กดที่แท่งเพื่อดูใบงานได้เหมือนกราฟอื่น</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/chart-drill.webp" alt="หน้าต่างรายการใบงานเมื่อกดที่กราฟ" /><figcaption>หน้าต่างรายการใบงานเมื่อกดที่กราฟ</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> กดแท่ง ก.ค. บนกราฟ「จังหวะทีม」ของ <code>/cockpit</code> (ตัวกรองทีมของฉัน · RD-Research and Development) ได้หน้าต่าง「ใบงานที่ปิดช่วง ก.ค.」<strong>4 ใบ · ประมาณการ 6.33 MD · ใช้จริง 6.2 MD จากโควตา 636.3 MD</strong> — แปลว่าเดือนนั้นใบที่ปิดใช้เวลาใกล้เคียงที่ประมาณไว้ แต่ MD ที่ปิดได้น้อยมากเมื่อเทียบโควตาทีม · ด้านบนมีช่อง「ค้นหารหัส ชื่อ หรือผู้รับผิดชอบ」และแต่ละแถวแสดงผู้รับ · สถานะ · ประมาณ/จริง</p>
+<p><strong>อ่านภาพนี้:</strong> หัวหน้าต่างบอกช่วงเดือนที่กด จำนวนใบ ประมาณการ ใช้จริง และโควตาของช่วงนั้น เทียบสองตัวแรกเพื่อดูว่าประมาณแม่นหรือไม่ และเทียบกับโควตาเพื่อดูว่าใช้กำลังคนไปเท่าไร · มีช่อง「ค้นหารหัส ชื่อ หรือผู้รับผิดชอบ」 แต่ละแถวแสดงผู้รับ สถานะ และประมาณ/จริง</p>
 </article>
-<article class="screen"><h3 id="24-ตาราง-ตัวสลับมุมมอง-และการใช้บนมือถือ">2.4 ตาราง ตัวสลับมุมมอง และการใช้บนมือถือ</h3>
+<article class="screen"><h3 id="24-ตาราง-และตัวสลับมุมมอง">2.4 ตาราง และตัวสลับมุมมอง</h3>
 
 <ul>
 <li><strong>ตารางทุกหน้าแสดง 15 แถวต่อหน้าเป็นค่าเริ่มต้น</strong> เปลี่ยนเป็น 10 / 25 / 50 / 100 ได้ที่แถบเลขหน้าท้ายตาราง</li>
 <li><strong>ตัวสลับ「ของฉัน / ของทีม」</strong> — บนปฏิทิน (<code>/schedule</code> ↔ <code>/team/schedule</code>) และหน้า Git (<code>/mygit?scope=mine</code> ↔ <code>/mygit</code>) สำหรับ Admin / Executive / Manager / Lead · Member เห็นเฉพาะของตัวเอง</li>
 <li><strong>รายการใบงาน (<code>/work/list</code>)</strong> แสดงงานที่เปิด แถวบนมีชิปสัปดาห์ (ก่อน / นี้ / หน้า) · ชิปช่วงวันส่ง (ทุกช่วงวัน / เลยกำหนด / วันนี้ / พรุ่งนี้ / ในสัปดาห์ / ภายหลัง) และช่องค้นหาในแถวเดียว ตามด้วยชิปสถานะ · ถ้าต้องการดูคะแนนของใบที่ปิดแล้ว กดลิงก์ <strong>「ดูคะแนนตอนปิด →」</strong> ที่หัวการ์ด ระบบพาไปตารางคะแนน <code>/quality/tickets</code></li>
 <li><strong>แผงขวาที่พับไว้</strong> เปิดกลับได้จากแถบแนวตั้งเล็กๆ ที่ขอบขวาของจอ</li>
-<li><strong>บนมือถือ</strong> หน้าต่าง (dialog) ทุกอันเปิดเต็มจอ · Drawer ใบงานเต็มจอ (ปุ่มหัว Drawer ขึ้นแถวของตัวเอง) · บอร์ด Kanban / Gantt / ปฏิทินเลื่อนในกรอบ · แท็บของฮับ (เช่นแท็บ <code>/work/*</code>) อยู่แถวเดียวปัดซ้าย-ขวาได้จนถึงขนาดแท็บเล็ต</li>
 </ul>
 </article>
 <hr />
@@ -404,18 +409,18 @@
 <div class="detail-row"><dt>สังเกต Sidebar</dt><dd>เมื่ออยู่หน้า <code>/me</code> ระบบจะซ่อนการ์ด「ดัชนีคะแนนฉัน」ท้าย Sidebar เพื่อไม่ให้ข้อมูลซ้ำกับ KPI บนหน้าจอ — และจะแสดงกลับมาอัตโนมัติเมื่อเปิดหน้าอื่น (ดูภาพ <code>/work/board</code> ด้านล่าง) · ถ้ายังไม่มีใบที่ปิด การ์ดนี้จะแสดง「—」และไม่มีป้าย「ผ่านเกณฑ์ / เร่งสปีด」</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/member/me.webp" alt="หน้าแรกของฉันในมุมมองสิทธิ์ Member" /><figcaption>หน้าแรกของฉันในมุมมองสิทธิ์ Member</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ภาพนี้แคปด้วยบัญชีตัวอย่างสิทธิ์ member (สาย R&amp;D · Mid) · Sidebar มีแค่ 5 หมวดของ Member และหมวดงานขึ้นชื่อ「งานของฉัน」· การ์ดและรายการ「สิ่งที่ต้องทำวันนี้」เป็นใบของเจ้าของบัญชีเท่านั้น แต่ละใบบอกขั้นถัดไป (เช่น「อัปเดตความคืบหน้า / แนบ MR」) และป้าย「ด่วน / เสี่ยง」· การ์ดโควตาบอกจำนวนใบที่ยังไม่มี Est จึงยังไม่ได้หัก · ทางลัดท้ายหน้าเหลือ「ขอทบทวนคะแนน」และ「ความเป็นส่วนตัว」</p>
+<p><strong>อ่านภาพนี้:</strong> ภาพนี้แคปด้วยบัญชีตัวอย่างสิทธิ์ member (สาย R&amp;D · Mid) · Sidebar มีแค่ 5 หมวดของ Member และหมวดงานขึ้นชื่อ「งานของฉัน」· การ์ดและรายการ「สิ่งที่ต้องทำวันนี้」เป็นใบของเจ้าของบัญชีเท่านั้น แต่ละใบบอกขั้นถัดไป (เช่น「อัปเดตความคืบหน้า / แนบ MR」) และป้าย「ด่วน / เสี่ยง」· การ์ดโควตาบอกจำนวนใบที่ยังไม่มี Est จึงยังไม่ได้หัก · ทางลัดท้ายหน้าเหลือ「ขอทบทวนคะแนน」และ「ความเป็นส่วนตัว」</p>
 </article>
 <article class="screen"><h3 id="32-ศูนย์งานของฉัน-me-ภาพละเอียด-light-mode--obsidian-dark-mode--ข้อมูลจริงของชนะชัย">3.2 ศูนย์งานของฉัน <code>/me</code> (ภาพละเอียด Light Mode &amp; Obsidian Dark Mode · ข้อมูลจริงของชนะชัย)</h3>
 
 <dl class="detail-grid">
-<div class="detail-row"><dt>การ์ด 4 ใบด้านบน</dt><dd>1) <strong>กำลังทำ</strong>: จำนวนใบที่กำลังทำ พร้อมป้าย <code>งานค้างปกติ</code> / <code>งานค้างล้น</code> และบรรทัดล่าง <code>เปิดค้าง X ใบ · รวมทั้งหมด Y ใบ</code>&lt;br&gt;2) <strong>ปิดสมบูรณ์แล้ว</strong>: จำนวนใบที่ปิด + <code>% ปิดแล้ว</code> และ <code>ดัชนีคะแนน X / เป้า 75</code> (ถ้ายังไม่มีใบปิด คำอธิบายจะบอกว่าดัชนีเริ่มนับหลังปิดใบแรก)&lt;br&gt;3) <strong>เลยกำหนด / เสี่ยง</strong>: ใบที่ต้องติดตาม&lt;br&gt;4) <strong>โควตาว่างสัปดาห์นี้</strong> (หน่วย MD): <code>ฐาน − เปิดค้าง (Est) − สำรอง 1 MD</code> และบอกจำนวนใบที่ยังไม่มี Est จึงยังไม่ได้หัก</dd></div>
+<div class="detail-row"><dt>การ์ด 4 ใบด้านบน</dt><dd>1) <strong>กำลังทำ</strong>: จำนวนใบที่กำลังทำ พร้อมป้าย <code>งานค้างปกติ</code> / <code>งานค้างล้น</code> และบรรทัดล่าง <code>เปิดค้าง X ใบ · รวมทั้งหมด Y ใบ</code><br />2) <strong>ปิดสมบูรณ์แล้ว</strong>: จำนวนใบที่ปิด + <code>% ปิดแล้ว</code> และ <code>ดัชนีคะแนน X / เป้า 75</code> (ถ้ายังไม่มีใบปิด คำอธิบายจะบอกว่าดัชนีเริ่มนับหลังปิดใบแรก)<br />3) <strong>เลยกำหนด / เสี่ยง</strong>: ใบที่ต้องติดตาม<br />4) <strong>โควตาว่างสัปดาห์นี้</strong> (หน่วย MD): <code>ฐาน − เปิดค้าง (Est) − สำรอง 1 MD</code> และบอกจำนวนใบที่ยังไม่มี Est จึงยังไม่ได้หัก</dd></div>
 <div class="detail-row"><dt>แท็บใต้การ์ด</dt><dd><strong>ภาพรวม · งานที่เปิด · คะแนนตอนปิด · แนวโน้มดัชนี</strong> (ตัวเลขบนแท็บ = จำนวนใบ) · ปุ่มลัดบนแถบหัวของหน้า: <strong>บอร์ดงานของฉัน · ตารางคะแนน · พื้นที่ทำงานของฉัน</strong></dd></div>
 <div class="detail-row"><dt>ลำดับการอ่านบนจอ</dt><dd><strong>สิ่งที่ต้องทำวันนี้</strong> (5 รายการแรก เรียงตามความเสี่ยงและกำหนดส่ง · <code>ดูทั้งหมด (N)</code> · คลิกเพื่อเปิด Drawer 360°) คู่กับ <strong>myTask AI Coach</strong> · ถัดลงมา <strong>ภาพรวมสถานะงาน</strong> (Donut แยก ปิดสมบูรณ์ / กำลังพัฒนา / รอตรวจ-QA / เสี่ยง-เลยกำหนด / รอเริ่ม + แนวโน้มดัชนีรายงวด) · <strong>ไทม์ไลน์กิจกรรมล่าสุด</strong> · <strong>ทางลัดของฉัน</strong> (เหลือ 2 ปุ่ม: ขอทบทวนคะแนน · ความเป็นส่วนตัว)</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/me.webp" alt="งานของฉัน /me โหมดสว่าง" /><figcaption>งานของฉัน /me โหมดสว่าง</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/dark/me.webp" alt="งานของฉัน /me โหมดมืด Obsidian Dark" /><figcaption>งานของฉัน /me โหมดมืด Obsidian Dark</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> บัญชีชนะชัยมีใบรวม <strong>131 ใบ</strong> เปิดอยู่ <strong>35 ใบ</strong> (กำลังทำ <strong>3</strong> ขึ้นป้าย「งานค้างล้น」) ปิดแล้ว <strong>96 ใบ (73%)</strong> · ดัชนี <strong>64.2 ต่ำกว่าเป้า 75</strong> · เลยกำหนด <strong>13 ใบ</strong> · โควตาว่างสัปดาห์นี้ <strong>0.0 MD</strong> เพราะใบเปิดที่มี Est รวม 9.5 MD เกินฐาน 3.5 MD ไปแล้ว และยังมีอีก 24 ใบที่ไม่มี Est · Donut: ปิดสมบูรณ์ 96 (73%) · รอตรวจ/QA 17 (13%) · เสี่ยง/เลยกำหนด 13 (10%) · รอเริ่ม 5 (4%) · แนวโน้ม 13 งวด ตรงเวลา 57.3% · แม่นยำ 88.5% · รีวิวรอบแรก 82.3% — จุดที่ควรแก้ก่อนคือความตรงเวลาและการใส่ Est ให้ใบที่ยังว่าง ภาพโหมดมืดเป็นข้อมูลชุดเดียวกัน</p>
+<p><strong>อ่านภาพนี้:</strong> เริ่มที่การ์ดดัชนีเทียบเป้า 75 แล้วดูใบเลยกำหนด · ถ้าโควตาว่างขึ้น <code>0.0 MD</code> แปลว่าใบเปิดที่มี Est เกินฐานของสัปดาห์แล้ว และการ์ดบอกด้วยว่ายังมีอีกกี่ใบที่ไม่มี Est · Donut แยกใบเป็น ปิดสมบูรณ์ · รอตรวจ/QA · เสี่ยง/เลยกำหนด · รอเริ่ม · กราฟแนวโน้มเทียบตรงเวลา แม่นยำ และรีวิวรอบแรก แกนที่ต่ำสุดคือจุดที่ควรแก้ก่อน · ภาพโหมดมืดเป็นข้อมูลชุดเดียวกัน</p>
 </article>
 <article class="screen"><h3 id="33-ai-coach--mytask-ai-copilot-กดจากปุ่ม-ai-copilot-ในการ์ด-ai-coach-หรือไอคอนมุมขวาบน-appbar">3.3 AI Coach &amp; <code>myTask AI Copilot</code> (กดจากปุ่ม <code>AI Copilot</code> ในการ์ด AI Coach หรือไอคอนมุมขวาบน AppBar)</h3>
 
@@ -424,7 +429,7 @@
 <li>กดปุ่ม <strong><code>AI Copilot</code></strong> เพื่อเปิด Drawer ผู้ช่วย AI (ป้าย <code>Smart Engine</code> · ถาม-ตอบข้อมูลจริงตามสิทธิ์) ที่รองรับทั้งการพิมพ์ถามและไมโครโฟนพูดภาษาไทย พร้อมคำถามแนะนำ *&quot;สัปดาห์นี้ใครคิวว่างบ้าง?&quot;*, *&quot;ใบงานไหนเสี่ยงเกิน SLA?&quot;*, *&quot;สรุปงานของฉันตอนนี้&quot;*, *&quot;สรุป Executive Briefing ทีม&quot;*</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/ai-copilot.webp" alt="หน้าต่าง myTask AI Copilot Drawer" /><figcaption>หน้าต่าง myTask AI Copilot Drawer</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> Drawer เปิดทับหน้า <code>/me</code> ของชนะชัย แสดงข้อความต้อนรับและชิปคำถามแนะนำ 4 ชิปด้านล่าง ยังไม่มีบทสนทนา · การ์ด AI Coach ด้านหลังสรุปจุดแข็ง「ประเมินขนาดงานแม่นยำ」และเตือน「มี 13 งานต้องเฝ้าระวัง」ตรงกับจำนวนใบเลยกำหนดบนการ์ด KPI</p>
+<p><strong>อ่านภาพนี้:</strong> Drawer เปิดทับหน้า <code>/me</code> แสดงข้อความต้อนรับและชิปคำถามแนะนำด้านล่าง · การ์ด AI Coach ด้านหลังสรุปจุดแข็งและจำนวนงานที่ต้องเฝ้าระวัง ซึ่งตรงกับจำนวนใบเลยกำหนดบนการ์ด KPI</p>
 </article>
 <article class="screen"><h3 id="34-บอร์ดงานของฉัน-workboard--มุมรายบุคคล--สิทธิ์-member">3.4 บอร์ดงานของฉัน (<code>/work/board</code> — มุมรายบุคคล &amp; สิทธิ์ Member)</h3>
 
@@ -435,7 +440,7 @@
 </dl>
 <figure class="shot"><img src="manual-screenshots/work-board-mine.webp" alt="บอร์ดงานมุมมองเฉพาะฉัน" /><figcaption>บอร์ดงานมุมมองเฉพาะฉัน</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/member/work-board.webp" alt="บอร์ดงานในมุมมองสิทธิ์ Member" /><figcaption>บอร์ดงานในมุมมองสิทธิ์ Member</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ภาพบน (ชนะชัย · <code>เฉพาะฉัน</code>) เปิดอยู่ <strong>35 ใบ</strong> = งานรอจัด 15 · กำลังทำ 3 (ชนเพดาน <code>สูงสุด: 3</code> พอดี) · พร้อมตรวจ QA 12 · กำลังตรวจ QA 5 · ปิดแล้ว 96 ใบใน 180 วัน · ส่งตรงเวลา 33% · ผ่านรอบแรก 91% — งานในมือเต็มเพดานแล้ว ไม่ควรรับใบใหม่เข้ากำลังทำ · ภาพล่าง (บัญชีตัวอย่างสิทธิ์ member) หัวแท็บของฮับเหลือ สรุปงาน · บอร์ด Kanban · รายการใบงาน · ไทม์ไลน์ Gantt · งานรอจัด (ไม่มีคิวจ่ายงาน / งานค้าง &amp; SLA) และป้าย「ผลงานของฉัน」แทนตัวเลือกทีม · บอร์ดแสดงเฉพาะใบของตัวเอง คอลัมน์ <code>กำลังทำ</code> มีเพดาน <code>สูงสุด: 3</code> และใบที่ปิดแล้วดูได้จากชิป「เสร็จ」</p>
+<p><strong>อ่านภาพนี้:</strong> ภาพบน (<code>เฉพาะฉัน</code>) เลขบนหัวคอลัมน์คือจำนวนใบ คอลัมน์ <code>กำลังทำ</code> มีเพดาน <code>สูงสุด: 3</code> ถ้าเต็มแล้วไม่ควรรับใบใหม่เข้ากำลังทำ · ใบที่ปิดนับเฉพาะที่ปิดในปีนี้ · ภาพล่าง (บัญชีตัวอย่างสิทธิ์ member) หัวแท็บของฮับเหลือ สรุปงาน · บอร์ด Kanban · รายการใบงาน · ไทม์ไลน์ Gantt · งานรอจัด (ไม่มีคิวจ่ายงาน / งานค้าง &amp; SLA) และป้าย「ผลงานของฉัน」แทนตัวเลือกทีม · บอร์ดแสดงเฉพาะใบของตัวเอง และใบที่ปิดแล้วดูได้จากชิป「เสร็จ」</p>
 <h4 id="341-ย้ายใบ-myproject-บนบอร์ด--ต้องกดยืนยันก่อน">3.4.1 ย้ายใบ myProject บนบอร์ด — ต้องกดยืนยันก่อน</h4>
 <p>เมื่อลากการ์ดที่เป็นใบงานจาก myProject (<code>OP-...</code>) ระบบจะขึ้น dialog <strong>「ย้ายใบงาน myProject?」</strong> ก่อนเสมอ เพราะสถานะของใบจริงบน myProject จะเปลี่ยนตามไปด้วย:</p>
 <table class="md-table"><tbody>
@@ -446,15 +451,15 @@
 <ul>
 <li>dialog แสดง <strong>รหัส · ชื่อใบงาน · ขั้นต้นทาง → ปลายทาง</strong> ให้ตรวจก่อนกด</li>
 <li>สิทธิ์เดิมยังใช้: Member ลากได้ถึง <code>พร้อมตรวจ QA</code> / <code>กำลังตรวจ QA</code> เท่านั้น <strong>ปิดงานเองไม่ได้</strong> · ขั้นตั้งแต่ <code>กำลังทำ</code> ต้องมีผู้รับ / วันส่ง (ไม่มีประมาณการ MD จะเตือนแต่ย้ายได้) และขั้นตั้งแต่ <code>ตรวจโค้ด</code> ต้องมีลิงก์ MR (ขาดจะขึ้น dialog「ยังเปลี่ยนสถานะหรือบันทึกไม่ได้」)</li>
-<li>คอลัมน์ <code>ตรวจโค้ด</code> ยังไม่มีสถานะคู่บน myProject — ลากใบ myProject เข้าคอลัมน์นี้ระบบจะปฏิเสธพร้อมแจ้ง</li>
+<li>คอลัมน์ <code>ตรวจโค้ด</code> ตรงกับสถานะ <code>Waiting for Code Review</code> บน myProject — ถ้า workflow ของชนิดใบนั้นไม่มีสถานะนี้ การ์ดจะกลับที่เดิมพร้อมเหตุผล</li>
 <li>ลากเข้า <code>พร้อมตรวจ QA</code> ครั้งแรก ระบบบันทึกวันส่งมอบสำหรับ <strong>Fair Cutoff</strong> ให้อัตโนมัติ</li>
-<li>ถ้า writeback ยังปิดอยู่ จะขึ้นข้อความ <strong>「Writeback ปิดอยู่」</strong> แล้วคืนการ์ดที่เดิม (ดู หัวข้อ 3.10)</li>
+<li>ถ้า writeback ยังปิดอยู่ จะไม่ถามยืนยัน แต่บอกให้ย้ายสถานะใน myProject แล้วคืนการ์ดที่เดิม (ดู หัวข้อ 3.10)</li>
 </ul>
 <table class="md-table"><tbody>
 <tr><th>ขั้นบนบอร์ด</th><th>สถานะที่เขียนไป myProject</th></tr>
 <tr><td>งานรอจัด</td><td>Open</td></tr>
 <tr><td>กำลังทำ</td><td>Work in Progress</td></tr>
-<tr><td>ตรวจโค้ด</td><td>— (ไม่มีสถานะคู่ ระบบปฏิเสธพร้อมแจ้ง)</td></tr>
+<tr><td>ตรวจโค้ด</td><td>Waiting for Code Review</td></tr>
 <tr><td>พร้อมตรวจ QA</td><td>*Developed</td></tr>
 <tr><td>กำลังตรวจ QA</td><td>*Testing in Progress</td></tr>
 <tr><td>เปิดซ้ำ</td><td>*Test Failed and Re-Work</td></tr>
@@ -469,7 +474,7 @@
 <li><strong>ความปลอดภัยของคำอธิบาย &amp; คอมเมนต์ (<code>rich-text.ts</code>)</strong>: ระบบแปลง HTML/Markdown จาก myProject เป็นข้อความอ่านง่ายอัตโนมัติ และ <strong>ซ่อนรหัสผ่าน/ความลับ</strong> หลังป้าย <code>pass</code> / <code>password</code> / <code>pwd</code> / <code>รหัสผ่าน</code> / <code>secret</code> / <code>token</code> / <code>api_key</code> เป็น <strong><code>•••••• (ซ่อนโดยระบบ)</code></strong> ตั้งแต่ฝั่ง API ก่อนส่งมาแสดงบนหน้าจอ</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/work-list-drawer.webp" alt="รายละเอียดใบงาน 360° Drawer" /><figcaption>รายละเอียดใบงาน 360° Drawer</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> เปิดจาก <code>/work/list</code> ที่ใบ <code>OP-15613</code> (ประเภท <code>DEV-Customization</code> · โปรเจกต์ myHR Corporation - Standard myHR Plus FULL TEST) หัว Drawer บอกสถานะ <code>Ready for QA</code> · สถานะบน myProject <code>*Developed</code> · ป้ายบอกว่าข้อมูลมาจาก myProjectและปุ่ม <code>myProject</code> / รีเฟรช · แท็บไฟล์มี 10 ไฟล์ · การ์ดข้อมูลบอกสาย RD · ขนาด XS · ประมาณ 0.17 MD = ใช้จริง 0.17 MD (แม่นพอดี) · วันส่งครั้งแรกและกำหนดส่ง 16/02/2024 ซึ่งผ่านมานานแล้วแต่ใบยังรอ QA · ด้านล่างเป็น「หลักฐานส่งมอบจาก myProject (อ่านอย่างเดียว)」· ใบที่ยังเปิดอยู่ แถวคะแนนจะขึ้น「ยังไม่คิดคะแนน — คิดเมื่อใบงานปิด」</p>
+<p><strong>อ่านภาพนี้:</strong> หัว Drawer บอกประเภท โปรเจกต์ ขั้นงานใน myTask และสถานะจริงบน myProject คู่กัน (เช่น <code>Ready for QA</code> กับ <code>*Developed</code>) · ป้ายข้างหัวบอกว่าเป็นค่าล่าสุดจาก myProject หรือค่าที่เก็บไว้ · การ์ดข้อมูลบอกสายงาน ขนาด ประมาณและใช้จริง วันส่งครั้งแรกและกำหนดส่ง · ด้านล่างเป็น「หลักฐานส่งมอบจาก myProject (อ่านอย่างเดียว)」· ใบที่ยังเปิดอยู่ แถวคะแนนขึ้น「ยังไม่คิดคะแนน — คิดเมื่อใบงานปิด」</p>
 <ul>
 <li><strong>ผู้รับผิดชอบหลัก vs ผู้ถือใบตอนนี้</strong>: ระบบใช้ฟิลด์ <strong>Programmer</strong> ของ myProject เป็นเจ้าของงานหลัก (ใช้คิดคะแนน Dev) ถ้าไม่มีจึงใช้ Assignee ส่วน Assignee ปัจจุบัน (เช่น QA/BA/Lead ที่ถือใบช่วงตรวจ) แสดงแยกเป็น <strong>「ผู้ถือใบตอนนี้」</strong></li>
 <li><strong>ข้อมูลในใบเป็นค่าล่าสุดหรือไม่</strong>: เปิดใบแล้วระบบอ่านจาก myProject ให้ทันที และหน้ารายการเปลี่ยนตาม · ป้าย「ข้อมูลล่าสุดจาก myProject」 = ค่าปัจจุบัน ·「ข้อมูลที่เก็บไว้ · ซิงก์ล่าสุด …」= ติดต่อ myProject ไม่ได้ จึงแสดงค่าที่ซิงก์ไว้ ส่วนฟิลด์ที่ระบบไม่เก็บ (เช่น แนวทางแก้ รายละเอียดการทดสอบ) ขึ้น「ดูไม่ได้ตอนนี้」</li>
@@ -481,7 +486,7 @@
 <tr><th>กลุ่มฟิลด์</th><th>ฟิลด์</th><th>Member แก้ได้ไหม</th></tr>
 <tr><td><strong>ข้อมูลหลัก</strong></td><td>หัวข้อ (ไม่เกิน 255 ตัวอักษร) · Priority · <strong>รายละเอียด</strong> (Markdown สูงสุด 50,000 ตัวอักษร)</td><td>ได้ (เฉพาะใบของตน)</td></tr>
 <tr><td><strong>ข้อมูลหลัก</strong></td><td>Estimate (ชั่วโมง) · ประเภท</td><td><strong>ไม่ได้ — อ่านอย่างเดียว</strong> (Lead/Admin เท่านั้น เพราะมีผลกับขนาดงานและหมวดคะแนน)</td></tr>
-<tr><td><strong>สาเหตุ · ผลทดสอบ · วันที่</strong></td><td>สาเหตุของปัญหา · แนวทางแก้ · Root cause (Tester) + รายละเอียด · Immediate ID / Effect · Test Failed / +1 / Type / Detail · Unit Test · Receipt / Reply / Alert / Policy · Actual Man-hours</td><td>ได้ (เฉพาะใบของตน)</td></tr>
+<tr><td><strong>สาเหตุ · ผลทดสอบ · วันที่</strong></td><td>สาเหตุของปัญหา · แนวทางแก้ · Root cause (Tester) + รายละเอียด · Immediate ID / Effect (ใบด่วนที่แทรกงานนี้) · Test Failed / +1 / Type / Detail · Unit Test · Receipt / Reply / Alert / Policy · Actual Man-hours</td><td>ได้ (เฉพาะใบของตน)</td></tr>
 </tbody></table>
 <p><strong>ลำดับใช้งาน:</strong></p>
 <ol>
@@ -491,6 +496,18 @@
 </ol>
 <blockquote><strong>ข้อควรระวัง:</strong> ถ้ารายละเอียดมีรูปฝังอยู่ ระบบจะเตือนให้ระวังไม่ลบลิงก์รูป · ถ้ามีคนแก้ใบเดียวกันบน myProject พร้อมกัน ระบบจะแจ้งว่าใบถูกแก้ไปแล้ว ให้โหลดใหม่ก่อนแก้อีกครั้ง · การเปลี่ยนคนทำ ดูหัวข้อถัดไป</blockquote>
 <figure class="shot"><img src="manual-screenshots/v24-op-fields-editor.png" alt="ตัวแก้ฟิลด์ myProject ใน Drawer ใบงาน" /><figcaption>ตัวแก้ฟิลด์ myProject ใน Drawer ใบงาน</figcaption></figure>
+<p><strong>ปุ่มทำงานใต้หัวใบงาน</strong> — ใช้กับใบจาก myProject เมื่อเปิด writeback แล้ว ทุกปุ่มบันทึกลง myProject ทันที</p>
+<table class="md-table"><tbody>
+<tr><th>ปุ่ม</th><th>ใครเห็น</th><th>ทำอะไร</th></tr>
+<tr><td><strong>เปลี่ยนสถานะ</strong></td><td>ผู้ที่เกี่ยวข้องกับใบ</td><td>เลือกได้เฉพาะสถานะที่ myProject อนุญาตและสิทธิ์ของเราทำได้ · Member ส่งงานได้ถึงขั้น QA แต่ปิดงานเองไม่ได้ · ใต้ช่องบอกว่าสถานะนั้นมีผลอะไร เช่น <code>*Developed</code> คือวันที่ใช้วัดตรงเวลา</td></tr>
+<tr><td><strong>ลงเวลา</strong></td><td>ผู้ที่เกี่ยวข้องกับใบ</td><td>ใส่ชั่วโมง วันที่ และประเภทงาน · ลงในชื่อคนที่กด · 6 ชั่วโมง = 1 MD ช่องใช้จริงเปลี่ยนทันที</td></tr>
+<tr><td><strong>แก้วันส่ง</strong></td><td>Lead / Manager / Admin</td><td>แก้วันเริ่ม วันส่ง และ Policy Date · คะแนนตรงเวลายังวัดจาก<strong>วันส่งครั้งแรก</strong></td></tr>
+<tr><td><strong>ถูกงานด่วนแทรก</strong></td><td>ผู้ที่เกี่ยวข้องกับใบ</td><td>ใส่เลขใบด่วนที่เข้ามาแทรก แสดงให้เห็นทั้งสองใบ · คะแนนไม่เปลี่ยนเอง</td></tr>
+<tr><td><strong>จ่ายงาน / เปลี่ยนคน</strong></td><td>Lead / Manager / Admin</td><td>เปลี่ยน Programmer และผู้รับผิดชอบ เหมือนปุ่ม「เปลี่ยนคน」ด้านล่าง</td></tr>
+</tbody></table>
+<figure class="shot"><img src="manual-usecase/u30-change-due.webp" alt="ปุ่มแก้วันส่งในใบงาน" /><figcaption>ปุ่มแก้วันส่งในใบงาน</figcaption></figure>
+<p><strong>อ่านภาพนี้:</strong> บรรทัดบนบอกว่าคะแนนวัดจากวันส่งแรก 25/12/2026 แม้เลื่อนวันส่งเป็น 28/12/2026 (ใบทดสอบ OP-74201)</p>
+<blockquote>ประวัติใน myProject ขึ้นชื่อเจ้าของ token ที่ผู้ดูแลตั้งไว้ ถ้าคนอื่นเป็นคนกด ระบบเขียนชื่อคนนั้นไว้ในความคิดเห็นของใบ</blockquote>
 <p><strong>เปลี่ยน Programmer / ผู้รับผิดชอบ (myProject)</strong> — สำหรับ <strong>Lead / Manager / Admin</strong> · ใช้กับใบจาก myProject · ต้องเปิด writeback</p>
 <ol>
 <li>เปิด Drawer ใบงาน → แท็บ <strong>คนเกี่ยวข้อง</strong> (บรรทัดบนบอกว่าคะแนนใบนี้นับให้ใคร · ใช้ Programmer ก่อน ถ้าว่างใช้ผู้รับผิดชอบ)</li>
@@ -498,7 +515,7 @@
 <li>เลือก Programmer (ผู้พัฒนา · คนที่ได้คะแนน Dev) และ/หรือ ผู้รับผิดชอบ (Assignee · คนที่ถือใบตอนนี้)</li>
 <li>กด <strong>「ตรวจกับ myProject」</strong> → <strong>「บันทึกลง myProject」</strong> แล้วยืนยัน — ระบบเขียนไป myProject และอัปเดตเจ้าของคะแนนให้ทันที</li>
 </ol>
-<p><strong>ขนาดและ Estimate ที่ระบบเสนอ (อัปเดต 9 ธ.ค.)</strong> — ในแท็บภาพรวม ถ้าใบยังไม่มีขนาดจะเห็น「ระบบเสนอ L」และถ้าไม่มี Estimate จะเห็น「ระบบเสนอ X MD」(ชี้เมาส์ดูเหตุผล เช่น ค่ากลางของใบในอดีตประเภทเดียวกัน) หัวหน้า/แอดมินกด <strong>「ใช้ขนาด L」</strong> หรือ <strong>「ใช้ X MD」</strong> เพื่อยืนยัน · Member เห็นป้ายแต่ยืนยันไม่ได้ · ค่าที่ยืนยันแล้วคงอยู่แม้ซิงก์ใหม่ จนกว่า myProject จะมี Estimate ของตัวเอง</p>
+<p><strong>ขนาดและ Estimate ที่ระบบเสนอ</strong> — ในแท็บภาพรวม ถ้าใบยังไม่มีขนาดจะเห็น「ระบบเสนอ L」และถ้าไม่มี Estimate จะเห็น「ระบบเสนอ X MD」(ชี้เมาส์ดูเหตุผล เช่น ค่ากลางของใบในอดีตประเภทเดียวกัน) หัวหน้า/แอดมินกด <strong>「ใช้ขนาด L」</strong> หรือ <strong>「ใช้ X MD」</strong> เพื่อยืนยัน · Member เห็นป้ายแต่ยืนยันไม่ได้ · ค่าที่ยืนยันแล้วคงอยู่แม้ซิงก์ใหม่ จนกว่า myProject จะมี Estimate ของตัวเอง</p>
 <figure class="shot"><img src="manual-screenshots/work-list-drawer-estimate.webp" alt="ระบบเสนอ Estimate MD ใน Drawer" /><figcaption>ระบบเสนอ Estimate MD ใน Drawer</figcaption></figure>
 </article>
 <article class="screen"><h3 id="36-ปฏิทิน--วันลาของฉัน-schedule">3.6 ปฏิทิน &amp; วันลาของฉัน (<code>/schedule</code>)</h3>
@@ -509,7 +526,7 @@
 <div class="detail-row"><dt>ของฉัน / ของทีม</dt><dd>Lead / Manager / Executive / Admin มีชิป <strong>「ของฉัน · ของทีม」</strong> สลับไปปฏิทินทีม (<code>/team/schedule</code>) · Member เห็นเฉพาะของตัวเอง</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/schedule.webp" alt="ปฏิทินและวันลาของฉัน" /><figcaption>ปฏิทินและวันลาของฉัน</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ไทม์ไลน์เดือนธันวาคมของชนะชัยมี <strong>10 ใบในช่วงที่เห็น</strong> และวันที่ 20/12 มี 5 ใบ ไม่มีใบหลุดสัปดาห์ (<code>หลุดสัปดาห์ 0</code>) — ส่วนใหญ่เป็นใบ XS สถานะ Backlog ความคืบหน้า 0% ซึ่งยังไม่เริ่ม · วันลาของฉัน <strong>7 รายการ</strong> (ซิงก์ล่าสุด 14/12/2026 12:30) รวมลาพักร้อน 21, 22 และ 30 ธ.ค. ที่จะลดโควตาสัปดาห์นั้น · วันหยุดถัดไปคือ 31 ธ.ค. (วันสิ้นปี อีก 11 วัน) และ 1 ม.ค. (วันขึ้นปีใหม่)</p>
+<p><strong>อ่านภาพนี้:</strong> ป้ายบนหัวบอกจำนวนใบในช่วงที่เห็นและจำนวนที่ <code>หลุดสัปดาห์</code> · กดวันเพื่อดูใบของวันนั้นในแผงขวา · แผงขวาแสดงวันลาของฉัน (ซิงก์จากระบบ HR) ที่จะลดโควตาสัปดาห์นั้น และวันหยุดบริษัทถัดไปว่าอีกกี่วัน</p>
 </article>
 <article class="screen"><h3 id="37-ตารางคะแนนของฉัน-qualitytickets--มุมสิทธิ์-member">3.7 ตารางคะแนนของฉัน (<code>/quality/tickets</code> — มุมสิทธิ์ Member)</h3>
 
@@ -518,7 +535,7 @@
 <div class="detail-row"><dt>KPI &amp; การค้นหา</dt><dd>การ์ด 4 ใบ: ใบงานในรายการ · <strong>คะแนนเฉลี่ยใบที่ปิด</strong> (นับเฉพาะใบที่ปิดและมีคะแนนแล้ว) · เวลาใช้จริงสะสม (MD · 1 MD = 6 ชม.) · กำลังดำเนินการ · ช่องค้นหาเป็นช่องธรรมดาเหนือตาราง (ไม่มีแถบเครื่องมือ) · ส่งออก Excel / CSV ได้จากแถบตาราง</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/member/quality-tickets.webp" alt="ตารางคะแนนในมุมสิทธิ์ Member" /><figcaption>ตารางคะแนนในมุมสิทธิ์ Member</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ภาพนี้แคปด้วยบัญชีตัวอย่างสิทธิ์ member · การ์ดแรกเป็น「ใบงานทั้งหมดของฉัน」และทุกแถวในตารางเป็นใบของเจ้าของบัญชี (คอลัมน์ รหัส · สถานะงาน · จัดการใบงาน · ชนิด · ขนาด · ผู้รับ · ประมาณ · ใช้จริง · คะแนน · วันที่ปิด) · ทุกแถวมีปุ่ม「อัปเดตงาน」และ「ขอทบทวนคะแนน」· ป้าย「คะแนนตรงกับเซิร์ฟเวอร์」ยืนยันว่าคะแนนที่หน้าเว็บคิดตรงกับฝั่งเซิร์ฟเวอร์ · การ์ดคะแนนเฉลี่ยขึ้นป้าย「ต่ำกว่า 75」หรือ「ผ่าน」ตามเป้า ≥ 75</p>
+<p><strong>อ่านภาพนี้:</strong> ภาพนี้แคปด้วยบัญชีตัวอย่างสิทธิ์ member · การ์ดแรกเป็น「ใบงานทั้งหมดของฉัน」และทุกแถวในตารางเป็นใบของเจ้าของบัญชี (คอลัมน์ รหัส · สถานะงาน · จัดการใบงาน · ชนิด · ขนาด · ผู้รับ · ประมาณ · ใช้จริง · คะแนน · วันที่ปิด) · ทุกแถวมีปุ่ม「อัปเดตงาน」และ「ขอทบทวนคะแนน」· ป้าย「คะแนนตรงกับเซิร์ฟเวอร์」ยืนยันว่าคะแนนที่หน้าเว็บคิดตรงกับฝั่งเซิร์ฟเวอร์ · การ์ดคะแนนเฉลี่ยขึ้นป้าย「ต่ำกว่า 75」หรือ「ผ่าน」ตามเป้า ≥ 75</p>
 </article>
 <article class="screen"><h3 id="37b-ตรวจข้อมูลใบงานของฉัน-qualitydata-gaps">3.7b ตรวจข้อมูลใบงานของฉัน (<code>/quality/data-gaps</code>)</h3>
 
@@ -527,10 +544,10 @@
 <li>เปิดเมนู <strong>คุณภาพ &amp; คะแนน → ตรวจข้อมูลใบงาน</strong></li>
 <li>เลือกชิป <strong>ข้อมูลไม่ครบ · ได้คะแนนแล้วแต่ขาดข้อมูล · ยังไม่มีคะแนน · ทั้งหมด</strong> หรือพิมพ์รหัสใบในช่องค้น (หลายรหัสคั่นด้วยช่องว่าง เช่น <code>73655 72775 72415 72416</code>)</li>
 <li>ดูคอลัมน์ <strong>ระดับ</strong> (ต้องแก้ · ควรตรวจ · เสริม) และ <strong>ข้อมูลที่ต้องกรอก / ตรวจ</strong> แล้วคลิกรหัสเพื่อเปิดรายละเอียด</li>
-<li>แก้ข้อมูลบน myProject → หลังซิงก์กด <strong>โหลดข้อมูลล่าสุด</strong> ใบที่ครบแล้วจะหายจากรายการ</li>
+<li>เติมข้อมูลในใบงานได้เลย (ปุ่ม <strong>ลงเวลา</strong> · แท็บภาพรวม → <strong>แก้ไข</strong> สำหรับ Reply Date และ Policy Date · ประมาณการให้หัวหน้าแก้) แล้วกด <strong>โหลดข้อมูลล่าสุด</strong> ใบที่ครบแล้วจะหายจากรายการ · ถ้าแก้บน myProject โดยตรงให้รอซิงก์ก่อน</li>
 </ol>
 <figure class="shot"><img src="manual-screenshots/quality-data-gaps.webp" alt="ตรวจข้อมูลใบงานของฉัน" /><figcaption>ตรวจข้อมูลใบงานของฉัน</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ใบของชนะชัย 131 ใบ ข้อมูลไม่ครบ 90 ใบ (ต้องแก้ 73) · ได้คะแนนแล้วแต่ขาดข้อมูล 40 · ยังไม่มีคะแนน 35 · ตัวอย่าง OP-72415 / OP-72416 ปิดได้ 100 ทั้งที่ประมาณการและเวลาใช้จริงเป็น 0 · OP-72775 ไม่มีวันเข้า QA จึงวัดตรงเวลาจากวันตอบกลับ · OP-73655 ยังไม่มีคะแนน (In QA) และวันส่งครั้งแรก 19/08/2024 อยู่ก่อนวันรับเรื่อง 04/12/2026</p>
+<p><strong>อ่านภาพนี้:</strong> เริ่มที่ชิป「ได้คะแนนแล้วแต่ขาดข้อมูล」เพราะกระทบคะแนนทันที · ใบที่ปิดโดยประมาณการและเวลาใช้จริงเป็น 0 อาจได้คะแนนเต็มทั้งที่ไม่มีข้อมูล จึงต้องเติมค่าให้ครบ · ใบที่ไม่มีวันเข้า QA ระบบวัดตรงเวลาจากวันตอบกลับแทน · วันส่งครั้งแรกที่อยู่ก่อนวันรับเรื่องแปลว่ากรอกวันที่ผิดใน myProject</p>
 </article>
 <article class="screen"><h3 id="38-วิเคราะห์รายคน-6-มิติ-insightsols-ขอทบทวนคะแนน-qualitydisputes-git-ของฉัน-mygit-และ-pdpa-meprivacy">3.8 วิเคราะห์รายคน 6 มิติ (<code>/insights/ols</code>), ขอทบทวนคะแนน (<code>/quality/disputes</code>), Git ของฉัน (<code>/mygit</code>) และ PDPA (<code>/me/privacy</code>)</h3>
 
@@ -544,12 +561,12 @@
 <figure class="shot"><img src="manual-screenshots/quality-disputes.webp" alt="หน้าขอทบทวนคะแนน" /><figcaption>หน้าขอทบทวนคะแนน</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/mygit.webp" alt="หน้า Git &amp; MR และ Unmatched Branches" /><figcaption>หน้า Git &amp; MR และ Unmatched Branches</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/me-privacy.webp" alt="หน้าความเป็นส่วนตัวของฉัน PDPA" /><figcaption>หน้าความเป็นส่วนตัวของฉัน PDPA</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong></p>
+<p><strong>อ่านภาพนี้:</strong></p>
 <ul>
-<li><strong>วิเคราะห์รายคน (ชนะชัย):</strong> ดัชนี <strong>64.2 ต่ำกว่าเป้า 75</strong> · งานเปิด 35 · ปิดแล้ว 96 · โควตา 3.5 MD/สัปดาห์ · ไตรมาส 4/2026 ดัชนี 64.4 ต่ำลงจากไตรมาส 3/2026 (67.6) อยู่ 3.2 แต่แนวโน้มรายเดือน Slope <strong>+0.6/เดือน (เสถียร)</strong> · ส่วนประกอบคะแนนเฉลี่ยของ 96 ใบที่ปิด = ส่งตรงสัปดาห์ 24.2/40 · ความแม่น 18.0/20 · รีวิว 20.0/20 · ไม่ถูกเปิดซ้ำ 18.1/20 รวม <strong>80.3</strong> — แกนที่เสียมากที่สุดคือส่งตรงสัปดาห์ · สูตร R&amp;D คำนวณได้ 64.2 จาก DoD 83.8 · Spike 0.0 · รับเข้า 81.9 · รีวิวและ reopen 95.2 (ตัวอย่างคำนวณดู 1.3)</li>
-<li><strong>ขอทบทวนคะแนน:</strong> ทุกการ์ดเป็น <strong>0</strong> (ไม่มีคำขอในขอบเขต) ตารางขึ้น「ไม่พบข้อมูลที่ตรงกับเงื่อนไข」</li>
-<li><strong>Git &amp; MR:</strong> ป้ายขึ้น「GitLab (mygit) พร้อมซิงก์」 การ์ดคิว MR และ Branch เป็น 0 · ใบงานที่ผูก MR <strong>0% (0 / 1,653 ใบ)</strong> แปลว่าใบของทีมยังไม่มีลิงก์ MR เลย · ภาพของบัญชีตัวอย่างสิทธิ์ member โหลดเสร็จแล้ว หัวข้อเป็น「Git &amp; MR ของฉัน」เห็นกราฟกิจกรรม Git ของตัวเอง 12 สัปดาห์ (Push, MR, คอมเมนต์ · ไม่ใช้คิดคะแนน) ไม่มีชิป「ของฉัน · ของทีม」และไม่มีปุ่มซิงก์ · ใบงานที่ผูก MR ของบัญชีนั้นก็เป็น 0% เช่นกัน</li>
-<li><strong>PDPA (ชนะชัย):</strong> มีผู้เปิดดูคะแนน <strong>4 คน รวม 62 ครั้ง</strong> (บันทึกล่าสุด 20/12/2026 จากหน้าดัชนีคะแนนรายคนและตารางคะแนนทีม) · เก็บประวัติ 5 ปี · ข้อมูลบันทึกบนเซิร์ฟเวอร์และส่งออก JSON ได้ทันที</li>
+<li><strong>วิเคราะห์รายคน:</strong> ดัชนีเทียบเป้า 75 · เทียบไตรมาสนี้กับไตรมาสก่อน และดู Slope ว่าแนวโน้มรายเดือนขึ้นหรือลง · ส่วนประกอบคะแนนเฉลี่ยของใบที่ปิดในปีนี้แยก ส่งตรงสัปดาห์ /40 · ความแม่น /20 · รีวิว /20 · ไม่ถูกเปิดซ้ำ /20 แกนที่เสียมากที่สุดคือจุดที่ควรแก้ก่อน (วิธีคำนวณดู 1.3)</li>
+<li><strong>ขอทบทวนคะแนน:</strong> ถ้าไม่มีคำขอในขอบเขต ทุกการ์ดเป็น 0 และตารางขึ้น「ไม่พบข้อมูลที่ตรงกับเงื่อนไข」</li>
+<li><strong>Git &amp; MR:</strong> ป้าย「GitLab (mygit) พร้อมซิงก์」บอกว่าเชื่อมต่อแล้ว · ใบงานที่ผูก MR เป็น 0% แปลว่าใบของทีมยังไม่มีลิงก์ MR · ภาพของบัญชีตัวอย่างสิทธิ์ member หัวข้อเป็น「Git &amp; MR ของฉัน」เห็นกราฟกิจกรรม Git ของตัวเอง 12 สัปดาห์ (Push, MR, คอมเมนต์ · ไม่ใช้คิดคะแนน) ไม่มีชิป「ของฉัน · ของทีม」และไม่มีปุ่มซิงก์</li>
+<li><strong>PDPA:</strong> บอกว่ามีใครเปิดดูคะแนนของเรากี่คน กี่ครั้ง จากหน้าไหน · เก็บประวัติ 5 ปี · ส่งออก JSON ได้ทันที</li>
 </ul>
 </article>
 <article class="screen"><h3 id="39-สร้างใบงานใหม่จาก-scorecard-work-ปุ่ม--สร้างใบงาน">3.9 สร้างใบงานใหม่จาก Scorecard (<code>/work</code> ปุ่ม <code>+ สร้างใบงาน</code>)</h3>
@@ -568,7 +585,8 @@
 <ul>
 <li>ปุ่มบันทึกจริง (「สร้างใบงานบน myProject」, 「บันทึกลง myProject」) <strong>กดไม่ได้</strong></li>
 <li>ปุ่ม <strong>「ตรวจกับ myProject」</strong> ยังใช้ได้ — ใช้ลองกรอกและดูว่าฟอร์มผ่านหรือไม่โดยไม่บันทึก</li>
-<li>ลากการ์ดใบ myProject บนบอร์ด จะขึ้น <strong>「Writeback ปิดอยู่」</strong> แล้วคืนการ์ดที่เดิม</li>
+<li>ลากการ์ดใบ myProject บนบอร์ด จะบอกให้ย้ายสถานะใน myProject แล้วคืนการ์ดที่เดิม</li>
+<li>ปุ่มใต้หัวใบงาน (เปลี่ยนสถานะ · ลงเวลา · แก้วันส่ง · ถูกงานด่วนแทรก · จ่ายงาน) บันทึกไม่ได้</li>
 <li>หากต้องการใช้งานจริง ให้แจ้งผู้ดูแลระบบ (ดูบทที่ 5)</li>
 </ul>
 </article>
@@ -592,7 +610,7 @@
 </dl>
 <figure class="shot"><img src="manual-screenshots/cockpit.webp" alt="ภาพรวมงาน Cockpit โหมดสว่าง" /><figcaption>ภาพรวมงาน Cockpit โหมดสว่าง</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/dark/cockpit.webp" alt="ภาพรวมงาน Cockpit โหมดมืด" /><figcaption>ภาพรวมงาน Cockpit โหมดมืด</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> มุม <code>ทีมทั้งหมด · ดูภาพรวมองค์กร</code> (นับเฉพาะคนที่เปิดใช้ช่วงทดลอง) ดัชนีเฉลี่ยทีม <strong>59.7 ต่ำกว่าเป้า 15.3</strong> · ภาระงานในมือ <strong>1,153.8 MD</strong> จาก <strong>1,341 ใบเปิด</strong> (ขาด Est 501 ใบ จึงเป็นตัวเลขขั้นต่ำ) · ส่งตรงเวลา <strong>71%</strong> (เป้า 90%) · ผ่านรอบแรก <strong>80.13%</strong> ไม่มีใบหลุดขึ้นระบบจริง · ใบงานทั้งหมด <strong>1,653 ใบ</strong> = เสร็จ 312 · กำลังทำ 792 · รอ 549 · Donut <strong>19% เสร็จ</strong> (รอ 549 · กำลังทำ 74 · กำลังตรวจ 718 · เสร็จ 312) (แถบใบงาน「กำลังทำ 792」รวมใบที่กำลังตรวจด้วย) — งานกองอยู่ที่ขั้นตรวจ 718 ใบ ไม่ใช่ขั้นพัฒนา · จังหวะทีม 6 เดือนใช้ไป <strong>296.6 MD จากโควตา 3,752.3 MD (8%)</strong> · เกณฑ์คุณภาพ: ผ่านรอบแรก 250 ใบ (80%) · รีวิวซ้ำ 48 (15%) · เปิดแก้ซ้ำ 14 (4%) · เรดาร์ความเสี่ยงพบงานติดวิกฤต 2 รายการ (เลย Policy SLA) · Sidebar ขึ้นการ์ด「ดัชนีคะแนนฉัน」64.2 ป้าย「เร่งสปีด」(เหลือ 0.0 MD · เปิด 35 ใบ) · ภาพโหมดมืดเป็นข้อมูลชุดเดียวกัน</p>
+<p><strong>อ่านภาพนี้:</strong> แถวบนบอกดัชนีเฉลี่ยของทีมเทียบเป้า ภาระงานในมือ (เป็นตัวเลขขั้นต่ำ ถ้ายังมีใบไม่มี Est) ส่งตรงเวลา และผ่านรอบแรก · แถบใบงาน「กำลังทำ」รวมใบที่กำลังตรวจด้วย ส่วน Donut แยกกำลังทำกับกำลังตรวจออกจากกัน ใช้ดูว่างานกองที่ขั้นพัฒนาหรือขั้นตรวจ · จังหวะทีมเทียบ MD ที่ปิดกับโควตารายเดือน · เรดาร์ความเสี่ยงบอกงานติดวิกฤตที่เลย Policy SLA · ภาพโหมดมืดเป็นข้อมูลชุดเดียวกัน</p>
 <blockquote><strong>เลือกทีมบน <code>/cockpit</code>:</strong> เลือกทีมจาก dropdown <strong>「ทีม」</strong> บนแถบตัวกรองด้านบน แล้ว URL (<code>teamId</code>) ป้าย <strong>「กำลังกรอง」</strong> และ KPI จะเปลี่ยนตามทีมที่เลือก · ตัวเลข KPI นับขึ้นแบบภาพเคลื่อนไหว ถ้าแท็บเบราว์เซอร์อยู่เบื้องหลังอาจค้างค่าระหว่างนับ ไม่ใช่ข้อมูลผิด</blockquote>
 </article>
 <article class="screen"><h3 id="42-แดชบอร์ดทีม-team">4.2 แดชบอร์ดทีม (<code>/team</code>)</h3>
@@ -602,8 +620,8 @@
 <div class="detail-row"><dt>เครื่องมือบนจอ</dt><dd>ตัวเลือก <strong><code>ดูคะแนน</code>: ปัจจุบัน (คำนวณสด) / งวดที่ล็อกไว้</strong> (แท็บคะแนนรายคน) และปุ่ม <strong>ดูบอร์ดงาน · ดูตารางคะแนน</strong> · แท็บ <strong>กราฟแนวโน้ม &amp; โควตา · คะแนนรายคน</strong> · แผงขวามีรายชื่อสมาชิกทุกคน (ใบที่ถือ · โควตา · ดัชนี · ค้นหาได้) กดชื่อเพื่อดูการ์ดสรุปด้านบน หรือกด「เปิดโปรไฟล์เต็ม →」· แผง <strong>แจ้งเตือนใบงานเปิด</strong> ที่เกินกำหนดส่ง / เลย Policy Date / เวลาจริงเกิน Estimate</dd></div>
 </dl>
 <figure class="shot"><img src="manual-screenshots/team.webp" alt="แดชบอร์ดทีม /team" /><figcaption>แดชบอร์ดทีม /team</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ตัวกรอง <code>ทุกทีมในสิทธิ์</code> แต่ช่วงทดลองเปิดใช้ทีมเดียว จึงขึ้น <strong>1 ทีม · 38 สมาชิก</strong> · งานของสมาชิกทั้งปี 2026 <strong>1,653 ใบ</strong> · ส่งตรงเวลา <strong>66.3%</strong> (ป้าย「ต่ำกว่า 75」) · ผ่าน QA รอบแรก <strong>80.1%</strong> · ดัชนีเฉลี่ย <strong>59.7</strong> ต่ำกว่าเป้า 75 · แผงแจ้งเตือนมี <strong>1,769 รายการ</strong> ส่วนใหญ่เป็นใบที่เกินกำหนดส่งหรือเลย Policy Date แต่ยังไม่ปิด — ตัวเลขสูงเพราะนับทุกเหตุของทุกใบเปิด ใช้เป็นรายการไล่ปิดงาน ไม่ใช่จำนวนใบ</p>
-<blockquote><strong>มุมมอง Member (อัปเดต 9 ธ.ค.)</strong>: สมาชิกเห็นทีมของตัวเองและดัชนีเฉพาะการ์ดของตัวเอง การ์ดเพื่อนร่วมทีมไม่มีดัชนี และไม่มีแท็บ Heatmap</blockquote>
+<p><strong>อ่านภาพนี้:</strong> บรรทัดบนบอกจำนวนทีมและสมาชิกที่นับ ช่วงทดลองนับเฉพาะทีมที่เปิดใช้แม้เลือก <code>ทุกทีมในสิทธิ์</code> · ส่งตรงเวลา ผ่าน QA รอบแรก และดัชนีเฉลี่ยมีป้ายเทียบเป้า · จำนวนในแผงแจ้งเตือนนับทุกเหตุของทุกใบเปิด ใบเดียวอาจมีหลายรายการ ใช้เป็นรายการไล่ปิดงาน ไม่ใช่จำนวนใบ</p>
+<blockquote><strong>มุมมอง Member</strong>: สมาชิกเห็นทีมของตัวเองและดัชนีเฉพาะการ์ดของตัวเอง การ์ดเพื่อนร่วมทีมไม่มีดัชนี และไม่มีแท็บ Heatmap</blockquote>
 </article>
 <article class="screen"><h3 id="43-พนักงาน--ทีม-workspacepeople-และห้องทำงานรายบุคคล">4.3 พนักงาน &amp; ทีม (<code>/workspace/people</code>) และห้องทำงานรายบุคคล</h3>
 
@@ -615,7 +633,7 @@
 <figure class="shot"><img src="manual-screenshots/workspace-people-table.webp" alt="ทำเนียบพนักงาน มุมมองตาราง" /><figcaption>ทำเนียบพนักงาน มุมมองตาราง</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/org-teams.webp" alt="แท็บทีม 8 ทีม" /><figcaption>แท็บทีม 8 ทีม</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/workspace-person.webp" alt="ห้องทำงานรายบุคคล ชนะชัย" /><figcaption>ห้องทำงานรายบุคคล ชนะชัย</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> องค์กรมี <strong>8 ทีม · 194 คน</strong> งานเปิดรวม <strong>1,889 ใบ</strong> (ภาพตาราง) · ภาพการ์ดกรองตามทีมที่เปิดใช้ช่วงทดลองจึงเหลือ <strong>38 คน</strong> งานเปิด 1,341 ใบ ดัชนีเฉลี่ย 59.7 (จาก 37 คนที่มีคะแนน) · ดัชนีเฉลี่ยทั้งองค์กรขึ้นต่างกันตามมุม (ตาราง 68.2 จาก 126 คน · แท็บทีม 64.3 จาก 91 คน) เพราะนับเฉพาะคนที่มีคะแนนในมุมนั้น · แท็บทีม: ทีมใหญ่สุดคือ OP-Operations 104 คน รองลงมา RD-Research and Development 38 คน (R&amp;D 36 · QA 2) และ BD-Business Development 29 คน · Workspace ของชนะชัย: ดัชนี <strong>64.2</strong> (เป้า 75) · ใบเปิด 35 · ปิดแล้ว 96 · การ์ดแผนส่งมอบขึ้น <strong>131%</strong> (ปิด 214.9 MD เทียบโควตา 163.8 MD ของรอบ 01/01–20/12/2026) · แท็บภาพรวมเรียงงานเปิดล่าสุด (เช่น <code>OP-74074</code> ลงมา ทั้งหมดอยู่ Backlog)</p>
+<p><strong>อ่านภาพนี้:</strong> มุมตารางนับทั้งองค์กร ส่วนมุมการ์ดกรองตามทีมที่เปิดใช้ช่วงทดลอง จำนวนคนจึงต่างกัน · ดัชนีเฉลี่ยนับเฉพาะคนที่มีคะแนนในมุมนั้น · Workspace รายบุคคล: การ์ดแผนส่งมอบเทียบ MD ที่ปิดกับโควตาตั้งแต่ต้นปี เกิน 100% แปลว่าปิดงานได้มากกว่าโควตา · แท็บภาพรวมเรียงงานเปิดล่าสุดก่อน</p>
 </article>
 <article class="screen"><h3 id="44-ฮับบริหารงานทีม-work--7-มุมมองในชุดตัวกรองเดียว">4.4 ฮับบริหารงานทีม (<code>/work/*</code> — 7 มุมมองในชุดตัวกรองเดียว)</h3>
 
@@ -631,13 +649,13 @@
 <figure class="shot"><img src="manual-screenshots/work-board.webp" alt="บอร์ดงานทีม Kanban" /><figcaption>บอร์ดงานทีม Kanban</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/work-timeline.webp" alt="ไทม์ไลน์ Gantt งานทีม" /><figcaption>ไทม์ไลน์ Gantt งานทีม</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/work-list.webp" alt="รายการใบงานปฏิบัติการ" /><figcaption>รายการใบงานปฏิบัติการ</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong></p>
+<p><strong>อ่านภาพนี้:</strong></p>
 <ul>
-<li><strong>สรุปงาน:</strong> เปิดอยู่ <strong>1,341 ใบ (1,153.8 MD ประมาณ)</strong> · ปิดแล้ว 312 ใบในรอบ 180 วัน จาก 1,653 ใบในมุมมอง · <strong>เกินกำหนดส่ง 1,243 ใบ</strong> (เกือบทุกใบที่เปิด) · นอกแผน 0 · ถังวันส่ง: เกินกำหนด 1,243 · พรุ่งนี้ 8 · หลังจากนี้ 90 · สุขภาพโปรเจกต์ <strong>162 โปรเจกต์</strong> = เลยกำหนด 157 · ปิดครบ 4 · รอ 1 · เดินงาน 0 · โปรเจกต์ที่ค้างมากสุดคือ myHR Corporation - Standard myHR Plus FULL TEST (ปิด 13/418 · ค้าง 405) — ควรไล่ปรับวันส่งของใบเก่าให้ตรงจริงก่อนใช้ตัวเลขเกินกำหนดตัดสินทีม</li>
-<li><strong>งานรอจัด:</strong> <strong>513 ใบ</strong> รวม Est <strong>136.18 MD</strong> (35 หน้า) หลายใบยังไม่ระบุขนาดและ Est = 0.00 MD</li>
-<li><strong>บอร์ดทีม:</strong> ภาพนี้ (ตัวกรอง <code>ทุกทีมในสิทธิ์</code>) นับ <strong>เปิด 1,897 · ทั้งหมด 2,593 · เสร็จ 696</strong> ใน 180 วัน (478 MD) · ส่งตรงเวลา 65% · ผ่านรอบแรก 87% และมีการ์ดสาย SUP / INFRA / IMP ด้วย ตัวเลขจึงสูงกว่าหน้าอื่นในฮับที่นับเฉพาะคนที่เปิดใช้ (1,341 ใบเปิด)</li>
-<li><strong>ไทม์ไลน์ Gantt:</strong> 1,341 รายการ แสดง 150 รายการแรก · โครงสร้างแม่-ลูก 18 ใบลูก</li>
-<li><strong>รายการใบงาน:</strong> ตัวกรองทีมของฉัน · RD-Research and Development · <strong>1,341 ใบ</strong> (รอเริ่ม 549 · กำลังทำ 74 · ตรวจ 718) เรียงใบเก่าก่อน เช่น <code>OP-15613</code> กำหนดส่ง 16/02/2024 ยังขึ้น「ทัน Policy」— สถานะ Policy กับวันส่งเป็นคนละเกณฑ์</li>
+<li><strong>สรุปงาน:</strong> ถ้าใบเปิดเกือบทุกใบขึ้น「เกินกำหนดส่ง」ให้ไล่ปรับวันส่งของใบเก่าให้ตรงจริงก่อนใช้ตัวเลขนี้ตัดสินทีม · สุขภาพโปรเจกต์นับ เลยกำหนด · ปิดครบ · รอ · เดินงาน และเรียงโปรเจกต์ที่ค้างมากสุดก่อน</li>
+<li><strong>งานรอจัด:</strong> บอกจำนวนใบและ Est รวม ใบที่ยังไม่ระบุขนาดขึ้น Est = 0.00 MD จึงยังไม่ถูกนับในภาระงาน</li>
+<li><strong>บอร์ดทีม:</strong> นับใบเปิดและใบที่ปิดในปีนี้ตามตัวกรองทีม · การ์ดบอกสายงานของแต่ละใบ</li>
+<li><strong>ไทม์ไลน์ Gantt:</strong> แสดงครั้งละไม่เกิน 150 รายการ และมีป้ายบอกจำนวนทั้งหมด · โครงสร้างแม่-ลูกขยายได้</li>
+<li><strong>รายการใบงาน:</strong> เรียงใบเก่าก่อน · ใบที่เลยกำหนดส่งอาจยังขึ้น「ทัน Policy」เพราะสถานะ Policy กับวันส่งเป็นคนละเกณฑ์</li>
 </ul>
 <ol>
 <li><strong>คิวจ่ายงาน &amp; AI Match (แท็บ「คิวจ่ายงาน」 = งานรอจัดชิป「ยังไม่มีผู้รับ」· <code>/work/backlog?assign=unassigned</code>)</strong> — สำหรับ Lead / Manager / Admin: การ์ด ข้อเสนอจ่ายงาน · คิว Implement · คิว R&amp;D · ตารางกำลังคน · <strong>ข้อเสนอจ่ายงานตามโควตา</strong> (จับคู่อัตโนมัติ กันนอกแผน 1 MD งานค้างไม่เกิน 2 XL ไม่เกิน 1 · หน้าละ 10 รายการ) · ปุ่ม <strong>「✨ AI แนะนำคน」</strong> · แผง <strong>กำลังคนว่างในสัปดาห์</strong> (เช่น <code>ว่าง 3 MD · งานค้าง 0/2</code>) · คิวนี้นับเฉพาะใบเปิดที่ยังไม่มีผู้รับ จึงไม่เท่ากับ「งานรอจัด」· ทุกการจ่ายงานมี dialog ยืนยันก่อนเขียนกลับ myProject</li>
@@ -647,14 +665,14 @@
 <figure class="shot"><img src="manual-screenshots/work-backlog-assign.webp" alt="งานรอจัด มุมยังไม่มีผู้รับ พร้อมคิวจ่ายงาน &amp; AI Match" /><figcaption>งานรอจัด มุมยังไม่มีผู้รับ พร้อมคิวจ่ายงาน &amp; AI Match</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/work-handoff.webp" alt="งานค้างและอายุ SLA ข้ามทีม" /><figcaption>งานค้างและอายุ SLA ข้ามทีม</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/team-time.webp" alt="ตารางลงเวลาทีม" /><figcaption>ตารางลงเวลาทีม</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong></p>
+<p><strong>อ่านภาพนี้:</strong></p>
 <ul>
-<li><strong>คิวจ่ายงาน:</strong> <strong>0 ใบ</strong> ที่ยังไม่มีผู้รับ — ระบบบอกว่าคิวว่างเพราะใบส่วนใหญ่มีผู้รับแล้ว และยังมีงานรอจัด 513 ใบให้จัดลำดับ · ตารางกำลังคน 38 คน <strong>พร้อมรับงาน 3 / 38 คน</strong> (ว่างคนละ 2.83–3 MD) — ทีมเกือบทั้งหมดไม่มีโควตาว่างในสัปดาห์นี้</li>
-<li><strong>งานค้าง &amp; SLA:</strong> รอ Code Review 0 · <strong>รอตรวจ QA 718 ใบ เกิน SLA 164 ใบ</strong> · ไม่มีใบติด Blocker แต่ตีกลับรอ Dev แก้ 36 ใบ · เวลาส่งต่อเฉลี่ย <strong>9.15 ชม.</strong> เกินเกณฑ์ 6 ชม. · ใบค้าง SLA 792 ใบ · งานที่ขวางข้ามทีม「QA รอ Dev แก้ Bug Reopened」กำลังรอ 36 ใบ (เช่น <code>OP-73413</code>) — จุดที่ต้องเร่งคือคิว QA</li>
-<li><strong>ลงเวลาทีม:</strong> สัปดาห์ 14–18/12/2026 สมาชิก 38 คน <strong>ลงเวลา 0 ชม. ทุกคน</strong> และไม่มีวันที่มีกิจกรรม Git — ระบบบอกว่า 0 ชม. แปลว่ายังไม่ซิงก์เวลาจาก myProject ไม่ใช่ไม่มีงาน</li>
+<li><strong>คิวจ่ายงาน:</strong> 0 ใบแปลว่าทุกใบมีผู้รับแล้ว ให้ไปจัดลำดับที่งานรอจัดแทน · ตารางกำลังคนบอกว่าใครพร้อมรับงานและว่างกี่ MD</li>
+<li><strong>งานค้าง &amp; SLA:</strong> การ์ดบอกใบที่รอ Code Review · รอตรวจ QA และที่เกิน SLA · ใบที่ตีกลับรอ Dev แก้ · เวลาส่งต่อเฉลี่ยเทียบเกณฑ์ 6 ชม. · รายการงานที่ขวางข้ามทีมบอกว่าใครรอใคร</li>
+<li><strong>ลงเวลาทีม:</strong> ถ้าทุกคนขึ้น 0 ชม. แปลว่ายังไม่ซิงก์เวลาจาก myProject ไม่ใช่ไม่มีงาน</li>
 </ul>
 </article>
-<article class="screen"><h3 id="45-ศูนย์รายละเอียดโปรเจกต์--cicd-orgprojectsid--ตัวอย่าง-abeam-consulting-31">4.5 ศูนย์รายละเอียดโปรเจกต์ &amp; CI/CD (<code>/org/projects/:id</code> — ตัวอย่าง ABeam Consulting <code>31</code>)</h3>
+<article class="screen"><h3 id="45-ศูนย์รายละเอียดโปรเจกต์--cicd-orgprojectsid">4.5 ศูนย์รายละเอียดโปรเจกต์ &amp; CI/CD (<code>/org/projects/:id</code>)</h3>
 
 <ul>
 <li>ส่วนหัวของหน้าบอกชื่อ รหัส กำหนดส่งถัดไป (และเลยกำหนดกี่วัน) ป้ายเปิดใช้งาน ปุ่ม <strong>แคตตาล็อก</strong> · <strong>รีเฟรช</strong> · การ์ด KPI 4 ใบ: <strong>ความคืบหน้าภาพรวม</strong> (คิดจาก MD ประมาณการของใบที่ปิด) · <strong>ประมาณการ Man-day</strong> (พร้อม MD ใช้จริง) · <strong>ใบงานคงค้าง</strong> · <strong>งานติดขัด / ข้อบกพร่อง</strong> · แผงขวา <strong>ภาพรวมโปรเจกต์</strong> สรุปสถานะ กำหนดถัดไป ใบงาน ติดบล็อก/บั๊ก และ MD ใช้จริง/ประมาณการ</li>
@@ -664,10 +682,10 @@
 <p>  2. <strong>ใบงานในโปรเจกต์</strong>: ตารางใบงานของโปรเจกต์ (รหัส · หัวข้อ · สายงาน · สถานะ · ผู้รับผิดชอบ · ประมาณ MD · กำหนดส่ง) ส่งออก Excel/CSV ได้</p>
 <p>  3. <strong>Git &amp; กิ่งโค้ด</strong>: ผูก Multi-Repo GitLab เข้าโปรเจกต์ (ระบุบทบาทแต่ละ repo เช่น Angular · API · JBoss แล้วกด「บันทึกการผูก Repo」) ดู Release/Tag/Pipeline หลังผูก และสร้างใบงาน myProject จาก Branch ที่ยังไม่ผูกใบงาน · แผงขวาแสดงทีมที่รับผิดชอบและคนที่มีงานมากที่สุด</p>
 <p>  4. <strong>ทีม &amp; บุคลากร</strong>: ดูผู้รับผิดชอบหลักภายในโปรเจกต์</p>
-<figure class="shot"><img src="manual-screenshots/project-overview.webp" alt="ศูนย์โปรเจกต์ ABeam ภาพรวมและสุขภาพ" /><figcaption>ศูนย์โปรเจกต์ ABeam ภาพรวมและสุขภาพ</figcaption></figure>
+<figure class="shot"><img src="manual-screenshots/project-overview.webp" alt="ศูนย์โปรเจกต์ ภาพรวมและสุขภาพ" /><figcaption>ศูนย์โปรเจกต์ ภาพรวมและสุขภาพ</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/project-tickets.webp" alt="ศูนย์โปรเจกต์ แท็บใบงานในโปรเจกต์" /><figcaption>ศูนย์โปรเจกต์ แท็บใบงานในโปรเจกต์</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/project-git.webp" alt="ศูนย์โปรเจกต์ แท็บ Git &amp; กิ่งโค้ด" /><figcaption>ศูนย์โปรเจกต์ แท็บ Git &amp; กิ่งโค้ด</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ABeam Consulting (Thailand) Co. Ltd. มี <strong>115 ใบ ปิดแล้ว 111</strong> ความคืบหน้า <strong>95%</strong> · ประมาณการ <strong>66.6 MD</strong> ใช้จริง <strong>50.38 MD</strong> (ใช้น้อยกว่าที่ประมาณ) · คงค้าง 4 ใบ · ติดบล็อก/บั๊ก 0 · แต่กำหนดส่งถัดไป 25/08/2026 <strong>เลยมาแล้ว 117 วัน</strong> และ myProject ตั้งสถานะ「หลุดแผน」(สมาชิก 77 คน) — งานเกือบเสร็จแต่วันส่งไม่ได้ปรับตาม · แท็บใบงานมี 115 ใบ ใบที่ยังเปิดมีทั้ง Ready for QA และ Backlog (เช่น <code>OP-73602</code> Backlog กำหนดส่ง 25/12/2026) · แท็บ Git: <strong>ยังไม่ได้ผูก Git Repository (0 repo · 0 กิ่ง)</strong> · ทีมที่รับผิดชอบ RD-Research and Development · คนที่ทำงานในโปรเจกต์ทั้งหมด 26 คน</p>
+<p><strong>อ่านภาพนี้:</strong> ความคืบหน้าคือใบที่ปิดต่อใบทั้งหมด · เทียบประมาณการกับใช้จริงเพื่อดูว่าโปรเจกต์ใช้เวลาเกินหรือไม่ · ถ้าใกล้เสร็จแต่กำหนดส่งถัดไปเลยมานาน แปลว่าวันส่งใน myProject ไม่ได้ปรับตาม · แท็บ Git ขึ้น「ยังไม่ได้ผูก Git Repository」จนกว่าจะผูก repo · ด้านล่างบอกทีมที่รับผิดชอบและคนที่มีใบในโปรเจกต์</p>
 <p><strong>การ์ด「ภาพรวมจาก myProject」</strong> — แสดงข้อมูลหน้าโปรเจกต์บน myProject: สถานะ · คำอธิบายสถานะ · รายละเอียดโปรเจกต์ (กด「ดูทั้งหมด / ย่อ」) · วันที่ · ฟิลด์ของโปรเจกต์ (เช่น ผู้จัดการโปรเจกต์ ประเภทบริการ) และลิงก์ <strong>「เปิดใน myProject」</strong> · เบอร์โทร/อีเมลผู้ติดต่อแสดงเฉพาะ Lead ขึ้นไป</p>
 <p><strong>แก้ข้อมูลโปรเจกต์บน myProject</strong> — สำหรับ <strong>Lead / Manager / Admin</strong> · ต้องเปิด writeback</p>
 <ol>
@@ -677,7 +695,7 @@
 </ol>
 <blockquote><strong>ข้อควรระวัง:</strong> ช่อง <strong>คำอธิบายสถานะ</strong> อาจแสดงเป็น HTML ดิบจาก myProject (มีแท็กตาราง/HTML ปน) — แก้เฉพาะข้อความที่ต้องการ อย่าลบแท็ก หรือถ้าข้อความซับซ้อนให้แก้บน myProject แทน   <strong>ความลับในรายละเอียดโปรเจกต์:</strong> ส่วน「รายละเอียดโปรเจกต์」แสดงข้อความจาก myProject ตามจริง — ถ้าทีมเคยจดรหัสผ่านเครื่อง/ฐานข้อมูลไว้ในหน้าโปรเจกต์ ข้อความนั้นจะเห็นได้ใน myTask ด้วย ให้ย้ายความลับไปเก็บในที่ที่ปลอดภัยและลบออกจากหน้าโปรเจกต์บน myProject</blockquote>
 <figure class="shot"><img src="manual-screenshots/project-op-edit.webp" alt="แก้ข้อมูลโปรเจกต์บน myProject จากการ์ดภาพรวม" /><figcaption>แก้ข้อมูลโปรเจกต์บน myProject จากการ์ดภาพรวม</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> กด「แก้ไข」บนการ์ดของ ABeam แล้วฟอร์มขึ้นแถบส้ม <strong>「Writeback ปิดอยู่ (OPENPROJECT_WRITEBACK=false) · ตรวจกับ myProject ได้ แต่ยังบันทึกไม่ได้」</strong> · กลุ่ม「ข้อมูลหลัก」มีชื่อโปรเจกต์ (บังคับ) · สถานะโปรเจกต์ (<code>หลุดแผน</code>) และช่องคำอธิบายสถานะที่เห็นแท็ก HTML ดิบ (<code>&lt;figure …&gt;&lt;table …&gt;</code>) ตรงกับข้อควรระวังด้านบน · ท้ายฟอร์มมีปุ่ม「ล้างที่แก้」「ตรวจกับ myProject」「บันทึกลง myProject」</p>
+<p><strong>อ่านภาพนี้:</strong> เมื่อปิดเขียนกลับไว้ ฟอร์มขึ้นแถบส้ม <strong>「Writeback ปิดอยู่ (OPENPROJECT_WRITEBACK=false) · ตรวจกับ myProject ได้ แต่ยังบันทึกไม่ได้」</strong> · กลุ่ม「ข้อมูลหลัก」มีชื่อโปรเจกต์ (บังคับ) สถานะโปรเจกต์ และคำอธิบายสถานะที่อาจเห็นแท็ก HTML ดิบตามข้อควรระวังด้านบน · ท้ายฟอร์มมีปุ่ม「ล้างที่แก้」「ตรวจกับ myProject」「บันทึกลง myProject」</p>
 </article>
 <article class="screen"><h3 id="46-คุณภาพ--ตรวจข้อมูล-quality">4.6 คุณภาพ &amp; ตรวจข้อมูล (<code>/quality/*</code>)</h3>
 
@@ -694,25 +712,25 @@
 <figure class="shot"><img src="manual-screenshots/quality-time-audit.webp" alt="เช็กเวลา 3 ทาง 3-Way Time Audit" /><figcaption>เช็กเวลา 3 ทาง 3-Way Time Audit</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/quality-report.webp" alt="ศูนย์วิเคราะห์ข้อมูลเชิงลึกและ Sync Hygiene" /><figcaption>ศูนย์วิเคราะห์ข้อมูลเชิงลึกและ Sync Hygiene</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/quality-ai.webp" alt="งาน AI &amp; Spike" /><figcaption>งาน AI &amp; Spike</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong></p>
+<p><strong>อ่านภาพนี้:</strong></p>
 <ul>
-<li><strong>ตารางคะแนน:</strong> <strong>6,865 ใบที่ปิดย้อนหลัง</strong> (ปิดในรอบ 180 วัน 312 ใบ) · คะแนนเฉลี่ยใบที่ปิด <strong>84.7 ผ่านเป้า ≥ 75</strong> · เวลาใช้จริงสะสม 8.84 MD (เฉพาะหน้าที่แสดง) · คะแนนตรงกับเซิร์ฟเวอร์ — คะแนนรายใบเฉลี่ยผ่านเป้า แต่ดัชนีรายคนยังต่ำเพราะดัชนีรวมแกนอื่นด้วย (ดู 1.3)</li>
-<li><strong>ตรวจคุณภาพ QA:</strong> ผ่านรอบแรก <strong>80.13%</strong> ต่ำกว่าเป้า ≥ 85% · อัตราตีกลับ <strong>19.87%</strong> (ใบปิดที่เคยตีกลับ 62 จาก 312 ใบ · ยังเปิดอีก 239 ใบไม่นับ) · บั๊กหลุด Production <strong>0%</strong> · หลักฐานส่งมอบ <strong>0%</strong> (ขาดหลักฐาน 792 จาก 792 ใบ — เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย) · แท็บวิเคราะห์ Reopen มี 301 ใบ</li>
-<li><strong>เช็กเวลา 3 ทาง:</strong> ตรวจ <strong>1,653 ใบ</strong> พบลืมลงเวลา Actual <strong>29 ใบ</strong> (ปิดแล้วแต่ myProject = 0) · กำลังทำแต่ไม่มี MR/Commit <strong>74 ใบ</strong> · เกิน 1.5x <strong>62 ใบ</strong> — ใบกำลังทำทั้ง 74 ใบยังไม่มีโค้ดใน Git ซึ่งสอดคล้องกับใบที่ผูก MR 0% บน <code>/mygit</code></li>
-<li><strong>ตรวจข้อมูล &amp; ความเสี่ยง:</strong> ความสมบูรณ์ข้อมูล <strong>31%</strong> (ใบสมบูรณ์ 510 / 1,653) · ข้อมูลไม่สอดคล้อง <strong>2,226 รายการ</strong> · ค่าผิดปกติ 56 ใบ · ใบเปิดเสี่ยงหลุดแผน <strong>282 จาก 1,341 ใบ</strong> · โค้ชรายคน 38 คน · แหล่งคำนวณ: คำนวณในระบบ</li>
-<li><strong>งาน AI &amp; Spike:</strong> ไม่มีใบ AI / Spike / myBOX / AI Agent ในมุมนี้ (ทุกการ์ด 0) · สัดส่วน Spike R&amp;D <strong>0.0% (0 / 143.5 MD)</strong> — ตรงกับแกนคุณภาพ Spike = 0 ในดัชนีของชนะชัย</li>
+<li><strong>ตารางคะแนน:</strong> คะแนนเฉลี่ยใบที่ปิดอาจผ่านเป้าทั้งที่ดัชนีรายคนยังต่ำ เพราะดัชนีรวมแกนอื่นด้วย (ดู 1.3) · เวลาใช้จริงสะสมนับเฉพาะหน้าที่แสดง</li>
+<li><strong>ตรวจคุณภาพ QA:</strong> ผ่านรอบแรกเทียบเป้า ≥ 85% · อัตราตีกลับนับเฉพาะใบที่ปิดแล้ว · หลักฐานส่งมอบ 0% เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย</li>
+<li><strong>เช็กเวลา 3 ทาง:</strong> ลืมลงเวลา Actual คือใบที่ปิดแล้วแต่ myProject = 0 · กำลังทำแต่ไม่มี MR/Commit · เกิน 1.5x ของที่ประมาณ</li>
+<li><strong>ตรวจข้อมูล &amp; ความเสี่ยง:</strong> ความสมบูรณ์ข้อมูลคือใบที่ข้อมูลครบต่อใบทั้งหมด · ข้อมูลไม่สอดคล้องนับเป็นรายการ ใบเดียวมีได้หลายรายการ · ดูใบเปิดเสี่ยงหลุดแผนก่อน</li>
+<li><strong>งาน AI &amp; Spike:</strong> ทุกการ์ดเป็น 0 เมื่อไม่มีใบประเภท AI / Spike ในมุมนั้น และแกนคุณภาพ Spike ของสาย R&amp;D จะเป็น 0 ตามไปด้วย</li>
 </ul>
 </article>
 <article class="screen"><h3 id="47-แจ้งเตือน-teams--ai-briefing-teams-และรายงาน-snapshot-reports">4.7 แจ้งเตือน Teams &amp; AI Briefing (<code>/teams</code>) และรายงาน Snapshot (<code>/reports</code>)</h3>
 
 <ul>
 <li><strong>แจ้งเตือน Teams (<code>/teams</code> · แท็บ「แจ้งเตือน &amp; AI Briefing」ในหมวดทีม)</strong>: ตั้งชื่อช่องและชนิดเหตุ (เช่น เตือนใกล้หมดสัปดาห์ · เตือนเกิน Estimate 50%) แล้วจำลองร่างข้อความในหน้า หรือส่งเข้า Microsoft Teams จริงผ่าน Incoming Webhook (ปุ่ม「ตั้งค่า Webhook &amp; ช่องทีม」) เฉพาะเหตุและรหัสใบงาน (<strong>ไม่เปิดเผยอันดับคะแนนรายคน</strong>) · การ์ด <strong>AI Executive Briefing ส่งเข้า Teams</strong> เลือกรายวัน/รายสัปดาห์แล้วกด <strong><code>สร้างสรุปด้วย AI</code></strong> เพื่อดูตัวอย่างหรือส่งเข้า Teams</li>
-<li><strong>แจ้งเตือนแยกตามทีม (อัปเดต 9 ธ.ค.)</strong>: ใบของทีมที่ใส่ webhook ไว้ (<code>/integrations</code> → Microsoft Teams →「ส่งแจ้งเตือนแยกตามทีม」) จะเข้าช่องของทีมนั้น ทีมที่ยังไม่ใส่ใช้ช่องกลาง · แอดมินเปิด <strong>สรุปรายวัน</strong> ได้ที่ <code>/admin?tab=scoring</code> · ข้อความที่ส่งไม่ผ่านดูที่ <code>/integrations</code> แท็บ「คิวส่งข้อความ &amp; Webhook」</li>
+<li><strong>แจ้งเตือนแยกตามทีม</strong>: ใบของทีมที่ใส่ webhook ไว้ (<code>/integrations</code> → Microsoft Teams →「ส่งแจ้งเตือนแยกตามทีม」) จะเข้าช่องของทีมนั้น ทีมที่ยังไม่ใส่ใช้ช่องกลาง · แอดมินเปิด <strong>สรุปรายวัน</strong> ได้ที่ <code>/admin?tab=scoring</code> · ข้อความที่ส่งไม่ผ่านดูที่ <code>/integrations</code> แท็บ「คิวส่งข้อความ &amp; Webhook」</li>
 <li><strong>รายงาน (<code>/reports</code>)</strong>: อ่านผลคะแนนเฉพาะจาก <strong>งวดที่ล็อกคะแนนแล้ว (KPI Snapshot) เท่านั้น</strong> — จะไม่คำนวณย้อนหลังทับจากใบเปิดปัจจุบัน หากยังไม่มีงวดที่ล็อกระบบจะแจ้งอย่างชัดเจนพร้อมปุ่ม <strong>「ไปหน้าตรวจก่อนล็อกคะแนน」</strong> (<code>/admin/snapshot-check</code>) ให้ตรวจความพร้อมและล็อกก่อน</li>
 </ul>
 <figure class="shot"><img src="manual-screenshots/teams.webp" alt="แจ้งเตือน Teams &amp; AI Briefing" /><figcaption>แจ้งเตือน Teams &amp; AI Briefing</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/reports.webp" alt="หน้ารายงาน KPI Snapshot" /><figcaption>หน้ารายงาน KPI Snapshot</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> หน้าแจ้งเตือนขึ้น <strong>「ยังไม่ได้เปิด Webhook」</strong> (สถานะ Webhook: ยังไม่ได้ตั้งค่า) บันทึกข้อความ 0 รายการ — ตอนนี้ร่างข้อความได้แต่ยังไม่ส่งเข้า Teams จริง · เหตุ「เตือนใกล้หมดสัปดาห์」และ「เตือนเกิน Estimate 50%」เปิดอยู่ · หน้ารายงานขึ้น <strong>「ยังไม่มีรอบที่ล็อกคะแนน」</strong> (ยังไม่เลือกรอบ) จึงยังไม่มีตัวเลขรายงาน ต้องไปล็อกงวดแรกที่หน้าตรวจก่อนล็อกคะแนนก่อน</p>
+<p><strong>อ่านภาพนี้:</strong> หน้าแจ้งเตือนขึ้น <strong>「ยังไม่ได้เปิด Webhook」</strong> จนกว่าจะใส่ webhook ของ Teams ตอนนั้นร่างข้อความได้แต่ยังไม่ส่งจริง · หน้ารายงานขึ้น <strong>「ยังไม่มีรอบที่ล็อกคะแนน」</strong> จนกว่าจะล็อกงวดแรกที่หน้าตรวจก่อนล็อกคะแนน</p>
 </article>
 <article class="screen"><h3 id="48-แก้ใบงานและเขียนกลับ-myproject-ในมุมหัวหน้า">4.8 แก้ใบงานและเขียนกลับ myProject ในมุมหัวหน้า</h3>
 
@@ -741,9 +759,9 @@
 <figure class="shot"><img src="manual-screenshots/admin.webp" alt="หน้าหลังบ้านและสิทธิ์ RBAC" /><figcaption>หน้าหลังบ้านและสิทธิ์ RBAC</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/admin-rubrics.webp" alt="หน้าทะเบียนเกณฑ์ Rubric" /><figcaption>หน้าทะเบียนเกณฑ์ Rubric</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/v24-rubric-examples.png" alt="การ์ดคู่มือเทียบขนาดงานพร้อมตัวอย่างใบงานบนหน้าเกณฑ์" /><figcaption>การ์ดคู่มือเทียบขนาดงานพร้อมตัวอย่างใบงานบนหน้าเกณฑ์</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> หน้าสิทธิ์แสดงพนักงาน <strong>194 / 194 คน</strong> และ Audit Log 100 รายการล่าสุด · ทะเบียนเกณฑ์ใช้เวอร์ชัน <strong>v2026.4</strong> มี 7 เกณฑ์ (ทุกสายงานใช้ชุดเดียวกัน 7 เกณฑ์) ขนาดงาน 5 ระดับจาก 0.25 ถึง 3 MD · คะแนนเต็ม 100 แบ่ง 40/20/20/20 · เป้า ≥ 75.0 (ภาพเกณฑ์ <code>v24-rubric-examples.png</code> เป็นภาพชุดเดิม)</p>
+<p><strong>อ่านภาพนี้:</strong> หน้าสิทธิ์แสดงพนักงานทั้งหมดและ Audit Log 100 รายการล่าสุด · ทะเบียนเกณฑ์บอกเวอร์ชันที่ใช้อยู่ ขนาดงาน 5 ระดับจาก 0.25 ถึง 3 MD · คะแนนเต็ม 100 แบ่ง 40/20/20/20 · เป้า ≥ 75.0 (ภาพเกณฑ์ <code>v24-rubric-examples.png</code> เป็นภาพชุดเดิม)</p>
 <ol>
-<li><strong>จัดการแคตตาล็อกโปรเจกต์ (<code>/admin/projects</code>)</strong>: ควบคุมโปรเจกต์ทั้งหมด (การ์ด ทั้งหมด · เปิดใช้งาน · ใบงานคงค้างรวม · ยังไม่ระบุทีม · สลับ การ์ด/ตาราง · ชิป ทั้งหมด / เฉพาะที่เปิดใช้งาน / ปิดใช้งาน), สลับเปิด/ปิดโปรเจกต์, ผูก <strong>ทีมที่รับผิดชอบ</strong> (เช่น ABeam ผูก <code>RD-Research and Development</code>) และกด <strong><code>ซิงก์โปรเจกต์จาก myProject</code></strong> แบบ <strong>Smart Merge Sync</strong> ที่รักษาค่า Active และทีมที่ผูกไว้เดิมเสมอ</li>
+<li><strong>จัดการแคตตาล็อกโปรเจกต์ (<code>/admin/projects</code>)</strong>: ควบคุมโปรเจกต์ทั้งหมด (การ์ด ทั้งหมด · เปิดใช้งาน · ใบงานคงค้างรวม · ยังไม่ระบุทีม · สลับ การ์ด/ตาราง · ชิป ทั้งหมด / เฉพาะที่เปิดใช้งาน / ปิดใช้งาน), สลับเปิด/ปิดโปรเจกต์, ผูก <strong>ทีมที่รับผิดชอบ</strong> (เช่น <code>RD-Research and Development</code>) และกด <strong><code>ซิงก์โปรเจกต์จาก myProject</code></strong> แบบ <strong>Smart Merge Sync</strong> ที่รักษาค่า Active และทีมที่ผูกไว้เดิมเสมอ</li>
 <li><strong>เชื่อมต่อระบบ, Mapping &amp; Auto-SLA (<code>/integrations</code>)</strong>: ศูนย์ <strong>myTask Sync Hub</strong> เชื่อมต่อ <strong>OpenProject API v3</strong>, <strong>GitLab API v4 (<code>mygitplus</code>)</strong>, และ <strong>MS Teams Webhook</strong>:</li>
 </ol>
 <p>   - แถบบนแสดงสถานะรวม (เช่น <code>เชื่อมต่อได้ · writeback ปิด · staging rd</code>) และการ์ดสถานะ myProject · GitLab MR · MS Teams · ค่า <code>OpenProject URL</code> และ <strong><code>ชั่วโมงต่อ 1 man-day = 6.0</code></strong> ซ่อนอยู่หลังปุ่ม <strong>「แก้ไขการเชื่อมต่อ」</strong> · ปุ่ม ซิงก์ myProject · ดึงโปรเจกต์/สถานะ · ดึงรายชื่อ Repo GitLab · รีเฟรช — <strong>หน้าจอนี้ไม่มีสวิตช์เปิด/ปิด writeback</strong> ต้องตั้งผ่านค่า env (ดูหัวข้อถัดไป)</p>
@@ -753,10 +771,10 @@
 <p>     - ตั้ง <code>OPENPROJECT_WRITEBACK=true</code> ในไฟล์ env ของเซิร์ฟเวอร์ แล้วสร้างคอนเทนเนอร์ <code>api</code> ใหม่ (รายละเอียดคำสั่งดู <a href="./คู่มือ.md">คู่มือ.md หัวข้อ Writeback ไป myProject</a>) — <strong>ค่าเริ่มต้นคือ <code>false</code></strong> และยังไม่มีสวิตช์บนหน้าจอ</p>
 <p>     - การเขียนบน myProject ทำ <strong>ในนามเจ้าของ token</strong> ที่ตั้งไว้ (ชื่อนี้จะขึ้นเป็นผู้สร้าง/ผู้แก้ในประวัติใบ) — production ควรใช้ <strong>service account</strong> แทนบัญชีส่วนตัว</p>
 <p>     - ทุกการเขียนบันทึก Audit Log · ถ้ามีคนแก้ใบเดียวกันบน myProject พร้อมกัน ระบบจะแจ้งให้ผู้ใช้โหลดใหม่ ไม่เขียนทับ</p>
-<p>     - เมื่อเปิด writeback แล้ว Lead / Manager / Admin เปลี่ยน Programmer / ผู้รับผิดชอบจาก Drawer ได้ (หัวข้อ 3.5) และแก้ข้อมูลโปรเจกต์จากการ์ด「ภาพรวมจาก myProject」(หัวข้อ 4.5) · สิ่งที่ยังทำบน myProject: ขั้น「ตรวจโค้ด」ยังไม่มีสถานะคู่บน myProject</p>
+<p>     - เมื่อเปิด writeback แล้ว Lead / Manager / Admin เปลี่ยน Programmer / ผู้รับผิดชอบจาก Drawer ได้ (หัวข้อ 3.5) และแก้ข้อมูลโปรเจกต์จากการ์ด「ภาพรวมจาก myProject」(หัวข้อ 4.5)</p>
 <figure class="shot"><img src="manual-screenshots/admin-projects.webp" alt="จัดการแคตตาล็อกโปรเจกต์" /><figcaption>จัดการแคตตาล็อกโปรเจกต์</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/integrations.webp" alt="เชื่อมต่อระบบ Integrations และ Sync Hub" /><figcaption>เชื่อมต่อระบบ Integrations และ Sync Hub</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> แคตตาล็อกมี <strong>271 โปรเจกต์ เปิดใช้งาน 270</strong> ใบงานคงค้างรวม <strong>6,665 ใบ</strong> และ <strong>ยังไม่ระบุทีม 270 โปรเจกต์</strong> (ส่วนใหญ่ยังไม่ผูกทีม) · การ์ด ABeam ผูกทีม RD ความคืบหน้า 95% (111/115) · หน้าเชื่อมต่อระบบ: <strong>myProject เชื่อมต่อแล้ว · GitLab MR เปิดใช้งาน · MS Teams ยังไม่เปิดใช้</strong> · writeback ปิด · staging เฉพาะทีม rd</p>
+<p><strong>อ่านภาพนี้:</strong> การ์ดบนสุดบอกโปรเจกต์ทั้งหมด เปิดใช้งาน ใบงานคงค้าง และโปรเจกต์ที่ยังไม่ระบุทีม ควรไล่ผูกทีมให้ครบเพื่อให้แจ้งเตือนไปถูกทีม · หน้าเชื่อมต่อระบบบอกสถานะ myProject · GitLab MR · MS Teams และบอกว่าเปิดเขียนกลับหรือไม่</p>
 <ol>
 <li><strong>ตรวจความพร้อม 4 ด่านก่อนปิดงวดคะแนน (<code>/admin/snapshot-check</code>)</strong> — เลือกงวด (รายเดือน) แล้วดูผลรวม「ผ่าน X/4 ด่าน」:</li>
 </ol>
@@ -765,18 +783,19 @@
 <p>   - <strong>ด่าน 3 (ลงเวลา Actual MD)</strong>: นับใบที่ปิดในงวดแต่ Actual = 0 (แนะนำให้กรอกก่อนจับ Snapshot)</p>
 <p>   - <strong>ด่าน 4 (ตรวจสอบวันลา &amp; โควตา)</strong>: คำนวณปรับลดวันลาของพนักงานครบ</p>
 <p>   - พร้อมตารางเปรียบเทียบ <strong>ดัชนีงวดก่อน vs ดัชนีงวดนี้ (สด)</strong> และส่วนต่างรายบุคคล ส่งออกได้ · ติ๊กยืนยันแล้วกด <strong>「ยืนยันการล็อกคะแนนรอบ」</strong></p>
+<p>   - ปุ่มล็อกคะแนนใน <code>/team</code> ตรวจด่านชุดเดียวกัน ถ้ามีคำขอทบทวนคะแนนค้างหรือมีด่านไม่ผ่านจะล็อกไม่ได้</p>
 <p>   - งวดที่ล็อกแล้วไม่ถูกเขียนทับ แทนที่ได้เฉพาะผู้ดูแลระบบโดยระบุเหตุผล · งานอัตโนมัติวันที่ 1 เวลา 02:00 น. ล็อกเดือนก่อนให้เฉพาะงวดที่ยังไม่ล็อก · ล็อกก่อนจบงวดแล้ว ใบที่ปิดทีหลังจะไม่ถูกนับ</p>
 <ol>
 <li><strong>โครงสร้างองค์กร (<code>/org/structure</code>), ทะเบียนระบบ (<code>/admin/master-data</code>) และความเห็นผู้ใช้ (<code>/admin/feedback</code>)</strong>:</li>
 </ol>
 <p>   - <code>/org/structure</code>: จัดการแผนก (Departments), ทีมปฏิบัติการ (Teams), และความจุทีม ผ่าน Modal (<code>เพิ่มแผนก</code> / <code>เพิ่มทีม</code>) โดยซ่อนแถบ Global Filter ด้านบน</p>
 <p>   - <code>/admin/master-data</code>: จัดการข้อมูลอ้างอิงกลางของระบบ (กรุ๊ป · ประเภทใบงาน · สถานะ · ความสำคัญ · บทบาท) พร้อมปุ่ม ซิงก์ทะเบียนจาก myProject · ซิงก์สมาชิกทุกโปรเจกต์ · ตรวจสิทธิ์รายบุคคล · + เพิ่มรายการใหม่</p>
-<p>   - <strong>สิทธิ์ตาม role ใน myProject (อัปเดต 9 ธ.ค.)</strong>: แท็บ <strong>บทบาท myProject (Role)</strong> → ตรวจคอลัมน์「สิทธิ์ฐาน」ของแต่ละ role (ลด role ที่แจกกว้างก่อน) → ดูรายชื่อคนที่สิทธิ์จะเปลี่ยน → <strong>「ใช้สิทธิ์ตาม myProject (n คน)」</strong> → ยืนยัน · เปิดสวิตช์ให้อัปเดตเองหลังซิงก์ได้ · คนที่แอดมินตั้งเองคงค่าเดิม</p>
+<p>   - <strong>สิทธิ์ตาม role ใน myProject</strong>: แท็บ <strong>บทบาท myProject (Role)</strong> → ตรวจคอลัมน์「สิทธิ์ฐาน」ของแต่ละ role (ลด role ที่แจกกว้างก่อน) → ดูรายชื่อคนที่สิทธิ์จะเปลี่ยน → <strong>「ใช้สิทธิ์ตาม myProject (n คน)」</strong> → ยืนยัน · เปิดสวิตช์ให้อัปเดตเองหลังซิงก์ได้ · คนที่แอดมินตั้งเองคงค่าเดิม</p>
 <figure class="shot"><img src="manual-screenshots/admin-master-data.webp" alt="ทะเบียนระบบและแผงสิทธิ์ตาม role" /><figcaption>ทะเบียนระบบและแผงสิทธิ์ตาม role</figcaption></figure>
 <p>   - <code>/admin/feedback</code>: อ่านข้อความปัญหา/ข้อเสนอแนะจากปุ่ม <strong><code>ส่งความเห็น</code></strong> ท้าย Sidebar ของผู้ใช้ทุกคน</p>
 <figure class="shot"><img src="manual-screenshots/admin-snapshot-check.webp" alt="ตรวจความพร้อม 4 ด่านก่อนล็อกคะแนน" /><figcaption>ตรวจความพร้อม 4 ด่านก่อนล็อกคะแนน</figcaption></figure>
 <figure class="shot"><img src="manual-screenshots/admin-feedback.webp" alt="ความเห็นผู้ใช้ในระบบ" /><figcaption>ความเห็นผู้ใช้ในระบบ</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ทะเบียนระบบมี กรุ๊ป 38 · ประเภทใบงาน 19 · สถานะใช้งาน 13 จาก 16 · ความสำคัญ 4 · บทบาท 22 · ตรวจก่อนล็อกงวด <strong>2026-12: ผ่าน 3/4 ด่าน เตือน 1</strong> — ใบปิดในงวด 532 ใบ · ด่าน 1, 2, 4 ผ่าน · <strong>ด่าน 3 เตือน: 336 รายการปิดแล้วแต่ Actual MD = 0</strong> ควรให้ทีมลงเวลาให้ครบก่อนล็อก · ยังไม่มีงวดที่ล็อก (หน้ารายงานจึงว่าง) · ความเห็นผู้ใช้ยังเป็น 0 ทุกชนิด</p>
+<p><strong>อ่านภาพนี้:</strong> การ์ดทั้งห้าบอกจำนวนรายการของแต่ละทะเบียน ชื่อและสถานะตาม myProject แม้มีการเปลี่ยนชื่อ · หน้าตรวจก่อนล็อกคะแนน: ด่าน 3 เตือนเมื่อมีใบปิดแล้วแต่ Actual MD = 0 ควรให้ทีมลงเวลาให้ครบก่อนล็อก · หน้ารายงานว่างจนกว่าจะมีงวดที่ล็อก</p>
 <ol>
 <li><strong>ปฏิทินวันหยุด (<code>/admin/holidays</code>)</strong>: วันหยุดบริษัทจาก HRPlus รวมกับวันหยุดที่แอดมินเพิ่มเอง ใช้หักโควตาและนับวันทำการทุกจุด (โควตา ความเสี่ยง วันครบกำหนด Auto-SLA ลงเวลาทีม) และแสดงบนปฏิทินของทุกคน</li>
 </ol>
@@ -784,7 +803,7 @@
 <p>   - <strong>เพิ่มวันหยุดเอง</strong>: กด <strong>「เพิ่มวันหยุด」</strong> หรือคลิกวันว่างบนปฏิทิน → กรอกวันที่ ชื่อวันหยุด (ไทย) ชื่อภาษาอังกฤษ หมายเหตุ → <strong>บันทึก</strong> · วันที่เพิ่ม/แก้เองติดป้าย <strong>「เพิ่มเอง」</strong> และคงอยู่แม้ซิงก์ใหม่</p>
 <p>   - <strong>แก้ / ปิดใช้</strong>: คลิกวันหยุดบนปฏิทินหรือแถวในตาราง → แก้ชื่อ หรือปิดสวิตช์ <strong>「ใช้งานวันหยุดนี้」</strong> · เปลี่ยนวันที่ไม่ได้ ให้ลบแล้วเพิ่มใหม่ · ลบวันที่มาจาก HRPlus แล้ว ซิงก์ครั้งถัดไปจะดึงกลับมา (ใช้ปิดใช้แทน)</p>
 <figure class="shot"><img src="manual-screenshots/admin-holidays.webp" alt="ปฏิทินวันหยุดบริษัท" /><figcaption>ปฏิทินวันหยุดบริษัท</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> ปี พ.ศ. 2569 มีวันหยุด <strong>19 วัน</strong> ตรงวันทำงานทั้ง 19 วัน · มาจาก HRPlus ทั้งหมด (ซิงก์อัตโนมัติวันที่ 1 ทุกเดือน) เพิ่มเอง 0 · วันหยุดถัดไป <strong>31/12/2026 วันสิ้นปี</strong> · สลับดู ปฏิทินรายเดือน / ตารางรายการ ได้</p>
+<p><strong>อ่านภาพนี้:</strong> การ์ดบอกจำนวนวันหยุดของปี จำนวนที่ตรงวันทำงาน ที่มา (HRPlus ซิงก์อัตโนมัติวันที่ 1 ทุกเดือน หรือเพิ่มเอง) และวันหยุดถัดไป · สลับดู ปฏิทินรายเดือน / ตารางรายการ ได้</p>
 <ol>
 <li><strong>เชื่อมต่อข้อมูล HR (<code>/admin/data-integration</code>)</strong>: ดึงวันลาของพนักงาน (และวันหยุดบริษัท) จากระบบ HR เพื่อหักโควตารายสัปดาห์</li>
 </ol>
@@ -794,7 +813,7 @@
 <p>   - <strong>จับคู่รหัสพนักงาน HR</strong>: วันลาจาก HR ระบุคนด้วยรหัสพนักงาน → ในการ์ด <strong>「จับคู่รหัสพนักงาน HR」</strong> เลือกว่ารหัสไหนคือใครในระบบ → วันลาที่ซิงก์ไว้ลงปฏิทินทันที · รหัสที่ยังไม่จับคู่นับอยู่ใน <strong>「รอจับคู่」</strong> (ถ้ายังว่าง ให้ซิงก์แหล่งวันลาก่อน)</p>
 <p>   - วันลาที่ลงเองมีผลเหนือวันลาที่ซิงก์ · ประเภทลาที่ระบบไม่รู้จักจะเป็น「อื่นๆ」(<code>OTHER</code>) · ถ้าเพิ่มแหล่งวันหยุดที่นี่ ระบบจะใช้แทน <code>HRPLUS_TOKEN</code> ในไฟล์ <code>.env</code></p>
 <figure class="shot"><img src="manual-screenshots/admin-data-integration.webp" alt="เชื่อมต่อข้อมูล HR และจับคู่รหัสพนักงาน" /><figcaption>เชื่อมต่อข้อมูล HR และจับคู่รหัสพนักงาน</figcaption></figure>
-<p><strong>ข้อมูลจริง (20 ธ.ค. 2026):</strong> มีแหล่งข้อมูล <strong>1 แหล่ง (HRPlus · วันลา)</strong> สถานะพร้อมใช้ ซิงก์อัตโนมัติ · ซิงก์ผิดพลาด 0 · จับคู่รหัสพนักงานแล้ว 1 · รอจับคู่ 0 · ซิงก์ล่าสุด 14/12/2026 12:30 ได้ 6 รายการ ลงปฏิทิน 7 วัน — ยังจับคู่ได้เพียงรหัสเดียว ถ้าต้องหักโควตาลาให้ทั้งทีม ควรซิงก์แหล่งวันลาของทุกคนแล้วจับคู่รหัสให้ครบ</p>
+<p><strong>อ่านภาพนี้:</strong> บอกจำนวนแหล่งข้อมูล ผลซิงก์ล่าสุด และจำนวนรหัสพนักงานที่จับคู่แล้วกับที่รอจับคู่ · ถ้าต้องหักโควตาลาให้ทั้งทีม ต้องซิงก์แหล่งวันลาของทุกคนแล้วจับคู่รหัสให้ครบ</p>
 <article class="screen"><h3 id="สรุปการคอนฟิกระดับโครงสร้างพื้นฐาน-env--docker-compose-stack">สรุปการคอนฟิกระดับโครงสร้างพื้นฐาน (<code>.env</code> &amp; Docker Compose Stack)</h3>
 
 <table class="md-table"><tbody>

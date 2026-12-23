@@ -7,7 +7,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { SlicePipe } from '@angular/common';
+import { NgTemplateOutlet, SlicePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { projectDetailCommands } from '../../../core/project-link';
@@ -38,16 +39,15 @@ import {
   GitActivityRow,
   gitActivityKindLabel,
 } from '../../../../../shared/domain/gitlab-activity';
-import { scoreTicket } from '../../../../../shared/domain/scoring';
+import { isExemptVariance, scoreTicket } from '../../../../../shared/domain/scoring';
+import { type LateOpeningDecision, lateOpeningState } from '../../../../../shared/domain/late-opening';
 import type { Size, Ticket } from '../../../../../shared/domain/models';
 import { type EstimateOffer, shouldOfferSuggestedSize, suggestEstimateMd } from '../../../../../shared/domain/size-suggest';
 import { evaluatePolicySla, PolicySlaEvaluation } from '../../../../../shared/domain/policy-sla';
 import { todayInBangkok, workflowStatusOf } from '../../../../../shared/domain/workflow';
-import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
 import { SfTimelineComponent } from '../../sf/sf-timeline/sf-timeline';
 import { SfCheckboxComponent } from '../../sf/sf-checkbox/sf-checkbox';
 import { SfMultiSelectComponent } from '../../sf/sf-multiselect/sf-multiselect';
-import { SfNumberComponent } from '../../sf/sf-number/sf-number';
 import { SfTabItem, SfTabsComponent } from '../../sf/sf-tabs/sf-tabs';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
 import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
@@ -57,6 +57,8 @@ import { FormFieldComponent } from '../form-field/form-field';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
 import { StatusBadgeComponent } from '../status-badge/status-badge';
 import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket-op-fields-editor';
+import { TicketQuickActionsComponent } from '../ticket-quick-actions/ticket-quick-actions';
+import { TicketTimeFormComponent } from '../ticket-time-form/ticket-time-form';
 
 interface BranchRepoOption {
   text: string;
@@ -82,17 +84,19 @@ interface BranchRepoResult {
     FormFieldComponent,
     PersonAvatarComponent,
     StatusBadgeComponent,
+    NgTemplateOutlet,
+    RouterLink,
     SlicePipe,
     DateOnlyPipe,
-    SfDatePickerComponent,
     SfCheckboxComponent,
     SfMultiSelectComponent,
-    SfNumberComponent,
     SfTabsComponent,
     SfTextBoxComponent,
     SfTimelineComponent,
     SfTooltipComponent,
     TicketOpFieldsEditorComponent,
+    TicketQuickActionsComponent,
+    TicketTimeFormComponent,
   ],
   templateUrl: './ticket-detail-dialog.html',
   styleUrl: './ticket-detail-dialog.scss',
@@ -114,6 +118,15 @@ export class TicketDetailDialogComponent {
       .tickets()
       .filter((t) => t.pausedByTicketId === id)
       .map((t) => ({ id: t.id, active: Boolean(t.isPaused) }));
+  });
+
+  /** Interrupts recorded in myProject: urgent tickets that broke into this work, and work this one broke into. */
+  protected readonly interrupts = computed(() => this.data()?.interrupts ?? { by: [], of: [] });
+
+  /** Closed late without an exemption: the interrupt is then a reason to ask for a score review. */
+  protected readonly canAskReview = computed(() => {
+    const t = this.data()?.ticket;
+    return !!t?.closed && t.weekOffset > 0 && !isExemptVariance(t.varianceCode) && !(t.pausedDays ?? 0);
   });
 
   protected readonly detailTabs = computed<SfTabItem[]>(() => {
@@ -247,9 +260,6 @@ export class TicketDetailDialogComponent {
   protected readonly data = signal<TicketDetailResponse | null>(null);
   /** Score Ledger history for the open ticket (newest first); empty offline. */
   protected readonly scoreHistory = signal<ScoreHistoryDto[]>([]);
-  protected readonly logHours = signal(1);
-  protected readonly logDate = signal(todayInBangkok());
-  protected readonly logComment = signal('');
   protected readonly replyComment = signal('');
   protected readonly workflowStatusToneMap = workflowStatusToneMap;
   protected readonly displayDate = formatDateOnly;
@@ -332,6 +342,54 @@ export class TicketDetailDialogComponent {
       }
     } finally {
       this.confirmingEstimate.set(false);
+    }
+  }
+
+  protected readonly lateState = computed(() => {
+    const t = this.data()?.ticket;
+    return t ? lateOpeningState(t) : null;
+  });
+  protected readonly decidingLateOpening = signal(false);
+
+  /** Someone other than the person the score belongs to decides; the server refuses it as well. */
+  protected readonly canDecideLateOpening = computed(() => {
+    const t = this.data()?.ticket;
+    return !!t?.lateOpening?.sentOn && canAssignWork() && t.assigneeId !== this.workspace.selfPersonId();
+  });
+
+  protected readonly lateOpeningHint = computed(() => {
+    const late = this.data()?.ticket?.lateOpening;
+    switch (this.lateState()) {
+      case 'counted':
+        return `${late?.decision ? 'หัวหน้ายืนยันแล้ว ' : ''}วัดตรงเวลาจากวันส่งจริง`;
+      case 'rejected':
+        return 'หัวหน้าไม่ใช้วันนี้ วัดตรงเวลาจากสถานะของใบตามปกติ';
+      case 'waiting':
+        return late?.conflicting
+          ? 'วันส่งจริงอยู่ก่อนวันรับเรื่อง ตรวจว่าวันไหนกรอกผิด แล้วให้หัวหน้ายืนยัน'
+          : 'รอหัวหน้ายืนยันก่อนใช้วันส่งจริงวัดตรงเวลา';
+      default:
+        return 'ถ้าส่งงานก่อนเปิดใบ ให้กรอกวันส่งจริงในช่อง Reply Date (กด「แก้ไข」ในแท็บภาพรวม)';
+    }
+  });
+
+  protected async decideLateOpening(decision: LateOpeningDecision): Promise<void> {
+    const id = this.data()?.ticket?.id;
+    if (!id || this.decidingLateOpening()) return;
+    this.decidingLateOpening.set(true);
+    try {
+      const saved = await this.scorecard.decideLateOpening(id, decision);
+      if (saved) {
+        this.showSaved(saved);
+        this.notice.success(
+          decision === 'accepted' ? `${saved.id} วัดตรงเวลาจากวันส่งจริงแล้ว` : `${saved.id} ไม่ใช้วันส่งจริงนี้`,
+          'บันทึกแล้ว',
+        );
+        // The score shown comes with the ticket.
+        if (this.data()?.ticket?.id === saved.id) await this.refresh();
+      }
+    } finally {
+      this.decidingLateOpening.set(false);
     }
   }
 
@@ -635,31 +693,6 @@ export class TicketDetailDialogComponent {
   protected openRelated(ticketId: string): void {
     this.closePreview();
     this.detail.open(ticketId);
-  }
-
-  protected async submitTime(): Promise<void> {
-    const id = this.detail.ticketId();
-    if (!id) return;
-    if (!this.data()?.writeback) {
-      this.notice.warning('ผู้ดูแลระบบต้องเปิดการเขียนกลับ myProject ที่เซิร์ฟเวอร์ก่อน', 'การเขียนกลับยังปิดอยู่');
-      return;
-    }
-    try {
-      const res = await this.api.createTimeEntry(id, {
-        hours: this.logHours(),
-        spentOn: this.logDate(),
-        comment: this.logComment().trim() || undefined,
-      });
-      if (!res.ok) {
-        this.notice.error(res.message ?? 'เกิดข้อผิดพลาด', 'ลงเวลาไม่สำเร็จ');
-        return;
-      }
-      this.notice.success(`บันทึก ${this.logHours()} ชม.`, 'ลงเวลาแล้ว');
-      this.logComment.set('');
-      await this.load(id);
-    } catch (err) {
-      this.notice.error(err instanceof Error ? err.message : String(err), 'ลงเวลาไม่สำเร็จ');
-    }
   }
 
   /** Typing a reply keeps it as this ticket's draft so a page change does not lose it. */

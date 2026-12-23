@@ -125,7 +125,7 @@ export function slugifyMasterId(prefix: string, name: string, opId?: number | nu
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9ก-๙]+/gi, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/^-|-$/g, '')
     .slice(0, 48);
   const slug = ascii || 'item';
   return `${cleanPrefix}-${slug}`;
@@ -392,7 +392,7 @@ export interface OpStatusCandidate {
 
 /**
  * OpenProject statuses that land in `stage`, most preferred first (registry sort order).
- * Empty when the stage has no OpenProject counterpart (e.g. Code Review on myProject).
+ * Empty when no OpenProject status is mapped to the stage.
  */
 export function opStatusCandidatesForStage(
   masterStatuses: readonly MasterStatus[],

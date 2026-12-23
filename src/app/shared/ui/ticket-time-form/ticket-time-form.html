@@ -1,0 +1,60 @@
+<div class="time-form">
+  @if (options(); as o) {
+    @if (o.loggedAs) {
+      <p class="time-form__note">ลงเวลาบน myProject ในชื่อ <strong>{{ o.loggedAs }}</strong></p>
+    } @else {
+      <p class="time-form__note time-form__note--warn">
+        บัญชีของคุณยังไม่ได้ผูกกับ myProject จึงลงเวลาในชื่อคุณไม่ได้ แจ้งผู้ดูแลระบบให้ผูกบัญชี
+      </p>
+    }
+  } @else if (!error()) {
+    <p class="time-form__note">กำลังโหลดประเภทงานจาก myProject…</p>
+  }
+
+  <div class="time-form__grid">
+    <app-form-field label="ชั่วโมงที่ใช้จริง">
+      <app-sf-number
+        [value]="hours()"
+        [min]="0.25"
+        [max]="24"
+        [step]="0.25"
+        format="n2"
+        (valueChange)="hours.set($event ?? 0)"
+      ></app-sf-number>
+    </app-form-field>
+    <app-form-field label="วันที่ทำงาน">
+      <app-sf-datepicker
+        [value]="spentOn()"
+        [options]="{ format: 'dd/MM/yyyy', width: '100%', placeholder: 'เลือกวันที่' }"
+        (valueChange)="spentOn.set($event || '')"
+      ></app-sf-datepicker>
+    </app-form-field>
+    <app-form-field label="ประเภทงาน (Activity)">
+      <app-sf-dropdown
+        [items]="activityItems()"
+        [value]="activityId()"
+        width="100%"
+        placeholder="เลือกประเภทงาน"
+        (valueChange)="activityId.set($event ? '' + $event : null)"
+      ></app-sf-dropdown>
+    </app-form-field>
+    <app-form-field label="หมายเหตุ" class="time-form__wide">
+      <app-sf-textbox
+        [value]="comment()"
+        placeholder="ทำอะไรไปบ้าง (ไม่บังคับ)"
+        (valueInput)="comment.set($event)"
+        (valueChange)="comment.set($event)"
+      ></app-sf-textbox>
+    </app-form-field>
+  </div>
+
+  @if (error()) {
+    <p class="time-form__error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="time-form__actions">
+    <app-sf-button type="button" cssClass="e-primary e-small" [disabled]="!canSave()" (click)="submit()">
+      {{ saving() ? 'กำลังบันทึก…' : 'บันทึกเวลาลง myProject' }}
+    </app-sf-button>
+  </div>
+</div>

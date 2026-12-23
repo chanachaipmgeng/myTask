@@ -34,6 +34,13 @@ export function incrementalSince(
   return anchor ? new Date(anchor.getTime() - overlapMs) : null;
 }
 
+/** Tickets the last run could not read (its errors start with `WP <id>:`). */
+export function failedTickets(last: { errors?: unknown } | null): number[] {
+  const errors = Array.isArray(last?.errors) ? last.errors : [];
+  const ids = errors.map((message) => Number(/^WP (\d+):/.exec(String(message))?.[1]));
+  return [...new Set(ids.filter((id) => id > 0))];
+}
+
 /**
  * Upper bound for the `updatedAt` filter. OpenProject stamps updates with its own clock,
  * so bounding by this server's "now" drops anything stamped ahead of it when our clock is

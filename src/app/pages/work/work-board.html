@@ -65,6 +65,8 @@
                 class="e-badge e-badge-danger e-badge-pill"
                 [attr.title]="data.pausedByTicketId ? 'พักเพราะงานด่วน ' + data.pausedByTicketId : null"
               >พักงาน{{ data.pausedByTicketId ? ' · ให้ ' + data.pausedByTicketId : '' }}</span>
+            } @else if (data.interruptedByLabel) {
+              <span class="e-badge e-badge-warning e-badge-pill" [attr.title]="'ถูกงานด่วนแทรก: ' + data.interruptedByLabel">ถูกแทรก</span>
             }
           </div>
           <div class="flex items-center gap-1 shrink-0">
@@ -315,7 +317,7 @@
   }
   <div sf-dialog-footer>
     <app-sf-button cssClass="e-outline" type="button" (click)="closeEditDialog()">ยกเลิก</app-sf-button>
-    <app-sf-button cssClass="e-primary" type="submit" form="board-edit-form">บันทึกฟิลด์</app-sf-button>
+    <app-sf-button cssClass="e-primary" type="submit" form="board-edit-form" [disabled]="savingFields()">บันทึกฟิลด์</app-sf-button>
   </div>
 </app-sf-dialog>
 

@@ -174,6 +174,7 @@ export interface SyncRunRow {
   added: number;
   updated: number;
   unchanged: number;
+  skipped: number;
   errors: unknown;
   since: Date | string | null;
 }

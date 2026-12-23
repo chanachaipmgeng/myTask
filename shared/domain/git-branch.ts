@@ -52,6 +52,9 @@ export interface PersonGitSummary {
  * - OP-1234-something -> 1234
  * - bugfix/ticket-9988 -> 9988
  * - 1234_payroll -> 1234
+ * and the names and merge titles our teams use: a date, then the ticket, then maybe a version
+ * - FEATURE/20261201-73962V2 -> 73962
+ * - Merge branch 'DEV/20261201-73962' into 'UAT' -> 73962
  */
 export function parseTicketIdFromBranch(branchName: string): string | null {
   if (!branchName) return null;
@@ -73,6 +76,12 @@ export function parseTicketIdFromBranch(branchName: string): string | null {
   const prefixMatch = trimmed.match(/(?:^|\/|[_-])(\d{2,7})(?:$|[_-])/);
   if (prefixMatch?.[1]) {
     return prefixMatch[1];
+  }
+
+  // Pattern 4: a number as long as today's ticket numbers, standing alone. Dates have 8 digits, years 4.
+  const standaloneMatch = trimmed.match(/(?<!\d)(\d{5,6})(?!\d)/);
+  if (standaloneMatch?.[1]) {
+    return standaloneMatch[1];
   }
 
   return null;

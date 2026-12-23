@@ -544,6 +544,40 @@ const researchView = personDashboard(chanachai, SEED_TICKETS);
 assert.equal(implementView.formulaId, 'Implement');
 assert.equal(researchView.formulaId, 'RD');
 assert.notEqual(implementView.formula, researchView.formula);
+// Every track shows its own name and the weights its index is really computed with (Support used to read as Implement).
+const trackViews = (
+  [
+    ['Implement', 'Implement', 'Implement'],
+    ['IMP', 'Implement', 'Implement'],
+    ['RD', 'R&D', 'RD'],
+    ['RND', 'R&D', 'RD'],
+    ['QA', 'QA', 'QA'],
+    ['UXBA', 'UX/BA', 'UXBA'],
+    ['SUP', 'Support', 'SUP'],
+    ['INFRA', 'Infra', 'INFRA'],
+  ] as const
+).map(([track, label, formulaId]) => ({ track, label, formulaId, view: personDashboard({ ...itsara, track }, SEED_TICKETS) }));
+for (const { track, label, formulaId, view } of trackViews) {
+  assert.equal(view.trackLabel, label, `${track}: track label on the personal page`);
+  assert.equal(view.formulaId, formulaId, `${track}: formula shown`);
+}
+assert.equal(new Set(trackViews.map((row) => row.view.formula)).size, 6, 'each of the 6 tracks explains its own formula');
+{
+  // The weights written on the page must rebuild the index the scoring engine returns.
+  for (const track of ['Implement', 'QA', 'UXBA', 'SUP', 'INFRA'] as const) {
+    const person = { ...itsara, track };
+    const score = scorePerson(person, SEED_TICKETS);
+    const view = personDashboard(person, SEED_TICKETS);
+    const weightOf = (id: string) => Number(/น้ำหนัก (\d+)%/.exec(view.kpis.find((kpi) => kpi.id === id)?.criterion ?? '')?.[1]) / 100;
+    const planPart = track === 'QA' && score.dodWeightedScore > 0 ? score.dodWeightedScore : score.planIndexPct;
+    const rebuilt =
+      weightOf('weighted') * score.weightedScore +
+      weightOf('plan') * planPart +
+      weightOf('accuracy') * score.accuracyShare * 100 +
+      weightOf('rework') * score.quality * 100;
+    assert.ok(Math.abs(rebuilt - score.developmentIndex) < 0.01, `${track}: weights shown give ${rebuilt}, index is ${score.developmentIndex}`);
+  }
+}
 const scatter = accuracyScatterPoints(SEED_TICKETS);
 assert.ok(scatter.length > 0, 'accuracy scatter');
 const bugPoint = scatter.find((point) => point.ticketId === REFERENCE_BUG_ID);
@@ -1290,6 +1324,9 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
   assert.equal(setPersonAccess('itsara', 'member'), true);
 
   const analyticsReport = buildAnalyticsReport(SEED_PEOPLE, SEED_TICKETS, 'python');
+  const supportReport = buildAnalyticsReport(SEED_PEOPLE, SEED_TICKETS.map((ticket) => ({ ...ticket, track: 'SUP' as const })), 'python');
+  assert.ok(supportReport.deliveryRisks.length > 0);
+  assert.ok(supportReport.deliveryRisks.every((row) => row.trackLabel === 'Support'), 'Support tickets are not listed as Implement');
   assert.equal(analyticsReport.engine, 'python');
   assert.ok(analyticsReport.syncHygiene.readinessScore >= 0 && analyticsReport.syncHygiene.readinessScore <= 100);
   assert.equal(analyticsReport.syncHygiene.totalTickets, SEED_TICKETS.length);
@@ -1352,7 +1389,7 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
   assert.equal(preflight.period, undefined, 'no period → old all-data report');
   assert.equal(preflightShortValue('WARN', 'งวด 2026-12: พบ 172 ใบงานที่ยังไม่ลงเวลา'), '172 รายการ', 'period year is not the count');
   assert.equal(preflightShortValue('WARN', 'งวด 2026-Q4: พบ 9 ใบงานที่ยังไม่ลงเวลา'), '9 รายการ');
-  assert.equal(preflightShortValue('WARN', 'มีคำขอรออนุมัติ 3 รายการ'), '3 รายการ');
+  assert.equal(preflightShortValue('WARN', 'มีคำขอทบทวนคะแนนรอพิจารณา 3 รายการ'), '3 รายการ');
   assert.equal(preflightShortValue('PASS', 'งวด 2026-12: ใบงานปิดทั้ง 5 ใบมีเวลาครบ'), 'ผ่าน');
 
   // 7.1 On-time target setting
@@ -1456,6 +1493,10 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
     const novSnap = buildPeriodSnapshotsShared([owner], pfTickets, 'month', '2026-11')[0];
     assert.equal(decReport.previewDiffs[0].previousIndex, roundMdShared(novSnap.score.developmentIndex));
 
+    // Gate 1's short value is how many tickets have no assignee, not how many closed in the period.
+    const gate1 = runPreflightChecklist([owner], [{ ...dec, assigneeId: '' }, decNoMd], [], [], { period: { type: 'month', key: '2026-12' } }).checks[0]!;
+    assert.equal(gate1.status, 'WARN');
+    assert.equal(preflightShortValue(gate1.status, gate1.summary), '1 รายการ');
     const novReport = runPreflightChecklist([owner], pfTickets, [pfDispute], [], { period: { type: 'month', key: '2026-11' } });
     assert.equal(novReport.readiness, 'blocked', 'pending dispute on a ticket in the period blocks the freeze');
     assert.equal(novReport.isReadyToFreeze, false);

@@ -4,7 +4,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { filterTicketsByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
-import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
+import { canAssignWork, currentViewer, effectiveRole, openprojectWriteback } from '../../core/admin-settings';
+import { moveOnMyProjectMessage, statusFollowsMyProject } from '../../core/workflow';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { computeQualityAuditSummary } from '../../core/multi-team';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -98,7 +99,7 @@ export class QualityAuditPage {
   protected readonly rejectMessage = computed(() => {
     const p = this.pendingReject();
     if (!p) return '';
-    const op = p.onMyProject ? ' สถานะบน myProject จะถูกเปลี่ยนด้วยถ้าเปิดเขียนกลับไว้' : '';
+    const op = p.onMyProject ? ' สถานะบน myProject จะถูกเปลี่ยนด้วย' : '';
     return `ตีกลับ ${p.ticketId} ไปให้ ${p.devName} เป็น Reopened และนับ Reopen +1 (มีผลกับคะแนนใบนี้)${op}`;
   });
   /** ข้อมูลหน้านี้กรองตามช่วงวัน/รอบคะแนนของ Workspace filter (ไม่ใช่เดือนปฏิทิน) — ป้ายต้องบอกช่วงที่ใช้จริง */
@@ -365,17 +366,22 @@ export class QualityAuditPage {
       this.notice.error(`ไม่พบใบงาน ${ticketId}`);
       return;
     }
-    this.pendingReject.set({ ticketId, devName, onMyProject: typeof ticket.opId === 'number' });
+    const onMyProject = statusFollowsMyProject(ticket);
+    if (onMyProject && !openprojectWriteback()) {
+      this.notice.warning(moveOnMyProjectMessage(ticketId));
+      return;
+    }
+    this.pendingReject.set({ ticketId, devName, onMyProject });
     dialog.open();
   }
 
   protected confirmRejectToDev(): void {
     const p = this.pendingReject();
     this.pendingReject.set(null);
-    if (p) this.rejectToDev(p.ticketId, p.devName);
+    if (p) void this.rejectToDev(p.ticketId, p.devName);
   }
 
-  private rejectToDev(ticketId: string, devName: string): void {
+  private async rejectToDev(ticketId: string, devName: string): Promise<void> {
     const ticket = this.scorecard.tickets().find((item) => item.id === ticketId);
     if (!ticket) {
       this.notice.error(`ไม่พบใบงาน ${ticketId}`);
@@ -389,10 +395,7 @@ export class QualityAuditPage {
       reopenCount: (ticket.reopenCount ?? 0) + 1,
       note: `${ticket.note ? ticket.note + ' · ' : ''}ตีกลับจาก QA ไปยัง ${devName}`,
     };
-    if (!this.scorecard.replaceTicket(updated)) {
-      this.notice.error(`ตีกลับ ${ticketId} ไม่สำเร็จ`);
-      return;
-    }
+    if (!(await this.scorecard.saveTicket(updated))) return;
     this.notice.warning(`ส่งการ์ด ${ticketId} ตีกลับไปยัง ${devName} เนื่องจากหลักฐานส่งมอบไม่ครบ`);
   }
 }

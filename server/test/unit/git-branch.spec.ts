@@ -52,6 +52,24 @@ describe('suggestBranchNameFromTicket', () => {
   });
 });
 
+describe('parseTicketIdFromBranch: names the teams really use', () => {
+  const cases: [string, string | null][] = [
+    ['FEATURE/20261201-73962', '73962'],
+    ['FEATURE/20261201-73962V2', '73962'],
+    ['DEV/20261201-73962v3', '73962'],
+    ['Feature/20261201 73962', '73962'],
+    ["Merge branch 'FEATURE/20261201-73962' into 'DEV'", '73962'],
+    ['73962 Edit CalEmpFund calLwf => BigDecimal', '73962'],
+    ['ใบงาน 73962 ESS : ขอโอที', '73962'],
+    ['DEV/20261201-fix_bug_migrate_db', null],
+    ['UAT', null],
+    ['release 2026', null],
+  ];
+  for (const [name, expected] of cases) {
+    it(`${name} → ${expected ?? 'no ticket'}`, () => assert.equal(parseTicketIdFromBranch(name), expected));
+  }
+});
+
 describe('slugifyTicketTitle', () => {
   it('truncates near 40 chars on word boundary hyphens', () => {
     const slug = slugifyTicketTitle(

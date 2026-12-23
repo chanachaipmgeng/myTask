@@ -821,7 +821,7 @@ export class PersonDashboard {
         });
         return;
       default: {
-        const research = this.currentPerson()?.track === 'RD';
+        const research = this.view().formulaId === 'RD';
         const tickets = this.ownTickets().filter((t) => (research ? t.type === 'Spike' : !!t.unplanned));
         this.chartDrill.openTickets(research ? `${title} · ใบ Spike` : `${title} · ใบงานนอกแผน`, tickets, {
           note: research ? 'สัดส่วน Spike เทียบ MD ที่วางไว้' : 'สัดส่วนงานนอกแผน',
