@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { beat, heartbeatIsFresh } from '../../src/common/heartbeat';
+import { WORKER_HEARTBEAT_FILE, beat, heartbeatIsFresh } from '../../src/common/heartbeat';
 
 describe('worker heartbeat', () => {
   let dir: string;
@@ -31,6 +31,11 @@ describe('worker heartbeat', () => {
     );
     assert.equal(statSync(file).mtimeMs < Date.now() - 200_000, true, 'the failed beat must not touch the file');
     assert.equal(heartbeatIsFresh(file, Date.now(), 120_000), false);
+  });
+
+  // A known name in the shared temp folder could be planted by another user as a link to some other file.
+  it('is kept in the program folder, not in the shared temp folder', () => {
+    assert.match(relative(tmpdir(), WORKER_HEARTBEAT_FILE), /^\.\.|^[A-Za-z]:/);
   });
 
   it('is not fresh before the first beat', () => {

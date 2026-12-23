@@ -1,9 +1,11 @@
 import { closeSync, openSync, statSync, utimesSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** The worker has no HTTP port, so it proves it is alive by touching this file. */
-export const WORKER_HEARTBEAT_FILE = join(tmpdir(), 'manday-worker-alive');
+/**
+ * The worker has no HTTP port, so it proves it is alive by touching this file. It sits next to the compiled
+ * code, which only the app's own user can write to, not in the shared temp folder.
+ */
+export const WORKER_HEARTBEAT_FILE = join(__dirname, 'worker-alive');
 export const HEARTBEAT_EVERY_MS = 30_000;
 /** Older than this = unhealthy (three beats missed). */
 export const HEARTBEAT_MAX_AGE_MS = 120_000;
@@ -15,7 +17,7 @@ export async function beat(file: string, check: () => Promise<unknown>): Promise
   } catch {
     return false;
   }
-  closeSync(openSync(file, 'a'));
+  closeSync(openSync(file, 'a', 0o600));
   const now = new Date();
   utimesSync(file, now, now);
   return true;
