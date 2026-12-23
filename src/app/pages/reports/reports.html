@@ -78,13 +78,19 @@
       <app-section-card
         class="w-full"
         title="ยังไม่มีรอบที่ล็อกคะแนน"
-        subtitle="ตรวจสอบความพร้อมและล็อกคะแนนที่หน้าตรวจก่อนล็อกคะแนน แล้วกลับมาเปิดรายงานนี้"
+        [subtitle]="
+          canLock()
+            ? 'ตรวจสอบความพร้อมและล็อกคะแนนที่หน้าตรวจก่อนล็อกคะแนน แล้วกลับมาเปิดรายงานนี้'
+            : 'รายงานจะแสดงเมื่อผู้ดูแลระบบล็อกคะแนนของรอบแล้ว'
+        "
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้ล็อกคะแนน</p>
-          <app-sf-button cssClass="e-primary e-small" routerLink="/admin/snapshot-check">
-            ไปหน้าตรวจก่อนล็อกคะแนน
-          </app-sf-button>
+          @if (canLock()) {
+            <app-sf-button cssClass="e-primary e-small" routerLink="/admin/snapshot-check">
+              ไปหน้าตรวจก่อนล็อกคะแนน
+            </app-sf-button>
+          }
         </div>
       </app-section-card>
     } @else {

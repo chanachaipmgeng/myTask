@@ -170,6 +170,11 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
 
 import { PersonAvatarComponent } from '../../shared/ui/person-avatar/person-avatar';
 
+/** Tickets a sync left out: blocked ones and, in the pilot stage, those of people who are switched off. */
+function skippedNote(skipped: number | undefined): string {
+  return skipped ? ` · ข้าม ${skipped} ใบ (ปิดซิงก์ไว้ หรือเจ้าของใบปิดใช้งานอยู่)` : '';
+}
+
 @Component({
   selector: 'app-integrations',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -623,6 +628,7 @@ export class IntegrationsPage {
     { field: 'added', headerText: 'เพิ่ม', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'updated', headerText: 'อัปเดต', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'unchanged', headerText: 'ไม่เปลี่ยน', width: 100, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'skipped', headerText: 'ข้าม', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N0' },
   ];
   protected readonly gitlabRunColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'รหัส', width: 78, cellType: 'code' },
@@ -950,7 +956,7 @@ export class IntegrationsPage {
       await this.scorecard.reloadFromApi();
       await this.reload();
       this.message.set(
-        `ซิงก์เสร็จ · เพิ่ม ${result.added} · อัปเดต ${result.updated} · ไม่เปลี่ยน ${result.unchanged}`,
+        `ซิงก์เสร็จ · เพิ่ม ${result.added} · อัปเดต ${result.updated} · ไม่เปลี่ยน ${result.unchanged}${skippedNote(result.skipped)}`,
       );
       if (result.errors.length) {
         this.error.set(result.errors.slice(0, 5).join(' | '));

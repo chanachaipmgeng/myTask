@@ -254,6 +254,8 @@ export const openprojectProjectCatalog = signal<OpenProjectCatalogEntry[]>([]);
 export const openprojectTypeCatalog = signal<OpenProjectTypeCatalogEntry[]>([]);
 export const openprojectStatusCatalog = signal<OpenProjectStatusCatalogEntry[]>([]);
 export const teamStagingMode = signal<'rd' | 'all'>('all');
+/** เซิร์ฟเวอร์เปิดให้แก้ใบบน myProject จากที่นี่หรือไม่ (OPENPROJECT_WRITEBACK) */
+export const openprojectWriteback = signal(false);
 
 export const masterGroups = signal<MasterGroup[]>([]);
 export const masterTypes = signal<MasterType[]>([]);

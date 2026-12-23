@@ -4,6 +4,7 @@ import { STALE_OVERDUE_DAYS } from '../../../shared/domain/work-views';
 import { autoResumeOnDelivery, todayInBangkok } from '../../../shared/domain/workflow';
 import { ListFilterPredicate, ListSortDir } from '../common/list-query';
 import { Queryable } from '../db/db.service';
+import { FORMER_MEMBERS_SQL } from './people.repo';
 import { SyncRunRow, WorkItemRow, ticketFromRow } from './types';
 
 export async function listWorkItems(db: Queryable): Promise<Ticket[]> {
@@ -80,7 +81,7 @@ export async function listWorkItemsForWorkspace(
     if (opts.mode === 'rd') {
       params.push(opts.activePeopleIds);
       where.push(
-        `(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])))`,
+        `(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])) OR assignee_id IN (${FORMER_MEMBERS_SQL}))`,
       );
     }
 
@@ -244,7 +245,7 @@ export interface WorkItemPageQuery {
   unowned?: { tracks: readonly string[]; knownAssigneeIds: readonly string[] | null } | null;
   /**
    * OPENPROJECT_TEAM_STAGING=rd: same rule as the workspace slice (listWorkItemsForWorkspace mode 'rd') —
-   * RD-track tickets, or tickets assigned to one of these active people. null/undefined = no staging.
+   * RD-track tickets, or tickets assigned to one of these active people or to a former member of a team in use. null/undefined = no staging.
    */
   rdStagingPeopleIds?: readonly string[] | null;
   project?: string;
@@ -383,7 +384,9 @@ export function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string
 
   if (query.rdStagingPeopleIds != null) {
     params.push(query.rdStagingPeopleIds);
-    clauses.push(`(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])))`);
+    clauses.push(
+      `(track = 'RD' OR (assignee_id <> '' AND assignee_id = ANY($${params.length}::text[])) OR assignee_id IN (${FORMER_MEMBERS_SQL}))`,
+    );
   }
 
   if (query.project) {
@@ -516,6 +519,22 @@ export async function getWorkItem(db: Queryable, id: string): Promise<Ticket | n
   return rows[0] ? ticketFromRow(rows[0]) : null;
 }
 
+/** The urgent tickets that interrupted this one (`by`) and the work this one interrupted (`of`), as far as stored. */
+export async function listInterruptLinks(db: Queryable, ticket: Ticket): Promise<{ by: Ticket[]; of: Ticket[] }> {
+  const ids = ticket.interruptedBy ?? [];
+  const rows = await db.query<WorkItemRow>(
+    `SELECT * FROM work_items
+     WHERE deleted_at IS NULL AND (id = ANY($1::text[]) OR data->'interruptedBy' ? $2)
+     ORDER BY op_id DESC`,
+    [ids, ticket.id],
+  );
+  const tickets = rows.map(ticketFromRow);
+  return {
+    by: tickets.filter((t) => ids.includes(t.id)),
+    of: tickets.filter((t) => t.interruptedBy?.includes(ticket.id)),
+  };
+}
+
 export async function getWorkItemByOpId(
   db: Queryable,
   opId: number,
@@ -646,14 +665,15 @@ export async function finishSyncRun(
     added: number;
     updated: number;
     unchanged: number;
+    skipped?: number;
     errors: unknown[];
   },
 ): Promise<void> {
   await db.query(
     `UPDATE sync_runs
-     SET finished_at = now(), status = $2, added = $3, updated = $4, unchanged = $5, errors = $6::jsonb
+     SET finished_at = now(), status = $2, added = $3, updated = $4, unchanged = $5, errors = $6::jsonb, skipped = $7
      WHERE id = $1`,
-    [id, result.status, result.added, result.updated, result.unchanged, JSON.stringify(result.errors)],
+    [id, result.status, result.added, result.updated, result.unchanged, JSON.stringify(result.errors), result.skipped ?? 0],
   );
 }
 

@@ -20,6 +20,7 @@ interface Detail {
   live: Record<string, unknown> | null;
   ticketIsCurrent: boolean;
   lastSyncedAt: string | null;
+  interrupts: { by: { id: string; title: string | null }[]; of: { id: string; title: string | null }[] };
   scores: { week: number; accuracy: number; review: number; reopen: number; total: number | null };
 }
 
@@ -64,6 +65,7 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     op.down = false;
     op.tickets.clear();
     op.activities.clear();
+    op.attachments.clear();
     op.tickets.set(100, wp(OLD, 'In progress'));
     assert.equal((await sync.sync('manual', null, { full: true })).added, 1);
     op.opened.length = 0;
@@ -98,6 +100,36 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     assert.equal((await stored()).title, 'Renamed');
     // Same result as the sync: a full sync afterwards finds nothing to write.
     assert.equal((await sync.sync('manual', null, { full: true })).updated, 0);
+  });
+
+  it('links interrupted work and the urgent tickets both ways, naming only tickets the reader may open', async () => {
+    op.tickets.set(100, { ...wp(NEW, 'In progress'), customField47: true, customField48: '2000/9999' });
+    op.tickets.set(2000, { ...fakeTicket(2000, NEW, 'In progress'), subject: 'Payroll is down' });
+    await sync.sync('manual', null, { full: true });
+    assert.deepEqual((await stored()).interruptedBy, ['OP-2000', 'OP-9999']);
+    const interrupted = (await open()).body;
+    assert.deepEqual(interrupted.interrupts, {
+      by: [
+        { id: 'OP-2000', title: 'Payroll is down' },
+        { id: 'OP-9999', title: null },
+      ],
+      of: [],
+    });
+    const urgent = (await lead.get<Detail>('/api/work-items/OP-2000/detail')).body;
+    assert.deepEqual(urgent.interrupts, { by: [], of: [{ id: 'OP-100', title: 'Ticket 100' }] });
+    // The urgent ticket now belongs to someone else: a member sees its number only.
+    await db.query(`UPDATE work_items SET assignee_id = 'paweena', data = data || '{"assigneeId":"paweena","currentAssigneeId":"paweena"}' WHERE id = 'OP-2000'`);
+    op.down = true;
+    assert.deepEqual((await open(member)).body.interrupts.by[0], { id: 'OP-2000', title: null });
+  });
+
+  it('fills the link for tickets stored before it was kept and leaves edits made in myTask alone', async () => {
+    op.tickets.set(100, { ...wp(OLD, 'In progress'), customField47: true, customField48: '2000' });
+    await upsertWorkItem(db, { ...(await stored()), estimateMd: 4 });
+    assert.equal((await stored()).interruptedBy, undefined);
+    assert.deepEqual(await sync.fillInterrupts(), { read: 1, updated: 1, errors: [] });
+    assert.deepEqual([(await stored()).interruptedBy, (await stored()).estimateMd], [['OP-2000'], 4]);
+    assert.deepEqual(await sync.fillInterrupts(), { read: 1, updated: 0, errors: [] });
   });
 
   it('keeps edits made in myTask and does not write when the ticket is not newer', async () => {
@@ -161,6 +193,27 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     assert.equal(op.opened.length, 1);
   });
 
+  // A description copied from another ticket keeps pointing at that ticket's images.
+  for (const [name, container, forMember, forAdmin] of [
+    ['this ticket', 'work_packages/100', 200, 200],
+    ['another ticket the reader may open', 'work_packages/101', 200, 200],
+    ['a ticket of another team', 'work_packages/102', 403, 200],
+    ['a ticket that is not in myTask', 'work_packages/999', 403, 403],
+    ['a wiki page with the same number', 'wiki_pages/100', 403, 403],
+  ] as const) {
+    it(`serves an image from ${name} only to people who may see it`, async () => {
+      const other = fakeTicket(102, OLD, 'In progress');
+      op.tickets.set(101, fakeTicket(101, OLD, 'In progress'));
+      op.tickets.set(102, { ...other, _links: { ...other._links, assignee: { href: '/api/v3/users/11', title: 'P' } } });
+      await sync.sync('manual', null, { full: true });
+      op.attachments.set(5, `/api/v3/${container}`);
+      const read = (who: Client) => who.get<string>('/api/work-items/OP-100/attachments/5/content');
+      const [asMember, asAdmin] = [await read(member), await read(lead)];
+      assert.deepEqual([asMember.status, asAdmin.status], [forMember, forAdmin]);
+      if (forMember === 200) assert.equal(asMember.body, 'file 5');
+    });
+  }
+
   it('tells the owner once when opening finds a ticket QA sent back', async () => {
     op.tickets.set(100, wp('2026-12-20T05:00:00Z', '*Testing in Progress'));
     await open();
@@ -210,6 +263,26 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     assert.deepEqual(LIVE_KEYS.filter((key) => key in row), []);
     assert.equal(row['problemCause'], 'Hours cut as days');
     assert.equal(await updatedAt(), before);
+  });
+
+  it('hides a password written in logged time, as the ticket itself does', async () => {
+    op.timeEntries.push({
+      id: 1,
+      spentOn: '2026-12-21',
+      hours: 'PT1H',
+      comment: { raw: 'login test\nPassword: hunter2' },
+      _links: { user: { href: '/api/v3/users/10' }, workPackage: { href: '/api/v3/work_packages/100' } },
+    });
+    try {
+      const res = await lead.get<{ items: { comment: string }[] }>(
+        '/api/time-entries?from=2026-12-21&to=2026-12-25',
+      );
+      assert.equal(res.body.items.length, 1);
+      assert.match(res.body.items[0]!.comment, /login test/);
+      assert.doesNotMatch(res.body.items[0]!.comment, /hunter2/);
+    } finally {
+      op.timeEntries.length = 0;
+    }
   });
 
   // Last: the API stops calling myProject for a while after this many failures.

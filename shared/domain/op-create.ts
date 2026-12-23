@@ -132,3 +132,20 @@ export function autoCreateSlaDates(
     dueDate: res.resolvedDueOn,
   };
 }
+
+/**
+ * New automatic dates for the create form after its type or priority changed.
+ * Replaces a date only while it is empty or still the value filled in automatically before.
+ */
+export function mergeAutoDates<K extends string>(
+  current: Record<K, string>,
+  previousAuto: Partial<Record<K, string>>,
+  next: Partial<Record<K, string | null>>,
+): Record<K, string> {
+  const merged = { ...current };
+  for (const key of Object.keys(next) as K[]) {
+    const value = next[key];
+    if (value && (!merged[key] || merged[key] === previousAuto[key])) merged[key] = value;
+  }
+  return merged;
+}

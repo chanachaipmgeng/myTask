@@ -69,6 +69,16 @@ export function weekMonday(iso: string): string {
   return shift(iso, day === 0 ? -6 : 1 - day);
 }
 
+/**
+ * Whole weeks a delivery came after the week it was promised for: any day of the promised week is on time.
+ * The one rule behind the on-time points, for the board and the myProject sync alike.
+ */
+export function weeksLate(dueOn: string | null | undefined, deliveredOn: string | null | undefined): number {
+  if (!dueOn || !deliveredOn) return 0;
+  const weeks = (Date.parse(weekMonday(deliveredOn)) - Date.parse(weekMonday(dueOn))) / (7 * 86_400_000);
+  return Number.isNaN(weeks) ? 0 : Math.max(0, Math.round(weeks));
+}
+
 /** Monday..Friday of the week that contains `iso`. */
 export function weekdaysOfWeek(iso: string): string[] {
   const monday = weekMonday(iso);

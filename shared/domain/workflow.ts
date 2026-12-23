@@ -1,4 +1,5 @@
-import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
+import { lateOpeningSentOn } from './late-opening';
+import { HolidaySet, isWorkingDay, publicHolidays, weeksLate } from './work-calendar';
 import {
   AccessRole,
   BUG_CAUSES,
@@ -148,6 +149,18 @@ export function workflowStatusOf(ticket: Ticket): WorkflowStatus {
   return 'In Progress';
 }
 
+/** A ticket whose stage follows its status on myProject: moving it here has to change it there first. */
+export function statusFollowsMyProject<T extends Pick<Ticket, 'source' | 'opId'>>(
+  ticket: T,
+): ticket is T & { opId: number } {
+  return ticket.source === 'openproject' && typeof ticket.opId === 'number';
+}
+
+/** Said instead of moving such a ticket while writing back to myProject is off. */
+export function moveOnMyProjectMessage(ticketId: string): string {
+  return `${ticketId} เป็นใบของ myProject และตอนนี้ myTask ยังแก้สถานะบน myProject ไม่ได้ — ให้ย้ายสถานะใน myProject แล้วที่นี่จะเปลี่ยนตามเมื่อซิงก์`;
+}
+
 /**
  * Work stopped on purpose: On Hold in myProject, or paused here for urgent MD-direct work.
  * Such a ticket is neither late nor part of anyone's load until it starts again.
@@ -247,10 +260,10 @@ export function moveWorkflow(ticket: Ticket, target: WorkflowStatus, today: stri
     enteringReadyForQa && !ticket.readyForQaAt ? today : (ticket.readyForQaAt ?? null);
   const devDeliveredOn =
     enteringReadyForQa && !ticket.devDeliveredOn ? today : (ticket.devDeliveredOn ?? null);
-  const deliveryAnchor = readyForQaAt ?? devDeliveredOn ?? null;
+  const deliveryAnchor = lateOpeningSentOn(ticket) ?? readyForQaAt ?? devDeliveredOn ?? null;
   const weekOffset =
     deliveryAnchor && ticket.firstDueOn
-      ? weekOffsetFromDelivery(ticket.firstDueOn, deliveryAnchor)
+      ? weeksLate(ticket.firstDueOn, deliveryAnchor)
       : ticket.weekOffset;
   const closing = target === 'Done' && !ticket.closed;
   const reopening = from === 'Done' && target !== 'Done';
@@ -283,22 +296,6 @@ export function autoResumeOnDelivery(ticket: Ticket, today: string): Ticket {
   const status = ticket.workflowStatus ?? (ticket.closed ? 'Done' : '');
   if (!ticket.closed && !DELIVERED_STATUSES.has(status)) return ticket;
   return { ...ticket, isPaused: false, pausedReason: null, pausedAt: null, autoResumedOn: today };
-}
-
-function weekOffsetFromDelivery(firstDueOn: string, deliveredOn: string): number {
-  const due = Date.parse(`${firstDueOn.slice(0, 10)}T00:00:00Z`);
-  const delivered = Date.parse(`${deliveredOn.slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(due) || Number.isNaN(delivered)) {
-    return 0;
-  }
-  const diffDays = Math.floor((delivered - due) / 86_400_000);
-  if (diffDays <= 0) {
-    return 0;
-  }
-  if (diffDays <= 7) {
-    return 1;
-  }
-  return 2;
 }
 
 export function editWorkflow(ticket: Ticket, fields: WorkflowFields): MoveResult {

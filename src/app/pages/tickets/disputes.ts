@@ -6,8 +6,10 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -16,6 +18,7 @@ import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-
 import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, AiDisputeCopilotResponse } from '../../core/api-client';
 import { TicketDispute, VarianceCode } from '../../core/models';
+import { interruptedByLabel } from '../../../../shared/domain/interrupts';
 import { disputeScoreDisplay, formatDisputeScore } from '../../../../shared/domain/multi-team';
 import {
   DISPUTE_NO_SCORE_MESSAGE,
@@ -433,6 +436,18 @@ export class DisputesPage implements OnInit {
     }));
   });
 
+  /** Starts the reason with the urgent tickets myProject names, unless the person wrote something already. */
+  private suggestedReason = '';
+  private readonly suggestInterruptReason = effect(() => {
+    const ticket = this.closedSource.tickets().find((t) => t.id === this.newTicketId());
+    const label = ticket ? interruptedByLabel(ticket) : '';
+    untracked(() => {
+      if (this.reasonDraft().trim() !== this.suggestedReason) return;
+      this.suggestedReason = label ? `ถูกงานด่วนแทรก: ${label}` : '';
+      this.setReason(this.suggestedReason);
+    });
+  });
+
   protected readonly statusToneMap: Record<string, BadgeTone> = {
     PENDING: 'warning',
     APPROVED: 'success',
@@ -501,6 +516,7 @@ export class DisputesPage implements OnInit {
   protected openCreateDialog(): void {
     this.newTicketId.set('');
     this.newRequestedFlag.set('BLK');
+    this.suggestedReason = '';
     this.setReason('');
     this.newEvidenceUrl.set('');
     this.newOpinionStars.set(null);

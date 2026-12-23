@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { weeksLate } from '../../../shared/domain/work-calendar';
 import {
   DEFAULT_OPENPROJECT_MAPPING,
   autoMatchCustomFieldsFromSchema,
@@ -10,7 +11,6 @@ import {
   mapWorkPackage,
   sizeFromEstimate,
   validateMapping,
-  weekOffset,
   workingDaysBetween,
   type MapContext,
   type OpWorkPackage,
@@ -204,7 +204,7 @@ describe('mapWorkPackage', () => {
     const ticket = mapWorkPackage(wp, { ...baseCtx(), existing, today: '2026-11-27' });
     assert.equal(ticket.firstDueOn, '2026-11-13');
     assert.equal(ticket.dueOn, '2026-11-27');
-    assert.equal(ticket.weekOffset, weekOffset('2026-11-13', '2026-11-27'));
+    assert.equal(ticket.weekOffset, 2);
     assert.ok((ticket.weekOffset ?? 0) >= 1);
   });
 
@@ -328,9 +328,9 @@ describe('countReopens', () => {
   });
 });
 
-describe('weekOffset and workingDaysBetween', () => {
+describe('weeksLate and workingDaysBetween', () => {
   it('computes week slip and working days', () => {
-    assert.equal(weekOffset('2026-11-10', '2026-11-20'), 1);
+    assert.equal(weeksLate('2026-11-10', '2026-11-20'), 1);
     assert.equal(workingDaysBetween('2026-11-12', '2026-11-16'), 2);
   });
 });
@@ -578,6 +578,7 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     assert.equal(live.testFailDetail, 'คำนวณผิดเมื่อ OT ข้ามวัน');
     assert.equal(live.immediateId, '16289/16297');
     assert.equal(live.effectFromImmediate, true);
+    assert.deepEqual(ticket.interruptedBy, ['OP-16289', 'OP-16297']);
     assert.equal(ticket.bugCause, 'Logic');
     assert.equal(ticket.bugCauseDetail, 'Missing regression case');
     assert.ok(ticket.reopenCount >= 2);
@@ -591,8 +592,9 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     assert.equal(live.solution, 'แก้ไข (support)');
     assert.deepEqual(live.testFailTypes, []);
 
-    const resynced = mapWorkPackage(sampleWp(), { ...baseCtx(), existing: first });
+    const resynced = mapWorkPackage(sampleWp(), { ...baseCtx(), existing: { ...first, interruptedBy: ['OP-1'] } });
     assert.equal(resynced.problemCause, null);
+    assert.equal(resynced.interruptedBy, undefined);
   });
 
   it('falls back to customField190/189 man-hours and auto-sizes from estimate', () => {

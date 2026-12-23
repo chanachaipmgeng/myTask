@@ -10,6 +10,11 @@ import type {
   OpTypeRequirementsResponse,
 } from '../../../shared/domain/op-fields';
 import type {
+  TicketStatusChangeResponse,
+  TicketStatusOptionsResponse,
+  TimeEntryOptionsResponse,
+} from '../../../shared/domain/ticket-writes';
+import type {
   OpCreateFormResponse,
   OpCreateTicketRequest,
   OpCreateTicketResponse,
@@ -28,6 +33,7 @@ import {
 import { GitActivityHeatmapPayload, GitActivityRow } from '../../../shared/domain/gitlab-activity';
 import { ProjectDetail, ProjectGitSummary } from '../../../shared/domain/project-detail';
 import type { GitRepoRole } from '../../../shared/domain/git-repo-mapping';
+import type { LateOpeningDecision } from '../../../shared/domain/late-opening';
 import { KpiPeriodType } from './kpi-snapshot';
 import { PersonScore, TrackWeights } from './scoring';
 import { AlertRules, MyPermissionsBootstrapDto } from './admin-settings';
@@ -73,10 +79,15 @@ export function registerTeamScopeProvider(provider: (() => boolean) | null): voi
   teamScopeProvider = provider;
 }
 
+/** true = คำขออ่านตอนนี้ได้ข้อมูลแค่ทีมของตัวเอง */
+export function readsHomeTeamOnly(): boolean {
+  return !!teamScopeProvider?.();
+}
+
 /** bootstrap ต้องได้ข้อมูลเต็มเสมอ เพราะเมนูกลุ่มแอดมินใช้ชุดเดียวกัน */
 function teamScopeHeaders(path: string, method: string | undefined): Record<string, string> {
   const verb = (method ?? 'GET').toUpperCase();
-  if (verb !== 'GET' || path.startsWith('/api/bootstrap') || !teamScopeProvider?.()) {
+  if (verb !== 'GET' || path.startsWith('/api/bootstrap') || !readsHomeTeamOnly()) {
     return {};
   }
   return { 'X-Team-Scope': 'home' };
@@ -397,6 +408,8 @@ export interface BootstrapResponse {
   departments: Department[];
   teams: Team[];
   teamStaging?: 'rd' | 'all';
+  /** false = ย้ายสถานะใบของ myProject จากที่นี่ไม่ได้ */
+  openprojectWriteback?: boolean;
   visibility?: VisibilityConfig | null;
   masterData?: import('../../../shared/domain/master-registry').MasterRegistrySnapshot | null;
   rubrics?: RubricDefinition[];
@@ -716,6 +729,17 @@ export class ApiClient {
     });
   }
 
+  /** หัวหน้ายืนยันว่าจะใช้วันส่งจริงของใบที่เปิดย้อนหลังวัดตรงเวลาหรือไม่ */
+  decideLateOpening(
+    ticketId: string,
+    decision: LateOpeningDecision,
+  ): Promise<{ ok: boolean; ticket?: Ticket; message?: string }> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/late-opening`, {
+      method: 'PATCH',
+      body: JSON.stringify({ decision }),
+    });
+  }
+
   /** Lead/Admin ยืนยัน Estimate MD ของใบงานเปิดที่ยังไม่มีชั่วโมงประมาณ → estimateSource = 'lead' */
   setWorkItemEstimate(ticketId: string, estimateMd: number): Promise<{ ok: boolean; ticket?: Ticket; message?: string }> {
     return api(`/api/work-items/${encodeURIComponent(ticketId)}/estimate`, {
@@ -842,6 +866,7 @@ export class ApiClient {
     added: number;
     updated: number;
     unchanged: number;
+    skipped?: number;
     errors: string[];
   }> {
     return api('/api/integrations/openproject/sync', { method: 'POST', body: '{}' });
@@ -1597,6 +1622,8 @@ export class ApiClient {
     events: GitActivityRow[];
     source: 'live' | 'offline';
     message?: string;
+    /** GitLab sends only so many events: days before this one (YYYY-MM-DD) may be incomplete. */
+    historyFrom?: string;
   }> {
     const query = new URLSearchParams();
     if (params?.ticketId) query.set('ticketId', params.ticketId);
@@ -1745,7 +1772,9 @@ export class ApiClient {
   }
 
   runAnalytics(): Promise<AnalyticsReport> {
-    return api('/api/analytics/run', { method: 'POST', body: '{}' });
+    // Recounts the report on the page, so it asks for the same teams as reading it.
+    const path = '/api/analytics/run';
+    return api(path, { method: 'POST', body: '{}', headers: teamScopeHeaders(path, 'GET') });
   }
 
   getHandoffSla(): Promise<any> {
@@ -2036,9 +2065,25 @@ export class ApiClient {
     });
   }
 
+  /** Statuses this person may move the ticket to on myProject. */
+  getOpStatusOptions(ticketId: string): Promise<TicketStatusOptionsResponse> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/op-status`);
+  }
+
+  changeOpStatus(ticketId: string, statusId: number): Promise<TicketStatusChangeResponse> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/op-status`, {
+      method: 'POST',
+      body: JSON.stringify({ statusId }),
+    });
+  }
+
+  getTimeEntryOptions(ticketId: string): Promise<TimeEntryOptionsResponse> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/time-entry-options`);
+  }
+
   createTimeEntry(
     ticketId: string,
-    body: { hours: number; spentOn: string; comment?: string },
+    body: { hours: number; spentOn: string; comment?: string; activityId?: number },
   ): Promise<{ ok: boolean; writebackDisabled?: boolean; message?: string }> {
     return api(`/api/work-items/${encodeURIComponent(ticketId)}/time-entries`, {
       method: 'POST',
@@ -2305,6 +2350,8 @@ export interface TicketDetailResponse {
   /** Whether `ticket` has what myProject has now; false when it could not be read or the sync skips it. */
   ticketIsCurrent?: boolean;
   lastSyncedAt?: string | null;
+  /** Urgent tickets that interrupted this one, and work this one interrupted. No title = the reader may not open it. */
+  interrupts?: { by: { id: string; title: string | null }[]; of: { id: string; title: string | null }[] };
   scores?: {
     week: number;
     accuracy: number;

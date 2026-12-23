@@ -9,14 +9,14 @@ describe('buildWorkItemWhere team staging', () => {
     assert.deepEqual(params, []);
   });
 
-  it('keeps RD-track tickets or tickets of active people when staging is rd', () => {
+  it('keeps RD-track tickets, and tickets of active people or former members, when staging is rd', () => {
     const { whereSql, params } = buildWorkItemWhere({
       statusScope: 'unclosed',
       rdStagingPeopleIds: ['itsara', 'watchara'],
       limit: 25,
       offset: 0,
     });
-    assert.match(whereSql, /\(track = 'RD' OR \(assignee_id <> '' AND assignee_id = ANY\(\$1::text\[\]\)\)\)/);
+    assert.match(whereSql, /\(track = 'RD' OR \(assignee_id <> '' AND assignee_id = ANY\(\$1::text\[\]\)\) OR assignee_id IN \(/);
     assert.deepEqual(params, [['itsara', 'watchara']]);
   });
 
@@ -29,7 +29,7 @@ describe('buildWorkItemWhere team staging', () => {
       offset: 0,
     });
     assert.match(whereSql, /assignee_id = ANY\(\$1::text\[\]\)/);
-    assert.match(whereSql, /assignee_id = ANY\(\$2::text\[\]\)\)\)/);
+    assert.match(whereSql, /assignee_id = ANY\(\$2::text\[\]\)\) OR /);
     assert.match(whereSql, /op_project = \$3/);
     assert.deepEqual(params, [['a'], ['a', 'b'], 'HOMA']);
   });

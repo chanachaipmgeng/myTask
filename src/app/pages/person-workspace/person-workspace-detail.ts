@@ -13,6 +13,7 @@ import {
   buildContributionDays,
   buildContributionHeatmap,
   gitActivityKindLabel,
+  isGitContribution,
 } from '../../../../shared/domain/gitlab-activity';
 import { filterPeopleByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
 import { periodDelivery } from '../../../../shared/domain/period-delivery';
@@ -166,8 +167,11 @@ export class PersonWorkspaceDetailPage {
     });
   }
 
+  /** What the count and the heatmap show, the same as the heatmap on /me: deleting a branch is not counted. */
+  protected readonly gitContributions = computed(() => this.gitEvents().filter(isGitContribution));
+
   protected readonly contributionDays = computed<ContributionDay[]>(() =>
-    buildContributionDays(this.gitEvents(), this.gitActivityDays()),
+    buildContributionDays(this.gitContributions(), this.gitActivityDays()),
   );
 
   protected readonly contributionHeat = computed(() => buildContributionHeatmap(this.contributionDays()));
@@ -196,7 +200,7 @@ export class PersonWorkspaceDetailPage {
       return `${key.slice(8, 10)}/${key.slice(5, 7)}` === String(args.xLabel) && yLabels[mondayOffset] === String(args.yLabel);
     });
     if (!day) return;
-    const events = this.gitEvents().filter((ev) => (ev.createdAt ?? '').slice(0, 10) === day.date);
+    const events = this.gitContributions().filter((ev) => (ev.createdAt ?? '').slice(0, 10) === day.date);
     this.chartDrill.open({
       title: `กิจกรรม Git วันที่ ${displayDate(day.date)}`,
       subtitle: `${events.length.toLocaleString('th-TH')} กิจกรรม · กดรายการที่มีใบงานเพื่อเปิดรายละเอียด`,
@@ -553,6 +557,9 @@ export class PersonWorkspaceDetailPage {
       this.gitSummary.set(res.summary ?? null);
       this.gitEvents.set(res.events ?? []);
       if (res.message) this.gitActivityMessage.set(res.message);
+      else if (res.historyFrom) {
+        this.gitActivityMessage.set(`GitLab ส่งกิจกรรมได้ถึงวันที่ ${displayDate(res.historyFrom)} ก่อนหน้านั้นอาจขาดหาย`);
+      }
     } catch {
       this.gitSummary.set(null);
       this.gitEvents.set([]);

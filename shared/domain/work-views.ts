@@ -8,6 +8,8 @@ import {
   WORKFLOW_STATUSES,
   WorkflowStatus,
 } from './models';
+import { interruptedByLabel } from './interrupts';
+import { lateOpeningLabel } from './late-opening';
 import { slugifyTeamName, teamLabelForId } from './op-team-staging';
 import { evaluatePolicySla, PolicySlaEvaluation } from './policy-sla';
 import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
@@ -214,6 +216,10 @@ export interface WorkListRow {
   policyAuto: boolean;
   closedOnLabel: string;
   unplannedLabel: string;
+  /** Urgent tickets that interrupted this one (from myProject). */
+  interruptedByLabel: string;
+  /** Opened in myProject after the work was done; empty for most tickets. */
+  lateOpeningLabel: string;
   weekOffsetLabel: string;
   track: Track;
   projectLabel: string;
@@ -927,6 +933,8 @@ export function workListRows(
       policyAuto: Boolean(ticket.slaAutoFilled?.policy),
       closedOnLabel: displayDate(ticket.closedOn),
       unplannedLabel: ticket.unplanned ? 'นอกแผน' : 'ในแผน',
+      interruptedByLabel: interruptedByLabel(ticket),
+      lateOpeningLabel: lateOpeningLabel(ticket),
       weekOffsetLabel: ticket.weekOffset === 0 ? 'ตรงสัปดาห์' : `เลื่อน +${ticket.weekOffset}`,
       track: ticket.track,
       projectLabel: resolveProjectLabel(ticket),

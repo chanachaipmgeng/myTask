@@ -90,12 +90,10 @@
                 <span class="opc__static">ตัวคุณเอง</span>
               } @else {
                 <app-sf-dropdown
-                  [items]="peopleOptions()"
-                  [value]="assigneeId() || null"
+                  [items]="assigneeOptions()"
+                  [value]="assigneeId() || unassigned"
                   [allowFiltering]="true"
-                  [showClearButton]="true"
-                  placeholder="ยังไม่ระบุ"
-                  (valueChange)="assigneeId.set($event || '')"
+                  (valueChange)="assigneeId.set($event === unassigned ? '' : $event)"
                 ></app-sf-dropdown>
               }
             </label>
@@ -206,16 +204,17 @@
     }
   </div>
 
-  <div footer class="opc__footer">
+  <div sf-dialog-footer class="opc__footer">
     @if (blocked()) {
       <app-sf-button type="button" cssClass="e-flat" (click)="close()">ปิด</app-sf-button>
       @if (isAdmin()) {
         <app-sf-button type="button" cssClass="e-primary" (click)="goToIntegrations()">ไปหน้าเชื่อมต่อ & ซิงก์</app-sf-button>
       }
     } @else {
-      <span class="opc__hint mr-auto">กดตรวจกับ myProject เพื่อเช็กฟิลด์บังคับก่อนบันทึกจริง</span>
       @if (checkedOk()) {
-        <span class="opc__ok">myProject ตรวจผ่าน</span>
+        <span class="opc__ok mr-auto">myProject ตรวจผ่าน</span>
+      } @else {
+        <span class="opc__hint mr-auto">ตรวจก่อนสร้างจริงได้</span>
       }
       <app-sf-button type="button" cssClass="e-flat" [disabled]="busy() === 'create'" (click)="close()">ยกเลิก</app-sf-button>
       <app-sf-button type="button" cssClass="e-info e-outline" [disabled]="!canSubmit()" (click)="check()">

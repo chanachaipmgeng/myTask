@@ -25,7 +25,7 @@ export function slugifyTeamName(raw: string): string {
   const slug = trimmed
     .toLowerCase()
     .replace(/[^a-z0-9\u0E00-\u0E7F]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/^-|-$/g, '')
     .slice(0, 48);
   return slug || 'other';
 }
@@ -45,8 +45,10 @@ export function mapDepartmentToTeam(
   if (!raw) {
     return { teamId: 'unassigned', teamName: 'ยังไม่ระบุทีม', track: 'Implement', isRd: false };
   }
+  // The unit decides too: some R&D people sit in another department.
   const isRd =
     raw.startsWith('RD-') ||
+    (unit ?? '').trim().startsWith('RD-') ||
     lower.includes('research') ||
     lower === 'r&d' ||
     lower.includes('r&d');
@@ -61,11 +63,11 @@ export function mapDepartmentToTeam(
   ) {
     track = 'UXBA';
   } else if (
-    /^se-|system engineer|devops|infra|network|security|cloud/i.test(combined)
+    /^se-/.test(lower) || /system engineer|devops|infra|network|security|cloud/.test(combined)
   ) {
     track = 'INFRA';
   } else if (
-    /^cs-|customer service|helpdesk|call center|support/i.test(combined)
+    /^cs-/.test(lower) || /customers? service|helpdesk|call center|support/.test(combined)
   ) {
     track = 'SUP';
   }
@@ -159,7 +161,7 @@ export function isPersonActiveForStaging(
 /**
  * กติกา active ตอน sync-users:
  * - เมื่อตั้ง roster groups → สมาชิกในกลุ่มและไม่ locked
- * - ว่าง → ใช้ staging (non-locked + RD filter ถ้า `rd`)
+ * - ว่าง → ใช้ staging (non-locked · `rd` เปิดเฉพาะ R&D และคนที่ใช้งานอยู่แล้ว ไม่ปิดใครที่ยังไม่ locked)
  */
 export function resolveSyncUserActive(opts: {
   locked: boolean;
@@ -167,9 +169,11 @@ export function resolveSyncUserActive(opts: {
   inRoster: boolean;
   staging: OpenProjectTeamStaging;
   isRd: boolean;
+  /** Already switched on, or new in a team where others are. */
+  inUse?: boolean;
 }): boolean {
   if (opts.useRosterGroups) {
     return !opts.locked && opts.inRoster;
   }
-  return isPersonActiveForStaging(opts.staging, { isRd: opts.isRd, locked: opts.locked });
+  return isPersonActiveForStaging(opts.staging, { isRd: opts.isRd || Boolean(opts.inUse), locked: opts.locked });
 }

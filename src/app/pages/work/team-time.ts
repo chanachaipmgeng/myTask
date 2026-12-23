@@ -73,7 +73,7 @@ export class TeamTimePage {
   );
   protected readonly description = computed(() =>
     this.scope() === 'mine'
-      ? 'ดูชั่วโมงที่ลงใน myProject รายวัน และเปิดใบงานเพื่อ Log Time'
+      ? 'ดูชั่วโมงที่ลงใน myProject รายวัน และเปิดใบงานเพื่อลงเวลา'
       : 'ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม เทียบเกณฑ์ 6 ชม./วัน',
   );
 

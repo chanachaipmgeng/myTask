@@ -261,7 +261,7 @@ export class DataGapsPage {
   protected async reload(): Promise<void> {
     this.notice.info('กำลังโหลดข้อมูลล่าสุดจากเซิร์ฟเวอร์...');
     const ok = await this.scorecard.reloadFromApi();
-    if (ok) this.notice.success('โหลดข้อมูลล่าสุดแล้ว — ใบที่แก้บน myProject จะหายจากรายการหลังซิงก์รอบถัดไป');
+    if (ok) this.notice.success('โหลดข้อมูลล่าสุดแล้ว — ใบที่แก้ที่ myProject โดยตรงจะหายจากรายการหลังซิงก์รอบถัดไป');
     else this.notice.error('โหลดข้อมูลล่าสุดไม่สำเร็จ — รายการด้านล่างยังเป็นชุดเดิม');
   }
 }

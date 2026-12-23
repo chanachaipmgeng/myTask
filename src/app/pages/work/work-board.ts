@@ -4,7 +4,7 @@ import { ClosedDataNoticeComponent } from '../../shared/ui/closed-data-notice/cl
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { DragEventArgs, SwimlaneSettingsModel } from '@syncfusion/ej2-kanban';
-import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { currentViewer, effectiveRole, openprojectWriteback } from '../../core/admin-settings';
 import { canOpen } from '../../core/route-access';
 import { buildDeliveryTimeline, toDeliveryTimelineModels } from '../../core/delivery-timeline';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -58,13 +58,16 @@ import {
   editWorkflow,
   isBugCategory,
   isWorkflowStatus,
+  moveOnMyProjectMessage,
   moveWorkflow,
   pipelineReport,
+  statusFollowsMyProject,
   todayInBangkok,
   workflowStatusOf,
 } from '../../core/workflow';
 import { attentionOrder, resolveProjectKey, resolveProjectLabel } from '../../core/work-views';
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
+import { interruptedByLabel } from '../../../../shared/domain/interrupts';
 import { PROJECT_STAGE_COLUMNS, WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
@@ -178,7 +181,12 @@ export class WorkBoard {
   protected readonly roleBanner = computed(() =>
     this.role() === 'executive'
       ? `${ACCESS_LABEL_TH.executive}: ดูได้อย่างเดียว ย้ายสถานะหรือแก้ฟิลด์ไม่ได้`
-      : this.canEditPlanning()
+      : openprojectWriteback()
+        ? this.roleRule()
+        : `${this.roleRule()} · ใบของ myProject (OP-) ตอนนี้ต้องย้ายสถานะใน myProject`,
+  );
+  private readonly roleRule = computed(() =>
+    this.canEditPlanning()
       ? `${ACCESS_LABEL_TH[this.role()]}: ลากการ์ดได้ทุกสถานะ (รวมปิดงาน) และแก้ไขฟิลด์วางแผน/ส่งมอบได้ครบ`
       : `${ACCESS_LABEL_TH[this.role()]}: ลากสถานะทำงานได้ถึงพร้อมตรวจ QA / กำลังตรวจ QA และบันทึกได้เฉพาะลิงก์ MR / ผล PoC / สาเหตุบั๊ก (การปิดงานและการตั้งแต้มขนาด/วันส่งครั้งแรกเป็นสิทธิ์ของหัวหน้าทีมหรือผู้ดูแลระบบ)`,
   );
@@ -381,6 +389,7 @@ export class WorkBoard {
         isPaused: Boolean(ticket.isPaused),
         pausedReason: ticket.pausedReason,
         pausedByTicketId: ticket.pausedByTicketId ?? null,
+        interruptedByLabel: interruptedByLabel(ticket),
         summary: [
           projectLabel,
           assigneeLabel,
@@ -572,6 +581,14 @@ export class WorkBoard {
       this.blockDialog?.open();
       return;
     }
+    if (statusFollowsMyProject(current) && !openprojectWriteback()) {
+      args.cancel = true;
+      this.blockMessage.set(moveOnMyProjectMessage(current.id));
+      this.blockedTicketId.set(null);
+      this.boardRevision.update((value) => value + 1);
+      this.blockDialog?.open();
+      return;
+    }
     const result = moveWorkflow(current, target, todayInBangkok());
     if (!result.ok) {
       args.cancel = true;
@@ -581,7 +598,7 @@ export class WorkBoard {
       this.blockDialog?.open();
       return;
     }
-    if (typeof current.opId === 'number') {
+    if (statusFollowsMyProject(current)) {
       // A myProject ticket: the move also changes the real ticket on myProject, so ask first.
       // The card goes back until the user confirms (a wrong card picked up by mistake changes nothing).
       args.cancel = true;
@@ -590,7 +607,7 @@ export class WorkBoard {
       this.moveConfirmDialog?.open();
       return;
     }
-    this.applyMove(current, result.ticket, target);
+    void this.applyMove(current, result.ticket, target);
   }
 
   protected openBlockedTicket(): void {
@@ -615,7 +632,7 @@ export class WorkBoard {
       this.blockDialog?.open();
       return;
     }
-    this.applyMove(latest, result.ticket, pending.target);
+    void this.applyMove(latest, result.ticket, pending.target);
   }
 
   protected cancelPendingMove(): void {
@@ -626,21 +643,21 @@ export class WorkBoard {
     }
   }
 
-  private applyMove(current: Ticket, moved: Ticket, target: WorkflowStatus): void {
-    this.scorecard.replaceTicket(moved);
+  private async applyMove(current: Ticket, moved: Ticket, target: WorkflowStatus): Promise<void> {
     this.selectedId.set(moved.id);
+    if (!(await this.scorecard.saveTicket(moved))) return;
     const bounced = moved.reopenCount > current.reopenCount;
     if (bounced) {
       this.notice.warning(`ตีกลับ ${moved.id} แล้ว Reopen Count เป็น ${moved.reopenCount}`);
     } else if (target === 'Done' && !(moved.actualMd > 0)) {
       // Closing without actual MD leaves the accuracy score empty for this ticket.
       this.notice.warning(
-        `ปิด ${moved.id} แล้ว แต่ยังไม่มีเวลาใช้จริง — ลงเวลาใน myProject ให้ครบ คะแนนความแม่นจึงจะคิดได้`,
+        `ปิด ${moved.id} แล้ว แต่ยังไม่มีเวลาใช้จริง — เปิดใบงานแล้วกด“ลงเวลา”ให้ครบ คะแนนความแม่นจึงจะคิดได้`,
       );
     } else if (target === 'In Progress' && !(moved.estimateMd > 0)) {
-      this.notice.warning(`ย้าย ${moved.id} แล้ว แต่ยังไม่มี Estimate (MD) — เติมใน myProject เพื่อให้คิดภาระงานและความแม่นได้`);
+      this.notice.warning(`ย้าย ${moved.id} แล้ว แต่ยังไม่มี Estimate (MD) — เปิดใบงานแล้วเติม เพื่อให้คิดภาระงานและความแม่นได้`);
     } else {
-      this.notice.success(`ย้าย ${moved.id} ไป ${target}`);
+      this.notice.success(`ย้าย ${moved.id} ไป「${this.stageLabel(target)}」แล้ว`);
     }
 
     // Active WIP Detection for MD-DIRECT ticket entering In Progress
@@ -739,9 +756,11 @@ export class WorkBoard {
     this.bugCause.set(val ?? '');
   }
 
-  protected saveFields(): void {
+  protected readonly savingFields = signal(false);
+
+  protected async saveFields(): Promise<void> {
     const ticket = this.selected();
-    if (!ticket) {
+    if (!ticket || this.savingFields()) {
       return;
     }
     const allowPlanning = this.canEditPlanning();
@@ -766,7 +785,10 @@ export class WorkBoard {
       ...result.ticket,
       isMdDirect: this.canEditPlanning() ? this.isMdDirect() : result.ticket.isMdDirect,
     };
-    this.scorecard.replaceTicket(finalTicket);
+    this.savingFields.set(true);
+    const saved = await this.scorecard.saveTicket(finalTicket);
+    this.savingFields.set(false);
+    if (!saved) return;
 
     // If MD-DIRECT is checked and targets selected, execute auto-shift
     const shiftTargets = this.selectedShiftTargetIds();

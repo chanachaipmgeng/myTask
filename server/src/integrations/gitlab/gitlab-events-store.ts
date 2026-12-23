@@ -6,7 +6,7 @@ import { GitLabClient, GitLabUserEvent } from './gitlab.client';
 /** A stored copy older than this is still served, and refreshed in the background. */
 export const GIT_EVENTS_STALE_MS = 15 * 60_000;
 /** Widest window kept per person (the heatmap allows up to 98 days). */
-const STORE_SPAN_DAYS = 98;
+export const STORE_SPAN_DAYS = 98;
 /** Most events one refresh pulls (GitLab sends newest first, so a cap cuts the oldest days). */
 const EVENTS_PAGE_SIZE = 100;
 const EVENTS_MAX_PAGES = 100;

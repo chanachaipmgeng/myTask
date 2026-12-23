@@ -64,6 +64,13 @@ describe('Master Registry team/track inference & inline attachment parser', () =
     const mdOnly = 'Check ![shot](/attachments/456/content) and ![other](/api/v3/attachments/789/content)';
     assert.deepEqual(extractInlineAttachmentIds(mdOnly), [456, 789]);
 
+    // A linked file is not a picture: it has no「[รูปภาพ]」in the text and cannot be shown as one.
+    const withFile = {
+      html: '<p><a class="op-uc-link" href="/api/v3/attachments/7/content">spec.pdf</a> <a href="/api/v3/attachments/8/content"><img src="/api/v3/attachments/8/content"></a></p>',
+      raw: '[spec.pdf](/api/v3/attachments/7/content) ![](/api/v3/attachments/8/content)',
+    };
+    assert.deepEqual(extractInlineAttachmentIds(withFile), [8]);
+
     assert.deepEqual(extractInlineAttachmentIds(null), []);
     assert.deepEqual(extractInlineAttachmentIds('no attachments here'), []);
   });

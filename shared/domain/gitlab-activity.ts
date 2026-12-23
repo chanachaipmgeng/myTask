@@ -393,9 +393,13 @@ export interface GitActivityHeatmapModel {
   total: number;
 }
 
-/** Inclusive calendar window. `todayIso` defaults to Bangkok today. */
+/** Inclusive calendar window, 28–98 days. `todayIso` defaults to Bangkok today. */
 export function gitActivityWindow(days = 84, todayIso?: string): GitActivityWindow {
-  const span = Math.min(98, Math.max(28, Math.floor(Number(days)) || 84));
+  return gitDayWindow(Math.min(98, Math.max(28, Math.floor(Number(days)) || 84)), todayIso);
+}
+
+/** The last `span` days up to and including today; GitLab leaves out the `after` and `before` days themselves. */
+export function gitDayWindow(span: number, todayIso?: string): GitActivityWindow {
   const to = (todayIso ?? todayInBangkok()).slice(0, 10);
   const end = new Date(`${to}T12:00:00Z`);
   const start = new Date(end);

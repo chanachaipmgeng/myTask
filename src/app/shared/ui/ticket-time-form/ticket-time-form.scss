@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.time-form__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.time-form__wide {
+  grid-column: 1 / -1;
+}
+
+.time-form__note,
+.time-form__error {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+}
+
+.time-form__note--warn {
+  color: var(--warning, #d97706);
+}
+
+.time-form__error {
+  margin: 0.5rem 0 0;
+  color: var(--danger, #e11d48);
+}
+
+.time-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+
+@media (max-width: 640px) {
+  .time-form__grid {
+    grid-template-columns: 1fr;
+  }
+}

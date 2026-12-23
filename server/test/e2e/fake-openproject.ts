@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { AddressInfo } from 'node:net';
+import type { OpUser } from '../../src/integrations/openproject/openproject.client';
 import type { OpActivity, OpWorkPackage } from '../../src/integrations/openproject/openproject.mapper';
 
 export interface FakeOpenProject {
@@ -17,6 +18,15 @@ export interface FakeOpenProject {
   hang: boolean;
   /** What the list pages say when it differs from the ticket itself, as when a page was read earlier. */
   listed: Map<number, OpWorkPackage>;
+  /** Tickets no list page has, as when myProject has not changed them since the last sync. */
+  notOnPages: Set<number>;
+  /** Attachment id → href of what it is attached to; the file content is `file <id>`. */
+  attachments: Map<number, string>;
+  timeEntries: unknown[];
+  /** Accounts the user list has. */
+  users: OpUser[];
+  /** Status list; while it is empty the type, status and role lists cannot be read. */
+  statuses: { id: number; name: string; isClosed?: boolean }[];
   close(): Promise<void>;
 }
 
@@ -28,6 +38,11 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
   const failActivitiesFor = new Set<number>();
   const opened: number[] = [];
   const listed = new Map<number, OpWorkPackage>();
+  const notOnPages = new Set<number>();
+  const attachments = new Map<number, string>();
+  const timeEntries: unknown[] = [];
+  const statuses: FakeOpenProject['statuses'] = [];
+  const users: OpUser[] = [];
   const state = { down: false, hang: false };
 
   const server = createServer((req, res) => {
@@ -41,9 +56,19 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     if (state.down) return send(422, {});
     if (req.method !== 'GET') return send(405, {});
     if (pathname === '/api/v3/work_packages') {
-      return collection(searchParams.get('offset') === '1' ? [...tickets.values()].map((t) => listed.get(t.id) ?? t) : []);
+      if (searchParams.get('offset') !== '1') return collection([]);
+      const wanted = (JSON.parse(searchParams.get('filters') ?? '[]') as { id?: { values: string[] } }[]).find((f) => f.id)?.id?.values;
+      if (wanted) {
+        return collection([...tickets.values()].filter((t) => wanted.includes(String(t.id))));
+      }
+      if (searchParams.get('select')) return collection([...tickets.keys()].map((id) => ({ id })));
+      return collection([...tickets.values()].filter((t) => !notOnPages.has(t.id)).map((t) => listed.get(t.id) ?? t));
     }
-    if (pathname === '/api/v3/time_entries') return collection([]);
+    if (pathname === '/api/v3/time_entries') return collection(searchParams.get('offset') === '1' ? timeEntries : []);
+    if (statuses.length > 0) {
+      if (pathname === '/api/v3/statuses') return collection(statuses);
+      if (/^\/api\/v3\/(types|roles|priorities)$/.test(pathname)) return collection([]);
+    }
     const history = /^\/api\/v3\/work_packages\/(\d+)\/activities$/.exec(pathname);
     if (history) {
       const id = Number(history[1]);
@@ -57,6 +82,17 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
       return tickets.has(id) ? send(200, tickets.get(id)) : send(404, {});
     }
     if (/^\/api\/v3\/work_packages\/\d+\/(relations|attachments|watchers)$/.test(pathname)) return collection([]);
+    const file = /^\/api\/v3\/attachments\/(\d+)(\/content)?$/.exec(pathname);
+    if (file && attachments.has(Number(file[1]))) {
+      if (file[2]) return res.writeHead(200, { 'Content-Type': 'image/png' }).end(`file ${file[1]}`);
+      return send(200, {
+        id: Number(file[1]),
+        fileName: 'image.png',
+        contentType: 'image/png',
+        _links: { container: { href: attachments.get(Number(file[1])) } },
+      });
+    }
+    if (pathname === '/api/v3/users') return collection(users);
     const user = /^\/api\/v3\/users\/(\d+)$/.exec(pathname);
     if (user) return send(200, { id: Number(user[1]), name: `User ${user[1]}` });
     return send(404, {});
@@ -82,6 +118,11 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
       state.hang = value;
     },
     listed,
+    notOnPages,
+    attachments,
+    timeEntries,
+    statuses,
+    users,
     close: () =>
       new Promise<void>((done) => {
         server.closeAllConnections();

@@ -1,4 +1,5 @@
 import type { Ticket, TicketStageLog, WorkflowStatus } from './models';
+import { lateOpeningSentOn } from './late-opening';
 import { workflowStatusOf } from './workflow';
 
 export type DeliveryTimelineTone = 'done' | 'current' | 'pending' | 'warning' | 'info';
@@ -104,15 +105,18 @@ export function buildDeliveryTimeline(
     );
   }
 
+  const sentBeforeOpening = lateOpeningSentOn(ticket);
   const delivered = Boolean(ticket.readyForQaAt || ticket.devDeliveredOn) || rank >= STATUS_RANK['Ready for QA'];
   items.push(
     step({
       id: 'ready-qa',
       title: 'ส่งเข้าพร้อมตรวจ QA',
-      detail: delivered
-        ? 'จุดวัดส่งตรงของ Dev — ไม่นับคิวรอ QA'
-        : 'ยังไม่ย้ายเข้าพร้อมตรวจ QA',
-      at: ticket.readyForQaAt ?? ticket.devDeliveredOn ?? null,
+      detail: sentBeforeOpening
+        ? 'เปิดใบย้อนหลัง — วัดส่งตรงจากวันส่งจริงที่กรอกไว้'
+        : delivered
+          ? 'จุดวัดส่งตรงของ Dev — ไม่นับคิวรอ QA'
+          : 'ยังไม่ย้ายเข้าพร้อมตรวจ QA',
+      at: sentBeforeOpening ?? ticket.readyForQaAt ?? ticket.devDeliveredOn ?? null,
       done: delivered,
       current: status === 'Ready for QA' || status === 'In QA',
       warning: false,

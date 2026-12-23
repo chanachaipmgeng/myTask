@@ -478,7 +478,7 @@ export class MyWorkspacePage {
 
   protected openStale(): void {
     this.chartDrill.openTickets(`ใบค้างนาน (เลยกำหนดเกิน ${STALE_OVERDUE_DAYS} วัน)`, this.staleTickets(), {
-      note: 'ปิดใบที่จบแล้ว หรือเลื่อนวันส่งใน myProject',
+      note: 'เปิดใบงานแล้วปิดใบที่จบแล้ว หรือให้หัวหน้าเลื่อนวันส่ง',
       emptyText: 'ไม่มีใบค้างนาน',
     });
   }
@@ -600,7 +600,7 @@ export class MyWorkspacePage {
           weekOffset: ticket.weekOffset,
           priorityLevel: isHighRisk ? 'high' : isMedium ? 'medium' : 'normal',
           priorityText: isHighRisk ? 'ด่วน / เสี่ยง' : isMedium ? 'รอตรวจ / QA' : isOnHold(ticket) ? 'พักไว้' : 'กำลังทำ',
-          nextAction: isOnHold(ticket) ? 'พักไว้ (On Hold) · รอเริ่มใหม่ใน myProject' : nextDeliveryAction(status),
+          nextAction: isOnHold(ticket) ? 'พักไว้ (On Hold) · เปลี่ยนสถานะเมื่อเริ่มทำต่อ' : nextDeliveryAction(status),
           checklist: deliveryChecklist(status, !!ticket.mrLink?.trim()),
         };
       })

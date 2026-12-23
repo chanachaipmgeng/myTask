@@ -551,7 +551,7 @@
       }
       <div class="flex flex-wrap gap-2">
         <app-sf-button cssClass="e-flat" type="button" (click)="closeSelfUpdate()">ยกเลิก</app-sf-button>
-        <app-sf-button cssClass="e-primary" iconCss="e-icons e-check" type="button" (click)="saveSelfUpdate()">
+        <app-sf-button cssClass="e-primary" iconCss="e-icons e-check" type="button" [disabled]="savingSelfUpdate()" (click)="saveSelfUpdate()">
           บันทึกการอัปเดต
         </app-sf-button>
       </div>

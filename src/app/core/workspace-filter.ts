@@ -575,6 +575,13 @@ export class WorkspaceFilter {
   constructor() {
     registerTeamScopeProvider(() => !isAdminAreaPath(this.router.url));
 
+    // เมนูแอดมินแสดงคนทุกทีม แต่คะแนนที่โหลดไว้จากหน้าอื่นมีแค่ทีมตัวเอง — โหลดใหม่ให้ครบ
+    effect(() => {
+      if (effectiveRole() === 'admin' && this.isAdminArea() && this.scorecard.personScoresHomeOnly()) {
+        untracked(() => void this.scorecard.loadPersonScores());
+      }
+    });
+
     // ทีมที่เลือกค้างไว้จากเมนูแอดมินอาจอยู่นอกขอบเขตหน้าอื่น — กลับเป็น「ทุกทีมในสิทธิ์」
     effect(() => {
       const allowed = this.allowedTeams();

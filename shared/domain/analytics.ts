@@ -1,4 +1,4 @@
-import { Person, Size, Ticket, trackDisplayLabel } from './models';
+import { Person, Size, Ticket, trackDisplayLabel, trackShortLabel } from './models';
 import { chartPeriodScoreOptions } from './kpi-snapshot';
 import { ScoreTicketOptions, scorePerson, scoreTicket } from './scoring';
 import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
@@ -130,7 +130,7 @@ export function buildAnalyticsReport(
     const assigneeFullName = person?.fullName || (person?.nickname ? `${person.nickname}` : assignee);
     const assigneeAvatarUrl = person?.avatarUrl ?? null;
     const assigneeId = ticket.assigneeId;
-    const trackLabel = ticket.track === 'RD' ? 'R&D' : 'Implement';
+    const trackLabel = trackShortLabel(ticket.track);
     const title = ticket.title?.trim() || ticket.module;
 
     if (
@@ -314,7 +314,7 @@ export function buildAnalyticsReport(
       module: ticket.module,
       assigneeId: ticket.assigneeId,
       assignee: personMap.get(ticket.assigneeId)?.nickname ?? 'ยังไม่มีผู้รับ',
-      trackLabel: ticket.track === 'RD' ? 'R&D' : 'Implement',
+      trackLabel: trackShortLabel(ticket.track),
       status: workflowStatusOf(ticket),
       estimateMd: ticket.estimateMd,
       actualMd: ticket.actualMd,

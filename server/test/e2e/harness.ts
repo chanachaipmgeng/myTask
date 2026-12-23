@@ -91,7 +91,12 @@ export function stopApi(child: ChildProcess | undefined): Promise<void> {
 export class Client {
   private cookie = '';
 
-  async request<T = unknown>(method: string, path: string, body?: unknown): Promise<{ status: number; body: T }> {
+  async request<T = unknown>(
+    method: string,
+    path: string,
+    body?: unknown,
+    headers: Record<string, string> = {},
+  ): Promise<{ status: number; body: T }> {
     const res = await fetch(`${BASE}${path}`, {
       method,
       headers: {
@@ -99,6 +104,7 @@ export class Client {
         Origin: BASE,
         ...(this.cookie ? { Cookie: this.cookie } : {}),
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

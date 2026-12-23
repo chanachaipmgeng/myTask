@@ -1,5 +1,5 @@
 import { Track } from '../../../shared/domain/models';
-import { KpiPeriodType, KpiSnapshotRow } from '../../../shared/domain/kpi-snapshot';
+import { KpiPeriodType, KpiSnapshotRow, quarterKeyOf } from '../../../shared/domain/kpi-snapshot';
 import { PersonScore } from '../../../shared/domain/scoring';
 import { Queryable } from '../db/db.service';
 
@@ -39,6 +39,13 @@ interface SnapshotRow {
   captured_by: string | null;
   formula_version?: string | null;
   rubric_version?: string | null;
+}
+
+/** Tells whether a day falls in a month or quarter whose scores are locked. */
+export async function lockedPeriodCheck(db: Queryable): Promise<(day: string) => boolean> {
+  const rows = await db.query<{ period_key: string }>('SELECT DISTINCT period_key FROM kpi_snapshots');
+  const keys = new Set(rows.map((r) => r.period_key));
+  return (day) => keys.has(day.slice(0, 7)) || keys.has(quarterKeyOf(day));
 }
 
 export async function listKpiSnapshotPeriods(db: Queryable): Promise<KpiSnapshotPeriod[]> {

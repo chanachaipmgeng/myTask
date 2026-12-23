@@ -169,9 +169,19 @@ export async function listUnmappedOpUsers(db: Queryable): Promise<OpUserSeenRow[
   );
 }
 
-export async function personByOpUserMap(db: Queryable, activeOnly = true): Promise<Map<number, string>> {
+/**
+ * People switched off in a team where others are on: they left or moved, and their tickets are still
+ * the team's work. In a team with nobody on, the team itself is not in use yet.
+ */
+export const FORMER_MEMBERS_SQL = `SELECT former.id FROM people former
+  WHERE NOT former.active
+    AND EXISTS (SELECT 1 FROM people mate WHERE mate.active AND mate.team_id = former.team_id)`;
+
+/** myProject user id -> person id. `teamsInUse` leaves out the people of teams where nobody is switched on. */
+export async function personByOpUserMap(db: Queryable, teamsInUse: boolean): Promise<Map<number, string>> {
   const rows = await db.query<{ id: string; openproject_user_id: number }>(
-    `SELECT id, openproject_user_id FROM people WHERE openproject_user_id IS NOT NULL ${activeOnly ? 'AND active = true' : ''}`,
+    `SELECT id, openproject_user_id FROM people
+     WHERE openproject_user_id IS NOT NULL ${teamsInUse ? `AND (active OR id IN (${FORMER_MEMBERS_SQL}))` : ''}`,
   );
   return new Map(rows.map((row) => [row.openproject_user_id, row.id]));
 }

@@ -113,7 +113,7 @@
     </dl>
     <p class="feedback-message">{{ row.message }}</p>
   }
-  <div footer class="flex flex-wrap gap-2">
+  <div sf-dialog-footer class="flex flex-wrap gap-2">
     @if (selected(); as row) {
       @if (canOpenRoute(row.route)) {
         <app-sf-button cssClass="e-outline e-small" type="button" (click)="openRoute(row.route)">เปิดหน้านี้</app-sf-button>

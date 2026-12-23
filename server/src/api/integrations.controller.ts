@@ -32,6 +32,7 @@ import {
   buildContributionDays,
   filterGitActivityForTicket,
   gitActivityWindow,
+  gitDayWindow,
   mapGitLabActivityEvents,
   isGitContribution,
   selectGitActivitySubjects,
@@ -82,7 +83,12 @@ import type {
 } from '../../../shared/domain/gitlab-username';
 import { applyGitLabUsernameFixes, checkGitLabUsernames } from '../integrations/gitlab/gitlab-username';
 import { listGitLabStatuses, missingGitLabUsernames, saveGitLabStatuses } from '../data/gitlab-status.repo';
-import { gitEventsFromStore, loadStoredGitEvents } from '../integrations/gitlab/gitlab-events-store';
+import {
+  STORE_SPAN_DAYS,
+  gitEventsFromStore,
+  gitEventsHistoryFrom,
+  loadStoredGitEvents,
+} from '../integrations/gitlab/gitlab-events-store';
 import { GitLabLinkStatusItem, gitlabLinkStatus, mrsInvolving } from '../../../shared/domain/gitlab-username';
 import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import {
@@ -104,7 +110,7 @@ import {
 } from '../data/work-items.repo';
 import { mapPool, TtlCache } from '../common/ttl-cache';
 import { Db } from '../db/db.service';
-import { CiStatus, GitLabClient } from '../integrations/gitlab/gitlab.client';
+import { CiStatus, GitLabClient, GitLabUserEvent } from '../integrations/gitlab/gitlab.client';
 import {
   encodeGitLabBaseUrl,
   gitlabEventsCache,
@@ -345,7 +351,11 @@ export class IntegrationsController {
       const nextReceipt = resolved.receiptDate ?? undefined;
       const nextPolicy = resolved.policyDate ?? undefined;
       const nextAlert = resolved.alertDate ?? undefined;
-      const nextFirstDueOn = ticket.firstDueOn || resolved.resolvedDueOn || undefined;
+      // A due date without a locked first one is waiting for the Policy Date people fill in (policy-sla.ts).
+      const awaitingPolicyDate = !ticket.firstDueOn && Boolean(ticket.dueOn);
+      const nextFirstDueOn = awaitingPolicyDate
+        ? ticket.firstDueOn
+        : ticket.firstDueOn || resolved.resolvedDueOn || undefined;
       const nextDueOn =
         !ticket.dueOn || (canRecomputePolicy && ticket.policyDate && ticket.dueOn === ticket.policyDate)
           ? (resolved.resolvedDueOn ?? ticket.dueOn)
@@ -1628,6 +1638,11 @@ export class IntegrationsController {
         subject: String(body.subject ?? '').slice(0, 255),
         autoFilled: result.autoFilled ?? [],
       });
+      const self = result.opId && ctx.selfId ? await getPerson(this.db, ctx.selfId) : null;
+      if (self && result.opId) {
+        const actor = { opUserId: self.openprojectUserId ?? null, name: self.fullName || self.nickname };
+        await this.syncService.noteActor(result.opId, actor, 'เปิดใบงาน');
+      }
     }
     return result;
   }
@@ -1650,8 +1665,6 @@ export class IntegrationsController {
       source: 'offline' as const,
       message: undefined as string | undefined,
     };
-    const eventsCacheKey = (username: string) => `person-events:${username}:${days}`;
-
     const gitlabUsername = person?.gitlabUsername?.trim();
     if (!gitlabUsername) {
       return { ...empty, message: 'ยังไม่ได้ผูก GitLab username ของพนักงานคนนี้' };
@@ -1665,11 +1678,7 @@ export class IntegrationsController {
       return { ...empty, message: 'ยังไม่ได้ตั้งค่า GitLab' };
     }
 
-    const today = new Date();
-    const after = new Date(today);
-    after.setUTCDate(after.getUTCDate() - days);
-    const afterIso = after.toISOString().slice(0, 10);
-    const beforeIso = today.toISOString().slice(0, 10);
+    const window = gitDayWindow(days);
 
     try {
       const openMrs = await resolved.client.listOpenMergeRequests({
@@ -1678,17 +1687,29 @@ export class IntegrationsController {
       });
       summary.openMrsCount = openMrs.length;
 
-      const rawEvents = await gitlabEventsCache.getOrSet(
-        eventsCacheKey(gitlabUsername),
-        () =>
-          resolved.client.getUserEvents(gitlabUsername, {
-            after: afterIso,
-            before: beforeIso,
-            perPage: 50,
-          }),
-        60_000,
-      );
-      let events = mapGitLabActivityEvents(rawEvents).slice(0, 80);
+      // The same stored copy as the heatmap; only a window wider than it keeps is read from GitLab.
+      let rawEvents: GitLabUserEvent[];
+      let historyFrom: string | undefined;
+      if (days <= STORE_SPAN_DAYS) {
+        const stored = await loadStoredGitEvents(this.db, [gitlabUsername]);
+        const fromStore = await gitEventsFromStore(
+          this.db,
+          resolved.client,
+          gitlabUsername,
+          window,
+          stored.get(gitlabUsername.toLowerCase()),
+        );
+        rawEvents = fromStore.events;
+        historyFrom = fromStore.historyFrom;
+      } else {
+        rawEvents = await gitlabEventsCache.getOrSet(
+          `person-events:${gitlabUsername}:${days}`,
+          () => resolved.client.getUserEvents(gitlabUsername, { after: window.after, before: window.before, perPage: 100 }),
+          60_000,
+        );
+        historyFrom = gitEventsHistoryFrom(rawEvents, window.after);
+      }
+      let events = mapGitLabActivityEvents(rawEvents);
       const filterTicket = (ticketId ?? '').trim();
       if (filterTicket) {
         let opId: number | null = null;
@@ -1705,7 +1726,12 @@ export class IntegrationsController {
         events = filterGitActivityForTicket(events, filterTicket, opId);
       }
 
-      return { summary, events, source: 'live' as const };
+      return {
+        summary,
+        events,
+        source: 'live' as const,
+        ...(historyFrom && historyFrom > window.from ? { historyFrom } : {}),
+      };
     } catch (err) {
       return {
         ...empty,

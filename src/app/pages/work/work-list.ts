@@ -211,6 +211,8 @@ export class WorkList {
     { field: 'closedOnLabel', headerText: 'วันปิดงาน', width: 100, visible: false },
     { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 115, visible: false },
     { field: 'unplannedLabel', headerText: 'แผน', width: 95, visible: false },
+    { field: 'interruptedByLabel', headerText: 'ถูกงานด่วนแทรก', width: 150, visible: false },
+    { field: 'lateOpeningLabel', headerText: 'เปิดย้อนหลัง', width: 170, visible: false },
     {
       field: 'action',
       headerText: 'จัดการ',
@@ -227,15 +229,15 @@ export class WorkList {
     listGridOptions({
       id: this.viewport.isMobile()
         ? this.useRemote()
-          ? 'work-operational-list-grid-v19-mobile-remote'
-          : 'work-operational-list-grid-v19-mobile'
+          ? 'work-operational-list-grid-v21-mobile-remote'
+          : 'work-operational-list-grid-v21-mobile'
         : this.isSelfScope()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v19-remote'
-          : 'my-work-operational-list-grid-v19'
+          ? 'my-work-operational-list-grid-v21-remote'
+          : 'my-work-operational-list-grid-v21'
         : this.useRemote()
-          ? 'work-operational-list-grid-v19-remote'
-          : 'work-operational-list-grid-v19',
+          ? 'work-operational-list-grid-v21-remote'
+          : 'work-operational-list-grid-v21',
       enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),

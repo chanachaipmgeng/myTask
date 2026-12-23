@@ -229,8 +229,9 @@
 
     <ng-template #rosterTrackTpl let-data>
       <app-status-badge
-        [label]="data.track === 'RD' ? 'R&D' : 'Implement'"
-        [tone]="data.track === 'RD' ? 'info' : 'primary'"
+        [label]="trackShortLabel(data.track)"
+        [value]="data.track"
+        [toneMap]="trackToneMap"
       />
     </ng-template>
 
@@ -300,7 +301,7 @@
             [title]="person.nickname"
             [subtitle]="person.role + ' · @' + (person.gitlabUsername || person.id)"
             [team]="rosterTeamName(person)"
-            [badges]="[{ label: person.track === 'RD' ? 'R&D' : 'Implement', tone: person.track === 'RD' ? 'info' : 'primary' }]"
+            [badges]="[{ label: trackShortLabel(person.track), tone: trackToneMap[person.track] ?? 'primary' }]"
           >
               <div class="grid grid-cols-2 gap-2">
                 <app-sf-dropdown

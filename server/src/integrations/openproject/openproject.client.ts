@@ -1,4 +1,5 @@
 import { DiscoveredOpCustomField, idFromHref, OpActivity, OpWorkPackage } from './openproject.mapper';
+import type { TimeActivity } from '../../../../shared/domain/ticket-writes';
 import { outgoingTraceHeaders } from '../../common/request-context';
 import { updatedWindowEnd } from './sync-window';
 import {
@@ -231,6 +232,12 @@ export class OpenProjectClient {
     updatedSince?: string | null;
     projects?: string[];
     assigneeIds?: string[];
+    /** Only tickets with this yes/no custom field ticked. */
+    ticked?: string;
+    /** Only these tickets; few enough for one address line. */
+    ids?: readonly number[];
+    /** Fields to answer with, far quicker than whole tickets; empty = everything. */
+    select?: string;
   }): Promise<OpCollection<OpWorkPackage>> {
     const filters: unknown[] = [];
     if (params.updatedSince) {
@@ -247,6 +254,13 @@ export class OpenProjectClient {
     if (params.assigneeIds && params.assigneeIds.length > 0) {
       filters.push({ assignee: { operator: '=', values: params.assigneeIds } });
     }
+    if (params.ticked) {
+      // myProject leaves closed tickets out of a filtered list unless every status is asked for.
+      filters.push({ [params.ticked]: { operator: '=', values: ['t'] } }, { status: { operator: '*', values: [] } });
+    }
+    if (params.ids) {
+      filters.push({ id: { operator: '=', values: params.ids.map(String) } }, { status: { operator: '*', values: [] } });
+    }
     const query = new URLSearchParams({
       pageSize: String(params.pageSize ?? 100),
       offset: String(params.offset ?? 1),
@@ -254,15 +268,31 @@ export class OpenProjectClient {
     if (filters.length > 0) {
       query.set('filters', JSON.stringify(filters));
     }
+    if (params.select) {
+      query.set('select', params.select);
+    }
     // Stable order across a long paged run: new work packages land on the last page.
     query.set('sortBy', JSON.stringify([['id', 'asc']]));
     return this.getPage<OpCollection<OpWorkPackage>>(`/api/v3/work_packages?${query.toString()}`);
+  }
+
+  /** Only the ids of the tickets a list would return, 1,000 a request. */
+  async listWorkPackageIds(params: { updatedSince?: string | null; projects?: string[]; assigneeIds?: string[] }): Promise<number[]> {
+    const ids: number[] = [];
+    for (let offset = 1; ; offset += 1) {
+      const page = await this.listWorkPackages({ ...params, pageSize: 1000, offset, select: 'total,elements/id' });
+      const elements = page._embedded?.elements ?? [];
+      ids.push(...elements.map((wp) => wp.id));
+      // The server may allow fewer per page than asked for.
+      if (elements.length === 0 || ids.length >= (page.total ?? 0)) return ids;
+    }
   }
 
   async *paginateWorkPackages(params: {
     updatedSince?: string | null;
     projects?: string[];
     assigneeIds?: string[];
+    ticked?: string;
     pageSize?: number;
   }): AsyncGenerator<OpWorkPackage> {
     const pageSize = params.pageSize ?? 100;
@@ -278,6 +308,28 @@ export class OpenProjectClient {
       }
       offset += 1;
     }
+  }
+
+  /**
+   * Reads chosen tickets in full. Small lists one after another: myProject answers 25 in about two
+   * seconds, but 100 at once, or several lists together, can take longer than the page timeout.
+   * Returns the tickets it could not read.
+   */
+  async readWorkPackages(ids: readonly number[], visit: (wp: OpWorkPackage) => Promise<void> | void): Promise<number[]> {
+    const unread = new Set(ids);
+    for (let i = 0; i < ids.length; i += 25) {
+      let page: OpWorkPackage[] = [];
+      try {
+        page = (await this.listWorkPackages({ ids: ids.slice(i, i + 25) }))._embedded?.elements ?? [];
+      } catch {
+        // Reported as unread.
+      }
+      for (const wp of page) {
+        unread.delete(wp.id);
+        await visit(wp);
+      }
+    }
+    return [...unread];
   }
 
   async listTimeEntries(params: {
@@ -403,6 +455,8 @@ export class OpenProjectClient {
     spentOn: string;
     comment?: string;
     activityId?: number;
+    /** myProject user the hours belong to; without it they are logged for the owner of the API token. */
+    opUserId?: number;
   }): Promise<OpTimeEntry> {
     const body: Record<string, unknown> = {
       hours: payload.hours,
@@ -419,11 +473,36 @@ export class OpenProjectClient {
         href: `/api/v3/time_entries/activities/${payload.activityId}`,
       };
     }
+    if (payload.opUserId) {
+      (body['_links'] as Record<string, unknown>)['user'] = { href: `/api/v3/users/${payload.opUserId}` };
+    }
     return this.request<OpTimeEntry>('/api/v3/time_entries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+  }
+
+  /** Kinds of work (Development, Testing, …) hours can be logged under on this ticket. Nothing is saved. */
+  async getTimeActivities(workPackageId: number): Promise<TimeActivity[]> {
+    const form = await this.request<{
+      _embedded?: {
+        schema?: { activity?: { _embedded?: { allowedValues?: { id?: number; name?: string; default?: boolean }[] } } };
+      };
+    }>('/api/v3/time_entries/form', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ _links: { workPackage: { href: `/api/v3/work_packages/${workPackageId}` } } }),
+    });
+    return (form?._embedded?.schema?.activity?._embedded?.allowedValues ?? [])
+      .filter((a): a is { id: number; name?: string; default?: boolean } => typeof a.id === 'number')
+      .map((a) => ({ id: a.id, name: String(a.name ?? a.id), isDefault: a.default === true }));
+  }
+
+  /** The account the API token belongs to: myProject shows it as the author of everything written here. */
+  async getCurrentUser(): Promise<{ id: number; name: string }> {
+    const me = await this.request<{ id: number; name?: string }>('/api/v3/users/me', { method: 'GET' });
+    return { id: me.id, name: me.name ?? '' };
   }
 
   async createWorkPackage(
@@ -1099,8 +1178,10 @@ export class OpenProjectClient {
     };
   }
 
-  async postActivityComment(wpId: number, commentMarkdown: string): Promise<void> {
-    await this.request<unknown>(`/api/v3/work_packages/${wpId}/activities`, {
+  /** `notify: false` adds the comment without mailing the ticket's watchers. */
+  async postActivityComment(wpId: number, commentMarkdown: string, options: { notify?: boolean } = {}): Promise<void> {
+    const query = options.notify === false ? '?notify=false' : '';
+    await this.request<unknown>(`/api/v3/work_packages/${wpId}/activities${query}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ comment: { raw: commentMarkdown } }),

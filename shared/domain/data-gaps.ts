@@ -1,3 +1,4 @@
+import { lateOpeningState } from './late-opening';
 import type { Ticket, WorkflowStatus } from './models';
 
 /**
@@ -15,6 +16,7 @@ export type DataGapCode =
   | 'no-first-due'
   | 'due-before-receipt'
   | 'no-qa-date'
+  | 'late-opening'
   | 'no-mr'
   | 'bug-no-cause';
 
@@ -36,6 +38,7 @@ export const DATA_GAP_LABELS: Record<DataGapCode, string> = {
   'no-first-due': 'ไม่มีวันส่งครั้งแรก',
   'due-before-receipt': 'วันส่งก่อนวันรับเรื่อง',
   'no-qa-date': 'ไม่มีวันส่งเข้า QA',
+  'late-opening': 'เปิดย้อนหลัง รอยืนยัน',
   'no-mr': 'ไม่มีลิงก์ MR',
   'bug-no-cause': 'บั๊กไม่ระบุสาเหตุ',
 };
@@ -71,7 +74,7 @@ export function ticketDataGaps(ticket: Ticket): DataGap[] {
       'high',
       ticket.closed && ticket.actualMd > 0
         ? 'ลงเวลาแล้วแต่ไม่มีประมาณการ — คะแนนความแม่นได้ 0'
-        : 'ยังไม่กรอกชั่วโมงประมาณการ (Estimated time) บน myProject',
+        : 'ยังไม่กรอกชั่วโมงประมาณการ (Estimated time)',
     );
   }
   if (delivered && !(ticket.actualMd > 0)) {
@@ -80,7 +83,7 @@ export function ticketDataGaps(ticket: Ticket): DataGap[] {
       'high',
       ticket.closed
         ? 'ปิดแล้วแต่เวลาใช้จริง = 0 — คะแนนความแม่นได้เต็มแบบยกเว้นชั่วคราว ยังไม่สะท้อนงานจริง'
-        : 'ส่งงานแล้วแต่ยังไม่ลงเวลา (Spent time) บน myProject',
+        : 'ส่งงานแล้วแต่ยังไม่ลงเวลา (Spent time)',
     );
   }
   if (ticket.sizeSource === 'none' && !(ticket.estimateMd > 0)) {
@@ -105,6 +108,16 @@ export function ticketDataGaps(ticket: Ticket): DataGap[] {
       delivered
         ? `ไม่มีวันย้ายเข้า Ready for QA — คะแนนตรงเวลาใช้วันตอบกลับ ${delivered} แทน`
         : 'ไม่มีวันย้ายเข้า Ready for QA และไม่มีวันตอบกลับ — วัดส่งตรงเวลาไม่ได้',
+    );
+  }
+  if (lateOpeningState(ticket) === 'waiting') {
+    const { sentOn, openedOn, conflicting } = ticket.lateOpening!;
+    add(
+      'late-opening',
+      'medium',
+      conflicting
+        ? `วันส่งจริง ${sentOn} อยู่ก่อนวันรับเรื่อง — แก้วันที่ให้ถูก หรือให้หัวหน้ายืนยันวันส่ง`
+        : `กรอกวันส่งจริง ${sentOn} ก่อนวันเปิดใบ ${openedOn} — คะแนนตรงเวลายังไม่ใช้วันนี้จนกว่าหัวหน้ายืนยัน`,
     );
   }
   if (delivered && !spike && !ticket.mrLink && !ticket.dodChecklist?.mrLinked) {

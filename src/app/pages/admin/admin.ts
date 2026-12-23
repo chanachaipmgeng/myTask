@@ -27,7 +27,8 @@ import {
   ScoreMetaDto,
   ScoreRecomputeDto,
 } from '../../core/api-client';
-import { AccessRole, Level, Person, normalizeTrack } from '../../core/models';
+import { AccessRole, Level, Person, normalizeTrack, trackShortLabel } from '../../core/models';
+import { trackToneMap } from '../../shared/ui/badge';
 import {
   ALL_ROLES,
   DEFAULT_RBAC_MATRIX,
@@ -116,6 +117,8 @@ function isAdminSection(id: string): id is AdminSection {
 })
 export class AdminPage {
   protected readonly pageName = pageName;
+  protected readonly trackShortLabel = trackShortLabel;
+  protected readonly trackToneMap = trackToneMap;
   protected readonly Math = Math;
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);

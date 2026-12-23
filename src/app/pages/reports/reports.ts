@@ -17,6 +17,7 @@ import {
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
 import { ApiClient, KpiSnapshotPeriodDto, KpiSnapshotRowDto } from '../../core/api-client';
 import { Track } from '../../core/models';
+import { canOpen } from '../../core/route-access';
 import { ScorecardService } from '../../core/scorecard.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { ShellNotice } from '../../core/shell-notice';
@@ -72,6 +73,7 @@ export class ReportsPage {
   private readonly cache = new Map<string, SnapshotLike[]>();
   private pullGen = 0;
 
+  protected readonly canLock = computed(() => canOpen('/admin/snapshot-check'));
   protected readonly pageLoading = signal(true);
   protected readonly rowsLoading = signal(false);
   protected readonly error = signal('');
