@@ -744,7 +744,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
     reopenCount,
     varianceCode: effectiveVariance,
     closed,
-    dodPassed: dodPassed ?? closed,
+    dodPassed: dodPassed ?? (closed && dodPassedOnClose(wp, mapping)),
     inTimeBox: inTimeBox ?? false,
     childTicketsSized: childTicketsSized ?? false,
     unplanned: unplanned ?? false,
@@ -846,7 +846,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   }
   if (dodPassed !== null) {
     merged.dodPassed = dodPassed;
-  } else if (closed && !merged.dodPassed && opCheckPass !== false && unitTestFromCf !== false) {
+  } else if (closed && dodPassedOnClose(wp, mapping)) {
     merged.dodPassed = true;
   }
   if (inTimeBox !== null) {
@@ -1121,6 +1121,16 @@ function asBool(value: string | null): boolean | null {
     return false;
   }
   return null;
+}
+
+/**
+ * Whether a closed ticket passed its DoD: what the DoD field says, else yes unless the unit test is
+ * recorded as not passed. "Check pass" is left out: it is a tick box hardly anyone uses, so one that
+ * is not ticked says nothing about the work.
+ */
+export function dodPassedOnClose(wp: OpWorkPackage, mapping: OpenProjectMapping): boolean {
+  const cf = mapping.customFields;
+  return asBool(customValue(wp, cf.dodPassed)) ?? interpretUnitTestLabel(customValue(wp, cf.unitTest)) !== false;
 }
 
 /** Interpret myProject Unit Test CF labels into pass/fail when possible. */
