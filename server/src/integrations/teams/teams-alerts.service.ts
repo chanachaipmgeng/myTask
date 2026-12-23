@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { THAI_TIME } from '../../common/job-schedule';
 import { CENTRAL_DESTINATION, groupByDestination, routeAlert, AlertRouteVia } from '../../../../shared/domain/alert-routing';
 import { alertKindEnabled, AlertKindRules, collectAlerts, projectedActual } from '../../../../shared/domain/alerts';
 import { Ticket } from '../../../../shared/domain/models';
@@ -224,7 +225,7 @@ export class TeamsAlertsService {
   }
 
   /** Hourly on the worker: send the daily per-team summary once it is due (P22-3 part 2). */
-  @Cron('5 * * * *')
+  @Cron('5 * * * *', THAI_TIME)
   async dailyDigestTick(): Promise<void> {
     if (!jobsEnabled(this.config)) return;
     try {

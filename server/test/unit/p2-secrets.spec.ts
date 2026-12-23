@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { decryptSecret, encryptSecret } from '../../src/common/crypto';
 import { readConfig, readDbSsl, resolveSecretFiles } from '../../src/config';
 import { Queryable } from '../../src/db/db.service';
-import { rotateConnectionSecrets } from '../../src/db/rotate-keys';
+import { rotateAllSecrets, rotateConnectionSecrets } from '../../src/db/rotate-keys';
 
 const OLD = 'old-key-old-key-old-key-old-key-0001';
 const NEW = 'new-key-new-key-new-key-new-key-0002';
@@ -86,5 +86,30 @@ describe('P2 secrets - TOKEN_ENC_KEY rotation', () => {
   it('refuses (so the transaction rolls back) when a row cannot be decrypted', async () => {
     const tx = fakeTx([{ id: 'openproject', token_enc: encryptSecret('x', 'some-other-key-some-other-key-000') }]);
     await assert.rejects(rotateConnectionSecrets(tx, NEW, [OLD]), /could not decrypt: openproject/);
+  });
+
+  it('re-encrypts every table that stores a secret, including the per-team Teams webhooks', async () => {
+    const store: Record<string, Record<string, string>> = {
+      connections: { openproject: encryptSecret('op-token', OLD) },
+      data_sources: { 'hr-leave': encryptSecret('hr-token', OLD) },
+      teams: { 'team-rd': encryptSecret('https://teams.test/hook', OLD) },
+    };
+    const tx = {
+      query: async (sql: string, params: unknown[] = []) => {
+        const table = /(?:FROM|UPDATE) (\w+)/.exec(sql)![1]!;
+        if (sql.startsWith('UPDATE')) {
+          store[table]![params[0] as string] = params[1] as string;
+          return [];
+        }
+        return Object.entries(store[table]!).map(([id, secret]) => ({ id, secret, token_enc: secret }));
+      },
+    } as unknown as Queryable;
+
+    const result = await rotateAllSecrets(tx, NEW, [OLD]);
+
+    assert.deepEqual(result.rotated, ['openproject', 'data_sources:hr-leave', 'teams:team-rd']);
+    assert.equal(decryptSecret(store['teams']!['team-rd']!, NEW), 'https://teams.test/hook');
+    assert.equal(decryptSecret(store['data_sources']!['hr-leave']!, NEW), 'hr-token');
+    assert.equal(decryptSecret(store['connections']!['openproject']!, NEW), 'op-token');
   });
 });

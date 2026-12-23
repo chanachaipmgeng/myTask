@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { THAI_TIME } from '../common/job-schedule';
 import { RubricDefinition } from '../../../shared/domain/rubrics';
 import { isReadOnlyRubric } from '../../../shared/domain/index-rubric';
 import { todayInBangkok } from '../../../shared/domain/workflow';
@@ -216,7 +217,7 @@ export class RubricApprovalService {
   }
 
   /** Hourly: apply approved requests whose effective date has arrived. */
-  @Cron('7 * * * *')
+  @Cron('7 * * * *', THAI_TIME)
   async applyDue(): Promise<number> {
     if (!jobsEnabled(this.config)) return 0;
     const due = await this.db.query<{ id: string }>(

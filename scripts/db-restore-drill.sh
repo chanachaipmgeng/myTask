@@ -27,13 +27,16 @@ echo "Backup : $BACKUP ($(du -h "$BACKUP" | cut -f1))"
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=drill -e POSTGRES_USER=manday -e POSTGRES_DB=manday \
   postgres:16-alpine >/dev/null
 
+# Over TCP: the first-start setup answers on the socket only, then shuts down once.
 i=0
-until docker exec "$NAME" pg_isready -U manday -d manday >/dev/null 2>&1; do
+until docker exec "$NAME" pg_isready -h 127.0.0.1 -U manday -d manday >/dev/null 2>&1; do
   i=$((i + 1))
   if [ "$i" -gt 60 ]; then echo "postgres did not start" >&2; exit 3; fi
   sleep 1
 done
 
+# Server backups grant rights to the app role, which a new container does not have yet.
+docker exec "$NAME" psql -q -U manday -d manday -c "CREATE ROLE manday_app NOLOGIN" >/dev/null
 gunzip -c "$BACKUP" | docker exec -i "$NAME" psql -q -U manday -d manday -v ON_ERROR_STOP=1 >/dev/null
 RESTORED=$(date +%s)
 

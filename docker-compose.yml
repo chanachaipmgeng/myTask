@@ -1,3 +1,6 @@
+# One copy of the system ("stack"). STACK_NAME prefixes the containers, network and volumes, so
+# several copies fit on one machine (deploy/mytask.sh runs mytask-uat next to mytask-prd). Leave it
+# empty on an existing machine: the default "manday" is what its database volume is called.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -24,6 +27,9 @@ x-api-environment: &api-environment
   ALLOWED_INTEGRATION_HOSTS: ${ALLOWED_INTEGRATION_HOSTS:-}
   # Dev stack ค่าเริ่มเปิด Dev Login — production ต้องตั้ง AUTH_DEV_LOGIN=false และ NODE_ENV=production
   NODE_ENV: ${NODE_ENV:-development}
+  # Which copy this is: uat, dev, … shows a label on every screen; prd or empty shows none
+  APP_ENV: ${APP_ENV:-}
+  APP_VERSION: ${MANDAY_TAG:-}
   AUTH_DEV_LOGIN: ${AUTH_DEV_LOGIN:-true}
   DISABLE_AUTO_SEED: ${DISABLE_AUTO_SEED:-false}
   TOKEN_ENC_KEY: ${TOKEN_ENC_KEY:-dev-only-insecure-key-change-me-please}
@@ -78,7 +84,7 @@ x-api-environment: &api-environment
 services:
   db:
     image: postgres:16-alpine
-    container_name: manday-db
+    container_name: ${STACK_NAME:-manday}-db
     logging: *default-logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-manday}
@@ -101,8 +107,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.api
-    image: manday-api:${MANDAY_TAG:-local}
-    container_name: manday-api
+    image: ${IMAGE_PREFIX:-}manday-api:${MANDAY_TAG:-local}
+    container_name: ${STACK_NAME:-manday}-api
     logging: *default-logging
     depends_on:
       db:
@@ -128,8 +134,8 @@ services:
       args:
         SYNCFUSION_LICENSE: ${SYNCFUSION_LICENSE:-}
     # Same tag as the API image so one MANDAY_TAG pins (and rolls back) the whole app.
-    image: manday-web:${MANDAY_TAG:-local}
-    container_name: manday-web
+    image: ${IMAGE_PREFIX:-}manday-web:${MANDAY_TAG:-local}
+    container_name: ${STACK_NAME:-manday}-web
     logging: *default-logging
     depends_on:
       api:
@@ -147,7 +153,7 @@ services:
 
   adminer:
     image: adminer:latest
-    container_name: manday-adminer
+    container_name: ${STACK_NAME:-manday}-adminer
     logging: *default-logging
     depends_on:
       - db
@@ -166,8 +172,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.api
-    image: manday-api:${MANDAY_TAG:-local}
-    container_name: manday-migrate
+    image: ${IMAGE_PREFIX:-}manday-api:${MANDAY_TAG:-local}
+    container_name: ${STACK_NAME:-manday}-migrate
     logging: *default-logging
     command: ["node", "dist/server/src/db/migrate-cli.js"]
     depends_on:
@@ -185,8 +191,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.api
-    image: manday-api:${MANDAY_TAG:-local}
-    container_name: manday-worker
+    image: ${IMAGE_PREFIX:-}manday-api:${MANDAY_TAG:-local}
+    container_name: ${STACK_NAME:-manday}-worker
     logging: *default-logging
     command: ["node", "dist/server/src/worker.js"]
     depends_on:
@@ -195,6 +201,13 @@ services:
     environment:
       <<: *api-environment
       APP_ROLE: worker
+    # No HTTP port: the worker touches a file while it runs and can reach the database.
+    healthcheck:
+      test: ["CMD", "node", "dist/server/src/worker-health.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     networks:
       - manday-net
     restart: unless-stopped
@@ -203,7 +216,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: manday-redis
+    container_name: ${STACK_NAME:-manday}-redis
     logging: *default-logging
     # Rate-limit counters only: nothing worth persisting.
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
@@ -220,7 +233,7 @@ services:
 
   db-backup:
     image: prodrigestivill/postgres-backup-local:16-alpine
-    container_name: manday-db-backup
+    container_name: ${STACK_NAME:-manday}-db-backup
     depends_on:
       db:
         condition: service_healthy
@@ -229,6 +242,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-manday}
       POSTGRES_USER: ${POSTGRES_USER:-manday}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-manday}
+      TZ: Asia/Bangkok
       SCHEDULE: "@daily"
       BACKUP_KEEP_DAYS: 7
       BACKUP_KEEP_WEEKS: 4
@@ -246,7 +260,7 @@ services:
   # Grafana http://127.0.0.1:3001 (admin / GRAFANA_ADMIN_PASSWORD), Prometheus http://127.0.0.1:9090
   prometheus:
     image: prom/prometheus:v3.1.0
-    container_name: manday-prometheus
+    container_name: ${STACK_NAME:-manday}-prometheus
     logging: *default-logging
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -266,7 +280,7 @@ services:
 
   grafana:
     image: grafana/grafana:11.4.0
-    container_name: manday-grafana
+    container_name: ${STACK_NAME:-manday}-grafana
     logging: *default-logging
     depends_on:
       - prometheus
@@ -288,14 +302,14 @@ services:
 
 networks:
   manday-net:
-    name: manday-net
+    name: ${STACK_NAME:-manday}-net
     driver: bridge
 
 volumes:
   manday-db:
-    name: manday-db
+    name: ${STACK_NAME:-manday}-db
 
   manday-prometheus:
-    name: manday-prometheus
+    name: ${STACK_NAME:-manday}-prometheus
   manday-grafana:
-    name: manday-grafana
+    name: ${STACK_NAME:-manday}-grafana

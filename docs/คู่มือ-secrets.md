@@ -19,7 +19,11 @@ secret ทุกตัวรับได้ 2 แบบ: ตัวแปรต�
 
 ตัวแปรที่รองรับ `_FILE`: `TOKEN_ENC_KEY`, `TOKEN_ENC_KEY_PREV`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `REDIS_URL`, `OIDC_CLIENT_SECRET`, `GITLAB_API_TOKEN`, `GITLAB_WEBHOOK_SECRET`, `OPENPROJECT_API_TOKEN`, `TEAMS_WEBHOOK_URL`, `GEMINI_API_KEY`, `AI_CORE_API_KEY`, `METRICS_TOKEN`, `HRPLUS_TOKEN` (รายการเต็มอยู่ที่ `SECRET_ENV_NAMES` ใน `server/src/config.ts`)
 
-## ใช้กับ Docker Compose
+## บนเครื่อง UAT/PRD
+
+`scripts/mytask.sh init` สุ่มรหัสฐานข้อมูลและคีย์ให้ แล้วเก็บใน `/opt/mytask/<prd|uat>.env` (อ่านได้เฉพาะเจ้าของ อยู่นอก git) เก็บสำเนา `prd.env` ไว้นอกเครื่องด้วย · ใบรับรอง HTTPS อยู่ที่ `/opt/mytask/certs/`
+
+## ใช้ไฟล์ secret กับ Docker Compose (ทางเลือก)
 
 ```powershell
 New-Item -ItemType Directory -Force secrets
@@ -41,7 +45,7 @@ Managed PostgreSQL (Azure, AWS RDS, Cloud SQL) ใช้ CA สาธารณ�
 
 ## หมุนคีย์ `TOKEN_ENC_KEY`
 
-`TOKEN_ENC_KEY` ใช้เข้ารหัส token ที่บันทึกผ่านหน้าเว็บ: OpenProject/GitLab/Teams จากหน้า Integrations (ตาราง `connections`) และ API token ของแหล่งข้อมูล HR จากหน้า `/admin/data-integration` (ตาราง `data_sources`) — `rotate-keys` เข้ารหัสใหม่ทั้งสองตาราง
+`TOKEN_ENC_KEY` ใช้เข้ารหัส token ที่บันทึกผ่านหน้าเว็บ: OpenProject/GitLab/Teams จากหน้า Integrations (ตาราง `connections`) · API token ของแหล่งข้อมูล HR จากหน้า `/admin/data-integration` (ตาราง `data_sources`) · webhook รายทีมจากหน้า `/teams` (ตาราง `teams`) — `rotate-keys` เข้ารหัสใหม่ครบทั้งสามตาราง
 
 `HRPLUS_TOKEN` (token ดึงวันหยุดจาก HRPlus ใน `.env`) ก็เป็น secret: เก็บใน `.env` หรือ `HRPLUS_TOKEN_FILE` ห้าม commit
 
@@ -51,7 +55,7 @@ Managed PostgreSQL (Azure, AWS RDS, Cloud SQL) ใช้ CA สาธารณ�
    ```powershell
    npm --prefix server run rotate-keys
    ```
-   ใน container ใช้ `docker compose run --rm migrate node dist/server/src/db/rotate-keys-cli.js`
+   บนเครื่อง UAT/PRD ใช้ `sh scripts/mytask.sh rotate-keys <prd|uat>` ซึ่งรีสตาร์ตให้ด้วย
 4. เมื่อผลขึ้น `failed 0` ให้ลบ `TOKEN_ENC_KEY_PREV` แล้วรีสตาร์ต
 
 ทุกแถวถูกเข้ารหัสใหม่ใน transaction เดียว ถ้ามีแถวใดถอดรหัสไม่ได้ จะไม่มีอะไรถูกเปลี่ยนเลย ทุกการหมุนคีย์ที่สำเร็จบันทึก `security.key_rotation` ใน audit log

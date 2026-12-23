@@ -1,7 +1,7 @@
 # Supply-chain and container security (Enterprise P2 #16).
 # - Trivy scan of the repo (dependencies, leaked secrets, Dockerfile/compose misconfig)
-# - Build both images and fail on fixable HIGH/CRITICAL vulnerabilities
-# - CycloneDX SBOMs for the repo and both images, kept as a build artifact
+# - Build the images and fail on fixable HIGH/CRITICAL vulnerabilities
+# - CycloneDX SBOMs for the repo and the images, kept as a build artifact
 name: Security
 
 on:
@@ -35,10 +35,11 @@ jobs:
         run: |
           docker build -f docker/Dockerfile.api -t manday-api:ci .
           docker build -f docker/Dockerfile.web -t manday-web:ci .
+          docker build -f docker/Dockerfile.edge -t manday-edge:ci .
 
       - name: Trivy image scan (fixable HIGH/CRITICAL fail the build)
         run: |
-          for image in manday-api:ci manday-web:ci; do
+          for image in manday-api:ci manday-web:ci manday-edge:ci; do
             echo "::group::$image"
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY_IMAGE" image \
               --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
@@ -52,7 +53,7 @@ jobs:
           docker run --rm -v "$PWD:/src" -v trivy-cache:/root/.cache "$TRIVY_IMAGE" fs \
             --format cyclonedx --skip-dirs node_modules,server/node_modules,dist,server/dist \
             --output /src/sbom/repo.cdx.json /src
-          for image in manday-api manday-web; do
+          for image in manday-api manday-web manday-edge; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/sbom:/out" -v trivy-cache:/root/.cache "$TRIVY_IMAGE" image \
               --format cyclonedx --output "/out/$image.cdx.json" "$image:ci" || true
           done

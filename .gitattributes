@@ -1,0 +1,2 @@
+# Shell scripts run inside Linux containers and servers, also when the image is built on Windows.
+*.sh text eol=lf

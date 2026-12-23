@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { THAI_TIME } from '../common/job-schedule';
 import {
   FORMULA_VERSION,
   TicketScoreLedgerRow,
@@ -60,7 +61,7 @@ export class ScoreLedgerService implements OnApplicationBootstrap {
   }
 
   /** Every 5 minutes: cheap change check, full recompute only when inputs moved. */
-  @Cron('*/5 * * * *')
+  @Cron('*/5 * * * *', THAI_TIME)
   async scheduledRefresh(): Promise<void> {
     if (!jobsEnabled(this.config)) {
       return;

@@ -7,6 +7,13 @@ export interface RotationResult {
   failed: { id: string; error: string }[];
 }
 
+/** Every column encrypted with TOKEN_ENC_KEY. Add new ones here or a rotation leaves them unreadable. */
+const SECRET_COLUMNS = {
+  connections: { column: 'token_enc', touch: ', updated_at = now()' },
+  data_sources: { column: 'token_enc', touch: ', updated_at = now()' },
+  teams: { column: 'teams_webhook_enc', touch: '' },
+} as const;
+
 /**
  * Re-encrypts every stored integration secret (connections.token_enc) with the current
  * TOKEN_ENC_KEY. Old keys go in TOKEN_ENC_KEY_PREV while rotating; once this reports no
@@ -21,23 +28,34 @@ export async function rotateConnectionSecrets(
   return rotateTableSecrets(tx, 'connections', key, prevKeys);
 }
 
-/** Same for the HR data source tokens of /admin/data-integration. */
-export async function rotateDataSourceSecrets(
+/**
+ * Every table in SECRET_COLUMNS: connections, HR data source tokens (/admin/data-integration) and
+ * the per-team Teams webhooks (/teams). Ids outside `connections` are prefixed with their table.
+ */
+export async function rotateAllSecrets(
   tx: Queryable,
   key: string,
   prevKeys: readonly string[],
 ): Promise<RotationResult> {
-  return rotateTableSecrets(tx, 'data_sources', key, prevKeys);
+  const total: RotationResult = { rotated: [], alreadyCurrent: [], failed: [] };
+  for (const table of Object.keys(SECRET_COLUMNS) as (keyof typeof SECRET_COLUMNS)[]) {
+    const result = await rotateTableSecrets(tx, table, key, prevKeys);
+    const label = (id: string): string => (table === 'connections' ? id : `${table}:${id}`);
+    total.rotated.push(...result.rotated.map(label));
+    total.alreadyCurrent.push(...result.alreadyCurrent.map(label));
+  }
+  return total;
 }
 
 async function rotateTableSecrets(
   tx: Queryable,
-  table: 'connections' | 'data_sources',
+  table: keyof typeof SECRET_COLUMNS,
   key: string,
   prevKeys: readonly string[],
 ): Promise<RotationResult> {
+  const { column, touch } = SECRET_COLUMNS[table];
   const rows = await tx.query<{ id: string; token_enc: string }>(
-    `SELECT id, token_enc FROM ${table} WHERE token_enc IS NOT NULL AND token_enc <> '' ORDER BY id FOR UPDATE`,
+    `SELECT id, ${column} AS token_enc FROM ${table} WHERE ${column} IS NOT NULL AND ${column} <> '' ORDER BY id FOR UPDATE`,
   );
   const result: RotationResult = { rotated: [], alreadyCurrent: [], failed: [] };
   for (const row of rows) {
@@ -51,7 +69,7 @@ async function rotateTableSecrets(
     }
     try {
       const plain = decryptSecret(row.token_enc, key, prevKeys);
-      await tx.query(`UPDATE ${table} SET token_enc = $2, updated_at = now() WHERE id = $1`, [
+      await tx.query(`UPDATE ${table} SET ${column} = $2${touch} WHERE id = $1`, [
         row.id,
         encryptSecret(plain, key),
       ]);

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { CronJob } from 'cron';
+import { thaiCronJob } from '../../common/job-schedule';
 import { HolidaySyncResult, holidaySyncRange } from '../../../../shared/domain/holidays';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
 import { Db } from '../../db/db.service';
@@ -35,7 +35,7 @@ export class HrPlusHolidaysService implements OnModuleInit {
     const expr = this.config.hrplus.holidayCron;
     if (!expr) return;
     try {
-      const job = new CronJob(expr, () => {
+      const job = thaiCronJob(expr, () => {
         void this.scheduledSync();
       });
       this.schedulerRegistry.addCronJob('hrplus-holiday-sync', job);

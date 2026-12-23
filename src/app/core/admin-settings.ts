@@ -247,6 +247,7 @@ import type {
   MasterType,
 } from '../../../shared/domain/master-registry';
 import { hasModulePermission } from '../../../shared/domain/master-registry';
+import type { DeploymentInfo } from '../../../shared/domain/deployment';
 import type { RbacAction } from '../../../shared/domain/rbac';
 import type { GitRepoRole } from '../../../shared/domain/git-repo-mapping';
 
@@ -256,6 +257,8 @@ export const openprojectStatusCatalog = signal<OpenProjectStatusCatalogEntry[]>(
 export const teamStagingMode = signal<'rd' | 'all'>('all');
 /** เซิร์ฟเวอร์เปิดให้แก้ใบบน myProject จากที่นี่หรือไม่ (OPENPROJECT_WRITEBACK) */
 export const openprojectWriteback = signal(false);
+/** ชุดที่กำลังใช้ (UAT / ระบบจริง) และเลขเวอร์ชัน จาก APP_ENV กับ APP_VERSION */
+export const deploymentInfo = signal<DeploymentInfo>({ env: '' });
 
 export const masterGroups = signal<MasterGroup[]>([]);
 export const masterTypes = signal<MasterType[]>([]);

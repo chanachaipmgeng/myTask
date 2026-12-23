@@ -1,17 +1,19 @@
-# Production override (Enterprise P0 #2 and #5)
+# Server override for UAT and PRD (Enterprise P0 #2 and #5). Run it through scripts/mytask.sh, which
+# creates the network, picks the env file and backs up before every release:
 #
-#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   sh scripts/mytask.sh deploy uat 3.2.0
 #
 # Differences from the dev stack:
+#   * No port of the stack is published: people come in through docker-compose.edge.yml (https)
 #   * NODE_ENV=production, dev login off, auto-seed off
 #   * POSTGRES_PASSWORD must be set; TOKEN_ENC_KEY (or TOKEN_ENC_KEY_FILE) is enforced by the API itself
 #   * Postgres is not published on the host
 #   * db-backup always runs: hourly dumps (RPO <= 1 hour), kept 2 days hourly / 14 daily / 8 weekly / 12 monthly
+#   * API_MEMORY / WORKER_MEMORY / DB_MEMORY / STACK_CPUS cap a copy (0 = no limit), so UAT cannot starve PRD
 #   * Adminer stays behind the "tools" profile
 #   * Enterprise P1 (operations), so the API can run as more than one instance:
 #       - `migrate` runs once (schema owner) before api/worker start; the API never migrates on boot
-#       - `api` serves HTTP only (APP_ROLE=api); scale it with `--scale api=N` after removing
-#         container_name / ports, or run more replicas behind the web proxy
+#       - `api` serves HTTP only (APP_ROLE=api)
 #       - `worker` runs every scheduled job (APP_ROLE=worker); jobs take advisory locks
 #       - `redis` holds the rate-limit counters so limits hold across API instances
 #       - set APP_DATABASE_URL to the least-privilege manday_app role
@@ -34,6 +36,11 @@ x-prod-environment: &prod-environment
 
 services:
   db:
+    mem_limit: ${DB_MEMORY:-0}
+    cpus: ${STACK_CPUS:-0}
+    healthcheck:
+      # Over TCP: the first-start setup answers on the socket only, then shuts down once.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-manday} -d ${POSTGRES_DB:-manday}"]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD for production}
     ports: !reset []
@@ -46,7 +53,12 @@ services:
       # Owner connection: migrations create tables and triggers.
       DATABASE_URL: postgres://${POSTGRES_USER:-manday}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-manday}
 
+  web:
+    ports: !reset []
+
   api:
+    mem_limit: ${API_MEMORY:-0}
+    cpus: ${STACK_CPUS:-0}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -58,6 +70,8 @@ services:
     ports: !reset []
 
   worker:
+    mem_limit: ${WORKER_MEMORY:-0}
+    cpus: ${STACK_CPUS:-0}
     profiles: !reset []
     depends_on:
       migrate:
@@ -73,7 +87,7 @@ services:
     profiles: !reset []
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      SCHEDULE: "@hourly"
+      SCHEDULE: ${BACKUP_SCHEDULE:-@hourly}
       BACKUP_KEEP_MINS: 2880
       BACKUP_KEEP_DAYS: 14
       BACKUP_KEEP_WEEKS: 8
@@ -81,3 +95,9 @@ services:
       POSTGRES_EXTRA_OPTS: "-Z6 --no-owner"
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups
+
+networks:
+  # Made by scripts/mytask.sh, because the edge joins it too.
+  manday-net: !override
+    external: true
+    name: ${STACK_NAME:-manday}-net

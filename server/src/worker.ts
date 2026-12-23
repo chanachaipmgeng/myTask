@@ -2,8 +2,10 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { HEARTBEAT_EVERY_MS, WORKER_HEARTBEAT_FILE, beat } from './common/heartbeat';
 import { loggerFor } from './common/json-logger';
 import { loadEnv, readConfig } from './config';
+import { Db } from './db/db.service';
 import { migrateWithUrl } from './db/migrate';
 
 /**
@@ -23,7 +25,13 @@ async function bootstrap(): Promise<void> {
   }
 
   const app = await NestFactory.createApplicationContext(AppModule, loggerFor(config.production, 'manday-worker'));
-  app.enableShutdownHooks();
+  app.enableShutdownHooks([], { useProcessExit: true });
+
+  // Healthcheck (worker-health.js): fresh while this process runs and can reach the database.
+  const db = app.get(Db);
+  const pulse = (): Promise<boolean> => beat(WORKER_HEARTBEAT_FILE, () => db.query('SELECT 1'));
+  await pulse();
+  setInterval(() => void pulse(), HEARTBEAT_EVERY_MS).unref();
   log.log('manday worker started (scheduled jobs on, HTTP off)');
 }
 
