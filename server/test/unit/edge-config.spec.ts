@@ -53,10 +53,11 @@ describe('https sites (docker/edge/40-sites.sh)', { skip: spawnSync('sh', ['-c',
   // A browser that opens https://10.0.0.5 sends no name in the TLS handshake, so nginx uses the
   // catch-all's certificate. Rejecting that handshake made a server without a domain unreachable.
   it('answers the handshake for a copy opened by address, and still nothing else', () => {
-    const [fallback, uat] = serversFor({ PRD_DOMAIN: 'app.example.com', UAT_DOMAIN: '10.0.0.5' }).filter((s) => !s.includes('app.example.com'));
+    const [fallback, prd, uat] = serversFor({ PRD_DOMAIN: 'app.example.com', UAT_DOMAIN: '10.0.0.5' });
     assert.doesNotMatch(fallback!, /ssl_reject_handshake/);
     assert.match(fallback!, /ssl_certificate \/etc\/nginx\/certs\/10\.0\.0\.5\.crt;/);
     assert.match(fallback!, /return 444;/);
+    assert.match(prd!, /server_name app\.example\.com;/);
     assert.match(uat!, /server_name 10\.0\.0\.5;/);
   });
 
