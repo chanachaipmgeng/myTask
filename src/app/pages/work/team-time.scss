@@ -200,3 +200,18 @@
     color: #86efac;
   }
 }
+
+/* วันที่เลือกอยู่ */
+.cell[aria-pressed='true'] {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.log-here {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}

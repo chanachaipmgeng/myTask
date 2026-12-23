@@ -8,7 +8,7 @@ import { workflowStatusOf } from './workflow';
  *
  * ชิปสถานะละเอียดกว่าภาพรวม cockpit (รอ / กำลังทำรวม QA / เสร็จ):
  * เปิด = ยังไม่ Done · รอเริ่ม = Backlog + Reopened · กำลังทำ = In Progress
- * (ชิปนี้ไม่ใช้ชื่อ「งานรอจัด」 เพราะแท็บงานรอจัดนับเฉพาะ Backlog — ใบเปิดซ้ำทำให้ตัวเลขไม่เท่ากัน)
+ * (ชิปนี้บอก「เปิดซ้ำ」ในชื่อ เพราะแท็บงานรอเริ่มนับเฉพาะ Backlog — ใบเปิดซ้ำทำให้ตัวเลขไม่เท่ากัน)
  * · ตรวจ = Code Review / Ready for QA / In QA · เสร็จ = Done หรือปิดแล้ว
  * ใบที่ติด blocker แต่ยังอยู่ขั้นกำลังทำ/ตรวจ คงอยู่ในชิปขั้นนั้น
  * (ภาพรวม glance จะนับใบติดบล็อกเป็น «รอ»)
@@ -28,7 +28,7 @@ export const TICKET_PEOPLE_SCOPE_OPTIONS: readonly { id: TicketPeopleScope; labe
 
 export const TICKET_BROWSE_STATUS_OPTIONS: readonly { id: TicketBrowseStatus; label: string; hint: string }[] = [
   { id: 'open', label: 'เปิด', hint: 'ใบที่ยังไม่เสร็จ (ทุกขั้นยกเว้น Done)' },
-  { id: 'upNext', label: 'รอเริ่ม', hint: 'Backlog + ใบเปิดซ้ำ (Reopened) · แท็บงานรอจัดนับเฉพาะ Backlog' },
+  { id: 'upNext', label: 'รอเริ่ม + เปิดซ้ำ', hint: 'ใบรอเริ่ม (Backlog) + ใบเปิดซ้ำ (Reopened) · แท็บงานรอเริ่มไม่นับใบเปิดซ้ำ' },
   { id: 'progress', label: 'กำลังทำ', hint: 'In Progress' },
   { id: 'review', label: 'ตรวจ', hint: 'Code Review / Ready for QA / In QA' },
   { id: 'done', label: 'เสร็จ', hint: 'Done หรือปิดแล้ว' },
@@ -182,7 +182,7 @@ export function filterTicketsForBrowse<T extends Ticket>(
 }
 
 /**
- * งานรอจัดคงความหมายของหน้า:
+ * งานรอเริ่มคงความหมายของหน้า:
  * ของฉัน / เลือกคน = เฉพาะ Backlog ที่มอบให้คนนั้น (ไม่มีผู้รับไม่ถูกดึงมาแทน)
  * ของทีม = Backlog ของคนในทีมผู้ใช้ + ใบที่ยังไม่มีผู้รับ
  * ถ้าของทีมชนกับทีมใน Global รายการว่าง

@@ -8,7 +8,7 @@
 >
   <app-page-head
     head
-    title="แดชบอร์ดทีม"
+    [title]="pageName('gt-team')"
     [description]="(filterHint() ? filterHint() + ' · ' : '') + 'ภาพรวมทีมและสมาชิก · ' + closedWindowHint() + ' · เป้าดัชนี ' + target + ' · เป้าส่งตรงเวลา ' + onTimeTarget() + '%'"
   >
     <div actions class="flex flex-wrap items-end gap-2">
@@ -17,6 +17,7 @@
     </div>
   </app-page-head>
 
+  <app-time-coverage-notice notices [tickets]="scoredTickets()" [pending]="closed.pending()" />
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       title="ใบงานของสมาชิก"

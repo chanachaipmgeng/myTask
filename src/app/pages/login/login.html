@@ -56,11 +56,11 @@
             <span class="e-icons e-circle-info" aria-hidden="true"></span>
             <div>
               <strong>เข้าสู่ระบบอยู่แล้วเป็น {{ s.person.nickname || s.person.fullName }}</strong>
-              <p>ไปต่อที่พื้นที่ของฉันได้เลย</p>
+              <p>ไปต่อที่หน้าแรกได้เลย</p>
             </div>
           </div>
           <button type="button" class="login-btn login-btn--primary" (click)="continueSignedIn()">
-            <span>ไปที่พื้นที่ของฉัน</span>
+            <span>ไปที่หน้าแรก</span>
             <span class="e-icons e-chevron-right" aria-hidden="true"></span>
           </button>
         } @else if (oidc(); as provider) {
@@ -147,7 +147,7 @@
         <ul class="login-notes">
           <li><span class="e-icons e-check" aria-hidden="true"></span>เห็นข้อมูลตามบทบาทและทีมที่ได้รับสิทธิ์</li>
           <li><span class="e-icons e-check" aria-hidden="true"></span>ครั้งแรก: อีเมลต้องตรงกับรายชื่อพนักงานที่เปิดใช้งานในระบบ</li>
-          <li><span class="e-icons e-check" aria-hidden="true"></span>เข้าแล้วจะไปที่ พื้นที่ของฉัน</li>
+          <li><span class="e-icons e-check" aria-hidden="true"></span>เข้าแล้วจะไปที่หน้าแรก</li>
         </ul>
 
         <footer class="login-card__foot">

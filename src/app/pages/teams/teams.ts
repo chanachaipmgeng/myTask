@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { alertRules, canAssignWork, canEditAdmin, setAlertRules } from '../../core/admin-settings';
+import { alertRules, canAssignWork, canEditAdmin } from '../../core/admin-settings';
 import { ApiClient, AiBriefingResponse, TeamsIntegration } from '../../core/api-client';
 import { ShellNotice } from '../../core/shell-notice';
 import { TeamsLogEntry, TeamsNotifyService, overrunPercentLabel } from '../../core/teams-notify';
@@ -22,11 +22,13 @@ import {
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { AlertRulesCardComponent } from './alert-rules-card';
 
 @Component({
   selector: 'app-teams',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AlertRulesCardComponent,
     SfButtonComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
@@ -58,20 +60,16 @@ export class TeamsPage {
   private readonly api = inject(ApiClient, { optional: true });
 
   protected readonly canSend = canAssignWork;
-  /** Only admins save the switches and channel as the system setting (P22-3). */
+  /** Only admins save the channel as the system setting (P22-3). */
   protected readonly canSaveDefaults = canEditAdmin;
   protected readonly overrunLabel = computed(() => overrunPercentLabel(alertRules().overrunLimit));
   protected readonly savingDefaults = signal(false);
-  private savedChannel = '';
-  /** The switches or channel differ from what the server has. */
-  protected readonly defaultsDirty = computed(() => {
-    const rules = alertRules();
-    return (
-      this.deadline() !== rules.deadline ||
-      this.overrun() !== rules.overrun ||
-      (this.channel().trim() !== this.savedChannel && this.teamsInfo() !== null)
-    );
-  });
+  private readonly savedChannel = signal('');
+  protected readonly rules = alertRules;
+  /** The channel differs from what the server has. */
+  protected readonly channelDirty = computed(
+    () => this.teamsInfo() !== null && !!this.channel().trim() && this.channel().trim() !== this.savedChannel(),
+  );
   protected readonly webhookReady = computed(() => {
     const info = this.teamsInfo();
     return Boolean(info?.configured && info?.enabled);
@@ -162,43 +160,25 @@ export class TeamsPage {
   }
 
   constructor() {
-    void this.scorecard.whenReady().then(() => {
-      // Start from the saved system rules rather than this browser's last choice.
+    // «ชนิดที่จะส่งครั้งนี้» starts from the saved rules and follows them when they change on this page.
+    effect(() => {
       const rules = alertRules();
       this.deadline.set(rules.deadline);
       this.overrun.set(rules.overrun);
-      return this.loadTeamsStatus();
     });
+    void this.scorecard.whenReady().then(() => this.loadTeamsStatus());
   }
 
-  /** Saves the deadline/overrun switches to the alert rules and the channel to the Teams integration. */
-  protected async saveDefaults(): Promise<void> {
-    if (!this.api || !this.canSaveDefaults() || this.savingDefaults()) return;
-    const deadline = this.deadline();
-    const nextRules = {
-      ...alertRules(),
-      deadline,
-      overrun: this.overrun(),
-      // Policy dates follow the deadline switch on this page, as they do when sending.
-      policyAlert: deadline,
-      policyBreach: deadline,
-    };
-    if (!setAlertRules(nextRules)) {
-      this.notice.error('บันทึกค่าไม่สำเร็จ: ไม่มีสิทธิ์แก้ค่าระบบ');
-      return;
-    }
+  protected async saveChannel(): Promise<void> {
+    if (!this.api || !this.canSaveDefaults() || this.savingDefaults() || !this.channelDirty()) return;
     this.savingDefaults.set(true);
     try {
-      await this.api.saveSettings({ alertRules: alertRules() });
-      const channel = this.channel().trim();
-      if (this.teamsInfo() && channel && channel !== this.savedChannel) {
-        const info = await this.api.saveTeams({ channel });
-        this.teamsInfo.set(info);
-        this.savedChannel = info.channel || channel;
-      }
-      this.notice.success('บันทึกเป็นค่าระบบแล้ว — การแจ้งเตือนอัตโนมัติจะใช้ค่านี้');
+      const info = await this.api.saveTeams({ channel: this.channel().trim() });
+      this.teamsInfo.set(info);
+      this.savedChannel.set(info.channel || this.channel().trim());
+      this.notice.success('บันทึกช่องหลักแล้ว — การแจ้งเตือนอัตโนมัติจะส่งเข้าช่องนี้');
     } catch (err) {
-      this.notice.error(err instanceof Error ? err.message : 'บันทึกค่าไม่สำเร็จ');
+      this.notice.error(err instanceof Error ? err.message : 'บันทึกช่องไม่สำเร็จ');
     } finally {
       this.savingDefaults.set(false);
     }
@@ -212,7 +192,7 @@ export class TeamsPage {
     try {
       const info = await this.api.getTeams();
       this.teamsInfo.set(info);
-      this.savedChannel = info.channel ?? '';
+      this.savedChannel.set(info.channel ?? '');
       if (info.channel) {
         this.channel.set(info.channel);
       }
@@ -264,8 +244,8 @@ export class TeamsPage {
         channel: this.channel(),
         deadline: this.deadline(),
         overrun: this.overrun(),
-        policyAlert: this.deadline(),
-        policyBreach: this.deadline(),
+        policyAlert: this.deadline() && alertRules().policyAlert !== false,
+        policyBreach: this.deadline() && alertRules().policyBreach !== false,
         dryRun: false,
       });
       const msgs = result.messages ?? [];

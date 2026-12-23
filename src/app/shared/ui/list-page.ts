@@ -12,4 +12,4 @@ export function pageSlice<T>(items: readonly T[], page: number, pageSize = CARD_
   return items.slice(start, start + pageSize);
 }
 
-export type CardSortMode = 'name' | 'index';
+export type CardSortMode = 'name' | 'open';

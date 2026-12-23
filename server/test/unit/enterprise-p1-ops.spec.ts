@@ -185,7 +185,6 @@ describe('Enterprise P1 ops — rate limiter store', () => {
     assert.deepEqual(rateLimitBucket('/api/auth/login'), { bucketName: 'auth', limit: 30 });
     assert.deepEqual(rateLimitBucket('/api/auth/me'), { bucketName: 'default', limit: 300 });
     assert.deepEqual(rateLimitBucket('/api/ai/chat'), { bucketName: 'heavy', limit: 20 });
-    assert.deepEqual(rateLimitBucket('/api/analytics/run'), { bucketName: 'heavy', limit: 20 });
     assert.deepEqual(rateLimitBucket('/api/integrations/openproject/sync'), { bucketName: 'sync', limit: 30 });
     assert.deepEqual(rateLimitBucket('/api/integrations/gitlab/webhook'), { bucketName: 'sync', limit: 30 });
     assert.equal(rateLimitBucket('/api/health'), null);

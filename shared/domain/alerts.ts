@@ -72,10 +72,8 @@ export function alertsForTicket(
       id: `${ticket.id}:deadline`,
       ticketId: ticket.id,
       kind: 'deadline',
-      shortLabel: overdue ? 'เกินกำหนดส่ง' : 'ใกล้หมดสัปดาห์',
-      message: overdue
-        ? `${ticket.id} เกินกำหนดส่งแล้ว ${formatMd(Math.abs(ticket.workingDaysLeft))} วันทำการและยังไม่ปิด`
-        : `${ticket.id} เหลือ ${formatMd(ticket.workingDaysLeft)} วันทำการในสัปดาห์ที่ commit และยังไม่ปิด`,
+      shortLabel: overdue ? 'เกินกำหนดส่ง' : 'ใกล้ครบกำหนด',
+      message: `${ticket.id} ${deadlineText(ticket.workingDaysLeft)}และยังไม่ปิด`,
     });
   }
   const projected = projectedActual(ticket);
@@ -90,6 +88,13 @@ export function alertsForTicket(
     });
   }
   return alerts;
+}
+
+/** Working days to the due date in words: today, days left, or how late. */
+export function deadlineText(workingDaysLeft: number): string {
+  if (workingDaysLeft < 0) return `เลยกำหนดส่ง ${formatMd(-workingDaysLeft)} วันทำการ`;
+  if (workingDaysLeft === 0) return 'ครบกำหนดส่งวันนี้';
+  return `เหลือ ${formatMd(workingDaysLeft)} วันทำการก่อนครบกำหนดส่ง`;
 }
 
 export function collectAlerts(

@@ -267,7 +267,7 @@
                     <app-ticket-assignee class="flex-none" [assigneeId]="tk.assigneeId ?? ''" size="sm" />
                     <span class="pd-risk-row__main">
                       <span class="pd-risk-row__title"><b>#{{ tk.id }}</b> {{ tk.subject }}</span>
-                      <span class="pd-risk-row__meta">{{ tk.assigneeName }} · {{ tk.status }}</span>
+                      <span class="pd-risk-row__meta">{{ tk.assigneeName }} · {{ stageLabel(tk.status) }}</span>
                     </span>
                     <app-status-badge [label]="tk.ageDays + ' วัน'" [tone]="tk.ageDays > 5 ? 'danger' : 'secondary'" />
                   </button>
@@ -778,6 +778,13 @@
                 <app-status-badge [label]="projectDueParts().note" [tone]="projectDueParts().tone" />
               }
             </span>
+          </li>
+          <li>
+            <span>เลยกำหนด</span>
+            <app-status-badge
+              [label]="overdueCount() > 0 ? overdueCount().toLocaleString('th-TH') + ' ใบ' : 'ไม่มี'"
+              [tone]="overdueCount() > 0 ? 'danger' : 'success'"
+            />
           </li>
           <li><span>ใบงานทั้งหมด</span><span class="tabular-nums">{{ p.stats.totalTickets }} ใบ · ปิด {{ p.stats.closedTicketsCount }}</span></li>
           <li><span>งานติดขัด / บั๊ก</span><span class="tabular-nums">{{ blockerDefectCount() }} ใบ · ติดขัด {{ p.stats.blockerCount }} · บั๊ก {{ p.stats.defectCount }}</span></li>

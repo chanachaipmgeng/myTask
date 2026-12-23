@@ -11,7 +11,7 @@
     [breadcrumb]="pageCrumb('dt-gaps')"
     [title]="pageName('dt-gaps')"
     [periodBadge]="isMine() ? 'ของฉัน' : ''"
-    description="ใบงานที่ยังไม่มีคะแนน หรือยังกรอกข้อมูลที่ใช้คิดคะแนนไม่ครบ (ประมาณการ · เวลาใช้จริง · วันที่ · MR · สาเหตุบั๊ก) — ตรวจย้อนหลังแล้วแก้บน myProject ระบบจะคิดคะแนนใหม่หลังซิงก์"
+    description="ใบงานที่ยังไม่มีคะแนน หรือยังกรอกข้อมูลที่ใช้คิดคะแนนไม่ครบ (ประมาณการ · เวลาใช้จริง · วันที่ · สาเหตุบั๊ก) — ตรวจย้อนหลังแล้วแก้บน myProject ระบบจะคิดคะแนนใหม่หลังซิงก์"
   >
     <div actions class="flex flex-wrap gap-2">
       <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
@@ -28,7 +28,7 @@
     <app-kpi-stat
       title="ใบที่ข้อมูลไม่ครบ"
       [value]="summary().withGaps"
-      [hint]="'ใบที่มีประเด็นระดับต้องแก้หรือควรตรวจ · ต้องแก้ ' + summary().high.toLocaleString('th-TH') + ' ใบ · ใบที่ขาดแค่ลิงก์ MR ดูได้ในการ์ดใบงานทั้งหมด'"
+      [hint]="'ใบที่มีประเด็นระดับต้องแก้หรือควรตรวจ · ต้องแก้ ' + summary().high.toLocaleString('th-TH') + ' ใบ' + (hasMr() ? ' · ใบที่ขาดแค่ลิงก์ MR ดูได้ในการ์ดใบงานทั้งหมด' : '')"
       iconCss="e-icons e-warning"
       [accent]="summary().high > 0 ? 'danger' : 'success'"
       layout="icon-start"
@@ -165,7 +165,9 @@
         <li><strong class="text-[color:var(--ink)]">ไม่ได้ลงเวลาใช้จริง:</strong> ลง Spent time — ตอนนี้ระบบยกเว้นให้ความแม่นเต็ม 20 ชั่วคราว คะแนนจึงยังไม่สะท้อนงานจริง</li>
         <li><strong class="text-[color:var(--ink)]">วันส่งก่อนวันรับเรื่อง / ไม่มีวันส่ง:</strong> ตรวจ Due date กับวัน Policy — คะแนนตรงเวลา 40 คะแนนวัดจากวันนี้</li>
         <li><strong class="text-[color:var(--ink)]">ไม่มีวันส่งเข้า QA:</strong> ย้ายการ์ดผ่าน Ready for QA — ถ้าไม่มี ระบบใช้วันตอบกลับแทน</li>
-        <li><strong class="text-[color:var(--ink)]">ไม่มีลิงก์ MR:</strong> ผูก Merge Request เป็นหลักฐานส่งมอบ</li>
+        @if (hasMr()) {
+          <li><strong class="text-[color:var(--ink)]">ไม่มีลิงก์ MR:</strong> ผูก Merge Request เป็นหลักฐานส่งมอบ</li>
+        }
         <li><strong class="text-[color:var(--ink)]">บั๊กไม่ระบุสาเหตุ:</strong> กรอกสาเหตุของปัญหาและแนวทางแก้</li>
       </ul>
     </app-section-card>

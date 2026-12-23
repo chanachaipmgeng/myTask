@@ -57,7 +57,7 @@ const CARD = 'IMP-OPEN';
 const READY = { firstDueOn: '2026-12-31', mrLink: 'https://git.example/mr/1' };
 const MY_PROJECT = { ...READY, opId: 900100, source: 'openproject' };
 
-test('admin: the people page shows the server score of every team, not only their own', async ({ page }) => {
+test('admin: the index board shows the server score of every team, not only their own', async ({ page }) => {
   await loginAs(page, 'chanachai');
   // Outside the admin menus the server only returns the admin's own team.
   await page.route('**/api/scores/people', async (route) => {
@@ -71,7 +71,7 @@ test('admin: the people page shows the server score of every team, not only thei
   expect(((await (await first).json()).people as { personId: string }[]).some((p) => p.personId === 'kanchawee')).toBe(false);
 
   await page.evaluate(() => {
-    history.pushState(null, '', '/workspace/people');
+    history.pushState(null, '', '/people');
     dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page.getByText('12.3').first()).toBeVisible();
@@ -151,6 +151,8 @@ test('QA page: with writeback off sending back a myProject ticket says why it ca
   await patchTickets(page, { ticket: { id: CARD, patch: { ...MY_PROJECT, workflowStatus: 'Ready for QA' } } });
   await loginAs(page, 'watchara');
   await page.goto('/quality/audit');
+  // The evidence tab is there once some ticket has an MR; the page opens on the reopen causes.
+  await page.getByRole('tab', { name: /หลักฐานส่งมอบ/ }).click();
   await page.locator('.e-grid .e-row').filter({ hasText: CARD }).getByRole('button', { name: 'เลือกใบนี้' }).click();
   await page.getByRole('button', { name: 'ตีกลับ Dev' }).click();
   await expect(toast(page, 'ย้ายสถานะใน myProject')).toBeVisible();
@@ -161,14 +163,14 @@ test('a team lead is not offered buttons to pages only the admin may open', asyn
   await loginAs(page, 'watchara');
   await page.goto('/reports');
   await expect(page.locator('app-section-card').getByText('ยังไม่มีรอบที่ล็อกคะแนน')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจก่อนล็อกคะแนน' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจและล็อกคะแนน' })).toHaveCount(0);
   await page.goto('/insights/report');
-  await expect(page.locator('#run-python-analytics')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'คำนวณใหม่' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toHaveCount(0);
 
   await loginAs(page, 'chanachai');
   await page.goto('/reports');
-  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจก่อนล็อกคะแนน' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจและล็อกคะแนน' })).toBeVisible();
   await page.goto('/insights/report');
   await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toBeVisible();
 });

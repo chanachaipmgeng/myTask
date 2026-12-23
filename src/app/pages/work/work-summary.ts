@@ -15,6 +15,8 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import {
   filterWorkTickets,
   groupOpenWorkByDueBucket,
+  isDueWithinWeek,
+  needsOwner,
   OVERDUE_RULE_HINT,
   overdueAgeOf,
   STALE_OVERDUE_DAYS,
@@ -273,7 +275,7 @@ export class WorkSummary {
   }
 
   protected formatDue(iso: string | null): string {
-    if (!iso) return 'ไม่มีกำหนดส่ง';
+    if (!iso) return 'ไม่มีกำหนด';
     return formatDateOnly(iso);
   }
 
@@ -345,15 +347,12 @@ export class WorkSummary {
       } else if (card.id === 'openMd') {
         iconCss = 'e-icons e-timeline-today';
         accent = 'violet';
-      } else if (card.id === 'unassigned') {
+      } else if (card.id === 'needsOwner') {
         iconCss = 'e-icons e-people';
         accent = card.value !== '0' ? 'warning' : 'success';
       } else if (card.id === 'dueSoon') {
         iconCss = 'e-icons e-clock';
-        accent = 'warning';
-      } else if (card.id === 'weekMd') {
-        iconCss = 'e-icons e-timeline-today';
-        accent = 'violet';
+        accent = 'info';
       }
       return { ...card, iconCss, accent };
     }),
@@ -361,7 +360,7 @@ export class WorkSummary {
 
   /**
    * KPI card → the tickets it counts. Same rules as `workSummaryStats` cards
-   * (done = closed or Done · overdue = open with dueOn/firstDueOn before today · unplanned flag).
+   * (done = closed or Done · overdue = open with dueOn/firstDueOn before today).
    */
   protected openSummaryCard(id: string): void {
     const tickets = this.chartTickets();
@@ -371,9 +370,13 @@ export class WorkSummary {
       this.chartDrill.openTickets('ใบที่ยังเปิด (MD งานเปิดทั้งหมด)', tickets.filter((t) => !isDone(t)), {
         emptyText: 'ไม่มีใบที่เปิดอยู่',
       });
-    } else if (id === 'unassigned') {
-      this.chartDrill.openTickets('ใบที่ยังไม่มีผู้รับ', tickets.filter((t) => !isDone(t) && !t.assigneeId), {
-        emptyText: 'ทุกใบมีผู้รับแล้ว',
+    } else if (id === 'needsOwner') {
+      this.chartDrill.openTickets('ใบที่รอใส่ Programmer', tickets.filter((t) => !isDone(t) && needsOwner(t)), {
+        emptyText: 'ทุกใบระบุคนทำแล้ว',
+      });
+    } else if (id === 'dueSoon') {
+      this.chartDrill.openTickets('ใบที่ครบกำหนดใน 7 วัน', tickets.filter((t) => isDueWithinWeek(t, today)), {
+        emptyText: 'ไม่มีใบที่ครบกำหนดใน 7 วัน',
       });
     } else if (id === 'overdue') {
       this.chartDrill.openTickets(
@@ -381,10 +384,6 @@ export class WorkSummary {
         tickets.filter((t) => overdueAgeOf(t, today) === 'recent'),
         { emptyText: 'ไม่มีใบที่เลยกำหนด', note: OVERDUE_RULE_HINT },
       );
-    } else if (id === 'unplanned') {
-      this.chartDrill.openTickets('ใบงานนอกแผน', tickets.filter((t) => t.unplanned), {
-        emptyText: 'ไม่มีใบงานนอกแผน',
-      });
     }
   }
 

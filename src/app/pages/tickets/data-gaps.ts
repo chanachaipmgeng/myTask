@@ -1,3 +1,6 @@
+import { workflowStatusToneMap } from '../../shared/ui/badge';
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
+import { hasMrData } from '../../../../shared/domain/mr-data';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -139,7 +142,8 @@ export class DataGapsPage {
     return tickets.filter((t) => t.assigneeId === me || t.programmerId === me);
   });
 
-  protected readonly summary = computed(() => summarizeDataGaps(this.scopedTickets()));
+  protected readonly hasMr = computed(() => hasMrData(this.scorecard.tickets()));
+  protected readonly summary = computed(() => summarizeDataGaps(this.scopedTickets(), this.hasMr()));
 
   private readonly allRows = computed<GapGridRow[]>(() => {
     const rows = this.summary().rows;
@@ -227,7 +231,7 @@ export class DataGapsPage {
   protected readonly columns = computed<SfGridColumn[]>(() => [
     { field: 'ticketId', headerText: 'รหัส', width: 92 },
     { field: 'title', headerText: 'ชื่องาน', width: 175, cellType: 'title-sub' },
-    { field: 'status', headerText: 'สถานะ', width: 102 },
+    { field: 'status', headerText: 'สถานะ', width: 128, cellType: 'badge', toneMap: workflowStatusToneMap, filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 132, visible: !this.isMine() },
     { field: 'scoreLabel', headerText: 'คะแนน', width: 70, textAlign: 'Right' },
     { field: 'worst', headerText: 'ระดับ', width: 82 },

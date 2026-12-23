@@ -16,6 +16,7 @@ import { GlobalSearchMode, GlobalSearchService } from '../../../core/global-sear
 import { NavLeaf, leavesFor } from '../../../core/navigation';
 import { canOpenPersonWorkspace } from '../../../core/person-nav';
 import { ScorecardService } from '../../../core/scorecard.service';
+import { SearchGroup, searchGroupOrder } from '../../../core/search-order';
 import { ShellNotice } from '../../../core/shell-notice';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
@@ -154,13 +155,15 @@ export class GlobalSearchDialogComponent {
         },
       ].filter((g) => g.hits.length);
     }
-    const groups: { label: string; hits: Hit[] }[] = [];
-    if (mode === 'all' || mode === 'tickets') groups.push({ label: 'ใบงาน', hits: this.tickets() });
-    if (mode === 'all' || mode === 'people') groups.push({ label: 'พนักงาน', hits: this.people() });
-    if (mode === 'all' || mode === 'projects') groups.push({ label: 'โปรเจกต์', hits: this.projects() });
-    if (mode === 'all' || mode === 'menus') {
-      groups.push({ label: this.q() ? 'เมนู' : 'ไปที่เมนู', hits: this.menus() });
-    }
+    const byKind: Record<SearchGroup, () => { label: string; hits: Hit[] }> = {
+      menus: () => ({ label: this.q() ? 'เมนู' : 'ไปที่เมนู', hits: this.menus() }),
+      people: () => ({ label: 'พนักงาน', hits: this.people() }),
+      tickets: () => ({ label: 'ใบงาน', hits: this.tickets() }),
+      projects: () => ({ label: 'โปรเจกต์', hits: this.projects() }),
+    };
+    const groups = searchGroupOrder(this.q())
+      .filter((kind) => mode === 'all' || mode === kind)
+      .map((kind) => byKind[kind]());
     const shown = this.shown();
     return groups
       .map((g) => ({ ...g, label: g.hits.length > shown ? `${g.label} · ${shown} จาก ${g.hits.length}${g.hits.length >= 30 ? '+' : ''}` : g.label, hits: g.hits.slice(0, shown) }))
@@ -214,7 +217,7 @@ export class GlobalSearchDialogComponent {
 
   protected placeholder(): string {
     const mode = this.search.mode();
-    return mode === 'all' ? 'ค้นหาใบงาน, พนักงาน, โปรเจกต์, เมนู...' : `ค้นหา${MODE_LABELS[mode]}...`;
+    return mode === 'all' ? 'ค้นหาเมนู, พนักงาน, ใบงาน, โปรเจกต์...' : `ค้นหา${MODE_LABELS[mode]}...`;
   }
 
   protected setMode(id: string): void {

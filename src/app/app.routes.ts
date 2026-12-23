@@ -14,6 +14,9 @@ const memberToOwnSchedule = (url: string, router: Router): UrlTree => {
   return tree;
 };
 
+/** A member's team time log only ever holds their own hours: send them to the page where they log them. */
+const memberToOwnTime = (_url: string, router: Router): UrlTree => router.createUrlTree(['/me/time']);
+
 /** A member's Git page is always「ของฉัน」: keep the URL on the menu entry that shows it. */
 const memberToOwnGit = (url: string, router: Router): UrlTree | true => {
   const tree = router.parseUrl(url);
@@ -84,6 +87,11 @@ export const routes: Routes = [
         pathMatch: 'full',
         loadComponent: () => import('./pages/my-workspace/my-workspace').then((m) => m.MyWorkspacePage),
       },
+      {
+        path: 'time',
+        loadComponent: () => import('./pages/work/team-time').then((m) => m.TeamTimePage),
+        data: { scope: 'mine' },
+      },
       { path: 'cockpit', pathMatch: 'full', redirectTo: '/cockpit' },
       { path: 'work', pathMatch: 'full', redirectTo: '/work' },
       { path: 'work/summary', pathMatch: 'full', redirectTo: '/work/summary' },
@@ -91,7 +99,7 @@ export const routes: Routes = [
       { path: 'work/backlog', pathMatch: 'full', redirectTo: '/work/backlog' },
       { path: 'work/board', pathMatch: 'full', redirectTo: '/work/board' },
       { path: 'work/list', pathMatch: 'full', redirectTo: '/work/list' },
-      { path: 'time-log', pathMatch: 'full', redirectTo: '/team/time' },
+      { path: 'time-log', pathMatch: 'full', redirectTo: '/me/time' },
       { path: 'schedule', pathMatch: 'full', redirectTo: '/schedule' },
       { path: 'tickets', pathMatch: 'full', redirectTo: '/quality/tickets' },
       { path: 'time-audit', pathMatch: 'full', redirectTo: '/quality/time-audit' },
@@ -199,7 +207,7 @@ export const routes: Routes = [
   },
   {
     path: 'team/time',
-    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
+    canActivate: [requireRolesOrSendMembers(memberToOwnTime, ...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/work/team-time').then((m) => m.TeamTimePage),
     data: { scope: 'team' },
   },

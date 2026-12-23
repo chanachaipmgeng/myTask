@@ -1,5 +1,5 @@
 import { lateOpeningSentOn } from './late-opening';
-import { HolidaySet, isWorkingDay, publicHolidays, weeksLate } from './work-calendar';
+import { HolidaySet, countWorkingDays, publicHolidays, weeksLate } from './work-calendar';
 import {
   AccessRole,
   BUG_CAUSES,
@@ -181,6 +181,10 @@ export function todayInBangkok(now = new Date()): string {
   return BANGKOK_DAY.format(now);
 }
 
+function isoDay(time: number): string {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
 /**
  * Working days (Mon–Fri, not a company holiday) from today (exclusive) up to due (inclusive).
  * Negative when overdue. Null without a due date.
@@ -198,15 +202,12 @@ export function workingDaysBetween(
   if (Number.isNaN(start) || Number.isNaN(end)) {
     return null;
   }
-  const step = end >= start ? 1 : -1;
-  let days = 0;
-  for (let t = start; t !== end; ) {
-    t += step * 86_400_000;
-    if (isWorkingDay(new Date(t).toISOString().slice(0, 10), holidays)) {
-      days += step;
-    }
+  if (end >= start) {
+    return countWorkingDays(isoDay(start + 86_400_000), dueOn, holidays);
   }
-  return days;
+  // Overdue: the due day counts, today does not.
+  const late = countWorkingDays(dueOn, isoDay(start - 86_400_000), holidays);
+  return late === 0 ? 0 : -late;
 }
 
 export type RoleCheckResult = { ok: true } | { ok: false; message: string };

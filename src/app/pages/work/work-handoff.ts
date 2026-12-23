@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH, workflowStatusLabel } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { type StageAgingStage, computeHandoffSlaSummary, isBlockedTicket, stageAgingTickets } from '../../../../shared/domain/multi-team';
@@ -5,6 +6,8 @@ import { workflowStatusOf } from '../../../../shared/domain/workflow';
 import { CHART_DRILL_ROW_CAP, ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { buildDeliveryRisks } from '../../core/analytics';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
@@ -24,6 +27,7 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
   AssigneeButtonComponent,
   BadgeTone,
+  ClosedDataNoticeComponent,
   FilterChipOption,
   FilterChipsComponent,
   KpiStatCardComponent,
@@ -42,12 +46,15 @@ import {
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 
 import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+import { DeliveryRiskTableComponent } from './delivery-risk-table';
 
 @Component({
   selector: 'app-work-handoff',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AssigneeButtonComponent,
+    ClosedDataNoticeComponent,
+    DeliveryRiskTableComponent,
     TicketAssigneeComponent,
     SfButtonComponent,
     KpiStatCardComponent,
@@ -63,6 +70,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   templateUrl: './work-handoff.html',
 })
 export class WorkHandoffPage {
+  protected readonly statusLabel = workflowStatusLabel;
   protected readonly scorecard = inject(ScorecardService);
   protected readonly theme = inject(ThemeService);
   private readonly notice = inject(ShellNotice);
@@ -71,10 +79,12 @@ export class WorkHandoffPage {
   private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
+  /** App tickets plus every ticket closed this year, so the「เสร็จ」chip counts what the other work pages count. */
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
 
   protected readonly role = effectiveRole;
   protected readonly onlyOverSla = signal<boolean>(false);
-  protected readonly handoffTab = signal<'overview' | 'tickets'>('overview');
+  protected readonly handoffTab = signal<'overview' | 'tickets' | 'risks'>('overview');
   protected readonly agingTrackCount = computed(
     () =>
       this.stageAgingData().filter((row) =>
@@ -84,9 +94,12 @@ export class WorkHandoffPage {
   protected readonly handoffTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'overview', label: 'อายุงานตามสาย', count: this.agingTrackCount() },
     { id: 'tickets', label: 'ใบงานกำลังทำ → ตรวจ (SLA)', count: this.filteredTickets().length },
+    { id: 'risks', label: 'งานเสี่ยงหลุดแผน', count: this.risks().filter((r) => r.riskLevel === 'สูงมาก').length },
   ]);
+  /** Open tickets of the people on screen by how likely they are to slip. */
+  protected readonly risks = computed(() => buildDeliveryRisks(this.scorecard.roster(), this.peopleTickets()));
   protected setHandoffTab(id: string): void {
-    this.handoffTab.set(id === 'tickets' ? 'tickets' : 'overview');
+    this.handoffTab.set(id === 'tickets' || id === 'risks' ? id : 'overview');
   }
 
   /** Who the ping goes to depends on the stage the card waits in (reviewerOrQa is the MR reviewer only in Code Review). */
@@ -120,7 +133,7 @@ export class WorkHandoffPage {
   private readonly baseTickets = computed(() => {
     const scope = this.workspace.scope();
     return filterTicketsByWorkspace(
-      this.scorecard.tickets(),
+      this.closedSource.tickets(),
       this.scorecard.people(),
       { ...scope, personId: '', personIds: [], statusScope: 'all' },
       this.workspace.activeCycle(),
@@ -217,7 +230,7 @@ export class WorkHandoffPage {
 
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัสใบงาน', width: 105, textAlign: 'Left' },
-    { field: 'status', headerText: 'สถานะค้าง', width: 140, textAlign: 'Left' },
+    { field: 'status', headerText: 'สถานะค้าง', width: 140, textAlign: 'Left', filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'title', headerText: 'ชื่องาน / รายละเอียด', width: 190, textAlign: 'Left' },
     { field: 'owner', headerText: 'เจ้าของงานหลัก', width: 150, textAlign: 'Left', cellType: 'person' },
     { field: 'ownerTrack', headerText: 'สายเจ้าของ', width: 105, visible: false, cellType: 'badge' },
@@ -314,7 +327,7 @@ export class WorkHandoffPage {
         key: ticket.id,
         ticketId: ticket.id,
         title: ticket.title || ticket.module || ticket.id,
-        meta: `${ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่มอบหมาย'} · ${workflowStatusOf(ticket)}`,
+        meta: `${ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่มอบหมาย'} · ${workflowStatusLabel(workflowStatusOf(ticket))}`,
         personId: ticket.assigneeId || undefined,
         personName: ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่ระบุ',
         value: days === null ? 'ไม่มีวันเข้าสถานะ' : `${days.toLocaleString('th-TH')} วัน`,

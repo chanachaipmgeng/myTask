@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH, workflowStatusLabel } from '../../../../shared/domain/project-work';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageName } from '../../core/page-name';
 import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
@@ -67,6 +68,7 @@ import {
   speechErrorMessageTh,
 } from '../../shared/speech-to-text';
 import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/ticket-type-chart';
+import { TeamCoachingTableComponent } from './team-coaching-table';
 
 interface OlsDataPoint {
   month: string;
@@ -85,6 +87,7 @@ interface OlsSummaryInfo {
   imports: [
     ClosedDataNoticeComponent,
     NgTemplateOutlet,
+    TeamCoachingTableComponent,
     TicketTypeChartComponent,
     SfButtonComponent,
     FilterChipsComponent,
@@ -442,7 +445,7 @@ export class PersonDashboard {
     { field: 'title', headerText: 'เรื่อง', width: 190 },
     { field: 'type', headerText: 'ประเภท', width: 100, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 75, cellType: 'badge' },
-    { field: 'status', headerText: 'สถานะ', width: 120, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะ', width: 120, cellType: 'badge', filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'estimateMd', headerText: 'ประมาณ', width: 75, textAlign: 'Right', cellType: 'metric', format: 'N2' },
     { field: 'dueOnLabel', headerText: 'วันส่ง', width: 105, cellType: 'date' },
     { field: 'unplannedLabel', headerText: 'แผน', width: 95, cellType: 'badge' },
@@ -633,7 +636,7 @@ export class PersonDashboard {
       key: t.id,
       ticketId: t.id,
       title: t.title?.trim() || t.module || t.id,
-      meta: `${t.id} · ${workflowStatusOf(t)}`,
+      meta: `${t.id} · ${workflowStatusLabel(workflowStatusOf(t))}`,
       value: value(t),
     }));
   }
@@ -985,7 +988,7 @@ export class PersonDashboard {
   }
 
   // Charts are split over two tabs so the page stays short (was ~5,250px desktop / ~8,450px mobile).
-  protected readonly sectionTab = signal<'charts' | 'mix' | 'work' | 'rubric'>('charts');
+  protected readonly sectionTab = signal<'charts' | 'mix' | 'work' | 'rubric' | 'coaching'>('charts');
   protected readonly sectionTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'charts', label: 'แนวโน้ม & คะแนน' },
     { id: 'mix', label: 'สัดส่วนงาน & คุณภาพ' },
@@ -995,10 +998,13 @@ export class PersonDashboard {
       count: this.view().openCount + this.view().closedCount,
     },
     { id: 'rubric', label: 'องค์ประกอบ KPI & สูตร', count: this.view().kpis.length },
+    // The whole team side by side, for the people who coach them; the page of one person has no use for it.
+    ...(this.canCoachTeam() ? [{ id: 'coaching', label: 'โค้ชรายคน (ทั้งทีม)' }] : []),
   ]);
+  private readonly canCoachTeam = computed(() => this.isHubOls && !this.embedded() && canOpen('/insights/report'));
 
   protected setSectionTab(id: string): void {
-    if (id === 'charts' || id === 'mix' || id === 'work' || id === 'rubric') {
+    if (id === 'charts' || id === 'mix' || id === 'work' || id === 'rubric' || id === 'coaching') {
       this.sectionTab.set(id);
     }
   }

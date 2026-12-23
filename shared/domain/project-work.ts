@@ -22,7 +22,7 @@ export const PROJECT_HEALTH_LABEL: Record<ProjectHealth, string> = {
 const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
 export const PROJECT_STAGE_COLUMNS: readonly { status: WorkflowStatus; label: string }[] = [
-  { status: 'Backlog', label: 'งานรอจัด' },
+  { status: 'Backlog', label: 'งานรอเริ่ม' },
   { status: 'In Progress', label: 'กำลังทำ' },
   { status: 'Code Review', label: 'ตรวจโค้ด' },
   { status: 'Ready for QA', label: 'พร้อมตรวจ QA' },
@@ -37,6 +37,10 @@ export const WORKFLOW_STATUS_LABEL_TH: Readonly<Record<string, string>> = {
   Blocked: 'ติดบล็อก',
 };
 
+export function workflowStatusLabel(status: string): string {
+  return WORKFLOW_STATUS_LABEL_TH[status] ?? status;
+}
+
 export interface ProjectRollup {
   projectKey: string;
   label: string;
@@ -47,7 +51,10 @@ export interface ProjectRollup {
   health: ProjectHealth;
   startOn: string | null;
   endOn: string | null;
+  /** Nearest due date still ahead among the open tickets. */
   nextDueOn: string | null;
+  /** Open tickets past their due date. */
+  overdue: number;
   openAssigneeIds: string[];
 }
 
@@ -163,14 +170,13 @@ export function projectHealthOf(tickets: readonly Ticket[], today: string): Proj
 }
 
 export function nextDuePhrase(nextDueOn: string | null, today: string): string {
-  if (!nextDueOn) return 'ไม่มีกำหนดส่งของใบที่เปิดอยู่';
+  if (!nextDueOn) return 'ไม่มีกำหนดส่งข้างหน้า';
   const due = dayNumber(nextDueOn);
   const now = dayNumber(today);
   if (due == null || now == null) return `กำหนดส่งถัดไป ${displayDate(nextDueOn)}`;
   const delta = due - now;
   if (delta > 0) return `กำหนดส่งถัดไป ${displayDate(nextDueOn)} · อีก ${delta} วัน`;
-  if (delta === 0) return `กำหนดส่งถัดไป ${displayDate(nextDueOn)} · วันนี้`;
-  return `กำหนดส่งถัดไป ${displayDate(nextDueOn)} · เลยกำหนด ${-delta} วัน`;
+  return `กำหนดส่งถัดไป ${displayDate(nextDueOn)} · วันนี้`;
 }
 
 function rollupOf(projectKey: string, tickets: readonly Ticket[], today: string): ProjectRollup {
@@ -183,9 +189,12 @@ function rollupOf(projectKey: string, tickets: readonly Ticket[], today: string)
     if (id && !assigneeIds.includes(id)) assigneeIds.push(id);
   }
   let nextDueOn: string | null = null;
+  let overdue = 0;
   for (const ticket of openTickets) {
     const due = openTicketDue(ticket);
-    if (due && (!nextDueOn || due < nextDueOn)) nextDueOn = due;
+    if (!due) continue;
+    if (due < today) overdue += 1;
+    else if (!nextDueOn || due < nextDueOn) nextDueOn = due;
   }
   return {
     projectKey,
@@ -198,6 +207,7 @@ function rollupOf(projectKey: string, tickets: readonly Ticket[], today: string)
     startOn: earliest(tickets.flatMap((ticket) => [ticket.actualStartOn, ticket.firstDueOn, ticket.dueOn])),
     endOn: latest(tickets.flatMap((ticket) => [ticket.dueOn, ticket.firstDueOn, ticket.closedOn])),
     nextDueOn,
+    overdue,
     openAssigneeIds: assigneeIds,
   };
 }

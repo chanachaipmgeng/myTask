@@ -3,7 +3,7 @@
   [defaultCollapsed]="true"
   asideWidth="320px"
   persistKey="time-audit"
-  asideTitle="เกณฑ์เทียบเวลา 3 ทาง"
+  asideTitle="เกณฑ์เทียบเวลา"
   [asideSubtitle]="auditStats().total.toLocaleString('th-TH') + ' ใบในขอบเขต'"
 >
   <app-page-head
@@ -11,7 +11,9 @@
     [breadcrumb]="pageCrumb('dt-time')"
     [title]="pageName('dt-time')"
     [periodBadge]="isMine() ? 'ของฉัน' : ''"
-    description="เปรียบเทียบเวลาจาก 3 แหล่ง: (1) Estimate MD (2) เวลาที่กรอกใน myProject (3) ระยะเวลา Commit จริงบน GitLab"
+    [description]="hasGit()
+      ? 'เทียบเวลาจาก 3 แหล่ง: ประมาณการ · เวลาที่ลงใน myProject · ช่วง Commit บน GitLab'
+      : 'เทียบประมาณการกับเวลาที่ลงใน myProject · หาใบที่ลืมลงเวลาและใบที่ใช้เวลาเกิน'"
   >
     <div actions class="flex flex-wrap gap-2">
       @if (isMine()) {
@@ -26,7 +28,7 @@
   </app-page-head>
 
   <app-closed-data-notice notices [source]="closedSource" />
-  <div kpi class="pw-kpi-grid-4">
+  <div kpi [class]="hasGit() ? 'pw-kpi-grid-4' : 'pw-kpi-grid-3'">
     <app-kpi-stat
       title="ใบงานที่ตรวจสอบ"
       [value]="auditStats().total"
@@ -51,6 +53,7 @@
       [active]="filterType() === 'MISSING'"
       (activate)="setFilter('MISSING')"
     />
+    @if (hasGit()) {
     <app-kpi-stat
       title="กำลังทำแต่ไม่มี MR/Commit"
       [value]="auditStats().ghost"
@@ -63,10 +66,11 @@
       [active]="filterType() === 'GHOST'"
       (activate)="setFilter('GHOST')"
     />
+    }
     <app-kpi-stat
-      title="เกิน 1.5x / เวลาคลาดเคลื่อน"
+      [title]="hasGit() ? 'เกิน 1.5x / เวลาคลาดเคลื่อน' : 'ใช้เวลาเกิน 1.5 เท่า'"
       [value]="auditStats().overrun"
-      hint="เทียบ Estimate กับ Actual/GitLab"
+      [hint]="hasGit() ? 'เทียบ Estimate กับ Actual/GitLab' : 'ใช้จริงเกิน 1.5 เท่าของประมาณการ'"
       iconCss="e-icons e-chart"
       [accent]="auditStats().overrun > 0 ? 'coral' : 'teal'"
       layout="icon-start"
@@ -89,7 +93,7 @@
     @if (viewTab() === 'scatter') {
       <app-section-card
         class="tab-stage-in"
-        title="ความแม่นของประมาณการ (Scatter)"
+        title="ความแม่นของประมาณการ"
         subtitle="แต่ละจุดคือใบงานที่ปิด · แกนตั้งคืออัตราส่วนสุทธิตามสูตรคะแนน · สีตามกรอบขนาดใบ (XS/S กว้าง, M มาตรฐาน, L/XL แคบ) · กดที่กราฟเพื่อดูรายละเอียด"
       >
         @if (scatterPoints().length === 0) {
@@ -116,8 +120,8 @@
     } @else {
       <app-section-card
         class="tab-stage-in"
-        title="ตารางเทียบเวลา 3 แหล่ง"
-        subtitle="ตรวจจับงานค้างกำลังทำ, เวลาคลาดเคลื่อน, และการลืมบันทึกเวลาปิดงาน"
+        title="ตารางเทียบเวลา"
+        subtitle="ใบที่ผิดปกติอยู่บนสุด · กดรหัสเพื่อเปิดใบงาน"
         [badge]="filteredRows().length.toLocaleString('th-TH') + ' ใบ'"
         badgeTone="info"
       >
@@ -162,7 +166,7 @@
         <app-sf-grid
           #timeGrid
           [data]="filteredRows()"
-          [columns]="gridColumns"
+          [columns]="gridColumns()"
           [cellTemplates]="{
             ticketId: ticketIdTpl,
             assignee: assigneeTpl,
@@ -172,18 +176,20 @@
             ratio: ratioTpl,
             anomalyLabel: anomalyTpl
           }"
-          [options]="gridOptions"
+          [options]="gridOptions()"
         />
       </app-section-card>
     }
   </div>
 
   <div aside class="flex flex-col gap-3">
-    <app-section-card variant="nested" title="แหล่งเวลา 3 ทาง" subtitle="จับความผิดปกติอัตโนมัติ">
+    <app-section-card variant="nested" title="เวลามาจากไหน" subtitle="จับความผิดปกติอัตโนมัติ">
       <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
         <li><strong class="text-[color:var(--ink)]">1. Estimate MD:</strong> ขนาดงานที่ประเมินก่อนเริ่ม</li>
         <li><strong class="text-[color:var(--ink)]">2. myProject Actual:</strong> ชม.ลงเวลาจริง (1 MD = 6 ชม.)</li>
-        <li><strong class="text-[color:var(--ink)]">3. GitLab Span:</strong> ระยะห่างช่วง Commit / MR</li>
+        @if (hasGit()) {
+          <li><strong class="text-[color:var(--ink)]">3. GitLab Span:</strong> ระยะห่างช่วง Commit / MR</li>
+        }
       </ul>
     </app-section-card>
 

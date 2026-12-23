@@ -28,6 +28,7 @@ import {
 } from '../../../../shared/domain/project-detail';
 import {
   PROJECT_STAGE_COLUMNS,
+  WORKFLOW_STATUS_LABEL_TH,
   buildProjectRollups,
   nextDuePhrase,
   projectClosedWeekSeries,
@@ -367,8 +368,11 @@ export class ProjectDetailPage {
     return { items: rows.slice(0, 8), more: Math.max(0, rows.length - 8) };
   });
 
+  private readonly rollups = computed(() => buildProjectRollups(this.matchedTickets()));
+  readonly overdueCount = computed(() => this.rollups().reduce((sum, row) => sum + row.overdue, 0));
+
   readonly projectDuePhrase = computed(() => {
-    const dues = buildProjectRollups(this.matchedTickets())
+    const dues = this.rollups()
       .map((row) => row.nextDueOn)
       .filter((due): due is string => Boolean(due))
       .sort();
@@ -376,11 +380,11 @@ export class ProjectDetailPage {
   });
 
   /** Aside: next due split into a date and a toned badge. */
-  readonly projectDueParts = computed<{ date: string; note: string; tone: 'danger' | 'warning' | 'secondary' }>(() => {
+  readonly projectDueParts = computed<{ date: string; note: string; tone: 'warning' | 'secondary' }>(() => {
     const phrase = this.projectDuePhrase();
     if (!phrase.startsWith('กำหนดส่งถัดไป')) return { date: phrase, note: '', tone: 'secondary' };
     const [date, note = ''] = phrase.replace(/^กำหนดส่งถัดไป\s*/, '').split(' · ');
-    const tone = note.startsWith('เลย') ? 'danger' : note === 'วันนี้' ? 'warning' : 'secondary';
+    const tone = note === 'วันนี้' ? 'warning' : 'secondary';
     return { date, note, tone };
   });
 
@@ -706,7 +710,7 @@ export class ProjectDetailPage {
     { field: 'id', headerText: 'รหัส', width: 100, cellType: 'ticket-link' },
     { field: 'title', headerText: 'หัวข้อใบงาน', minWidth: 200 },
     { field: 'track', headerText: 'สายงาน', width: 115, cellType: 'badge' },
-    { field: 'status', headerText: 'สถานะ', width: 130, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะ', width: 130, cellType: 'badge', filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 140, cellType: 'person', personIdField: 'assigneeId' },
     { field: 'estimateMd', headerText: 'ประมาณ MD', width: 95, textAlign: 'Right', format: 'N2' },
     { field: 'actualMd', headerText: 'ใช้จริง MD', width: 100, textAlign: 'Right', format: 'N2', visible: false },

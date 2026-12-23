@@ -2,6 +2,7 @@ import { Person, Size, Ticket, trackDisplayLabel, trackShortLabel } from './mode
 import { chartPeriodScoreOptions } from './kpi-snapshot';
 import { finishedMonthTrend } from './month-trend';
 import { ScoreTicketOptions, scorePerson, scoreTicket } from './scoring';
+import { hasMrData } from './mr-data';
 import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
 
 export type HygieneIssueType =
@@ -67,41 +68,31 @@ export interface CoachingInsightItem {
   coachingFocus: string;
 }
 
-export interface AnalyticsReport {
-  engine: 'python' | 'typescript-fallback';
-  pythonVersion?: string;
-  generatedAt: string;
-  syncHygiene: {
-    readinessScore: number;
-    totalTickets: number;
-    cleanTickets: number;
-    issueCount: number;
-    outlierCount: number;
-    issues: SyncHygieneIssue[];
-  };
-  deliveryRisks: DeliveryRiskItem[];
-  bottlenecks: {
-    modules: ModuleBottleneckItem[];
-    varianceBreakdown: { code: string; count: number; pct: number }[];
-    bugCauseBreakdown: { cause: string; count: number; pct: number }[];
-  };
-  coachingInsights: CoachingInsightItem[];
+export interface SyncHygiene {
+  readinessScore: number;
+  totalTickets: number;
+  cleanTickets: number;
+  issueCount: number;
+  outlierCount: number;
+  issues: SyncHygieneIssue[];
 }
 
-export function buildAnalyticsReport(
-  people: readonly Person[],
-  tickets: readonly Ticket[],
-  engine: 'python' | 'typescript-fallback' = 'typescript-fallback',
-  options?: { leaves?: ScoreTicketOptions['leaves']; asOf?: string },
-): AnalyticsReport {
-  // Leave comes off each person's plan quota; monthly points cover that month (to today).
-  const scoreBase: ScoreTicketOptions = { leaves: options?.leaves };
-  const asOf = options?.asOf ?? todayInBangkok();
+export interface Bottlenecks {
+  modules: ModuleBottleneckItem[];
+  varianceBreakdown: { code: string; count: number; pct: number }[];
+  bugCauseBreakdown: { cause: string; count: number; pct: number }[];
+}
+
+/** Tickets whose synced data is incomplete or out of line. */
+export function buildSyncHygiene(people: readonly Person[], tickets: readonly Ticket[]): SyncHygiene {
   const personMap = new Map(people.map((person) => [person.id, person]));
+  const checkMr = hasMrData(tickets);
+  // A board that never sets story points has not forgotten them on every ticket.
+  const checkStoryPoints = tickets.some((ticket) => !!ticket.storyPoints);
   const issues: SyncHygieneIssue[] = [];
   const ticketsWithIssue = new Set<string>();
 
-  // 1. Z-Score statistics per Size for closed tickets
+  // Z-Score statistics per Size for closed tickets
   const ratiosBySize = new Map<Size, number[]>();
   for (const ticket of tickets) {
     if (ticket.closed && ticket.estimateMd > 0) {
@@ -135,6 +126,7 @@ export function buildAnalyticsReport(
     const title = ticket.title?.trim() || ticket.module;
 
     if (
+      checkMr &&
       (status === 'Code Review' || status === 'Ready for QA' || status === 'In QA' || status === 'Done') &&
       !ticket.mrLink?.trim()
     ) {
@@ -169,7 +161,7 @@ export function buildAnalyticsReport(
       ticketsWithIssue.add(ticket.id);
     }
 
-    if (status !== 'Backlog' && !ticket.storyPoints) {
+    if (checkStoryPoints && status !== 'Backlog' && !ticket.storyPoints) {
       issues.push({
         ticketId: ticket.id,
         title,
@@ -249,13 +241,23 @@ export function buildAnalyticsReport(
   const cleanTickets = Math.max(0, totalTickets - ticketsWithIssue.size);
   const readinessScore = totalTickets > 0 ? Math.round((cleanTickets / totalTickets) * 100) : 100;
 
-  // 2. Delivery Risk Radar for open tickets
-  const openCountByPerson = new Map<string, number>();
+  return { readinessScore, totalTickets, cleanTickets, issueCount: issues.length, outlierCount, issues };
+}
+
+function countOpenByPerson(tickets: readonly Ticket[]): Map<string, number> {
+  const counts = new Map<string, number>();
   for (const ticket of tickets) {
     if (!ticket.closed && ticket.assigneeId) {
-      openCountByPerson.set(ticket.assigneeId, (openCountByPerson.get(ticket.assigneeId) ?? 0) + 1);
+      counts.set(ticket.assigneeId, (counts.get(ticket.assigneeId) ?? 0) + 1);
     }
   }
+  return counts;
+}
+
+/** Open tickets by how likely they are to slip, riskiest first. */
+export function buildDeliveryRisks(people: readonly Person[], tickets: readonly Ticket[]): DeliveryRiskItem[] {
+  const personMap = new Map(people.map((person) => [person.id, person]));
+  const openCountByPerson = countOpenByPerson(tickets);
 
   const deliveryRisks: DeliveryRiskItem[] = [];
   for (const ticket of tickets) {
@@ -325,9 +327,11 @@ export function buildAnalyticsReport(
       reasons,
     });
   }
-  deliveryRisks.sort((a, b) => b.riskScore - a.riskScore);
+  return deliveryRisks.sort((a, b) => b.riskScore - a.riskScore);
+}
 
-  // 3. Bottlenecks by Module, Variance, and Bug Cause
+/** Where work gets stuck: by module, variance code and bug cause. */
+export function buildBottlenecks(tickets: readonly Ticket[]): Bottlenecks {
   const byModule = new Map<string, Ticket[]>();
   const varianceCounts = new Map<string, number>();
   const bugCauses = new Map<string, number>();
@@ -379,8 +383,20 @@ export function buildAnalyticsReport(
     pct: round1((count / totalBug) * 100),
   }));
 
-  // 4. Coaching Insights & OLS Linear Regression Slope per Person
-  const coachingInsights: CoachingInsightItem[] = people.map((person) => {
+  return { modules, varianceBreakdown, bugCauseBreakdown };
+}
+
+/** One row per person: index, monthly trend, strengths and what to talk about 1-on-1. */
+export function buildCoachingInsights(
+  people: readonly Person[],
+  tickets: readonly Ticket[],
+  options?: { leaves?: ScoreTicketOptions['leaves']; asOf?: string },
+): CoachingInsightItem[] {
+  // Leave comes off each person's plan quota; monthly points cover that month (to today).
+  const scoreBase: ScoreTicketOptions = { leaves: options?.leaves };
+  const asOf = options?.asOf ?? todayInBangkok();
+  const openCountByPerson = countOpenByPerson(tickets);
+  return people.map((person) => {
     const personScore = scorePerson(person, tickets, undefined, scoreBase);
     const closed = tickets.filter((t) => t.assigneeId === person.id && t.closed);
     const openWip = openCountByPerson.get(person.id) ?? 0;
@@ -459,26 +475,6 @@ export function buildAnalyticsReport(
       coachingFocus,
     };
   });
-
-  return {
-    engine,
-    generatedAt: new Date().toISOString(),
-    syncHygiene: {
-      readinessScore,
-      totalTickets,
-      cleanTickets,
-      issueCount: issues.length,
-      outlierCount,
-      issues,
-    },
-    deliveryRisks,
-    bottlenecks: {
-      modules,
-      varianceBreakdown,
-      bugCauseBreakdown,
-    },
-    coachingInsights,
-  };
 }
 
 function round1(value: number): number {

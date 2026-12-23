@@ -32,8 +32,6 @@ export type SidebarNavItem = {
   exact?: boolean;
   /** Menu name for a role that sees the same hub under another name. */
   textFor?: Partial<Record<AccessRole, string>>;
-  /** Where the hub itself opens for a role whose first page differs. */
-  routeFor?: Partial<Record<AccessRole, string>>;
   children?: SidebarSubItem[];
 };
 
@@ -55,7 +53,7 @@ export const SCORING_ADMIN_TABS: readonly string[] = ['scoring', 'cycles'];
 
 /**
  * Hub navigation with flyout submenus — 10 hubs in two sections:
- * - Workspace section (6 hubs; members get 5, without「ทีม」; child items filtered by role)
+ * - Workspace section (6 hubs; members get 4, see `MEMBER_HIDDEN_HUBS`; child items filtered by role)
  * - Org & system section (4 hubs: people hub for lead+, scoring, sync and access hubs for admin)
  *
  * The names here are the only source for what a page is called: the sidebar, the hub tabs, ⌘K and
@@ -64,32 +62,26 @@ export const SCORING_ADMIN_TABS: readonly string[] = ['scoring', 'cycles'];
 export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
   {
     id: 'hub-home',
-    text: 'พื้นที่ของฉัน',
+    text: 'หน้าแรก',
     iconCss: 'e-icons e-user',
     route: '/me',
     exact: true,
     children: [
       { id: 'me-bento', text: 'ภาพรวมของฉัน', route: '/me', iconCss: 'e-icons e-home' },
+      { id: 'me-time', text: 'ลงเวลางานของฉัน', route: '/me/time', iconCss: 'e-icons e-day' },
       { id: 'me-schedule', text: 'ปฏิทิน & วันลาของฉัน', route: '/schedule', iconCss: 'e-icons e-timeline-today' },
       { id: 'me-git', text: 'Git & MR ของฉัน', route: '/mygit', queryParams: { scope: 'mine' }, iconCss: 'e-icons e-refresh' },
-      // Members have no「ทีม」hub; their own time log is the one page of it they work in.
-      { id: 'me-time', text: 'ลงเวลางานของฉัน', route: '/team/time', iconCss: 'e-icons e-day', onlyRoles: ['member'] },
     ],
   },
   {
     id: 'hub-cockpit',
     text: 'ภาพรวม & วิเคราะห์',
-    textFor: { member: 'วิเคราะห์ & AI' },
     iconCss: 'e-icons e-grid-view',
     route: '/cockpit',
-    routeFor: { member: '/insights/ols' },
     children: [
       // Members start at /me, which already sums up their own work.
-      { id: 'ov-cockpit', text: 'ภาพรวมงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
+      { id: 'ov-cockpit', text: 'ภาพรวมทุกสายงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'ov-ols', text: 'วิเคราะห์รายคน', route: '/insights/ols', iconCss: 'e-icons e-user' },
-      { id: 'ov-people-board', text: 'กระดานดัชนีพนักงาน', route: '/people', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
-      { id: 'ov-ai', text: 'สัดส่วนงาน AI & Spike', route: '/quality/ai', iconCss: 'e-icons e-chart' },
-      { id: 'ov-reports', text: 'รายงาน', route: '/reports', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
     ],
   },
   {
@@ -99,11 +91,11 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     iconCss: 'e-icons e-timeline-work-week',
     route: '/work',
     children: [
-      { id: 'wk-summary', text: 'สรุปงาน', route: '/work/summary', iconCss: 'e-icons e-home' },
+      { id: 'wk-summary', text: 'งานตามกำหนดส่ง', route: '/work/summary', iconCss: 'e-icons e-timeline-today' },
       { id: 'wk-board', text: 'บอร์ด Kanban', route: '/work/board', iconCss: 'e-icons e-columns' },
       { id: 'wk-list', text: 'รายการใบงาน', route: '/work/list', iconCss: 'e-icons e-table' },
       { id: 'wk-timeline', text: 'ไทม์ไลน์ Gantt', route: '/work/timeline', iconCss: 'e-icons e-timeline-work-week' },
-      { id: 'wk-backlog', text: 'งานรอจัด', route: '/work/backlog', iconCss: 'e-icons e-folder' },
+      { id: 'wk-backlog', text: 'งานรอเริ่ม', route: '/work/backlog', iconCss: 'e-icons e-folder' },
       { id: 'wk-handoff', text: 'งานค้าง & SLA', route: '/work/handoff', iconCss: 'e-icons e-clock', roles: ['admin', 'lead'] },
     ],
   },
@@ -113,7 +105,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     iconCss: 'e-icons e-people',
     route: '/team',
     children: [
-      { id: 'gt-team', text: 'แดชบอร์ดทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
+      { id: 'gt-team', text: 'ผลงานทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
       { id: 'gt-team-sched', text: 'ปฏิทินทีม & วันลา', route: '/team/schedule', iconCss: 'e-icons e-timeline-today', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'gt-team-time', text: 'ลงเวลาทีม', route: '/team/time', iconCss: 'e-icons e-day' },
       { id: 'gt-mygit', text: 'Git & MR ทีม', route: '/mygit', iconCss: 'e-icons e-refresh' },
@@ -127,8 +119,13 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     route: '/quality/tickets',
     children: [
       { id: 'ql-tickets', text: 'ตารางคะแนน', route: '/quality/tickets', iconCss: 'e-icons e-table' },
+      // The one page that compares everyone's index; other pages link here instead of repeating the numbers.
+      { id: 'ql-people-board', text: 'กระดานดัชนีพนักงาน', route: '/people', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
+      // Members have no「ภาพรวม & วิเคราะห์」hub: their own analysis sits with their own scores.
+      { id: 'ql-my-analysis', text: 'วิเคราะห์คะแนนของฉัน', route: '/insights/ols', iconCss: 'e-icons e-user', onlyRoles: ['member'] },
       { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
       { id: 'ql-audit', text: 'ตรวจคุณภาพ QA', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
+      { id: 'ql-reports', text: 'รายงาน', route: '/reports', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
     ],
   },
   {
@@ -139,7 +136,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     children: [
       { id: 'dt-gaps', text: 'ข้อมูลใบงานไม่ครบ', route: '/quality/data-gaps', iconCss: 'e-icons e-warning' },
       { id: 'dt-time', text: 'เวลาทำงานไม่ตรง', route: '/quality/time-audit', iconCss: 'e-icons e-clock' },
-      { id: 'dt-risk', text: 'ข้อมูลซิงก์ & ความเสี่ยง', route: '/insights/report', iconCss: 'e-icons e-chart', roles: ['admin', 'lead'] },
+      { id: 'dt-risk', text: 'ข้อมูลผิดปกติ & จุดติดขัด', route: '/insights/report', iconCss: 'e-icons e-chart', roles: ['admin', 'lead'] },
     ],
   },
 ];
@@ -152,9 +149,10 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
     iconCss: 'e-icons e-people',
     route: '/workspace/people',
     children: [
-      { id: 'org-structure', text: 'โครงสร้างองค์กร & แผนก', route: '/org/structure', iconCss: 'e-icons e-organization', roles: ['admin', 'executive', 'manager', 'lead'] },
+      // The org chart (/org/structure) is a tab of this page.
       { id: 'org-people', text: 'พนักงาน & ทีม', textFor: { lead: 'คนในทีม' }, route: '/workspace/people', iconCss: 'e-icons e-people' },
       { id: 'org-projects', text: 'จัดการโปรเจกต์', route: '/admin/projects', iconCss: 'e-icons e-folder', roles: ['admin', 'executive', 'manager'] },
+      { id: 'adm-holidays', text: 'ปฏิทินวันหยุด', route: '/admin/holidays', iconCss: 'e-icons e-day', roles: ['admin'] },
     ],
   },
   {
@@ -166,7 +164,7 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'sc-rubrics', text: 'เกณฑ์คะแนน Rubric', route: '/admin/rubrics', iconCss: 'e-icons e-bookmark', roles: ['admin'] },
       { id: 'sc-weights', text: 'โควตา & น้ำหนัก', route: '/admin', queryParams: { tab: 'scoring' }, iconCss: 'e-icons e-settings', roles: ['admin'] },
       { id: 'sc-cycles', text: 'รอบประเมิน', route: '/admin', queryParams: { tab: 'cycles' }, iconCss: 'e-icons e-day', roles: ['admin'] },
-      { id: 'sc-snapshot', text: 'ตรวจก่อนล็อกคะแนน', route: '/admin/snapshot-check', iconCss: 'e-icons e-check-box', roles: ['admin'] },
+      { id: 'sc-snapshot', text: 'ตรวจและล็อกคะแนน', route: '/admin/snapshot-check', iconCss: 'e-icons e-check-box', roles: ['admin'] },
     ],
   },
   {
@@ -183,7 +181,6 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
         iconCss: 'e-icons e-refresh',
         roles: ['admin'],
       },
-      { id: 'adm-holidays', text: 'ปฏิทินวันหยุด', route: '/admin/holidays', iconCss: 'e-icons e-day', roles: ['admin'] },
     ],
   },
   {
@@ -214,8 +211,13 @@ export function isNavChildActive(child: Pick<SidebarSubItem, 'route' | 'queryPar
   if (child.route === '/schedule' && qs.get('scope') === 'team') return false;
   if (child.route === '/work/backlog' && qs.get('assign') === 'unassigned') return false;
   if (child.route === '/admin' && path === '/admin') return !SCORING_ADMIN_TABS.includes(qs.get('tab') ?? '');
-  // A team's workspace is opened from the「ทีม」tab of the people directory, like a person's workspace.
-  if (child.route === '/workspace/people' && (path === '/org/teams' || path.startsWith('/org/teams/'))) return true;
+  // The org chart and a team's workspace are opened from the tabs of the people directory, like a person's workspace.
+  if (
+    child.route === '/workspace/people' &&
+    (path === '/org/structure' || path === '/org/teams' || path.startsWith('/org/teams/'))
+  ) {
+    return true;
+  }
   return (
     path === child.route ||
     (child.route !== '/me' && child.route !== '/admin' && child.route !== '/team' && path.startsWith(child.route + '/'))
@@ -226,21 +228,23 @@ function childVisible(child: SidebarSubItem, role: AccessRole): boolean {
   return child.onlyRoles ? child.onlyRoles.includes(role) : roleSatisfies(child.roles, role);
 }
 
-/** The hub as `role` sees it: its own name and first page, and only the children that role may open. */
+/** The hub as `role` sees it: its own name, and only the children that role may open. */
 function hubForRole(item: SidebarNavItem, role: AccessRole): SidebarNavItem {
   return {
     ...item,
     text: item.textFor?.[role] ?? item.text,
-    route: item.routeFor?.[role] ?? item.route,
     children: item.children
       ?.filter((child) => childVisible(child, role))
       .map((child) => ({ ...child, text: child.textFor?.[role] ?? child.text })),
   };
 }
 
+/** A member's team pages show only their own data, and their one analysis page sits with their scores. */
+const MEMBER_HIDDEN_HUBS: readonly string[] = ['hub-git', 'hub-cockpit'];
+
 export function buildSidebarSections(role: AccessRole): SidebarSection[] {
   const workspaceItems = WORKSPACE_HUB_ITEMS
-    .filter((item) => !(role === 'member' && item.id === 'hub-git'))
+    .filter((item) => !(role === 'member' && MEMBER_HIDDEN_HUBS.includes(item.id)))
     .map((item) => hubForRole(item, role));
 
   const sections: SidebarSection[] = [
@@ -334,6 +338,7 @@ export const ADMIN_SIDEBAR_SECTION: SidebarSection = {
  */
 export function isAdminAreaPath(url: string): boolean {
   const path = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
+  // `/people` and `/teams` sit in workspace groups but still cover the whole organisation.
   const roots = new Set<string>(['/org', '/projects', '/teams', '/people']);
   for (const hub of MANAGEMENT_HUB_ITEMS) {
     roots.add(hub.route);
@@ -370,11 +375,12 @@ export function isManagerOrAdminOnlyPath(path: string): boolean {
 export function buildContextualTabs(url: string, role: AccessRole): ContextualTab[] {
   const [rawPath, rawQuery] = url.split('?');
   const path = (rawPath || '/').replace(/\/$/, '') || '/';
-  // Work and quality shells already render their own tab bar — avoid a second hub bar.
+  // The work shell and a team's own page already render their own tab bar — avoid a second hub bar.
   if (
     path === '/me/privacy' ||
     path === '/work' ||
     path.startsWith('/work/') ||
+    path.startsWith('/org/teams/') ||
     path === '/queue' ||
     path.startsWith('/queue/')
   ) {
@@ -441,7 +447,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   const queryParams = new URLSearchParams(rawQuery || '');
   const scope = queryParams.get('scope');
 
-  // Members have no「ทีม」hub: the team pages they can open show their own data and sit under「พื้นที่ของฉัน」,
+  // Members have no「ทีม」hub: the team pages they can open show their own data and sit under「หน้าแรก」,
   // as does their own workspace (opened from /me).
   if (
     role === 'member' &&
@@ -458,10 +464,10 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     return 'hub-work';
   }
 
-  // Hub 1: พื้นที่ของฉัน
+  // Hub 1: หน้าแรก
   if (
     path === '/me' ||
-    path === '/me/privacy' ||
+    path.startsWith('/me/') ||
     (path === '/schedule' && scope !== 'team') ||
     (path === '/mygit' && scope === 'mine')
   ) {
@@ -473,14 +479,10 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path.startsWith('/cockpit/') ||
     path === '/insights' ||
     path.startsWith('/insights/') ||
-    path === '/reports' ||
-    path.startsWith('/reports/') ||
-    path === '/quality/ai' ||
-    (path === '/people' && role !== 'member') ||
     (path.startsWith('/analytics') && !path.startsWith('/analytics/time-audit'))
   ) {
-    // /insights/report belongs to the data-check hub (below).
-    if (path !== '/insights/report') return 'hub-cockpit';
+    // /insights/report belongs to the data-check hub (below); a member's analysis sits with their scores.
+    if (path !== '/insights/report') return role === 'member' ? 'hub-quality' : 'hub-cockpit';
   }
   // ตรวจข้อมูล
   if (
@@ -518,6 +520,9 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path.startsWith('/quality/') ||
     path === '/tickets' ||
     path.startsWith('/tickets/') ||
+    path === '/reports' ||
+    path.startsWith('/reports/') ||
+    path === '/people' ||
     (role === 'member' && path.startsWith('/people/'))
   ) {
     return 'hub-quality';
@@ -525,8 +530,8 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   // Hub 6: องค์กร & บุคลากร
   if (
     path.startsWith('/workspace/people') ||
-    path === '/people' ||
     path.startsWith('/people/') ||
+    path.startsWith('/admin/holidays') ||
     path.startsWith('/org/structure') ||
     path === '/org/teams' ||
     path.startsWith('/org/teams/') ||
@@ -534,7 +539,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path.startsWith('/projects/') ||
     path.startsWith('/admin/projects')
   ) {
-    return role === 'member' ? 'hub-cockpit' : 'hub-org';
+    return role === 'member' ? 'hub-home' : 'hub-org';
   }
   // Hub 7: เกณฑ์ & รอบคะแนน
   if (
@@ -547,8 +552,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   // เชื่อมต่อ & ซิงก์
   if (
     path.startsWith('/integrations') ||
-    path.startsWith('/admin/data-integration') ||
-    path.startsWith('/admin/holidays')
+    path.startsWith('/admin/data-integration')
   ) {
     return role === 'admin' ? 'hub-sync' : 'hub-cockpit';
   }
@@ -576,12 +580,13 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   const scope = queryParams.get('scope');
 
   if (rawPath === '/me/privacy') return 'ความเป็นส่วนตัวของฉัน';
+  if (rawPath === '/me/time') return 'ลงเวลางานของฉัน';
   if (rawPath === '/team/time' || rawPath === '/work/team-time') return isMember ? 'เวลาทีมของฉัน' : 'ลงเวลาทีม';
   if (rawPath === '/team/schedule' || (rawPath === '/schedule' && scope === 'team')) return 'ปฏิทินทีม & วันลา';
   if (rawPath === '/schedule') return 'ปฏิทิน & วันลาของฉัน';
-  if (rawPath === '/team' || rawPath.startsWith('/team/')) return isMember ? 'ทีมของฉัน' : 'แดชบอร์ดทีม';
+  if (rawPath === '/team' || rawPath.startsWith('/team/')) return isMember ? 'ทีมของฉัน' : 'ผลงานทีม';
   if (url.startsWith('/workspace/people')) {
-    if (isMember) return 'Workspace ของฉัน';
+    if (isMember) return 'งานและคะแนนของฉัน';
     return role === 'admin' ? 'พนักงาน & ทีม' : 'คนในทีม';
   }
   if (url.startsWith('/quality/audit')) return 'ตรวจคุณภาพ QA';
@@ -603,7 +608,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/quality/ai') || url.startsWith('/insights/ai') || url.startsWith('/ai')) {
     return isMember ? 'งาน AI & Spike ของฉัน' : 'สัดส่วนงาน AI & Spike';
   }
-  if (url.startsWith('/insights/report')) return 'ข้อมูลซิงก์ & ความเสี่ยง';
+  if (url.startsWith('/insights/report')) return 'ข้อมูลผิดปกติ & จุดติดขัด';
   if (url.startsWith('/mygit') || url.startsWith('/insights/mygit')) {
     return isMember ? 'Git & MR ของฉัน' : 'Git & MR';
   }
@@ -618,14 +623,14 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   }
   if (url.startsWith('/org/structure')) return 'โครงสร้างองค์กร & แผนก';
   if (url.startsWith('/org/projects') || url.startsWith('/projects/')) return 'รายละเอียดโปรเจกต์';
-  if (url.startsWith('/cockpit')) return isMember ? 'ภาพรวมของฉัน' : 'ภาพรวมงาน';
+  if (url.startsWith('/cockpit')) return isMember ? 'ภาพรวมของฉัน' : 'ภาพรวมทุกสายงาน';
   if (url.startsWith('/admin/feedback')) return 'ความเห็นผู้ใช้';
   if (url.startsWith('/admin/holidays')) return 'ปฏิทินวันหยุด';
   if (url.startsWith('/admin/data-integration')) return 'เชื่อมต่อข้อมูล HR';
   if (url.startsWith('/admin/master-data')) return 'ทะเบียนระบบ';
   if (url.startsWith('/admin/projects')) return 'จัดการโปรเจกต์';
   if (url.startsWith('/admin/rubrics')) return 'เกณฑ์คะแนน';
-  if (url.startsWith('/admin/snapshot-check')) return 'ตรวจก่อนล็อกคะแนน';
+  if (url.startsWith('/admin/snapshot-check')) return 'ตรวจและล็อกคะแนน';
   if (url.startsWith('/work/team-time')) return isMember ? 'ลงเวลางานของฉัน' : 'ลงเวลาทีม';
   if (url.startsWith('/work/handoff')) return 'งานค้าง & SLA';
   if (url.startsWith('/work/queue') || url.startsWith('/queue')) return 'คิวจ่ายงาน';
@@ -633,7 +638,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/work/timeline')) return isMember ? 'ไทม์ไลน์ของฉัน' : 'ไทม์ไลน์งาน';
   if (url.startsWith('/work')) return isMember ? 'งานของฉัน' : 'งานทีม';
   if (url.startsWith('/schedule')) return isMember ? 'ปฏิทินงานของฉัน' : 'ปฏิทิน & วันลา';
-  if (url.startsWith('/me')) return 'พื้นที่ของฉัน';
+  if (url.startsWith('/me')) return 'หน้าแรก';
   if (url.startsWith('/login')) return 'เข้าสู่ระบบ';
   if (url.startsWith('/analytics')) return 'วิเคราะห์ข้อมูล';
   if (url.startsWith('/people/')) return 'โปรไฟล์พนักงาน';
@@ -641,5 +646,5 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/teams')) return 'แจ้งเตือน & AI Briefing';
   if (url.startsWith('/integrations')) return 'เชื่อมต่อระบบ';
   if (url.startsWith('/admin')) return 'สิทธิ์ & ตั้งค่า';
-  return 'แดชบอร์ดทีม';
+  return 'ผลงานทีม';
 }

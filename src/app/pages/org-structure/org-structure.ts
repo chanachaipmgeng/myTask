@@ -18,11 +18,14 @@ import {
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { pageName } from '../../core/page-name';
+import { OrgPeopleTabsComponent } from '../person-workspace/org-people-tabs';
 
 @Component({
   selector: 'app-org-structure',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    OrgPeopleTabsComponent,
     SfButtonComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
@@ -42,6 +45,7 @@ export class OrgStructurePage implements OnInit {
   protected readonly theme = inject(ThemeService);
   private readonly workspace = inject(WorkspaceFilter);
 
+  protected readonly pageName = pageName;
   protected readonly canEdit = canEditAdmin;
   protected readonly hoursPerMd = hoursPerMd;
   protected readonly role = effectiveRole;
@@ -154,7 +158,7 @@ export class OrgStructurePage implements OnInit {
   }
 
   protected getTeamsForDept(deptId: string): Team[] {
-    return this.teams().filter((t) => t.departmentId === deptId);
+    return this.visibleTeams().filter((t) => t.departmentId === deptId);
   }
 
   protected getLeadPerson(leadId: string | null): Person | undefined {
@@ -169,27 +173,22 @@ export class OrgStructurePage implements OnInit {
   /** ผู้ดูที่ถูกจำกัดทีม (เช่น lead) โหลดรายชื่อได้เฉพาะทีมในสิทธิ์ — ทีมอื่นจึงนับสมาชิกไม่ได้ */
   protected readonly scopeLimited = computed(() => this.workspace.allowedTeams() !== null);
 
-  protected isTeamInScope(teamId: string): boolean {
-    return isTeamAllowed(this.workspace.allowedTeams(), teamId);
-  }
+  /** Teams the viewer may open; the others cannot be counted or opened, so they are left out. */
+  protected readonly visibleTeams = computed(() =>
+    this.teams().filter((team) => isTeamAllowed(this.workspace.allowedTeams(), team.id)),
+  );
+
+  /** Every department for unrestricted viewers, else the ones that hold a team they may open. */
+  protected readonly visibleDepartments = computed(() => {
+    if (!this.scopeLimited()) return this.departments();
+    const ids = new Set(this.visibleTeams().map((team) => team.departmentId));
+    return this.departments().filter((dept) => ids.has(dept.id));
+  });
 
   protected teamCardView(team: Team, deptName: string) {
-    const inScope = this.isTeamInScope(team.id);
     const sameAsDept = team.name === deptName;
-    if (!inScope) {
-      return {
-        inScope,
-        leadId: null as string | null,
-        leadName: '',
-        title: sameAsDept ? 'ทีมปฏิบัติการ' : team.name,
-        subtitle: 'นอกขอบเขตที่คุณดูแล',
-        badges: [{ label: 'นอกขอบเขต', tone: 'secondary' as const }],
-        stats: [] as { label: string; value: string }[],
-      };
-    }
     const lead = this.getLeadPerson(team.leadId);
     return {
-      inScope,
       leadId: lead?.id ?? null,
       leadName: lead?.nickname || '',
       title: sameAsDept ? lead?.nickname || 'ทีมปฏิบัติการ' : team.name,

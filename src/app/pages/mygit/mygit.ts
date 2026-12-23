@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -5,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
+import { hasMrData } from '../../../../shared/domain/mr-data';
 import { canAssignWork, currentViewer, effectiveRole } from '../../core/admin-settings';
 import { IntegrationStatusService } from '../../core/integration-status.service';
 import { ApiClient, GitLabIntegration, OpenMrItem } from '../../core/api-client';
@@ -116,6 +118,8 @@ export class MyGitPage {
     return this.isMine() ? 'tickets' : null;
   });
   protected readonly activityTotal = signal<number | null>(null);
+  /** Some ticket carries an MR link, so a repository is linked and「no MR」means something. */
+  protected readonly hasMr = computed(() => hasMrData(this.scorecard.tickets()));
   protected readonly inboxChipOptions = computed((): FilterChipOption[] => {
     if (this.gitlabOff()) {
       return this.isMine()
@@ -124,13 +128,19 @@ export class MyGitPage {
     }
     const options: FilterChipOption[] = [
       { id: 'activity', label: 'กิจกรรม Git', count: this.activityTotal(), hint: 'จำนวนกิจกรรม Git ใน 12 สัปดาห์' },
-      {
+    ];
+    // Lists that can only be empty until a repository is linked are left out, not shown as 0.
+    if (this.branches().length > 0 || this.selectedTab() === 'unmatched') {
+      options.push({
         id: 'unmatched',
         label: 'Branch ยังไม่ผูกใบงาน',
         count: this.loadingBranches() ? null : this.unmatchedBranches().length,
-      },
-      { id: 'mrs', label: 'คิวรอรีวิว MR', count: this.loadingOpenMrs() ? null : this.openMrs().length },
-    ];
+      });
+    }
+    if (this.openMrs().length > 0 || this.selectedTab() === 'mrs') {
+      options.push({ id: 'mrs', label: 'คิวรอรีวิว MR', count: this.loadingOpenMrs() ? null : this.openMrs().length });
+    }
+    if (this.isMine() && !this.hasMr()) return options;
     if (this.isMine()) {
       options.push({ id: 'tickets', label: 'ใบงานของฉัน (สถานะ MR)', count: this.myTicketsWithMr().length });
     } else {
@@ -294,7 +304,7 @@ export class MyGitPage {
   protected readonly myTicketsMrColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'รหัสใบงาน', width: 120, cellType: 'ticket-link' },
     { field: 'title', headerText: 'ชื่องาน / โมดูล', width: 240 },
-    { field: 'status', headerText: 'สถานะงาน', width: 145, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะงาน', width: 145, cellType: 'badge', filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'mrLink', headerText: 'คำขอรวมโค้ด', width: 140, cellType: 'link', linkLabel: 'ดู MR' },
     { field: 'reviewRounds', headerText: 'รอบรีวิว', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'reopenCount', headerText: 'ตีกลับ', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },

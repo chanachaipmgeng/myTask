@@ -128,6 +128,6 @@ test('browse chip "รอเริ่ม" = Backlog + Reopened; the backlog tab 
   // The difference is the reopened card, so the chip must not reuse the backlog tab's name.
   const chip = TICKET_BROWSE_STATUS_OPTIONS.find((o) => o.id === 'upNext');
   assert.ok(chip);
-  assert.notEqual(chip.label, 'งานรอจัด');
+  assert.match(chip.label, /เปิดซ้ำ/);
   assert.match(chip.hint, /Reopened/);
 });

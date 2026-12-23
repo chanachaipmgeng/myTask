@@ -17,6 +17,7 @@ import { HolidaySet, isWorkingDay, publicHolidays } from './work-calendar';
 import { sizeDisplayLabel } from './size-suggest';
 import { displayDate } from './date-display';
 import { closedCountLabel, splitDoneByWindow } from './closed-window';
+import { missesProgrammer } from './ticket-owner';
 
 export type WorkTrackFilter = Track | TrackCode | 'All';
 
@@ -592,6 +593,18 @@ export function groupOpenWorkByDueBucket(
   };
 }
 
+/** Nobody is named to do this ticket: no holder, or a development ticket without a Programmer. */
+export function needsOwner(ticket: Ticket): boolean {
+  return !(ticket.assigneeId ?? '').trim() || missesProgrammer(ticket);
+}
+
+/** Open, not on hold, and due from today to 7 days ahead. */
+export function isDueWithinWeek(ticket: Ticket, today: string): boolean {
+  if (ticket.closed || workflowStatusOf(ticket) === 'Done' || isOnHold(ticket)) return false;
+  const due = ticketDueDay(ticket);
+  return !!due && due >= today && due <= addCalendarDaysIso(today, 7);
+}
+
 export function workSummaryStats(
   tickets: readonly Ticket[],
   people: readonly Person[],
@@ -609,7 +622,7 @@ export function workSummaryStats(
     const status = workflowStatusOf(ticket);
     return status === 'Ready for QA' || status === 'In QA';
   }).length;
-  const unplanned = filtered.filter((ticket) => ticket.unplanned);
+  const dueSoon = open.filter((ticket) => isDueWithinWeek(ticket, today)).length;
   const openMd = open.reduce((sum, ticket) => sum + (ticket.estimateMd || 0), 0);
 
   const statusCounts = new Map<WorkflowStatus, number>();
@@ -659,16 +672,10 @@ export function workSummaryStats(
     cards: [
       // Open/closed counts already sit on the status chips above the cards — the cards show what the chips do not.
       {
-        id: 'openMd',
-        label: 'MD งานเปิดทั้งหมด',
-        value: `${Number(openMd.toFixed(1)).toLocaleString('en-US')} MD`,
-        hint: `ประมาณการของทุกใบที่ยังเปิด ${open.length} ใบ รวมที่ส่ง QA พักไว้ และค้างนาน จึงมากกว่า「ภาระงานในมือ」 · ปิดแล้ว ${closedCountLabel(splitDoneByWindow(closed, today))}`,
-      },
-      {
-        id: 'unassigned',
-        label: 'ยังไม่มีผู้รับ',
-        value: open.filter((ticket) => !(ticket.assigneeId ?? '').trim()).length.toLocaleString('en-US'),
-        hint: 'ใบที่ยังเปิดและยังไม่ได้มอบหมายให้ใคร',
+        id: 'dueSoon',
+        label: 'ครบกำหนดใน 7 วัน',
+        value: dueSoon.toLocaleString('en-US'),
+        hint: 'ใบที่ยังเปิด วันส่งตั้งแต่วันนี้ถึงอีก 7 วัน',
       },
       {
         id: 'overdue',
@@ -678,7 +685,18 @@ export function workSummaryStats(
           `${OVERDUE_RULE_HINT} · อยู่ขั้น QA แล้ว ${overdueAtQa} ใบ` +
           (overdueStale > 0 ? ` · ค้างนานอีก ${overdueStale.toLocaleString('en-US')} ใบ แยกไว้ที่ถัง「ค้างนาน」` : ''),
       },
-      { id: 'unplanned', label: 'นอกแผน', value: unplanned.length.toLocaleString('en-US'), hint: 'ใบที่ติดป้ายงานนอกแผน' },
+      {
+        id: 'needsOwner',
+        label: 'รอใส่ Programmer',
+        value: open.filter(needsOwner).length.toLocaleString('en-US'),
+        hint: 'ใบที่ยังเปิดและยังไม่ระบุคนทำ · ใส่ให้ครบก่อนปิดใบ คะแนนจึงเข้าคนทำ',
+      },
+      {
+        id: 'openMd',
+        label: 'MD งานเปิดทั้งหมด',
+        value: `${Number(openMd.toFixed(1)).toLocaleString('en-US')} MD`,
+        hint: `ประมาณการของทุกใบที่ยังเปิด ${open.length} ใบ รวมที่ส่ง QA พักไว้ และค้างนาน จึงมากกว่า「ภาระงานในมือ」 · ปิดแล้ว ${closedCountLabel(splitDoneByWindow(closed, today))}`,
+      },
     ],
     statusShare,
     trackShare,

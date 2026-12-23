@@ -171,7 +171,7 @@ describe('P22-3 part 2 - daily summary job', () => {
     assert.equal(posts[0]!.url, 'https://central.example/hook');
     assert.match(posts[0]!.text, /สรุปประจำวัน 2026-12-09 · ช่อง central\*\* \(2 รายการ\)/);
     assert.ok(posts[0]!.text.indexOf('OP-1') < posts[0]!.text.indexOf('OP-2'), 'just-due before long overdue');
-    assert.ok(posts[0]!.text.includes('แก้รายงาน · วันสุดท้ายของสัปดาห์ที่ commit'));
+    assert.ok(posts[0]!.text.includes('แก้รายงาน · ครบกำหนดส่งวันนี้'));
     assert.deepEqual(runs, [{ trigger: 'schedule' }]);
     assert.deepEqual(audits, ['teams.digest']);
   });

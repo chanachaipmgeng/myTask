@@ -1,0 +1,54 @@
+<app-section-card
+  title="กฎแจ้งเตือนอัตโนมัติ"
+  [subtitle]="canEdit() ? 'ใช้กับกระดิ่งในระบบ การส่งเข้า Teams และสรุปรายวัน · บันทึกทันทีที่แก้' : 'ใช้กับกระดิ่งในระบบ การส่งเข้า Teams และสรุปรายวัน · แก้ได้เฉพาะผู้ดูแลระบบ'"
+>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap gap-4">
+      <app-sf-checkbox label="ใกล้หรือเลยกำหนดส่ง" [checked]="rules().deadline" [disabled]="!canEdit()" (checkedChange)="change({ deadline: !!$event })" />
+      <app-sf-checkbox label="เวลาจริงมีแนวโน้มเกินประมาณการ" [checked]="rules().overrun" [disabled]="!canEdit()" (checkedChange)="change({ overrun: !!$event })" />
+      <app-sf-checkbox label="ถึงวัน Alert SLA" [checked]="rules().policyAlert ?? rules().deadline" [disabled]="!canEdit()" (checkedChange)="change({ policyAlert: !!$event })" />
+      <app-sf-checkbox label="เกิน Policy Date" [checked]="rules().policyBreach ?? rules().deadline" [disabled]="!canEdit()" (checkedChange)="change({ policyBreach: !!$event })" />
+    </div>
+    <app-form-field label="เกณฑ์เกิน (เท่าของ estimate)">
+      <app-sf-number [value]="rules().overrunLimit" [disabled]="!canEdit()" [min]="1.1" [max]="5" [step]="0.1" format="n1" (valueChange)="onOverrunLimit($event)" />
+    </app-form-field>
+    <div class="flex flex-col gap-2 pt-2 border-t border-[var(--border)]">
+      <app-sf-checkbox
+        label="ส่งสรุปแจ้งเตือนเข้า Teams ทุกวัน (แยกช่องตามทีม)"
+        [checked]="rules().digestEnabled ?? false"
+        [disabled]="!canEdit()"
+        (checkedChange)="change({ digestEnabled: !!$event })"
+      />
+      <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+        <app-form-field label="เวลาส่ง (เวลาไทย)">
+          <app-sf-dropdown
+            [items]="digestHourOptions"
+            [value]="'' + (rules().digestHour ?? 9)"
+            [disabled]="!canEdit() || !(rules().digestEnabled ?? false)"
+            (valueChange)="onDigestHour($event)"
+          />
+        </app-form-field>
+        <app-sf-checkbox
+          label="เฉพาะวันจันทร์–ศุกร์"
+          [checked]="rules().digestWeekdaysOnly ?? true"
+          [disabled]="!canEdit() || !(rules().digestEnabled ?? false)"
+          (checkedChange)="change({ digestWeekdaysOnly: !!$event })"
+        />
+      </div>
+      <p class="text-xs text-muted">
+        ส่งเฉพาะชนิดที่เปิดไว้ด้านบน · 1 โพสต์ต่อช่อง (จำนวนแต่ละชนิด + ใบที่ด่วนที่สุดชนิดละ 10 ใบ) · ช่องของทีมตั้งที่หน้าเชื่อมต่อระบบ แท็บ Microsoft Teams · ถ้าระบบปิดอยู่ตอนถึงเวลา จะส่งตามหลังภายในวันเดียวกัน
+      </p>
+    </div>
+    <div class="flex flex-col gap-2 pt-2 border-t border-[var(--border)]">
+      <p class="m-0 text-sm font-semibold">แจ้งเหตุการณ์เข้า Teams ด้วย</p>
+      <div class="flex flex-wrap gap-4">
+        <app-sf-checkbox label="มีคนขอทบทวนคะแนน → หัวหน้าทีม" [checked]="rules().notifyDisputes ?? true" [disabled]="!canEdit()" (checkedChange)="change({ notifyDisputes: !!$event })" />
+        <app-sf-checkbox label="คำขอแก้เกณฑ์รออนุมัติ → แอดมิน" [checked]="rules().notifyRubricChanges ?? true" [disabled]="!canEdit()" (checkedChange)="change({ notifyRubricChanges: !!$event })" />
+        <app-sf-checkbox label="ใบงานถูกตีกลับจาก QA → ผู้รับผิดชอบ" [checked]="rules().notifyQaBounce ?? true" [disabled]="!canEdit()" (checkedChange)="change({ notifyQaBounce: !!$event })" />
+      </div>
+      <p class="text-xs text-muted">
+        กระดิ่งในระบบแจ้งผู้เกี่ยวข้องทุกครั้งเสมอ · สวิตช์นี้คุมเฉพาะการโพสต์เข้า Teams (ช่องของทีมถ้ามี ไม่งั้นช่องกลาง)
+      </p>
+    </div>
+  </div>
+</app-section-card>

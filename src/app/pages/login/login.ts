@@ -26,7 +26,7 @@ interface ModuleCard {
 /** The ticket's way through the system, in the words the menus use. */
 const FLOW: readonly FlowStep[] = [
   { step: '01', title: 'ใบงานเข้า', sub: 'ซิงก์จาก myProject · กำหนดส่งอัตโนมัติ', tone: 'primary' },
-  { step: '02', title: 'จ่ายงาน', sub: 'งานรอจัด · โควตาหักวันลา', tone: 'warning' },
+  { step: '02', title: 'จ่ายงาน', sub: 'งานรอเริ่ม · โควตาหักวันลา', tone: 'warning' },
   { step: '03', title: 'พัฒนา & MR', sub: 'ผูก Branch / MR จาก GitLab', tone: 'coral' },
   { step: '04', title: 'ตรวจ QA', sub: 'วัดตรงเวลาตอนส่งเข้า QA', tone: 'info' },
   { step: '05', title: 'คะแนน', sub: 'ดัชนี Man-day 6 สายงาน', tone: 'success' },
@@ -34,8 +34,8 @@ const FLOW: readonly FlowStep[] = [
 
 /** One card per main menu group a member uses every day. */
 const MODULES: readonly ModuleCard[] = [
-  { icon: 'e-user', title: 'พื้นที่ของฉัน', desc: 'งานของฉัน คะแนน ปฏิทินและวันลา', tone: 'primary' },
-  { icon: 'e-timeline-work-week', title: 'จัดการงาน', desc: 'ภาพรวม บอร์ด ไทม์ไลน์ งานรอจัด', tone: 'teal' },
+  { icon: 'e-user', title: 'หน้าแรก', desc: 'งานของฉัน คะแนน ปฏิทินและวันลา', tone: 'primary' },
+  { icon: 'e-timeline-work-week', title: 'จัดการงาน', desc: 'ภาพรวม บอร์ด ไทม์ไลน์ งานรอเริ่ม', tone: 'teal' },
   { icon: 'e-chart', title: 'คุณภาพ & คะแนน', desc: 'ตรวจ QA ใบงานและขอทบทวนคะแนน', tone: 'violet' },
   { icon: 'e-warning', title: 'ตรวจข้อมูล', desc: 'ใบงานข้อมูลไม่ครบ และตรวจเวลา', tone: 'coral' },
 ];

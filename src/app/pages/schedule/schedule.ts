@@ -1,3 +1,4 @@
+import { workflowStatusLabel } from '../../../../shared/domain/project-work';
 import { pageName } from '../../core/page-name';
 import {
   ChangeDetectionStrategy,
@@ -148,6 +149,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   styleUrl: './schedule.scss',
 })
 export class SchedulePage {
+  protected readonly statusLabel = workflowStatusLabel;
   protected readonly pageName = pageName;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -975,7 +977,7 @@ function buildTeamSchedule(
     const tags = [
       ticket.type,
       ticket.size,
-      status,
+      workflowStatusLabel(status),
       weekLabel,
       ticket.isPaused ? (ticket.pausedByTicketId ? `พักงานให้ ${ticket.pausedByTicketId}` : 'พักงาน') : '',
       ticket.isMdDirect ? 'MD-DIRECT' : '',

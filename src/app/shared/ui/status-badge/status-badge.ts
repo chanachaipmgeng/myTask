@@ -48,7 +48,7 @@ export class StatusBadgeComponent {
       return '';
     }
     const raw = String(this.value);
-    // Workflow statuses read the same as the board columns (Backlog → งานรอจัด …).
+    // Workflow statuses read the same as the board columns (Backlog → งานรอเริ่ม …).
     return this.toneMap === workflowStatusToneMap ? (WORKFLOW_STATUS_LABEL_TH[raw] ?? raw) : raw;
   }
 }

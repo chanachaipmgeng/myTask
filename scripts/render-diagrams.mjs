@@ -179,10 +179,10 @@ const DIAGRAMS = [
           </div>
           <div class="card card-slate">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div class="title">6) Python Analytics Sidecar</div>
+              <div class="title">6) ตรวจคุณภาพข้อมูล</div>
               <span class="badge b-slate">Z-Score + OLS</span>
             </div>
-            <div class="t-xs">สคริปต์: <span class="mono">scripts/analytics_engine.py</span> (Fallback เป็น TypeScript Domain เสมอ)</div>
+            <div class="t-xs">คำนวณใน: <span class="mono">shared/domain/analytics.ts</span></div>
           </div>
         </div>
 
@@ -331,7 +331,7 @@ const DIAGRAMS = [
       <div style="display:grid; grid-template-columns: repeat(7, 1fr); gap:8px; align-items:stretch;">
         <div class="card card-slate">
           <span class="badge b-slate">1. Backlog</span>
-          <div class="title" style="margin-top:6px; font-size:12.5px;">งานรอจัด</div>
+          <div class="title" style="margin-top:6px; font-size:12.5px;">งานรอเริ่ม</div>
           <div class="t-xs">ซิงก์เข้าจาก myProject · ยังไม่นับ WIP</div>
         </div>
         <div class="card card-blue">

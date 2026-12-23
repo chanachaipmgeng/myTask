@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import './verify-ticket-browse';
 import './verify-project-work';
 import './verify-usecase-followups';
+import './verify-navigation';
 import { readFileSync } from 'node:fs';
 import {
   canEditAdmin,
@@ -13,7 +14,7 @@ import {
   setWorkspaceMode,
   weeklyQuotas,
 } from '../src/app/core/admin-settings';
-import { buildAnalyticsReport } from '../src/app/core/analytics';
+import { buildBottlenecks, buildCoachingInsights, buildDeliveryRisks, buildSyncHygiene } from '../src/app/core/analytics';
 import { collectAlerts, projectedActual } from '../src/app/core/alerts';
 import { planNewWork } from '../src/app/core/capacity';
 import {
@@ -624,7 +625,7 @@ const workSummary = workSummaryStats(SEED_TICKETS, SEED_PEOPLE);
 assert.ok(workSummary.cards.length === 4);
 assert.deepEqual(
   workSummary.cards.map((c) => c.id),
-  ['openMd', 'unassigned', 'overdue', 'unplanned'],
+  ['dueSoon', 'overdue', 'needsOwner', 'openMd'],
   'summary cards do not repeat the open/done counts of the status chips',
 );
 assert.ok(workSummary.statusShare.length >= 1);
@@ -1044,19 +1045,16 @@ assert.equal(previousFrozenPeriod(
 assert.equal(frozenPeriodId({ periodType: 'month', periodKey: '2025-10' }), 'month|2025-10');
 assert.deepEqual(parseFrozenPeriodId('month|2025-10'), { periodType: 'month', periodKey: '2025-10' });
 assert.equal(parseFrozenPeriodId('live'), null);
-// Menu regroup (2026-12): reports and per-person analysis live under ภาพรวม & วิเคราะห์,
-// time audit under คุณภาพ, and scoring setup gets its own admin hub.
-assert.equal(matchNavId('/reports', 'lead'), 'hub-cockpit');
-assert.equal(matchNavId('/reports', 'admin'), 'hub-cockpit');
+// Which group holds which page: see verify-navigation.ts for the 2026-12-24 regroup.
+assert.equal(matchNavId('/reports', 'lead'), 'hub-quality');
 assert.equal(screenTitle('/reports', 'member'), 'รายงาน');
-assert.equal(matchNavId('/insights/ols', 'member'), 'hub-cockpit');
-// Menu regroup (2026-12-20): data checks get their own hub; the index board and AI share sit under analysis;
+assert.equal(matchNavId('/insights/ols', 'member'), 'hub-quality');
+// Menu regroup (2026-12-20): data checks get their own hub;
 // notifications sit under the team hub; the queue is a chip on the backlog page, not a tab.
 assert.equal(matchNavId('/insights/report', 'lead'), 'hub-data');
 assert.equal(matchNavId('/quality/time-audit', 'member'), 'hub-data');
 assert.equal(matchNavId('/quality/data-gaps', 'member'), 'hub-data');
-assert.equal(matchNavId('/quality/ai', 'member'), 'hub-cockpit');
-assert.equal(matchNavId('/people', 'lead'), 'hub-cockpit');
+assert.equal(matchNavId('/people', 'lead'), 'hub-quality');
 assert.equal(matchNavId('/teams', 'lead'), 'hub-git');
 assert.equal(matchNavId('/quality/tickets', 'member'), 'hub-quality');
 assert.equal(matchNavId('/quality/audit', 'lead'), 'hub-quality');
@@ -1066,7 +1064,7 @@ assert.deepEqual(
   buildContextualTabs('/quality/data-gaps', 'lead').map((tab) => tab.route),
   ['/quality/data-gaps', '/quality/time-audit', '/insights/report'],
 );
-assert.deepEqual(buildContextualTabs('/quality/tickets', 'member').map((tab) => tab.route), ['/quality/tickets', '/quality/disputes']);
+assert.deepEqual(buildContextualTabs('/quality/tickets', 'member').map((tab) => tab.route), ['/quality/tickets', '/insights/ols', '/quality/disputes']);
 assert.equal(buildContextualTabs('/work/board', 'lead').length, 0);
 assert.equal(matchNavId('/admin/rubrics', 'admin'), 'hub-scoring');
 assert.equal(matchNavId('/admin/snapshot-check', 'admin'), 'hub-scoring');
@@ -1075,7 +1073,7 @@ assert.equal(matchNavId('/admin?tab=scoring', 'admin'), 'hub-scoring');
 assert.equal(matchNavId('/admin?tab=rbac', 'admin'), 'hub-admin');
 assert.equal(matchNavId('/admin', 'admin'), 'hub-admin');
 assert.equal(matchNavId('/integrations', 'admin'), 'hub-sync');
-assert.equal(matchNavId('/admin/holidays', 'admin'), 'hub-sync');
+assert.equal(matchNavId('/admin/holidays', 'admin'), 'hub-org');
 assert.equal(matchNavId('/admin/data-integration', 'admin'), 'hub-sync');
 assert.equal(matchNavId('/admin/master-data', 'admin'), 'hub-admin');
 assert.equal(matchNavId('/admin/feedback', 'admin'), 'hub-admin');
@@ -1084,19 +1082,18 @@ const idsFor = (role: 'admin' | 'lead' | 'member' | 'executive' | 'manager') =>
   buildSidebarSections(role).flatMap((section) => section.items.map((item) => item.id));
 assert.deepEqual(idsFor('admin'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org', 'hub-scoring', 'hub-sync', 'hub-admin']);
 assert.deepEqual(idsFor('lead'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org']);
-assert.deepEqual(idsFor('member'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-quality', 'hub-data']);
+assert.deepEqual(idsFor('member'), ['hub-home', 'hub-work', 'hub-quality', 'hub-data']);
 const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
   buildSidebarSections(role)
     .flatMap((section) => section.items)
     .find((item) => item.id === hub)
     ?.children?.map((child) => child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : ''));
-assert.deepEqual(childRoutes('lead', 'hub-cockpit'), ['/cockpit', '/insights/ols', '/people', '/quality/ai', '/reports']);
-assert.deepEqual(childRoutes('member', 'hub-cockpit'), ['/insights/ols', '/quality/ai']);
+assert.deepEqual(childRoutes('lead', 'hub-cockpit'), ['/cockpit', '/insights/ols']);
 assert.deepEqual(childRoutes('member', 'hub-data'), ['/quality/data-gaps', '/quality/time-audit']);
 assert.deepEqual(childRoutes('lead', 'hub-work')?.includes('/work/backlog?assign=unassigned'), false);
 assert.deepEqual(childRoutes('lead', 'hub-git'), ['/team', '/team/schedule', '/team/time', '/mygit', '/teams']);
 assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin?tab=scoring', '/admin?tab=cycles', '/admin/snapshot-check']);
-assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/quality/disputes', '/quality/audit']);
+assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/quality/disputes', '/quality/audit', '/reports']);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=cycles'), false);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=rbac'), true);
 assert.equal(isNavChildActive({ route: '/admin', queryParams: { tab: 'cycles' } }, '/admin?tab=cycles'), true);
@@ -1111,17 +1108,17 @@ assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin?tab=cycles
 assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin/master-data'), true);
 assert.equal(isManagerOrAdminOnlyPath('/reports'), true);
 // Navigation & role audit (A4–A6, A8, B3, C1): a member has no「ทีม」hub, so the two team pages they use sit
-// in「พื้นที่ของฉัน」and every page a member can open highlights a hub they have.
-assert.deepEqual(childRoutes('member', 'hub-home'), ['/me', '/schedule', '/mygit?scope=mine', '/team/time']);
-assert.deepEqual(childRoutes('lead', 'hub-home'), ['/me', '/schedule', '/mygit?scope=mine']);
-assert.deepEqual(childRoutes('admin', 'hub-home'), ['/me', '/schedule', '/mygit?scope=mine']);
+// in「หน้าแรก」and every page a member can open highlights a hub they have.
+for (const role of ['member', 'lead', 'admin'] as const) {
+  assert.deepEqual(childRoutes(role, 'hub-home'), ['/me', '/me/time', '/schedule', '/mygit?scope=mine']);
+}
 for (const url of ['/team', '/team/time', '/mygit?scope=mine', '/workspace/people/aphisit', '/org/projects/9102', '/schedule']) {
   assert.ok(idsFor('member').includes(matchNavId(url, 'member')), `member hub for ${url}`);
 }
 assert.equal(matchNavId('/team/time', 'member'), 'hub-home');
 assert.equal(matchNavId('/team/time', 'lead'), 'hub-git');
 assert.equal(matchNavId('/team', 'member'), 'hub-home');
-assert.equal(buildContextualTabs('/team/time', 'member').find((tab) => tab.active)?.text, 'ลงเวลางานของฉัน');
+assert.equal(buildContextualTabs('/me/time', 'member').find((tab) => tab.active)?.text, 'ลงเวลางานของฉัน');
 assert.equal(buildContextualTabs('/team/time', 'lead').find((tab) => tab.active)?.text, 'ลงเวลาทีม');
 // No tab strip at all when the page is not one of the hub's tabs (it used to show tabs with none active).
 assert.equal(buildContextualTabs('/team', 'member').length, 0);
@@ -1145,8 +1142,9 @@ assert.equal(matchNavId('/org/projects/9102', 'manager'), 'hub-org');
 assert.equal(matchNavId('/org/projects/9102', 'lead'), 'hub-work');
 assert.equal(matchNavId('/org/projects/9102', 'member'), 'hub-work');
 assert.equal(canOpenRoute('/cockpit', 'member'), false);
-// A team's workspace belongs to the people & teams tab.
-assert.equal(buildContextualTabs('/org/teams/rd/work/summary', 'admin').find((tab) => tab.active)?.route, '/workspace/people');
+// A team's page belongs to the people & teams menu and shows only its own tabs.
+assert.equal(matchNavId('/org/teams/rd/work/summary', 'admin'), 'hub-org');
+assert.deepEqual(buildContextualTabs('/org/teams/rd/work/summary', 'admin'), []);
 // Page names come from the menu, per role: the tab, the sidebar entry and the page header read the same.
 assert.equal(navLabel('me-time', 'member'), 'ลงเวลางานของฉัน');
 assert.equal(navLabel('gt-team-time', 'lead'), 'ลงเวลาทีม');
@@ -1159,7 +1157,7 @@ for (const [url, role] of [
   ['/quality/tickets', 'member'],
   ['/quality/data-gaps', 'member'],
   ['/quality/time-audit', 'member'],
-  ['/team/time', 'member'],
+  ['/me/time', 'member'],
   ['/mygit?scope=mine', 'member'],
   ['/insights/ols', 'lead'],
   ['/insights/ols', 'admin'],
@@ -1323,20 +1321,22 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
   assert.equal(setPersonAccess('itsara', 'lead'), true);
   assert.equal(setPersonAccess('itsara', 'member'), true);
 
-  const analyticsReport = buildAnalyticsReport(SEED_PEOPLE, SEED_TICKETS, 'python');
-  const supportReport = buildAnalyticsReport(SEED_PEOPLE, SEED_TICKETS.map((ticket) => ({ ...ticket, track: 'SUP' as const })), 'python');
-  assert.ok(supportReport.deliveryRisks.length > 0);
-  assert.ok(supportReport.deliveryRisks.every((row) => row.trackLabel === 'Support'), 'Support tickets are not listed as Implement');
-  assert.equal(analyticsReport.engine, 'python');
-  assert.ok(analyticsReport.syncHygiene.readinessScore >= 0 && analyticsReport.syncHygiene.readinessScore <= 100);
-  assert.equal(analyticsReport.syncHygiene.totalTickets, SEED_TICKETS.length);
-  assert.ok(analyticsReport.syncHygiene.issues.length >= 1, 'Detects sync hygiene issues in open seed tickets');
-  assert.ok(analyticsReport.deliveryRisks.length >= 1, 'Computes delivery risks for open tickets');
-  assert.ok(analyticsReport.deliveryRisks[0]!.riskScore >= analyticsReport.deliveryRisks.at(-1)!.riskScore, 'Sorted by riskScore desc');
-  assert.ok(analyticsReport.bottlenecks.modules.length >= 1);
-  assert.ok(analyticsReport.bottlenecks.varianceBreakdown.length >= 1);
-  assert.equal(analyticsReport.coachingInsights.length, SEED_PEOPLE.length);
-  assert.ok(analyticsReport.coachingInsights.every((c) => c.strengthNote.length >= 1 && c.coachingFocus.length >= 1));
+  const hygiene = buildSyncHygiene(SEED_PEOPLE, SEED_TICKETS);
+  const risks = buildDeliveryRisks(SEED_PEOPLE, SEED_TICKETS);
+  const bottlenecks = buildBottlenecks(SEED_TICKETS);
+  const coaching = buildCoachingInsights(SEED_PEOPLE, SEED_TICKETS);
+  const supportRisks = buildDeliveryRisks(SEED_PEOPLE, SEED_TICKETS.map((ticket) => ({ ...ticket, track: 'SUP' as const })));
+  assert.ok(supportRisks.length > 0);
+  assert.ok(supportRisks.every((row) => row.trackLabel === 'Support'), 'Support tickets are not listed as Implement');
+  assert.ok(hygiene.readinessScore >= 0 && hygiene.readinessScore <= 100);
+  assert.equal(hygiene.totalTickets, SEED_TICKETS.length);
+  assert.ok(hygiene.issues.length >= 1, 'Detects sync hygiene issues in open seed tickets');
+  assert.ok(risks.length >= 1, 'Computes delivery risks for open tickets');
+  assert.ok(risks[0]!.riskScore >= risks.at(-1)!.riskScore, 'Sorted by riskScore desc');
+  assert.ok(bottlenecks.modules.length >= 1);
+  assert.ok(bottlenecks.varianceBreakdown.length >= 1);
+  assert.equal(coaching.length, SEED_PEOPLE.length);
+  assert.ok(coaching.every((c) => c.strengthNote.length >= 1 && c.coachingFocus.length >= 1));
   assert.equal(scoreTicket(seeded(REFERENCE_BUG_ID)).total, 100);
   assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
 

@@ -132,8 +132,8 @@
     <app-section-card
       title="จับคู่รหัสพนักงาน HR"
       subtitle="วันลาจาก HR ระบุคนด้วยรหัสพนักงาน เลือกว่ารหัสไหนคือใครในระบบ แล้ววันลาที่ซิงก์ไว้จะลงปฏิทินทันที"
-      [badge]="unmatched().length > 0 ? 'รอจับคู่ ' + unmatched().length : 'ครบแล้ว'"
-      [badgeTone]="unmatched().length > 0 ? 'warning' : 'success'"
+      [badge]="employees().length === 0 ? 'ยังไม่มีข้อมูล' : unmatched().length > 0 ? 'รอจับคู่ ' + unmatched().length : 'จับคู่ครบทุกรหัสที่ซิงก์มา'"
+      [badgeTone]="employees().length === 0 ? 'secondary' : unmatched().length > 0 ? 'warning' : 'success'"
       [loading]="loading()"
     >
       @if (employees().length === 0) {

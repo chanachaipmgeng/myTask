@@ -2646,6 +2646,17 @@ body:not(.e-dark-mode) .shell-alert-panel__count {
 
 }
 
+.pw-kpi-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
 /* Five cards that double as tabs */
 .pw-kpi-grid-5 {
   display: grid;

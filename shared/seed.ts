@@ -427,7 +427,7 @@ export const SEED_TICKETS: readonly Ticket[] = [
     closedOn: null,
     unplanned: true,
     workingDaysLeft: 0.5,
-    note: 'ยังไม่ปิด และเหลือไม่ถึง 1 วันทำการในสัปดาห์ที่ commit',
+    note: 'ยังไม่ปิด และเหลือไม่ถึง 1 วันทำการก่อนครบกำหนดส่ง',
     qaReadinessStars: 3,
   }),
   ticket({

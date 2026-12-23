@@ -14,21 +14,21 @@ import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { WorkHubFilter, WorkHubScope } from './work-hub-filter';
 
 const TEAM_TABS = [
-  { text: 'สรุปงาน', path: 'summary', icon: 'e-icons e-home' },
+  { text: 'งานตามกำหนดส่ง', path: 'summary', icon: 'e-icons e-timeline-today' },
   { text: 'บอร์ด Kanban', path: 'board', icon: 'e-icons e-columns' },
   { text: 'รายการใบงาน', path: 'list', icon: 'e-icons e-table' },
   { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
   // The assign queue is the「ยังไม่มีผู้รับ」chip on this page (/work/queue redirects there).
-  { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-folder' },
+  { text: 'งานรอเริ่ม', path: 'backlog', icon: 'e-icons e-folder' },
   { text: 'งานค้าง & SLA', path: 'handoff', icon: 'e-icons e-clock' },
 ] as const;
 
 const MINE_TABS = [
-  { text: 'สรุปงาน', path: 'summary', icon: 'e-icons e-home' },
+  { text: 'งานตามกำหนดส่ง', path: 'summary', icon: 'e-icons e-timeline-today' },
   { text: 'บอร์ด Kanban', path: 'board', icon: 'e-icons e-columns' },
   { text: 'รายการใบงาน', path: 'list', icon: 'e-icons e-table' },
   { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
-  { text: 'งานรอจัด', path: 'backlog', icon: 'e-icons e-folder' },
+  { text: 'งานรอเริ่ม', path: 'backlog', icon: 'e-icons e-folder' },
 ] as const;
 
 @Component({
@@ -128,7 +128,7 @@ export class WorkShell {
       if ((curGroup === null) !== (nextGroup === null) || !sameIds(curGroup ?? [], nextGroup ?? [])) {
         this.filter.groupPersonIds.set(nextGroup ? [...nextGroup] : null);
       }
-      // Same team allowlist as ภาพรวมงาน / ทีม, so the open counts agree across pages.
+      // Same team allowlist as ภาพรวมทุกสายงาน / ทีม, so the open counts agree across pages.
       const allowed = nextScope === 'mine' ? null : this.workspace.allowedTeams();
       if (!sameIds(this.filter.allowedTeams() ?? [], allowed ?? []) || (this.filter.allowedTeams() === null) !== (allowed === null)) {
         this.filter.allowedTeams.set(allowed ? [...allowed] : null);
@@ -173,7 +173,7 @@ export class WorkShell {
   protected readonly heading = computed(() =>
     this.isMine() ? 'งานของฉัน' : 'งานทีม',
   );
-  /** e.g.「งานทีม · สรุปงาน」: the hub plus the open tab (or just the hub on pages outside the tabs). */
+  /** e.g.「งานทีม · งานตามกำหนดส่ง」: the hub plus the open tab (or just the hub on pages outside the tabs). */
   protected readonly pageTitle = computed(() => {
     const tab = this.tabs().find((t) => t.path === this.activePath());
     return tab ? `${this.heading()} · ${tab.text}` : this.heading();

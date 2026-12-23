@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AiController } from './api/ai.controller';
-import { AnalyticsController } from './api/analytics.controller';
 import { BootstrapController } from './api/bootstrap.controller';
 import { FeedbackController } from './api/feedback.controller';
 import { GovernanceController } from './api/governance.controller';
@@ -57,7 +56,6 @@ import { GitLabEventsSyncService } from './integrations/gitlab/gitlab-events-syn
     TimeEntriesController,
     OrgController,
     KpiSnapshotsController,
-    AnalyticsController,
     AiController,
     V2EnterpriseController,
     RbacController,

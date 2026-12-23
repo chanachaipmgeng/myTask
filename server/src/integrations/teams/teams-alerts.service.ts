@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { THAI_TIME } from '../../common/job-schedule';
 import { CENTRAL_DESTINATION, groupByDestination, routeAlert, AlertRouteVia } from '../../../../shared/domain/alert-routing';
-import { alertKindEnabled, AlertKindRules, collectAlerts, projectedActual } from '../../../../shared/domain/alerts';
+import { alertKindEnabled, AlertKindRules, collectAlerts, deadlineText, projectedActual } from '../../../../shared/domain/alerts';
 import { Ticket } from '../../../../shared/domain/models';
 import { formatMd } from '../../../../shared/domain/scoring';
 import {
@@ -109,8 +109,8 @@ export class TeamsAlertsService {
         rank = dayNumber(ticket?.policyDate);
       } else if (alert.kind === 'deadline') {
         const left = ticket?.workingDaysLeft ?? 0;
-        text = `ช่อง ${channel}: สัปดาห์ที่ commit ใกล้หมด ใบ ${alert.ticketId} เหลือ ${formatMd(left)} วันทำการและยังไม่ปิด`;
-        detail = `${titlePart}${left < 0 ? `เกินกำหนด ${formatMd(Math.abs(left))} วันทำการ` : 'วันสุดท้ายของสัปดาห์ที่ commit'}`;
+        text = `ช่อง ${channel}: ใบ ${alert.ticketId} ${deadlineText(left)}และยังไม่ปิด`;
+        detail = `${titlePart}${deadlineText(left)}`;
         // Just-due first; tickets months overdue sink to "…และอีก N ใบ".
         rank = -left;
       } else {

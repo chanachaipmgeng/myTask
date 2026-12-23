@@ -15,7 +15,7 @@ import {
 } from '../../shared/ui';
 
 /**
- * แท็บ「คน」ใน /org/teams/:teamId — แสดงสมาชิกทีมภายในกรอบ Workspace ทีม
+ * แท็บ「คน」ใน /org/teams/:teamId — แสดงสมาชิกทีมภายในกรอบหน้าทีม
  * (เดิม redirect ออกไป /workspace/people ทำให้หลุดจากกรอบทีม)
  */
 @Component({
@@ -25,7 +25,7 @@ import {
   template: `
     <app-section-card
       title="สมาชิกในทีม"
-      subtitle="กดการ์ดเพื่อเปิด Workspace รายคน"
+      subtitle="กดการ์ดเพื่อเปิดหน้ารายคน"
       [badge]="cards().length.toLocaleString('th-TH') + ' คน'"
       badgeTone="info"
     >
@@ -43,7 +43,7 @@ import {
               [badges]="card.badges"
               [stats]="card.stats"
               [interactive]="true"
-              cta="เปิด Workspace →"
+              cta="เปิดหน้ารายคน →"
               (activate)="openPerson(card.id)"
             />
           }
@@ -64,7 +64,6 @@ export class TeamPeoplePage {
 
   protected readonly cards = computed(() => {
     const teamId = this.teamId();
-    const rowsById = new Map(this.scorecard.personRows().map((r) => [r.id, r]));
     const tickets = this.scorecard.tickets();
     return this.scorecard
       .people()
@@ -73,7 +72,6 @@ export class TeamPeoplePage {
       .map((person) => {
         const mine = tickets.filter((t) => t.assigneeId === person.id);
         const openCount = mine.filter((t) => !t.closed).length;
-        const index = rowsById.get(person.id)?.index ?? 0;
         const trackLabel = trackDisplayLabel(person.track);
         return {
           id: person.id,
@@ -84,7 +82,6 @@ export class TeamPeoplePage {
             { label: person.level, tone: levelToneMap[person.level] ?? ('secondary' as const) },
           ],
           stats: [
-            { label: 'ดัชนี', value: index.toFixed(1) },
             { label: 'ใบเปิด', value: openCount.toLocaleString('th-TH') },
             { label: 'ปิดแล้ว', value: (mine.length - openCount).toLocaleString('th-TH') },
           ],

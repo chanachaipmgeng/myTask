@@ -85,6 +85,30 @@ export function weekdaysOfWeek(iso: string): string[] {
   return [0, 1, 2, 3, 4].map((offset) => shift(monday, offset));
 }
 
+const DAY_MS = 86_400_000;
+
+/** Weekdays (Mon–Fri) from 1970-01-01, a Thursday, up to and including day number `n`. */
+function weekdaysUpTo(n: number): number {
+  const sinceMonday = n + 3; // Monday 1969-12-29 is day 0
+  const weeks = Math.floor(sinceMonday / 7);
+  return weeks * 5 + Math.min(5, sinceMonday - weeks * 7 + 1);
+}
+
+/**
+ * How many working days there are in [from, to], both ends included. Computed, not walked: it runs for
+ * every open ticket read from the database, and some of those are years overdue.
+ */
+export function countWorkingDays(from: string, to: string, holidays: HolidaySet = registered): number {
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return 0;
+  let days = weekdaysUpTo(end / DAY_MS) - weekdaysUpTo(start / DAY_MS - 1);
+  for (const holiday of holidays) {
+    if (holiday >= from && holiday <= to && !isWeekend(holiday)) days--;
+  }
+  return days;
+}
+
 /** Working days in [from, to], both ends included. */
 export function workingDaysInRange(from: string, to: string, holidays: HolidaySet = registered): string[] {
   const out: string[] = [];

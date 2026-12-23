@@ -1,6 +1,6 @@
 <app-page-workspace
   asideMode="right"
-  asideTitle="สรุปงาน"
+  asideTitle="สุขภาพโปรเจกต์"
   [asideSubtitle]="filteredHealth().length + ' โปรเจกต์'"
   asideWidth="320px"
   persistKey="work-summary"
@@ -217,7 +217,7 @@
                 <span>{{ row.closedPct }}%</span>
               </div>
               <div class="health-row__foot">
-                <span class="tabular-nums">ส่ง {{ formatDue(row.nextDueOn) }}</span>
+                <span class="tabular-nums">ส่งถัดไป {{ formatDue(row.nextDueOn) }}{{ row.overdue > 0 ? ' · เลยกำหนด ' + row.overdue.toLocaleString('th-TH') + ' ใบ' : '' }}</span>
                 <span class="health-row__people">
                   @for (id of visibleAssignees(row.openAssigneeIds); track id) {
                     <app-person-avatar [personId]="id" [name]="personName(id)" size="xs" />

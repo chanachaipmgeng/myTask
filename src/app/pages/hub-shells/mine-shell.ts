@@ -10,7 +10,7 @@ import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive
   styleUrl: './hub-shell.scss',
 })
 export class MineShell {
-  protected readonly heading = computed(() => 'พื้นที่ของฉัน');
+  protected readonly heading = computed(() => 'หน้าแรก');
   protected readonly basePath = '/me';
   protected readonly tabs = computed(() => [] as { text: string; path: string; icon: string }[]);
   protected readonly showTabs = computed(() => false);

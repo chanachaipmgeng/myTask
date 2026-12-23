@@ -1159,7 +1159,7 @@ export class TicketsPage {
     }
     const week = Number(this.weekOffset());
     if (week !== 0 && week !== 1 && week !== 2) {
-      this.addError.set('เลือกสัปดาห์ที่ commit');
+      this.addError.set('เลือกสัปดาห์ที่ต้องส่ง');
       return;
     }
     this.addError.set('');

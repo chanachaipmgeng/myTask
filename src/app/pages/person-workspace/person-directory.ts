@@ -1,9 +1,8 @@
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import {
@@ -44,6 +43,7 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
+import { OrgPeopleTabsComponent } from './org-people-tabs';
 
 type DirectoryView = 'people' | 'teams';
 
@@ -52,7 +52,8 @@ type DirectoryView = 'people' | 'teams';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ClosedDataNoticeComponent,
-    TabScrollerDirective,
+    OrgPeopleTabsComponent,
+    RouterLink,
     SfButtonComponent,
     SfDropdownComponent,
     SfTextBoxComponent,
@@ -108,7 +109,7 @@ export class PersonDirectoryPage {
   protected readonly directoryDescription = computed(() =>
     this.directoryView() === 'teams'
       ? 'เลือกการ์ดทีมเพื่อกรองรายชื่อพนักงานในทีมนั้น'
-      : 'เลือกการ์ดพนักงานเพื่อเปิด Workspace งาน คะแนน ปฏิทิน และบทวิเคราะห์รายบุคคล',
+      : 'เลือกการ์ดพนักงานเพื่อเปิดหน้ารายคน: งาน คะแนน ปฏิทิน และบทวิเคราะห์',
   );
 
   protected readonly directoryColumns: SfGridColumn[] = [
@@ -116,7 +117,6 @@ export class PersonDirectoryPage {
     { field: 'jobTitle', headerText: 'ตำแหน่ง', width: 180 },
     { field: 'trackLabel', headerText: 'สายงาน', width: 155, cellType: 'badge' },
     { field: 'level', headerText: 'ระดับ', width: 90, cellType: 'badge' },
-    { field: 'index', headerText: 'ดัชนีพัฒนาการ', width: 140, format: 'N1', cellType: 'progress' },
     { field: 'openCount', headerText: 'งานเปิด', width: 95, textAlign: 'Right', cellType: 'metric' },
     { field: 'closedCount', headerText: 'ปิดแล้ว', width: 95, textAlign: 'Right', cellType: 'metric' },
     {
@@ -130,7 +130,7 @@ export class PersonDirectoryPage {
   ];
 
   protected readonly directoryGridOptions: SfGridOptions = listGridOptions({
-    id: 'people-directory-grid-v3',
+    id: 'people-directory-grid-v4',
     height: '480',
     search: false,
     pageSize: 15,
@@ -141,7 +141,7 @@ export class PersonDirectoryPage {
 
   protected readonly sortOptions = [
     { text: 'เรียงตามชื่อ', value: 'name' },
-    { text: 'เรียงตามดัชนี (สูง→ต่ำ)', value: 'index' },
+    { text: 'งานเปิดมากสุดก่อน', value: 'open' },
   ];
 
   private readonly routeDirectoryView = toSignal(
@@ -266,26 +266,18 @@ export class PersonDirectoryPage {
   });
 
   protected readonly personCards = computed(() => {
-    const rowsById = new Map(this.scorecard.personRows().map((r) => [r.id, r]));
     const tickets = this.closedSource.tickets();
     const teams = this.scorecard.teams();
     const cards = this.filteredPeople().map((person) => {
-      const row = rowsById.get(person.id);
       const mine = tickets.filter((t) => t.assigneeId === person.id);
       const openCount = mine.filter((t) => !t.closed).length;
       const closedCount = mine.length - openCount;
-      const index = row?.index ?? 0;
-      const target = row?.target ?? 75;
       const trackLabel = trackDisplayLabel(person.track);
       const gitlab = this.gitlabLinks.statusOf(person.id);
       const isTech = ['RD', 'RND', 'QA', 'INFRA'].includes(person.track) || gitlab?.status === 'ok';
       const showGitlabBadge = gitlab && (isTech || gitlab.status !== 'empty');
       return {
         person,
-        index,
-        indexLabel: index.toFixed(1),
-        target,
-        onTarget: index >= target,
         openCount,
         closedCount,
         trackLabel,
@@ -297,14 +289,13 @@ export class PersonDirectoryPage {
           ...(showGitlabBadge ? [{ label: GITLAB_LINK_LABEL[gitlab.status].label, tone: GITLAB_LINK_LABEL[gitlab.status].tone }] : []),
         ],
         stats: [
-          { label: 'ดัชนี', value: index.toFixed(1) },
           { label: 'ใบเปิด', value: String(openCount) },
           { label: 'ปิดแล้ว', value: String(closedCount) },
         ],
       };
     });
-    if (this.sortMode() === 'index') {
-      return cards.sort((a, b) => b.index - a.index || a.person.nickname.localeCompare(b.person.nickname, 'th'));
+    if (this.sortMode() === 'open') {
+      return cards.sort((a, b) => b.openCount - a.openCount || a.person.nickname.localeCompare(b.person.nickname, 'th'));
     }
     return cards.sort((a, b) => a.person.nickname.localeCompare(b.person.nickname, 'th'));
   });
@@ -318,8 +309,6 @@ export class PersonDirectoryPage {
       track: card.person.track,
       trackLabel: card.trackLabel,
       level: card.person.level,
-      index: card.index,
-      target: card.target,
       openCount: card.openCount,
       closedCount: card.closedCount,
       gitlabLabel: card.gitlab?.label ?? '—',
@@ -342,18 +331,11 @@ export class PersonDirectoryPage {
 
   protected readonly directoryStats = computed(() => {
     const cards = this.personCards();
-    const rows = this.directoryTableRows();
-    const scored = rows.filter((r) => r.index > 0);
-    const avgIndex =
-      scored.length > 0
-        ? (scored.reduce((sum, r) => sum + r.index, 0) / scored.length).toFixed(1)
-        : '—';
     const totalOpen = this.directoryOpenTickets().length;
     return {
       peopleCount: cards.length,
       teamCount: this.teamCards().length,
-      avgIndex,
-      scoredCount: scored.length,
+      totalClosed: cards.reduce((sum, card) => sum + card.closedCount, 0),
       totalOpen,
       /** Org-wide only when user has unrestricted access and more than 1 team is visible. */
       allTeams:
@@ -380,7 +362,7 @@ export class PersonDirectoryPage {
   }
 
   protected setSortMode(value: string): void {
-    if (value === 'name' || value === 'index') {
+    if (value === 'name' || value === 'open') {
       this.sortMode.set(value);
       this.cardPage.set(1);
     }
