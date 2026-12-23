@@ -97,24 +97,44 @@
           </div>
         }
 
-        @if (devLoginEnabled() && !session()) {
+        @if ((devLoginEnabled() || testLoginEnabled()) && !session()) {
           <form class="login-dev" (submit)="submitDevLogin($event)">
             <div class="login-dev__head">
-              <span class="login-dev__badge">DEV</span>
-              <span class="login-dev__label">เข้าสู่ระบบทดสอบ (เฉพาะเครื่องพัฒนา)</span>
+              <span class="login-dev__badge">{{ testLoginEnabled() ? 'UAT' : 'DEV' }}</span>
+              <span class="login-dev__label">{{
+                testLoginEnabled() ? 'เข้าด้วยชื่อผู้ใช้และรหัสทดสอบ (ชั่วคราว)' : 'เข้าสู่ระบบทดสอบ (เฉพาะเครื่องพัฒนา)'
+              }}</span>
             </div>
-            <div class="login-dev__row">
+            <div class="login-dev__row" [class.login-dev__row--two]="testLoginEnabled()">
               <input
                 type="text"
                 name="devPersonId"
                 class="login-dev__input"
-                placeholder="กรอก personId เช่น chanachai"
+                [placeholder]="testLoginEnabled() ? 'ชื่อผู้ใช้' : 'กรอก personId เช่น chanachai'"
+                aria-label="ชื่อผู้ใช้"
                 autocomplete="off"
                 [value]="devPersonId()"
                 (input)="devPersonId.set($any($event.target).value)"
                 [disabled]="devBusy()"
               />
-              <button type="submit" class="login-dev__btn" [disabled]="devBusy() || !devPersonId().trim()">
+              @if (testLoginEnabled()) {
+                <input
+                  type="password"
+                  name="testPassword"
+                  class="login-dev__input"
+                  placeholder="รหัสทดสอบ"
+                  aria-label="รหัสทดสอบ"
+                  autocomplete="off"
+                  [value]="testPassword()"
+                  (input)="testPassword.set($any($event.target).value)"
+                  [disabled]="devBusy()"
+                />
+              }
+              <button
+                type="submit"
+                class="login-dev__btn"
+                [disabled]="devBusy() || !devPersonId().trim() || (testLoginEnabled() && !testPassword())"
+              >
                 {{ devBusy() ? 'กำลังเข้า…' : 'เข้าสู่ระบบ' }}
               </button>
             </div>

@@ -66,10 +66,12 @@ export class LoginPage {
   protected readonly usingApi = this.scorecard.usingApi;
   protected readonly apiReady = this.scorecard.apiReady;
   protected readonly devLoginEnabled = this.scorecard.devLoginEnabled;
+  protected readonly testLoginEnabled = this.scorecard.testLoginEnabled;
   protected readonly envBadge = computed(() => environmentBadge(deploymentInfo().env));
   protected readonly oidc = computed(() => this.scorecard.ssoProviders().oidc);
   protected readonly redirecting = signal(false);
   protected readonly devPersonId = signal('');
+  protected readonly testPassword = signal('');
   protected readonly devBusy = signal(false);
   protected readonly devError = signal<string | null>(null);
 
@@ -100,11 +102,12 @@ export class LoginPage {
   protected async submitDevLogin(event?: Event): Promise<void> {
     event?.preventDefault();
     const id = this.devPersonId().trim();
-    if (!id || this.devBusy()) return;
+    const password = this.testPassword();
+    if (!id || this.devBusy() || (this.testLoginEnabled() && !password)) return;
     this.devBusy.set(true);
     this.devError.set(null);
     try {
-      const res = await this.api.devLogin(id);
+      const res = await (this.testLoginEnabled() ? this.api.testLogin(id, password) : this.api.devLogin(id));
       if (res?.ok) {
         window.location.href = '/me';
       } else {

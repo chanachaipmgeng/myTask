@@ -114,6 +114,8 @@ export interface AppConfig {
   allowedIntegrationHosts: string[];
   sessionDays: number;
   devLogin: boolean;
+  /** UAT only: people sign in with their user name and this shared password. Empty = off. */
+  testLoginPassword: string;
   tokenEncKey: string;
   tokenEncKeyPrev: string[];
   geminiApiKey: string;
@@ -214,6 +216,7 @@ export const SECRET_ENV_NAMES = [
   'AI_CORE_API_KEY',
   'METRICS_TOKEN',
   'HRPLUS_TOKEN',
+  'AUTH_TEST_PASSWORD',
 ] as const;
 
 /** Returns a copy of `env` with every `<SECRET>_FILE` read into `<SECRET>`. Fails fast on unreadable files. */
@@ -283,6 +286,7 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
     allowedIntegrationHosts: list(env['ALLOWED_INTEGRATION_HOSTS']).map((h) => h.toLowerCase()),
     sessionDays: Number(env['SESSION_DAYS'] ?? 7),
     devLogin: !production && bool(env['AUTH_DEV_LOGIN'], false),
+    testLoginPassword: readTestLoginPassword(env),
     tokenEncKey: tokenEncKey || INSECURE_DEV_TOKEN_ENC_KEY,
     tokenEncKeyPrev: list(env['TOKEN_ENC_KEY_PREV']),
     geminiApiKey: (env['GEMINI_API_KEY'] ?? '').trim(),
@@ -334,6 +338,17 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
 function days(value: string | undefined, fallback: number): number {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 && (value ?? '').trim() !== '' ? Math.floor(n) : fallback;
+}
+
+/**
+ * A way into UAT while Microsoft sign-in is not set up for its address. It opens every account to
+ * whoever knows the password, so any other copy (PRD above all) ignores the setting.
+ */
+function readTestLoginPassword(env: NodeJS.ProcessEnv): string {
+  const password = (env['AUTH_TEST_PASSWORD'] ?? '').trim();
+  if (!password || (env['APP_ENV'] ?? '').trim().toLowerCase() !== 'uat') return '';
+  if (password.length < 12) throw new Error('AUTH_TEST_PASSWORD must be at least 12 characters');
+  return password;
 }
 
 function readOidc(env: NodeJS.ProcessEnv): AppConfig['oidc'] {

@@ -26,6 +26,7 @@ export class AuthController {
         authenticated: false,
         person: null,
         devLoginEnabled: this.config.devLogin,
+        testLoginEnabled: Boolean(this.config.testLoginPassword),
         ssoProviders: this.ssoProviders(),
       };
     }
@@ -110,6 +111,17 @@ export class AuthController {
       return { ok: false, message: 'personId required' };
     }
     const user = await this.auth.loginAsPerson(body.personId, res);
+    return { ok: true, person: user.person, access: user.access };
+  }
+
+  @Public()
+  @Post('test')
+  async testLogin(
+    @Body() body: { personId?: unknown; password?: unknown },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const [personId, password] = [body?.personId, body?.password].map((v) => (typeof v === 'string' ? v.trim() : ''));
+    const user = await this.auth.loginWithTestPassword(personId!, password!, res);
     return { ok: true, person: user.person, access: user.access };
   }
 

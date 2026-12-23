@@ -24,6 +24,8 @@
 x-prod-environment: &prod-environment
   NODE_ENV: production
   AUTH_DEV_LOGIN: "false"
+  # UAT only: the API ignores it unless APP_ENV=uat.
+  AUTH_TEST_PASSWORD: ${AUTH_TEST_PASSWORD:-}
   DISABLE_AUTO_SEED: "true"
   RUN_MIGRATIONS_ON_BOOT: "false"
   # Required: either this variable or TOKEN_ENC_KEY_FILE (docker-compose.secrets.yml). The API refuses

@@ -369,6 +369,9 @@ export class ScorecardService {
 
   private readonly devLoginEnabledState = signal(false);
   readonly devLoginEnabled = this.devLoginEnabledState.asReadonly();
+  private readonly testLoginEnabledState = signal(false);
+  /** UAT only: the login page asks for a user name and the shared test password. */
+  readonly testLoginEnabled = this.testLoginEnabledState.asReadonly();
   private readonly ssoProvidersState = signal<{ oidc: { label: string } | null }>({ oidc: null });
   /** Which sign-in buttons the login page shows (corporate SSO appears only when configured). */
   readonly ssoProviders = this.ssoProvidersState.asReadonly();
@@ -460,6 +463,7 @@ export class ScorecardService {
       const data = await this.api.bootstrap();
 
       this.devLoginEnabledState.set(data.auth.devLoginEnabled ?? false);
+      this.testLoginEnabledState.set(data.auth.testLoginEnabled ?? false);
       if (data.auth.ssoProviders) {
         this.ssoProvidersState.set(data.auth.ssoProviders);
       }

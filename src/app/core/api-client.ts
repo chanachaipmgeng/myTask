@@ -433,6 +433,8 @@ export interface BootstrapResponse {
     effectiveAllowedTeams?: string[] | null;
     myPermissions?: MyPermissionsBootstrapDto | null;
     devLoginEnabled?: boolean;
+    /** UAT only: sign-in with a user name and the shared test password. */
+    testLoginEnabled?: boolean;
     /** Sign-in options the server offers (only sent before login). */
     ssoProviders?: { oidc: { label: string } | null };
   };
@@ -1271,6 +1273,10 @@ export class ApiClient {
 
   devLogin(personId: string): Promise<{ ok: boolean; person?: Person; access?: AccessRole; message?: string }> {
     return api('/api/auth/dev', { method: 'POST', body: JSON.stringify({ personId }) });
+  }
+
+  testLogin(personId: string, password: string): Promise<{ ok: boolean; message?: string }> {
+    return api('/api/auth/test', { method: 'POST', body: JSON.stringify({ personId, password }) });
   }
 
   logout(): Promise<{ ok: boolean }> {

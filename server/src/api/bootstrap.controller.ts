@@ -100,6 +100,7 @@ export class BootstrapController {
           access: null,
           effectiveAllowedTeams: null,
           devLoginEnabled: this.config.devLogin,
+          testLoginEnabled: Boolean(this.config.testLoginPassword),
           ssoProviders: this.ssoProviders(),
         },
       };
