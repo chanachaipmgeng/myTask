@@ -6,6 +6,7 @@
 >
   <app-page-head head [title]="title()" [description]="description()">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
+      <app-scope-link />
       <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
         « สัปดาห์ก่อน
       </app-sf-button>

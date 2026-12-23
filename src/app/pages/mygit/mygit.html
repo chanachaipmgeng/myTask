@@ -15,6 +15,7 @@
     "
   >
     <div actions class="flex flex-wrap items-center gap-2">
+      <app-scope-link />
       @if (!isMine() && canSyncApi() && !gitlabOff()) {
         <app-sf-button
           cssClass="e-btn-teal e-small"
@@ -108,13 +109,6 @@
         [options]="inboxChipOptions()"
         [value]="inboxTab() ?? ''"
         (valueChange)="onInboxTab($event)"
-      />
-    }
-    @if (canSwitchGitScope()) {
-      <app-filter-chips
-        [options]="gitScopeOptions"
-        [value]="gitScope()"
-        (valueChange)="setGitScope($event)"
       />
     }
   </div>

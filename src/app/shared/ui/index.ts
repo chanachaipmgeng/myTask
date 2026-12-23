@@ -48,3 +48,4 @@ export * from '../motion';
 export * from './detail-drawer/detail-drawer';
 export * from './closed-data-notice/closed-data-notice';
 export * from './time-coverage-notice/time-coverage-notice';
+export { ScopeLinkComponent } from './scope-link/scope-link';

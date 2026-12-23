@@ -7,6 +7,7 @@ import {
   leavesFor,
   matchNavId,
   navLabel,
+  otherScopePage,
   screenTitle,
 } from '../src/app/core/navigation';
 import { canOpenRoute } from '../src/app/core/route-access';
@@ -54,6 +55,36 @@ for (const role of ROLES) {
 assert.equal(buildContextualTabs('/org/structure', 'admin').find((tab) => tab.active)?.route, '/workspace/people');
 assert.equal(matchNavId('/quality/ai', 'admin'), 'hub-quality');
 assert.deepEqual(buildContextualTabs('/quality/ai', 'admin'), []);
+
+// My own page and the team's are two menu entries: each links to the other, with the filters kept.
+const SCOPE_PAIRS = [
+  ['/me/time', '/team/time'],
+  ['/schedule', '/team/schedule'],
+  ['/mygit?scope=mine', '/mygit'],
+];
+for (const role of ROLES) {
+  for (const [mine, team] of SCOPE_PAIRS) {
+    const toTeam = otherScopePage(`${mine}${mine.includes('?') ? '&' : '?'}teamId=rd`, role);
+    if (role === 'member') {
+      assert.equal(toTeam, null, `member ${mine}: no way to the team page`);
+      continue;
+    }
+    assert.equal(toTeam?.text, 'ดูของทีม', `${role} ${mine}`);
+    assert.equal(toTeam?.route, team, `${role} ${mine}`);
+    assert.equal(toTeam?.queryParams.scope, null, `${role} ${mine}`);
+    const toMine = otherScopePage(team, role);
+    assert.equal(toMine?.text, 'ดูของฉัน', `${role} ${team}`);
+    assert.equal(toMine?.route, mine.split('?')[0], `${role} ${team}`);
+    assert.equal(toMine?.queryParams.scope, mine.includes('scope=mine') ? 'mine' : null, `${role} ${team}`);
+  }
+}
+// The old address of the team calendar still shows it, under its own tab.
+assert.equal(otherScopePage('/schedule?scope=team', 'lead')?.route, '/schedule');
+assert.equal(buildContextualTabs('/schedule?scope=team', 'lead').find((tab) => tab.active)?.route, '/team/schedule');
+// Pages without a counterpart offer nothing, nor does the time log inside a team's workspace.
+for (const url of ['/me', '/team', '/work/board', '/org/teams/rd/work/team-time']) {
+  assert.equal(otherScopePage(url, 'admin'), null, url);
+}
 
 // Names say what each page holds.
 assert.equal(navLabel('ov-cockpit', 'admin'), 'ภาพรวมทุกสายงาน');

@@ -2,7 +2,7 @@ import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work
 import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import { GitBranchItem } from '../../../../shared/domain/git-branch';
@@ -24,6 +24,7 @@ import {
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
+  ScopeLinkComponent,
   SectionCardComponent,
   StatusBadgeComponent,
   TicketCreateDialogComponent,
@@ -52,6 +53,7 @@ type InboxTab = 'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync';
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
+    ScopeLinkComponent,
     SectionCardComponent,
     StatusBadgeComponent,
     SfCheckboxComponent,
@@ -68,22 +70,6 @@ export class MyGitPage {
   @ViewChild('createTicketDialog') createTicketDialog?: TicketCreateDialogComponent;
 
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  protected readonly canSwitchGitScope = computed(() => effectiveRole() !== 'member');
-  protected readonly gitScopeOptions: FilterChipOption[] = [
-    { id: 'mine', label: 'ของฉัน' },
-    { id: 'team', label: 'ของทีม' },
-  ];
-  protected readonly gitScope = computed(() => (this.isMine() ? 'mine' : 'team'));
-  protected setGitScope(id: string): void {
-    if (id === 'mine') {
-      void this.router.navigate(['/mygit'], { queryParams: { scope: 'mine' }, queryParamsHandling: 'merge' });
-      return;
-    }
-    if (id === 'team') {
-      void this.router.navigate(['/mygit'], { queryParams: { scope: 'team' }, queryParamsHandling: 'merge' });
-    }
-  }
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   private readonly notice = inject(ShellNotice);

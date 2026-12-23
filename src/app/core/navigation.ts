@@ -209,6 +209,7 @@ export function isNavChildActive(child: Pick<SidebarSubItem, 'route' | 'queryPar
   }
   if (child.route === '/mygit' && qs.get('scope') === 'mine') return false;
   if (child.route === '/schedule' && qs.get('scope') === 'team') return false;
+  if (child.route === '/team/schedule' && path === '/schedule' && qs.get('scope') === 'team') return true;
   if (child.route === '/work/backlog' && qs.get('assign') === 'unassigned') return false;
   if (child.route === '/admin' && path === '/admin') return !SCORING_ADMIN_TABS.includes(qs.get('tab') ?? '');
   // The org chart and a team's workspace are opened from the tabs of the people directory, like a person's workspace.
@@ -311,6 +312,38 @@ function activeNavChild(url: string, role: AccessRole): SidebarSubItem | null {
   const hubId = matchNavId(url, role);
   const hub = hubsFor(role).find((h) => h.id === hubId);
   return hub?.children?.find((c) => isNavChildActive(c, url)) ?? null;
+}
+
+/** The same page for myself and for the team: two menu entries that link to each other. */
+const SCOPE_PAIRS: readonly { mine: string; team: string }[] = [
+  { mine: 'me-time', team: 'gt-team-time' },
+  { mine: 'me-schedule', team: 'gt-team-sched' },
+  { mine: 'me-git', team: 'gt-mygit' },
+];
+
+export type ScopeLink = {
+  text: string;
+  pageName: string;
+  route: string;
+  /** Merged into the current params, so the filters stay; `scope: null` takes the old scope off. */
+  queryParams: { scope: string | null };
+};
+
+/** The link from the page at `url` to its「ของทีม」or「ของฉัน」counterpart, if `role` has that entry in the menu. */
+export function otherScopePage(url: string, role: AccessRole): ScopeLink | null {
+  const here = activeNavChild(url, role)?.id;
+  const pair = SCOPE_PAIRS.find((p) => p.mine === here || p.team === here);
+  if (!pair) return null;
+  const toTeam = pair.mine === here;
+  const targetId = toTeam ? pair.team : pair.mine;
+  const target = hubsFor(role).flatMap((hub) => hub.children ?? []).find((child) => child.id === targetId);
+  if (!target) return null;
+  return {
+    text: toTeam ? 'ดูของทีม' : 'ดูของฉัน',
+    pageName: target.text,
+    route: target.route,
+    queryParams: { scope: target.queryParams?.['scope'] ?? null },
+  };
 }
 
 /** Legacy exports kept for compatibility */

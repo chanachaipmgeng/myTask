@@ -15,7 +15,7 @@ import { mondayOfWeek, shiftIsoDay } from '../../core/work-views';
 import { todayInBangkok } from '../../core/workflow';
 import { leaveDayFraction, leaveTypeLabel } from '../../../../shared/domain/leaves';
 import { ticketsToLogTimeOn } from '../../../../shared/domain/time-log';
-import { DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
+import { DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, ScopeLinkComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
@@ -30,6 +30,7 @@ import { TicketTimeFormComponent } from '../../shared/ui/ticket-time-form/ticket
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,
+    ScopeLinkComponent,
     SectionCardComponent,
     SfButtonComponent,
     SfDropdownComponent,

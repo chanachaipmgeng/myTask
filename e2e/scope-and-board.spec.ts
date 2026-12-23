@@ -97,6 +97,34 @@ test('person page: a Support person is labelled Support and sees the Support for
   await expect(page.getByText('สูตร Implement')).toHaveCount(0);
 });
 
+for (const [name, mine, team] of [
+  ['Git & MR', '/mygit?scope=mine', '/mygit'],
+  ['calendar', '/schedule', '/team/schedule'],
+  ['time log', '/me/time', '/team/time'],
+]) {
+  test(`${name}: my page and the team page link to each other instead of a switch inside the page`, async ({ page }) => {
+    await loginAs(page, 'watchara');
+    await page.goto(mine);
+    const toTeam = page.getByRole('link', { name: 'ดูของทีม' });
+    await expect(toTeam).toBeVisible();
+    await expect(page.getByRole('button', { name: 'ของทีม', exact: true })).toHaveCount(0);
+    await toTeam.click();
+    await expect(page).toHaveURL((url) => url.pathname === team && url.searchParams.get('scope') === null);
+    await page.getByRole('link', { name: 'ดูของฉัน' }).click();
+    await expect(page).toHaveURL((url) => url.pathname === mine.split('?')[0]);
+    await expect(toTeam).toBeVisible();
+  });
+}
+
+test('a member is not offered the team pages', async ({ page }) => {
+  await loginAs(page, 'kanchawee');
+  for (const path of ['/mygit?scope=mine', '/schedule', '/me/time']) {
+    await page.goto(path);
+    await expect(page.locator('app-page-head')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'ดูของทีม' })).toHaveCount(0);
+  }
+});
+
 test('board: with writeback off a myProject card says why it cannot move and nothing is sent', async ({ page }) => {
   const saves: string[] = [];
   page.on('request', (r) => r.method() === 'PATCH' && saves.push(r.url()));

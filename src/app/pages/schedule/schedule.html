@@ -6,13 +6,7 @@
       : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      @if (canSwitchScheduleScope()) {
-        <app-filter-chips
-          [options]="scheduleScopeOptions"
-          [value]="scheduleScope()"
-          (valueChange)="setScheduleScope($event)"
-        />
-      }
+      <app-scope-link />
     </div>
   </app-page-head>
 
