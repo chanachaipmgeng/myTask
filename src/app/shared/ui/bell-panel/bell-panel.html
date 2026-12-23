@@ -17,6 +17,7 @@
       placeholder="ค้นหารหัสใบงาน หรือข้อความแจ้งเตือน..."
       [value]="search()"
       [clearButton]="true"
+      (valueInput)="onSearch($event)"
       (valueChange)="onSearch($event)"
     />
     <p class="fine m-0 text-xs bell-panel__hint">

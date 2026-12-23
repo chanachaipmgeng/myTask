@@ -145,7 +145,7 @@
     <div class="mt-1 flex flex-wrap items-end justify-between gap-2">
       <label class="toolbar-field ticket-search">
         <span>ค้นหา</span>
-        <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="220px" [clearButton]="true" [value]="query()" (valueChange)="onSearch($event)" />
+        <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="220px" [clearButton]="true" [options]="{ debounceMs: 300 }" [value]="query()" (valueInput)="onSearch($event)" (valueChange)="onSearch($event)" />
       </label>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <app-ticket-browse-bar

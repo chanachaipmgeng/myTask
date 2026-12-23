@@ -175,6 +175,66 @@ test('scores table: an update the server refuses keeps the form open and shows o
   await expect(page.getByRole('button', { name: 'บันทึกการอัปเดต' })).toBeVisible();
 });
 
+test('scores table: the search filters while typing and keeps the text as it was typed', async ({ page }) => {
+  await loginAs(page, 'watchara');
+  await page.goto('/quality/tickets');
+  const ids = page.locator('.e-grid .e-row button.e-link');
+  await expect(ids.nth(1)).toBeVisible();
+  const id = (await ids.first().innerText()).trim();
+  expect(id).toMatch(/[A-Z]/);
+
+  const box = page.locator('.ticket-search input');
+  await box.pressSequentially(id, { delay: 30 });
+  await expect(ids).toHaveText([id]);
+  await expect(box).toHaveValue(id);
+
+  await box.pressSequentially(' ');
+  await box.press('Enter');
+  await expect(box).toHaveValue(`${id} `);
+  await expect(ids).toHaveText([id]);
+});
+
+test('scores table: the search finds tickets by the name of the person who holds them', async ({ page }) => {
+  await loginAs(page, 'watchara');
+  await page.goto('/quality/tickets');
+  const rows = page.locator('.e-grid .e-row');
+  const theirs = rows.filter({ hasText: 'กัณชวีร์' });
+  await expect(theirs.first()).toBeVisible();
+  const count = await theirs.count();
+  expect(count).toBeLessThan(await rows.count());
+
+  await page.locator('.ticket-search input').pressSequentially('กัณชวีร์', { delay: 30 });
+  await expect(rows).toHaveCount(count);
+  await expect(theirs).toHaveCount(count);
+});
+
+test('people list for the admin: the search filters while typing', async ({ page }) => {
+  await loginAs(page, 'chanachai');
+  await page.goto('/admin');
+  const box = page.locator('app-sf-textbox[placeholder^="ค้นหาชื่อ / อีเมล"] input');
+  await expect(page.locator('.e-grid .e-row').nth(1)).toBeVisible();
+  await box.pressSequentially('kanchawee', { delay: 30 });
+  await expect(page.locator('.e-grid .e-row')).toHaveCount(1);
+});
+
+test('people cards: the picture stays clear of the name, team and badges', async ({ page }) => {
+  await loginAs(page, 'chanachai');
+  await page.goto('/workspace/people');
+  const cards = page.locator('app-profile-card');
+  await expect(cards.nth(1)).toBeVisible();
+  const overlaps = await cards.evaluateAll((all) =>
+    all
+      .map((card) => ({
+        name: card.querySelector('.profile-card__title')!.textContent!.trim(),
+        gap:
+          card.querySelector('.profile-card__meta')!.getBoundingClientRect().left -
+          card.querySelector('.person-av')!.getBoundingClientRect().right,
+      }))
+      .filter((card) => card.gap < 8),
+  );
+  expect(overlaps).toEqual([]);
+});
+
 test('QA page: with writeback off sending back a myProject ticket says why it cannot, without asking', async ({ page }) => {
   await patchTickets(page, { ticket: { id: CARD, patch: { ...MY_PROJECT, workflowStatus: 'Ready for QA' } } });
   await loginAs(page, 'watchara');

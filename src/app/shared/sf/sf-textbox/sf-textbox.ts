@@ -83,6 +83,8 @@ export class SfTextBoxComponent implements OnDestroy {
   }
 
   protected onCommit(val: string | undefined): void {
+    // A pending keystroke is older than the committed text: letting it fire would bring the old text back.
+    if (this.debounceTimer) clearTimeout(this.debounceTimer);
     this.valueChange.emit(val ?? '');
   }
 

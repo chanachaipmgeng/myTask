@@ -201,6 +201,7 @@
           placeholder="ค้นหาชื่อ / อีเมล / ตำแหน่ง..."
           [value]="personQuery()"
           [clearButton]="true"
+          (valueInput)="onPersonQuery($event)"
           (valueChange)="onPersonQuery($event)"
         />
       </div>

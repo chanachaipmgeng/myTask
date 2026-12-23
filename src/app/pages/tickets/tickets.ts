@@ -406,7 +406,9 @@ export class TicketsPage {
   protected readonly referenceSpike = REFERENCE_SPIKE_ID;
   protected readonly trackFilter = signal<TrackFilter>('All');
   protected readonly typeFilter = signal<TypeFilter>('All');
+  /** Search box text exactly as typed; `searchText` is what the lists filter by. */
   protected readonly query = signal('');
+  private readonly searchText = computed(() => this.query().trim());
   protected readonly message = signal('');
   protected readonly error = signal('');
   /** Validation error shown inside the add-ticket dialog (the page-level error sits behind the modal). */
@@ -459,7 +461,7 @@ export class TicketsPage {
     // อ่านสัญญาณตัวกรองเพื่อให้ effect รีโหลดเมื่อเปลี่ยน
     this.trackFilter();
     this.typeFilter();
-    this.query();
+    this.searchText();
     this.workspace.teamId();
     this.workspace.groupPersonIds();
     this.workspace.opProject();
@@ -609,7 +611,7 @@ export class TicketsPage {
   protected readonly localRows = computed(() => {
     const track = this.trackFilter();
     const type = this.typeFilter();
-    const query = this.query();
+    const query = this.searchText().toLowerCase();
     const scopedIds = new Set(
       filterTicketsForBrowse(this.workspaceTickets(), this.scorecard.people(), this.browseQuery()).map(
         (ticket) => ticket.id,
@@ -789,7 +791,7 @@ export class TicketsPage {
       pageSize: Math.max(1, this.remotePageSize()),
       sort: this.remoteSort(),
       dir: this.remoteDir(),
-      q: this.query().trim() || undefined,
+      q: this.searchText() || undefined,
       track: track !== 'All' ? track : undefined,
       opType: type !== 'All' ? type : undefined,
       teamId,
@@ -976,7 +978,8 @@ export class TicketsPage {
   }
 
   protected onSearch(value: string): void {
-    this.query.set((value ?? '').trim().toLowerCase());
+    if (value === this.query()) return;
+    this.query.set(value);
     this.remotePage.set(1);
   }
 
