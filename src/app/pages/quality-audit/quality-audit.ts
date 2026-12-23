@@ -7,7 +7,7 @@ import { filterTicketsByWorkspace, resolveWorkspaceDateRange } from '../../../..
 import { canAssignWork, currentViewer, effectiveRole, openprojectWriteback } from '../../core/admin-settings';
 import { moveOnMyProjectMessage, statusFollowsMyProject } from '../../core/workflow';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
-import { computeQualityAuditSummary } from '../../core/multi-team';
+import { computeQualityAuditSummary, reopenCausePareto } from '../../core/multi-team';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
@@ -35,13 +35,6 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { SfRatingComponent } from '../../shared/sf/sf-rating/sf-rating';
 import { SfTabItem, SfTabsComponent } from '../../shared/sf/sf-tabs/sf-tabs';
-
-export interface ParetoCausePoint {
-  cause: string;
-  count: number;
-  cumCount: number;
-  cumPct: number;
-}
 
 /** One wording for the Staging evidence cell, its filter/export label and the guide. */
 const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยังไม่แนบ' } as const;
@@ -145,65 +138,13 @@ export class QualityAuditPage {
     const list = this.allReopenEscapes();
     const cause = this.selectedCause().trim();
     if (!cause) return list;
-    return list.filter((item) => (item.bugCause?.trim() || 'ไม่ระบุสาเหตุ') === cause);
+    return list.filter((item) => item.bugCause === cause);
   });
 
   // ==========================================
   // Pareto 80/20 Root-Cause Analysis
   // ==========================================
-  protected readonly paretoReport = computed(() => {
-    const list = this.allReopenEscapes();
-    const map = new Map<string, number>();
-
-    if (list.length === 0) {
-      return {
-        points: [] as ParetoCausePoint[],
-        total: 0,
-        vitalFewCount: 0,
-        insight: 'ยังไม่มีข้อมูลการ Reopen / Bug Escape ในช่วงที่เลือก',
-      };
-    }
-
-    for (const item of list) {
-      const cause = item.bugCause?.trim() || 'ไม่ระบุสาเหตุ';
-      map.set(cause, (map.get(cause) ?? 0) + (item.reopenCount || 1));
-    }
-
-    const sorted = Array.from(map.entries())
-      .map(([cause, count]) => ({ cause, count }))
-      .sort((a, b) => b.count - a.count);
-
-    const total = sorted.reduce((sum, item) => sum + item.count, 0) || 1;
-    let running = 0;
-    const points: ParetoCausePoint[] = [];
-    let vitalFewCount = 0;
-
-    for (const item of sorted) {
-      running += item.count;
-      const cumPct = Math.round((running / total) * 100);
-      points.push({
-        cause: item.cause,
-        count: item.count,
-        cumCount: running,
-        cumPct,
-      });
-      if (cumPct <= 80 || (points.length === 1 && cumPct > 80)) {
-        vitalFewCount++;
-      }
-    }
-
-    const topCausesText = points
-      .slice(0, Math.max(1, vitalFewCount))
-      .map((p) => `"${p.cause}"`)
-      .join(', ');
-
-    return {
-      points,
-      total,
-      vitalFewCount: Math.max(1, vitalFewCount),
-      insight: `ตามกฎ Pareto 80/20: ปัญหา Reopen กว่า 80% เกิดจากสาเหตุหลัก ${Math.max(1, vitalFewCount)} รายการ ได้แก่ ${topCausesText}`,
-    };
-  });
+  protected readonly paretoReport = computed(() => reopenCausePareto(this.allReopenEscapes()));
 
   protected readonly qualityTabs = computed<SfTabItem[]>(() => [
     { id: 'dod', header: `หลักฐานส่งมอบ: กำลังทำ → ตรวจ QA (${this.dodChecklist().length})` },
@@ -275,7 +216,7 @@ export class QualityAuditPage {
         sizeType: 'Pixel' as const,
         color: 'rgba(249, 115, 22, 0.7)',
         dashArray: '4,4',
-        text: 'เกณฑ์ 80% (Vital Few)',
+        text: '80% ของที่ระบุสาเหตุ',
         horizontalAlignment: 'End' as const,
         textStyle: { color: '#f97316', size: '10px', fontWeight: 'bold' },
       },
@@ -331,7 +272,7 @@ export class QualityAuditPage {
     const causes = new Set((cumulative ? points.slice(0, idx + 1) : [point]).map((p) => p.cause));
     const ids = new Set(
       this.allReopenEscapes()
-        .filter((item) => causes.has(item.bugCause?.trim() || 'ไม่ระบุสาเหตุ'))
+        .filter((item) => causes.has(item.bugCause))
         .map((item) => item.ticketId),
     );
     const tickets = this.closedSource.tickets().filter((t) => ids.has(t.id));

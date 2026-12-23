@@ -74,8 +74,9 @@ export const OP_EDITABLE_FIELDS: readonly OpEditableFieldDef[] = [
   { key: 'estimatedHours', label: 'Estimate (ชม.)', kind: 'hours', group: 'core', mappingKeys: [], coreProp: 'estimatedTime', restricted: true },
   { key: 'opType', label: 'ประเภทใบงาน', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'type', restricted: true },
   // Who the work is scored for: Programmer when set, otherwise Assignee (see openproject.mapper).
+  // Assignee is open to everyone on the ticket, as on myProject: it moves on with the ticket.
   { key: 'programmer', label: 'Programmer (ผู้พัฒนา)', kind: 'link', group: 'core', mappingKeys: ['programmer'], restricted: true, principal: true },
-  { key: 'assignee', label: 'ผู้รับผิดชอบ (Assignee)', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'assignee', restricted: true, principal: true },
+  { key: 'assignee', label: 'ผู้รับผิดชอบ (Assignee)', kind: 'link', group: 'core', mappingKeys: [], coreProp: 'assignee', principal: true },
   { key: 'problemCause', label: 'สาเหตุของปัญหา', kind: 'text', group: 'cause', mappingKeys: ['problemCause', 'problemCauseAlt'] },
   { key: 'solution', label: 'แนวทางแก้ไข', kind: 'text', group: 'cause', mappingKeys: ['solution', 'solutionAlt'] },
   { key: 'bugCause', label: 'Root cause (Tester)', kind: 'options', group: 'cause', mappingKeys: ['bugCause'] },

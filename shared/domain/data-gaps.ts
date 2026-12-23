@@ -1,5 +1,6 @@
 import { lateOpeningState } from './late-opening';
 import type { Ticket, WorkflowStatus } from './models';
+import { missesProgrammer } from './ticket-owner';
 
 /**
  * Ticket data gaps: fields the score depends on that were never filled in.
@@ -10,6 +11,7 @@ import type { Ticket, WorkflowStatus } from './models';
  * tickets after the fact and fill them in on myProject.
  */
 export type DataGapCode =
+  | 'no-programmer'
   | 'no-estimate'
   | 'no-actual'
   | 'no-size'
@@ -32,6 +34,7 @@ export interface DataGap {
 }
 
 export const DATA_GAP_LABELS: Record<DataGapCode, string> = {
+  'no-programmer': 'ไม่มี Programmer',
   'no-estimate': 'ไม่มีประมาณการ',
   'no-actual': 'ไม่ได้ลงเวลาใช้จริง',
   'no-size': 'ยังไม่ระบุขนาด',
@@ -67,7 +70,19 @@ export function ticketDataGaps(ticket: Ticket): DataGap[] {
     gaps.push({ code, severity, label: DATA_GAP_LABELS[code], detail });
   const delivered = isDelivered(ticket);
   const spike = ticket.type === 'Spike';
+  const started = ticket.closed || (ticket.workflowStatus ?? 'Backlog') !== 'Backlog';
 
+  if (started && missesProgrammer(ticket)) {
+    add(
+      'no-programmer',
+      'high',
+      !ticket.closed
+        ? 'เริ่มงานแล้วแต่ยังไม่ใส่ Programmer — ถ้าปิดแบบนี้ คะแนนจะเข้าคนที่ถือใบอยู่ (Assignee) แทนคนทำ'
+        : ticket.assigneeId?.trim()
+          ? 'ปิดแล้วแต่ไม่มี Programmer — คะแนนเข้าคนที่ถือใบคนสุดท้าย (Assignee) แทนคนทำ'
+          : 'ปิดแล้วแต่ไม่มีทั้ง Programmer และ Assignee — ไม่มีใครได้คะแนนใบนี้',
+    );
+  }
   if (!(ticket.estimateMd > 0) && !spike) {
     add(
       'no-estimate',

@@ -21,6 +21,7 @@ import {
   listQueryFromGridState,
 } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
+import { AssigneeChangeService } from '../../core/assignee-change.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
@@ -39,6 +40,7 @@ import { ViewportService } from '../../core/viewport.service';
 import { workListRows, type WorkListRow } from '../../core/work-views';
 import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import {
+  AssigneeButtonComponent,
   FilterChipsComponent,
   PageWorkspaceComponent,
   PersonAvatarComponent,
@@ -83,6 +85,7 @@ const WORK_LIST_REMOTE_SORT = new Set([
   selector: 'app-work-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AssigneeButtonComponent,
     ClosedDataNoticeComponent,
     RouterLink,
     FilterChipsComponent,
@@ -157,6 +160,7 @@ export class WorkList {
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
+  private readonly assigneeChange = inject(AssigneeChangeService);
   private readonly api = inject(ApiClient, { optional: true });
 
   protected readonly groupByProject = signal(true);
@@ -216,7 +220,7 @@ export class WorkList {
     {
       field: 'action',
       headerText: 'จัดการ',
-      width: 196,
+      width: 234,
       visible: !mobile,
       textAlign: 'Center',
       allowFiltering: false,
@@ -229,15 +233,15 @@ export class WorkList {
     listGridOptions({
       id: this.viewport.isMobile()
         ? this.useRemote()
-          ? 'work-operational-list-grid-v21-mobile-remote'
-          : 'work-operational-list-grid-v21-mobile'
+          ? 'work-operational-list-grid-v22-mobile-remote'
+          : 'work-operational-list-grid-v22-mobile'
         : this.isSelfScope()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v21-remote'
-          : 'my-work-operational-list-grid-v21'
+          ? 'my-work-operational-list-grid-v22-remote'
+          : 'my-work-operational-list-grid-v22'
         : this.useRemote()
-          ? 'work-operational-list-grid-v21-remote'
-          : 'work-operational-list-grid-v21',
+          ? 'work-operational-list-grid-v22-remote'
+          : 'work-operational-list-grid-v22',
       enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),
@@ -344,6 +348,7 @@ export class WorkList {
 
   private readonly reloadRemote = effect(() => {
     if (!this.useRemote()) return;
+    this.assigneeChange.saves();
     this.hub.query();
     this.hub.track();
     this.hub.teamId();

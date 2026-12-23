@@ -13,7 +13,7 @@ import {
   getPersonMembershipContext,
   resolvePersonEffectivePermissions,
 } from '../data/project-memberships.repo';
-import { getSettings } from '../data/settings.repo';
+import { getSettings, inactiveProjectKeys } from '../data/settings.repo';
 import { getVisibilityConfig } from '../data/visibility.repo';
 import { listHolidays } from '../data/holidays.repo';
 import { listWorkItemsDelta, listWorkItemsForWorkspace } from '../data/work-items.repo';
@@ -258,19 +258,13 @@ export class BootstrapController {
       allowedAssigneeIds = scopedPeople.map((p) => p.id);
     }
 
-    const inactiveProjectKeys = (settings.openprojectProjectCatalog ?? [])
-      .filter((p) => p.active === false)
-      .flatMap((p) => [p.name, p.identifier])
-      .map((s) => (s ?? '').trim())
-      .filter(Boolean);
-
     const sliceOpts = {
       mode: staging,
       activePeopleIds,
       allowedAssigneeIds,
       alwaysIncludeAssigneeId: authUser?.person.id ?? null,
       selfClosedWithinDays: 365,
-      inactiveProjectKeys,
+      inactiveProjectKeys: inactiveProjectKeys(settings.openprojectProjectCatalog),
       openWithinDays: 365,
       maxRows: 2_500,
     } as const;

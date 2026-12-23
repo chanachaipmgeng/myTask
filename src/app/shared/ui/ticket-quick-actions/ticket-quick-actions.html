@@ -1,21 +1,26 @@
-@if (canWork()) {
+@if (canWork() || assignee.canChange(ticket().id)) {
   @let t = ticket();
   <section class="quick" aria-label="ทำงานกับใบนี้">
     <div class="quick__bar">
-      <app-sf-button type="button" cssClass="e-small e-primary{{ panel() === 'status' ? '' : ' e-outline' }}" (click)="toggle('status')">
-        เปลี่ยนสถานะ
-      </app-sf-button>
-      <app-sf-button type="button" cssClass="e-small e-btn-teal{{ panel() === 'time' ? '' : ' e-outline' }}" (click)="toggle('time')">
-        ลงเวลา
-      </app-sf-button>
+      @if (canWork()) {
+        <app-sf-button type="button" cssClass="e-small e-primary{{ panel() === 'status' ? '' : ' e-outline' }}" (click)="toggle('status')">
+          เปลี่ยนสถานะ
+        </app-sf-button>
+        <app-sf-button type="button" cssClass="e-small e-btn-teal{{ panel() === 'time' ? '' : ' e-outline' }}" (click)="toggle('time')">
+          ลงเวลา
+        </app-sf-button>
+      }
+      <app-assignee-button [ticketId]="t.id" />
       @if (canPlan()) {
         <app-sf-button type="button" cssClass="e-small e-primary{{ panel() === 'dates' ? '' : ' e-outline' }}" (click)="toggle('dates')">
           แก้วันส่ง
         </app-sf-button>
       }
-      <app-sf-button type="button" cssClass="e-small e-warning{{ panel() === 'interrupt' ? '' : ' e-outline' }}" (click)="toggle('interrupt')">
-        ถูกงานด่วนแทรก
-      </app-sf-button>
+      @if (canWork()) {
+        <app-sf-button type="button" cssClass="e-small e-warning{{ panel() === 'interrupt' ? '' : ' e-outline' }}" (click)="toggle('interrupt')">
+          ถูกงานด่วนแทรก
+        </app-sf-button>
+      }
       @if (canPlan()) {
         <app-sf-button type="button" cssClass="e-small e-primary{{ panel() === 'people' ? '' : ' e-outline' }}" (click)="toggle('people')">
           จ่ายงาน / เปลี่ยนคน

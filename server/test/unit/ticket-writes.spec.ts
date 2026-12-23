@@ -135,6 +135,55 @@ function makeService(over: Record<string, unknown> = {}, writeback = true) {
   return { service, calls };
 }
 
+describe('writing who does a ticket to myProject', () => {
+  const people = [
+    { id: 10, name: 'Dev', _type: 'User', _links: { self: { href: '/api/v3/users/10' } } },
+    { id: 11, name: 'Head', _type: 'User', _links: { self: { href: '/api/v3/users/11' } } },
+  ];
+  const userField = (name: string) => ({
+    type: 'User', name, writable: true, required: false, _links: { allowedValues: { href: '/api/v3/projects/1/available_assignees' } },
+  });
+  const ownerService = (schema: Record<string, unknown>, assignee: string | null = null, writeback = true) => {
+    const patches: unknown[] = [];
+    const made = makeService({
+      getWorkPackage: async (id: number) => ({ id, lockVersion: 4, _links: { assignee: { href: assignee }, customField42: { href: null } } }),
+      getWorkPackageForm: async () => ({ schema, payload: {}, validationErrors: {} }),
+      getAllowedPrincipals: async () => people,
+      patchWorkPackageRaw: async (_id: number, body: unknown) => {
+        patches.push(body);
+        return { id: 500, lockVersion: 5 };
+      },
+    }, writeback);
+    Object.assign(made.service, { principalCache: new Map() });
+    return { ...made, patches };
+  };
+
+  it('fills in Programmer and Assignee together, then stores the ticket as myProject now has it', async () => {
+    const { service, patches, calls } = ownerService({ assignee: userField('Assignee'), customField42: userField('Programmer') });
+    assert.equal(await service.writebackOwner(500, 10), null);
+    assert.deepEqual(patches, [
+      { lockVersion: 4, _links: { assignee: { href: '/api/v3/users/10' }, customField42: { href: '/api/v3/users/10' } } },
+    ]);
+    assert.deepEqual(calls, [['remap', 500]]);
+  });
+
+  it('writes only the Assignee on a type without a Programmer', async () => {
+    const { service, patches } = ownerService({ assignee: userField('Assignee') });
+    assert.equal(await service.writebackOwner(500, 10), null);
+    assert.deepEqual(patches, [{ lockVersion: 4, _links: { assignee: { href: '/api/v3/users/10' } } }]);
+  });
+
+  it('writes nothing for somebody outside the project, or while writeback is off', async () => {
+    const schema = { assignee: userField('Assignee'), customField42: userField('Programmer') };
+    const outsider = ownerService(schema);
+    assert.match((await outsider.service.writebackOwner(500, 99))!, /Assignee|Programmer/);
+    assert.deepEqual(outsider.patches, []);
+    const off = ownerService(schema, null, false);
+    assert.equal(await off.service.writebackOwner(500, 10), null);
+    assert.deepEqual(off.patches, []);
+  });
+});
+
 describe('writing a status to myProject', () => {
   it('changes the status and stores the ticket as myProject now has it', async () => {
     const { service, calls } = makeService();

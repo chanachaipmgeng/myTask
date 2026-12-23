@@ -2,7 +2,7 @@ import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { periodHasEnded, preflightShortValue, snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
+import { lockImpactHint, periodHasEnded, preflightShortValue, snapshotPeriodOptions } from '../../../../shared/domain/kpi-snapshot';
 import { displayDateTime } from '../../../../shared/domain/date-display';
 import { todayInBangkok } from '../../../../shared/domain/workflow';
 import { canReplaceLockedKpi } from '../../core/admin-settings';
@@ -239,19 +239,14 @@ export class SnapshotCheckPage {
     return gate && gate.status !== 'PASS' ? gate.summary : null;
   });
 
-  /** ใบปิดในงวดที่เลือกที่ยังไม่มี Actual MD — แช่แข็งแล้วด้านความแม่นจะว่าง */
+  /** ใบปิดในงวดที่เลือกที่ยังไม่มี Actual MD */
   protected readonly closedWithoutActual = computed(
     () => this.report()?.period?.closedWithoutMdCount ?? 0,
   );
 
-  protected readonly freezeImpactHint = computed(() => {
-    if (!this.report()) return '';
-    const missing = this.closedWithoutActual();
-    if (missing <= 0) {
-      return `ใบปิดในงวด ${this.periodKey()} มี Actual MD ครบ — ดัชนีด้านความแม่นคำนวณได้`;
-    }
-    return `ใบปิดในงวด ${this.periodKey()} จำนวน ${missing.toLocaleString('th-TH')} ใบยังไม่ลงเวลา (Actual MD = 0) — ถ้าล็อกคะแนนงวดนี้ ดัชนีด้านความแม่นของรอบนั้นจะว่างหรือเป็น 0`;
-  });
+  protected readonly freezeImpactHint = computed(() =>
+    this.report() ? lockImpactHint(this.periodKey(), this.closedWithoutActual()) : '',
+  );
 
   /** เกตเบาๆ: mapping CF / ความครบของ estimate·due — ไม่บล็อก freeze */
   protected readonly syncHygieneHints = computed(() => {

@@ -131,6 +131,7 @@
         <app-sf-button cssClass="e-small e-outline" type="button" (click)="openDetail(data.id, $event)">
           ดูรายละเอียด
         </app-sf-button>
+        <app-assignee-button [ticketId]="data.id" [iconOnly]="true" />
       </div>
     </ng-template>
 

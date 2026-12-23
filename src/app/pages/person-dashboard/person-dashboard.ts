@@ -10,6 +10,7 @@ import { SpeechToTextModule, TranscriptChangedEventArgs } from '@syncfusion/ej2-
 import { map } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { canEditAdmin, currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
+import { finishedMonthTrend } from '../../../../shared/domain/month-trend';
 import { managerCanEditPerson } from '../../../../shared/domain/rbac';
 import { AccessRole, Level, Track, Person, Ticket, WorkCategory } from '../../core/models';
 import {
@@ -69,7 +70,7 @@ import { TicketTypeChartComponent } from '../../shared/ui/ticket-type-chart/tick
 
 interface OlsDataPoint {
   month: string;
-  ols: number;
+  ols: number | null;
 }
 
 interface OlsSummaryInfo {
@@ -536,9 +537,9 @@ export class PersonDashboard {
       ? Math.min(100, Math.round(rows.reduce((s, r) => s + r.planRawPct, 0) / rows.length))
       : 80;
 
-    // 5. Peer Review & Team Handoff
-    const myPeer = Math.min(100, Math.round(myRow ? myRow.weighted : 0));
-    const teamPeer = rows.length > 0
+    // 5. Average ticket score
+    const myTicketScore = Math.min(100, Math.round(myRow ? myRow.weighted : 0));
+    const teamTicketScore = rows.length > 0
       ? Math.min(100, Math.round(rows.reduce((s, r) => s + r.weighted, 0) / rows.length))
       : 80;
 
@@ -553,7 +554,7 @@ export class PersonDashboard {
       { dimension: 'แม่นยำ (Accuracy)', personScore: myAccuracy, teamAvg: teamAccuracy },
       { dimension: 'คุณภาพส่งมอบ', personScore: myQuality, teamAvg: teamQuality },
       { dimension: 'โควตา (Quota)', personScore: myQuotaPct, teamAvg: teamQuotaPct },
-      { dimension: 'รีวิวโค้ด (Peer)', personScore: myPeer, teamAvg: teamPeer },
+      { dimension: 'คะแนนใบเฉลี่ย', personScore: myTicketScore, teamAvg: teamTicketScore },
       { dimension: 'AI & นวัตกรรม', personScore: mySpike, teamAvg: teamSpike },
     ];
   });
@@ -580,47 +581,20 @@ export class PersonDashboard {
     return null;
   });
 
-  protected readonly olsTrendData = computed<OlsDataPoint[]>(() => {
-    const trend = this.view().trend;
-    const n = trend.length;
-    if (n < 2) {
-      return trend.map((p) => ({ month: p.month, ols: p.index }));
-    }
-    const values = trend.map((p) => p.index);
-    const meanX = (n - 1) / 2;
-    const meanY = values.reduce((sum, v) => sum + v, 0) / n;
-    let num = 0;
-    let den = 0;
-    for (let i = 0; i < n; i++) {
-      const dx = i - meanX;
-      num += dx * (values[i] - meanY);
-      den += dx * dx;
-    }
-    const slope = den === 0 ? 0 : num / den;
-    const intercept = meanY - slope * meanX;
-    return trend.map((p, i) => ({
-      month: p.month,
-      ols: Math.round((intercept + slope * i) * 10) / 10,
-    }));
-  });
+  /** Trend over finished months; the running month is drawn but not fitted. */
+  private readonly monthTrend = computed(() =>
+    finishedMonthTrend(this.view().trend.map((p) => ({ monthKey: p.monthKey, value: p.index }))),
+  );
+
+  protected readonly olsTrendData = computed<OlsDataPoint[]>(() =>
+    this.view().trend.map((p, i) => ({ month: p.month, ols: this.monthTrend().line[i] ?? null })),
+  );
 
   protected readonly olsSummary = computed<OlsSummaryInfo | null>(() => {
-    const trend = this.view().trend;
-    const n = trend.length;
-    if (n < 2) {
+    const rawSlope = this.monthTrend().slope;
+    if (rawSlope === null) {
       return null;
     }
-    const values = trend.map((p) => p.index);
-    const meanX = (n - 1) / 2;
-    const meanY = values.reduce((sum, v) => sum + v, 0) / n;
-    let num = 0;
-    let den = 0;
-    for (let i = 0; i < n; i++) {
-      const dx = i - meanX;
-      num += dx * (values[i] - meanY);
-      den += dx * dx;
-    }
-    const rawSlope = den === 0 ? 0 : num / den;
     const slope = Math.round(rawSlope * 10) / 10;
     const sign = slope > 0 ? '+' : '';
     let badgeClass = 'e-badge-info';

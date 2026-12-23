@@ -519,6 +519,26 @@ export async function getWorkItem(db: Queryable, id: string): Promise<Ticket | n
   return rows[0] ? ticketFromRow(rows[0]) : null;
 }
 
+/** Open tickets this person holds in myProject while somebody else does the work, those ready to check first. */
+export async function listHeldWorkItems(
+  db: Queryable,
+  personId: string,
+  opts: { inactiveProjectKeys?: readonly string[]; limit: number },
+): Promise<{ total: number; tickets: Ticket[] }> {
+  const rows = await db.query<WorkItemRow & { total: string }>(
+    `SELECT *, count(*) OVER () AS total FROM work_items
+      WHERE deleted_at IS NULL
+        AND closed = false
+        AND data->>'currentAssigneeId' = $1
+        AND assignee_id <> $1
+        AND NOT (COALESCE(op_project,'') = ANY($2::text[]))
+      ORDER BY (workflow_status IN ('Code Review','Ready for QA','In QA')) DESC, NULLIF(due_on,'') ASC NULLS LAST, op_id DESC
+      LIMIT $3`,
+    [personId, opts.inactiveProjectKeys ?? [], opts.limit],
+  );
+  return { total: Number(rows[0]?.total ?? 0), tickets: rows.map(ticketFromRow) };
+}
+
 /** The urgent tickets that interrupted this one (`by`) and the work this one interrupted (`of`), as far as stored. */
 export async function listInterruptLinks(db: Queryable, ticket: Ticket): Promise<{ by: Ticket[]; of: Ticket[] }> {
   const ids = ticket.interruptedBy ?? [];

@@ -235,6 +235,8 @@ export function decorateChartAxis(
     majorTickLines: axis.majorTickLines ?? { width: 0 },
     lineStyle: kind === 'radar' ? (axis.lineStyle ?? { width: 1 }) : (axis.lineStyle ?? { width: 0 }),
     majorGridLines,
+    // Syncfusion defaults to BetweenTicks, which turns every radar label half a step away from its spoke.
+    ...(kind === 'radar' && role === 'x' ? { labelPlacement: axis.labelPlacement ?? 'OnTicks' } : {}),
     ...(stripLines ? { stripLines } : {}),
   };
 }

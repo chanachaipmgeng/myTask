@@ -32,10 +32,16 @@
           {{ data.id }}
         </app-sf-button>
       </ng-template>
+      <ng-template #pickTpl let-data>
+        <app-sf-button cssClass="e-success e-small" type="button" (click)="pickPeople(data.id)">เลือกคนทำ</app-sf-button>
+      </ng-template>
+      <ng-template #handOnTpl let-data>
+        <app-assignee-button [ticketId]="data.id" />
+      </ng-template>
       <app-sf-grid
         [data]="rows()"
         [columns]="columns()"
-        [cellTemplates]="{ id: idTpl }"
+        [cellTemplates]="{ id: idTpl, pick: pickTpl, handOn: handOnTpl }"
         [aggregates]="aggregates"
         [options]="gridOptions()"
       />

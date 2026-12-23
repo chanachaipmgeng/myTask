@@ -156,14 +156,17 @@
             สถานะ: {{ statusLabel(ticket) }} · เริ่ม: {{ ticket.actualStartOn ? formatDateOnly(ticket.actualStartOn) : '—' }} · เปิดซ้ำ: {{ ticket.reopenCount }}
           </p>
         </div>
-        <app-sf-button
-          cssClass="e-small e-outline e-primary self-start sm:self-center"
-          iconCss="e-icons e-search"
-          type="button"
-          (click)="openTicket360(ticket.id)"
-        >
-          ดูรายละเอียด
-        </app-sf-button>
+        <div class="flex flex-wrap gap-2 self-start sm:self-center">
+          <app-sf-button
+            cssClass="e-small e-outline e-primary"
+            iconCss="e-icons e-search"
+            type="button"
+            (click)="openTicket360(ticket.id)"
+          >
+            ดูรายละเอียด
+          </app-sf-button>
+          <app-assignee-button [ticketId]="ticket.id" />
+        </div>
       </div>
 
       <div class="md:col-span-2">

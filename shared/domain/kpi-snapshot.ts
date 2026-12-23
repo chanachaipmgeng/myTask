@@ -246,3 +246,14 @@ export function preflightShortValue(status: string, summary: string): string {
   const count = summary.replace(/^งวด [^:]+:\s*/, '').match(/\d+/);
   return count ? `${count[0]} รายการ` : 'ต้องตรวจ';
 }
+
+/**
+ * What locking a period does to closed tickets that have no logged time.
+ * Must say the same as `scoreTicket`: no Actual MD gives full Accuracy for now, and counts as 0 MD.
+ */
+export function lockImpactHint(periodKey: string, closedWithoutMd: number): string {
+  if (closedWithoutMd <= 0) {
+    return `ใบปิดในงวด ${periodKey} มี Actual MD ครบ — ดัชนีด้านความแม่นคำนวณได้`;
+  }
+  return `ใบปิดในงวด ${periodKey} จำนวน ${closedWithoutMd.toLocaleString('th-TH')} ใบยังไม่ลงเวลา (Actual MD = 0) — ถ้าล็อกคะแนนงวดนี้ ใบกลุ่มนี้ได้คะแนนความแม่นเต็มไปก่อน แต่นับ MD เป็น 0 ดัชนีจึงไม่ตรงกับงานที่ทำจริง ควรลงเวลาให้ครบก่อนล็อก`;
+}

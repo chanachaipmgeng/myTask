@@ -1352,7 +1352,7 @@ assert.equal(scoreTicket(seeded(REFERENCE_SPIKE_ID)).spikeScore, 100);
 
   // 3. Multi-Team Handoff & SLA Report (Screen 21)
   const handoffReport = computeHandoffSlaSummary(SEED_TICKETS, [...SEED_STAGE_LOGS], SEED_PEOPLE);
-  assert.ok(handoffReport.kpis.avgHandoffHours > 0);
+  assert.ok(handoffReport.kpis.stageWaitMedianDays !== null && handoffReport.kpis.stageWaitMedianDays >= 0);
   assert.ok(handoffReport.stageAging.length >= 1);
   assert.equal(
     handoffReport.blockerMatrix.reduce((sum, row) => sum + row.ticketCount, 0),

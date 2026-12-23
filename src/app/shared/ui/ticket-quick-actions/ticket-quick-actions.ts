@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { canAssignWork } from '../../../core/admin-settings';
 import { ApiClient } from '../../../core/api-client';
+import { AssigneeChangeService } from '../../../core/assignee-change.service';
 import { ShellNotice } from '../../../core/shell-notice';
+import { TicketDetailService } from '../../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { interruptEdits } from '../../../../../shared/domain/interrupts';
 import type { Ticket } from '../../../../../shared/domain/models';
@@ -11,6 +13,7 @@ import { PROJECT_STAGE_COLUMNS } from '../../../../../shared/domain/project-work
 import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
+import { AssigneeButtonComponent } from '../assignee-button/assignee-button';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog';
 import { DateOnlyPipe } from '../date-format';
 import { FormFieldComponent } from '../form-field/form-field';
@@ -24,6 +27,7 @@ type Panel = 'status' | 'time' | 'dates' | 'interrupt' | 'people';
   selector: 'app-ticket-quick-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AssigneeButtonComponent,
     ConfirmDialogComponent,
     DateOnlyPipe,
     FormFieldComponent,
@@ -40,6 +44,7 @@ export class TicketQuickActionsComponent {
   private readonly api = inject(ApiClient);
   private readonly notice = inject(ShellNotice);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly assignee = inject(AssigneeChangeService);
 
   readonly ticket = input.required<Ticket>();
   /** Emitted after a successful save so the drawer can reload the ticket. */
@@ -59,7 +64,9 @@ export class TicketQuickActionsComponent {
     );
   });
 
-  protected readonly panel = signal<Panel | null>(null);
+  protected readonly panel = signal<Panel | null>(
+    inject(TicketDetailService).takeStartAction() === 'people' && canAssignWork() ? 'people' : null,
+  );
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 

@@ -542,6 +542,10 @@
   <app-ticket-detail-dialog></app-ticket-detail-dialog>
 }
 
+@defer (when assigneeChange.ticketId(); prefetch on idle) {
+  <app-assignee-dialog />
+}
+
 @if (!isAuthScreen() && hasActiveSession()) {
   <app-global-search-dialog />
   <app-profile-menu-dialog

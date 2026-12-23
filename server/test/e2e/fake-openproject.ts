@@ -27,10 +27,23 @@ export interface FakeOpenProject {
   users: OpUser[];
   /** Status list; while it is empty the type, status and role lists cannot be read. */
   statuses: { id: number; name: string; isClosed?: boolean }[];
+  /** Project members a ticket can be assigned to; while it is empty nothing can be written. */
+  members: OpUser[];
+  /** Changes and comments written, in order. */
+  written: { path: string; body: Record<string, unknown> }[];
   close(): Promise<void>;
 }
 
-/** Read-only myProject stand-in: work packages, their history and users; the other parts of a ticket are empty. */
+const memberLinks = { allowedValues: { href: '/api/v3/projects/7/available_assignees' } };
+const ownerSchema = {
+  assignee: { type: 'User', name: 'Assignee', writable: true, _links: memberLinks },
+  customField42: { type: 'User', name: 'Programmer', writable: true, _links: memberLinks },
+};
+
+/**
+ * myProject stand-in: work packages, their history and users; the other parts of a ticket are empty.
+ * Read-only until it has `members`, which let the Assignee and Programmer be changed and comments be added.
+ */
 export async function startFakeOpenProject(): Promise<FakeOpenProject> {
   const tickets = new Map<number, OpWorkPackage>();
   const activities = new Map<number, OpActivity[]>();
@@ -43,6 +56,8 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
   const timeEntries: unknown[] = [];
   const statuses: FakeOpenProject['statuses'] = [];
   const users: OpUser[] = [];
+  const members: OpUser[] = [];
+  const written: FakeOpenProject['written'] = [];
   const state = { down: false, hang: false };
 
   const server = createServer((req, res) => {
@@ -54,7 +69,30 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     if (state.hang) return;
     // 422 is not retried by the client, so failures do not slow the tests down.
     if (state.down) return send(422, {});
-    if (req.method !== 'GET') return send(405, {});
+    if (req.method !== 'GET') {
+      const target = /^\/api\/v3\/work_packages\/(\d+)(\/form|\/activities)?$/.exec(pathname);
+      const ticket = target ? tickets.get(Number(target[1])) : undefined;
+      if (!target || !ticket || members.length === 0) return send(405, {});
+      let text = '';
+      req.on('data', (chunk: Buffer) => (text += chunk.toString()));
+      req.on('end', () => {
+        const body = JSON.parse(text || '{}') as Record<string, unknown>;
+        if (target[2] === '/form') return send(200, { _embedded: { schema: ownerSchema, payload: {}, validationErrors: {} } });
+        written.push({ path: pathname, body });
+        if (target[2]) return send(201, {});
+        const links = Object.fromEntries(
+          Object.entries((body['_links'] ?? {}) as Record<string, { href: string }>).map(([key, link]) => [
+            key,
+            { ...link, title: members.find((m) => link.href.endsWith(`/${m.id}`))?.name },
+          ]),
+        );
+        const saved = { ...ticket, updatedAt: new Date().toISOString(), _links: { ...ticket._links, ...links } } as OpWorkPackage;
+        tickets.set(ticket.id, saved);
+        return send(200, saved);
+      });
+      return;
+    }
+    if (pathname === '/api/v3/projects/7/available_assignees') return collection(members);
     if (pathname === '/api/v3/work_packages') {
       if (searchParams.get('offset') !== '1') return collection([]);
       const wanted = (JSON.parse(searchParams.get('filters') ?? '[]') as { id?: { values: string[] } }[]).find((f) => f.id)?.id?.values;
@@ -123,6 +161,8 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     timeEntries,
     statuses,
     users,
+    members,
+    written,
     close: () =>
       new Promise<void>((done) => {
         server.closeAllConnections();

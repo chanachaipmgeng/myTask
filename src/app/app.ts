@@ -37,12 +37,14 @@ import { ChartDrillDrawerComponent } from './shared/ui/chart-drill-drawer/chart-
 import { pageFilterProfile } from './core/page-filter-profile';
 import { WorkspaceFilterBarComponent } from './shared/ui/workspace-filter-bar/workspace-filter-bar';
 import { SfTooltipComponent } from './shared/sf/sf-tooltip/sf-tooltip';
+import { AssigneeDialogComponent } from './shared/ui/assignee-dialog/assignee-dialog';
 import { FeedbackComposeComponent } from './shared/ui/feedback-compose/feedback-compose';
 import { BellPanelComponent } from './shared/ui/bell-panel/bell-panel';
 import { BellService } from './core/bell';
 import { FeedbackLauncher } from './core/feedback-launcher';
 import { AiAssistantService } from './core/ai-assistant.service';
 import { canOpenPersonWorkspace } from './core/person-nav';
+import { AssigneeChangeService } from './core/assignee-change.service';
 import { TicketDetailService } from './core/ticket-detail.service';
 import { ChartDrillService } from './core/chart-drill.service';
 import { ViewportService } from './core/viewport.service';
@@ -89,6 +91,7 @@ import { ProfileMenuDialogComponent } from './shared/ui/profile-menu-dialog/prof
     SfButtonComponent,
     AiAssistantComponent,
     TicketDetailDialogComponent,
+    AssigneeDialogComponent,
     ChartDrillDrawerComponent,
     SfTooltipComponent,
     FeedbackComposeComponent,
@@ -106,6 +109,7 @@ export class App implements AfterViewInit {
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient);
   protected readonly ticketDetail = inject(TicketDetailService);
+  protected readonly assigneeChange = inject(AssigneeChangeService);
   protected readonly chartDrill = inject(ChartDrillService);
   protected readonly aiAssistant = inject(AiAssistantService);
   protected readonly theme = inject(ThemeService);

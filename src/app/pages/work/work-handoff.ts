@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { type StageAgingStage, computeHandoffSlaSummary, isBlockedTicket, stageAgingTickets } from '../../../../shared/domain/multi-team';
 import { workflowStatusOf } from '../../../../shared/domain/workflow';
-import { trackDisplayLabel } from '../../../../shared/domain/models';
 import { CHART_DRILL_ROW_CAP, ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -19,9 +18,11 @@ import {
   listBrowsePersonOptions,
   viewerTeamId,
 } from '../../core/ticket-browse';
+import { AssigneeChangeService } from '../../core/assignee-change.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
+  AssigneeButtonComponent,
   BadgeTone,
   FilterChipOption,
   FilterChipsComponent,
@@ -46,6 +47,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   selector: 'app-work-handoff',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AssigneeButtonComponent,
     TicketAssigneeComponent,
     SfButtonComponent,
     KpiStatCardComponent,
@@ -65,6 +67,7 @@ export class WorkHandoffPage {
   protected readonly theme = inject(ThemeService);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  protected readonly assigneeChange = inject(AssigneeChangeService);
   private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
@@ -74,8 +77,8 @@ export class WorkHandoffPage {
   protected readonly handoffTab = signal<'overview' | 'tickets'>('overview');
   protected readonly agingTrackCount = computed(
     () =>
-      this.stageAgingData().filter(
-        (row) => row.inProgressHours + row.reviewHours + row.qaHours + row.blockedHours > 0,
+      this.stageAgingData().filter((row) =>
+        [row.inProgressDays, row.reviewDays, row.qaDays, row.blockedDays].some((days) => days !== null),
       ).length,
   );
   protected readonly handoffTabOptions = computed<FilterChipOption[]>(() => [
@@ -91,6 +94,13 @@ export class WorkHandoffPage {
     if (status === 'Code Review') return 'Ping ผู้ตรวจ MR';
     if (status === 'Ready for QA' || status === 'In QA') return 'Ping QA';
     return 'Ping ผู้รับช่วง';
+  }
+  /** «อยู่ในกรอบ» is only said when every waiting ticket has a date to judge by. */
+  protected slaHint(overdue: number, undated: number): string {
+    const parts: string[] = [];
+    if (overdue > 0) parts.push(`เกิน SLA ${overdue} ใบ`);
+    if (undated > 0) parts.push(`ไม่มีวันเข้าสถานะ ${undated} ใบ`);
+    return parts.join(' · ') || 'อยู่ในกรอบ SLA';
   }
   protected readonly slaChipOptions: FilterChipOption[] = [
     { id: 'all', label: 'ทั้งหมด' },
@@ -162,48 +172,37 @@ export class WorkHandoffPage {
   };
 
   protected readonly primaryYAxis = {
-    title: 'ชั่วโมงค้างเฉลี่ยต่อใบ (ชม./ใบ)',
+    title: 'วัน (ค่ากลางต่อใบ)',
+    minimum: 0,
     lineStyle: { width: 0 },
     majorTickLines: { width: 0 },
   };
 
-  protected readonly stageAgingAvgData = computed(() => {
-    const countsByTrack = new Map<string, number>();
-    for (const t of this.report().tickets) {
-      const key = trackDisplayLabel(t.ownerTrack as any);
-      countsByTrack.set(key, (countsByTrack.get(key) ?? 0) + 1);
-    }
-    const r1 = (v: number) => Math.round(v * 10) / 10;
-    return this.stageAgingData().map((row) => {
-      const count = Math.max(1, countsByTrack.get(row.track) ?? 1);
-      return {
-        ...row,
-        inProgressHours: r1(row.inProgressHours / count),
-        reviewHours: r1(row.reviewHours / count),
-        qaHours: r1(row.qaHours / count),
-        blockedHours: r1(row.blockedHours / count),
-      };
-    });
+  protected readonly stageAgingSubtitle = computed(() => {
+    const undated = this.stageAgingData().reduce((sum, row) => sum + row.undated, 0);
+    const left = undated > 0 ? ` · อีก ${undated.toLocaleString('th-TH')} ใบไม่มีวันเข้าสถานะ จึงไม่อยู่ในกราฟ` : '';
+    return `ใบที่ยังเปิดอยู่ค้างในสถานะนั้นมากี่วัน นับจากวันที่เข้าสถานะ ใช้ค่ากลางเพื่อไม่ให้ใบเก่าใบเดียวดึงทั้งสาย${left} · กดที่กราฟเพื่อดูใบงาน`;
   });
 
   protected readonly stageAgingSeries = computed<SfChartSeriesConfig[]>(() => {
-    const data = this.stageAgingAvgData();
+    const data = this.stageAgingData();
+    const bar = { type: 'Bar' as const, dataSource: data, xName: 'track', columnWidth: 0.75 };
     return [
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'inProgressHours', name: 'กำลังทำ', fill: '#2746b3', columnWidth: 0.6 },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'reviewHours', name: 'ตรวจโค้ด', fill: '#7c3aed', columnWidth: 0.6 },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'qaHours', name: 'กำลังตรวจ QA', fill: '#0284c7', columnWidth: 0.6 },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'blockedHours', name: 'ติดบล็อก', fill: '#e11d48', columnWidth: 0.6, cornerRadius: { topRight: 4, bottomRight: 4 } },
+      { ...bar, yName: 'inProgressDays', name: 'กำลังทำ', fill: '#2746b3' },
+      { ...bar, yName: 'reviewDays', name: 'ตรวจโค้ด', fill: '#7c3aed' },
+      { ...bar, yName: 'qaDays', name: 'รอ/กำลังตรวจ QA', fill: '#0284c7' },
+      { ...bar, yName: 'blockedDays', name: 'ติดบล็อก', fill: '#e11d48' },
     ];
   });
 
   protected readonly stageAgingOptions: SfChartOptions = {
-    height: '280px',
+    height: '340px',
     exportable: true,
     fullscreenable: true,
     exportFileName: 'stage-aging-by-track',
     enableAnimation: true,
     legend: { visible: true, position: 'Top', alignment: 'Center' },
-    tooltip: { enable: true, shared: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b> ชม./ใบ' },
+    tooltip: { enable: true, shared: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b> วัน' },
   };
 
   protected readonly expandedBlockers = signal<ReadonlySet<string>>(new Set());
@@ -223,9 +222,9 @@ export class WorkHandoffPage {
     { field: 'owner', headerText: 'เจ้าของงานหลัก', width: 150, textAlign: 'Left', cellType: 'person' },
     { field: 'ownerTrack', headerText: 'สายเจ้าของ', width: 105, visible: false, cellType: 'badge' },
     { field: 'reviewerOrQa', headerText: 'ผู้ตรวจ/ผู้รับช่วง', width: 150, textAlign: 'Left', cellType: 'person' },
-    { field: 'hoursSpent', headerText: 'เวลาค้างสะสม', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N1' },
-    { field: 'slaHours', headerText: 'เกณฑ์ SLA', width: 95, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'action', headerText: 'การจัดการ', width: 110, textAlign: 'Center' },
+    { field: 'waitDays', headerText: 'ค้างมาแล้ว', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'slaHours', headerText: 'เกณฑ์ SLA', width: 125, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'action', headerText: 'การจัดการ', width: 150, textAlign: 'Center' },
   ];
 
   protected readonly groupBy = signal<'none' | 'track' | 'assignee' | 'status'>('none');
@@ -247,7 +246,7 @@ export class WorkHandoffPage {
             ? 'status'
             : '';
     return listGridOptions({
-      id: 'work-handoff-grid-v2',
+      id: 'work-handoff-grid-v4',
       filtering: 'Excel',
       columnChooser: true,
       excelExport: true,
@@ -284,13 +283,13 @@ export class WorkHandoffPage {
     this.onlyOverSla.set(value === 'over');
   }
 
-  /** คลิกแท่ง Stage Aging → ใบงานที่รวมเป็นชั่วโมงของสาย × สถานะนั้น (ชุดเดียวกับกราฟ) */
+  /** คลิกแท่งอายุงานค้าง → ใบงานของสาย × สถานะนั้น (ชุดเดียวกับที่กราฟนับ) */
   protected onStageAgingClick(args: ChartPointArgs): void {
     const row = this.stageAgingData()[chartPointIndex(args)];
     const stages: { stage: StageAgingStage; label: string }[] = [
       { stage: 'inProgress', label: 'กำลังทำ' },
       { stage: 'review', label: 'ตรวจโค้ด' },
-      { stage: 'qa', label: 'กำลังตรวจ QA' },
+      { stage: 'qa', label: 'รอ/กำลังตรวจ QA' },
       { stage: 'blocked', label: 'ติดบล็อก' },
     ];
     const seg = stages[chartSeriesIndex(args)];
@@ -303,21 +302,22 @@ export class WorkHandoffPage {
       seg.stage,
     );
     const people = this.scorecard.peopleById();
-    const total = Math.round(items.reduce((sum, item) => sum + item.hours, 0) * 10) / 10;
+    const undated = items.filter((item) => item.days === null).length;
     const shown = items.slice(0, CHART_DRILL_ROW_CAP);
-    const parts = [`${items.length.toLocaleString('th-TH')} ใบ`, `รวม ${total} ชม.`];
+    const parts = [`${items.length.toLocaleString('th-TH')} ใบ`];
+    if (undated > 0) parts.push(`ไม่มีวันเข้าสถานะ ${undated.toLocaleString('th-TH')} ใบ`);
     if (shown.length < items.length) parts.push(`แสดง ${shown.length} ใบแรก`);
     this.chartDrill.open({
       title: `สาย ${row.track} · ${seg.label}`,
       subtitle: parts.join(' · '),
-      rows: shown.map(({ ticket, hours }) => ({
+      rows: shown.map(({ ticket, days }) => ({
         key: ticket.id,
         ticketId: ticket.id,
         title: ticket.title || ticket.module || ticket.id,
         meta: `${ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่มอบหมาย'} · ${workflowStatusOf(ticket)}`,
         personId: ticket.assigneeId || undefined,
         personName: ticket.assigneeId ? people.get(ticket.assigneeId)?.nickname || ticket.assigneeId : 'ยังไม่ระบุ',
-        value: `${Math.round(hours * 10) / 10} ชม.`,
+        value: days === null ? 'ไม่มีวันเข้าสถานะ' : `${days.toLocaleString('th-TH')} วัน`,
       })),
     });
   }
@@ -354,8 +354,9 @@ export class WorkHandoffPage {
   }
 
   protected pingTarget(ticketId: string, targetName: string): void {
+    const overSla = this.report().tickets.some((row) => row.ticketId === ticketId && row.isOverSla);
     void this.scorecard
-      .pingHandoffRecipient(ticketId, targetName, `แจ้งเตือนการส่งต่องาน ${ticketId} เกิน SLA`)
+      .pingHandoffRecipient(ticketId, targetName, `แจ้งเตือนการส่งต่องาน ${ticketId}${overSla ? ' เกิน SLA' : ''}`)
       .then((result) => {
         if (result.ok) {
           this.notice.success(result.message || `แจ้งเตือนใบงาน ${ticketId} ถึง ${targetName}`);

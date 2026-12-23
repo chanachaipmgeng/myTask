@@ -189,7 +189,8 @@
             (click)="goToDispute(data.id)"
           />
         }
-        @if (!canUpdateTicket(data.assigneeId)) {
+        <app-assignee-button [ticketId]="data.id" [iconOnly]="true" />
+        @if (!canUpdateTicket(data.assigneeId) && !assigneeChange.canChange(data.id)) {
           <span class="text-muted">—</span>
         }
       </div>

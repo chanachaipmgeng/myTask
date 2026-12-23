@@ -12,6 +12,7 @@ import { browseAssigneeIds, browseTeamClashes, viewerTeamId } from '../../core/t
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { workflowStatusOf } from '../../core/workflow';
+import { takesProgrammer, waitsForProgrammer } from '../../../../shared/domain/ticket-owner';
 import { sizeDisplayLabel } from '../../../../shared/domain/size-suggest';
 import {
   ConfirmDialogComponent,
@@ -178,10 +179,10 @@ export class QueuePage {
       const pause = wips.length
         ? `จะพักงานที่กำลังทำของคนนี้ ${wips.length} ใบ และเลื่อนวันส่ง +${days} วันทำการ (ข้ามวันหยุดและวันลาของคนนี้): ${this.scorecard.describeMdShift(wips, days)} งานเดิมไม่โดนหักคะแนนตรงเวลา`
         : 'คนนี้ไม่มีงานที่กำลังทำ จึงไม่ต้องพักหรือเลื่อนวันส่งงานใด';
-      const wb = writeback ? ' · ระบบจะเขียนผู้รับผิดชอบกลับ myProject ด้วย' : '';
+      const wb = writeback ? ` · ระบบจะเขียน${ownerFields(item)}กลับ myProject ด้วย` : '';
       return `จ่าย ${item.ticket.id} ให้ ${item.personLabel} เป็นงานด่วน MD · ${pause}${wb}`;
     }
-    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และเขียนผู้รับผิดชอบกลับ myProject เพราะเปิดการเขียนกลับ (OPENPROJECT_WRITEBACK) อยู่`;
+    return `รับ ${item.ticket.id} ให้ ${item.personLabel} และเขียน${ownerFields(item)}กลับ myProject เพราะเปิดการเขียนกลับ (OPENPROJECT_WRITEBACK) อยู่`;
   });
 
   protected readonly confirmHeader = computed(() =>
@@ -297,7 +298,7 @@ export class QueuePage {
   protected readonly backlogPlans = computed(() =>
     this.plan().plans.filter((p) => p.personId == null),
   );
-  /** ใบ Backlog ที่มีผู้รับแล้วในทีม/ขอบเขตปัจจุบัน — คิวว่างแต่ยังมีงานรอจัดให้ไล่ลำดับ */
+  /** ใบ Backlog ที่มีผู้รับแล้ว (ไม่รวมใบที่รอใส่ Programmer) ในทีม/ขอบเขตปัจจุบัน — คิวว่างแต่ยังมีงานรอจัดให้ไล่ลำดับ */
   protected readonly assignedBacklogCount = computed(() => {
     const allowedIds = new Set(this.scopedPeople().map((p) => p.id));
     return this.scorecard
@@ -306,6 +307,7 @@ export class QueuePage {
         (ticket) =>
           workflowStatusOf(ticket) === 'Backlog' &&
           Boolean(ticket.assigneeId) &&
+          !waitsForProgrammer(ticket) &&
           allowedIds.has(ticket.assigneeId),
       ).length;
   });
@@ -506,6 +508,11 @@ export class QueuePage {
       this.writebackEnabled.set(false);
     }
   }
+}
+
+/** What handing the ticket out writes to myProject. */
+function ownerFields(item: QueuePlan): string {
+  return takesProgrammer(item.ticket) ? ' Programmer และผู้รับผิดชอบ ' : 'ผู้รับผิดชอบ';
 }
 
 /** «แสดง 150 จาก 312 ใบ» when the grid is capped, otherwise just the count. */

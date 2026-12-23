@@ -25,13 +25,16 @@ import {
 } from './scoring';
 import { opinionStarsOrNull } from './opinion-stars';
 import { KpiPeriodType, periodBounds, periodScoreOptions, previousPeriodKey, ticketsClosedInPeriod } from './kpi-snapshot';
-import { todayInBangkok, workflowStatusOf } from './workflow';
+import { todayInBangkok, workflowStatusOf, workingDaysBetween } from './workflow';
 
 export interface HandoffKpis {
   waitingReviewCount: number;
   waitingReviewOverdue: number;
+  /** Waiting for review with no record of since when, so neither inside nor over the SLA. */
+  waitingReviewUndated: number;
   waitingQaCount: number;
   waitingQaOverdue: number;
+  waitingQaUndated: number;
   /** Calendar days since reaching QA (`readyForQaAt`), over the QA queue: median and longest. */
   qaWaitMedianDays: number;
   qaWaitOldestDays: number;
@@ -40,15 +43,21 @@ export interface HandoffKpis {
   blockedInfraCount: number;
   /** ใบเปิดที่ถูกตีกลับและรอ Dev แก้ (สถานะ Reopened) — แสดงในแผงงานขวางข้ามทีมด้วย */
   reopenedWaitingCount: number;
-  avgHandoffHours: number;
+  /** Median calendar days the listed tickets have been in their current status; null when none has a date. */
+  stageWaitMedianDays: number | null;
+  /** Listed tickets whose entry day was never recorded, left out of the median. */
+  stageWaitUndated: number;
 }
 
+/** Median calendar days the track's open tickets have been in each stage; null when none has a date. */
 export interface StageAgingTrackPoint {
   track: string;
-  inProgressHours: number;
-  reviewHours: number;
-  qaHours: number;
-  blockedHours: number;
+  inProgressDays: number | null;
+  reviewDays: number | null;
+  qaDays: number | null;
+  blockedDays: number | null;
+  /** Started tickets whose entry day was never recorded: counted here, never guessed. */
+  undated: number;
 }
 
 export interface BlockerMatrixItem {
@@ -68,7 +77,9 @@ export interface HandoffTicketRow {
   owner: string;
   ownerTrack: string;
   reviewerOrQa: string;
-  hoursSpent: number;
+  /** Calendar days in the current status; null when the entry day was never recorded. */
+  waitDays: number | null;
+  /** Limit in working hours, 8 to a working day. */
   slaHours: number;
   isOverSla: boolean;
   blockerFlag?: string;
@@ -115,6 +126,9 @@ export interface DodAuditRow {
   /** QA opinion of delivery readiness, 1–5. Not a calculated index. */
   qaReadinessStars: number | null;
 }
+
+/** Shown when nobody recorded why a ticket came back. The reopen count and the reason it ran late do not say why. */
+export const UNKNOWN_REOPEN_CAUSE = 'ยังไม่ระบุสาเหตุ';
 
 export interface ReopenEscapeRow {
   ticketId: string;
@@ -313,19 +327,69 @@ export function leaveReadinessCheck(
   };
 }
 
+/** Working hours in a day, the unit the hand-off SLA limits are written in. */
+const SLA_HOURS_PER_DAY = 8;
+
+export type StageAgingStage = 'inProgress' | 'review' | 'qa' | 'blocked';
+
+/** Stage an open ticket is in now; null for the backlog, which nobody is working on or waiting for. */
+function currentStage(ticket: Ticket): StageAgingStage | null {
+  if (ticket.closed) return null;
+  const status = workflowStatusOf(ticket);
+  if (status === 'Code Review') return 'review';
+  if (status === 'Ready for QA' || status === 'In QA') return 'qa';
+  return status === 'In Progress' || status === 'Reopened' ? 'inProgress' : null;
+}
+
+function openLogsByTicket(stageLogs: readonly TicketStageLog[]): Map<string, TicketStageLog[]> {
+  const byTicket = new Map<string, TicketStageLog[]>();
+  for (const log of stageLogs) {
+    if (log.exitedAt) continue;
+    const list = byTicket.get(log.ticketId);
+    if (list) list.push(log);
+    else byTicket.set(log.ticketId, [log]);
+  }
+  return byTicket;
+}
+
+const isBlockerLog = (log: TicketStageLog) => Boolean(log.blockerFlag && log.blockerFlag !== 'NONE');
+
+/**
+ * Day the ticket entered the status it is in, or null when nobody recorded it. QA counts from the
+ * day the ticket reached QA and work in progress from its start date; a move made in myTask leaves
+ * a stage log, the only record for code review and returned work. Never derived from the estimate:
+ * MD says how big a ticket is, not how long it has waited.
+ */
+function stageSince(ticket: Ticket, openLogs: readonly TicketStageLog[] = []): string | null {
+  const status = workflowStatusOf(ticket);
+  const entered = openLogs.filter((log) => log.toStatus === status && !isBlockerLog(log)).at(-1)?.enteredAt;
+  const logged = entered ? bangkokDate(entered) : null;
+  if (status === 'Ready for QA' || status === 'In QA') return ticket.readyForQaAt?.slice(0, 10) || logged;
+  if (status === 'In Progress') return logged ?? (ticket.actualStartOn?.slice(0, 10) || null);
+  return logged;
+}
+
+function calendarDaysSince(since: string | null, today: string): number | null {
+  if (!since) return null;
+  const days = Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / 86_400_000);
+  return Number.isNaN(days) ? null : Math.max(0, days);
+}
+
+function medianDays(values: readonly (number | null)[]): number | null {
+  const days = values.filter((v): v is number => v !== null).sort((a, b) => a - b);
+  return days.length > 0 ? days[Math.floor(days.length / 2)]! : null;
+}
+
 /** How long the QA queue has waited, in calendar days since each ticket reached QA. */
 export function qaWaitDays(
   queue: readonly Ticket[],
   today = todayInBangkok(),
 ): { qaWaitMedianDays: number; qaWaitOldestDays: number } {
-  const todayMs = Date.parse(`${today}T00:00:00Z`);
-  const days = queue
-    .map((t) => (t.readyForQaAt ?? '').slice(0, 10))
-    .filter(Boolean)
-    .map((since) => Math.max(0, Math.floor((todayMs - Date.parse(`${since}T00:00:00Z`)) / 86_400_000)))
-    .sort((a, b) => a - b);
-  if (days.length === 0) return { qaWaitMedianDays: 0, qaWaitOldestDays: 0 };
-  return { qaWaitMedianDays: days[Math.floor(days.length / 2)]!, qaWaitOldestDays: days[days.length - 1]! };
+  const days = queue.map((t) => calendarDaysSince(t.readyForQaAt?.slice(0, 10) || null, today));
+  return {
+    qaWaitMedianDays: medianDays(days) ?? 0,
+    qaWaitOldestDays: days.reduce<number>((max, d) => Math.max(max, d ?? 0), 0),
+  };
 }
 
 /** Computes Handoff & SLA Report (Screen 21) */
@@ -344,8 +408,7 @@ export function computeHandoffSlaSummary(
 
   // Compute ticket rows
   const ticketRows: HandoffTicketRow[] = [];
-  let totalHandoffHours = 0;
-  let handoffCount = 0;
+  const openLogs = openLogsByTicket(stageLogs);
 
   for (const t of tickets) {
     if (t.closed) continue;
@@ -358,16 +421,12 @@ export function computeHandoffSlaSummary(
     // Show in handoff list if review, qa, blocked, or open
     if (!isReview && !isReadyQa && !isInQa && !isBlk && status !== 'In Progress') continue;
 
-    // Estimate hours spent based on stage logs or synthetic duration
-    const logs = stageLogs.filter((l) => l.ticketId === t.id && !l.exitedAt);
-    const activeLog = logs[logs.length - 1];
-    let hoursSpent = activeLog?.durationHours ?? Math.round(t.actualMd * 6);
-    if (hoursSpent <= 0) {
-      hoursSpent = isReview ? 14 : isReadyQa ? 8 : isInQa ? 12 : 18;
-    }
-
+    const since = stageSince(t, openLogs.get(t.id));
+    const waitDays = calendarDaysSince(since, today);
     const slaHours = isReview ? 12 : isReadyQa ? 8 : isInQa ? 18 : 6;
-    const isOverSla = hoursSpent > slaHours;
+    // A month back always holds more working days than any limit, so older tickets need no longer count.
+    const countFrom = (waitDays ?? 0) > 30 ? shiftDay(today, -30) : since;
+    const isOverSla = countFrom !== null && (workingDaysBetween(countFrom, today) ?? 0) * SLA_HOURS_PER_DAY > slaHours;
 
     const ownerPerson = personMap.get(t.assigneeId);
     const reviewerPerson = t.reviewerId ? personMap.get(t.reviewerId) : null;
@@ -384,152 +443,112 @@ export function computeHandoffSlaSummary(
       owner: ownerPerson ? `${ownerPerson.nickname} (${ownerPerson.role || ownerPerson.track})` : 'ไม่ระบุ',
       ownerTrack: ownerPerson?.track ?? t.track,
       reviewerOrQa,
-      hoursSpent,
+      waitDays,
       slaHours,
       isOverSla,
       blockerFlag: isBlk ? (t.varianceCode === 'ENV' ? 'ENV' : 'BLK') : undefined,
-      canPing: isOverSla || isBlk,
+      // Undated: nothing proves it is late, but whoever holds the review can still be asked.
+      canPing: isOverSla || isBlk || (waitDays === null && status !== 'In Progress'),
     });
-
-    totalHandoffHours += hoursSpent;
-    handoffCount++;
   }
 
   const kpis: HandoffKpis = {
     waitingReviewCount: inReview.length,
     waitingReviewOverdue: ticketRows.filter((r) => r.status === 'Code Review' && r.isOverSla).length,
+    waitingReviewUndated: ticketRows.filter((r) => r.status === 'Code Review' && r.waitDays === null).length,
     waitingQaCount: inQa.length,
     waitingQaOverdue: ticketRows.filter((r) => (r.status === 'Ready for QA' || r.status === 'In QA') && r.isOverSla).length,
+    waitingQaUndated: ticketRows.filter((r) => (r.status === 'Ready for QA' || r.status === 'In QA') && r.waitDays === null).length,
     blockedCount: blocked.length,
     blockedInfraCount: ticketRows.filter((r) => r.blockerFlag === 'ENV').length,
     reopenedWaitingCount: reopenedWaiting.length,
-    avgHandoffHours: handoffCount > 0 ? roundMd(totalHandoffHours / handoffCount) : 0,
+    stageWaitMedianDays: medianDays(ticketRows.map((r) => r.waitDays)),
+    stageWaitUndated: ticketRows.filter((r) => r.waitDays === null).length,
     ...qaWaitDays(inQa.filter((t) => !t.closed), today),
   };
 
-  const stageAging = deriveStageAging(tickets, stageLogs, people);
+  const stageAging = deriveStageAging(tickets, stageLogs, people, today);
   const blockerMatrix = deriveBlockerMatrix(tickets, people);
 
   return {
     kpis,
     stageAging,
     blockerMatrix,
-    tickets: ticketRows.sort((a, b) => (b.isOverSla ? 1 : 0) - (a.isOverSla ? 1 : 0) || b.hoursSpent - a.hoursSpent),
+    tickets: ticketRows.sort((a, b) => (b.isOverSla ? 1 : 0) - (a.isOverSla ? 1 : 0) || (b.waitDays ?? -1) - (a.waitDays ?? -1)),
   };
 }
 
-function deriveStageAging(
+interface StageWait {
+  ticket: Ticket;
+  track: string;
+  stage: StageAgingStage;
+  days: number | null;
+}
+
+/** Every open ticket in the stage it is in now, plus a «blocked» entry for those waiting on another team. */
+function stageWaits(
   tickets: readonly Ticket[],
   stageLogs: readonly TicketStageLog[],
   people: readonly Person[],
-): StageAgingTrackPoint[] {
+  today: string,
+): StageWait[] {
   const personMap = new Map(people.map((p) => [p.id, p]));
-  const ticketMap = new Map(tickets.map((t) => [t.id, t]));
-  const loggedTicketIds = new Set<string>();
-  const byTrack = new Map<string, StageAgingTrackPoint>();
-
-  const ensure = (track: string): StageAgingTrackPoint => {
-    const existing = byTrack.get(track);
-    if (existing) return existing;
-    const created: StageAgingTrackPoint = {
-      track,
-      inProgressHours: 0,
-      reviewHours: 0,
-      qaHours: 0,
-      blockedHours: 0,
-    };
-    byTrack.set(track, created);
-    return created;
-  };
-
-  for (const log of stageLogs) {
-    const ticket = ticketMap.get(log.ticketId);
-    if (!ticket) continue;
-    loggedTicketIds.add(log.ticketId);
-    const owner = personMap.get(ticket.assigneeId);
-    const trackLabel = trackDisplayLabel(owner?.track ?? ticket.track);
-    const bucket = ensure(trackLabel);
-    const hours = log.durationHours ?? 0;
-    const status = log.toStatus;
-    if (log.blockerFlag && log.blockerFlag !== 'NONE') {
-      bucket.blockedHours = roundMd(bucket.blockedHours + hours);
-    } else if (status === 'Code Review') {
-      bucket.reviewHours = roundMd(bucket.reviewHours + hours);
-    } else if (status === 'Ready for QA' || status === 'In QA') {
-      bucket.qaHours = roundMd(bucket.qaHours + hours);
-    } else {
-      bucket.inProgressHours = roundMd(bucket.inProgressHours + hours);
+  const openLogs = openLogsByTicket(stageLogs);
+  const waits: StageWait[] = [];
+  for (const ticket of tickets) {
+    const stage = currentStage(ticket);
+    if (!stage) continue;
+    const track = trackDisplayLabel(personMap.get(ticket.assigneeId)?.track ?? ticket.track);
+    const logs = openLogs.get(ticket.id);
+    waits.push({ ticket, track, stage, days: calendarDaysSince(stageSince(ticket, logs), today) });
+    if (isBlockedTicket(ticket)) {
+      const blockedAt = logs?.filter(isBlockerLog).at(-1)?.enteredAt;
+      waits.push({ ticket, track, stage: 'blocked', days: calendarDaysSince(blockedAt ? bangkokDate(blockedAt) : null, today) });
     }
   }
-
-  for (const row of tickets) {
-    if (row.closed || loggedTicketIds.has(row.id)) continue;
-    const owner = personMap.get(row.assigneeId);
-    const trackLabel = trackDisplayLabel(owner?.track ?? row.track);
-    const bucket = ensure(trackLabel);
-    const status = workflowStatusOf(row);
-    const hours = Math.max(1, (row.actualMd || row.estimateMd || 1) * 6);
-    if (row.blocker || row.varianceCode === 'BLK' || row.varianceCode === 'ENV') {
-      bucket.blockedHours = roundMd(bucket.blockedHours + hours * 0.3);
-    }
-    if (status === 'Code Review') {
-      bucket.reviewHours = roundMd(bucket.reviewHours + hours);
-    } else if (status === 'Ready for QA' || status === 'In QA') {
-      bucket.qaHours = roundMd(bucket.qaHours + hours);
-    } else {
-      bucket.inProgressHours = roundMd(bucket.inProgressHours + hours);
-    }
-  }
-
-  return [...byTrack.values()].sort((a, b) => a.track.localeCompare(b.track, 'th'));
+  return waits;
 }
 
-export type StageAgingStage = 'inProgress' | 'review' | 'qa' | 'blocked';
+export function deriveStageAging(
+  tickets: readonly Ticket[],
+  stageLogs: readonly TicketStageLog[],
+  people: readonly Person[],
+  today = todayInBangkok(),
+): StageAgingTrackPoint[] {
+  const byTrack = new Map<string, StageWait[]>();
+  for (const wait of stageWaits(tickets, stageLogs, people, today)) {
+    const list = byTrack.get(wait.track);
+    if (list) list.push(wait);
+    else byTrack.set(wait.track, [wait]);
+  }
+  return [...byTrack]
+    .map(([track, waits]) => {
+      const median = (stage: StageAgingStage) => medianDays(waits.filter((w) => w.stage === stage).map((w) => w.days));
+      return {
+        track,
+        inProgressDays: median('inProgress'),
+        reviewDays: median('review'),
+        qaDays: median('qa'),
+        blockedDays: median('blocked'),
+        undated: waits.filter((w) => w.stage !== 'blocked' && w.days === null).length,
+      };
+    })
+    .sort((a, b) => a.track.localeCompare(b.track, 'th'));
+}
 
-/**
- * Tickets behind one Stage Aging bar segment (track × stage), with the hours each adds —
- * same log-first / open-ticket fallback rules as `deriveStageAging`.
- */
+/** Tickets behind one bar (track × stage), longest wait first and undated ones last. */
 export function stageAgingTickets(
   tickets: readonly Ticket[],
   stageLogs: readonly TicketStageLog[],
   people: readonly Person[],
   track: string,
   stage: StageAgingStage,
-): { ticket: Ticket; hours: number }[] {
-  const personMap = new Map(people.map((p) => [p.id, p]));
-  const ticketMap = new Map(tickets.map((t) => [t.id, t]));
-  const loggedTicketIds = new Set<string>();
-  const hoursById = new Map<string, number>();
-  const add = (id: string, hours: number) => hoursById.set(id, roundMd((hoursById.get(id) ?? 0) + hours));
-  const trackOf = (ticket: Ticket) => trackDisplayLabel(personMap.get(ticket.assigneeId)?.track ?? ticket.track);
-  const statusStage = (status: string): StageAgingStage =>
-    status === 'Code Review' ? 'review' : status === 'Ready for QA' || status === 'In QA' ? 'qa' : 'inProgress';
-
-  for (const log of stageLogs) {
-    const ticket = ticketMap.get(log.ticketId);
-    if (!ticket) continue;
-    loggedTicketIds.add(log.ticketId);
-    if (trackOf(ticket) !== track) continue;
-    const logStage: StageAgingStage =
-      log.blockerFlag && log.blockerFlag !== 'NONE' ? 'blocked' : statusStage(log.toStatus);
-    if (logStage === stage) add(ticket.id, log.durationHours ?? 0);
-  }
-
-  for (const row of tickets) {
-    if (row.closed || loggedTicketIds.has(row.id) || trackOf(row) !== track) continue;
-    const hours = Math.max(1, (row.actualMd || row.estimateMd || 1) * 6);
-    if (stage === 'blocked') {
-      if (row.blocker || row.varianceCode === 'BLK' || row.varianceCode === 'ENV') add(row.id, hours * 0.3);
-    } else if (statusStage(workflowStatusOf(row)) === stage) {
-      add(row.id, hours);
-    }
-  }
-
-  return [...hoursById.entries()]
-    .filter(([, hours]) => hours > 0)
-    .map(([id, hours]) => ({ ticket: ticketMap.get(id)!, hours }))
-    .sort((a, b) => b.hours - a.hours || a.ticket.id.localeCompare(b.ticket.id));
+  today = todayInBangkok(),
+): { ticket: Ticket; days: number | null }[] {
+  return stageWaits(tickets, stageLogs, people, today)
+    .filter((w) => w.track === track && w.stage === stage)
+    .map(({ ticket, days }) => ({ ticket, days }))
+    .sort((a, b) => (b.days ?? -1) - (a.days ?? -1) || a.ticket.id.localeCompare(b.ticket.id));
 }
 
 /** ติด Blocker จริง — นิยามเดียวใช้ทั้ง KPI, แถวตาราง และแผงงานขวางข้ามทีม */
@@ -654,18 +673,58 @@ export function computeQualityAuditSummary(
       assignee: personMap.get(t.assigneeId)?.nickname ?? 'ไม่ระบุ',
       type: t.type,
       reopenCount: t.reopenCount,
-      bugCause: t.bugCause || (
-        t.varianceCode === 'REQ' ? 'Requirement คลุมเครือ' :
-        t.varianceCode === 'ENV' ? 'Environment & Config' :
-        t.varianceCode === 'BLK' ? 'External Blocker' :
-        t.isBugEscape ? 'Regression หลุด Prod' :
-        (t.reopenCount > 1 ? 'Logic & Edge Case Bug' : 'Missing Test / DoD')
-      ),
+      bugCause: t.bugCause?.trim() || UNKNOWN_REOPEN_CAUSE,
       isBugEscape: Boolean(t.isBugEscape),
       notes: t.note || 'ตรวจพบบั๊กหลุด/ตีกลับระหว่างรอบการทดสอบ',
     }));
 
   return { kpis, dodChecklist, reopenEscapes };
+}
+
+export interface ReopenCausePoint {
+  cause: string;
+  count: number;
+  cumCount: number;
+  cumPct: number;
+}
+
+export interface ReopenCausePareto {
+  /** Recorded causes only, most frequent first. */
+  points: ReopenCausePoint[];
+  /** Reopens with a recorded cause. */
+  total: number;
+  recordedTickets: number;
+  totalTickets: number;
+  /** Causes it takes to reach 80% of `total`. */
+  vitalFewCount: number;
+  insight: string;
+}
+
+/** Pareto over the causes testers recorded. Tickets without one are counted in the text, not drawn as a cause. */
+export function reopenCausePareto(rows: readonly ReopenEscapeRow[]): ReopenCausePareto {
+  const recorded = rows.filter((row) => row.bugCause !== UNKNOWN_REOPEN_CAUSE);
+  const counts = new Map<string, number>();
+  for (const row of recorded) {
+    counts.set(row.bugCause, (counts.get(row.bugCause) ?? 0) + (row.reopenCount || 1));
+  }
+  const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
+  let cumCount = 0;
+  const points = [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .map(([cause, count]) => {
+      cumCount += count;
+      return { cause, count, cumCount, cumPct: Math.round((cumCount / total) * 100) };
+    });
+  const vitalFewCount = points.findIndex((p) => p.cumCount >= total * 0.8) + 1;
+  const n = (value: number) => value.toLocaleString('th-TH');
+  let insight = 'ยังไม่มีใบที่ถูกตีกลับหรือหลุดขึ้นระบบจริงในช่วงที่เลือก';
+  if (rows.length > 0 && recorded.length === 0) {
+    insight = `มีใบที่ถูกตีกลับ ${n(rows.length)} ใบ แต่ยังไม่มีใบไหนระบุสาเหตุ จึงยังบอกไม่ได้ว่าควรแก้เรื่องไหนก่อน · ให้ผู้ทดสอบเลือกช่อง Root cause (Tester) ในใบงานตอนตีกลับ`;
+  } else if (recorded.length > 0) {
+    const names = points.slice(0, vitalFewCount).map((p) => `“${p.cause}”`).join(', ');
+    insight = `${vitalFewCount} สาเหตุแรก (${names}) รวมกันเป็น ${points[vitalFewCount - 1]!.cumPct}% ของการตีกลับที่ระบุสาเหตุ · ระบุแล้ว ${n(recorded.length)} จาก ${n(rows.length)} ใบ`;
+  }
+  return { points, total, recordedTickets: recorded.length, totalTickets: rows.length, vitalFewCount, insight };
 }
 
 /** Computes 3-Way Time Audit (Screen 23) */

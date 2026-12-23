@@ -19,6 +19,8 @@ import {
 export const RECENT_CLOSED_LIMIT = 12;
 
 export interface SelfTrendPoint {
+  /** YYYY-MM */
+  monthKey: string;
   month: string;
   index: number;
   target: number;
@@ -296,6 +298,7 @@ function selfTrend(
   return months.map((month) => {
     const inMonth = own.filter((ticket) => ticket.closedOn!.startsWith(month));
     return {
+      monthKey: month,
       month: monthLabel(month),
       index: round1(scorePerson(person, inMonth, weights, chartPeriodScoreOptions(month, base, asOf)).developmentIndex),
       target: INDEX_TARGET,

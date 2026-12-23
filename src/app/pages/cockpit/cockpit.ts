@@ -37,8 +37,8 @@ import {
   personMonthIndexHeatmap,
   scoreWaterfall,
 } from '../../core/dashboard-charts';
-import { computeHandoffSlaSummary, computeQualityAuditSummary } from '../../core/multi-team';
-import { normalizeTrack, Ticket, trackDisplayLabel } from '../../core/models';
+import { StageAgingTrackPoint, computeQualityAuditSummary, deriveStageAging, stageAgingTickets } from '../../core/multi-team';
+import { normalizeTrack, Ticket } from '../../core/models';
 import { INDEX_TARGET, scoreTicket } from '../../core/scoring';
 import {
   CHART_DRILL_ROW_CAP,
@@ -56,6 +56,7 @@ import { ViewportService } from '../../core/viewport.service';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { NO_CLOSED_IN_WINDOW_HINT, closedRateLabel } from '../../../../shared/domain/closed-window';
 import { evaluatePolicySla } from '../../../../shared/domain/policy-sla';
+import { finishedMonthTrend } from '../../../../shared/domain/month-trend';
 import { countUnownedOpenForPeople, unownedOpenNote } from '../../../../shared/domain/ticket-counts';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
 import { todayInBangkok, workflowStatusOf } from '../../../../shared/domain/workflow';
@@ -68,7 +69,8 @@ interface OlsTrendPoint {
   month: string;
   /** null = no index for that month (no one on screen closed a ticket, or the month is only partly loaded) */
   actual: number | null;
-  ols: number;
+  /** null = fewer than two finished months to draw a trend from */
+  ols: number | null;
   target: number;
 }
 
@@ -111,20 +113,12 @@ function workloadEffort(ticket: Ticket): number {
   return ticket.actualMd || ticket.estimateMd || 0;
 }
 
-/** ลำดับเดียวกับ series ของกราฟ Stage Aging */
+/** ลำดับเดียวกับ series ของกราฟเวลาค้างแต่ละช่วง */
 const STAGE_SERIES = [
-  { stage: 'dev', label: 'Dev ทำงาน' },
-  { stage: 'review', label: 'รอ/ตรวจ MR' },
-  { stage: 'qa', label: 'รอ/ตรวจ QA' },
-] as const;
-type StageKey = (typeof STAGE_SERIES)[number]['stage'];
-
-/** จัดสถานะเข้าช่วงแบบเดียวกับ deriveStageAging */
-function stageOfStatus(status: string): StageKey {
-  if (status === 'Code Review') return 'review';
-  if (status === 'Ready for QA' || status === 'In QA') return 'qa';
-  return 'dev';
-}
+  { stage: 'inProgress', days: 'inProgressDays', label: 'Dev ทำงาน', fill: '#2746b3' },
+  { stage: 'review', days: 'reviewDays', label: 'รอ/ตรวจ MR', fill: '#7c3aed' },
+  { stage: 'qa', days: 'qaDays', label: 'รอ/ตรวจ QA', fill: '#06b6d4' },
+] as const satisfies readonly { stage: string; days: keyof StageAgingTrackPoint; label: string; fill: string }[];
 
 /** ลำดับเดียวกับจุดในกราฟ waterfall ของ scoreWaterfall */
 const SCORE_PARTS = [
@@ -512,66 +506,32 @@ export class CockpitPage {
   // ==========================================
   // Chart 2: Delivery Trendline & OLS Regression (computed from real closed tickets)
   // ==========================================
-  protected readonly olsTrend = computed<{ points: OlsTrendPoint[]; slopeText: string; isPositive: boolean }>(() => {
+  protected readonly olsTrend = computed<{ points: OlsTrendPoint[]; months: number; slopeText: string; tone: 'success' | 'danger' | 'secondary' }>(() => {
     const raw = this.workloadData();
-    const n = raw.length;
-    if (n === 0) {
-      return { points: [], slopeText: '+0.0/เดือน', isPositive: true };
-    }
-
     const keys = this.closedMonthKeys();
     const indexByMonth = this.monthlyTeamIndex();
     // The month the server window starts in is only partly loaded, so its index would be scored
     // against a full month's quota; leave it out, like months nobody on screen closed anything in.
     const partialMonth = this.closed.partialMonth();
-    const points: OlsTrendPoint[] = raw.map((d, i) => {
-      const key = keys[i] ?? '';
-      const score = key && key > partialMonth ? (indexByMonth.get(key) ?? null) : null;
-      return {
-        month: d.month,
-        actual: score,
-        ols: score ?? 0,
-        target: INDEX_TARGET,
-      };
+    const values = raw.map((_, i) => {
+      const monthKey = keys[i] ?? '';
+      return { monthKey, value: monthKey > partialMonth ? (indexByMonth.get(monthKey) ?? null) : null };
     });
-
-    // Ordinary Least Squares over the months that have an index
-    let sumX = 0;
-    let sumY = 0;
-    let sumXY = 0;
-    let sumXX = 0;
-    let m = 0;
-    for (let i = 0; i < n; i++) {
-      const y = points[i].actual;
-      if (y === null) continue;
-      m++;
-      sumX += i;
-      sumY += y;
-      sumXY += i * y;
-      sumXX += i * i;
+    const { slope, months, line } = finishedMonthTrend(values);
+    const points: OlsTrendPoint[] = raw.map((d, i) => ({
+      month: d.month,
+      actual: values[i]!.value,
+      ols: line[i] ?? null,
+      target: INDEX_TARGET,
+    }));
+    if (slope === null) {
+      return { points, months, slopeText: 'เดือนที่จบแล้วยังไม่พอเทียบ', tone: 'secondary' };
     }
-    if (m === 0) {
-      return { points, slopeText: '+0.0/เดือน', isPositive: true };
-    }
-    const meanX = sumX / m;
-    const meanY = sumY / m;
-    const den = sumXX - sumX * meanX;
-    const slope = den === 0 ? 0 : (sumXY - sumX * meanY) / den;
-    const intercept = meanY - slope * meanX;
-
-    for (let i = 0; i < n; i++) {
-      points[i].ols = Math.round((intercept + slope * i) * 10) / 10;
-    }
-
     const roundedSlope = Math.round(slope * 10) / 10;
     const sign = roundedSlope >= 0 ? '+' : '';
     const slopeText = `${sign}${roundedSlope}/เดือน (${roundedSlope >= 0 ? 'พัฒนาขึ้น' : 'เฝ้าระวัง'})`;
 
-    return {
-      points,
-      slopeText,
-      isPositive: roundedSlope >= 0,
-    };
+    return { points, months, slopeText, tone: roundedSlope >= 0 ? 'success' : 'danger' };
   });
 
   // ==========================================
@@ -622,7 +582,7 @@ export class CockpitPage {
         totalMd: w.totalMd,
         onTimeRate,
         avgIndex: o?.actual ?? null,
-        olsIndex: o?.ols ?? 0,
+        olsIndex: o?.ols ?? null,
       };
     });
   });
@@ -652,31 +612,14 @@ export class CockpitPage {
   // ==========================================
   // Chart 4: Stage Aging / Handoff SLA
   // ==========================================
-  protected readonly stageAgingData = computed(() => {
-    const tickets = this.scopedTickets();
-    const stageLogs = this.scorecard.stageLogs();
-    const people = this.scorecard.people();
-    return computeHandoffSlaSummary(tickets, stageLogs, people).stageAging;
-  });
-
-  /**
-   * Hours per ticket in each stage (total ÷ tickets that spent time there): a sum grows with the
-   * team's size and a few tickets left for months, so it says little about where work waits.
-   */
-  protected readonly stageAverageData = computed(() =>
-    this.stageAgingData().map((row) => {
-      const avg = (hours: number, stage: StageKey) => {
-        const n = this.stageContributors(row.track, stage, true).length;
-        return n > 0 ? round1(hours / n) : 0;
-      };
-      return {
-        track: row.track,
-        inProgressHours: avg(row.inProgressHours, 'dev'),
-        reviewHours: avg(row.reviewHours, 'review'),
-        qaHours: avg(row.qaHours, 'qa'),
-      };
-    }),
+  protected readonly stageAgingData = computed(() =>
+    deriveStageAging(this.scopedTickets(), this.scorecard.stageLogs(), this.scorecard.people()),
   );
+  protected readonly stageSubtitle = computed(() => {
+    const undated = this.stageAgingData().reduce((sum, row) => sum + row.undated, 0);
+    const left = undated > 0 ? ` · อีก ${undated.toLocaleString('th-TH')} ใบไม่มีวันเข้าช่วง จึงไม่อยู่ในกราฟ` : '';
+    return `ใบที่ยังเปิดอยู่ค้างในช่วงนั้นมากี่วัน (ค่ากลาง) นับจากวันที่เข้าช่วง${left} · กดที่กราฟเพื่อดูใบงาน`;
+  });
 
   // ==========================================
   // Insights / Risk Radar Bottlenecks
@@ -830,9 +773,10 @@ export class CockpitPage {
     lineStyle: { width: 0 },
     labelStyle: { color: 'var(--muted)' },
   };
-  protected readonly indexAxis = {
+  protected readonly indexAxis = computed(() => ({
     title: 'ดัชนีคะแนน (Index)',
-    minimum: 50,
+    // Starts at 50 to show small moves, lower when a month (often the running one) falls below it.
+    minimum: Math.min(50, ...this.periodTrendPoints().map((p) => Math.floor((p.actual ?? 50) / 10) * 10)),
     maximum: 100,
     majorGridLines: { width: 1, color: 'rgba(148, 163, 184, 0.12)' },
     lineStyle: { width: 0 },
@@ -849,7 +793,7 @@ export class CockpitPage {
         textStyle: { color: '#3b82f6', size: '10px' },
       },
     ],
-  };
+  }));
   private readonly rateAxis = computed(() => ({
     name: 'rateAxis',
     opposedPosition: true,
@@ -879,8 +823,9 @@ export class CockpitPage {
     lineStyle: { width: 0 },
     labelStyle: { color: 'var(--muted)' },
   };
-  protected readonly hoursAxis = {
-    title: 'ชั่วโมงเฉลี่ยต่อใบ',
+  protected readonly daysAxis = {
+    title: 'วัน (ค่ากลางต่อใบ)',
+    minimum: 0,
     majorGridLines: { width: 1, color: 'rgba(148, 163, 184, 0.12)' },
     lineStyle: { width: 0 },
     labelStyle: { color: 'var(--muted)' },
@@ -998,14 +943,16 @@ export class CockpitPage {
     exportFileName: 'cockpit-dod-quality',
   };
 
-  protected readonly stageSeries = computed<SfChartSeriesConfig[]>(() => {
-    const data = this.stageAverageData();
-    return [
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'inProgressHours', name: 'Dev ทำงาน', fill: '#2746b3' },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'reviewHours', name: 'รอ/ตรวจ MR', fill: '#7c3aed' },
-      { type: 'StackingBar', dataSource: data, xName: 'track', yName: 'qaHours', name: 'รอ/ตรวจ QA', fill: '#06b6d4' },
-    ];
-  });
+  protected readonly stageSeries = computed<SfChartSeriesConfig[]>(() =>
+    STAGE_SERIES.map(({ days, label, fill }) => ({
+      type: 'Bar',
+      dataSource: this.stageAgingData(),
+      xName: 'track',
+      yName: days,
+      name: label,
+      fill,
+    })),
+  );
   protected readonly stageChartOptions: SfChartOptions = {
     height: '250px',
     margin: { top: 18, right: 16, bottom: 8, left: 8 },
@@ -1161,41 +1108,24 @@ export class CockpitPage {
     });
   }
 
-  /** ใบที่ให้ชั่วโมงกับช่วงนั้นของสายงาน — จัดกลุ่มแบบเดียวกับ deriveStageAging (ไม่รวมชั่วโมงติดบล็อก) */
-  private stageContributors(trackLabel: string, stage: StageKey, finishedOnly = false): Ticket[] {
-    const tickets = this.scopedTickets();
-    const personMap = new Map(this.scorecard.people().map((p) => [p.id, p]));
-    const ticketMap = new Map(tickets.map((t) => [t.id, t]));
-    const labelOf = (t: Ticket) => trackDisplayLabel(personMap.get(t.assigneeId)?.track ?? t.track);
-    const logged = new Set<string>();
-    const ids = new Set<string>();
-    for (const log of this.scorecard.stageLogs()) {
-      const ticket = ticketMap.get(log.ticketId);
-      if (!ticket) continue;
-      logged.add(ticket.id);
-      if (labelOf(ticket) !== trackLabel) continue;
-      if (log.blockerFlag && log.blockerFlag !== 'NONE') continue;
-      // An open log has no hours yet (deriveStageAging counts it as 0), so it is not in the average.
-      if (finishedOnly && !(log.durationHours != null && log.durationHours > 0)) continue;
-      if (stageOfStatus(log.toStatus) === stage) ids.add(ticket.id);
-    }
-    for (const t of tickets) {
-      if (t.closed || logged.has(t.id) || labelOf(t) !== trackLabel) continue;
-      if (stageOfStatus(workflowStatusOf(t)) === stage) ids.add(t.id);
-    }
-    return tickets.filter((t) => ids.has(t.id));
-  }
-
-  /** คลิก Stage Aging → รายการใบงานของสายงานและช่วงนั้น */
+  /** คลิกแท่งเวลาค้าง → ใบงานของสายงานและช่วงนั้น ชุดเดียวกับที่กราฟนับ */
   protected onStagePointClick(args: ChartPointArgs): void {
-    const row = this.stageAverageData()[chartPointIndex(args)];
+    const row = this.stageAgingData()[chartPointIndex(args)];
     const series = STAGE_SERIES[chartSeriesIndex(args)] ?? STAGE_SERIES[0];
     if (!row) return;
-    const hours =
-      series.stage === 'dev' ? row.inProgressHours : series.stage === 'review' ? row.reviewHours : row.qaHours;
-    const contributors = this.stageContributors(row.track, series.stage);
-    this.chartDrill.openTickets(`${series.label} · สายงาน ${row.track}`, contributors, {
-      note: `เฉลี่ย ${round1(hours)} ชั่วโมงต่อใบ จาก ${contributors.length.toLocaleString('th-TH')} ใบ`,
+    const items = stageAgingTickets(
+      this.scopedTickets(),
+      this.scorecard.stageLogs(),
+      this.scorecard.people(),
+      row.track,
+      series.stage,
+    );
+    const undated = items.filter((item) => item.days === null).length;
+    const median = row[series.days];
+    this.chartDrill.openTickets(`${series.label} · สายงาน ${row.track}`, items.map((item) => item.ticket), {
+      note:
+        (median === null ? 'ไม่มีวันเข้าช่วงให้คำนวณ' : `ค่ากลาง ${median.toLocaleString('th-TH')} วันต่อใบ`) +
+        (median !== null && undated > 0 ? ` · ไม่มีวันเข้าช่วง ${undated.toLocaleString('th-TH')} ใบ` : ''),
       more: { label: 'ดูในรายการใบงาน', commands: ['/work/list'], queryParams: { track: row.track } },
     });
   }

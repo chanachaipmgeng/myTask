@@ -2,6 +2,7 @@ import { MasterMapperRules } from '../../../../shared/domain/master-registry';
 import { SIZE_STANDARD_MD } from '../../../../shared/domain/scoring';
 import { interruptedByFrom } from '../../../../shared/domain/interrupts';
 import { LateOpening, lateOpeningFrom, lateOpeningSentOn } from '../../../../shared/domain/late-opening';
+import { isRejectedStatus } from '../../../../shared/domain/ticket-owner';
 import { weeksLate } from '../../../../shared/domain/work-calendar';
 import { workingDaysBetween } from '../../../../shared/domain/workflow';
 import type { RubricDefinition } from '../../../../shared/domain/rubrics';
@@ -700,7 +701,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   const activityReadyForQa = firstReadyForQaFromActivities(ctx.activities, mapping, ctx.masterRules);
   const effectiveReadyForQa = ctx.existing?.readyForQaAt ?? activityReadyForQa ?? undefined;
 
-  const isRejectedStatus = /rejected|not applicable|cancelled|ปฏิเสธ/i.test(statusName);
+  const rejected = isRejectedStatus(statusName);
   const hasReviewEvidence = Boolean(
     rawReplyDate ||
       spentHours > 0 ||
@@ -710,7 +711,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
       ctx.existing?.devDeliveredOn,
   );
   const effectiveVariance: VarianceCode =
-    variance ?? (isRejectedStatus && hasReviewEvidence ? 'REQ' : 'NONE');
+    variance ?? (rejected && hasReviewEvidence ? 'REQ' : 'NONE');
 
   // Fair cutoff: prefer Ready-for-QA / explicit Reply Date over final closedOn so QA queue does not penalize Dev.
   // Work sent before the ticket was opened is measured from the day it was really sent.
@@ -831,7 +832,7 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
   merged.reopenCount = reopenCount;
   if (variance) {
     merged.varianceCode = variance;
-  } else if (isRejectedStatus && hasReviewEvidence && merged.varianceCode === 'NONE') {
+  } else if (rejected && hasReviewEvidence && merged.varianceCode === 'NONE') {
     merged.varianceCode = 'REQ';
   }
   if (unplanned !== null) {

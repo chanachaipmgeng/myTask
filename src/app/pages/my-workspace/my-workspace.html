@@ -29,6 +29,11 @@
     @if (hasActions()) {
       <div class="me-action-strip col-span-full" role="group" aria-label="ต้องจัดการก่อน">
         <span class="me-action-strip__label">ต้องจัดการก่อน</span>
+        @if (heldCount() > 0) {
+          <app-sf-button cssClass="e-outline e-small e-primary" iconCss="e-icons e-check-box" (click)="setActiveTab('held')">
+            ถือไว้ตรวจ {{ heldCount().toLocaleString('th-TH') }} ใบ
+          </app-sf-button>
+        }
         @if (qaWait().tickets.length > 0) {
           <app-sf-button cssClass="e-outline e-small e-info" iconCss="e-icons e-check-box" (click)="openQaWait()">
             รอ QA {{ qaWait().tickets.length.toLocaleString('th-TH') }} ใบ{{ qaWait().oldestDays > 0 ? ' · นานสุด ' + qaWait().oldestDays + ' วัน' : '' }}
@@ -177,6 +182,7 @@
                     </span>
                   </button>
                   <div class="me-todo-row__right">
+                    <app-assignee-button [ticketId]="item.id" [iconOnly]="true" />
                     <app-sf-button
                       cssClass="e-outline e-small"
                       type="button"
@@ -342,13 +348,18 @@
               @for (item of topTodoItems(); track item.id) {
                 <li class="flex flex-wrap items-center justify-between gap-2">
                   <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">{{ item.id }} · {{ item.title }}</app-sf-button>
-                  <span class="text-xs text-muted tabular-nums">{{ item.dueLabel }}</span>
+                  <span class="flex items-center gap-2">
+                    <span class="text-xs text-muted tabular-nums">{{ item.dueLabel }}</span>
+                    <app-assignee-button [ticketId]="item.id" />
+                  </span>
                 </li>
               }
             </ul>
           }
         </app-section-card>
       </div>
+    } @else if (activeTab() === 'held') {
+      <app-held-tickets class="tab-stage-in" [held]="held()" />
     } @else if (activeTab() === 'closed') {
       <div class="tab-stage-in">
         <app-section-card

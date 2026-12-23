@@ -1,7 +1,7 @@
 import { withoutOlderClosed } from '../../../../shared/domain/closed-window';
 import { pageName } from '../../core/page-name';
 import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
@@ -11,6 +11,8 @@ import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core
 import { buildAnalyticsReport } from '../../core/analytics';
 import { personDashboard } from '../../core/person-dashboard';
 import { Ticket, normalizeTrack } from '../../core/models';
+import { ApiClient } from '../../core/api-client';
+import { AssigneeChangeService } from '../../core/assignee-change.service';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -22,6 +24,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
 import { AiAssistantService } from '../../core/ai-assistant.service';
 import {
+  AssigneeButtonComponent,
   FilterChipOption,
   FilterChipsComponent,
   formatDateOnly,
@@ -46,6 +49,8 @@ import {
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfTimelineComponent } from '../../shared/sf/sf-timeline/sf-timeline';
 import type { DeliveryTimelineTone } from '../../core/delivery-timeline';
+import type { HeldTicketsResponse } from '../../../../shared/domain/ticket-owner';
+import { HeldTicketsComponent } from './held-tickets/held-tickets';
 
 interface ActivityEventItem {
   id: string;
@@ -70,6 +75,7 @@ interface SmartCoachReply {
   selector: 'app-my-workspace',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AssigneeButtonComponent,
     SfButtonComponent,
     SfTooltipComponent,
     PageHeadComponent,
@@ -83,6 +89,7 @@ interface SmartCoachReply {
     SfMessageComponent,
     LoadingSkeletonComponent,
     SfTimelineComponent,
+    HeldTicketsComponent,
   ],
   providers: [TicketBrowseState],
   templateUrl: './my-workspace.html',
@@ -90,6 +97,7 @@ interface SmartCoachReply {
 })
 export class MyWorkspacePage {
   protected readonly pageName = pageName;
+  private readonly api = inject(ApiClient);
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
@@ -105,9 +113,33 @@ export class MyWorkspacePage {
   constructor() {
     this.browse.peopleScope.set('mine');
     this.browse.status.set('all');
+    const saves = inject(AssigneeChangeService).saves;
+    effect(() => {
+      saves();
+      void this.scorecard.whenReady().then(() => this.loadHeld());
+    });
   }
 
-  protected readonly activeTab = signal<'bento' | 'open' | 'closed' | 'trend'>('bento');
+  /** Tickets this person holds to check for somebody else; null until loaded. */
+  protected readonly held = signal<HeldTicketsResponse | 'failed' | null>(null);
+  protected readonly heldCount = computed(() => {
+    const held = this.held();
+    return held && held !== 'failed' ? held.total : 0;
+  });
+
+  private async loadHeld(): Promise<void> {
+    if (!this.scorecard.usingApi()) {
+      this.held.set({ total: 0, rows: [] });
+      return;
+    }
+    try {
+      this.held.set(await this.api.getHeldTickets());
+    } catch {
+      this.held.set('failed');
+    }
+  }
+
+  protected readonly activeTab = signal<'bento' | 'open' | 'held' | 'closed' | 'trend'>('bento');
   protected readonly coachQuery = signal('');
   protected readonly coachReply = signal<SmartCoachReply | null>(null);
   protected readonly revealedAgendaId = signal<string | null>(null);
@@ -122,13 +154,15 @@ export class MyWorkspacePage {
   protected readonly tabOptions = computed<FilterChipOption[]>(() => [
     { id: 'bento', label: 'ภาพรวม' },
     { id: 'open', label: 'งานที่เปิด', count: this.openRows().length },
+    { id: 'held', label: 'ถือไว้ตรวจ', count: this.heldCount() },
     { id: 'closed', label: 'คะแนนตอนปิด', count: this.closedRows().length },
     { id: 'trend', label: 'แนวโน้มดัชนี' },
   ]);
 
   protected setActiveTab(id: string): void {
-    if (id === 'bento' || id === 'open' || id === 'closed' || id === 'trend') {
+    if (id === 'bento' || id === 'open' || id === 'held' || id === 'closed' || id === 'trend') {
       this.activeTab.set(id);
+      if (id === 'held') void this.loadHeld();
     }
   }
 
@@ -455,6 +489,7 @@ export class MyWorkspacePage {
 
   protected readonly hasActions = computed(
     () =>
+      this.heldCount() > 0 ||
       this.qaWait().tickets.length > 0 ||
       this.closedNoActualTickets().length > 0 ||
       this.staleTickets().length > 0 ||
