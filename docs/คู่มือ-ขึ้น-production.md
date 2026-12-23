@@ -40,7 +40,7 @@ alias dc='docker compose -f docker-compose.yml -f docker-compose.prod.yml -f doc
 
 | ตัวแปร | ค่า | บังคับ |
 |---|---|---|
-| `MANDAY_TAG` | `3.0.0` — แท็ก image ของ api/worker/migrate/web (ใช้ย้อนเวอร์ชัน) | ✅ |
+| `MANDAY_TAG` | `3.1.0` — แท็ก image ของ api/worker/migrate/web (ใช้ย้อนเวอร์ชัน) | ✅ |
 | `APP_URL` | `https://<โดเมนจริง>` (ไม่มี `/` ท้าย) | ✅ compose หยุดถ้าว่าง |
 | `POSTGRES_PASSWORD` | รหัสผ่านยาวสุ่ม (owner ของ schema) | ✅ compose หยุดถ้าว่าง |
 | `TOKEN_ENC_KEY` / `secrets/token_enc_key` | สุ่ม ≥ 32 ตัวอักษร เช่น `openssl rand -base64 48` · **เก็บสำรองนอกเครื่อง** — หายแล้ว token ที่เข้ารหัสในฐานข้อมูลอ่านไม่ได้ | ✅ API ไม่ขึ้นถ้าไม่มี |
@@ -70,8 +70,8 @@ dc config api worker | grep -E '^ {6}(AUTH_DEV_LOGIN|NODE_ENV|OPENPROJECT_WRITEB
 ## 4. Build image
 
 ```sh
-git fetch --tags && git checkout v3.0.0
-dc build            # ได้ manday-api:3.0.0 และ manday-web:3.0.0
+git fetch --tags && git checkout v3.1.0
+dc build            # ได้ manday-api:3.1.0 และ manday-web:3.1.0
 docker image ls | grep manday
 ```
 
