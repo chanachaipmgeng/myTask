@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { AuthService } from '../../src/auth/auth.service';
+import { samePassword } from '../../src/common/crypto';
 import { rateLimitBucket } from '../../src/common/security';
 import { readConfig } from '../../src/config';
 
@@ -24,6 +25,14 @@ describe('test sign-in (user name + shared test password)', () => {
 
   it('refuses to start UAT with a password that is easy to guess', () => {
     assert.throws(() => config({ APP_ENV: 'uat', AUTH_TEST_PASSWORD: 'short' }), /AUTH_TEST_PASSWORD/);
+  });
+
+  it('compares the whole password, whatever its length or script', async () => {
+    assert.equal(await samePassword(PASSWORD, PASSWORD), true);
+    assert.equal(await samePassword('รหัสทดสอบยาวพอ', 'รหัสทดสอบยาวพอ'), true);
+    for (const wrong of ['', PASSWORD.slice(0, -1), `${PASSWORD}x`, PASSWORD.toUpperCase()]) {
+      assert.equal(await samePassword(wrong, PASSWORD), false, wrong);
+    }
   });
 
   it('turns away a wrong password before looking anyone up, and records it', async () => {

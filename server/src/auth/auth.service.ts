@@ -1,7 +1,7 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Response } from 'express';
 import { AccessRole, Person } from '../../../shared/domain/models';
-import { randomToken, timingSafeEqualStr } from '../common/crypto';
+import { randomToken, samePassword } from '../common/crypto';
 import { APP_CONFIG, AppConfig } from '../config';
 import { Db } from '../db/db.service';
 import {
@@ -179,7 +179,7 @@ export class AuthService {
   /** UAT only (config.testLoginPassword): a user name with the shared test password. */
   async loginWithTestPassword(personId: string, password: string, res: Response): Promise<AuthUser> {
     const expected = this.config.testLoginPassword;
-    const person = expected && timingSafeEqualStr(password, expected) ? await getPerson(this.db, personId) : null;
+    const person = expected && (await samePassword(password, expected)) ? await getPerson(this.db, personId) : null;
     if (!person || person.active === false) {
       if (expected) await this.db.audit(null, 'auth.test_login_failed', personId.slice(0, 80), {});
       // One answer for every reason, so names cannot be tried out.
