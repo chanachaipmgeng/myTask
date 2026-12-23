@@ -60,7 +60,9 @@ async function bootstrap(): Promise<void> {
   app.use(originCsrfMiddleware(allowedOriginSet, config.production));
   app.use(createRateLimiterMiddleware({ store: createRateLimitStore(config.redisUrl) }));
   app.useGlobalFilters(new AllExceptionsFilter(config.production));
-  app.enableShutdownHooks();
+  // Exit by ourselves: in a container node is process 1, where Nest's repeated SIGTERM does nothing, and an
+  // open Redis connection then kept the old container alive until Docker killed it 10 seconds later.
+  app.enableShutdownHooks([], { useProcessExit: true });
 
   if (config.runMigrationsOnBoot) {
     await migrateWithUrl(config.databaseMigrationUrl, config.dbSsl, (line) => console.log(line));

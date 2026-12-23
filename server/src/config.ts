@@ -84,6 +84,10 @@ export function jobsEnabled(config: Pick<AppConfig, 'appRole'>): boolean {
 
 export interface AppConfig {
   production: boolean;
+  /** Which copy of the system this is (uat, prd, …). Shown on screen unless it is the real one. */
+  appEnv: string;
+  /** Release tag of the running image. */
+  appVersion: string;
   appRole: AppRole;
   /** Apply pending migrations when the process starts. Off in production: run migrate-cli instead. */
   runMigrationsOnBoot: boolean;
@@ -260,6 +264,8 @@ export function readConfig(rawEnv: NodeJS.ProcessEnv = process.env): AppConfig {
   const databaseUrl = env['DATABASE_URL'] ?? 'postgres://manday:manday@localhost:5433/manday';
   return {
     production,
+    appEnv: (env['APP_ENV'] ?? '').trim().toLowerCase(),
+    appVersion: (env['APP_VERSION'] ?? '').trim(),
     appRole: parseAppRole(env['APP_ROLE']),
     runMigrationsOnBoot: bool(env['RUN_MIGRATIONS_ON_BOOT'], !production),
     databaseMigrationUrl: (env['DATABASE_MIGRATION_URL'] ?? '').trim() || databaseUrl,

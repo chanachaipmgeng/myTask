@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { THAI_TIME } from '../common/job-schedule';
 import {
   KpiPeriodType,
   buildPeriodSnapshots,
@@ -53,8 +54,8 @@ export class KpiSnapshotService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  /** Daily 03:00 — purge expired sessions so sessions table stays bounded. */
-  @Cron('0 3 * * *')
+  /** Daily 03:00 Thai time — purge expired sessions so sessions table stays bounded. */
+  @Cron('0 3 * * *', THAI_TIME)
   async cleanupExpiredSessions(): Promise<void> {
     if (!jobsEnabled(this.config)) {
       return;
@@ -66,8 +67,8 @@ export class KpiSnapshotService {
     }
   }
 
-  /** 1st of each month at 02:00 — capture previous month (and quarter when due), unless already locked. */
-  @Cron('0 2 1 * *')
+  /** 1st of each month at 02:00 Thai time — capture previous month (and quarter when due), unless already locked. */
+  @Cron('0 2 1 * *', THAI_TIME)
   async scheduledCapture(): Promise<void> {
     if (!jobsEnabled(this.config)) {
       return;

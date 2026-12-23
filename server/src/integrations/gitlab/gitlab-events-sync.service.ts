@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { CronJob } from 'cron';
+import { thaiCronJob } from '../../common/job-schedule';
 import { mapPool } from '../../common/ttl-cache';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
 import { missingGitLabUsernames } from '../../data/gitlab-status.repo';
@@ -30,7 +30,7 @@ export class GitLabEventsSyncService implements OnModuleInit {
     const expr = this.config.gitlab.eventsCron;
     if (!expr) return;
     try {
-      const job = new CronJob(expr, () => {
+      const job = thaiCronJob(expr, () => {
         void this.syncAll();
       });
       this.schedulerRegistry.addCronJob('gitlab-events-sync', job);

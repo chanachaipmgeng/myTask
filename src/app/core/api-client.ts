@@ -415,6 +415,7 @@ export interface BootstrapResponse {
   teamStaging?: 'rd' | 'all';
   /** false = ย้ายสถานะใบของ myProject จากที่นี่ไม่ได้ */
   openprojectWriteback?: boolean;
+  deployment?: import('../../../shared/domain/deployment').DeploymentInfo;
   visibility?: VisibilityConfig | null;
   masterData?: import('../../../shared/domain/master-registry').MasterRegistrySnapshot | null;
   rubrics?: RubricDefinition[];

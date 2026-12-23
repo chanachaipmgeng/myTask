@@ -17,6 +17,7 @@ export class ProfileMenuDialogComponent {
   readonly team = input('');
   readonly avatarUrl = input<string | null>(null);
   readonly initials = input('');
+  readonly version = input('');
 
   readonly closed = output<void>();
   readonly openWorkspace = output<void>();

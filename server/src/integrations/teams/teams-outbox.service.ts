@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { THAI_TIME } from '../../common/job-schedule';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../../config';
 import { decryptSecret } from '../../common/crypto';
 import { connectionToken, getConnection } from '../../data/settings.repo';
@@ -112,7 +113,7 @@ export class TeamsOutboxService {
   }
 
   /** Every minute on the worker: retry due messages. Row locks keep two workers apart. */
-  @Cron('*/1 * * * *')
+  @Cron('*/1 * * * *', THAI_TIME)
   async deliverDue(): Promise<{ sent: number; retried: number; dead: number }> {
     const stats = { sent: 0, retried: 0, dead: 0 };
     if (!jobsEnabled(this.config)) return stats;

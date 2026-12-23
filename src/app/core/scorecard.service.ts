@@ -13,6 +13,7 @@ import {
   applyMasterRegistrySnapshot,
   applyMyPermissions,
   applyRemoteSettings,
+  deploymentInfo,
   openprojectWriteback,
   teamStagingMode,
   levelOverrides,
@@ -466,6 +467,7 @@ export class ScorecardService {
         teamStagingMode.set(data.teamStaging);
       }
       openprojectWriteback.set(data.openprojectWriteback === true);
+      deploymentInfo.set(data.deployment ?? { env: '' });
 
       if (!data.auth.authenticated || !data.auth.person) {
         setSessionUser(null, null);

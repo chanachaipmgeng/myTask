@@ -31,6 +31,16 @@
         <h1 id="login-title" class="login-card__title">เข้าสู่ระบบ</h1>
         <p class="login-card__sub">ใช้บัญชี Microsoft ขององค์กร (Entra ID) ไม่ต้องตั้งรหัสผ่านแยก</p>
 
+        @if (envBadge(); as env) {
+          <div class="login-alert login-alert--warning" role="status">
+            <span class="e-icons e-warning" aria-hidden="true"></span>
+            <div>
+              <strong>นี่คือ {{ env.label }}</strong>
+              <p>{{ env.hint }}</p>
+            </div>
+          </div>
+        }
+
         @if (ssoError(); as err) {
           <div class="login-alert login-alert--danger" role="alert">
             <span class="e-icons e-warning" aria-hidden="true"></span>

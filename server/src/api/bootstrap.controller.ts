@@ -83,6 +83,7 @@ export class BootstrapController {
         ticketsDeferred: true as const,
         settings: null,
         teamStaging: staging,
+        deployment: { env: this.config.appEnv },
         departments: [],
         teams: [],
         disputes: [],
@@ -189,6 +190,7 @@ export class BootstrapController {
       ticketsDeferred: true as const,
       settings,
       teamStaging: staging,
+      deployment: { env: this.config.appEnv, version: this.config.appVersion },
       /** Off: the status of a myProject ticket cannot be changed from here. */
       openprojectWriteback: this.config.openproject.writeback,
       departments,

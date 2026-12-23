@@ -99,6 +99,15 @@ describe('e2e: governance, privacy and ticket loading over HTTP', () => {
     assert.ok(log.body.entries.some((e) => e.action === 'privacy.export'));
   });
 
+  it('tells signed-in users which release they are on', async () => {
+    const member = new Client();
+    const before = await member.get<{ deployment: { version?: string } }>('/api/bootstrap');
+    assert.equal('version' in before.body.deployment, false);
+    await member.login(MEMBER);
+    const after = await member.get<{ deployment: { version?: string } }>('/api/bootstrap');
+    assert.equal(typeof after.body.deployment.version, 'string');
+  });
+
   it('returns only changes on a delta ticket load', async () => {
     const lead = new Client();
     await lead.login(LEAD);

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { CronJob } from 'cron';
+import { thaiCronJob } from '../../common/job-schedule';
 import { AccessRole, Level, LiveTicketFields, Person, Ticket, WorkflowStatus } from '../../../../shared/domain/models';
 import {
   buildMasterMapperRules,
@@ -205,7 +205,7 @@ export class OpenProjectSyncService implements OnModuleInit {
       return;
     }
     try {
-      const job = new CronJob(expr, () => {
+      const job = thaiCronJob(expr, () => {
         void this.scheduledSync();
       });
       this.schedulerRegistry.addCronJob('openproject-sync', job);
@@ -221,7 +221,7 @@ export class OpenProjectSyncService implements OnModuleInit {
     // Watchdog: a tick can be lost (restart right on the boundary, a paused host); start a
     // catch-up run when no sync started within one interval plus grace.
     this.syncIntervalMs = cronIntervalMs(expr);
-    const watchdog = new CronJob(SYNC_WATCHDOG_CRON, () => {
+    const watchdog = thaiCronJob(SYNC_WATCHDOG_CRON, () => {
       void this.catchUpIfStale('watchdog');
     });
     this.schedulerRegistry.addCronJob('openproject-sync-watchdog', watchdog);

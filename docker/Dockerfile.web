@@ -3,8 +3,8 @@ FROM node:22-bookworm AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-# npm install (not ci): optional native deps differ between Windows lockfiles and Linux builders.
-RUN npm install --no-audit --no-fund
+# ci, not install: the same commit must always build the same app (CI installs this lockfile on Linux too).
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 

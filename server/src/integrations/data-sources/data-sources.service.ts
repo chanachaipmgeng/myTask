@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { CronJob } from 'cron';
+import { thaiCronJob } from '../../common/job-schedule';
 import {
   DataSourceTestResult,
   LeaveSyncResult,
@@ -79,7 +79,7 @@ export class DataSourcesService implements OnModuleInit {
     const expr = this.config.hrplus.leaveCron;
     if (!expr) return;
     try {
-      const job = new CronJob(expr, () => {
+      const job = thaiCronJob(expr, () => {
         void this.scheduledLeaveSync();
       });
       this.schedulerRegistry.addCronJob('hr-leave-sync', job);

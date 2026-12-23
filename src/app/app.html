@@ -336,6 +336,10 @@
             </button>
           </div>
 
+          @if (envBadge(); as env) {
+            <span class="env-badge" [title]="env.hint">{{ env.label }}</span>
+          }
+
           @if (teamStaging() === 'rd') {
             <span class="navbar-status-pill is-staging-rd">
               <span class="status-label" title="ช่วงทดลองใช้: แสดงเฉพาะพนักงานที่เปิดใช้งานในระบบ (ตั้งที่ องค์กร &amp; บุคลากร) และใบงานของคนกลุ่มนี้">ช่วงทดลอง · เฉพาะคนที่เปิดใช้</span>
@@ -555,6 +559,7 @@
     [team]="workspaceFilter.selfTeamLabel() || ''"
     [avatarUrl]="avatarError() ? null : userAvatarUrl()"
     [initials]="userAvatarInitials()"
+    [version]="appVersion()"
     (closed)="profileMenuOpen.set(false)"
     (openWorkspace)="openMyWorkspace(); onNavClose()"
     (logout)="logout()"

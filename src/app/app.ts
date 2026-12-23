@@ -11,6 +11,7 @@ import {
   effectiveRole,
   openprojectProjectCatalog,
   setWorkspaceMode,
+  deploymentInfo,
   teamStagingMode,
   trackWeights,
   viewAsRole,
@@ -65,6 +66,7 @@ import {
   matchNavId,
   screenTitle,
 } from './core/navigation';
+import { environmentBadge } from '../../shared/domain/deployment';
 import { countTeamOpenTickets } from '../../shared/domain/ticket-counts';
 import { resolvePersonTeamId } from '../../shared/domain/work-views';
 
@@ -117,6 +119,8 @@ export class App implements AfterViewInit {
   private readonly viewport = inject(ViewportService);
   protected readonly bell = inject(BellService);
   protected readonly teamStaging = teamStagingMode;
+  protected readonly envBadge = computed(() => environmentBadge(deploymentInfo().env));
+  protected readonly appVersion = computed(() => deploymentInfo().version ?? '');
   protected readonly filterFields = { text: 'text', value: 'value' };
 
   @ViewChild('toast') private toast?: ToastComponent;

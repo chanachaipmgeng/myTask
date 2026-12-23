@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 import { loadEnv, readConfig } from '../config';
 import { poolAsQueryable } from './db.service';
-import { rotateConnectionSecrets, rotateDataSourceSecrets } from './rotate-keys';
+import { rotateAllSecrets } from './rotate-keys';
 
 /**
  * TOKEN_ENC_KEY rotation (docs/คู่มือ-secrets.md):
@@ -24,12 +24,7 @@ async function main(): Promise<void> {
   try {
     await client.query('BEGIN');
     const q = poolAsQueryable(client as unknown as Pool);
-    const connections = await rotateConnectionSecrets(q, config.tokenEncKey, config.tokenEncKeyPrev);
-    const sources = await rotateDataSourceSecrets(q, config.tokenEncKey, config.tokenEncKeyPrev);
-    const result = {
-      rotated: [...connections.rotated, ...sources.rotated.map((id) => `data_sources:${id}`)],
-      alreadyCurrent: [...connections.alreadyCurrent, ...sources.alreadyCurrent.map((id) => `data_sources:${id}`)],
-    };
+    const result = await rotateAllSecrets(q, config.tokenEncKey, config.tokenEncKeyPrev);
     await client.query(
       `INSERT INTO audit_log (actor_id, action, target, detail) VALUES (NULL, 'security.key_rotation', 'connections', $1)`,
       [JSON.stringify({ rotated: result.rotated, alreadyCurrent: result.alreadyCurrent })],

@@ -1,178 +1,200 @@
-# คู่มือขึ้น production (Runbook)
+# คู่มือขึ้นระบบบนเครื่อง Linux (UAT และ PRD)
 
-> ใช้กับ **v3.0.0** ขึ้นไป · ขั้นตอนนี้ต้องซ้อมบน staging ให้ผ่านครบ 1 รอบก่อนขึ้นจริง (ดู [§10](#10-ซ้อมบน-staging))
-> เอกสารที่เกี่ยวข้อง: [คู่มือ.md](คู่มือ.md) (ติดตั้ง/ตั้งค่า) · [คู่มือ-secrets.md](คู่มือ-secrets.md) · [คู่มือ-สำรองและกู้คืน.md](คู่มือ-สำรองและกู้คืน.md) · [CHANGELOG.md](../CHANGELOG.md)
+> ใช้กับเวอร์ชันหลัง v3.1.0 · ซ้อมบน Docker ในเครื่องพัฒนาแล้วเมื่อ 23 ธ.ค. 2026 ด้วยข้อมูลจริงทั้งชุด (24,985 ใบ) ยังไม่เคยรันบนเครื่อง Linux จริง
+> เอกสารที่เกี่ยวข้อง: [คู่มือ.md](คู่มือ.md) (ติดตั้ง/ตั้งค่า) · [คู่มือ-สำรองและกู้คืน.md](คู่มือ-สำรองและกู้คืน.md) · [คู่มือ-secrets.md](คู่มือ-secrets.md)
 
-ทุกคำสั่งในเอกสารนี้รันที่โฟลเดอร์รีโปบนเครื่อง production และใช้ compose 3 ไฟล์ซ้อนกัน ตั้ง alias ไว้ก่อน:
+ทุกอย่างทำผ่านสคริปต์เดียวคือ `scripts/mytask.sh` ตอนนี้สั่งเอง ต่อไป GitLab CI เรียกสคริปต์เดียวกัน
 
-```sh
-alias dc='docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.secrets.yml'
+```
+ผู้ใช้ ── https 443 ── nginx ด้านหน้า ─┬─ โดเมนจริง   ── PRD (web · API · worker · DB · redis · สำรองข้อมูล)
+                    (mytask-edge)    └─ โดเมนทดสอบ ── UAT (ชุดเดียวกัน แยก DB รหัส และคีย์)
 ```
 
-(ถ้าไม่ใช้ไฟล์ secrets ให้ตัด `-f docker-compose.secrets.yml` ออก แล้วใส่ค่าใน `.env` แทน)
+- **PRD และ UAT แยกขาดจากกัน** คนละเครือข่าย UAT มองไม่เห็นฐานข้อมูลของ PRD และถูกจำกัด RAM/CPU
+- **UAT อ่าน myProject ได้แต่เขียนกลับไม่ได้** สคริปต์ปิดให้เสมอแม้ไฟล์ตั้งค่าจะเปิดไว้ และไม่ใช้ webhook ของ Teams จากไฟล์ตั้งค่า
+- **PRD รับเฉพาะ image ที่ผ่าน UAT แล้ว** ตรวจจากรหัสของ image ไม่ใช่แค่ชื่อเวอร์ชัน
+- หลังช่วงทดสอบให้ปิด UAT ไว้ ข้อมูลยังอยู่ เปิดใหม่เมื่อจะอัปเดตรอบถัดไป
 
 ---
 
-## 1. เตรียมเครื่อง
+## 1. สิ่งที่ต้องเตรียม
 
 | รายการ | ค่าที่ต้องมี |
 |---|---|
-| Docker Engine + Compose | Compose **≥ 2.24** (`docker compose version`) — ไฟล์ prod ใช้ `!reset` |
-| เครื่อง | Linux x86_64 · RAM ≥ 4 GB · ดิสก์ว่าง ≥ 20 GB (ฐานข้อมูล + `backups/`) |
-| HTTPS | ต้องมี reverse proxy ที่ทำ TLS อยู่หน้า `web` (`:8080`) — คุกกี้ session ตั้ง `Secure` เมื่อ `NODE_ENV=production` จึง **ล็อกอินผ่าน http ไม่ได้** · proxy ต้องส่ง `X-Forwarded-Proto` / `X-Forwarded-For` (API ตั้ง `trust proxy 1`) |
-| DNS | ชื่อโดเมนจริง เช่น `https://scorecard.myhr.co.th` = ค่า `APP_URL` |
-| พอร์ตที่เปิด | เปิดสู่ภายนอกเฉพาะ 443 ของ proxy · ไฟล์ prod ไม่เปิดพอร์ต `db` และ `api` บนเครื่องอยู่แล้ว · Prometheus/Grafana ผูก `127.0.0.1` |
-| ออกอินเทอร์เน็ต | API ต้องเรียกได้: myProject (`OPENPROJECT_URL`), GitLab, HRPlus, `login.microsoftonline.com`, webhook ของ Teams |
+| เครื่อง | Linux x86_64 · RAM 8 GB · 4 CPU · ดิสก์ 60 GB (UAT และ PRD อยู่ด้วยกัน) |
+| โปรแกรม | Docker Engine + Compose **≥ 2.24** · `git` · `curl` · `openssl` · `rsync` |
+| โดเมน | 2 ชื่อชี้มาที่เครื่องนี้ ชื่อจริงและชื่อทดสอบ |
+| ใบรับรอง HTTPS | ของทั้งสองชื่อ เป็นไฟล์ `.crt` (รวม chain) และ `.key` · เข้าผ่าน http ไม่ได้ เพราะคุกกี้เข้าระบบใช้กับ https เท่านั้น |
+| พอร์ตขาเข้า | 443 และ 80 เท่านั้น (80 พาไป https) · ชุด UAT/PRD ไม่เปิดพอร์ตเอง |
+| ขาออก | myProject · GitLab · HRPlus · `login.microsoftonline.com` · Teams · Docker Hub และ npm (ตอน build) |
+| ที่เก็บสำรองนอกเครื่อง | เครื่องอื่นที่เข้าด้วย ssh หรือโฟลเดอร์แชร์ที่ mount ไว้ |
 
-## 2. ลงทะเบียนแอปใน Microsoft Entra ID
+**Microsoft Entra ID** ใช้ app registration เดิมได้ เพิ่ม Redirect URI (Web) สองรายการ:
+`https://<โดเมนจริง>/api/auth/oidc/callback` และ `https://<โดเมนทดสอบ>/api/auth/oidc/callback` · จดวันหมดอายุของ client secret ลงปฏิทินทีม ถ้าหมดอายุทุกคนจะเข้าระบบไม่ได้
 
-1. Entra admin center → **App registrations → New registration** · ชนิดบัญชี: เฉพาะองค์กรนี้ (single tenant)
-2. **Redirect URI** (Web): `${APP_URL}/api/auth/oidc/callback` เช่น `https://scorecard.myhr.co.th/api/auth/oidc/callback` (ถ้าตั้ง `OIDC_CALLBACK_URL` เอง ต้องตรงกันทุกตัวอักษร)
-3. **Certificates & secrets → New client secret** · จดค่าไว้ใส่ `OIDC_CLIENT_SECRET` และจดวันหมดอายุลงปฏิทินทีม (secret หมดอายุ = ทุกคนล็อกอินไม่ได้)
-4. **API permissions**: Microsoft Graph แบบ delegated `openid`, `profile`, `email` (ค่าเริ่ม `OIDC_SCOPES=openid profile email`)
-5. จด **Directory (tenant) ID** และ **Application (client) ID**
-   - `OIDC_ISSUER_URL=https://login.microsoftonline.com/<tenant-id>/v2.0`
-   - `OIDC_CLIENT_ID=<client-id>`
-
-## 3. ตั้งค่า `.env` และ secrets
-
-คัดลอก `.env.example` เป็น `.env` แล้วกรอก · secret ให้ใส่เป็นไฟล์ใน `./secrets/` (ไฟล์ละค่า, `chmod 600`, ห้าม commit) ตาม [คู่มือ-secrets.md](คู่มือ-secrets.md) · `docker-compose.secrets.yml` ต้องการไฟล์ครบ 4 ไฟล์: `token_enc_key`, `database_url`, `oidc_client_secret`, `metrics_token` (ไฟล์ที่มีค่าจะชนะตัวแปรชื่อเดียวกันใน `.env`) · token อื่น (`OPENPROJECT_API_TOKEN`, `HRPLUS_TOKEN`, …) ใส่ใน `.env` หรือเพิ่มเป็นไฟล์แบบเดียวกันได้
-
-| ตัวแปร | ค่า | บังคับ |
-|---|---|---|
-| `MANDAY_TAG` | `3.1.0` — แท็ก image ของ api/worker/migrate/web (ใช้ย้อนเวอร์ชัน) | ✅ |
-| `APP_URL` | `https://<โดเมนจริง>` (ไม่มี `/` ท้าย) | ✅ compose หยุดถ้าว่าง |
-| `POSTGRES_PASSWORD` | รหัสผ่านยาวสุ่ม (owner ของ schema) | ✅ compose หยุดถ้าว่าง |
-| `TOKEN_ENC_KEY` / `secrets/token_enc_key` | สุ่ม ≥ 32 ตัวอักษร เช่น `openssl rand -base64 48` · **เก็บสำรองนอกเครื่อง** — หายแล้ว token ที่เข้ารหัสในฐานข้อมูลอ่านไม่ได้ | ✅ API ไม่ขึ้นถ้าไม่มี |
-| `secrets/database_url` | เริ่มด้วย owner URL `postgres://manday:<POSTGRES_PASSWORD>@db:5432/manday` แล้วเปลี่ยนเป็น `manday_app` ในขั้น 5.3 | ✅ |
-| `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `secrets/oidc_client_secret` | จากขั้น 2 | ✅ |
-| `OIDC_ALLOWED_EMAIL_DOMAINS` | `myhr.co.th` | ✅ |
-| `OIDC_BOOTSTRAP_ADMIN_EMAILS` | อีเมลแอดมินคนแรก 1–2 คน (คั่นด้วย `,`) | ✅ |
-| `SYNCFUSION_LICENSE` | license key (ใช้ตอน build web; ว่าง = มีแถบ trial) | ✅ |
-| `OPENPROJECT_URL`, `OPENPROJECT_API_TOKEN` | `https://myprojectplus.myhr.co.th` + token ของบัญชีบริการ | ✅ |
-| `OPENPROJECT_WRITEBACK` | **`false`** ตอนขึ้นครั้งแรก — เปิดภายหลังเมื่อทีมตกลงแล้ว (ปุ่มเปลี่ยน Programmer, แก้ custom field, สร้างใบงาน ต้องใช้) | ✅ |
-| `OPENPROJECT_TEAM_STAGING` | `rd` = เปิดเฉพาะทีม R&D ช่วงนำร่อง · `all` = ทุกทีม | ✅ ตัดสินก่อนขึ้น |
-| `HRPLUS_URL`, `HRPLUS_TOKEN` | ปฏิทินวันหยุด (token ของวันลาตั้งในหน้า `/admin/data-integration` แทน) | แนะนำ |
-| `GITLAB_URL`, `GITLAB_API_TOKEN`, `GITLAB_WEBHOOK_SECRET` | `read_api` token · secret ของ webhook | แนะนำ |
-| `TEAMS_WEBHOOK_URL` | webhook ช่องแจ้งเตือนกลาง (webhook รายทีมตั้งใน `/teams`) | แนะนำ |
-| `METRICS_TOKEN` / `secrets/metrics_token` | ถ้าจะใช้ Prometheus (production ไม่มี token = `/metrics` ตอบ 403) | ไม่บังคับ |
-
-ไฟล์ `docker-compose.prod.yml` บังคับค่าเหล่านี้ให้เองแล้ว ไม่ต้องใส่: `NODE_ENV=production`, `AUTH_DEV_LOGIN=false` (และ API ปิด dev login เองเสมอเมื่อเป็น production), `DISABLE_AUTO_SEED=true`, `RUN_MIGRATIONS_ON_BOOT=false`, `REDIS_URL=redis://redis:6379`
-
-ตรวจก่อนไปต่อ — ต้องไม่มี error และต้องเห็น service ครบ:
+## 2. วางโค้ดและสร้างไฟล์ตั้งค่า
 
 ```sh
-dc config --services     # db db-backup migrate redis api web worker
-# ค่าใน service จริง (ย่อหน้า 6 ช่อง) — ต้องได้ false / production / false ทุกชุด (api, worker และ migrate ที่ติดมา)
-dc config api worker | grep -E '^ {6}(AUTH_DEV_LOGIN|NODE_ENV|OPENPROJECT_WRITEBACK):'
+sudo mkdir -p /opt/mytask && sudo chown "$USER" /opt/mytask
+git clone <ที่อยู่ repo> /opt/mytask/app && cd /opt/mytask/app
+sh scripts/mytask.sh init uat <โดเมนทดสอบ>
+sh scripts/mytask.sh init prd <โดเมนจริง>
 ```
 
-## 4. Build image
+| ที่อยู่ | มีอะไร |
+|---|---|
+| `/opt/mytask/uat.env` · `prd.env` | ค่าของแต่ละชุด รหัสฐานข้อมูลและคีย์สุ่มมาให้แล้ว |
+| `/opt/mytask/server.env` | ค่าร่วมของเครื่อง: `SYNCFUSION_LICENSE` `OFFSITE_TARGET` พอร์ต |
+| `/opt/mytask/certs/` | `<โดเมน>.crt` และ `<โดเมน>.key` |
+| `/opt/mytask/backups/<ชุด>/` | ไฟล์สำรองตามรอบ และ `releases/` ก่อนอัปเดตทุกครั้ง |
+
+**เก็บสำเนา `prd.env` ไว้นอกเครื่อง** ถ้า `TOKEN_ENC_KEY` หาย จะอ่าน token ที่บันทึกในฐานข้อมูลไม่ได้
+
+ค่าที่ต้องกรอกเอง (คัดจาก `.env` ของเครื่องเดิมได้):
+
+| ตัวแปร | หมายเหตุ |
+|---|---|
+| `OIDC_ISSUER_URL` `OIDC_CLIENT_ID` `OIDC_CLIENT_SECRET` `OIDC_ALLOWED_EMAIL_DOMAINS` | บังคับ ไม่มีแล้วเข้าระบบไม่ได้ |
+| `OIDC_BOOTSTRAP_ADMIN_EMAILS` | ใช้เฉพาะตอนเริ่มจากฐานข้อมูลว่าง (ข้อ 7) |
+| `OPENPROJECT_URL` `OPENPROJECT_API_TOKEN` | PRD ควรใช้บัญชีกลาง เพราะการเขียนกลับขึ้นชื่อเจ้าของ token |
+| `OPENPROJECT_TEAM_STAGING` | `rd` = เปิดเฉพาะทีม R&D เหมือนเครื่องเดิม · `all` = ทุกทีม ค่านี้มีผลตอนซิงก์รายชื่อพนักงาน |
+| `OPENPROJECT_WRITEBACK` | เริ่มที่ `false` เสมอ เปิดเฉพาะ PRD ในข้อ 6 |
+| `GITLAB_*` `HRPLUS_TOKEN` `TEAMS_WEBHOOK_URL` | ตามที่ใช้อยู่ · UAT ไม่ต้องใส่ Teams |
+
+ห้ามคัด `TOKEN_ENC_KEY` และ `DATABASE_URL` จากเครื่องเดิมมาทับค่าที่สุ่มให้
+
+## 3. เปิด UAT
 
 ```sh
-git fetch --tags && git checkout v3.1.0
-dc build            # ได้ manday-api:3.1.0 และ manday-web:3.1.0
-docker image ls | grep manday
+git fetch --tags && git checkout v<เวอร์ชัน>
+sh scripts/mytask.sh build <เวอร์ชัน>
+sh scripts/mytask.sh deploy uat <เวอร์ชัน>
 ```
 
-## 5. ขึ้นระบบครั้งแรก
-
-### 5.1 เปิด stack
+วางใบรับรอง แล้วเปิด nginx ด้านหน้า (อ่านกุญแจด้วยผู้ใช้หมายเลข 101):
 
 ```sh
-dc up -d
-dc ps                # migrate = Exited (0) · api/web = healthy · worker/redis/db/db-backup = running
-dc logs migrate      # ต้องจบที่ migration 034 โดยไม่มี error
+sudo chown 101 /opt/mytask/certs/* && sudo chmod 400 /opt/mytask/certs/*.key
+sh scripts/mytask.sh edge
 ```
 
-ลำดับที่ compose ทำให้: `db` → `migrate` (รันครั้งเดียวด้วย owner) → `api` + `worker` → `web` · ถ้า `migrate` ไม่ผ่าน api จะไม่ขึ้น
+ถ้ายังมีใบรับรองแค่ของ UAT ก็เปิดได้ คำสั่งจะเตือนว่าข้ามโดเมนจริงไปก่อน · เมื่อ PRD ใช้งานแล้ว ถ้าไฟล์ของ PRD หาย คำสั่งจะหยุดและไม่แตะ nginx ที่เปิดอยู่
 
-### 5.2 ตรวจสุขภาพ
+## 4. นำข้อมูลจริงมาลงที่ UAT
+
+ขั้นนี้คือการซ้อมย้ายจริง ทำบนเครื่องเดิมก่อน (ไม่ต้องหยุดระบบ):
 
 ```sh
-dc exec api node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(console.log)"
-curl -sI https://<โดเมน>/ | head -1          # 200
-curl -s  https://<โดเมน>/api/health          # ผ่าน proxy
+docker exec manday-db pg_dump -Fc -U manday -d manday -f /tmp/mytask.dump
+docker cp manday-db:/tmp/mytask.dump .
 ```
 
-### 5.3 เปลี่ยน API ไปใช้ role สิทธิ์ต่ำ `manday_app`
+คัดไฟล์ไปที่เครื่องใหม่ แล้ว:
 
-```sh
-dc exec -T db psql -U manday -d manday -v ON_ERROR_STOP=1 \
-  -v app_password="<รหัสผ่านใหม่ของ manday_app>" < scripts/db-create-app-role.sql
-printf 'postgres://manday_app:%s@db:5432/manday' '<รหัสผ่านเดียวกัน>' > secrets/database_url
-dc up -d api worker   # migrate ยังใช้ owner ตามเดิม
-```
+1. ใส่คีย์เดิม (`TOKEN_ENC_KEY` ใน `.env` ของเครื่องเดิม) ที่ `TOKEN_ENC_KEY_PREV` ใน `uat.env`
+2. `sh scripts/mytask.sh restore uat mytask.dump`
+3. ดูบรรทัด `rotated … failed 0` แล้วลบค่า `TOKEN_ENC_KEY_PREV` ออก ตามด้วย `sh scripts/mytask.sh start uat`
 
-## 6. แอดมินคนแรก (ลำดับสำคัญ)
+ตอนลงข้อมูลที่ UAT สคริปต์จะตัดทุกคนออกจากระบบ ลบ webhook ของ Teams และข้อความที่ค้างส่ง เพื่อไม่ให้ชุดทดสอบส่งข้อความถึงคนจริง · ฐานข้อมูลเดิมไม่ถูกลบ แค่เปลี่ยนชื่อเป็น `manday_before_…`
 
-ระบบรับเฉพาะคนที่มีอยู่ในตารางพนักงานแล้ว (ผูกด้วยอีเมล) — คนที่ไม่มีจะเห็น「บัญชีองค์กรนี้ยังไม่ได้ผูกกับพนักงานในระบบ」 ยกเว้นอีเมลใน `OIDC_BOOTSTRAP_ADMIN_EMAILS` ซึ่งระบบสร้างบัญชี **`sso-<ชื่อหน้าอีเมล>` สิทธิ์ admin** ให้ตอนล็อกอินครั้งแรก
+## 5. ตรวจ UAT ก่อนขึ้น PRD
 
-1. **ให้แอดมินคนแรกล็อกอินด้วย Entra ก่อนซิงก์รายชื่อพนักงาน** — ถ้าซิงก์ก่อน ระบบจะพบอีเมลนั้นในรายชื่อและผูกเข้ากับพนักงานที่ซิงก์มา (สิทธิ์ตามข้อมูลที่ซิงก์ ซึ่งอาจเป็น member) แทนการสร้างแอดมิน
-   - ถ้าพลาดไปแล้ว: ให้แอดมินอีกคนใน `OIDC_BOOTSTRAP_ADMIN_EMAILS` ที่ยังไม่อยู่ในรายชื่อเข้าก่อน แล้วตั้งสิทธิ์ admin ให้คนแรกที่ `/admin` แท็บ「สิทธิ์ & บทบาท」(ค่าที่แก้มือจะไม่ถูกทับตอนกด「ใช้สิทธิ์ตาม myProject」)
-2. เมื่อซิงก์รายชื่อแล้ว (ขั้น 7.1) บัญชี `sso-…` จะถูกจับคู่ด้วยอีเมลเดียวกัน ไม่เกิดบัญชีซ้ำ
-3. ตรวจใน audit log ว่ามี `auth.oidc_bootstrap_admin` 1 แถวต่อแอดมิน
+- [ ] หน้าเข้าระบบบอกว่า「นี่คือ UAT」 และแถบบนมีป้าย UAT ทุกหน้า
+- [ ] เข้าด้วยบัญชี Microsoft ได้ทั้ง 3 สิทธิ์: ผู้ดูแล หัวหน้า พนักงาน · อีเมลนอกโดเมนถูกปฏิเสธ
+- [ ] จำนวนพนักงาน ใบงาน และคะแนนรวมตรงกับเครื่องเดิม
+- [ ] ปุ่ม「ตรวจ audit chain」ที่ `/admin` ผ่าน · `/admin/snapshot-check` ผ่านทุกด่าน
+- [ ] ซิงก์ myProject รอบถัดไปสำเร็จ (ทุก 15 นาที ดูที่ `/integrations`)
+- [ ] พนักงานไม่เห็นคะแนนเพื่อนบน `/team`
+- [ ] ปุ่มที่แก้ใบงานใน myProject ใช้ไม่ได้บน UAT
+- [ ] `BACKUP_DIR=/opt/mytask/backups/uat sh scripts/db-restore-drill.sh` ขึ้น `DRILL PASSED`
 
-## 7. ลำดับซิงก์ครั้งแรก
+สิ่งที่ต่างจากเครื่องเดิม เพราะรันแบบ production เป็นครั้งแรก:
 
-ทำตามลำดับ รอแต่ละข้อจบก่อน (ดูผลที่ `/integrations` → ประวัติการซิงก์)
+- แก้สูตรคะแนนต้องมีผู้อนุมัติคนที่สอง (`RUBRIC_REQUIRE_APPROVAL` เปิดเอง)
+- ไม่มีทางเข้าแบบนักพัฒนา
+- งานตามเวลาอยู่ใน container `worker` แยกจาก API
+
+## 6. ย้าย PRD
+
+แนะนำให้ทำหลังล็อกคะแนนวันที่ 1 เสร็จและตรวจแล้ว เลือกช่วงที่ไม่มีคนใช้
+
+1. `sh scripts/mytask.sh deploy prd <เวอร์ชันที่ผ่าน UAT>`
+2. **หยุดเครื่องเดิมก่อนสำรอง** เพื่อไม่ให้มีข้อมูลเข้าหลังจากนั้น: `docker stop manday-web manday-api` แล้วสร้างไฟล์แบบข้อ 4 (ฐานข้อมูลยังเปิดอยู่)
+3. ใส่คีย์เดิมที่ `TOKEN_ENC_KEY_PREV` ใน `prd.env` แล้ว `sh scripts/mytask.sh restore prd mytask.dump`
+4. เห็น `failed 0` แล้วลบ `TOKEN_ENC_KEY_PREV` · ตั้ง `OPENPROJECT_WRITEBACK=true` ถ้าจะให้แก้ใบใน myProject ได้เหมือนเดิม · `sh scripts/mytask.sh start prd`
+5. ตรวจรายการข้อ 5 อีกครั้งบนโดเมนจริง (ไม่ควรมีป้าย UAT)
+6. ตั้งสำเนาสำรองออกนอกเครื่อง (ข้อ 9)
+
+**ห้ามเปิดเครื่องเดิมพร้อม PRD** ทั้งสองจะซิงก์และเขียนกลับ myProject ซ้ำกัน · ถ้าต้องถอย ให้ `stop prd` แล้ว `docker start manday-api manday-web` ที่เครื่องเดิม ข้อมูลเดิมยังอยู่ครบ
+
+## 7. ถ้าเริ่มจากฐานข้อมูลว่าง
+
+ใช้เมื่อไม่ย้ายข้อมูลเดิมเท่านั้น
+
+1. ให้แอดมินคนแรก (อีเมลใน `OIDC_BOOTSTRAP_ADMIN_EMAILS`) เข้าระบบ **ก่อน** ซิงก์รายชื่อพนักงาน ระบบจะสร้างบัญชี `sso-…` สิทธิ์ผู้ดูแล ถ้าซิงก์ก่อน อีเมลนั้นจะผูกกับพนักงานที่ซิงก์มาและได้สิทธิ์ตามข้อมูลนั้น
+2. ซิงก์ตามลำดับ รอแต่ละข้อจบก่อน:
 
 | # | ทำที่ | ปุ่ม | ตรวจผล |
 |---|---|---|---|
-| 1 | `/integrations` | 「ซิงค์รายชื่อพนักงานจาก MyProject」 | จำนวนพนักงานใน `/workspace/people` ตรงกับ myProject |
-| 2 | `/admin/master-data` แท็บบทบาท | 「ใช้สิทธิ์ตาม myProject (n คน)」 · ตั้ง role 98/00/10/11 = member | ตรวจสิทธิ์ lead/manager ของหัวหน้าแต่ละทีมให้ถูก |
-| 3 | `/integrations` | 「ซิงก์ myProject」 (ใบงาน — รอบแรกนาน) | ไม่มี error ในประวัติ · `/work` มีใบงาน |
-| 4 | `/admin/projects` | 「ซิงก์โปรเจกต์จาก myProject」 · เปิด/ปิดโปรเจกต์ + ผูกทีม | โปรเจกต์ที่ใช้งานเปิดครบ |
-| 5 | `/admin/holidays` | 「ซิงก์จาก HRPlus」 | วันหยุดปีนี้ครบ (ราว 19 วัน) |
-| 6 | `/admin/data-integration` | เพิ่มแหล่งวันลา → ทดสอบ → ซิงก์ · จับคู่รหัสพนักงานที่「รอจับคู่」 | 「รอจับคู่」เหลือ 0 หรือเฉพาะคนที่ไม่ได้ใช้ระบบ |
-| 7 | `/integrations` แท็บ GitLab | 「ซิงก์ MR ตอนนี้」 · ตั้ง webhook ของ GitLab ชี้ `${APP_URL}/api/integrations/gitlab/webhook` พร้อม secret | `/mygit` มี MR |
+| 1 | `/integrations` | 「ซิงค์รายชื่อพนักงานจาก MyProject」 | จำนวนพนักงานตรงกับ myProject |
+| 2 | `/admin/master-data` แท็บบทบาท | 「ใช้สิทธิ์ตาม myProject (n คน)」 · ตั้ง role 98/00/10/11 = member | สิทธิ์ของหัวหน้าแต่ละทีมถูก |
+| 3 | `/integrations` | 「ซิงก์ myProject」 (รอบแรกนาน) | ไม่มี error · `/work` มีใบงาน |
+| 4 | `/admin/projects` | 「ซิงก์โปรเจกต์จาก myProject」 · เปิด/ปิดและผูกทีม | โปรเจกต์ที่ใช้งานเปิดครบ |
+| 5 | `/admin/holidays` | 「ซิงก์จาก HRPlus」 | วันหยุดปีนี้ครบ |
+| 6 | `/admin/data-integration` | เพิ่มแหล่งวันลา → ทดสอบ → ซิงก์ | 「รอจับคู่」เหลือเฉพาะคนที่ไม่ได้ใช้ระบบ |
+| 7 | `/integrations` แท็บ GitLab | 「ซิงก์ MR ตอนนี้」 · webhook ชี้ `<APP_URL>/api/integrations/gitlab/webhook` | `/mygit` มี MR |
 | 8 | `/teams` | ใส่ webhook รายทีม · ทดสอบส่ง | ข้อความเข้า Teams |
 
-หลังจากนี้ `worker` ซิงก์เองตาม cron (myProject ทุก 15 นาที, วันลาทุกวัน 05:30, วันหยุดวันที่ 1 ของเดือน 04:00, สำรองข้อมูลทุกชั่วโมง)
+## 8. อัปเดตเวอร์ชัน
 
-## 8. Smoke test หลังขึ้น
+```sh
+cd /opt/mytask/app && git fetch --tags && git checkout v<เวอร์ชันใหม่>
+sh scripts/mytask.sh build <เวอร์ชันใหม่>
+sh scripts/mytask.sh start uat                    # ถ้าปิดไว้
+sh scripts/mytask.sh deploy uat <เวอร์ชันใหม่>      # แล้วทดสอบ
+sh scripts/mytask.sh deploy prd <เวอร์ชันใหม่>
+sh scripts/mytask.sh stop uat
+```
 
-ทำด้วยบัญชีจริง (ใช้ e2e อัตโนมัติไม่ได้เพราะ production ไม่มี dev login):
+`deploy` ทำตามลำดับนี้ให้เอง: สำรองฐานข้อมูลและตรวจว่าไฟล์อ่านได้ → ปรับโครงสร้างฐานข้อมูล → เปิดชุดใหม่ → รอจน web API และ worker พร้อมครบ · ระหว่างเปลี่ยนชุดผู้ใช้จะเห็นหน้า「ระบบกำลังอัปเดต」ไม่กี่สิบวินาที
 
-- [ ] `/api/health` ตอบ ok ผ่านโดเมนจริง
-- [ ] ล็อกอิน Entra ได้ 3 สิทธิ์: admin, lead, member · ทุกคนเข้า `/me` ก่อน · เมนูตรงตาราง [คู่มือการใช้งานหน้าจอ §2.1](คู่มือการใช้งานหน้าจอ.md#21-เมนูและสิทธิ์ตามบทบาท)
-- [ ] อีเมลนอกโดเมน / คนที่ไม่อยู่ในรายชื่อ ถูกปฏิเสธด้วยข้อความภาษาไทย
-- [ ] `/login` ไม่มีฟอร์มนักพัฒนาและชิปบทบาท
-- [ ] `/work/board` แสดงการ์ด · เปิด drawer ใบงานได้ · **ห้ามลากการ์ดทดสอบบนบอร์ดจริง** (writeback ปิดอยู่ก็ไม่ควรลอง)
-- [ ] member ไม่เห็นคะแนนเพื่อนบน `/team`
-- [ ] `/admin/snapshot-check` ผ่าน 4/4 ด่านสำหรับงวดปัจจุบัน
-- [ ] Ping SLA / แจ้งเตือนเข้า Teams ช่องทดสอบ
-- [ ] `ls backups/last/` มีไฟล์สำรองรอบแรก (ภายใน 1 ชั่วโมง) แล้วรัน `sh scripts/db-restore-drill.sh` ผ่าน (exit 0, ขึ้น `DRILL PASSED`) — อ้างอิง: ข้อมูลขนาดเครื่องพัฒนา (216 คน · 23,959 ใบ · ไฟล์ 5.8 MB) กู้เสร็จใน 9 วินาที
-- [ ] `dc logs --since 1h api worker | grep -i error` ไม่มี error ซ้ำ ๆ
+| เกิดอะไร | ผล |
+|---|---|
+| ชุดใหม่เปิดไม่ขึ้น | กลับไปเวอร์ชันเดิมเอง ถ้าปรับโครงสร้างฐานข้อมูลไปแล้วจะโหลดไฟล์สำรองก่อนอัปเดตกลับมาด้วย |
+| เปิดขึ้นแต่ใช้แล้วพบปัญหา | `sh scripts/mytask.sh rollback prd` |
+| เวอร์ชันนั้นปรับโครงสร้างฐานข้อมูลไปแล้ว | `rollback` จะหยุดและบอกก่อน ต้องใส่ `--with-database` ข้อมูลที่กรอกหลังอัปเดตจะหาย ยกเว้นใบงานที่ซิงก์จาก myProject ใหม่ได้ |
+| ต้องขึ้น PRD โดยไม่ผ่าน UAT | `deploy prd <เวอร์ชัน> --skip-uat` ใช้เมื่อฉุกเฉินเท่านั้น |
 
-## 9. ย้อนเวอร์ชัน (rollback)
+## 9. งานประจำ
 
-ก่อนขึ้นทุกครั้งให้จด `MANDAY_TAG` เดิมและชื่อไฟล์สำรองล่าสุด · image เวอร์ชันก่อนต้องยังอยู่ในเครื่อง (`docker image ls | grep manday`)
+| ทำอะไร | คำสั่ง |
+|---|---|
+| ดูสถานะ เวอร์ชัน ไฟล์สำรองล่าสุด และดิสก์ | `sh scripts/mytask.sh status` |
+| สำรองทันที | `sh scripts/mytask.sh backup prd` |
+| คัดไฟล์สำรองออกนอกเครื่อง | `sh scripts/mytask.sh offsite` |
+| ต่ออายุใบรับรอง | วางไฟล์ทับ ตั้งสิทธิ์ตามข้อ 3 แล้ว `sh scripts/mytask.sh edge` · คำสั่งนี้เตือนเมื่อเหลือไม่ถึง 30 วัน |
+| ปิด/เปิด UAT | `sh scripts/mytask.sh stop uat` · `start uat` |
+| ดู log | `docker logs --since 1h mytask-prd-api` (หรือ `-worker` · `mytask-edge`) |
 
-- **ไม่มี migration ใหม่** (`git diff --stat <tag เดิม> <tag ใหม่> -- server/migrations` ว่าง): ตั้ง `MANDAY_TAG=<tag เดิม>` ใน `.env` แล้ว `dc up -d`
-- **มี migration ใหม่**: migration รันไปข้างหน้าอย่างเดียว ต้องกู้ฐานข้อมูลจากไฟล์ที่สำรอง **ก่อนขึ้น** แล้วเปิดด้วย tag เดิม — ทำตาม [คู่มือ-สำรองและกู้คืน.md](คู่มือ-สำรองและกู้คืน.md) หัวข้อ「กู้ระบบจริง」และ「ย้อนเวอร์ชันแอป」 · ข้อมูลที่เกิดหลังเวลาสำรองหาย ยกเว้นใบงานที่ซิงก์จาก myProject ใหม่ได้
+ตั้ง `OFFSITE_TARGET` ใน `server.env` แล้วให้เครื่องคัดเองทุกชั่วโมง (`crontab -e`):
 
-ขึ้นเวอร์ชันถัดไป: `git checkout <tag ใหม่>` → ตั้ง `MANDAY_TAG` → `dc build` → สำรองด้วยมือ `dc exec db-backup /backup.sh` → `dc up -d` → smoke test §8
+```
+20 * * * * sh /opt/mytask/app/scripts/mytask.sh offsite >> /opt/mytask/state/offsite.log 2>&1
+```
 
-## 10. ซ้อมบน staging
+PRD สำรองทุกชั่วโมง UAT วันละครั้ง · งานตามเวลาทั้งหมดใช้เวลาไทย เช่น ล็อกคะแนนวันที่ 1 เวลา 02:00 น.
 
-ทำ §1–§9 ครบบนเครื่อง staging (โดเมน staging + app registration แยก หรือ redirect URI เพิ่ม) ใช้ `OPENPROJECT_WRITEBACK=false` เสมอ แล้วจดผลลงตาราง:
+ฐานข้อมูลที่เก็บไว้จากการกู้แต่ละครั้งใช้ดิสก์ราว 220 MB `status` แสดงชื่อให้ เมื่อแน่ใจว่าไม่ใช้แล้วลบได้ด้วย
+`docker exec mytask-prd-db psql -U manday -d postgres -c 'DROP DATABASE "<ชื่อ>"'`
 
-| ขั้น | ผล | เวลาที่ใช้ | หมายเหตุ |
-|---|---|---|---|
-| §3 `dc config` ผ่าน | | | |
-| §5 migrate ถึง 034 + healthy | | | |
-| §5.3 สลับเป็น `manday_app` แล้ว API ยังทำงาน | | | |
-| §6 แอดมินคนแรกได้ `sso-…` สิทธิ์ admin | | | |
-| §7 ซิงก์ครบ 8 ขั้น | | | รอบแรกของใบงานใช้กี่นาที |
-| §8 smoke ครบทุกข้อ | | | |
-| §9 rollback ไป tag ก่อนหน้าแล้วกลับมา | | | |
-| restore drill | | | |
+## 10. แก้ปัญหา
 
-ระหว่างซ้อมให้ตรวจเรื่องที่ยังไม่เคยตรวจบนจอจริงด้วย:
-
-- [ ] มุมมอง **lead** ทุกเมนูใน §2.1 (รอบตรวจ UX ใช้แค่ admin กับ member)
-- [ ] heatmap Git ในธีมมืด · วันหยุดบริษัทบน `/team/schedule`
-- [ ] ตัวแก้ Programmer ใน drawer (ต้องเปิด writeback — ทดสอบเฉพาะ staging ที่ชี้ myProject ทดสอบ)
-- [ ] กดชิ้นกราฟโดนัทแล้วเปิดรายการใบงาน
-- [ ] ช่อง「คำอธิบายสถานะ」ในฟอร์มแก้โปรเจกต์ยังแสดง HTML ดิบ — ตัดสินว่าจะปล่อยแบบนี้ (คู่มือเตือนไว้แล้ว) หรือแก้ก่อนขึ้น
+| อาการ | สาเหตุและวิธีแก้ |
+|---|---|
+| หน้า「ระบบกำลังอัปเดต」ค้าง | ชุดนั้นปิดอยู่หรือยังไม่พร้อม ดู `status` แล้ว `start <ชุด>` |
+| กดเข้าระบบแล้ว Microsoft แจ้ง redirect URI ไม่ตรง | เพิ่ม `https://<โดเมน>/api/auth/oidc/callback` ใน Entra และตรวจ `APP_URL` |
+| API ไม่ขึ้นและแจ้งเรื่อง `TOKEN_ENC_KEY` | คีย์ว่าง สั้นกว่า 32 ตัว หรือเป็นค่าตัวอย่าง |
+| `stored tokens could not be read` หลังกู้ข้อมูล | ใส่คีย์ของเครื่องที่สร้างไฟล์ไว้ที่ `TOKEN_ENC_KEY_PREV` แล้ว `sh scripts/mytask.sh rotate-keys <ชุด>` |
+| `nginx cannot read the certificates` | ตั้งเจ้าของและสิทธิ์ไฟล์ตามข้อ 3 |
+| `has not run on UAT (or was rebuilt since)` | build ใหม่หลังทดสอบ ต้อง `deploy uat` อีกครั้ง |
+| `another mytask.sh is running` | มีคำสั่งอื่นทำงานอยู่ รอให้จบก่อน |

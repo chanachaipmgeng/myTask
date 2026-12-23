@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { THAI_TIME } from '../common/job-schedule';
 import { APP_CONFIG, AppConfig, jobsEnabled } from '../config';
 import { sendOpsAlert } from '../common/ops-alert';
 import { Db } from '../db/db.service';
@@ -27,8 +28,8 @@ export class RetentionService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  /** Daily 04:15 Asia/Bangkok-ish (server time). */
-  @Cron('15 4 * * *')
+  /** Daily 04:15 Thai time. */
+  @Cron('15 4 * * *', THAI_TIME)
   async scheduledRun(): Promise<void> {
     if (!jobsEnabled(this.config)) {
       return;

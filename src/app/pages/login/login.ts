@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { environmentBadge } from '../../../../shared/domain/deployment';
+import { deploymentInfo } from '../../core/admin-settings';
 import { ApiClient } from '../../core/api-client';
 import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -64,6 +66,7 @@ export class LoginPage {
   protected readonly usingApi = this.scorecard.usingApi;
   protected readonly apiReady = this.scorecard.apiReady;
   protected readonly devLoginEnabled = this.scorecard.devLoginEnabled;
+  protected readonly envBadge = computed(() => environmentBadge(deploymentInfo().env));
   protected readonly oidc = computed(() => this.scorecard.ssoProviders().oidc);
   protected readonly redirecting = signal(false);
   protected readonly devPersonId = signal('');

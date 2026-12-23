@@ -26,5 +26,8 @@
         <span class="e-icons e-export" aria-hidden="true"></span> ออกจากระบบ
       </button>
     </nav>
+    @if (version()) {
+      <p class="pmd__version">เวอร์ชัน {{ version() }}</p>
+    }
   </div>
 }
