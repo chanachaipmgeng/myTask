@@ -12,6 +12,7 @@ import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import {
+  AssigneeButtonComponent,
   ConfirmDialogComponent,
   FilterChipOption,
   FilterChipsComponent,
@@ -91,6 +92,7 @@ const MAX_CARDS_PER_COLUMN = 50;
   selector: 'app-work-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AssigneeButtonComponent,
     ClosedDataNoticeComponent,
     SfButtonComponent,
     ConfirmDialogComponent,

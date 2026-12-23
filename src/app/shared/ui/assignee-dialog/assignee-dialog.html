@@ -1,0 +1,57 @@
+@let id = change.ticketId();
+<app-sf-dialog
+  id="assignee-dialog"
+  header="เปลี่ยน Assignee"
+  cssClass="app-modal-confirm"
+  width="480px"
+  [visible]="id !== null"
+  (closed)="change.close()"
+>
+  <div class="flex flex-col gap-3">
+    @if (info(); as i) {
+      <div>
+        <p class="m-0 font-semibold">{{ id }} · {{ i.title }}</p>
+        <p class="fine m-0">สถานะ {{ i.status }}@if (i.ok) { · ตอนนี้อยู่ที่ {{ holder() }} }</p>
+      </div>
+      @if (i.ok) {
+        <app-form-field label="ส่งต่อให้ (สมาชิกโปรเจกต์นี้ใน myProject)">
+          <app-sf-dropdown
+            [items]="choices()"
+            [value]="picked()"
+            [allowFiltering]="true"
+            filterBarPlaceholder="พิมพ์ชื่อเพื่อค้นหา"
+            width="100%"
+            placeholder="เลือกคน"
+            (valueChange)="picked.set($event || null)"
+          />
+        </app-form-field>
+        @if (i.scoreFollows) {
+          <app-sf-message
+            severity="Warning"
+            content="ใบนี้ยังไม่ได้ระบุ Programmer คะแนนจึงไปอยู่กับคนที่รับใบ ถ้าส่งไปแค่ตรวจหรือทดสอบ ให้หัวหน้าทีมใส่ Programmer ก่อน"
+          />
+        } @else {
+          <p class="fine m-0">คะแนนยังอยู่กับ Programmer คนเดิม เปลี่ยนเฉพาะคนที่ถือใบ</p>
+        }
+        @if (!i.writeback) {
+          <app-sf-message severity="Info" content="ระบบนี้ยังปิดการแก้ข้อมูลใน myProject อยู่" />
+        }
+      }
+    } @else if (!error()) {
+      <p class="fine m-0" role="status">กำลังโหลดรายชื่อจาก myProject…</p>
+    }
+    @if (error()) {
+      <app-sf-message severity="Error" [content]="error()" />
+    }
+  </div>
+  <div sf-dialog-footer class="flex justify-end gap-2">
+    <app-sf-button cssClass="e-outline" type="button" [disabled]="busy()" (click)="change.close()">ยกเลิก</app-sf-button>
+    <app-sf-button
+      cssClass="e-primary"
+      type="button"
+      [disabled]="busy() || !picked() || !info()?.writeback"
+      (click)="save()"
+      >{{ busy() ? 'กำลังบันทึก…' : 'เปลี่ยนใน myProject' }}</app-sf-button
+    >
+  </div>
+</app-sf-dialog>

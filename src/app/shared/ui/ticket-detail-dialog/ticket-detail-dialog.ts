@@ -24,6 +24,7 @@ import {
 } from '../../../core/api-client';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
+import { AssigneeChangeService } from '../../../core/assignee-change.service';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
 import { ViewportService } from '../../../core/viewport.service';
 import { buildDeliveryTimeline, toDeliveryTimelineModels } from '../../../core/delivery-timeline';
@@ -54,6 +55,7 @@ import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
 import { DateOnlyPipe, formatDateOnly, formatDateTime } from '../date-format';
 import { BadgeTone, toneForPriority, workflowStatusToneMap } from '../badge';
 import { FormFieldComponent } from '../form-field/form-field';
+import { AssigneeButtonComponent } from '../assignee-button/assignee-button';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
 import { StatusBadgeComponent } from '../status-badge/status-badge';
 import { TicketOpFieldsEditorComponent } from '../ticket-op-fields-editor/ticket-op-fields-editor';
@@ -82,6 +84,7 @@ interface BranchRepoResult {
     SfButtonComponent,
     SidebarModule,
     FormFieldComponent,
+    AssigneeButtonComponent,
     PersonAvatarComponent,
     StatusBadgeComponent,
     NgTemplateOutlet,
@@ -463,6 +466,10 @@ export class TicketDetailDialogComponent {
   );
 
   constructor() {
+    const saves = inject(AssigneeChangeService).saves;
+    effect(() => {
+      if (saves() > 0) untracked(() => void this.refresh());
+    });
     effect((onCleanup) => {
       const id = this.detail.ticketId();
       if (id) {

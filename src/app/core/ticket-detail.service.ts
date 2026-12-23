@@ -6,6 +6,9 @@ import { ShellNotice } from './shell-notice';
 const DRAFT_KEY = 'manday.ticketDetail.commentDrafts';
 const MAX_DRAFTS = 30;
 
+/** Quick action the drawer can open with: `people` = pick who does the work and who holds the ticket. */
+export type TicketDrawerAction = 'people';
+
 function readDrafts(): Map<string, string> {
   try {
     const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(DRAFT_KEY) : null;
@@ -26,6 +29,8 @@ function readDrafts(): Map<string, string> {
 export class TicketDetailService {
   private readonly notice = inject(ShellNotice);
   private readonly openId = signal<string | null>(null);
+  /** What the drawer should be ready to do once it has loaded; taken once by the quick actions. */
+  private startWith: TicketDrawerAction | null = null;
   readonly ticketId = this.openId.asReadonly();
   /** Unsent comment per ticket, kept for this browser tab (sessionStorage). */
   private readonly drafts = readDrafts();
@@ -42,10 +47,17 @@ export class TicketDetailService {
       });
   }
 
-  open(ticketId: string): void {
+  open(ticketId: string, startWith: TicketDrawerAction | null = null): void {
     const id = ticketId.trim();
     if (!id) return;
+    this.startWith = startWith;
     this.openId.set(id);
+  }
+
+  takeStartAction(): TicketDrawerAction | null {
+    const action = this.startWith;
+    this.startWith = null;
+    return action;
   }
 
   close(): void {

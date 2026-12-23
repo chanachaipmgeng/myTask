@@ -8,10 +8,13 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { viewerTeamId } from '../../core/ticket-browse';
+import { AssigneeChangeService } from '../../core/assignee-change.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { workBacklogRows } from '../../core/work-views';
+import { WorkBacklogRow, workBacklogRows } from '../../core/work-views';
+import { waitsForProgrammer } from '../../../../shared/domain/ticket-owner';
 import {
+  AssigneeButtonComponent,
   FilterChipOption,
   FilterChipsComponent,
   LoadingSkeletonComponent,
@@ -29,10 +32,18 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { workHubBacklogTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
+/** Nobody holds the ticket · somebody does but no Programmer is picked · it has an owner. */
+type AssignChip = 'unassigned' | 'no-programmer' | 'assigned';
+
+function assignChipFrom(value: string | null): AssignChip | null {
+  return value === 'unassigned' || value === 'no-programmer' || value === 'assigned' ? value : null;
+}
+
 @Component({
   selector: 'app-work-backlog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AssigneeButtonComponent,
     RouterLink,
     SfButtonComponent,
     PageWorkspaceComponent,
@@ -49,29 +60,32 @@ export class WorkBacklog {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly canAssign = canAssignWork;
-  private readonly assignChoice = signal<'unassigned' | 'assigned' | null>(
-    this.route.snapshot.queryParamMap.get('assign') === 'unassigned'
-      ? 'unassigned'
-      : this.route.snapshot.queryParamMap.get('assign') === 'assigned'
-        ? 'assigned'
-        : null,
+  private readonly assignChoice = signal<AssignChip | null>(
+    assignChipFrom(this.route.snapshot.queryParamMap.get('assign')),
   );
-  protected readonly assignChip = computed<'unassigned' | 'assigned'>(() => {
+  protected readonly assignChip = computed<AssignChip>(() => {
     const chosen = this.assignChoice();
     if (chosen) return chosen;
     return this.canAssign() && this.unassignedCount() > 0 ? 'unassigned' : 'assigned';
   });
   protected readonly assignOptions = computed<FilterChipOption[]>(() => [
     { id: 'unassigned', label: 'ยังไม่มีผู้รับ', count: this.unassignedCount() },
+    {
+      id: 'no-programmer',
+      label: 'รอใส่ Programmer',
+      count: this.noProgrammerCount(),
+      hint: 'ใบ DEV ที่มีคนถืออยู่แต่ยังไม่ได้เลือกคนทำ',
+    },
     { id: 'assigned', label: 'มีผู้รับแล้ว', count: this.assignedCount() },
   ]);
   /** Keep the chip in the URL so reloads, shared links and the old /work/queue redirect agree. */
   protected setAssignChip(id: string): void {
-    if (id !== 'unassigned' && id !== 'assigned') return;
-    this.assignChoice.set(id);
+    const chip = assignChipFrom(id);
+    if (!chip) return;
+    this.assignChoice.set(chip);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { assign: id === 'unassigned' ? 'unassigned' : null },
+      queryParams: { assign: chip === 'assigned' ? null : chip },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -80,10 +94,8 @@ export class WorkBacklog {
   private readonly assignFromUrl = this.route.queryParamMap
     .pipe(takeUntilDestroyed())
     .subscribe((q) => {
-      const val = q.get('assign');
-      if (val === 'unassigned' || val === 'assigned') {
-        this.assignChoice.set(val);
-      }
+      const chip = assignChipFrom(q.get('assign'));
+      if (chip) this.assignChoice.set(chip);
     });
   private readonly scorecard = inject(ScorecardService);
   protected readonly dataState = this.scorecard.ticketsDataState;
@@ -113,6 +125,9 @@ export class WorkBacklog {
     if (this.browse.peopleScope() === 'people') {
       return 'เฉพาะใบ Backlog ของคนที่เลือก (ไม่รวมใบเปิดซ้ำ) · ยังไม่เลือกคนจะว่าง ไม่ดึงคิวทั้งทีมมาแทน';
     }
+    if (!this.isMine() && this.assignChip() === 'no-programmer') {
+      return 'ใบ DEV ที่มีคนถืออยู่แต่ยังไม่ได้เลือกคนทำ · ใส่ Programmer แล้วคะแนนจะเข้าคนนั้น แม้ใบจะถูกส่งต่อให้คนตรวจหรือคนทดสอบ';
+    }
     return this.isMine()
       ? 'ใบ Backlog ที่รับผิดชอบแล้วยังรอเริ่มงาน (ไม่รวมใบเปิดซ้ำ) · เปิดบอร์ดเพื่อเริ่มได้'
       : 'ใบ Backlog ทั้งที่มีผู้รับแล้วและยังไม่มีผู้รับ (ไม่รวมใบเปิดซ้ำ ซึ่งนับในชิป“รอเริ่ม”) · คิวจ่ายงานนับเฉพาะใบที่ยังไม่มีผู้รับ';
@@ -135,23 +150,31 @@ export class WorkBacklog {
     return workBacklogRows(backlog, people, { statusScope: 'all', track: 'All', query: '', dueBucket: 'all' });
   });
 
-  protected readonly unassignedCount = computed(
-    () => this.allBacklogRows().filter((row) => row.assignee === 'ยังไม่มีผู้รับ').length,
-  );
-  protected readonly assignedCount = computed(
-    () => this.allBacklogRows().filter((row) => row.assignee !== 'ยังไม่มีผู้รับ').length,
+  private readonly rowsByChip = computed(() => {
+    const waiting = new Set(this.scorecard.tickets().filter(waitsForProgrammer).map((ticket) => ticket.id));
+    const groups: Record<AssignChip, WorkBacklogRow[]> = { unassigned: [], 'no-programmer': [], assigned: [] };
+    for (const row of this.allBacklogRows()) {
+      const chip = row.assignee === 'ยังไม่มีผู้รับ' ? 'unassigned' : waiting.has(row.id) ? 'no-programmer' : 'assigned';
+      groups[chip].push(row);
+    }
+    return groups;
+  });
+
+  protected readonly unassignedCount = computed(() => this.rowsByChip().unassigned.length);
+  protected readonly noProgrammerCount = computed(() => this.rowsByChip()['no-programmer'].length);
+  protected readonly assignedCount = computed(() => this.rowsByChip().assigned.length);
+
+  /** The chips are hidden on a personal list, which then shows every ticket that person holds. */
+  protected readonly rows = computed(() =>
+    this.isMine() ? this.allBacklogRows() : this.rowsByChip()[this.assignChip()],
   );
 
-  protected readonly rows = computed(() => {
-    const rows = this.allBacklogRows();
-    if (this.assignChip() === 'assigned') {
-      return rows.filter((row) => row.assignee !== 'ยังไม่มีผู้รับ');
-    }
-    if (this.assignChip() === 'unassigned') {
-      return rows.filter((row) => row.assignee === 'ยังไม่มีผู้รับ');
-    }
-    return rows;
-  });
+  /** Heads pick who does the work straight from this list. */
+  protected readonly canPick = computed(
+    () => this.canAssign() && !this.isMine() && this.assignChip() === 'no-programmer',
+  );
+
+  protected readonly assigneeChange = inject(AssigneeChangeService);
 
   protected readonly columns = computed<SfGridColumn[]>(() => [
     { field: 'id', headerText: 'รหัส', width: 102, cellType: 'ticket-link' },
@@ -160,8 +183,10 @@ export class WorkBacklog {
     { field: 'type', headerText: 'ประเภท', width: 100, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 78, cellType: 'badge', textAlign: 'Center' },
     { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 88, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
-    { field: 'assignee', headerText: 'ผู้รับ', width: 125, visible: !this.isMine(), cellType: 'person', personIdField: 'assigneeId' },
+    { field: 'assignee', headerText: this.assignChip() === 'no-programmer' ? 'ผู้ถือใบ' : 'ผู้รับ', width: 125, visible: !this.isMine(), cellType: 'person', personIdField: 'assigneeId' },
     { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge' },
+    ...(this.canPick() ? [{ field: 'pick', headerText: 'จ่ายงาน', width: 124, allowSorting: false, allowFiltering: false }] : []),
+    ...(this.assigneeChange.available() ? [{ field: 'handOn', headerText: 'ส่งต่อ', width: 146, allowSorting: false, allowFiltering: false }] : []),
   ]);
 
   protected readonly aggregates: SfGridAggregate[] = [
@@ -171,7 +196,12 @@ export class WorkBacklog {
 
   protected readonly gridOptions = computed<SfGridOptions>(() =>
     listGridOptions({
-      id: this.isMine() ? 'my-work-backlog-grid-v3' : 'work-backlog-grid-v3',
+      id:
+        (this.isMine()
+          ? 'my-work-backlog-grid-v3'
+          : this.assignChip() === 'no-programmer'
+            ? `work-backlog-no-programmer-grid${this.canPick() ? '-pick' : ''}`
+            : 'work-backlog-grid-v3') + (this.assigneeChange.available() ? '-hand' : ''),
       filtering: 'Excel',
       columnChooser: true,
       excelExport: true,
@@ -185,5 +215,9 @@ export class WorkBacklog {
     if (id) {
       this.ticketDetail.open(id);
     }
+  }
+
+  protected pickPeople(id: string): void {
+    this.ticketDetail.open(id, 'people');
   }
 }

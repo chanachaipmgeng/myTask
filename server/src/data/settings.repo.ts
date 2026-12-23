@@ -13,7 +13,7 @@ import {
 } from '../../../shared/domain/scorecard-cycle';
 import { DEFAULT_OPENPROJECT_MAPPING, validateMapping } from '../integrations/openproject/openproject.mapper';
 import type { Db, Queryable } from '../db/db.service';
-import { AlertRulesSetting, AppSettings, ConnectionRow } from './types';
+import { AlertRulesSetting, AppSettings, ConnectionRow, OpenProjectCatalogEntry } from './types';
 import { decryptSecret, encryptSecret } from '../common/crypto';
 
 const SETTINGS_KEY = 'app';
@@ -83,6 +83,15 @@ export function defaultSettings(): AppSettings {
     scorecardCycles: defaultCycleSettings(),
     accessFromMyProject: false,
   };
+}
+
+/** Names and identifiers of the projects turned off in the catalogue; their tickets are left out of lists. */
+export function inactiveProjectKeys(catalog: readonly OpenProjectCatalogEntry[] | null | undefined): string[] {
+  return (catalog ?? [])
+    .filter((p) => p.active === false)
+    .flatMap((p) => [p.name, p.identifier])
+    .map((s) => (s ?? '').trim())
+    .filter(Boolean);
 }
 
 export async function getSettings(db: Queryable): Promise<AppSettings> {

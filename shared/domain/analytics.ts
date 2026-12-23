@@ -1,5 +1,6 @@
 import { Person, Size, Ticket, trackDisplayLabel, trackShortLabel } from './models';
 import { chartPeriodScoreOptions } from './kpi-snapshot';
+import { finishedMonthTrend } from './month-trend';
 import { ScoreTicketOptions, scorePerson, scoreTicket } from './scoring';
 import { isOnHold, todayInBangkok, workflowStatusOf } from './workflow';
 
@@ -393,7 +394,7 @@ export function buildAnalyticsReport(
     const onTimePct = round1((onTimeCount / denom) * 100);
     const firstPassPct = round1((firstPassCount / denom) * 100);
 
-    // Dynamic monthly OLS slope across up to last 6 active closed months
+    // Trend across the last 6 finished months the person closed work in
     const monthSet = new Set<string>();
     for (const t of closed) {
       const raw = t.closedOn as unknown;
@@ -402,8 +403,8 @@ export function buildAnalyticsReport(
         monthSet.add(d.slice(0, 7));
       }
     }
-    const months = [...monthSet].sort().slice(-6);
-    const yValues: number[] = [];
+    const months = [...monthSet].filter((m) => m < asOf.slice(0, 7)).sort().slice(-6);
+    const monthPoints: { monthKey: string; value: number }[] = [];
     for (const m of months) {
       const mTickets = closed.filter((t) => {
         const raw = t.closedOn as unknown;
@@ -413,13 +414,14 @@ export function buildAnalyticsReport(
       if (mTickets.length > 0) {
         const sub = scorePerson(person, mTickets, undefined, chartPeriodScoreOptions(m, scoreBase, asOf));
         if (sub.developmentIndex !== null) {
-          yValues.push(sub.developmentIndex);
+          monthPoints.push({ monthKey: m, value: sub.developmentIndex });
         }
       }
     }
-    const slope = olsSlope(yValues);
+    const { slope: monthlySlope } = finishedMonthTrend(monthPoints, asOf);
+    const slope = monthlySlope ?? 0;
     const trendLabel =
-      slope > 1.2 ? 'กำลังพัฒนาขึ้นต่อเนื่อง' : slope < -1.2 ? 'แนวโน้มลดลง ควรช่วยปลดล็อก' : 'รักษามาตรฐานสม่ำเสมอ';
+      monthlySlope === null ? 'เดือนที่จบแล้วยังไม่พอเทียบ' : slope > 1.2 ? 'กำลังพัฒนาขึ้นต่อเนื่อง' : slope < -1.2 ? 'แนวโน้มลดลง ควรช่วยปลดล็อก' : 'รักษามาตรฐานสม่ำเสมอ';
 
     const isDevTrack = person.track === 'RND' || person.track === 'RD' || person.track === 'INFRA';
     const strengths: string[] = [];
@@ -477,22 +479,6 @@ export function buildAnalyticsReport(
     },
     coachingInsights,
   };
-}
-
-function olsSlope(values: readonly number[]): number {
-  const n = values.length;
-  if (n < 2) {
-    return 0;
-  }
-  const meanX = (n - 1) / 2;
-  const meanY = values.reduce((a, b) => a + b, 0) / n;
-  let num = 0;
-  let den = 0;
-  for (let i = 0; i < n; i++) {
-    num += (i - meanX) * (values[i] - meanY);
-    den += (i - meanX) ** 2;
-  }
-  return den === 0 ? 0 : num / den;
 }
 
 function round1(value: number): number {

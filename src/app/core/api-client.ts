@@ -15,6 +15,11 @@ import type {
   TimeEntryOptionsResponse,
 } from '../../../shared/domain/ticket-writes';
 import type {
+  HeldTicketsResponse,
+  TicketAssigneeResponse,
+  TicketAssigneeSaveResponse,
+} from '../../../shared/domain/ticket-owner';
+import type {
   OpCreateFormResponse,
   OpCreateTicketRequest,
   OpCreateTicketResponse,
@@ -765,6 +770,22 @@ export class ApiClient {
     return api(`/api/work-items/${encodeURIComponent(ticketId)}/assign`, {
       method: 'POST',
       body: JSON.stringify({ assigneeId }),
+    });
+  }
+
+  /** Tickets the signed-in person holds to review or test while somebody else does the work. */
+  getHeldTickets(): Promise<HeldTicketsResponse> {
+    return api('/api/work-items/held');
+  }
+
+  getTicketAssignee(ticketId: string): Promise<TicketAssigneeResponse> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/assignee`);
+  }
+
+  changeTicketAssignee(ticketId: string, opUserId: number): Promise<TicketAssigneeSaveResponse> {
+    return api(`/api/work-items/${encodeURIComponent(ticketId)}/assignee`, {
+      method: 'POST',
+      body: JSON.stringify({ opUserId }),
     });
   }
 

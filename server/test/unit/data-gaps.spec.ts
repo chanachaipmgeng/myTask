@@ -50,6 +50,23 @@ describe('ticketDataGaps', () => {
     assert.ok(c.includes('no-size'));
   });
 
+  it('flags work without a Programmer once it has started, since the score then follows whoever holds the ticket', () => {
+    const dev = { source: 'openproject' as const, opType: 'DEV-Bugs Fix', opStatus: 'Completed/Closed' };
+    const closed = ticketDataGaps(ticket(dev)).find((g) => g.code === 'no-programmer');
+    assert.equal(closed?.severity, 'high');
+    assert.match(closed!.detail, /Assignee/);
+    assert.ok(codes(ticket({ ...dev, closed: false, workflowStatus: 'In Progress' })).includes('no-programmer'));
+    assert.ok(!codes(ticket({ ...dev, closed: false, workflowStatus: 'Backlog' })).includes('no-programmer'));
+    assert.ok(!codes(ticket({ ...dev, programmerId: 'a' })).includes('no-programmer'));
+    assert.ok(!codes(ticket({ ...dev, opStatus: 'Rejected/Cancelled' })).includes('no-programmer'));
+    assert.ok(!codes(ticket({ ...dev, opType: 'CS-Service Request' })).includes('no-programmer'));
+  });
+
+  it('says so when a closed ticket without a Programmer has no holder either', () => {
+    const gap = ticketDataGaps(ticket({ source: 'openproject', opType: 'DEV-Request', assigneeId: '' })).find((g) => g.code === 'no-programmer');
+    assert.match(gap!.detail, /ไม่มีใครได้คะแนน/);
+  });
+
   it('flags a first due date before the receipt date', () => {
     const gaps = ticketDataGaps(ticket({ closed: false, workflowStatus: 'In QA', firstDueOn: '2024-08-19', receiptDate: '2026-12-04' }));
     assert.equal(gaps[0]?.code, 'due-before-receipt');

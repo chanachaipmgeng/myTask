@@ -28,6 +28,7 @@ export type { FilterChipOption } from './filter-chips/filter-chips';
 export { FilterChipsComponent } from './filter-chips/filter-chips';
 export { TicketBrowseBarComponent } from './ticket-browse-bar/ticket-browse-bar';
 export { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog';
+export { AssigneeButtonComponent } from './assignee-button/assignee-button';
 export { RelockDialogComponent } from './relock-dialog/relock-dialog';
 export { PersonAvatarComponent } from './person-avatar/person-avatar';
 export { ProfileCardComponent, lookupTeamName } from './profile-card/profile-card';

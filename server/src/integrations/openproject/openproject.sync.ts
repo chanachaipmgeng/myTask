@@ -62,6 +62,7 @@ import {
   upsertOpGroupsWithMembers,
 } from '../../data/master-registry.repo';
 import type {
+  OpEditableFieldKey,
   OpEditableFieldView,
   OpFieldEdits,
   OpFieldsSaveResponse,
@@ -884,28 +885,20 @@ export class OpenProjectSyncService implements OnModuleInit {
   }
 
   /**
-   * When OPENPROJECT_WRITEBACK is true, PATCH assignee on the work package.
+   * When OPENPROJECT_WRITEBACK is true, writes who does the work: Assignee, and Programmer on the types
+   * that have it, so the score stays with them after the ticket is passed on for review and testing.
    * Returns an error string on failure; null when skipped or succeeded.
    */
-  async writebackAssignee(opId: number, opUserId: number): Promise<string | null> {
+  async writebackOwner(opId: number, opUserId: number): Promise<string | null> {
     if (!this.config.openproject.writeback) {
       return null;
     }
-    const creds = await this.resolveCredentials();
-    if (!creds) {
-      return 'OpenProject URL/token is not configured';
-    }
-    try {
-      const client = this.newClient(creds);
-      const wp = await client.getWorkPackage(opId);
-      const lockVersion = typeof wp.lockVersion === 'number' ? wp.lockVersion : 0;
-      await client.patchAssignee(opId, opUserId, lockVersion);
-      return null;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.log.warn(`writeback assignee OP-${opId} failed: ${message}`);
-      return message;
-    }
+    const result = await this.writebackCustomFields(
+      opId,
+      { assignee: opUserId, programmer: opUserId },
+      { allowRestricted: true, skipMissing: ['programmer'] },
+    );
+    return result.ok ? null : result.errors?.join(' · ') || result.message || 'myProject ไม่รับค่าที่ส่งไป';
   }
 
   /**
@@ -1502,7 +1495,13 @@ export class OpenProjectSyncService implements OnModuleInit {
   async writebackCustomFields(
     opId: number,
     edits: OpFieldEdits,
-    options: { dryRun?: boolean; allowRestricted?: boolean; extraFields?: OpTypeExtraValues } = {},
+    options: {
+      dryRun?: boolean;
+      allowRestricted?: boolean;
+      extraFields?: OpTypeExtraValues;
+      /** Edits to leave out, instead of refusing them all, when the ticket's type lacks the field. */
+      skipMissing?: readonly OpEditableFieldKey[];
+    } = {},
   ): Promise<OpFieldsSaveResponse> {
     if (!options.dryRun && !this.config.openproject.writeback) {
       return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
@@ -1518,7 +1517,11 @@ export class OpenProjectSyncService implements OnModuleInit {
       const settings = await getSettings(this.db);
       const available = describeEditableFields(wp, schema, settings.openprojectMapping.customFields);
       await this.fillPrincipalOptions(client, wp, schema, available);
-      const { body, errors, changedKeys } = buildCustomFieldPatch(edits, available, {
+      const wanted = { ...edits };
+      for (const key of options.skipMissing ?? []) {
+        if (!available.some((field) => field.key === key)) delete wanted[key];
+      }
+      const { body, errors, changedKeys } = buildCustomFieldPatch(wanted, available, {
         allowRestricted: options.allowRestricted === true,
       });
       if (errors.length > 0) {

@@ -33,6 +33,7 @@ import { displayDate } from '../../../shared/domain/date-display';
 import { alertKindEnabled, collectAlerts } from './alerts';
 import { ApiClient, readsHomeTeamOnly } from './api-client';
 import { planNewWork } from './capacity';
+import { assignedTo, unassigned } from '../../../shared/domain/ticket-owner';
 import { setPublicHolidays } from '../../../shared/domain/work-calendar';
 import { MyGitCommit, MyGitMatch, MyGitSyncResult, MyGitUnmatched } from './mygit-sync';
 import { scorePartNotes } from './kpi-meaning';
@@ -715,7 +716,7 @@ export class ScorecardService {
     }
 
     this.ticketsState.update((current) =>
-      current.map((ticket) => (ticket.id === ticketId ? { ...ticket, assigneeId } : ticket)),
+      current.map((ticket) => (ticket.id === ticketId ? assignedTo(ticket, assigneeId) : ticket)),
     );
 
     if (!this.apiOnline() || !this.api) {
@@ -726,7 +727,7 @@ export class ScorecardService {
       const result = await this.api.assignWorkItem(ticketId, assigneeId);
       if (!result.ok) {
         this.ticketsState.update((current) =>
-          current.map((ticket) => (ticket.id === ticketId ? { ...ticket, assigneeId: '' } : ticket)),
+          current.map((ticket) => (ticket.id === ticketId ? previous : ticket)),
         );
         return { ok: false, message: result.message ?? 'แจกงานไม่สำเร็จ' };
       }
@@ -756,7 +757,7 @@ export class ScorecardService {
     }
     if (!this.apiOnline() || !this.api) {
       this.ticketsState.update((current) =>
-        current.map((ticket) => (ticket.id === ticketId ? { ...ticket, assigneeId: '' } : ticket)),
+        current.map((ticket) => (ticket.id === ticketId ? unassigned(ticket) : ticket)),
       );
       return { ok: true };
     }
@@ -766,7 +767,7 @@ export class ScorecardService {
         return { ok: false, message: result.message ?? 'เลิกทำไม่สำเร็จ' };
       }
       this.ticketsState.update((current) =>
-        current.map((ticket) => (ticket.id === ticketId ? (result.ticket ?? { ...ticket, assigneeId: '' }) : ticket)),
+        current.map((ticket) => (ticket.id === ticketId ? (result.ticket ?? unassigned(ticket)) : ticket)),
       );
       return { ok: true };
     } catch (err) {

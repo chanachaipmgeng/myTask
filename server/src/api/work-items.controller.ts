@@ -39,6 +39,14 @@ import {
 import { withLateOpeningDecision } from '../../../shared/domain/late-opening';
 import { isQaBounce } from '../../../shared/domain/notifications';
 import { assignUndoRefusal } from '../../../shared/domain/assign-undo';
+import { normalizeIsoDateOnly } from '../../../shared/domain/policy-sla';
+import {
+  assignedTo,
+  unassigned,
+  type HeldTicketsResponse,
+  type TicketAssigneeResponse,
+  type TicketAssigneeSaveResponse,
+} from '../../../shared/domain/ticket-owner';
 import { OP_EDITABLE_FIELDS } from '../../../shared/domain/op-fields';
 import type {
   OpEditableFieldsResponse,
@@ -67,12 +75,13 @@ import { getMasterRegistrySnapshot } from '../data/master-registry.repo';
 import { closeOpenStageLog, insertDueShift, insertStageLog, listLeaves } from '../data/multi-team.repo';
 import { getPerson } from '../data/people.repo';
 import { listRubrics } from '../data/rubrics.repo';
-import { connectionToken, getConnection, getSettings } from '../data/settings.repo';
+import { connectionToken, getConnection, getSettings, inactiveProjectKeys } from '../data/settings.repo';
 import {
   getWorkItem,
   getWorkItemByOpId,
   insertWorkItems,
   lastSuccessfulSync,
+  listHeldWorkItems,
   listInterruptLinks,
   listOpenWorkItemsByAssignee,
   listWorkItems,
@@ -93,6 +102,8 @@ import { refreshTicketScore } from '../scoring/score-ledger.service';
 
 /** Time myProject gets to answer when a ticket is opened; the browser itself gives up after 30 s. */
 const OPEN_TICKET_BUDGET_MS = 12_000;
+/** Rows of the «ถือไว้ตรวจ» list; its total always counts every ticket. */
+const HELD_LIST_LIMIT = 200;
 
 @Controller('api/work-items')
 export class WorkItemsController {
@@ -383,6 +394,38 @@ export class WorkItemsController {
         message: err instanceof Error ? err.message : String(err),
       };
     }
+  }
+
+  /**
+   * Tickets the caller holds to review or test while somebody else does the work. Whoever tests is often
+   * in another department than the Programmer, so the rows say what the ticket is and never its score,
+   * and `canOpen` follows the same team rules as everywhere else.
+   */
+  @Get('held')
+  @Roles('admin', 'executive', 'manager', 'lead', 'member')
+  async held(@Req() req: AuthedRequest): Promise<HeldTicketsResponse> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const [settings, creds] = await Promise.all([getSettings(this.db), this.openProject.resolveCredentials()]);
+    const { total, tickets } = await listHeldWorkItems(this.db, ctx.selfId, {
+      inactiveProjectKeys: inactiveProjectKeys(settings.openprojectProjectCatalog),
+      limit: HELD_LIST_LIMIT,
+    });
+    const names = new Map(ctx.allPeople.map((p) => [p.id, p.nickname]));
+    const opBase = (creds?.url ?? '').replace(/\/+$/, '');
+    return {
+      total,
+      rows: tickets.map((t) => ({
+        id: t.id,
+        title: t.title?.trim() || t.module || t.id,
+        status: t.opStatus?.trim() || workflowStatusOf(t),
+        stage: workflowStatusOf(t),
+        ownerId: t.assigneeId,
+        ownerName: names.get(t.assigneeId) ?? 'ยังไม่ผูกบัญชี',
+        dueOn: normalizeIsoDateOnly(t.dueOn),
+        opUrl: opBase && t.opId != null ? `${opBase}/work_packages/${t.opId}` : null,
+        canOpen: ctx.canAccessTicket(t),
+      })),
+    };
   }
 
   @Get(':id/detail')
@@ -882,6 +925,10 @@ export class WorkItemsController {
     return { ok: true };
   }
 
+  private isOnTicket(ctx: ScopeContext, ticket: Ticket): boolean {
+    return [ticket.assigneeId, ticket.programmerId, ticket.currentAssigneeId, ticket.qaAssigneeId].includes(ctx.selfId);
+  }
+
   /** Who may edit myProject custom fields: admin/manager/lead in scope, members only on tickets they work on. */
   private canEditOpFields(ctx: ScopeContext, ticket: Ticket): boolean {
     if (ctx.access === 'admin' || ctx.access === 'manager' || ctx.access === 'lead') {
@@ -890,7 +937,93 @@ export class WorkItemsController {
     if (ctx.access !== 'member') {
       return false;
     }
-    return [ticket.assigneeId, ticket.programmerId, ticket.currentAssigneeId, ticket.qaAssigneeId].includes(ctx.selfId);
+    return this.isOnTicket(ctx, ticket);
+  }
+
+  /**
+   * Who holds the ticket and who may get it. As on myProject, anyone in the project may hand it on; the
+   * people on the ticket may do so even when it belongs to a team they may not open in myTask.
+   */
+  private async readAssignee(ctx: ScopeContext, ticket: Ticket): Promise<TicketAssigneeResponse> {
+    const base = {
+      writeback: this.config.openproject.writeback,
+      title: ticket.title?.trim() || ticket.module || ticket.id,
+      status: ticket.opStatus?.trim() || workflowStatusOf(ticket),
+      scoreFollows: !ticket.programmerId,
+    };
+    const refuse = (message: string) => ({ ...base, ok: false, message, currentId: null, people: [] });
+    if (typeof ticket.opId !== 'number') {
+      return refuse('ใบงานนี้ยังไม่ได้ผูกกับ myProject');
+    }
+    let field;
+    try {
+      field = (await this.openProject.getEditableOpFields(ticket.opId)).find((f) => f.key === 'assignee');
+    } catch (error) {
+      return refuse(`โหลดรายชื่อจาก myProject ไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (!field?.writable) {
+      return refuse('myProject ไม่ให้เปลี่ยน Assignee ของใบนี้');
+    }
+    const people = (field.options ?? []).map((o) => ({ id: o.id, name: o.label }));
+    if (ctx.access === 'member' && !this.isOnTicket(ctx, ticket)) {
+      const { opUserId } = await this.myProjectActor(ctx);
+      if (!people.some((p) => p.id === opUserId)) {
+        return refuse('คุณไม่ได้เป็นสมาชิกโปรเจกต์นี้ใน myProject จึงเปลี่ยน Assignee ไม่ได้');
+      }
+    }
+    return { ...base, ok: true, currentId: typeof field.value === 'number' ? field.value : null, people };
+  }
+
+  private async ticketToHandOn(id: string, req: AuthedRequest): Promise<{ ctx: ScopeContext; ticket: Ticket }> {
+    const ctx = await this.scope.resolve(req.authUser);
+    const ticket = await getWorkItem(this.db, id);
+    if (!ticket) {
+      throw new NotFoundException('ไม่พบใบงาน');
+    }
+    if (!this.isOnTicket(ctx, ticket)) ctx.assertCanAccessTicket(ticket);
+    return { ctx, ticket };
+  }
+
+  @Get(':id/assignee')
+  @Roles('admin', 'manager', 'lead', 'member')
+  async getAssignee(@Param('id') id: string, @Req() req: AuthedRequest): Promise<TicketAssigneeResponse> {
+    const { ctx, ticket } = await this.ticketToHandOn(id, req);
+    return this.readAssignee(ctx, ticket);
+  }
+
+  @Post(':id/assignee')
+  @Roles('admin', 'manager', 'lead', 'member')
+  async changeAssignee(
+    @Param('id') id: string,
+    @Body() body: { opUserId?: number },
+    @Req() req: AuthedRequest,
+  ): Promise<TicketAssigneeSaveResponse> {
+    const { ctx, ticket } = await this.ticketToHandOn(id, req);
+    const opUserId = body?.opUserId;
+    if (typeof opUserId !== 'number' || !Number.isInteger(opUserId) || opUserId <= 0) {
+      throw new BadRequestException('opUserId ต้องเป็นตัวเลข');
+    }
+    if (!this.config.openproject.writeback) {
+      return { ok: false, writebackDisabled: true, message: 'Writeback ยังปิดอยู่ (OPENPROJECT_WRITEBACK=false)' };
+    }
+    const now = await this.readAssignee(ctx, ticket);
+    if (!now.ok) {
+      return { ok: false, message: now.message };
+    }
+    const to = now.people.find((p) => p.id === opUserId);
+    if (!to) {
+      return { ok: false, message: 'คนที่เลือกไม่ได้เป็นสมาชิกโปรเจกต์นี้ใน myProject' };
+    }
+    if (now.currentId === opUserId) {
+      return { ok: false, message: `${to.name} ถือใบนี้อยู่แล้ว` };
+    }
+    const result = await this.openProject.writebackCustomFields(ticket.opId!, { assignee: opUserId });
+    if (!result.ok) {
+      return { ok: false, message: result.errors?.length ? result.errors.join(' · ') : result.message };
+    }
+    await this.db.audit(ctx.selfId, 'work_item.assignee', id, { from: now.currentId, to: opUserId });
+    await this.openProject.noteActor(ticket.opId!, await this.myProjectActor(ctx), `เปลี่ยน Assignee เป็น ${to.name}`);
+    return { ok: true, assigneeName: to.name };
   }
 
   /** Estimate and type change size / scoring category, so only admin, manager and lead may edit them. */
@@ -1695,7 +1828,7 @@ export class WorkItemsController {
       return { ok: false, message: 'ticket missing or already assigned' };
     }
     ctx.assertCanAccessTicket(ticket);
-    const saved = await upsertWorkItem(this.db, { ...ticket, assigneeId });
+    let saved = await upsertWorkItem(this.db, assignedTo(ticket, assigneeId));
     await this.db.audit(ctx.selfId, 'work_item.assign', id, { assigneeId });
 
     let writebackError: string | undefined;
@@ -1707,7 +1840,7 @@ export class WorkItemsController {
       typeof opId === 'number' &&
       typeof opUserId === 'number'
     ) {
-      const err = await this.openProject.writebackAssignee(opId, opUserId);
+      const err = await this.openProject.writebackOwner(opId, opUserId);
       if (err) {
         writebackError = err;
         await this.db.audit(ctx.selfId, 'work_item.assign_writeback_failed', id, {
@@ -1718,6 +1851,7 @@ export class WorkItemsController {
       } else {
         await this.db.audit(ctx.selfId, 'work_item.assign_writeback', id, { opId, opUserId });
         await this.openProject.noteActor(opId, await this.myProjectActor(ctx), 'มอบหมายงาน');
+        saved = (await getWorkItem(this.db, id)) ?? saved;
       }
     }
 
@@ -1764,7 +1898,7 @@ export class WorkItemsController {
     if (refusal || !ticket) {
       return { ok: false, message: refusal ?? 'ไม่พบใบงาน' };
     }
-    const saved = await upsertWorkItem(this.db, { ...ticket, assigneeId: '' });
+    const saved = await upsertWorkItem(this.db, unassigned(ticket));
     await this.db.audit(ctx.selfId, 'work_item.unassign', id, { assigneeId: expectedAssigneeId, reason: 'undo' });
     return { ok: true, ticket: saved };
   }

@@ -170,11 +170,11 @@ describe('assignee / Programmer fields', () => {
     { _type: 'Group', id: 7, name: 'R&D Group', _links: { self: { href: '/api/v3/groups/7' } } },
   ];
 
-  it('reads current users and marks both fields restricted, linking to the members list', () => {
+  it('reads current users, keeps only Programmer for heads and links to the members list', () => {
     assert.equal(view('assignee').value, 90);
     assert.equal(view('programmer').cfKey, 'customField42');
     assert.equal(view('programmer').value, 235);
-    assert.equal(view('assignee').restricted, true);
+    assert.equal(view('assignee').restricted, undefined);
     assert.equal(view('programmer').restricted, true);
     assert.deepEqual(
       principalFieldLinks(views, userSchema).map((l) => [l.view.key, l.href]),
@@ -198,8 +198,9 @@ describe('assignee / Programmer fields', () => {
       customField42: { href: '/api/v3/users/236' },
       assignee: { href: '/api/v3/users/235' },
     });
-    // members (not lead/admin) cannot reassign
-    assert.match(buildCustomFieldPatch({ assignee: 236 }, views).errors[0], /หัวหน้าทีมหรือผู้ดูแลระบบ/);
+    // members hand the ticket on, but only a lead or admin says who does the work
+    assert.deepEqual(buildCustomFieldPatch({ assignee: 236 }, views).errors, []);
+    assert.match(buildCustomFieldPatch({ programmer: 236 }, views).errors[0], /หัวหน้าทีมหรือผู้ดูแลระบบ/);
     // someone outside the members list is refused
     assert.match(buildCustomFieldPatch({ assignee: 999 }, views, { allowRestricted: true }).errors[0], /myProject/);
     // clearing the optional Programmer sends a null link (scoring falls back to Assignee)

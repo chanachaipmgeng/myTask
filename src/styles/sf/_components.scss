@@ -22,8 +22,8 @@
   background: var(--primary-hover) !important;
 }
 
-.shell-main .e-btn.e-outline:not(.e-success):not(.e-info):not(.e-warning):not(.e-danger):not(.e-btn-teal):not(.e-btn-violet):not(:disabled):hover,
-.section-card .e-btn.e-outline:not(.e-success):not(.e-info):not(.e-warning):not(.e-danger):not(.e-btn-teal):not(.e-btn-violet):not(:disabled):hover {
+.shell-main .e-btn.e-outline:not(.e-primary):not(.e-success):not(.e-info):not(.e-warning):not(.e-danger):not(.e-btn-teal):not(.e-btn-violet):not(:disabled):hover,
+.section-card .e-btn.e-outline:not(.e-primary):not(.e-success):not(.e-info):not(.e-warning):not(.e-danger):not(.e-btn-teal):not(.e-btn-violet):not(:disabled):hover {
   border-color: var(--primary) !important;
   color: var(--primary-bright) !important;
 }

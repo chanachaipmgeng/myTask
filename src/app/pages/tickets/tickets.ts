@@ -29,6 +29,7 @@ import { canEditBoardPlanning, canMoveWorkflowByRole } from '../../../../shared/
 import { SIZE_POINTS, SIZE_STANDARD_MD, scoreTicket } from '../../core/scoring';
 import { parseClosedTicketCsv, parseClosedTicketJson } from '../../core/ticket-file';
 import { ShellNotice } from '../../core/shell-notice';
+import { AssigneeChangeService } from '../../core/assignee-change.service';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { ChartDrillService } from '../../core/chart-drill.service';
 import { ViewportService } from '../../core/viewport.service';
@@ -49,6 +50,7 @@ import { countUnownedOpenForPeople, unownedOpenNote } from '../../../../shared/d
 import { saveBlob } from '../../shared/util/download';
 import { REFERENCE_BUG_ID, REFERENCE_SPIKE_ID } from '../../data/seed';
 import {
+  AssigneeButtonComponent,
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
@@ -119,6 +121,7 @@ type TypeFilter = string;
   selector: 'app-tickets',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AssigneeButtonComponent,
     ClosedDataNoticeComponent,
     SfButtonComponent,
     PersonAvatarComponent,
@@ -155,6 +158,7 @@ export class TicketsPage {
   private readonly myProject = inject(MyProjectSyncAdapter);
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
+  protected readonly assigneeChange = inject(AssigneeChangeService);
   private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
@@ -251,7 +255,7 @@ export class TicketsPage {
     { field: 'title', headerText: 'ชื่องาน', width: this.isMine() ? 220 : 200, visible: true },
     { field: 'module', headerText: 'โมดูล', width: 130, visible: false },
     { field: 'workflowStatus', headerText: 'สถานะงาน', width: 124, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
-    { field: 'manage', headerText: 'จัดการ', width: 128, allowFiltering: false, allowSorting: false },
+    { field: 'manage', headerText: 'จัดการ', width: 166, allowFiltering: false, allowSorting: false },
     { field: 'trackLabel', headerText: 'สาย', width: 100, visible: false },
     { field: 'displayType', headerText: 'ชนิด', width: 96, remoteFilter: 'displayType' },
     { field: 'size', headerText: 'ขนาด', width: 84, remoteFilter: 'size' },
@@ -307,11 +311,11 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v15-remote'
-          : 'my-tickets-score-grid-v15'
+          ? 'my-tickets-score-grid-v16-remote'
+          : 'my-tickets-score-grid-v16'
         : this.useRemote()
-          ? 'tickets-score-grid-v15-remote'
-          : 'tickets-score-grid-v15',
+          ? 'tickets-score-grid-v16-remote'
+          : 'tickets-score-grid-v16',
       enablePersistence: true,
       search: false,
       // Online the server opens on the latest closed tickets (remoteSort), which is not a grid column.
@@ -451,6 +455,7 @@ export class TicketsPage {
 
   private readonly reloadRemote = effect(() => {
     if (!this.useRemote()) return;
+    this.assigneeChange.saves();
     // อ่านสัญญาณตัวกรองเพื่อให้ effect รีโหลดเมื่อเปลี่ยน
     this.trackFilter();
     this.typeFilter();

@@ -174,9 +174,9 @@
         <app-section-card
           class="ov-span-medium"
           title="แนวโน้มคะแนน"
-          subtitle="เส้นแนวโน้มจากคะแนนย้อนหลัง · กดที่กราฟเพื่อดูใบงาน"
+          subtitle="เส้นแนวโน้มคิดจากเดือนที่จบแล้ว ไม่นับเดือนนี้ · กดที่กราฟเพื่อดูใบงาน"
           [badge]="'ความชัน: ' + olsTrend().slopeText"
-          [badgeTone]="olsTrend().isPositive ? 'success' : 'danger'"
+          [badgeTone]="olsTrend().tone"
         >
           <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
           <app-sf-button
@@ -191,7 +191,7 @@
             <app-sf-chart
               [series]="trendSeries()"
               [primaryXAxis]="categoryAxis"
-              [primaryYAxis]="indexAxis"
+              [primaryYAxis]="indexAxis()"
               [options]="trendChartOptions"
               (pointClick)="onTrendPointClick($event)"
             />
@@ -250,7 +250,7 @@
       <app-section-card
         class="ov-span-small"
         title="เวลาค้างแต่ละช่วง"
-        subtitle="ชั่วโมงเฉลี่ยต่อใบในช่วงพัฒนา รอตรวจโค้ด และรอตรวจ QA · จัดตามสายงานของผู้รับใบ · กดที่กราฟเพื่อดูใบงาน"
+        [subtitle]="stageSubtitle()"
         badge="ส่งต่องาน"
         badgeTone="indigo"
       >
@@ -272,7 +272,7 @@
           <app-sf-chart
             [series]="stageSeries()"
             [primaryXAxis]="horizontalCategoryAxis"
-            [primaryYAxis]="hoursAxis"
+            [primaryYAxis]="daysAxis"
             [options]="stageChartOptions"
             (pointClick)="onStagePointClick($event)"
           />
@@ -467,15 +467,15 @@
           <app-sf-chart
             [series]="trendSeries()"
             [primaryXAxis]="categoryAxis"
-            [primaryYAxis]="indexAxis"
+            [primaryYAxis]="indexAxis()"
             [options]="trendMaxOptions"
             (pointClick)="onTrendPointClick($event)"
           />
           <div class="bento-callout mt-4">
             <div class="callout-title">สูตรการวิเคราะห์แนวโน้ม:</div>
             <p>
-              เส้นแนวโน้มใช้คำนวณทิศทางความเร็วและความแม่นยำย้อนหลัง {{ olsTrend().points.length }} เดือน
-              โดยอัตราความชันปัจจุบันอยู่ที่ <strong>{{ olsTrend().slopeText }}</strong>
+              ลากเส้นผ่านดัชนีเฉลี่ยของเดือนที่จบแล้ว {{ olsTrend().months }} เดือน เดือนนี้ยังไม่จบจึงแสดงจุดไว้แต่ไม่นำมาคิด
+              · ความชัน <strong>{{ olsTrend().slopeText }}</strong>
             </p>
           </div>
         </div>
@@ -505,7 +505,7 @@
           <app-sf-chart
             [series]="stageSeries()"
             [primaryXAxis]="horizontalCategoryAxis"
-            [primaryYAxis]="hoursAxis"
+            [primaryYAxis]="daysAxis"
             [options]="stageChartOptions"
             (pointClick)="onStagePointClick($event)"
           />

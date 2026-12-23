@@ -3,7 +3,7 @@ import { CLOSED_LIST_MAX, closedWindowStart } from '../../../shared/domain/close
 import { todayInBangkok } from '../../../shared/domain/workflow';
 import { FORMULA_VERSION, rubricFingerprint } from '../../../shared/domain/score-ledger';
 import { APP_CONFIG, AppConfig } from '../config';
-import { getSettings } from '../data/settings.repo';
+import { getSettings, inactiveProjectKeys } from '../data/settings.repo';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { VisibilityScopeService } from '../auth/visibility-scope.service';
 import { listRubrics } from '../data/rubrics.repo';
@@ -205,16 +205,11 @@ export class GovernanceController {
       return { ok: true, closedSince, truncated: false, tickets: [] };
     }
     const settings = await getSettings(this.db);
-    const inactiveProjectKeys = (settings.openprojectProjectCatalog ?? [])
-      .filter((p) => p.active === false)
-      .flatMap((p) => [p.name, p.identifier])
-      .map((s) => (s ?? '').trim())
-      .filter(Boolean);
     const { tickets, truncated } = await listWorkItemsForWorkspace(this.db, {
       mode: this.config.openproject.teamStaging === 'rd' ? 'rd' : 'all',
       activePeopleIds: ctx.allPeople.map((p) => p.id),
       allowedAssigneeIds: people.map((p) => p.id),
-      inactiveProjectKeys,
+      inactiveProjectKeys: inactiveProjectKeys(settings.openprojectProjectCatalog),
       closedSince,
       closedOnly: true,
       excludeUnassigned: true,

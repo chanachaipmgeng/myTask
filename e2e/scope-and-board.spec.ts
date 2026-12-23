@@ -172,3 +172,89 @@ test('a team lead is not offered buttons to pages only the admin may open', asyn
   await page.goto('/insights/report');
   await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toBeVisible();
 });
+
+/** IMP-OPEN as a myProject ticket in review; the names and the save are answered here. */
+async function openHandOn(page: Page, who: string, writeback: boolean): Promise<{ id: string; sent: unknown[]; answer: { json: object } }> {
+  const id = 'OP-900100';
+  const sent: unknown[] = [];
+  const answer = { json: { ok: true, assigneeName: 'ผู้ตรวจ' } as object };
+  await page.route(`**/api/work-items/${id}/assignee`, async (route) => {
+    if (route.request().method() === 'POST') {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill(answer);
+    }
+    // As slow as myProject: the dialog is fully open, with its focus settled, when the names arrive.
+    await new Promise((done) => setTimeout(done, 500));
+    return route.fulfill({
+      json: {
+        ok: true, writeback: true, title: 'งานทดสอบ', status: 'In progress', currentId: 11, scoreFollows: true,
+        people: [{ id: 11, name: 'ผู้ถือเดิม' }, { id: 12, name: 'ผู้ตรวจ Reviewer' }, { id: 13, name: 'คนอื่น' }],
+      },
+    });
+  });
+  const patch = { ...MY_PROJECT, id, workflowStatus: 'Code Review' };
+  await patchTickets(page, { ticket: { id: CARD, patch }, writeback });
+  // The tables read their rows page by page instead.
+  await page.route(/\/api\/work-items\?/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const key of ['tickets', 'items', 'result']) {
+      body[key] = body[key]?.map((t: { id: string }) => (t.id === CARD ? { ...t, ...patch } : t));
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await loginAs(page, who);
+  return { id, sent, answer };
+}
+
+test('hand a ticket on: a member does it from the list and the board, and a refusal keeps the dialog open', async ({ page }) => {
+  const { id, sent, answer } = await openHandOn(page, 'itsara', true);
+  const dialog = page.locator('#assignee-dialog');
+  answer.json = { ok: false, message: 'myProject ไม่รับ (ทดสอบ)' };
+
+  await page.goto('/work/list');
+  await page.locator('.e-grid .e-row').filter({ hasText: id }).getByRole('button', { name: `เปลี่ยน Assignee ของ ${id}` }).click();
+  await expect(dialog).toContainText('ตอนนี้อยู่ที่ ผู้ถือเดิม');
+  await expect(dialog).toContainText('ยังไม่ได้ระบุ Programmer');
+  const save = dialog.getByRole('button', { name: 'เปลี่ยนใน myProject' });
+  await expect(save).toBeDisabled();
+  await dialog.locator('.e-ddl').first().click();
+  const search = page.locator('.e-ddl.e-popup-open .e-input-filter');
+  await expect(search).toBeFocused();
+  await search.pressSequentially('review');
+  const names = page.locator('.e-ddl.e-popup-open .e-list-item');
+  await expect(names).toHaveText(['ผู้ตรวจ Reviewer']);
+  await names.click();
+  await save.click();
+  await expect(dialog).toContainText('myProject ไม่รับ (ทดสอบ)');
+  answer.json = { ok: true, assigneeName: 'ผู้ตรวจ' };
+  await save.click();
+  await expect(toast(page, `${id} อยู่ที่ ผู้ตรวจ แล้ว`)).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(sent).toEqual([{ opUserId: 12 }, { opUserId: 12 }]);
+
+  await page.goto('/work/board');
+  await page.waitForLoadState('networkidle');
+  await page.locator(`.e-card[data-id="${id}"]`).click();
+  await page.locator('#board-edit-dialog').getByRole('button', { name: 'เปลี่ยน Assignee' }).click();
+  await expect(dialog).toContainText(id);
+  await dialog.getByRole('button', { name: 'ยกเลิก' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('hand a ticket on: a lead does it from the scores table and the handoff page', async ({ page }) => {
+  const { id } = await openHandOn(page, 'watchara', true);
+  for (const path of ['/quality/tickets?status=open', '/work/handoff']) {
+    await page.goto(path);
+    if (path === '/work/handoff') await page.getByRole('button', { name: /ใบงานกำลังทำ → ตรวจ/ }).click();
+    await page.locator('.e-grid .e-row').filter({ hasText: id }).getByRole('button', { name: `เปลี่ยน Assignee ของ ${id}` }).click();
+    await expect(page.locator('#assignee-dialog'), path).toContainText('ตอนนี้อยู่ที่ ผู้ถือเดิม');
+  }
+});
+
+test('hand a ticket on: not offered while writeback is off', async ({ page }) => {
+  const { id } = await openHandOn(page, 'itsara', false);
+  await page.goto('/work/list');
+  await expect(page.locator('.e-grid .e-row').filter({ hasText: id })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^เปลี่ยน Assignee/ })).toHaveCount(0);
+});

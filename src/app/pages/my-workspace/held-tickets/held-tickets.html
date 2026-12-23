@@ -1,0 +1,43 @@
+@let list = held();
+<app-section-card
+  title="ใบที่ถือไว้ตรวจ"
+  subtitle="ใบที่ myProject มอบหมายให้คุณอยู่ตอนนี้ แต่คนทำงานคือคนอื่น เช่น รอรีวิวหรือรอทดสอบ · คะแนนของใบเข้าคนทำ ไม่เข้าคุณ"
+  [badge]="list && list !== 'failed' ? list.total.toLocaleString('th-TH') + ' ใบ' : ''"
+  badgeTone="info"
+>
+  @if (list === null) {
+    <app-sf-message content="กำลังโหลดใบงาน…" severity="Info" />
+  } @else if (list === 'failed') {
+    <app-sf-message content="โหลดใบที่ถือไว้ตรวจไม่สำเร็จ ลองรีเฟรชหน้า" severity="Error" />
+  } @else if (list.total === 0) {
+    <app-sf-message content="ตอนนี้ไม่มีใบที่รอคุณตรวจ" severity="Success" />
+  } @else {
+    @if (list.total > list.rows.length) {
+      <app-sf-message
+        [content]="'แสดง ' + list.rows.length + ' ใบแรกจาก ' + list.total.toLocaleString('th-TH') + ' ใบ เรียงใบที่พร้อมตรวจและครบกำหนดก่อน'"
+        severity="Info"
+      />
+    }
+    <ng-template #idTpl let-data>
+      @if (data.canOpen) {
+        <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="open(data.id)">{{ data.id }}</app-sf-button>
+      } @else if (data.opUrl) {
+        <app-sf-button cssClass="e-link e-small font-semibold" [href]="data.opUrl" target="_blank" rel="noopener noreferrer" title="ใบของทีมอื่น เปิดใน myProject">{{ data.id }}<span class="e-icons e-open-link ml-1" aria-hidden="true"></span></app-sf-button>
+      } @else {
+        <span class="font-semibold">{{ data.id }}</span>
+      }
+    </ng-template>
+    <ng-template #statusTpl let-data>
+      <app-status-badge [label]="data.status" [value]="data.stage" [toneMap]="stageTone" />
+    </ng-template>
+    <ng-template #handOnTpl let-data>
+      <app-assignee-button [ticketId]="data.id" />
+    </ng-template>
+    <app-sf-grid
+      [data]="list.rows"
+      [columns]="columns"
+      [cellTemplates]="{ id: idTpl, status: statusTpl, handOn: handOnTpl }"
+      [options]="gridOptions"
+    />
+  }
+</app-section-card>

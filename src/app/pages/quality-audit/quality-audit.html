@@ -168,17 +168,19 @@
         <app-section-card
           variant="nested"
           title="แผนภูมิพาเรโตวิเคราะห์สาเหตุการตีกลับ"
-          [subtitle]="'รวมใบงานที่เคยถูกตีกลับทั้งที่เปิดอยู่และปิดแล้ว (' + allReopenEscapes().length + ' ใบ) · แท่งซ้าย: จำนวนครั้ง · เส้นขวา: เปอร์เซ็นต์สะสม · เส้นประ: เกณฑ์ 80% · กดที่กราฟเพื่อดูรายละเอียด'"
-          [badge]="'รวม ' + paretoReport().total + ' ครั้ง'"
+          [subtitle]="'นับเฉพาะใบที่ผู้ทดสอบระบุสาเหตุไว้ ทั้งที่เปิดอยู่และปิดแล้ว · แท่งซ้าย: จำนวนครั้ง · เส้นขวา: เปอร์เซ็นต์สะสม · กดที่กราฟเพื่อดูรายละเอียด'"
+          [badge]="'ระบุสาเหตุแล้ว ' + paretoReport().recordedTickets + ' จาก ' + paretoReport().totalTickets + ' ใบ'"
           badgeTone="warning"
         >
-          <app-sf-chart
-            [series]="paretoSeries()"
-            [primaryXAxis]="paretoXAxis"
-            [primaryYAxis]="paretoCountAxis"
-            [options]="paretoChartOptions"
-            (pointClick)="onParetoPointClick($event)"
-          />
+          @if (paretoReport().points.length > 0) {
+            <app-sf-chart
+              [series]="paretoSeries()"
+              [primaryXAxis]="paretoXAxis"
+              [primaryYAxis]="paretoCountAxis"
+              [options]="paretoChartOptions"
+              (pointClick)="onParetoPointClick($event)"
+            />
+          }
 
           <app-sf-message severity="Info" [content]="paretoReport().insight" />
         </app-section-card>
@@ -225,8 +227,8 @@
   <div aside class="flex flex-col gap-3">
     <app-section-card
       variant="nested"
-      title="สรุป Pareto 80/20"
-      [badge]="paretoReport().total + ' ครั้ง'"
+      title="สรุปสาเหตุการตีกลับ"
+      [badge]="paretoReport().recordedTickets + ' จาก ' + paretoReport().totalTickets + ' ใบ'"
       badgeTone="warning"
     >
       <app-sf-message severity="Info" [content]="paretoReport().insight" />

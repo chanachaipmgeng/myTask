@@ -11,7 +11,7 @@
       layout="icon-start"
       title="รอ Code Review"
       [value]="kpis().waitingReviewCount"
-      [hint]="kpis().waitingReviewOverdue > 0 ? 'เกิน SLA ' + kpis().waitingReviewOverdue + ' ใบ' : 'อยู่ในกรอบ SLA'"
+      [hint]="slaHint(kpis().waitingReviewOverdue, kpis().waitingReviewUndated)"
       [accent]="kpis().waitingReviewOverdue > 0 ? 'danger' : 'info'"
       [clickable]="true"
       clickLabel="ดูใบงาน"
@@ -23,7 +23,7 @@
       [value]="kpis().waitingQaCount"
       [trendValue]="kpis().qaWaitOldestDays > 0 ? 'รอกลาง ' + kpis().qaWaitMedianDays + ' วัน' : ''"
       trendDirection="down"
-      [hint]="(kpis().qaWaitOldestDays > 0 ? 'รอกลาง ' + kpis().qaWaitMedianDays + ' วัน · นานสุด ' + kpis().qaWaitOldestDays + ' วัน · ' : '') + (kpis().waitingQaOverdue > 0 ? 'เกิน SLA ' + kpis().waitingQaOverdue + ' ใบ' : 'อยู่ในกรอบ SLA')"
+      [hint]="(kpis().qaWaitOldestDays > 0 ? 'รอกลาง ' + kpis().qaWaitMedianDays + ' วัน · นานสุด ' + kpis().qaWaitOldestDays + ' วัน · ' : '') + slaHint(kpis().waitingQaOverdue, kpis().waitingQaUndated)"
       [accent]="kpis().waitingQaOverdue > 0 ? 'warning' : 'teal'"
       [clickable]="true"
       clickLabel="ดูใบงาน"
@@ -41,10 +41,10 @@
     />
     <app-kpi-stat
       layout="icon-start"
-      title="เวลาส่งต่อเฉลี่ย"
-      [value]="kpis().avgHandoffHours + ' ชม.'"
-      hint="เกณฑ์เป้าหมาย ≤ 6 ชม."
-      [accent]="kpis().avgHandoffHours <= 6 ? 'success' : 'warning'"
+      title="ค้างในสถานะเดิม (ค่ากลาง)"
+      [value]="kpis().stageWaitMedianDays === null ? '—' : kpis().stageWaitMedianDays + ' วัน'"
+      [hint]="'ใบที่กำลังทำถึงตรวจ QA' + (kpis().stageWaitUndated > 0 ? ' · ไม่มีวันเข้าสถานะ ' + kpis().stageWaitUndated + ' ใบ' : '')"
+      accent="info"
     />
   </div>
 
@@ -77,8 +77,8 @@
     @if (handoffTab() === 'overview') {
       <div class="tab-stage-in">
         <app-section-card
-          title="อายุงานค้างเฉลี่ยต่อใบตามสาย"
-          subtitle="ค่าเฉลี่ยชั่วโมงค้างต่อใบในแต่ละสถานะ แยกตามสายงาน เพื่อเทียบสายเล็ก–ใหญ่ได้ตรงกัน · กดที่กราฟเพื่อดูใบงาน"
+          title="อายุงานค้างตามสาย"
+          [subtitle]="stageAgingSubtitle()"
         >
           <app-sf-chart
             [series]="stageAgingSeries()"
@@ -93,7 +93,7 @@
       <div class="tab-stage-in">
         <app-section-card
           title="ตารางตรวจสอบใบงานค้างส่งต่อและ SLA รายใบ"
-          subtitle="รวมใบที่กำลังทำ ตรวจโค้ด และรอ/กำลังตรวจ QA จึงมากกว่าตัวเลข“รอตรวจ QA”ด้านบน · ตรึง 2 คอลัมน์แรก"
+          subtitle="รวมใบที่กำลังทำ ตรวจโค้ด และรอ/กำลังตรวจ QA จึงมากกว่าตัวเลข“รอตรวจ QA”ด้านบน · ค้างมาแล้วนับเป็นวันปฏิทิน ส่วน SLA นับเฉพาะวันทำการ วันละ 8 ชม."
         >
           <app-filter-chips
             [options]="groupByChips"
@@ -116,34 +116,41 @@
               [toneMap]="statusToneMap"
             ></app-status-badge>
           </ng-template>
-          <ng-template #hoursTpl let-data>
+          <ng-template #waitTpl let-data>
             <span [class.text-tone-danger]="data.isOverSla" [class.font-bold]="data.isOverSla">
-              {{ data.hoursSpent }} ชม.
+              @if (data.waitDays === null) {
+                ไม่มีวันเข้าสถานะ
+              } @else {
+                {{ data.waitDays }} วัน
+              }
               @if (data.isOverSla) {
                 !
               }
             </span>
           </ng-template>
           <ng-template #slaTpl let-data>
-            <span>≤ {{ data.slaHours }} ชม.</span>
+            <span>≤ {{ data.slaHours }} ชม.ทำการ</span>
           </ng-template>
           <ng-template #actionTpl let-data>
-            @if (data.canPing && (role() === 'admin' || role() === 'lead')) {
-              <app-sf-button
-                cssClass="e-small e-outline e-primary"
-                (click)="pingTarget(data.ticketId, data.reviewerOrQa)"
-              >
-                {{ pingLabel(data.status) }}
-              </app-sf-button>
-            } @else {
-              <span class="text-xs text-muted">—</span>
-            }
+            <div class="inline-flex items-center gap-1">
+              @if (data.canPing && (role() === 'admin' || role() === 'lead')) {
+                <app-sf-button
+                  cssClass="e-small e-outline e-primary"
+                  (click)="pingTarget(data.ticketId, data.reviewerOrQa)"
+                >
+                  {{ pingLabel(data.status) }}
+                </app-sf-button>
+              } @else if (!assigneeChange.canChange(data.ticketId)) {
+                <span class="text-xs text-muted">—</span>
+              }
+              <app-assignee-button [ticketId]="data.ticketId" [iconOnly]="true" />
+            </div>
           </ng-template>
           <app-sf-grid
             [data]="filteredTickets()"
             [columns]="gridColumns"
             [options]="gridOptions()"
-            [cellTemplates]="{ ticketId: ticketIdTpl, status: statusTpl, hoursSpent: hoursTpl, slaHours: slaTpl, action: actionTpl }"
+            [cellTemplates]="{ ticketId: ticketIdTpl, status: statusTpl, waitDays: waitTpl, slaHours: slaTpl, action: actionTpl }"
           />
         </app-section-card>
       </div>

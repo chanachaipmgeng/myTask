@@ -12,7 +12,7 @@ alwaysApply: false
 - **Person Workspace** `/workspace/people`: แท็บ พนักงาน|ทีม · master-detail · รายชื่อ directory ห้ามกรองด้วย route person · เลือกคน = route อย่างเดียว · ปุ่มงานถึงค่อย `setPerson` แล้วไป `/work/list` · admin Sidebar「พนักงาน & ทีม」จุดเดียว (`/org/teams` redirect)
 - **ทีมของฉัน** `/team`: บล็อกทีมที่ดูแล + สมาชิกคลิกได้ · member แสดงสมาชิกทั้งทีม
 - หน้าจอตรวจสอบใหม่ 5 หน้าจอ (หน้าจอที่ 21–25) ห่อด้วย `app-section-card` (`e-card.section-card`) + KPI แถวบนด้วย `app-kpi-stat`:
-  - `/work/handoff`: Stage Aging `StackingBar` + Blocker Matrix (`app-section-card` nested) + Grid ตรึง 2 คอลัมน์ + `ejs-message` Fair Cutoff
+  - `/work/handoff`: Stage Aging `Bar` หน่วยวัน ค่ากลาง (ห้ามซ้อนแท่ง เพราะค่ากลางบวกกันไม่ได้) + Blocker Matrix (`app-section-card` nested) + Grid ตรึง 2 คอลัมน์ + `ejs-message` Fair Cutoff
   - `/quality/audit`: `ejs-tab` ใน `app-section-card` (DoD Gate + Reopen) · ป้ายสถานะเป็น `e-badge` · แบนเนอร์ DoD เป็น `ejs-message`
   - `/analytics/time-audit`: ตาราง 3-Way ใน `app-section-card` · anomaly เป็น `e-badge`
   - `/tickets/disputes`: `ejs-splitter` 2 บาน + `app-section-card` · จำลองคะแนนเป็น `app-kpi-stat` · เหตุผลยื่นเป็น `ejs-textbox` multiline
