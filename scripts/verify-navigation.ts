@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import {
+  buildContextualTabs,
+  buildSidebarSections,
+  isAdminAreaPath,
+  isNavChildActive,
+  leavesFor,
+  matchNavId,
+  navLabel,
+  otherScopePage,
+  screenTitle,
+} from '../src/app/core/navigation';
+import { canOpenRoute } from '../src/app/core/route-access';
+import { searchGroupOrder } from '../src/app/core/search-order';
+import type { AccessRole } from '../shared/domain/models';
+
+const ROLES: AccessRole[] = ['admin', 'executive', 'manager', 'lead', 'member'];
+const hubs = (role: AccessRole) => buildSidebarSections(role).flatMap((section) => section.items);
+const childIds = (role: AccessRole, hubId: string) =>
+  (hubs(role).find((hub) => hub.id === hubId)?.children ?? []).map((child) => child.id);
+
+// Menu regroup (2026-12-24): each page sits with the pages it belongs to.
+assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento', 'me-time', 'me-schedule', 'me-git']);
+assert.deepEqual(childIds('admin', 'hub-cockpit'), ['ov-cockpit', 'ov-ols']);
+assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ql-disputes', 'ql-audit', 'ql-reports']);
+assert.deepEqual(childIds('admin', 'hub-org'), ['org-people', 'org-projects', 'adm-holidays']);
+assert.deepEqual(childIds('admin', 'hub-sync'), ['adm-integrations', 'adm-data-integration']);
+// Members get four groups; their one analysis page sits with their scores.
+assert.deepEqual(hubs('member').map((hub) => hub.id), ['hub-home', 'hub-work', 'hub-quality', 'hub-data']);
+assert.deepEqual(childIds('member', 'hub-quality'), ['ql-tickets', 'ql-my-analysis', 'ql-disputes']);
+
+for (const role of ROLES) {
+  const leaves = leavesFor(role);
+  assert.ok(childIds(role, 'hub-home').includes('me-time'), `${role} can log their own time`);
+  for (const route of ['/quality/ai', '/org/structure']) {
+    assert.ok(!leaves.some((leaf) => leaf.route === route), `${role}: ${route} is not a menu entry of its own`);
+  }
+  for (const leaf of leaves) assert.ok(canOpenRoute(leaf.route, role), `${role} cannot open ${leaf.route}`);
+  // No two entries share a name. A group with a single page may carry that page's name.
+  const groups = hubs(role).filter((hub) => (hub.children?.length ?? 0) > 1);
+  const names = [...groups.map((hub) => hub.text), ...leaves.map((leaf) => leaf.text)];
+  assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), [], `${role}: names used twice`);
+  // Opening an entry highlights its own group and tab, and the page is titled like the entry.
+  for (const hub of hubs(role)) {
+    for (const child of hub.children ?? []) {
+      const url = child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : '');
+      assert.equal(matchNavId(url, role), hub.id, `${role} ${url}`);
+      assert.ok(isNavChildActive(child, url), `${role} ${url} is not its own tab`);
+      assert.equal(screenTitle(url, role), child.text, `${role} ${url}`);
+    }
+  }
+}
+
+// The org chart is a tab of พนักงาน & ทีม. The AI & Spike page opens from old links only, without a tab bar.
+assert.equal(buildContextualTabs('/org/structure', 'admin').find((tab) => tab.active)?.route, '/workspace/people');
+assert.equal(matchNavId('/quality/ai', 'admin'), 'hub-quality');
+assert.deepEqual(buildContextualTabs('/quality/ai', 'admin'), []);
+
+// My own page and the team's are two menu entries: each links to the other, with the filters kept.
+const SCOPE_PAIRS = [
+  ['/me/time', '/team/time'],
+  ['/schedule', '/team/schedule'],
+  ['/mygit?scope=mine', '/mygit'],
+];
+for (const role of ROLES) {
+  for (const [mine, team] of SCOPE_PAIRS) {
+    const toTeam = otherScopePage(`${mine}${mine.includes('?') ? '&' : '?'}teamId=rd`, role);
+    if (role === 'member') {
+      assert.equal(toTeam, null, `member ${mine}: no way to the team page`);
+      continue;
+    }
+    assert.equal(toTeam?.text, 'ดูของทีม', `${role} ${mine}`);
+    assert.equal(toTeam?.route, team, `${role} ${mine}`);
+    assert.equal(toTeam?.queryParams.scope, null, `${role} ${mine}`);
+    const toMine = otherScopePage(team, role);
+    assert.equal(toMine?.text, 'ดูของฉัน', `${role} ${team}`);
+    assert.equal(toMine?.route, mine.split('?')[0], `${role} ${team}`);
+    assert.equal(toMine?.queryParams.scope, mine.includes('scope=mine') ? 'mine' : null, `${role} ${team}`);
+  }
+}
+// The old address of the team calendar still shows it, under its own tab.
+assert.equal(otherScopePage('/schedule?scope=team', 'lead')?.route, '/schedule');
+assert.equal(buildContextualTabs('/schedule?scope=team', 'lead').find((tab) => tab.active)?.route, '/team/schedule');
+// Pages without a counterpart offer nothing, nor does the time log inside a team's workspace.
+for (const url of ['/me', '/team', '/work/board', '/org/teams/rd/work/team-time']) {
+  assert.equal(otherScopePage(url, 'admin'), null, url);
+}
+
+// Names say what each page holds.
+assert.equal(navLabel('ov-cockpit', 'admin'), 'ภาพรวมทุกสายงาน');
+assert.equal(navLabel('wk-summary', 'admin'), 'งานตามกำหนดส่ง');
+assert.equal(navLabel('wk-backlog', 'member'), 'งานรอเริ่ม');
+assert.equal(navLabel('gt-team', 'lead'), 'ผลงานทีม');
+assert.equal(navLabel('sc-snapshot', 'admin'), 'ตรวจและล็อกคะแนน');
+
+// Moving a page to another group does not change which teams an admin sees on it.
+for (const path of ['/people', '/teams', '/admin/holidays', '/org/structure', '/workspace/people']) {
+  assert.ok(isAdminAreaPath(path), path);
+}
+for (const path of ['/reports', '/quality/tickets', '/me/time', '/team/time', '/insights/ols']) {
+  assert.ok(!isAdminAreaPath(path), path);
+}
+
+// A team's own page has its tabs already: the hub's bar above them would be a third row.
+assert.deepEqual(buildContextualTabs('/org/teams/rd/work/board', 'admin'), []);
+assert.deepEqual(buildContextualTabs('/org/teams/rd/people?teamId=rd', 'manager'), []);
+
+// ⌘K: words look for a page or a person first, a number looks for a ticket.
+assert.deepEqual(searchGroupOrder('ปฏิทิน'), ['menus', 'people', 'tickets', 'projects']);
+assert.deepEqual(searchGroupOrder(''), ['menus', 'people', 'tickets', 'projects']);
+for (const q of ['OP-74201', 'op-7', '74201', '#74201', 'rd-demo']) {
+  assert.deepEqual(searchGroupOrder(q), ['tickets', 'projects', 'people', 'menus'], q);
+}

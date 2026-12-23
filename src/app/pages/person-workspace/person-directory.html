@@ -59,11 +59,11 @@
       layout="icon-start"
     />
     <app-kpi-stat
-      title="ดัชนีเฉลี่ย"
-      [value]="directoryStats().avgIndex"
-      [hint]="directoryStats().scoredCount > 0 ? 'ใบปิดในปีนี้ · เฉลี่ยจาก ' + directoryStats().scoredCount + ' คนที่มีคะแนน' : 'ยังไม่มีคนที่มีคะแนนปิดใบ'"
-      iconCss="e-icons e-star-filled"
-      [accent]="directoryStats().scoredCount > 0 ? 'success' : 'default'"
+      title="ปิดแล้วปีนี้"
+      [value]="directoryStats().totalClosed.toLocaleString('th-TH') + ' ใบ'"
+      [hint]="'ของ ' + directoryStats().peopleCount + ' คนในหน้านี้ · ดัชนีดูที่กระดานดัชนีพนักงาน'"
+      iconCss="e-icons e-check"
+      accent="success"
       layout="icon-start"
     />
     <app-kpi-stat
@@ -80,28 +80,8 @@
   </div>
 
   <div tabs class="flex flex-wrap items-center justify-between gap-2">
-    <nav class="hub-underline-tabs" appTabScroller role="tablist" aria-label="มุมมองพนักงานและทีม">
-      <button
-        type="button"
-        class="hub-underline-tab"
-        role="tab"
-        [class.is-active]="directoryView() === 'people'"
-        [attr.aria-selected]="directoryView() === 'people'"
-        (click)="setDirectoryView('people')"
-      >
-        พนักงาน
-      </button>
-      <button
-        type="button"
-        class="hub-underline-tab"
-        role="tab"
-        [class.is-active]="directoryView() === 'teams'"
-        [attr.aria-selected]="directoryView() === 'teams'"
-        (click)="setDirectoryView('teams')"
-      >
-        ทีม
-      </button>
-    </nav>
+    <app-org-people-tabs [active]="directoryView()" />
+    <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/people">ดูดัชนีของทุกคน</app-sf-button>
   </div>
 
   <div main class="flex flex-col gap-3 min-w-0">
@@ -159,7 +139,7 @@
                   (click)="openTeamWorkspace(card.id, $event)"
                   (keydown.enter)="$event.stopPropagation()"
                 >
-                  เปิด Workspace ทีม
+                  เปิดหน้าทีม
                 </app-sf-button>
               }
             </div>
@@ -188,7 +168,7 @@
       type="button"
       (click)="selectPerson(data.id)"
     >
-      เปิด Workspace
+      เปิดหน้ารายคน
     </app-sf-button>
   </ng-template>
   <app-sf-grid
@@ -210,7 +190,7 @@
         [badges]="card.badges"
         [stats]="card.stats"
         [interactive]="true"
-        cta="เปิด Workspace →"
+        cta="เปิดหน้ารายคน →"
         (activate)="selectPerson(card.person.id)"
       />
     }

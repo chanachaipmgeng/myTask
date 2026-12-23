@@ -4,8 +4,10 @@ import { Person, Ticket, TrackCode, WorkCategory, normalizeTrack, trackShortLabe
 import { CATEGORY_LABELS, todayInBangkok, workflowStatusOf } from './workflow';
 import { chartPeriodScoreOptions } from './kpi-snapshot';
 import {
+  DEFAULT_TRACK_WEIGHTS,
   INDEX_TARGET,
   PersonScore,
+  ResearchParts,
   ScoreTicketOptions,
   TrackWeights,
   WEEKLY_QUOTA,
@@ -112,8 +114,41 @@ function deliveryFormula(track: DeliveryTrack): string {
   return `สูตร ${trackShortLabel(track)}: คะแนนถ่วง ${w.weighted}% + ${plan} ${w.plan}% + สัดส่วนความแม่น ${w.accuracy}% + คุณภาพจาก rework ${w.quality}%`;
 }
 
-const RESEARCH_FORMULA =
-  'สูตร R&D: คะแนน Feature/CR ที่ผ่าน DoD 40% + คุณภาพ Spike 25% + MD ที่รับเข้าต่อ MD ที่วางไว้ 20% + คุณภาพรีวิวและ reopen 15%';
+const NO_SPIKE = 'ไม่มีใบ Spike ที่กรอกข้อมูล time-box หรือใบลูก';
+const NO_FEATURE = 'ไม่มี Feature/CR ที่ปิดในช่วงนี้';
+
+/** The R&D parts behind this score; before f2026.12.4 every part counted. */
+function researchPartsOf(score: PersonScore): ResearchParts {
+  return score.research ?? { ...DEFAULT_TRACK_WEIGHTS.research, allClosed: false };
+}
+
+function weightPct(weight: number): string {
+  return `${round1(weight * 100)}%`;
+}
+
+function researchFormula(score: PersonScore): string {
+  const w = researchPartsOf(score);
+  const parts = [`${w.allClosed ? 'คะแนนถ่วงทุกใบที่ปิด' : 'คะแนน Feature/CR ที่ผ่าน DoD'} ${weightPct(w.dod)}`];
+  const left: string[] = [];
+  if (w.spike > 0) parts.push(`คุณภาพ Spike ${weightPct(w.spike)}`);
+  else left.push(`Spike (${NO_SPIKE})`);
+  if (w.outcome > 0) parts.push(`MD ที่รับเข้าต่อ MD ที่วางไว้ ${weightPct(w.outcome)}`);
+  else if (w.allClosed) left.push(`MD ที่รับเข้า (${NO_FEATURE})`);
+  parts.push(`คุณภาพรีวิวและ reopen ${weightPct(w.review)}`);
+  const note = left.length > 0 ? ` · ไม่นับ ${left.join(' และ ')} น้ำหนักส่วนนั้นจึงกระจายไปส่วนที่เหลือ` : '';
+  return `สูตร R&D: ${parts.join(' + ')}${note}`;
+}
+
+function researchCalculation(score: PersonScore, indexLabel: string): string {
+  const w = researchPartsOf(score);
+  const parts = [
+    w.allClosed ? `คะแนนถ่วงทุกใบที่ปิด ${formatPercent(score.weightedScore)}` : `DoD ${formatPercent(score.dodWeightedScore)}`,
+    ...(w.spike > 0 ? [`คุณภาพ Spike ${formatPercent(score.spikeQuality)}`] : []),
+    ...(w.outcome > 0 ? [`รับเข้า ${formatPercent(score.outcomeIndexPct)}`] : []),
+    `รีวิวและ reopen ${formatPercent(score.reviewReopenQuality)}`,
+  ];
+  return `คำนวณได้ ${indexLabel} จาก ${parts.join(' ')}`;
+}
 
 export function personDashboard(
   person: Person | undefined,
@@ -152,9 +187,9 @@ export function personDashboard(
     indexLabel,
     target: INDEX_TARGET,
     formulaId: track === 'RND' ? 'RD' : track === 'IMP' ? 'Implement' : track,
-    formula: track === 'RND' ? RESEARCH_FORMULA : deliveryFormula(track),
+    formula: track === 'RND' ? researchFormula(score) : deliveryFormula(track),
     calculation: track === 'RND'
-      ? `คำนวณได้ ${indexLabel} จาก DoD ${formatPercent(score.dodWeightedScore)} คุณภาพ Spike ${formatPercent(score.spikeQuality)} รับเข้า ${formatPercent(score.outcomeIndexPct)} รีวิวและ reopen ${formatPercent(score.reviewReopenQuality)}`
+      ? researchCalculation(score, indexLabel)
       : `คำนวณได้ ${indexLabel} จากคะแนนถ่วง ${formatPercent(score.weightedScore)} ${usesDod ? `DoD ${formatPercent(score.dodWeightedScore)}` : `ปิดตามแผน ${formatPercent(score.planIndexPct)}`} ความแม่น ${formatPercent(score.accuracyShare * 100)} คุณภาพ ${formatPercent(score.quality * 100)}`,
     quarterText: quarterText(person, tickets, options?.weights, base, asOf),
     trend: selfTrend(person, tickets, options?.weights, base, asOf),
@@ -388,35 +423,50 @@ function deliveryKpis(score: ReturnType<typeof scorePerson>, track: DeliveryTrac
   ];
 }
 
-function researchKpis(score: ReturnType<typeof scorePerson>): KpiExplanation[] {
+function researchKpis(score: PersonScore): KpiExplanation[] {
+  const w = researchPartsOf(score);
   return [
-    {
-      id: 'dod',
-      label: 'คะแนน DoD',
-      value: formatPercent(score.dodWeightedScore),
-      meaning: 'Feature และ CR ที่ส่งแล้วผ่านเกณฑ์ที่รับไว้',
-      criterion: 'เฉพาะใบที่ปิดและผ่าน DoD น้ำหนัก 40%',
-    },
+    w.allClosed
+      ? {
+          id: 'dod',
+          label: 'คะแนนถ่วงทุกใบ',
+          value: formatPercent(score.weightedScore),
+          meaning: 'ใบทุกประเภทที่ปิด ถ่วงตามขนาดใบ',
+          criterion: `ใช้แทนคะแนน DoD เพราะ${NO_FEATURE} น้ำหนัก ${weightPct(w.dod)}`,
+        }
+      : {
+          id: 'dod',
+          label: 'คะแนน DoD',
+          value: formatPercent(score.dodWeightedScore),
+          meaning: 'Feature และ CR ที่ส่งแล้วผ่านเกณฑ์ที่รับไว้',
+          criterion: `เฉพาะใบที่ปิดและผ่าน DoD น้ำหนัก ${weightPct(w.dod)}`,
+        },
     {
       id: 'spike',
       label: 'คุณภาพ Spike',
-      value: formatPercent(score.spikeQuality),
+      value: w.spike > 0 ? formatPercent(score.spikeQuality) : '—',
       meaning: 'Spike ที่ปิดใน time-box และแตกใบลูกที่ตีขนาดแล้ว',
-      criterion: '100 เมื่อปิดใน time-box 0.5 หรือ 1 MD และมีใบลูกที่ตีขนาดแล้ว น้ำหนัก 25%',
+      criterion:
+        w.spike > 0
+          ? `100 เมื่อปิดใน time-box 0.5 หรือ 1 MD และมีใบลูกที่ตีขนาดแล้ว น้ำหนัก ${weightPct(w.spike)}`
+          : `ไม่นับในดัชนี เพราะ${NO_SPIKE}`,
     },
     {
       id: 'outcome',
       label: 'MD ที่รับเข้า',
-      value: `${formatPercent(score.outcomeRawPct)}%`,
+      value: w.outcome > 0 ? `${formatPercent(score.outcomeRawPct)}%` : '—',
       meaning: 'ปิดได้ตาม MD ที่รับไว้',
-      criterion: 'actual ของ Feature/CR ที่ผ่าน DoD ต่อ estimate ของ Feature/CR น้ำหนัก 20%',
+      criterion:
+        w.outcome > 0
+          ? `actual ของ Feature/CR ที่ผ่าน DoD ต่อ estimate ของ Feature/CR น้ำหนัก ${weightPct(w.outcome)}`
+          : `ไม่นับในดัชนี เพราะ${w.allClosed ? NO_FEATURE : 'ตั้งน้ำหนักไว้เป็น 0'}`,
     },
     {
       id: 'review',
       label: 'คุณภาพรีวิวและ reopen',
       value: formatPercent(score.reviewReopenQuality),
       meaning: 'ส่งให้คนอื่นตรวจแล้วยังไม่พังเรื่อง security หรือ boundary และอยู่ได้หลัง DEV/UAT',
-      criterion: '20 มาจากรีวิวไม่เกิน 2 รอบและไม่มี blocker และ 20 มาจากไม่ reopen น้ำหนัก 15%',
+      criterion: `20 มาจากรีวิวไม่เกิน 2 รอบและไม่มี blocker และ 20 มาจากไม่ reopen น้ำหนัก ${weightPct(w.review)}`,
     },
     {
       id: 'spike-ratio',

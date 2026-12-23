@@ -14,13 +14,29 @@ import { WorkspaceFilter } from '../../core/workspace-filter';
 import { mondayOfWeek, shiftIsoDay } from '../../core/work-views';
 import { todayInBangkok } from '../../core/workflow';
 import { leaveDayFraction, leaveTypeLabel } from '../../../../shared/domain/leaves';
-import { DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
+import { ticketsToLogTimeOn } from '../../../../shared/domain/time-log';
+import { DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, ScopeLinkComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
+import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
+import { TicketTimeFormComponent } from '../../shared/ui/ticket-time-form/ticket-time-form';
 
 @Component({
   selector: 'app-team-time',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfButtonComponent, SfMessageComponent, DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent],
+  imports: [
+    DataSourceNoticeComponent,
+    FormFieldComponent,
+    KpiStatCardComponent,
+    PageHeadComponent,
+    PageWorkspaceComponent,
+    ScopeLinkComponent,
+    SectionCardComponent,
+    SfButtonComponent,
+    SfDropdownComponent,
+    SfMessageComponent,
+    TicketTimeFormComponent,
+  ],
   templateUrl: './team-time.html',
   styleUrl: './team-time.scss',
 })
@@ -36,7 +52,7 @@ export class TeamTimePage {
     this.route.data.pipe(map((d) => (d['scope'] === 'mine' ? 'mine' : 'team'))),
     { initialValue: 'team' as 'mine' | 'team' },
   );
-  private readonly scope = computed<'mine' | 'team'>(() =>
+  protected readonly scope = computed<'mine' | 'team'>(() =>
     this.routeScope() === 'mine' || effectiveRole() === 'member' ? 'mine' : 'team',
   );
 
@@ -60,20 +76,51 @@ export class TeamTimePage {
     }
     return res;
   });
-  protected readonly selectedCell = signal<{
-    personId: string;
-    nickname: string;
-    date: string;
-    hours: number;
-    ticketIds: string[];
-  } | null>(null);
+  private readonly selectedKey = signal<{ personId: string; date: string } | null>(null);
+  /** The chosen day as the table shows it now, so its hours change after logging more. */
+  protected readonly selectedCell = computed(() => {
+    const key = this.selectedKey();
+    const row = key && this.data()?.rows.find((r) => r.personId === key.personId);
+    const day = row && row.days.find((d) => d.date === key.date);
+    return row && day ? { personId: row.personId, nickname: row.nickname, ...day } : null;
+  });
+
+  private readonly selfId = computed(() => currentSession()?.person.id ?? currentViewer().id);
+  private readonly today = todayInBangkok();
+  /** Hours go in under the name of the person signed in, so only on their own row and not ahead of time. */
+  protected readonly canLogHere = computed(() => {
+    const cell = this.selectedCell();
+    return (
+      !!cell &&
+      cell.personId === this.selfId() &&
+      cell.date <= this.today &&
+      ['admin', 'lead', 'member'].includes(effectiveRole())
+    );
+  });
+  protected readonly writeback = computed(() => this.data()?.writeback === true);
+  private readonly loggableTickets = computed(() => {
+    const cell = this.selectedCell();
+    return cell && this.canLogHere() ? ticketsToLogTimeOn(this.scorecard.tickets(), cell.personId, cell.date) : [];
+  });
+  protected readonly loggableItems = computed(() =>
+    this.loggableTickets().map((t) => ({ value: t.id, text: `${t.id} · ${t.title || t.module}${t.closed ? ' (ปิดแล้ว)' : ''}` })),
+  );
+  private readonly pickedTicketId = signal('');
+  protected readonly logTicketId = computed(() => {
+    const items = this.loggableItems();
+    return items.find((i) => i.value === this.pickedTicketId())?.value ?? items[0]?.value ?? '';
+  });
+
+  protected pickTicket(id: string | null): void {
+    this.pickedTicketId.set(id ?? '');
+  }
 
   protected readonly title = computed(() =>
     pageName(this.scope() === 'mine' ? 'me-time' : 'gt-team-time'),
   );
   protected readonly description = computed(() =>
     this.scope() === 'mine'
-      ? 'ดูชั่วโมงที่ลงใน myProject รายวัน และเปิดใบงานเพื่อลงเวลา'
+      ? 'กดวันในตาราง เลือกใบงาน แล้วลงชั่วโมงที่ใช้จริงได้จากหน้านี้ · เวลาไปอยู่ใน myProject'
       : 'ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม เทียบเกณฑ์ 6 ชม./วัน',
   );
 
@@ -88,6 +135,23 @@ export class TeamTimePage {
       0,
     );
     return { memberCount, totalHours, loggedPeopleCount, gitActiveDays };
+  });
+
+  /** The person's own week: hours expected so far, days that have them and days still short. */
+  protected readonly myWeek = computed(() => {
+    const matrix = this.data();
+    const row = matrix?.rows[0];
+    if (!matrix || !row) return { expected: 0, fullDays: 0, shortDays: 0 };
+    const due = row.days
+      .filter((d) => d.date <= this.today)
+      .map((d) => ({ hours: d.hours, target: this.targetFor(row.personId, d.date, matrix.hoursPerDayTarget) }))
+      .filter((d) => d.target > 0);
+    const fullDays = due.filter((d) => d.hours + 0.01 >= d.target).length;
+    return {
+      expected: Math.round(due.reduce((sum, d) => sum + d.target, 0) * 100) / 100,
+      fullDays,
+      shortDays: due.length - fullDays,
+    };
   });
 
   protected readonly dayTotals = computed<number[]>(() => {
@@ -111,13 +175,13 @@ export class TeamTimePage {
     void this.scorecard.whenReady().then(() => this.reload());
     effect(() => {
       this.scope();
-      this.selectedCell.set(null);
+      this.selectedKey.set(null);
     });
   }
 
   protected shiftWeek(deltaWeeks: number): void {
     this.weekMonday.update((m) => shiftIsoDay(m, deltaWeeks * 7));
-    this.selectedCell.set(null);
+    this.selectedKey.set(null);
     void this.reload();
   }
 
@@ -134,7 +198,7 @@ export class TeamTimePage {
         const hasHours = (res?.rows ?? []).some((r) => r.totalHours > 0);
         if (hasHours) {
           this.weekMonday.set(probeMonday);
-          this.selectedCell.set(null);
+          this.selectedKey.set(null);
           this.rawData.set(res);
           this.notice.info(`ข้ามไปยังสัปดาห์ ${formatDateOnly(probeMonday)} → ${formatDateOnly(probeFriday)} ที่มีข้อมูลลงเวลา`);
           return;
@@ -156,7 +220,7 @@ export class TeamTimePage {
       return;
     }
     this.weekMonday.set(current);
-    this.selectedCell.set(null);
+    this.selectedKey.set(null);
     void this.reload();
   }
 
@@ -183,6 +247,8 @@ export class TeamTimePage {
       const res = await this.api.getTeamTime(from, to, false);
       if (seq !== this.reloadSeq) return;
       this.rawData.set(res ?? this.offlineMatrix());
+      // On one's own page today is ready to fill in without looking for its cell first.
+      if (this.scope() === 'mine' && !this.selectedKey()) this.selectedKey.set({ personId: this.selfId(), date: this.today });
     } catch (err) {
       if (seq !== this.reloadSeq) return;
       this.notice.warning(err instanceof Error ? err.message : String(err), 'โหลดเวลาทีมไม่สำเร็จ');
@@ -244,13 +310,7 @@ export class TeamTimePage {
   }
 
   protected openCell(row: TeamTimeResponse['rows'][number], day: TeamTimeResponse['rows'][number]['days'][number]): void {
-    this.selectedCell.set({
-      personId: row.personId,
-      nickname: row.nickname,
-      date: day.date,
-      hours: day.hours,
-      ticketIds: day.ticketIds,
-    });
+    this.selectedKey.set({ personId: row.personId, date: day.date });
   }
 
   protected openTicket(id: string): void {
@@ -270,11 +330,7 @@ export class TeamTimePage {
   }
 
   private filterSelf(res: TeamTimeResponse): TeamTimeResponse {
-    const selfId = currentSession()?.person.id ?? currentViewer().id;
-    return {
-      ...res,
-      rows: res.rows.filter((r) => r.personId === selfId),
-    };
+    return { ...res, rows: res.rows.filter((r) => r.personId === this.selfId()) };
   }
 
   private offlineMatrix(): TeamTimeResponse {

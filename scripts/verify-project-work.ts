@@ -68,6 +68,10 @@ assert.equal(byKey.get('beta')?.health, 'overdue');
 assert.equal(byKey.get('gamma')?.health, 'closed');
 assert.equal(byKey.get('gamma')?.nextDueOn, null);
 assert.equal(byKey.get('delta')?.health, 'overdue', 'an overdue open ticket outranks in-progress');
+// The next due date is one that is still ahead; what is late is counted on its own.
+assert.equal(byKey.get('delta')?.nextDueOn, null);
+assert.equal(byKey.get('delta')?.overdue, 1);
+assert.equal(alpha.overdue, 0);
 
 const slate = buildProjectSlate(sample, today);
 assert.equal(slate.rows.length, 4);
@@ -79,13 +83,12 @@ for (const row of slate.rows) {
   }
 }
 assert.equal(slate.dueSoonCount >= 1, true);
-assert.equal(nextDuePhrase(null, today), 'ไม่มีกำหนดส่งของใบที่เปิดอยู่');
+assert.equal(nextDuePhrase(null, today), 'ไม่มีกำหนดส่งข้างหน้า');
 assert.match(nextDuePhrase('2026-12-04', today), /อีก 6 วัน/);
-assert.match(nextDuePhrase('2026-11-20', today), /เลยกำหนด 8 วัน/);
 
 const lanes = projectStageColumns(sample, 6);
 assert.equal(lanes.length, 7);
-assert.equal(lanes.find((lane) => lane.status === 'Backlog')?.label, 'งานรอจัด');
+assert.equal(lanes.find((lane) => lane.status === 'Backlog')?.label, 'งานรอเริ่ม');
 assert.equal(lanes.reduce((sum, lane) => sum + lane.total, 0), sample.length);
 
 const seeded = buildProjectSlate(SEED_TICKETS, today);

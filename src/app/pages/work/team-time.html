@@ -2,10 +2,11 @@
   asideMode="right"
   asideWidth="320px"
   persistKey="team-time"
-  asideTitle="รายละเอียดวัน & สัญลักษณ์"
+  [asideTitle]="scope() === 'mine' ? 'ลงเวลาของวันที่เลือก' : 'รายละเอียดวัน & สัญลักษณ์'"
 >
   <app-page-head head [title]="title()" [description]="description()">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
+      <app-scope-link />
       <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
         « สัปดาห์ก่อน
       </app-sf-button>
@@ -29,9 +30,36 @@
   <div kpi>
     @if (data()?.source === 'live' && isEmptyWeek()) {
       <app-data-source-notice
-        [title]="'ยังไม่มีใครลงเวลาใน myProject ช่วง ' + displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
-        detail="หน้านี้อ่านเวลาที่ลงในใบงาน · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน · กดเซลล์ในตารางเพื่อเปิดใบงานแล้วลงเวลา"
+        [title]="(scope() === 'mine' ? 'คุณยังไม่ได้ลงเวลาใน myProject ช่วง ' : 'ยังไม่มีใครลงเวลาใน myProject ช่วง ') + displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
+        [detail]="'หน้านี้อ่านเวลาที่ลงในใบงาน · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน' + (scope() === 'mine' ? ' · กดวันในตารางเพื่อลงเวลา' : '')"
       />
+    } @else if (scope() === 'mine') {
+      <div class="pw-kpi-grid-3">
+        <app-kpi-stat
+          layout="icon-start"
+          [title]="isCurrentWeek() ? 'ชั่วโมงของฉันสัปดาห์นี้' : 'ชั่วโมงของฉันสัปดาห์ที่เลือก'"
+          [state]="data() ? 'ready' : 'loading'"
+          [value]="summaryStats().totalHours + ' ชม.'"
+          [hint]="'ควรลงถึงวันนี้ ' + myWeek().expected + ' ชม. (ไม่นับวันหยุดและวันลา)'"
+          accent="info"
+        />
+        <app-kpi-stat
+          layout="icon-start"
+          title="วันที่ลงครบ"
+          [state]="data() ? 'ready' : 'loading'"
+          [value]="myWeek().fullDays + ' วัน'"
+          hint="ครบ 6 ชม. ต่อวัน"
+          accent="success"
+        />
+        <app-kpi-stat
+          layout="icon-start"
+          title="วันที่ยังลงไม่ครบ"
+          [state]="data() ? 'ready' : 'loading'"
+          [value]="myWeek().shortDays + ' วัน'"
+          [hint]="myWeek().shortDays > 0 ? 'กดช่องสีส้มหรือสีเทาเพื่อลงเพิ่ม' : 'ครบทุกวันแล้ว'"
+          [accent]="myWeek().shortDays > 0 ? 'warning' : 'success'"
+        />
+      </div>
     } @else {
       <div class="pw-kpi-grid-4">
       <app-kpi-stat
@@ -83,7 +111,7 @@
 
   <app-section-card
     main
-    title="ตารางลงเวลารายคน"
+    [title]="scope() === 'mine' ? 'เวลาของฉันรายวัน' : 'ตารางลงเวลารายคน'"
     [subtitle]="
       data()
         ? (displayDate(data()!.from) + ' → ' + displayDate(data()!.to) + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ประมาณจาก MD ของใบที่ปิด (ดึง myProject ไม่ได้)'))
@@ -117,6 +145,7 @@
                   <td>
                     <button
                       type="button"
+                      [attr.aria-pressed]="selectedCell()?.personId === row.personId && selectedCell()?.date === cell.date"
                       [class]="cellClass(cell.hours, targetFor(row.personId, cell.date, matrix.hoursPerDayTarget))"
                       (click)="openCell(row, cell)"
                       [title]="dayOffTitle(row.personId, cell.date) || cell.ticketIds.join(', ') || 'ว่าง — กดเพื่อดูรายละเอียด'"
@@ -136,7 +165,7 @@
               </tr>
             }
           </tbody>
-          @if (matrix.rows.length > 0) {
+          @if (matrix.rows.length > 1) {
             <tfoot>
               <tr>
                 <td class="person-cell">รวมทีม ({{ matrix.rows.length }} คน)</td>
@@ -168,16 +197,41 @@
             }
           </ul>
         } @else {
-          <p class="muted m-0 text-xs">ยังไม่มีใบงานในวันนี้ — เปิดใบงานจากคิวหรือค้นหา ⌘K แล้วกด“ลงเวลา”</p>
+          <p class="muted m-0 text-xs">ยังไม่ได้ลงเวลาในวันนี้</p>
+        }
+        @if (canLogHere()) {
+          <div class="log-here">
+            @if (!writeback()) {
+              <p class="muted m-0 text-xs">
+                ตอนนี้ยังลงเวลาจากหน้านี้ไม่ได้ เพราะผู้ดูแลระบบยังไม่เปิดการเขียนกลับ myProject · ลงเวลาในใบงานบน myProject ได้ตามปกติ
+              </p>
+            } @else if (logTicketId()) {
+              <app-form-field label="ลงเวลาให้ใบงาน">
+                <app-sf-dropdown
+                  [items]="loggableItems()"
+                  [value]="logTicketId()"
+                  [allowFiltering]="true"
+                  filterBarPlaceholder="ค้นรหัสหรือชื่อใบ"
+                  popupWidth="420px"
+                  (valueChange)="pickTicket($event)"
+                />
+              </app-form-field>
+              @for (id of [logTicketId()]; track id) {
+                <app-ticket-time-form [ticketId]="id" [day]="sel.date" (saved)="reload()" />
+              }
+            } @else {
+              <p class="muted m-0 text-xs">ไม่มีใบงานที่เปิดอยู่หรือเพิ่งปิดใน 14 วันให้ลงเวลา</p>
+            }
+          </div>
         }
       </app-section-card>
     } @else {
       <app-section-card
         title="รายละเอียดรายวัน"
-        subtitle="คลิกเซลล์บนตารางเพื่อดูใบงาน"
+        subtitle="กดวันในตารางเพื่อดูใบงาน"
         variant="nested"
       >
-        <p class="muted m-0 text-xs">เลือกช่องวันของพนักงานในตาราง Timesheet เพื่อดูรายการใบงานที่ลงเวลาหรือเปิดหน้าต่างใบงาน</p>
+        <p class="muted m-0 text-xs">เลือกช่องวันในตารางเพื่อดูว่าลงเวลาในใบงานใดบ้าง</p>
       </app-section-card>
     }
 

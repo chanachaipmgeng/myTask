@@ -1,3 +1,4 @@
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -116,9 +117,9 @@ export class WorkBacklog {
 
   protected readonly backlogTitle = computed(() => {
     if (this.browse.peopleScope() === 'people') {
-      return 'งานรอจัดของคนที่เลือก';
+      return 'งานรอเริ่มของคนที่เลือก';
     }
-    return this.isMine() ? 'งานรอจัดของฉัน' : 'งานรอจัด';
+    return this.isMine() ? 'งานรอเริ่มของฉัน' : 'งานรอเริ่ม';
   });
 
   protected readonly backlogSubtitle = computed(() => {
@@ -184,7 +185,7 @@ export class WorkBacklog {
     { field: 'size', headerText: 'ขนาด', width: 78, cellType: 'badge', textAlign: 'Center' },
     { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 88, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
     { field: 'assignee', headerText: this.assignChip() === 'no-programmer' ? 'ผู้ถือใบ' : 'ผู้รับ', width: 125, visible: !this.isMine(), cellType: 'person', personIdField: 'assigneeId' },
-    { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge' },
+    { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge', filterLabels: WORKFLOW_STATUS_LABEL_TH },
     ...(this.canPick() ? [{ field: 'pick', headerText: 'จ่ายงาน', width: 124, allowSorting: false, allowFiltering: false }] : []),
     ...(this.assigneeChange.available() ? [{ field: 'handOn', headerText: 'ส่งต่อ', width: 146, allowSorting: false, allowFiltering: false }] : []),
   ]);

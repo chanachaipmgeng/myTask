@@ -94,7 +94,7 @@ export class ReportsPage {
   protected readonly sourceNote = computed(() =>
     this.offline()
       ? 'ชุดตัวอย่างที่ล็อกคะแนนไว้แล้ว เพราะไม่ได้ต่อเซิร์ฟเวอร์'
-      : 'อ่านจากแถว KPI snapshot ที่บันทึกไว้',
+      : 'อ่านจากคะแนนที่ล็อกไว้',
   );
 
   protected readonly periodBadge = computed(() => {

@@ -22,6 +22,7 @@ import {
   trackToneMap,
   type BadgeTone,
   ClosedDataNoticeComponent,
+  TimeCoverageNoticeComponent,
 } from '../../shared/ui';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import {
@@ -41,6 +42,7 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ClosedDataNoticeComponent,
+    TimeCoverageNoticeComponent,
     SfButtonComponent,
     DecimalPipe,
     KpiStatCardComponent,

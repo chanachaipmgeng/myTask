@@ -1,3 +1,4 @@
+import { hasMrData } from './mr-data';
 import {
   DisputeStatus,
   EmployeeLeave,
@@ -105,8 +106,6 @@ export interface QualityKpis {
   bugEscapeCount: number;
   dodEvidencePct: number;
   dodMissingCount: number;
-  /** Tickets awaiting QA that carry an MR link. 0 with tickets waiting = no GitLab data, not missing evidence. */
-  dodWithMrCount: number;
 }
 
 export interface DodAuditRow {
@@ -163,6 +162,8 @@ export interface ThreeWayTimeRow {
 
 export interface ThreeWayTimeReport {
   totalTickets: number;
+  /** False while no repository is linked: the Git column and check then say nothing. */
+  hasGitData: boolean;
   missingTimeCount: number;
   ghostProgressCount: number;
   overrunCount: number;
@@ -193,6 +194,9 @@ export interface SnapshotPreviewDiffRow {
   previousIndex: number;
   currentIndex: number;
   diff: number;
+  /** Closed tickets behind each index. 0 = no work to score, which is not a low score. */
+  previousTickets: number;
+  currentTickets: number;
   isTargetMet: boolean;
   statusLabel: string;
 }
@@ -282,7 +286,7 @@ export function leaveReadinessCheck(
 ): PreflightCheckItem {
   const base = { stage: 4, name: 'ความครบถ้วนของโควตาและวันลา' };
   if (peopleCount === 0) {
-    return { ...base, status: 'FAIL', summary: 'ยังไม่มีพนักงานในขอบเขตนี้', detail: 'เพิ่มหรือเปิดใช้พนักงานก่อนจับ snapshot' };
+    return { ...base, status: 'FAIL', summary: 'ยังไม่มีพนักงานในขอบเขตนี้', detail: 'เพิ่มหรือเปิดใช้พนักงานก่อนล็อกคะแนน' };
   }
   if (!sync) {
     return {
@@ -662,7 +666,6 @@ export function computeQualityAuditSummary(
     bugEscapeCount: bugEscapes.length,
     dodEvidencePct: dodTotal > 0 ? pct1(dodCompleteCount, dodTotal) : 100,
     dodMissingCount: dodTotal - dodCompleteCount,
-    dodWithMrCount: dodChecklist.filter((r) => r.ciPassed !== null).length,
   };
 
   const reopenEscapes: ReopenEscapeRow[] = tickets
@@ -738,6 +741,7 @@ export function computeThreeWayTimeAudit(
   let missingTimeCount = 0;
   let ghostProgressCount = 0;
   let overrunCount = 0;
+  const hasGitData = hasMrData(tickets);
 
   for (const t of tickets) {
     const est = t.estimateMd || 0;
@@ -769,7 +773,7 @@ export function computeThreeWayTimeAudit(
       anomalyType = 'MISSING_TIME';
       anomalyLabel = 'ลืมกรอกเวลา!';
       missingTimeCount++;
-    } else if (t.workflowStatus === 'In Progress' && !t.mrLink?.trim()) {
+    } else if (hasGitData && t.workflowStatus === 'In Progress' && !t.mrLink?.trim()) {
       anomalyType = 'GHOST_PROGRESS';
       anomalyLabel = 'ไม่มีโค้ดใน Git';
       ghostProgressCount++;
@@ -799,6 +803,7 @@ export function computeThreeWayTimeAudit(
 
   return {
     totalTickets: tickets.length,
+    hasGitData,
     missingTimeCount,
     ghostProgressCount,
     overrunCount,
@@ -988,7 +993,7 @@ export function runPreflightChecklist(
           ? bounds
             ? 'ใบงานที่ปิดในงวดมีผู้รับผิดชอบครบถ้วน'
             : 'ใบงานเปิดทั้งหมดมีผู้รับผิดชอบครบถ้วน'
-          : 'แนะนำให้ตรวจสอบใบงานที่ยังไม่มีผู้รับผิดชอบก่อนจับ snapshot',
+          : 'แนะนำให้ตรวจสอบใบงานที่ยังไม่มีผู้รับผิดชอบก่อนล็อกคะแนน',
     },
     {
       stage: 2,
@@ -1005,7 +1010,7 @@ export function runPreflightChecklist(
         closedTicketsWithoutMd.length === 0
           ? `${periodPrefix}ใบงานปิดทั้ง ${scoped.filter((t) => t.closed).length} ใบมีเวลาครบ`
           : `${periodPrefix}พบ ${closedTicketsWithoutMd.length} ใบงานที่ยังไม่ลงเวลา`,
-      detail: closedTicketsWithoutMd.length === 0 ? 'ข้อมูล Actual MD ครบถ้วน 100%' : 'ควรระบุ Actual MD ให้ครบก่อนจับ snapshot',
+      detail: closedTicketsWithoutMd.length === 0 ? 'ข้อมูล Actual MD ครบถ้วน 100%' : 'ควรระบุ Actual MD ให้ครบก่อนล็อกคะแนน',
     },
     leaveReadinessCheck(people.length, scopedLeaves.length, bounds, options.leaveSync, options.today ?? todayInBangkok()),
   ];
@@ -1033,6 +1038,8 @@ export function runPreflightChecklist(
       : INDEX_TARGET;
     const diff = roundMd(curr - prev);
     const isTargetMet = curr >= INDEX_TARGET;
+    const closedCount = (index: typeof currentIndex | null) => (index?.byPerson.get(p.id) ?? []).filter((t) => t.closed).length;
+    const currentTickets = closedCount(currentIndex);
     return {
       personId: p.id,
       nickname: p.nickname,
@@ -1040,8 +1047,10 @@ export function runPreflightChecklist(
       previousIndex: prev,
       currentIndex: curr,
       diff,
+      previousTickets: closedCount(previousIndex),
+      currentTickets,
       isTargetMet,
-      statusLabel: isTargetMet ? 'ผ่านเกณฑ์' : 'ต่ำกว่าเป้า',
+      statusLabel: currentTickets === 0 ? 'ไม่มีใบปิดในงวด' : isTargetMet ? 'ผ่านเกณฑ์' : 'ต่ำกว่าเป้า',
     };
   });
 

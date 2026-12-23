@@ -219,7 +219,7 @@ export function rateLimitBucket(path: string): { bucketName: string; limit: numb
   if (path.startsWith('/api/auth/') && path !== '/api/auth/me') {
     return { bucketName: 'auth', limit: 30 };
   }
-  if (path.startsWith('/api/ai/') || path.startsWith('/api/analytics/')) {
+  if (path.startsWith('/api/ai/')) {
     return { bucketName: 'heavy', limit: 20 };
   }
   if ((path.startsWith('/api/integrations/') && path.includes('/sync')) || path === '/api/integrations/gitlab/webhook') {

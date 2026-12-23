@@ -72,7 +72,9 @@ export class TimeAuditPage {
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
 
-  protected readonly gridColumns: SfGridColumn[] = [
+  /** The Git column and its check show once a repository is linked (some ticket has an MR). */
+  protected readonly hasGit = computed(() => this.report().hasGitData);
+  private readonly allColumns: SfGridColumn[] = [
     { field: 'ticketId', headerText: 'รหัส', width: 98, cellType: 'ticket-link' },
     { field: 'title', headerText: 'ชื่องาน', width: 162 },
     { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 130, cellType: 'person' },
@@ -82,16 +84,22 @@ export class TimeAuditPage {
     { field: 'ratio', headerText: 'อัตราส่วน', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
     { field: 'anomalyLabel', headerText: 'ผลตรวจ', width: 132, cellType: 'badge' },
   ];
+  protected readonly gridColumns = computed(() =>
+    this.hasGit() ? this.allColumns : this.allColumns.filter((column) => column.field !== 'gitlabSpanMd'),
+  );
 
-  protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'time-audit-grid-v4',
-    filtering: 'Excel',
-    columnChooser: true,
-    excelExport: true,
-    csvExport: true,
-    height: '380px',
-    exportFileName: 'three-way-time-audit',
-  });
+  // Saved column layouts are kept per id, so each set of columns has its own.
+  protected readonly gridOptions = computed<SfGridOptions>(() =>
+    listGridOptions({
+      id: this.hasGit() ? 'time-audit-grid-v5-git' : 'time-audit-grid-v5',
+      filtering: 'Excel',
+      columnChooser: true,
+      excelExport: true,
+      csvExport: true,
+      height: '380px',
+      exportFileName: 'time-audit',
+    }),
+  );
 
   protected openTicket(id: string): void {
     if (id) {
@@ -154,8 +162,8 @@ export class TimeAuditPage {
 
   /** KPI card click → the tickets that card counts. */
   protected readonly viewTabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'table', label: 'ตาราง 3 มิติ', count: this.filteredRows().length },
-    { id: 'scatter', label: 'กราฟ Scatter' },
+    { id: 'table', label: 'ตาราง', count: this.filteredRows().length },
+    { id: 'scatter', label: 'กราฟความแม่น' },
   ]);
 
   protected setViewTab(id: string): void {
@@ -249,7 +257,7 @@ export class TimeAuditPage {
   }
 
   protected async rerunAudit(): Promise<void> {
-    this.notice.info('กำลังโหลดข้อมูลล่าสุดแล้วคำนวณเวลา 3 ทางใหม่...');
+    this.notice.info('กำลังโหลดข้อมูลล่าสุดแล้วคำนวณใหม่...');
     const ok = await this.scorecard.reloadFromApi();
     if (ok) {
       this.notice.success('โหลดข้อมูลล่าสุดแล้วคำนวณใหม่เรียบร้อย');

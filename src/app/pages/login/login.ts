@@ -26,7 +26,7 @@ interface ModuleCard {
 /** The ticket's way through the system, in the words the menus use. */
 const FLOW: readonly FlowStep[] = [
   { step: '01', title: 'ใบงานเข้า', sub: 'ซิงก์จาก myProject · กำหนดส่งอัตโนมัติ', tone: 'primary' },
-  { step: '02', title: 'จ่ายงาน', sub: 'งานรอจัด · โควตาหักวันลา', tone: 'warning' },
+  { step: '02', title: 'จ่ายงาน', sub: 'งานรอเริ่ม · โควตาหักวันลา', tone: 'warning' },
   { step: '03', title: 'พัฒนา & MR', sub: 'ผูก Branch / MR จาก GitLab', tone: 'coral' },
   { step: '04', title: 'ตรวจ QA', sub: 'วัดตรงเวลาตอนส่งเข้า QA', tone: 'info' },
   { step: '05', title: 'คะแนน', sub: 'ดัชนี Man-day 6 สายงาน', tone: 'success' },
@@ -34,8 +34,8 @@ const FLOW: readonly FlowStep[] = [
 
 /** One card per main menu group a member uses every day. */
 const MODULES: readonly ModuleCard[] = [
-  { icon: 'e-user', title: 'พื้นที่ของฉัน', desc: 'งานของฉัน คะแนน ปฏิทินและวันลา', tone: 'primary' },
-  { icon: 'e-timeline-work-week', title: 'จัดการงาน', desc: 'ภาพรวม บอร์ด ไทม์ไลน์ งานรอจัด', tone: 'teal' },
+  { icon: 'e-user', title: 'หน้าแรก', desc: 'งานของฉัน คะแนน ปฏิทินและวันลา', tone: 'primary' },
+  { icon: 'e-timeline-work-week', title: 'จัดการงาน', desc: 'ภาพรวม บอร์ด ไทม์ไลน์ งานรอเริ่ม', tone: 'teal' },
   { icon: 'e-chart', title: 'คุณภาพ & คะแนน', desc: 'ตรวจ QA ใบงานและขอทบทวนคะแนน', tone: 'violet' },
   { icon: 'e-warning', title: 'ตรวจข้อมูล', desc: 'ใบงานข้อมูลไม่ครบ และตรวจเวลา', tone: 'coral' },
 ];
@@ -66,10 +66,12 @@ export class LoginPage {
   protected readonly usingApi = this.scorecard.usingApi;
   protected readonly apiReady = this.scorecard.apiReady;
   protected readonly devLoginEnabled = this.scorecard.devLoginEnabled;
+  protected readonly testLoginEnabled = this.scorecard.testLoginEnabled;
   protected readonly envBadge = computed(() => environmentBadge(deploymentInfo().env));
   protected readonly oidc = computed(() => this.scorecard.ssoProviders().oidc);
   protected readonly redirecting = signal(false);
   protected readonly devPersonId = signal('');
+  protected readonly testPassword = signal('');
   protected readonly devBusy = signal(false);
   protected readonly devError = signal<string | null>(null);
 
@@ -100,11 +102,12 @@ export class LoginPage {
   protected async submitDevLogin(event?: Event): Promise<void> {
     event?.preventDefault();
     const id = this.devPersonId().trim();
-    if (!id || this.devBusy()) return;
+    const password = this.testPassword();
+    if (!id || this.devBusy() || (this.testLoginEnabled() && !password)) return;
     this.devBusy.set(true);
     this.devError.set(null);
     try {
-      const res = await this.api.devLogin(id);
+      const res = await (this.testLoginEnabled() ? this.api.testLogin(id, password) : this.api.devLogin(id));
       if (res?.ok) {
         window.location.href = '/me';
       } else {

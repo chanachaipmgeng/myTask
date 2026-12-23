@@ -1,3 +1,4 @@
+import { hasMrData } from './mr-data';
 import { lateOpeningState } from './late-opening';
 import type { Ticket, WorkflowStatus } from './models';
 import { missesProgrammer } from './ticket-owner';
@@ -63,8 +64,8 @@ function isoDay(raw: unknown): string {
   return String(raw ?? '').slice(0, 10);
 }
 
-/** Every gap found on one ticket, most severe first. */
-export function ticketDataGaps(ticket: Ticket): DataGap[] {
+/** Every gap found on one ticket, most severe first. `mrLinked` is false while no repository is linked (see `hasMrData`). */
+export function ticketDataGaps(ticket: Ticket, mrLinked = true): DataGap[] {
   const gaps: DataGap[] = [];
   const add = (code: DataGapCode, severity: DataGapSeverity, detail: string) =>
     gaps.push({ code, severity, label: DATA_GAP_LABELS[code], detail });
@@ -135,7 +136,7 @@ export function ticketDataGaps(ticket: Ticket): DataGap[] {
         : `กรอกวันส่งจริง ${sentOn} ก่อนวันเปิดใบ ${openedOn} — คะแนนตรงเวลายังไม่ใช้วันนี้จนกว่าหัวหน้ายืนยัน`,
     );
   }
-  if (delivered && !spike && !ticket.mrLink && !ticket.dodChecklist?.mrLinked) {
+  if (mrLinked && delivered && !spike && !ticket.mrLink && !ticket.dodChecklist?.mrLinked) {
     add('no-mr', 'low', 'ยังไม่ผูก Merge Request — หลักฐานส่งมอบไม่ครบ');
   }
   if (ticket.closed && ticket.type === 'Bug-Fix' && !ticket.problemCause && !ticket.bugCause && !ticket.bugCauseDetail) {
@@ -166,14 +167,15 @@ export interface DataGapSummary {
   byCode: Record<DataGapCode, number>;
 }
 
-export function summarizeDataGaps(tickets: readonly Ticket[]): DataGapSummary {
+/** `mrLinked`: some repository is linked. Pass it when `tickets` are only one person's. */
+export function summarizeDataGaps(tickets: readonly Ticket[], mrLinked = hasMrData(tickets)): DataGapSummary {
   const byCode = Object.fromEntries(Object.keys(DATA_GAP_LABELS).map((k) => [k, 0])) as Record<DataGapCode, number>;
   let withGaps = 0;
   let high = 0;
   let unscored = 0;
   let scoredWithGaps = 0;
   const rows = tickets.map((ticket) => {
-    const gaps = ticketDataGaps(ticket);
+    const gaps = ticketDataGaps(ticket, mrLinked);
     const worst = gaps[0]?.severity ?? null;
     if (worst === 'high' || worst === 'medium') withGaps += 1;
     if (worst === 'high') {

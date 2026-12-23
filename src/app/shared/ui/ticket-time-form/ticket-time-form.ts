@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { ApiClient } from '../../../core/api-client';
 import { ShellNotice } from '../../../core/shell-notice';
 import type { TimeEntryOptionsResponse } from '../../../../../shared/domain/ticket-writes';
@@ -30,6 +30,8 @@ export class TicketTimeFormComponent {
   private readonly notice = inject(ShellNotice);
 
   readonly ticketId = input.required<string>();
+  /** The day the hours were worked, when the page around the form already knows it. */
+  readonly day = input('');
   /** Emitted after the hours are saved so the drawer can reload the ticket. */
   readonly saved = output<void>();
 
@@ -37,7 +39,7 @@ export class TicketTimeFormComponent {
   protected readonly error = signal('');
   protected readonly saving = signal(false);
   protected readonly hours = signal(1);
-  protected readonly spentOn = signal(todayInBangkok());
+  protected readonly spentOn = linkedSignal(() => this.day() || todayInBangkok());
   protected readonly comment = signal('');
   protected readonly activityId = signal<string | null>(null);
   protected readonly activityItems = computed(() =>

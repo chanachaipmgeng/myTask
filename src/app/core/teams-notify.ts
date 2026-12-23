@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { alertRules } from './admin-settings';
-import { OVERRUN_LIMIT, collectAlerts, projectedActual } from './alerts';
+import { OVERRUN_LIMIT, collectAlerts, deadlineText, projectedActual } from './alerts';
 import { Ticket } from './models';
 import { formatMd } from './scoring';
 import { displayDate } from '../../../shared/domain/date-display';
@@ -93,7 +93,7 @@ function messageFor(channel: string, kind: TeamsEventKind, ticket: Ticket, overr
     return `ช่อง ${channel}: ถึงวันเตือน Alert Date (${displayDate(ticket.alertDate)}) ก่อนครบ Policy (${displayDate(ticket.policyDate)}) ใบ ${ticket.id}`;
   }
   if (kind === 'deadline') {
-    return `ช่อง ${channel}: สัปดาห์ที่ commit ใกล้หมด ใบ ${ticket.id} เหลือ ${formatMd(ticket.workingDaysLeft ?? 0)} วันทำการและยังไม่ปิด`;
+    return `ช่อง ${channel}: ใบ ${ticket.id} ${deadlineText(ticket.workingDaysLeft ?? 0)}และยังไม่ปิด`;
   }
   const projected = projectedActual(ticket);
   return `ช่อง ${channel}: เวลาจริงมีแนวโน้มเกินประมาณการมากกว่า ${overrunPercentLabel(overrunLimit)} ใบ ${ticket.id} คาดว่า ${formatMd(projected ?? 0)} MD จาก estimate ${formatMd(ticket.estimateMd)} MD`;

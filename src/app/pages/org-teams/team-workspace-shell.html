@@ -1,7 +1,7 @@
 <section class="page team-workspace-shell flex flex-col gap-4">
   @switch (access()) {
     @case ('pending') {
-      <p class="p-4 text-sm opacity-70" role="status">กำลังเปิด Workspace ทีม…</p>
+      <p class="p-4 text-sm opacity-70" role="status">กำลังเปิดหน้าทีม…</p>
     }
     @case ('not-found') {
       <app-page-head title="ไม่พบทีมนี้" [description]="'ไม่มีทีมรหัส「' + teamId() + '」ในระบบ'" />
@@ -17,7 +17,7 @@
       />
       <app-section-card title="คุณไม่มีสิทธิ์ดูงานของทีมนี้">
         <p class="fine m-0 mb-3">
-          Workspace ทีมเปิดได้เฉพาะทีมที่คุณดูแล หากต้องดูทีมนี้ ให้ผู้ดูแลระบบเพิ่มสิทธิ์ในหน้า「สิทธิ์ & บทบาท」
+          หน้าทีมเปิดได้เฉพาะทีมที่คุณดูแล หากต้องดูทีมนี้ ให้ผู้ดูแลระบบเพิ่มสิทธิ์ในหน้า「สิทธิ์ & บทบาท」
         </p>
         <app-sf-button cssClass="e-primary e-small" type="button" (click)="backToHub()">กลับรายการทีม</app-sf-button>
       </app-section-card>
@@ -26,7 +26,7 @@
       <app-page-head
         [title]="'ทีม · ' + heading()"
         [description]="
-          (card()?.trackSummary || 'Workspace ทีม') +
+          (card()?.trackSummary || 'หน้าทีม') +
           ' · หัวหน้าทีม: ' +
           (card()?.leadName || '—')
         "
@@ -41,7 +41,7 @@
         </div>
       </app-page-head>
 
-      <nav class="hub-underline-tabs" appTabScroller role="tablist" aria-label="แท็บ Workspace ทีม">
+      <nav class="hub-underline-tabs" appTabScroller role="tablist" aria-label="แท็บหน้าทีม">
         @for (tab of tabs; track tab.path) {
           <a
             class="hub-underline-tab"

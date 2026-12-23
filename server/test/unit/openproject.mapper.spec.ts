@@ -727,6 +727,41 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     assert.equal(rejectedTicket.varianceCode, 'REQ');
   });
 
+  describe('DoD of a closed ticket while myProject has no DoD field', () => {
+    const wp = (closed: boolean, fields: Record<string, unknown>): OpWorkPackage => ({
+      ...sampleWp(),
+      ...fields,
+      _links: { ...sampleWp()._links, status: { href: '/api/v3/statuses/1', title: closed ? 'Completed/Closed' : 'In progress' } },
+      _embedded: { status: { name: closed ? 'Completed/Closed' : 'In progress', isClosed: closed } },
+    });
+    /** Read once when already closed, and read while open and then closed: the same ticket either way. */
+    const bothWays = (fields: Record<string, unknown>) => {
+      const existing = mapWorkPackage(wp(false, fields), baseCtx());
+      assert.equal(existing.dodPassed, false);
+      return [
+        mapWorkPackage(wp(true, fields), baseCtx()).dodPassed,
+        mapWorkPackage(wp(true, fields), { ...baseCtx(), existing }).dodPassed,
+      ];
+    };
+
+    it('a "Check pass" box nobody ticked is not a failed check', () => {
+      assert.deepEqual(bothWays({ customField201: false }), [true, true]);
+    });
+
+    it('a unit test recorded as not passed is', () => {
+      assert.deepEqual(bothWays({ customField195: 'ไม่ผ่าน', customField201: true }), [false, false]);
+    });
+
+    it('with nothing recorded it passes', () => {
+      assert.deepEqual(bothWays({}), [true, true]);
+    });
+
+    it('a pass that is already stored stays', () => {
+      const existing = { ...mapWorkPackage(wp(true, {}), baseCtx()), dodPassed: true };
+      assert.equal(mapWorkPackage(wp(true, { customField195: 'ไม่ผ่าน' }), { ...baseCtx(), existing }).dodPassed, true);
+    });
+  });
+
   it('resolves Priority + OpenProject Type Auto-SLA rules (exact -> wildcard -> TicketType fallback) without overwriting native dates or firstDueOn', () => {
     const cfg = {
       ...DEFAULT_OPENPROJECT_MAPPING.autoSla,

@@ -33,7 +33,7 @@ export interface RbacModuleDef {
 export const RBAC_MODULES: readonly RbacModuleDef[] = [
   {
     key: 'dashboard',
-    name: 'ภาพรวมงาน (Me & Cockpit)',
+    name: 'หน้าแรกและภาพรวมทุกสายงาน',
     category: 'พื้นที่ทำงาน',
     description: 'ดูสรุปงานรายคน ภาพรวมทั้งองค์กร และเรดาร์ 6 สายงาน',
   },
@@ -47,7 +47,7 @@ export const RBAC_MODULES: readonly RbacModuleDef[] = [
     key: 'team_insights',
     name: 'คน & ปฏิทิน (Team / Leaves / Time)',
     category: 'พื้นที่ทำงาน',
-    description: 'แดชบอร์ดทีม ตารางวันลา และเปรียบเทียบเวลา 3 ทาง',
+    description: 'ผลงานทีม ตารางวันลา และเปรียบเทียบเวลา 3 ทาง',
   },
   {
     key: 'quality_qa',

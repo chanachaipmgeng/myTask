@@ -3,21 +3,17 @@
     head
     [breadcrumb]="pageCrumb('dt-risk')"
     [title]="pageName('dt-risk')"
-    description="ตรวจคุณภาพข้อมูลที่ซิงก์จาก myProject และ GitLab · หาใบที่ใช้เวลาผิดปกติ · ดูใบเสี่ยงหลุดแผน · วิเคราะห์งานค้างและจุดติดขัดของโมดูล · สรุปแนวโน้มรายคน"
+    description="หาใบงานที่ข้อมูลขาดหรือใช้เวลาผิดปกติ และดูว่าโมดูลไหนมีงานค้างหรือติดขัดมาก"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      <span class="e-badge e-badge-violet e-badge-pill">
-        แหล่งคำนวณ: {{ report().engine === 'python' ? 'วิเคราะห์ด้วย Python' : 'คำนวณในระบบ' }}
-      </span>
       <app-sf-button
-        id="run-python-analytics"
-        cssClass="e-btn-violet e-small"
-        iconCss="e-icons e-play"
+        cssClass="e-outline e-small e-btn-teal"
+        iconCss="e-icons e-refresh"
         type="button"
-        [disabled]="running()"
-        (click)="runPythonNow()"
+        [disabled]="reloading()"
+        (click)="recalculate()"
       >
-        รันวิเคราะห์ด้วย Python ตอนนี้
+        {{ reloading() ? 'กำลังคำนวณ…' : 'คำนวณใหม่' }}
       </app-sf-button>
       @if (canSetUpSync()) {
         <app-sf-button cssClass="e-outline e-btn-teal e-small" routerLink="/integrations">ตั้งค่าการซิงก์</app-sf-button>
@@ -26,27 +22,27 @@
   </app-page-head>
 
   <!-- Bento KPI Metrics Row -->
-  <div kpi class="pw-kpi-grid-4">
+  <div kpi class="pw-kpi-grid-3">
     <app-kpi-stat
       title="ความสมบูรณ์ข้อมูล"
-      [value]="report().syncHygiene.readinessScore + '%'"
+      [value]="hygiene().readinessScore + '%'"
       hint="ความพร้อมของข้อมูลที่ซิงก์"
-      [badge]="report().syncHygiene.readinessScore >= 80 ? 'พร้อมใช้งาน' : 'ต้องตรวจสอบ'"
-      [badgeTone]="report().syncHygiene.readinessScore >= 80 ? 'success' : 'warning'"
+      [badge]="hygiene().readinessScore >= 80 ? 'พร้อมใช้งาน' : 'ต้องตรวจสอบ'"
+      [badgeTone]="hygiene().readinessScore >= 80 ? 'success' : 'warning'"
       iconCss="e-icons e-refresh"
-      [progress]="report().syncHygiene.readinessScore"
-      [accent]="report().syncHygiene.readinessScore >= 80 ? 'success' : 'warning'"
+      [progress]="hygiene().readinessScore"
+      [accent]="hygiene().readinessScore >= 80 ? 'success' : 'warning'"
       layout="icon-start"
     ></app-kpi-stat>
 
     <app-kpi-stat
       title="ข้อมูลไม่สอดคล้อง"
-      [value]="(report().syncHygiene.totalTickets - report().syncHygiene.cleanTickets).toLocaleString('th-TH') + ' ใบ'"
-      [hint]="report().syncHygiene.issueCount.toLocaleString('th-TH') + ' จุดที่ต้องแก้ · ใบสมบูรณ์ ' + report().syncHygiene.cleanTickets.toLocaleString('th-TH') + ' / ' + report().syncHygiene.totalTickets.toLocaleString('th-TH')"
-      [badge]="report().syncHygiene.issueCount === 0 ? 'สมบูรณ์ 100%' : 'มีจุดติดขัด'"
-      [badgeTone]="report().syncHygiene.issueCount === 0 ? 'success' : 'info'"
+      [value]="(hygiene().totalTickets - hygiene().cleanTickets).toLocaleString('th-TH') + ' ใบ'"
+      [hint]="hygiene().issueCount.toLocaleString('th-TH') + ' จุดที่ต้องแก้ · ใบสมบูรณ์ ' + hygiene().cleanTickets.toLocaleString('th-TH') + ' / ' + hygiene().totalTickets.toLocaleString('th-TH')"
+      [badge]="hygiene().issueCount === 0 ? 'สมบูรณ์ 100%' : 'มีจุดติดขัด'"
+      [badgeTone]="hygiene().issueCount === 0 ? 'success' : 'info'"
       iconCss="e-icons e-circle-info"
-      [accent]="report().syncHygiene.issueCount === 0 ? 'teal' : 'info'"
+      [accent]="hygiene().issueCount === 0 ? 'teal' : 'info'"
       layout="icon-start"
     ></app-kpi-stat>
 
@@ -63,27 +59,10 @@
       clickLabel="ดูใบงาน"
       (activate)="openOutliers()"
     ></app-kpi-stat>
-
-    <app-kpi-stat
-      title="ใบเปิดเสี่ยงหลุดแผน"
-      [value]="highRiskCount() + ' ใบ'"
-      [hint]="'จากใบเปิด ' + report().deliveryRisks.length.toLocaleString('th-TH') + ' ใบ'"
-      [badge]="highRiskCount() === 0 ? 'ความเสี่ยงต่ำ' : 'ต้องเฝ้าระวัง'"
-      [badgeTone]="highRiskCount() === 0 ? 'success' : 'danger'"
-      iconCss="e-icons e-warning"
-      [accent]="highRiskCount() === 0 ? 'teal' : 'danger'"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="ดูใบงาน"
-      (activate)="openHighRisks()"
-    ></app-kpi-stat>
   </div>
 
   <div notices>
     <app-closed-data-notice [source]="closedSource" />
-    @if (message()) {
-      <app-sf-message [content]="message()" severity="Success" />
-    }
   </div>
 
   <app-section-card main [showHead]="false">
@@ -91,10 +70,13 @@
       <div class="flex flex-col gap-3 pt-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="fine m-0">
-            ตรวจสอบความครบถ้วนของข้อมูลระหว่าง myProject และ GitLab MR เช่น ใบงานที่อยู่ขั้นรีวิว/ปิดแล้วแต่ไม่มีลิงก์ MR,
-            ใบงานที่ยังไม่ล็อกวันส่งครั้งแรก และใบงานที่อัตราส่วนเวลาจริงห่างจากค่าปกติมาก
+            ใบที่เริ่มแล้วแต่ไม่มีคนทำหรือไม่มีวันส่งครั้งแรก บั๊กที่ไม่ระบุสาเหตุ และใบที่ใช้เวลาจริงห่างจากใบขนาดเดียวกันมาก{{
+              hasMr() ? ' · รวมใบที่ส่งตรวจแล้วแต่ไม่มีลิงก์ MR' : ''
+            }}
           </p>
-          <app-sf-button cssClass="e-outline e-small" routerLink="/mygit">ซิงก์ GitLab MR</app-sf-button>
+          @if (hasMr()) {
+            <app-sf-button cssClass="e-outline e-small" routerLink="/mygit">ซิงก์ GitLab MR</app-sf-button>
+          }
         </div>
         <ng-template #hygieneAssigneeTpl let-data>
           <app-person-avatar
@@ -113,65 +95,6 @@
       </div>
     </ng-template>
 
-    <ng-template #risksTabTpl>
-      <div class="flex flex-col gap-3 pt-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="fine m-0">
-            จัดลำดับความเสี่ยงใบงานที่ยังไม่ปิด (Risk Score 0–100) คำนวณจากเวลาจริงเทียบ Estimate, วันทำงานคงเหลือในสัปดาห์,
-            จำนวนงานค้างของผู้รับ และประวัติการตีกลับ
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-comment-show" routerLink="/teams">ไปหน้าแจ้งเตือน Teams</app-sf-button>
-            <app-sf-button cssClass="e-primary e-small" routerLink="/work/board">ไปที่กระดานงาน</app-sf-button>
-          </div>
-        </div>
-        <app-filter-chips
-          [options]="riskFilterOptions()"
-          [value]="riskFilter()"
-          (valueChange)="setRiskFilter($event)"
-        />
-        <ng-template #riskAssigneeTpl let-data>
-          <app-person-avatar
-            [personId]="data.assigneeId"
-            [name]="data.assignee"
-            [showName]="true"
-            size="xs"
-          />
-        </ng-template>
-        <app-sf-grid
-          [data]="filteredDeliveryRisks()"
-          [columns]="riskColumns"
-          [cellTemplates]="{ assignee: riskAssigneeTpl }"
-          [options]="riskGridOptions"
-        />
-      </div>
-    </ng-template>
-
-    <ng-template #coachingTabTpl>
-      <div class="flex flex-col gap-3 pt-4">
-        <p class="fine m-0">
-          เทียบแนวโน้มรายเดือนของทั้งทีมในตารางเดียว พร้อมจุดแข็งและประเด็นที่หัวหน้าควรใช้คุย
-          1-on-1 — กดชื่อเพื่อเปิดกราฟและรายละเอียดของคนนั้นในหน้า“วิเคราะห์รายคน”
-        </p>
-        <ng-template #coachingPersonTpl let-data>
-          <a class="no-underline" [routerLink]="['/workspace/people', data.personId]" [queryParams]="{ tab: 'analysis' }" [attr.aria-label]="'เปิดวิเคราะห์รายคนของ ' + (data.fullName || data.nickname)">
-            <app-person-avatar
-              [personId]="data.personId"
-              [name]="data.fullName || data.nickname"
-              [showName]="true"
-              size="xs"
-            />
-          </a>
-        </ng-template>
-        <app-sf-grid
-          [data]="report().coachingInsights"
-          [columns]="coachingColumns"
-          [cellTemplates]="{ nickname: coachingPersonTpl }"
-          [options]="coachingGridOptions"
-        />
-      </div>
-    </ng-template>
-
     <ng-template #bottlenecksTabTpl>
       <div class="flex flex-col gap-4 pt-4">
         <div class="card-grid-2">
@@ -181,13 +104,13 @@
             badge="จากใบปิดทั้งหมด"
             badgeTone="info"
           >
-            @if (report().bottlenecks.varianceBreakdown.length === 0) {
+            @if (bottlenecks().varianceBreakdown.length === 0) {
               <app-sf-message
                 content="ยังไม่มีรหัสความคลาดเคลื่อน Variance ที่ถูกบันทึกในใบงานที่ปิดแล้วของตัวกรองนี้"
                 severity="Info"
               />
             } @else {
-              @for (item of report().bottlenecks.varianceBreakdown; track item.code) {
+              @for (item of bottlenecks().varianceBreakdown; track item.code) {
                 <div class="flex items-center justify-between gap-2 text-sm">
                   <span>รหัส <strong>{{ item.code }}</strong></span>
                   <span class="e-badge e-badge-secondary e-badge-pill">{{ item.count }} ใบ ({{ item.pct }}%)</span>
@@ -202,13 +125,13 @@
             badge="สาเหตุ"
             badgeTone="warning"
           >
-            @if (report().bottlenecks.bugCauseBreakdown.length === 0) {
+            @if (bottlenecks().bugCauseBreakdown.length === 0) {
               <app-sf-message
                 content="ยังไม่มีข้อมูลสาเหตุ Bug (Bug Cause) จากใบงาน Bug ที่ปิดแล้วในตัวกรองนี้"
                 severity="Info"
               />
             } @else {
-              @for (item of report().bottlenecks.bugCauseBreakdown; track item.cause) {
+              @for (item of bottlenecks().bugCauseBreakdown; track item.cause) {
                 <div class="flex items-center justify-between gap-2 text-sm">
                   <span>สาเหตุ <strong>{{ item.cause }}</strong></span>
                   <span class="e-badge e-badge-secondary e-badge-pill">{{ item.count }} ใบ ({{ item.pct }}%)</span>
@@ -230,7 +153,7 @@
         </div>
 
         <app-sf-grid
-          [data]="report().bottlenecks.modules"
+          [data]="bottlenecks().modules"
           [columns]="bottleneckColumns"
           [options]="bottleneckGridOptions"
         />
@@ -244,10 +167,6 @@
     />
     @if (analyticsTab() === 'hygiene') {
       <ng-container *ngTemplateOutlet="hygieneTabTpl" />
-    } @else if (analyticsTab() === 'risks') {
-      <ng-container *ngTemplateOutlet="risksTabTpl" />
-    } @else if (analyticsTab() === 'coaching') {
-      <ng-container *ngTemplateOutlet="coachingTabTpl" />
     } @else {
       <ng-container *ngTemplateOutlet="bottlenecksTabTpl" />
     }

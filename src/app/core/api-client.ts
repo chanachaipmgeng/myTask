@@ -1,6 +1,5 @@
 import type { AccessChange, AccessPlan, DerivedAccess } from '../../../shared/domain/access-from-roles';
 import { Injectable } from '@angular/core';
-import { AnalyticsReport } from './analytics';
 import { AccessRole, Department, Level, LiveTicketFields, Person, Team, Ticket, Track } from './models';
 import type {
   OpEditableFieldsResponse,
@@ -433,6 +432,8 @@ export interface BootstrapResponse {
     effectiveAllowedTeams?: string[] | null;
     myPermissions?: MyPermissionsBootstrapDto | null;
     devLoginEnabled?: boolean;
+    /** UAT only: sign-in with a user name and the shared test password. */
+    testLoginEnabled?: boolean;
     /** Sign-in options the server offers (only sent before login). */
     ssoProviders?: { oidc: { label: string } | null };
   };
@@ -1273,6 +1274,10 @@ export class ApiClient {
     return api('/api/auth/dev', { method: 'POST', body: JSON.stringify({ personId }) });
   }
 
+  testLogin(personId: string, password: string): Promise<{ ok: boolean; message?: string }> {
+    return api('/api/auth/test', { method: 'POST', body: JSON.stringify({ personId, password }) });
+  }
+
   logout(): Promise<{ ok: boolean }> {
     return api('/api/auth/logout', { method: 'POST', body: '{}' });
   }
@@ -1787,16 +1792,6 @@ export class ApiClient {
     }> & { source?: string; from?: string; to?: string }
   > {
     return api(`/api/time-entries${toListQueryString(params)}`);
-  }
-
-  getAnalyticsReport(): Promise<AnalyticsReport> {
-    return api('/api/analytics/report');
-  }
-
-  runAnalytics(): Promise<AnalyticsReport> {
-    // Recounts the report on the page, so it asks for the same teams as reading it.
-    const path = '/api/analytics/run';
-    return api(path, { method: 'POST', body: '{}', headers: teamScopeHeaders(path, 'GET') });
   }
 
   getHandoffSla(): Promise<any> {

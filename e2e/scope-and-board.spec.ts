@@ -57,7 +57,7 @@ const CARD = 'IMP-OPEN';
 const READY = { firstDueOn: '2026-12-31', mrLink: 'https://git.example/mr/1' };
 const MY_PROJECT = { ...READY, opId: 900100, source: 'openproject' };
 
-test('admin: the people page shows the server score of every team, not only their own', async ({ page }) => {
+test('admin: the index board shows the server score of every team, not only their own', async ({ page }) => {
   await loginAs(page, 'chanachai');
   // Outside the admin menus the server only returns the admin's own team.
   await page.route('**/api/scores/people', async (route) => {
@@ -71,7 +71,7 @@ test('admin: the people page shows the server score of every team, not only thei
   expect(((await (await first).json()).people as { personId: string }[]).some((p) => p.personId === 'kanchawee')).toBe(false);
 
   await page.evaluate(() => {
-    history.pushState(null, '', '/workspace/people');
+    history.pushState(null, '', '/people');
     dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page.getByText('12.3').first()).toBeVisible();
@@ -95,6 +95,34 @@ test('person page: a Support person is labelled Support and sees the Support for
   const formula = page.locator('[data-formula="SUP"]').first();
   await expect(formula).toContainText('สูตร Support: คะแนนถ่วง 45%');
   await expect(page.getByText('สูตร Implement')).toHaveCount(0);
+});
+
+for (const [name, mine, team] of [
+  ['Git & MR', '/mygit?scope=mine', '/mygit'],
+  ['calendar', '/schedule', '/team/schedule'],
+  ['time log', '/me/time', '/team/time'],
+]) {
+  test(`${name}: my page and the team page link to each other instead of a switch inside the page`, async ({ page }) => {
+    await loginAs(page, 'watchara');
+    await page.goto(mine);
+    const toTeam = page.getByRole('link', { name: 'ดูของทีม' });
+    await expect(toTeam).toBeVisible();
+    await expect(page.getByRole('button', { name: 'ของทีม', exact: true })).toHaveCount(0);
+    await toTeam.click();
+    await expect(page).toHaveURL((url) => url.pathname === team && url.searchParams.get('scope') === null);
+    await page.getByRole('link', { name: 'ดูของฉัน' }).click();
+    await expect(page).toHaveURL((url) => url.pathname === mine.split('?')[0]);
+    await expect(toTeam).toBeVisible();
+  });
+}
+
+test('a member is not offered the team pages', async ({ page }) => {
+  await loginAs(page, 'kanchawee');
+  for (const path of ['/mygit?scope=mine', '/schedule', '/me/time']) {
+    await page.goto(path);
+    await expect(page.locator('app-page-head')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'ดูของทีม' })).toHaveCount(0);
+  }
 });
 
 test('board: with writeback off a myProject card says why it cannot move and nothing is sent', async ({ page }) => {
@@ -147,10 +175,72 @@ test('scores table: an update the server refuses keeps the form open and shows o
   await expect(page.getByRole('button', { name: 'บันทึกการอัปเดต' })).toBeVisible();
 });
 
+test('scores table: the search filters while typing and keeps the text as it was typed', async ({ page }) => {
+  await loginAs(page, 'watchara');
+  await page.goto('/quality/tickets');
+  const ids = page.locator('.e-grid .e-row button.e-link');
+  await expect(ids.nth(1)).toBeVisible();
+  const id = (await ids.first().innerText()).trim();
+  expect(id).toMatch(/[A-Z]/);
+
+  const box = page.locator('.ticket-search input');
+  await box.pressSequentially(id, { delay: 30 });
+  await expect(ids).toHaveText([id]);
+  await expect(box).toHaveValue(id);
+
+  await box.pressSequentially(' ');
+  await box.press('Enter');
+  await expect(box).toHaveValue(`${id} `);
+  await expect(ids).toHaveText([id]);
+});
+
+test('scores table: the search finds tickets by the name of the person who holds them', async ({ page }) => {
+  await loginAs(page, 'watchara');
+  await page.goto('/quality/tickets');
+  const rows = page.locator('.e-grid .e-row');
+  const theirs = rows.filter({ hasText: 'กัณชวีร์' });
+  await expect(theirs.first()).toBeVisible();
+  const count = await theirs.count();
+  expect(count).toBeLessThan(await rows.count());
+
+  await page.locator('.ticket-search input').pressSequentially('กัณชวีร์', { delay: 30 });
+  await expect(rows).toHaveCount(count);
+  await expect(theirs).toHaveCount(count);
+});
+
+test('people list for the admin: the search filters while typing', async ({ page }) => {
+  await loginAs(page, 'chanachai');
+  await page.goto('/admin');
+  const box = page.locator('app-sf-textbox[placeholder^="ค้นหาชื่อ / อีเมล"] input');
+  await expect(page.locator('.e-grid .e-row').nth(1)).toBeVisible();
+  await box.pressSequentially('kanchawee', { delay: 30 });
+  await expect(page.locator('.e-grid .e-row')).toHaveCount(1);
+});
+
+test('people cards: the picture stays clear of the name, team and badges', async ({ page }) => {
+  await loginAs(page, 'chanachai');
+  await page.goto('/workspace/people');
+  const cards = page.locator('app-profile-card');
+  await expect(cards.nth(1)).toBeVisible();
+  const overlaps = await cards.evaluateAll((all) =>
+    all
+      .map((card) => ({
+        name: card.querySelector('.profile-card__title')!.textContent!.trim(),
+        gap:
+          card.querySelector('.profile-card__meta')!.getBoundingClientRect().left -
+          card.querySelector('.person-av')!.getBoundingClientRect().right,
+      }))
+      .filter((card) => card.gap < 8),
+  );
+  expect(overlaps).toEqual([]);
+});
+
 test('QA page: with writeback off sending back a myProject ticket says why it cannot, without asking', async ({ page }) => {
   await patchTickets(page, { ticket: { id: CARD, patch: { ...MY_PROJECT, workflowStatus: 'Ready for QA' } } });
   await loginAs(page, 'watchara');
   await page.goto('/quality/audit');
+  // The evidence tab is there once some ticket has an MR; the page opens on the reopen causes.
+  await page.getByRole('tab', { name: /หลักฐานส่งมอบ/ }).click();
   await page.locator('.e-grid .e-row').filter({ hasText: CARD }).getByRole('button', { name: 'เลือกใบนี้' }).click();
   await page.getByRole('button', { name: 'ตีกลับ Dev' }).click();
   await expect(toast(page, 'ย้ายสถานะใน myProject')).toBeVisible();
@@ -161,14 +251,14 @@ test('a team lead is not offered buttons to pages only the admin may open', asyn
   await loginAs(page, 'watchara');
   await page.goto('/reports');
   await expect(page.locator('app-section-card').getByText('ยังไม่มีรอบที่ล็อกคะแนน')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจก่อนล็อกคะแนน' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจและล็อกคะแนน' })).toHaveCount(0);
   await page.goto('/insights/report');
-  await expect(page.locator('#run-python-analytics')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'คำนวณใหม่' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toHaveCount(0);
 
   await loginAs(page, 'chanachai');
   await page.goto('/reports');
-  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจก่อนล็อกคะแนน' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ไปหน้าตรวจและล็อกคะแนน' })).toBeVisible();
   await page.goto('/insights/report');
   await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toBeVisible();
 });

@@ -22,7 +22,7 @@
     } @else {
       <div class="opov__meta">
         @if (r.status; as st) {
-          <app-status-badge [label]="'สถานะ: ' + st.label" [tone]="tone(st.tone)" />
+          <app-status-badge [label]="'สถานะที่ตั้งไว้ใน myProject: ' + st.label" [tone]="tone(st.tone)" />
         } @else {
           <app-status-badge label="ยังไม่ตั้งสถานะ" tone="secondary" />
         }

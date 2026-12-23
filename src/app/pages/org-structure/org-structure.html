@@ -7,8 +7,8 @@
 >
   <app-page-head
     head
-    title="โครงสร้างองค์กร &amp; แผนก"
-    description="บริหารจัดการโครงสร้างบริษัท แผนก ฝ่ายย่อย และทีม พร้อมกำหนดหัวหน้าสายงาน"
+    [title]="pageName('org-people')"
+    description="แผนก ทีม และหัวหน้าทีมของบริษัท"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       @if (canEdit()) {
@@ -35,8 +35,8 @@
     <app-kpi-stat
       title="แผนกทั้งหมด"
       [state]="loading() ? 'loading' : 'ready'"
-      [value]="departments().length"
-      hint="โครงสร้างสายงานระดับฝ่าย"
+      [value]="visibleDepartments().length"
+      [hint]="scopeLimited() ? 'เฉพาะแผนกที่คุณดูแล จากทั้งบริษัท ' + departments().length + ' แผนก' : 'ทุกแผนกของบริษัท'"
       iconCss="e-icons e-grid-view"
       accent="teal"
       layout="icon-start"
@@ -44,8 +44,8 @@
     <app-kpi-stat
       title="ทีมปฏิบัติการ"
       [state]="loading() ? 'loading' : 'ready'"
-      [value]="teams().length"
-      hint="แบ่งตามฟังก์ชันและเป้าหมาย"
+      [value]="visibleTeams().length"
+      [hint]="scopeLimited() ? 'เฉพาะทีมที่คุณดูแล' : 'ทุกทีมของบริษัท'"
       iconCss="e-icons e-people"
       accent="violet"
       layout="icon-start"
@@ -61,6 +61,8 @@
     />
   </div>
 
+  <app-org-people-tabs tabs active="structure" />
+
   <!-- Department & Team Tree -->
   <div main class="flex flex-col gap-4 min-w-0">
     <div class="flex items-center justify-between">
@@ -71,7 +73,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    @for (dept of departments(); track dept.id) {
+    @for (dept of visibleDepartments(); track dept.id) {
       @let deptTeams = getTeamsForDept(dept.id);
       <app-section-card
         [title]="dept.name"
@@ -114,14 +116,12 @@
                 [stats]="view.stats"
               >
                 <div class="flex items-center gap-1.5">
-                  @if (view.inScope) {
-                    <app-sf-button
-                      cssClass="e-small e-outline"
-                      [routerLink]="['/org/teams', t.id, 'work']"
-                    >
-                      ดูงานทีม
-                    </app-sf-button>
-                  }
+                  <app-sf-button
+                    cssClass="e-small e-outline"
+                    [routerLink]="['/org/teams', t.id, 'work']"
+                  >
+                    ดูงานทีม
+                  </app-sf-button>
                   @if (canEdit()) {
                     <app-sf-button
                       cssClass="e-small e-flat"

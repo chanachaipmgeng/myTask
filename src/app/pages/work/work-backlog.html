@@ -25,7 +25,7 @@
     } @else if (dataState() === 'failed') {
       <app-sf-message severity="Error" content="โหลดใบงานไม่สำเร็จ ลองรีเฟรชหน้า" />
     } @else if (rows().length === 0) {
-      <p class="fine">{{ isMine() ? 'ยังไม่มีงานรอจัดที่มอบหมายให้คุณ' : 'ไม่มีงานรอจัดตามตัวกรองปัจจุบัน' }}</p>
+      <p class="fine">{{ isMine() ? 'ยังไม่มีงานรอเริ่มที่มอบหมายให้คุณ' : 'ไม่มีงานรอเริ่มตามตัวกรองปัจจุบัน' }}</p>
     } @else {
       <ng-template #idTpl let-data>
         <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.id)">

@@ -14,6 +14,7 @@
     "fill-interrupts": "tsc -p tsconfig.json && node dist/server/src/db/fill-interrupts-cli.js",
     "fill-late-openings": "tsc -p tsconfig.json && node dist/server/src/db/fill-late-openings-cli.js",
     "fix-closed-dates": "tsc -p tsconfig.json && node dist/server/src/db/fix-closed-dates-cli.js",
+    "fix-dod-passed": "tsc -p tsconfig.json && node dist/server/src/db/fix-dod-passed-cli.js",
     "fix-inherited-due": "tsc -p tsconfig.json && node dist/server/src/db/fix-inherited-due-cli.js",
     "test": "tsc -p tsconfig.json && node --test --enable-source-maps \"dist/server/test/unit/**/*.spec.js\"",
     "test:e2e": "tsc -p tsconfig.json && node --test --test-concurrency=1 --enable-source-maps \"dist/server/test/e2e/**/*.spec.js\""

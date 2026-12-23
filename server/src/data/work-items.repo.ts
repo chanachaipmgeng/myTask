@@ -411,7 +411,8 @@ export function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string
     const p = params.length;
     // Match GIN trigram index work_items_search_col_trgm_idx expression directly
     clauses.push(
-      `((id || ' ' || COALESCE(title, '') || ' ' || COALESCE(module, '')) ILIKE $${p} OR assignee_id ILIKE $${p})`,
+      `((id || ' ' || COALESCE(title, '') || ' ' || COALESCE(module, '')) ILIKE $${p} OR assignee_id ILIKE $${p}
+        OR assignee_id IN (SELECT id FROM people WHERE nickname ILIKE $${p} OR full_name ILIKE $${p}))`,
     );
   }
 

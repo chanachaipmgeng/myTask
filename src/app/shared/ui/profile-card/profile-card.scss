@@ -52,6 +52,12 @@
   flex: 1;
 }
 
+/* The avatar component may shrink (it can carry a name). Here it is only the picture, so shrinking
+   its box leaves the circle hanging over the text beside it. */
+.profile-card__top > app-person-avatar {
+  flex: none;
+}
+
 .profile-card__mark {
   display: inline-flex;
   align-items: center;

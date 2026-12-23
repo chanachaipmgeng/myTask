@@ -28,6 +28,7 @@ import {
 } from '../../../shared/domain/project-detail';
 import { managerCanEditPerson } from '../../../shared/domain/rbac';
 import { computeEffectiveAllowedTeams, TeamVisibilityRule } from '../../../shared/domain/team-visibility';
+import { todayInBangkok } from '../../../shared/domain/workflow';
 import { filterPeopleByWorkspace } from '../../../shared/domain/workspace-scope';
 import { AuthedRequest, Roles } from '../auth/auth.guard';
 import { derivedAccessFor, setAccessSource } from '../data/access-from-myproject.repo';
@@ -572,12 +573,13 @@ export class OrgController {
          COALESCE(SUM(COALESCE(estimate_md, 0)), 0) AS total_est,
          MIN(
            CASE
-             WHEN closed = false THEN NULLIF(COALESCE(first_due_on, due_on), '')
+             WHEN closed = false AND COALESCE(first_due_on, due_on) >= $1 THEN COALESCE(first_due_on, due_on)
              ELSE NULL
            END
          ) AS next_due
        FROM work_items
        GROUP BY 1`,
+      [todayInBangkok()],
     );
 
     type ProjectAgg = {

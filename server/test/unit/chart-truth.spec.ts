@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildAnalyticsReport } from '../../../shared/domain/analytics';
+import { buildCoachingInsights } from '../../../shared/domain/analytics';
 import type { Ticket, TicketStageLog } from '../../../shared/domain/models';
 import { finishedMonthTrend } from '../../../shared/domain/month-trend';
 import {
@@ -182,7 +182,7 @@ describe('Trend ignores the month that is still running', () => {
     const steady = [...closedIn('2026-10', 8, 0), ...closedIn('2026-11', 8, 0)];
     const running = closedIn('2026-12', 1, 2);
     const slope = (tickets: Ticket[]) =>
-      buildAnalyticsReport([dev], tickets, undefined, { asOf: TODAY }).coachingInsights.find((c) => c.personId === dev.id)!.trendSlope;
+      buildCoachingInsights([dev], tickets, { asOf: TODAY })[0]!.trendSlope;
     assert.equal(slope([...steady, ...running]), slope(steady));
 
     const trend = personDashboard(dev, [...steady, ...running], { asOf: TODAY }).trend;

@@ -209,7 +209,24 @@ export interface PersonScore {
   outcomeRawPct: number;
   outcomeIndexPct: number;
   reviewReopenQuality: number;
+  /** R&D only: what the index was made of. Missing on scores stored before f2026.12.4. */
+  research?: ResearchParts;
   developmentIndex: number;
+}
+
+/** Weights behind one R&D index. A part the person had no work for is 0 and its share went to the others. */
+export interface ResearchParts {
+  dod: number;
+  spike: number;
+  outcome: number;
+  review: number;
+  /** No Feature or CR was closed, so the DoD part is the score of everything that was. */
+  allClosed: boolean;
+}
+
+/** The ticket score that went into the index: Feature/CR that passed DoD for R&D, every closed ticket otherwise. */
+export function indexTicketScore(score: PersonScore, research: boolean): number {
+  return research && !score.research?.allClosed ? score.dodWeightedScore : score.weightedScore;
 }
 
 export function workloadCategory(type: TicketType): WorkloadCategory {
@@ -670,11 +687,14 @@ export function scorePerson(
     weights.implement.plan * planIndexPct +
     weights.implement.accuracy * (accuracyShare * 100) +
     weights.implement.quality * (quality * 100);
+  const research = researchParts(closed, spikes, weights.research);
   const researchIndex =
-    weights.research.dod * dodWeightedScore +
-    weights.research.spike * spikeQuality +
-    weights.research.outcome * outcomeIndexPct +
-    weights.research.review * reviewReopenQuality;
+    closed.length === 0
+      ? 0
+      : research.dod * (research.allClosed ? weightedScore : dodWeightedScore) +
+        research.spike * spikeQuality +
+        research.outcome * outcomeIndexPct +
+        research.review * reviewReopenQuality;
 
   // Track Formulas for 6 Core Tracks (return 0 when no closed work — never fabricate baseline scores)
   const qaIndex =
@@ -710,7 +730,8 @@ export function scorePerson(
         0.15 * planIndexPct;
 
   let developmentIndex = implementIndex;
-  if (person.track === 'RD' || person.track === 'RND') {
+  const isResearch = person.track === 'RD' || person.track === 'RND';
+  if (isResearch) {
     developmentIndex = researchIndex;
   } else if (person.track === 'Implement' || person.track === 'IMP') {
     developmentIndex = implementIndex;
@@ -749,7 +770,40 @@ export function scorePerson(
     outcomeRawPct,
     outcomeIndexPct,
     reviewReopenQuality,
+    ...(isResearch ? { research } : {}),
     developmentIndex,
+  };
+}
+
+/**
+ * Which parts of the R&D index a person has work for. Scoring the missing ones as 0 kept everyone
+ * without a Spike under the target, and people who only fixed bugs near 15.
+ */
+function researchParts(
+  closed: readonly Ticket[],
+  spikes: readonly Ticket[],
+  weights: TrackWeights['research'],
+): ResearchParts {
+  const allClosed = closed.length > 0 && !closed.some((ticket) => ticket.type === 'Feature' || ticket.type === 'CR');
+  const used = {
+    dod: weights.dod,
+    // Neither field filled in: nothing to judge the Spike by.
+    spike: spikes.some((ticket) => ticket.inTimeBox || ticket.childTicketsSized) ? weights.spike : 0,
+    outcome: allClosed ? 0 : weights.outcome,
+    review: weights.review,
+  };
+  if (used.spike === weights.spike && used.outcome === weights.outcome) {
+    return { ...used, allClosed };
+  }
+  const total = weights.dod + weights.spike + weights.outcome + weights.review;
+  const left = used.dod + used.spike + used.outcome + used.review;
+  const scale = left > 0 ? total / left : 0;
+  return {
+    dod: used.dod * scale,
+    spike: used.spike * scale,
+    outcome: used.outcome * scale,
+    review: used.review * scale,
+    allClosed,
   };
 }
 

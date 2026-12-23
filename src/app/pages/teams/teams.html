@@ -2,13 +2,13 @@
   asideMode="right"
   asideWidth="348px"
   persistKey="teams-notify"
-  asideTitle="ตั้งค่าช่อง &amp; เงื่อนไข"
+  asideTitle="ส่งข้อความตอนนี้"
   [asideSubtitle]="channel() || 'Microsoft Teams'"
 >
   <app-page-head
     head
     title="แจ้งเตือน &amp; AI Briefing"
-    description="ตั้งชื่อช่องและชนิดเหตุ เลือกจำลองร่างข้อความในหน้านี้ หรือส่งเข้า Microsoft Teams จริงผ่าน Incoming Webhook (แสดงเฉพาะเหตุและรหัสใบงาน ไม่ใส่ลำดับคะแนนพนักงาน)"
+    description="ตั้งกฎว่าระบบเตือนเรื่องใดเอง และส่งข้อความหรือสรุปด้วย AI เข้า Microsoft Teams (ข้อความมีเฉพาะเหตุและรหัสใบงาน ไม่มีคะแนนรายคน)"
   >
     @if (canSaveDefaults()) {
       <app-sf-button actions cssClass="e-outline e-small" routerLink="/integrations" [queryParams]="{ section: 'teams' }">ตั้งค่า Webhook &amp; ช่องทีม</app-sf-button>
@@ -33,19 +33,19 @@
       layout="icon-start"
     />
     <app-kpi-stat
-      title="เตือนใกล้หมดสัปดาห์"
-      [value]="deadline() ? 'เปิด' : 'ปิด'"
-      hint="สัปดาห์ที่ commit ใกล้หมด"
+      title="เตือนกำหนดส่ง"
+      [value]="rules().deadline ? 'เปิด' : 'ปิด'"
+      hint="ใบที่ใกล้หรือเลยกำหนดส่ง"
       iconCss="e-icons e-clock"
-      [accent]="deadline() ? 'teal' : 'default'"
+      [accent]="rules().deadline ? 'teal' : 'default'"
       layout="icon-start"
     />
     <app-kpi-stat
       [title]="'เตือนเกินประมาณการ ' + overrunLabel()"
-      [value]="overrun() ? 'เปิด' : 'ปิด'"
+      [value]="rules().overrun ? 'เปิด' : 'ปิด'"
       hint="เมื่อเวลาจริงเกินแผนมาก"
       iconCss="e-icons e-warning"
-      [accent]="overrun() ? 'coral' : 'default'"
+      [accent]="rules().overrun ? 'coral' : 'default'"
       layout="icon-start"
     />
   </div>
@@ -147,6 +147,8 @@
       </app-section-card>
     }
 
+    <app-alert-rules-card />
+
     <app-section-card
       title="บันทึกข้อความที่จะส่ง"
       subtitle="ตัวอย่างข้อความแจ้งเตือนที่สร้างจากใบงานเสี่ยงปัจจุบัน"
@@ -167,16 +169,22 @@
   <div aside class="flex flex-col gap-3">
     <app-section-card
       variant="nested"
-      title="ตั้งค่าเงื่อนไขและช่องทางแจ้งเตือน"
-      subtitle="เลือกประเภทเหตุการณ์ที่ต้องการส่งแจ้งเตือนไปยังช่อง Microsoft Teams"
+      title="ส่งแจ้งเตือนเข้า Teams"
+      subtitle="เลือกช่องและชนิดเหตุสำหรับการส่งครั้งนี้"
     >
       <div class="flex flex-col gap-3">
         <label class="field">
           <span>ช่อง Teams</span>
           <app-sf-textbox [value]="channel()" [disabled]="!canSend()" (valueChange)="teams.channel.set($event)" />
         </label>
+        @if (canSaveDefaults() && channelDirty()) {
+          <app-sf-button cssClass="e-outline w-full" type="button" id="teams-save-defaults" [disabled]="savingDefaults()" (click)="saveChannel()">
+            บันทึกเป็นช่องหลักของระบบ
+          </app-sf-button>
+        }
+        <p class="m-0 text-xs font-semibold">ชนิดที่จะส่งครั้งนี้</p>
         <app-sf-checkbox
-          label="สัปดาห์ที่ commit ใกล้หมด"
+          label="ใกล้หรือเลยกำหนดส่ง"
           [checked]="deadline()"
           [disabled]="!canSend()"
           (checkedChange)="teams.deadline.set($event)"
@@ -187,22 +195,8 @@
           [disabled]="!canSend()"
           (checkedChange)="teams.overrun.set($event)"
         />
-        <p class="m-0 text-xs text-muted">
-          ค่าที่บันทึกไว้ใช้กับการแจ้งเตือนอัตโนมัติและสรุปรายวัน · เกณฑ์เกินประมาณการตั้งที่หน้าตั้งค่า
-        </p>
         @if (!canSend()) {
           <p class="m-0 text-xs text-muted">ดูได้อย่างเดียว — การจำลองและส่งข้อความทำได้เฉพาะผู้ดูแลระบบ ผู้จัดการ และหัวหน้าทีม</p>
-        }
-        @if (canSaveDefaults()) {
-          <app-sf-button
-            cssClass="e-outline w-full"
-            type="button"
-            id="teams-save-defaults"
-            [disabled]="savingDefaults() || !defaultsDirty()"
-            (click)="saveDefaults()"
-          >
-            {{ defaultsDirty() ? 'บันทึกเป็นค่าระบบ' : 'ตรงกับค่าระบบแล้ว' }}
-          </app-sf-button>
         }
         <div class="flex flex-col gap-2 pt-2 border-t border-[color:var(--line)]">
           <app-sf-button [isPrimary]="true" cssClass="w-full" type="button" id="teams-test" [disabled]="!canSend()" (click)="testSend()">

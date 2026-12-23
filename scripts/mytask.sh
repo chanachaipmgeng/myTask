@@ -241,6 +241,10 @@ WORKER_MEMORY=768m
 DB_MEMORY=1g
 STACK_CPUS=1
 BACKUP_SCHEDULE=@daily
+
+# Only while Microsoft sign-in is not ready here: a password (12+ characters) that lets its holder sign
+# in as anyone. Empty = off.
+AUTH_TEST_PASSWORD=
 EOF
   fi
   chmod 600 "$file"

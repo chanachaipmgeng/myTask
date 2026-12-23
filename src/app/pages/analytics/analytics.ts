@@ -1,11 +1,11 @@
+import { hasMrData } from '../../../../shared/domain/mr-data';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-import { AnalyticsReport, buildAnalyticsReport } from '../../core/analytics';
-import { ApiClient } from '../../core/api-client';
+import { SyncHygieneIssue, buildBottlenecks, buildSyncHygiene } from '../../core/analytics';
 import { Ticket } from '../../core/models';
 import { canOpen } from '../../core/route-access';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
@@ -61,7 +61,6 @@ export class AnalyticsPage {
   private readonly workspace = inject(WorkspaceFilter);
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
-  private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);
   protected readonly theme = inject(ThemeService);
   private readonly chartDrill = inject(ChartDrillService);
@@ -84,13 +83,11 @@ export class AnalyticsPage {
 
   protected readonly analyticsTab = signal('hygiene');
   protected readonly analyticsTabOptions = computed<FilterChipOption[]>(() => [
-    { id: 'hygiene', label: 'ข้อมูลซิงก์และค่าผิดปกติ', count: this.hygieneRows().length },
-    { id: 'risks', label: 'งานเสี่ยงหลุดแผน', count: this.highRiskCount() },
-    { id: 'coaching', label: 'โค้ชรายคน', count: this.report().coachingInsights.length },
+    { id: 'hygiene', label: 'ข้อมูลไม่ครบและค่าผิดปกติ', count: this.hygieneRows().length },
     { id: 'bottlenecks', label: 'จุดติดขัดโมดูล' },
   ]);
   protected setAnalyticsTab(id: string): void {
-    if (id === 'hygiene' || id === 'risks' || id === 'coaching' || id === 'bottlenecks') {
+    if (id === 'hygiene' || id === 'bottlenecks') {
       this.analyticsTab.set(id);
     }
   }
@@ -125,10 +122,10 @@ export class AnalyticsPage {
         severity: 'High' | 'Medium' | 'Low';
         labels: Set<string>;
         details: Set<string>;
-        base: AnalyticsReport['syncHygiene']['issues'][number];
+        base: SyncHygieneIssue;
       }
     >();
-    for (const issue of this.report().syncHygiene.issues) {
+    for (const issue of this.hygiene().issues) {
       const cleanedDetail = String(issue.detail ?? '')
         .replace(/Actual\/Estimate/g, 'ใช้จริงเทียบประมาณการ')
         .replace(/\(Z-Score [^)]+\)/g, '')
@@ -172,46 +169,7 @@ export class AnalyticsPage {
     exportFileName: 'sync-hygiene-issues',
   });
 
-  protected readonly riskColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัส', width: 102, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'เรื่อง', width: 185 },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 145, cellType: 'person' },
-    { field: 'status', headerText: 'สถานะ', width: 120, cellType: 'badge' },
-    { field: 'estimateMd', headerText: 'ประมาณ', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
-    { field: 'actualMd', headerText: 'ใช้จริง', width: 76, textAlign: 'Right', cellType: 'metric', format: 'N2' },
-    { field: 'riskScore', headerText: 'ความเสี่ยง', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N0' },
-    { field: 'riskLevel', headerText: 'ความเสี่ยง', width: 112, cellType: 'badge' },
-    { field: 'reasonsText', headerText: 'สาเหตุความเสี่ยง', width: 230 },
-  ];
-  protected readonly riskGridOptions: SfGridOptions = listGridOptions({
-    id: 'delivery-risk-grid-v3',
-    height: '360',
-    excelExport: true,
-    exportFileName: 'delivery-risks',
-  });
-
-  protected readonly coachingColumns: SfGridColumn[] = [
-    { field: 'nickname', headerText: 'พนักงาน', width: 160 },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 95 },
-    { field: 'developmentIndex', headerText: 'ดัชนี', width: 80, textAlign: 'Right', format: 'N1' },
-    { field: 'trendSlope', headerText: 'แนวโน้ม', width: 82, textAlign: 'Right', format: 'N2' },
-    { field: 'trendLabel', headerText: 'แนวโน้ม', width: 155 },
-    { field: 'onTimePct', headerText: 'ตรงเวลา %', width: 98, textAlign: 'Right', format: 'N1' },
-    { field: 'estimationAccuracyPct', headerText: 'แม่น %', width: 88, textAlign: 'Right', format: 'N1' },
-    { field: 'firstPassPct', headerText: 'ผ่านแรก %', width: 98, textAlign: 'Right', format: 'N1' },
-    { field: 'strengthNote', headerText: 'จุดแข็งที่พบ', width: 200 },
-    { field: 'coachingFocus', headerText: 'คำแนะนำโค้ช (1-on-1)', width: 260 },
-  ];
-  protected readonly coachingGridOptions: SfGridOptions = listGridOptions({
-    id: 'coaching-insights-grid-v3',
-    height: '400',
-    columnChooser: true,
-    excelExport: true,
-    csvExport: true,
-    exportFileName: 'coaching-insights',
-  });
-
-  private readonly bottleneckTop = computed(() => this.report().bottlenecks.modules.slice(0, 10));
+  private readonly bottleneckTop = computed(() => this.bottlenecks().modules.slice(0, 10));
 
   protected readonly bottleneckSeries = computed<SfChartSeriesConfig[]>(() => {
     const mods = this.bottleneckTop().map((m) => ({
@@ -249,10 +207,6 @@ export class AnalyticsPage {
     exportFileName: 'bottleneck-modules',
   });
 
-  protected readonly running = signal(false);
-  protected readonly message = signal('');
-  protected readonly remoteReport = signal<AnalyticsReport | null>(null);
-
   private readonly scopedRoster = computed(() => this.workspace.applyToPeople(this.scorecard.roster()));
   private readonly scopedTickets = computed(() => {
     const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
@@ -264,34 +218,13 @@ export class AnalyticsPage {
     );
   });
 
-  protected readonly report = computed<AnalyticsReport>(() => {
-    const remote = this.remoteReport();
-    const hasFilter =
-      Boolean(this.workspace.teamId()) ||
-      this.workspace.track() !== 'All' ||
-      this.workspace.personIds().length > 0 ||
-      Boolean(this.workspace.opProject()) ||
-      Boolean(this.workspace.cycleId()) ||
-      Boolean(this.workspace.fromDate()) ||
-      Boolean(this.workspace.toDate()) ||
-      this.workspace.yearCe() != null;
-    if (remote && !hasFilter) {
-      return remote;
-    }
-    return buildAnalyticsReport(this.scopedRoster(), this.scopedTickets(), 'typescript-fallback', {
-      leaves: this.scorecard.leaves(),
-    });
-  });
-
-  /** Open tickets rated «สูงมาก» — shared by the KPI card count and its drill list. */
-  private readonly highRiskItems = computed(() =>
-    this.report().deliveryRisks.filter((r) => r.riskLevel === 'สูงมาก'),
-  );
-  protected readonly highRiskCount = computed(() => this.highRiskItems().length);
+  protected readonly hasMr = computed(() => hasMrData(this.scorecard.tickets()));
+  protected readonly hygiene = computed(() => buildSyncHygiene(this.scopedRoster(), this.scopedTickets()));
+  protected readonly bottlenecks = computed(() => buildBottlenecks(this.scopedTickets()));
 
   /** Statistical outliers (actual/estimate far above normal) — one issue per ticket. */
   private readonly outlierIssues = computed(() =>
-    this.report().syncHygiene.issues.filter((i) => i.issueType === 'actual-md-outlier'),
+    this.hygiene().issues.filter((i) => i.issueType === 'actual-md-outlier'),
   );
   protected readonly outlierCount = computed(() => this.outlierIssues().length);
 
@@ -309,43 +242,7 @@ export class AnalyticsPage {
     );
   }
 
-  /** «ใบเปิดเสี่ยงหลุดแผน» KPI → the high-risk open tickets it counts. */
-  protected openHighRisks(): void {
-    this.chartDrill.openTickets(
-      'ใบเปิดเสี่ยงหลุดแผน (สูงมาก)',
-      this.ticketsByIds(this.highRiskItems().map((r) => r.ticketId)),
-      { emptyText: 'ไม่มีใบเปิดที่เสี่ยงสูงมาก' },
-    );
-  }
-
-  protected readonly riskFilter = signal<'HIGH' | 'MED_PLUS' | 'ALL'>('HIGH');
-  protected readonly riskFilterOptions = computed<FilterChipOption[]>(() => {
-    const all = this.report().deliveryRisks;
-    return [
-      { id: 'HIGH', label: 'ความเสี่ยงสูงมาก', count: all.filter((r) => r.riskLevel === 'สูงมาก').length },
-      { id: 'MED_PLUS', label: 'ปานกลางขึ้นไป', count: all.filter((r) => r.riskLevel !== 'ต่ำ').length },
-      { id: 'ALL', label: 'ทั้งหมด', count: all.length },
-    ];
-  });
-
-  protected setRiskFilter(id: string): void {
-    if (id === 'HIGH' || id === 'MED_PLUS' || id === 'ALL') {
-      this.riskFilter.set(id);
-    }
-  }
-
-  protected readonly filteredDeliveryRisks = computed(() => {
-    const mode = this.riskFilter();
-    return this.report()
-      .deliveryRisks.filter((r) => {
-        if (mode === 'HIGH') return r.riskLevel === 'สูงมาก';
-        if (mode === 'MED_PLUS') return r.riskLevel !== 'ต่ำ';
-        return true;
-      })
-      .map((r) => ({ ...r, reasonsText: r.reasons.join(' · ') }));
-  });
-
-  /** Bar click → the module's tickets (same `module || 'ทั่วไป'` grouping as buildAnalyticsReport). */
+  /** Bar click → the module's tickets (same `module || 'ทั่วไป'` grouping as buildBottlenecks). */
   protected onBottleneckPointClick(args: ChartPointArgs): void {
     const mod = this.bottleneckTop()[chartPointIndex(args)];
     if (!mod) return;
@@ -363,47 +260,13 @@ export class AnalyticsPage {
     });
   }
 
-  constructor() {
-    void this.scorecard.whenReady().then(() => this.fetchReport());
-  }
+  protected readonly reloading = signal(false);
 
-  protected async fetchReport(): Promise<void> {
-    if (!this.api || !this.scorecard.usingApi()) {
-      return;
-    }
-    try {
-      const res = await this.api.getAnalyticsReport();
-      this.remoteReport.set(res);
-    } catch {
-      // Keep local reactive report
-    }
-  }
-
-  protected async runPythonNow(): Promise<void> {
-    this.running.set(true);
-    this.message.set('');
-    try {
-      if (this.api && this.scorecard.usingApi()) {
-        const res = await this.api.runAnalytics();
-        this.remoteReport.set(res);
-        const text = `รันวิเคราะห์ด้วย ${res.engine === 'python' ? 'Python Engine' : 'TypeScript Engine'} สำเร็จ · ความพร้อมข้อมูล ${res.syncHygiene.readinessScore}%`;
-        this.message.set(text);
-        this.notice.success(text);
-      } else {
-        const local = buildAnalyticsReport(this.scopedRoster(), this.scopedTickets(), 'typescript-fallback', {
-      leaves: this.scorecard.leaves(),
-    });
-        this.remoteReport.set(local);
-        const text = `คำนวณวิเคราะห์ชุดข้อมูลปัจจุบันแล้ว · ความพร้อมข้อมูล ${local.syncHygiene.readinessScore}% (พบ ${local.syncHygiene.issueCount} รายการต้องตรวจสอบ)`;
-        this.message.set(text);
-        this.notice.success(text);
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'รันวิเคราะห์ข้อมูลไม่สำเร็จ';
-      this.message.set(msg);
-      this.notice.error(msg, 'วิเคราะห์ข้อมูลไม่สำเร็จ');
-    } finally {
-      this.running.set(false);
-    }
+  protected async recalculate(): Promise<void> {
+    this.reloading.set(true);
+    const ok = await this.scorecard.reloadFromApi();
+    this.reloading.set(false);
+    if (ok) this.notice.success('โหลดข้อมูลล่าสุดแล้วคำนวณใหม่เรียบร้อย');
+    else this.notice.error('โหลดข้อมูลล่าสุดไม่สำเร็จ ตัวเลขบนหน้าจอยังเป็นชุดเดิม');
   }
 }

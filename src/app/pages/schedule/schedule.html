@@ -2,17 +2,11 @@
   <app-page-head
     [title]="pageName(isMine() ? 'me-schedule' : 'gt-team-sched')"
     [description]="isMine()
-      ? 'ดูช่วงเวลางานของตัวเองตั้งแต่วันเริ่มจริงถึงวันครบกำหนด แถบสีส้มคือใบที่หลุดจากสัปดาห์ที่ commit (อ่านอย่างเดียว)'
-      : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่หลุดจากสัปดาห์ที่ commit ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
+      ? 'ดูช่วงเวลางานของตัวเองตั้งแต่วันเริ่มจริงถึงวันครบกำหนด แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก (อ่านอย่างเดียว)'
+      : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      @if (canSwitchScheduleScope()) {
-        <app-filter-chips
-          [options]="scheduleScopeOptions"
-          [value]="scheduleScope()"
-          (valueChange)="setScheduleScope($event)"
-        />
-      }
+      <app-scope-link />
     </div>
   </app-page-head>
 
@@ -78,7 +72,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mb-1">
         <span class="inline-flex items-center gap-2">
           <span class="schedule-swatch is-slipped"></span>
-          แถบสีส้ม = หลุดจากสัปดาห์ที่ commit
+          แถบสีส้ม = เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก
           <span class="schedule-swatch is-holiday"></span>
           ช่องสีชมพู = วันหยุดบริษัท · ซ่อนอยู่ {{ boardModel().hidden }} ใบ (ไม่มีผู้รับหรือวันที่) · รายการวันลาอยู่ด้านล่างของหน้านี้
         </span>
@@ -100,7 +94,7 @@
               <div class="sched-task__title">{{ data.Title }}</div>
               <div class="sched-task__meta">
                 <span class="sched-task__dot" [attr.data-tone]="statusTone(data.Status)"></span>
-                <span>{{ data.Status }}</span>
+                <span>{{ statusLabel(data.Status) }}</span>
                 <span>· {{ data.Size }}</span>
                 @if (data.Slipped) {
                   <span class="sched-task__flag">หลุด</span>
@@ -117,7 +111,7 @@
           <ng-template #schedTooltipTpl let-data>
             <div class="schedule-tip">
               <p class="schedule-tip-title">{{ data.TicketId }} · {{ data.Title }}</p>
-              <p>{{ data.Status }} · ความคืบหน้า {{ data.Progress }}% · {{ data.Type }} · {{ data.Size }}</p>
+              <p>{{ statusLabel(data.Status) }} · ความคืบหน้า {{ data.Progress }}% · {{ data.Type }} · {{ data.Size }}</p>
               <p>{{ data.WeekLabel }}@if (data.IsPaused) { · พักงาน@if (data.PausedBy) { (ให้งานด่วน {{ data.PausedBy }})}}@if (data.IsMdDirect) { · MD-DIRECT}</p>
             </div>
           </ng-template>
@@ -180,7 +174,7 @@
                     </div>
                   </div>
                   <div class="flex flex-wrap gap-1 justify-end">
-                    <app-status-badge [label]="item.Status" [tone]="statusTone(item.Status)"></app-status-badge>
+                    <app-status-badge [label]="statusLabel(item.Status)" [tone]="statusTone(item.Status)"></app-status-badge>
                     <app-status-badge
                       [label]="item.Slipped ? 'หลุดสัปดาห์' : 'ตรงสัปดาห์'"
                       [tone]="item.Slipped ? 'warning' : 'success'"

@@ -450,7 +450,8 @@ export class App implements AfterViewInit {
     const teamOpen = badgeTeams ? countTeamOpenTickets(tickets, this.scorecard.people(), badgeTeams).total : 0;
 
     const counts: Record<string, number> = {};
-    if (myOpen > 0) counts['hub-home'] = myOpen;
+    // Members have the same number on งานของฉัน just below: once is enough.
+    if (myOpen > 0 && this.role() !== 'member') counts['hub-home'] = myOpen;
     // งานทีม opens on «ของทีม», so the badge matches that chip rather than every open ticket.
     // Members see this hub as「งานของฉัน」and land on «เฉพาะฉัน» — count their own open work,
     // not every open ticket in scope (showed 99+ for a member with 0 tickets).

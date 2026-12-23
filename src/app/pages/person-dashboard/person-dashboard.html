@@ -9,7 +9,9 @@
 </ng-template>
 
 <ng-template #sections>
-  @if (sectionTab() === 'charts') {
+  @if (sectionTab() === 'coaching') {
+    <app-team-coaching-table class="tab-stage-in flex flex-col gap-3" />
+  } @else if (sectionTab() === 'charts') {
     <div class="tab-stage-in flex flex-col gap-3">
       <div class="card-grid-2">
         <app-section-card
@@ -419,7 +421,7 @@
   >
     <app-page-head
       head
-      [title]="pageName('ov-ols')"
+      [title]="pageName(isMine() ? 'ql-my-analysis' : 'ov-ols')"
       [periodBadge]="view().name + ' · ' + view().role"
       [avatarName]="view().name"
       [description]="

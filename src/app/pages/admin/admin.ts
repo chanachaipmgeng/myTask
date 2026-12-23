@@ -272,7 +272,6 @@ export class AdminPage {
   protected readonly session = currentSession;
   protected readonly canEdit = canEditAdmin;
   protected readonly quotas = weeklyQuotas;
-  protected readonly rules = alertRules;
   protected readonly onTimeTarget = onTimeTargetPct;
   protected readonly roster = this.scorecard.roster;
   protected readonly personQuery = signal('');
@@ -914,51 +913,6 @@ export class AdminPage {
       next.research[key.part] = value;
     }
     setTrackWeights(next);
-    void this.persistSettings();
-  }
-
-  protected onDeadline(checked: boolean): void {
-    setAlertRules({ ...alertRules(), deadline: !!checked });
-    void this.persistSettings();
-  }
-
-  protected onOverrun(checked: boolean): void {
-    setAlertRules({ ...alertRules(), overrun: !!checked });
-    void this.persistSettings();
-  }
-
-  protected onAlertRule(
-    key:
-      | 'policyAlert'
-      | 'policyBreach'
-      | 'digestEnabled'
-      | 'digestWeekdaysOnly'
-      | 'notifyDisputes'
-      | 'notifyRubricChanges'
-      | 'notifyQaBounce',
-    checked: boolean,
-  ): void {
-    setAlertRules({ ...alertRules(), [key]: !!checked });
-    void this.persistSettings();
-  }
-
-  protected onDigestHour(value: string): void {
-    const hour = Number(value);
-    if (!Number.isInteger(hour)) return;
-    setAlertRules({ ...alertRules(), digestHour: hour });
-    void this.persistSettings();
-  }
-
-  protected readonly digestHourOptions = Array.from({ length: 24 }, (_, h) => ({
-    text: `${String(h).padStart(2, '0')}:05 น.`,
-    value: String(h),
-  }));
-
-  protected onOverrunLimit(value: number): void {
-    if (!Number.isFinite(value)) {
-      return;
-    }
-    setAlertRules({ ...alertRules(), overrunLimit: value });
     void this.persistSettings();
   }
 

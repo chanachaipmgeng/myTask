@@ -1,3 +1,4 @@
+import { workflowStatusLabel } from '../../../../shared/domain/project-work';
 import { pageName } from '../../core/page-name';
 import {
   ChangeDetectionStrategy,
@@ -11,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import {
@@ -43,6 +44,7 @@ import {
   LivePulseComponent,
   PageHeadComponent,
   PersonAvatarComponent,
+  ScopeLinkComponent,
   SectionCardComponent,
   StaggerDirective,
   StatusBadgeComponent,
@@ -134,6 +136,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
     PersonAvatarComponent,
     LivePulseComponent,
     StaggerDirective,
+    ScopeLinkComponent,
     SectionCardComponent,
     FilterChipsComponent,
     StatusBadgeComponent,
@@ -148,30 +151,9 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   styleUrl: './schedule.scss',
 })
 export class SchedulePage {
+  protected readonly statusLabel = workflowStatusLabel;
   protected readonly pageName = pageName;
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  protected readonly canSwitchScheduleScope = computed(() => effectiveRole() !== 'member');
-  protected readonly scheduleScopeOptions: FilterChipOption[] = [
-    { id: 'mine', label: 'ของฉัน' },
-    { id: 'team', label: 'ของทีม' },
-  ];
-  protected readonly scheduleScope = computed(() => (this.isMine() ? 'mine' : 'team'));
-  protected setScheduleScope(id: string): void {
-    if (id === 'team') {
-      void this.router.navigate(['/team/schedule'], {
-        queryParams: { scope: null },
-        queryParamsHandling: 'merge',
-      });
-      return;
-    }
-    if (id === 'mine') {
-      void this.router.navigate(['/schedule'], {
-        queryParams: { scope: null },
-        queryParamsHandling: 'merge',
-      });
-    }
-  }
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
@@ -975,7 +957,7 @@ function buildTeamSchedule(
     const tags = [
       ticket.type,
       ticket.size,
-      status,
+      workflowStatusLabel(status),
       weekLabel,
       ticket.isPaused ? (ticket.pausedByTicketId ? `พักงานให้ ${ticket.pausedByTicketId}` : 'พักงาน') : '',
       ticket.isMdDirect ? 'MD-DIRECT' : '',

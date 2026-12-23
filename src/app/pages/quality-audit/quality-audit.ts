@@ -1,3 +1,5 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { hasMrData } from '../../../../shared/domain/mr-data';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -43,6 +45,7 @@ const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยั�
   selector: 'app-quality-audit',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     ClosedDataNoticeComponent,
     SfButtonComponent,
     PageHeadComponent,
@@ -131,8 +134,8 @@ export class QualityAuditPage {
   });
   protected readonly kpis = computed(() => this.report().kpis);
   protected readonly dodChecklist = computed(() => this.report().dodChecklist);
-  /** Tickets wait for QA but none has an MR link: the evidence % would read 0% only for lack of GitLab data. */
-  protected readonly noMrData = computed(() => this.dodChecklist().length > 0 && this.kpis().dodWithMrCount === 0);
+  /** Delivery evidence starts from the MR: until a repository is linked every ticket would read「ขาดหลักฐาน」. */
+  protected readonly hasMr = computed(() => hasMrData(this.closedSource.tickets()));
   protected readonly allReopenEscapes = computed(() => this.report().reopenEscapes);
   protected readonly reopenEscapes = computed(() => {
     const list = this.allReopenEscapes();
@@ -147,8 +150,8 @@ export class QualityAuditPage {
   protected readonly paretoReport = computed(() => reopenCausePareto(this.allReopenEscapes()));
 
   protected readonly qualityTabs = computed<SfTabItem[]>(() => [
+    { id: 'reopen', header: `สาเหตุการตีกลับและบั๊กหลุด (${this.reopenEscapes().length})` },
     { id: 'dod', header: `หลักฐานส่งมอบ: กำลังทำ → ตรวจ QA (${this.dodChecklist().length})` },
-    { id: 'reopen', header: `วิเคราะห์สาเหตุ Reopen & Bug Escape (${this.reopenEscapes().length})` },
   ]);
 
   protected readonly stagingLabels = STAGING_LABELS;

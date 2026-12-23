@@ -3,14 +3,14 @@
   [defaultCollapsed]="true"
   asideWidth="320px"
   persistKey="quality-audit"
-  asideTitle="เกณฑ์ QA &amp; Pareto Insight"
-  [asideSubtitle]="'กำลังส่งมอบ ' + dodChecklist().length + ' ใบ · ตีกลับ/บั๊กหลุด ' + allReopenEscapes().length + ' ใบ'"
+  asideTitle="สรุปและเกณฑ์"
+  [asideSubtitle]="(hasMr() ? 'กำลังส่งมอบ ' + dodChecklist().length + ' ใบ · ' : '') + 'ตีกลับ/บั๊กหลุด ' + allReopenEscapes().length + ' ใบ'"
 >
   <app-page-head
     head
     [breadcrumb]="pageCrumb('ql-audit')"
     [title]="pageName('ql-audit')"
-    description="ดู % ส่งผ่านรอบแรก, อัตราตีกลับ, บั๊กหลุดไป Production และหลักฐานส่งมอบก่อนเข้า QA"
+    [description]="'งานผ่านรอบแรก อัตราตีกลับ บั๊กหลุดขึ้นระบบจริง และสาเหตุ' + (hasMr() ? ' · หลักฐานส่งมอบก่อนเข้า QA' : '')"
     [periodBadge]="periodBadge()"
   >
     <div actions class="flex flex-wrap gap-2">
@@ -20,7 +20,7 @@
 
   <!-- Bento KPI Metrics Row -->
   <app-closed-data-notice notices [source]="closedSource" />
-  <div kpi class="pw-kpi-grid-4">
+  <div kpi [class]="hasMr() ? 'pw-kpi-grid-4' : 'pw-kpi-grid-3'">
     <app-kpi-stat
       title="ผ่านรอบแรก %"
       [value]="kpis().totalClosed === 0 ? '—' : kpis().firstTimeRightPct + '%'"
@@ -57,19 +57,19 @@
       layout="icon-start"
     ></app-kpi-stat>
 
-    <app-kpi-stat
-      title="หลักฐานส่งมอบ %"
-      [value]="dodChecklist().length === 0 || noMrData() ? '—' : kpis().dodEvidencePct + '%'"
-      [hint]="noMrData()
-        ? 'ยังไม่มีลิงก์ MR ในใบที่กำลังส่งมอบ ' + dodChecklist().length + ' ใบ (กำลังทำ → ตรวจ QA) · ต้องมีข้อมูลจาก GitLab ก่อนจึงจะคิดได้'
-        : 'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบที่กำลังส่งมอบ · เป็นคิวงานที่ต้องตาม ไม่ใช่ระบบเสีย'"
-      [badge]="dodChecklist().length === 0 ? 'ไม่มีงานกำลังส่งมอบ' : noMrData() ? 'ไม่มีข้อมูล MR' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'ต้องตามหลักฐาน')"
-      [badgeTone]="dodChecklist().length === 0 || noMrData() ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
-      iconCss="e-icons e-check"
-      [progress]="dodChecklist().length === 0 || noMrData() ? null : kpis().dodEvidencePct"
-      [accent]="dodChecklist().length === 0 || noMrData() ? 'default' : (kpis().dodMissingCount === 0 ? 'violet' : 'coral')"
-      layout="icon-start"
-    ></app-kpi-stat>
+    @if (hasMr()) {
+      <app-kpi-stat
+        title="หลักฐานส่งมอบ %"
+        [value]="dodChecklist().length === 0 ? '—' : kpis().dodEvidencePct + '%'"
+        [hint]="'ขาดหลักฐาน ' + kpis().dodMissingCount + ' จาก ' + dodChecklist().length + ' ใบที่กำลังส่งมอบ · เป็นคิวงานที่ต้องตามตอนนี้ ไม่ขึ้นกับช่วงวันที่'"
+        [badge]="dodChecklist().length === 0 ? 'ไม่มีงานกำลังส่งมอบ' : (kpis().dodMissingCount === 0 ? 'หลักฐานครบ' : 'มีใบที่ขาด')"
+        [badgeTone]="dodChecklist().length === 0 ? 'secondary' : (kpis().dodMissingCount === 0 ? 'success' : 'warning')"
+        iconCss="e-icons e-check"
+        [progress]="dodChecklist().length === 0 ? null : kpis().dodEvidencePct"
+        [accent]="dodChecklist().length === 0 ? 'default' : (kpis().dodMissingCount === 0 ? 'violet' : 'coral')"
+        layout="icon-start"
+      ></app-kpi-stat>
+    }
   </div>
 
   <div tabs class="flex flex-col gap-1.5">
@@ -84,9 +84,7 @@
       <div class="pt-4 flex flex-col gap-4">
         <app-sf-message
           severity="Warning"
-          [content]="noMrData()
-            ? 'ยังไม่มีใบไหนมีลิงก์ MR — ระบบยังไม่ได้ข้อมูล MR จาก GitLab ทุกใบจึงขึ้น“ยังไม่มี MR” · ตรวจการเชื่อม GitLab หรือแนบลิงก์ MR ในใบงานก่อนใช้ตารางนี้ตามหลักฐาน'
-            : 'ตรวจว่ามีลิงก์ MR, ชุดทดสอบผ่าน และผล Staging ครบหรือไม่ · ใบที่ยังขาดหลักฐานคือคิวที่ต้องตามให้ครบ ไม่ได้แปลว่าระบบคำนวณผิด'"
+          [content]="'ตรวจว่ามีลิงก์ MR, ชุดทดสอบผ่าน และผล Staging ครบหรือไม่ · ใบที่ยังขาดหลักฐานคือคิวที่ต้องตามให้ครบ ไม่ได้แปลว่าระบบคำนวณผิด'"
         />
         <p class="fine m-0">
           ดาวความพร้อมส่งมอบเป็นความเห็นของ QA 1–5 ดาว บันทึกบนใบงาน และไม่แทนดัชนีคะแนนที่ระบบคำนวณ
@@ -217,11 +215,15 @@
       </div>
     </ng-template>
 
-    <app-sf-tabs
-      id="qualityTab"
-      [tabs]="qualityTabs()"
-      [tabTemplates]="{ dod: dodTabTpl, reopen: reopenTabTpl }"
-    />
+    @if (hasMr()) {
+      <app-sf-tabs
+        id="qualityTab"
+        [tabs]="qualityTabs()"
+        [tabTemplates]="{ dod: dodTabTpl, reopen: reopenTabTpl }"
+      />
+    } @else {
+      <ng-container *ngTemplateOutlet="reopenTabTpl" />
+    }
   </app-section-card>
 
   <div aside class="flex flex-col gap-3">
@@ -234,6 +236,7 @@
       <app-sf-message severity="Info" [content]="paretoReport().insight" />
     </app-section-card>
 
+    @if (hasMr()) {
     <app-section-card variant="nested" title="เกณฑ์หลักฐานส่งมอบก่อนเข้า QA" subtitle="4 หลักฐานมาตรฐานก่อนส่งตรวจ">
       <ul class="m-0 pl-4 space-y-1.5 text-xs text-muted">
         <li><strong class="text-[color:var(--ink)]">MR Link:</strong> แนบลิงก์ Merge Request ครบ</li>
@@ -242,6 +245,7 @@
         <li><strong class="text-[color:var(--ink)]">Staging Check:</strong> แนบผลทดสอบบน Staging แล้ว</li>
       </ul>
     </app-section-card>
+    }
   </div>
 
   <app-confirm-dialog

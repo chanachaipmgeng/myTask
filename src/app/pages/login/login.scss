@@ -581,6 +581,15 @@
     @media (max-width: 420px) {
       flex-wrap: wrap;
     }
+
+    // Name and password: the name takes its own row, or the button is pushed out of the card.
+    &--two {
+      flex-wrap: wrap;
+
+      > :first-child {
+        flex-basis: 100%;
+      }
+    }
   }
 
   &__input {

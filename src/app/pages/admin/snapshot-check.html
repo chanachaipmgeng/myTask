@@ -134,12 +134,15 @@
       <app-person-avatar [name]="data.nickname" [showName]="true" size="xs" />
     </ng-template>
     <ng-template #prevTpl let-data>
-      <span class="font-mono text-muted">{{ (+data.previousIndex).toFixed(1) }}</span>
+      <span class="font-mono text-muted">{{ data.previousTickets > 0 ? (+data.previousIndex).toFixed(1) : '—' }}</span>
     </ng-template>
     <ng-template #currTpl let-data>
-      <span class="font-mono font-bold">{{ (+data.currentIndex).toFixed(1) }}</span>
+      <span class="font-mono font-bold">{{ data.currentTickets > 0 ? (+data.currentIndex).toFixed(1) : '—' }}</span>
     </ng-template>
     <ng-template #diffTpl let-data>
+      @if (data.previousTickets === 0 || data.currentTickets === 0) {
+        <span class="text-muted" title="เทียบไม่ได้ เพราะมีงวดที่ไม่มีใบปิด">—</span>
+      } @else {
       <span
         class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold"
         [class.bg-emerald-500\/15]="data.diff >= 0"
@@ -149,9 +152,10 @@
       >
         {{ data.diff >= 0 ? '+' + (+data.diff).toFixed(1) : (+data.diff).toFixed(1) }}
       </span>
+      }
     </ng-template>
     <ng-template #statusTpl let-data>
-      <app-status-badge [label]="data.statusLabel" [value]="data.isTargetMet" />
+      <app-status-badge [label]="data.statusLabel" [value]="data.currentTickets > 0 ? data.isTargetMet : null" tone="secondary" />
     </ng-template>
 
     <app-sf-grid

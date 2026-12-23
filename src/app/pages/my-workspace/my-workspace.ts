@@ -1,6 +1,6 @@
 import { withoutOlderClosed } from '../../../../shared/domain/closed-window';
 import { pageName } from '../../core/page-name';
-import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
+import { WORKFLOW_STATUS_LABEL_TH, workflowStatusLabel } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -8,7 +8,7 @@ import { SfTooltipComponent } from '../../shared/sf/sf-tooltip/sf-tooltip';
 import { currentViewer, effectiveRole, trackWeights, weeklyQuotas } from '../../core/admin-settings';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core/ticket-browse';
-import { buildAnalyticsReport } from '../../core/analytics';
+import { buildCoachingInsights, buildDeliveryRisks } from '../../core/analytics';
 import { personDashboard } from '../../core/person-dashboard';
 import { Ticket, normalizeTrack } from '../../core/models';
 import { ApiClient } from '../../core/api-client';
@@ -407,15 +407,10 @@ export class MyWorkspacePage {
     });
   });
 
-  protected readonly analytics = computed(() =>
-    buildAnalyticsReport(this.scorecard.roster(), this.yearTickets(), 'typescript-fallback', {
-      leaves: this.scorecard.leaves(),
-    }),
-  );
-
   protected readonly myCoaching = computed(() => {
     const id = this.activePerson()?.id ?? '';
-    return this.analytics().coachingInsights.find((item) => item.personId === id) ?? null;
+    const me = this.scorecard.roster().filter((person) => person.id === id);
+    return buildCoachingInsights(me, this.yearTickets(), { leaves: this.scorecard.leaves() })[0] ?? null;
   });
 
   /**
@@ -533,7 +528,7 @@ export class MyWorkspacePage {
     const id = this.activePerson()?.id ?? '';
     const inMyHands = this.isInMyHands();
     const byId = new Map(this.scorecard.tickets().map((ticket) => [ticket.id, ticket] as const));
-    return this.analytics().deliveryRisks.filter((item) => {
+    return buildDeliveryRisks(this.scorecard.roster(), this.yearTickets()).filter((item) => {
       if (item.assigneeId !== id) return false;
       const ticket = byId.get(item.ticketId);
       if (ticket && !inMyHands(ticket)) return false;
@@ -928,7 +923,7 @@ export class MyWorkspacePage {
         ticketId: agenda.id,
         timeLabel: agenda.dueKey ? agenda.dueKey.slice(5) : 'เปิดอยู่',
         title: `${agenda.id} · ${agenda.title}`,
-        sublabel: `${agenda.status} · ถัดไป: ${agenda.nextAction}`,
+        sublabel: `${workflowStatusLabel(agenda.status)} · ถัดไป: ${agenda.nextAction}`,
         tone: agenda.priorityLevel === 'medium' ? 'info' : 'violet',
         iconCss: agenda.priorityLevel === 'medium' ? 'e-icons e-check-box' : 'e-icons e-clock',
       });

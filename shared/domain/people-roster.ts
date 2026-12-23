@@ -10,6 +10,7 @@ import {
   WEEKLY_QUOTA,
   formatMd,
   formatPercent,
+  indexTicketScore,
   scorePerson,
 } from './scoring';
 import { todayInBangkok } from './workflow';
@@ -70,7 +71,7 @@ export function buildPeopleRoster(
     const open = own.filter((ticket) => !ticket.closed);
     const closed = own.filter((ticket) => ticket.closed);
     const isRd = normalizeTrack(person.track) === 'RND';
-    const weighted = isRd ? score.dodWeightedScore : score.weightedScore;
+    const weighted = indexTicketScore(score, isRd);
     const sidePct = isRd ? score.spikeRatio * 100 : score.unplannedRatio * 100;
     const sideState = isRd
       ? score.spikeInBand

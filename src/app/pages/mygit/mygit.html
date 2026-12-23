@@ -10,11 +10,12 @@
     [title]="pageName(isMine() ? 'me-git' : 'gt-mygit')"
     [description]="
       isMine()
-        ? 'คิวรีวิว MR · สถิติความถี่การ Commit 12 สัปดาห์ · และใบงานที่รับผิดชอบพร้อมสถานะลิงก์ MR'
+        ? (hasMr() ? 'ความถี่การ Commit 12 สัปดาห์ · คิวรีวิว MR · ใบงานของฉันที่แนบ MR แล้ว' : 'ความถี่การ Commit ของฉันใน 12 สัปดาห์')
         : 'คิวรีวิว MR · สร้างใบงานจาก Branch ที่ยังไม่ผูก · หรือเปิด drawer ใบงานแท็บโค้ดเพื่อสร้าง branch ตามใบงาน (feat/OP-…)'
     "
   >
     <div actions class="flex flex-wrap items-center gap-2">
+      <app-scope-link />
       @if (!isMine() && canSyncApi() && !gitlabOff()) {
         <app-sf-button
           cssClass="e-btn-teal e-small"
@@ -37,7 +38,7 @@
         </app-sf-button>
       }
 
-      @if (isMine()) {
+      @if (isMine() && hasMr()) {
         <app-sf-button cssClass="e-outline e-btn-violet e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
           แนบลิงก์ MR ในตารางใบงานของฉัน
         </app-sf-button>
@@ -58,39 +59,46 @@
         [actionRoute]="notice.actionRoute"
       />
     } @else {
+      <!-- A figure without data is left out: before a repository is linked they would all read 0. -->
       <div class="pw-kpi-grid-4">
-      <app-kpi-stat
-        title="คิวรอรีวิว MR"
-        [value]="gitKpis().pending && gitKpis().openMrs === 0 ? '—' : gitKpis().openMrs"
-        [hint]="gitKpis().openMrs === 0 ? 'ไม่มี MR เปิดในคิวตอนนี้ · กิจกรรมด้านล่างนับเหตุการณ์ย้อนหลัง' : 'MR เปิดค้างในขอบเขต'"
-        iconCss="e-icons e-comment-show"
-        [accent]="gitKpis().openMrs > 0 ? 'warning' : 'success'"
-        layout="icon-start"
-      />
-      <app-kpi-stat
-        title="Branch ยังไม่ผูกใบงาน"
-        [value]="gitKpis().pending && gitKpis().totalBranches === 0 ? '—' : gitKpis().unmatchedBranches"
-        hint="สร้างใบงานได้ใน 1 คลิก"
-        iconCss="e-icons e-warning"
-        [accent]="gitKpis().unmatchedBranches > 0 ? 'coral' : 'success'"
-        layout="icon-start"
-      />
-      <app-kpi-stat
-        title="Branch ทั้งหมด"
-        [value]="gitKpis().pending && gitKpis().totalBranches === 0 ? '—' : gitKpis().totalBranches"
-        [hint]="gitKpis().totalBranches === 0 ? 'ยังไม่มี Branch ในขอบเขตนี้ จึงไม่นับรวมกิจกรรมย้อนหลัง' : 'ตรวจพบจาก GitLab และการซิงก์'"
-        iconCss="e-icons e-timeline-work-week"
-        accent="info"
-        layout="icon-start"
-      />
-      <app-kpi-stat
-        title="ใบงานที่ผูก MR"
-        [value]="gitKpis().totalTickets > 0 ? gitKpis().mrPct + '%' : '—'"
-        [hint]="'นับจากลิงก์ MR ในใบงาน · ' + gitKpis().withMr + ' / ' + gitKpis().totalTickets + ' ใบ'"
-        iconCss="e-icons e-link"
-        accent="teal"
-        layout="icon-start"
-      />
+        @if (gitKpis().openMrs > 0) {
+          <app-kpi-stat
+            title="คิวรอรีวิว MR"
+            [value]="gitKpis().openMrs"
+            [hint]="'MR เปิดค้างในขอบเขต'"
+            iconCss="e-icons e-comment-show"
+            [accent]="gitKpis().openMrs > 0 ? 'warning' : 'success'"
+            layout="icon-start"
+          />
+        }
+        @if (gitKpis().totalBranches > 0) {
+          <app-kpi-stat
+            title="Branch ยังไม่ผูกใบงาน"
+            [value]="gitKpis().unmatchedBranches"
+            hint="สร้างใบงานได้ใน 1 คลิก"
+            iconCss="e-icons e-warning"
+            [accent]="gitKpis().unmatchedBranches > 0 ? 'coral' : 'success'"
+            layout="icon-start"
+          />
+          <app-kpi-stat
+            title="Branch ทั้งหมด"
+            [value]="gitKpis().totalBranches"
+            [hint]="'ตรวจพบจาก GitLab และการซิงก์'"
+            iconCss="e-icons e-timeline-work-week"
+            accent="info"
+            layout="icon-start"
+          />
+        }
+        @if (gitKpis().withMr > 0) {
+          <app-kpi-stat
+            title="ใบงานที่ผูก MR"
+            [value]="gitKpis().mrPct + '%'"
+            [hint]="'นับจากลิงก์ MR ในใบงาน · ' + gitKpis().withMr + ' / ' + gitKpis().totalTickets + ' ใบ'"
+            iconCss="e-icons e-link"
+            accent="teal"
+            layout="icon-start"
+          />
+        }
       </div>
     }
   </div>
@@ -101,13 +109,6 @@
         [options]="inboxChipOptions()"
         [value]="inboxTab() ?? ''"
         (valueChange)="onInboxTab($event)"
-      />
-    }
-    @if (canSwitchGitScope()) {
-      <app-filter-chips
-        [options]="gitScopeOptions"
-        [value]="gitScope()"
-        (valueChange)="setGitScope($event)"
       />
     }
   </div>

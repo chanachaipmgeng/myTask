@@ -2,11 +2,11 @@
   <app-page-head
     head
     title="กระดานดัชนีพนักงาน"
-    [description]="'เปรียบเทียบดัชนีรายคน · เป้า ' + target + ' · จัดการลูกทีมแบบ Workspace ที่ “ทีม”'"
+    [description]="'เปรียบเทียบดัชนีรายคน · เป้า ' + target + ' · ดูงานและจัดการลูกทีมที่หน้าพนักงาน & ทีม'"
   >
     <div actions class="flex flex-wrap gap-3 items-end">
       <app-sf-button cssClass="e-primary e-small" routerLink="/workspace/people" queryParamsHandling="preserve">
-        เปิด Workspace คน
+        รายชื่อพนักงาน
       </app-sf-button>
       <app-form-field label="ค้นหาชื่อ" variant="filter">
         <app-sf-textbox
@@ -19,7 +19,10 @@
     </div>
   </app-page-head>
 
-  <app-closed-data-notice notices [source]="closedSource" />
+  <div notices class="flex flex-col gap-2">
+    <app-closed-data-notice [source]="closedSource" />
+    <app-time-coverage-notice [tickets]="closedSource.tickets()" [pending]="closedSource.pending()" />
+  </div>
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
       layout="icon-start"
@@ -78,7 +81,7 @@
 
     <app-section-card
       title="ตารางสรุปผลงานและโควตารายคน"
-      subtitle="คลิกชื่อพนักงานเพื่อเปิด Workspace และใบงานของคนนั้น"
+      subtitle="กดชื่อพนักงานเพื่อเปิดหน้ารายคนและใบงานของคนนั้น"
       [badge]="rows().length.toLocaleString('th-TH') + ' คน'"
       badgeTone="info"
     >

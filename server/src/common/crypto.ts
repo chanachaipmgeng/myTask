@@ -4,8 +4,10 @@ import {
   createHash,
   hkdfSync,
   randomBytes,
+  scrypt,
   timingSafeEqual,
 } from 'node:crypto';
+import { promisify } from 'node:util';
 
 const V1_PREFIX = 'v1';
 const HKDF_SALT = Buffer.from('manday-scorecard-v1', 'utf8');
@@ -84,6 +86,15 @@ export function timingSafeEqualStr(a: string, b: string): boolean {
   const da = createHash('sha256').update(a, 'utf8').digest();
   const db = createHash('sha256').update(b, 'utf8').digest();
   return timingSafeEqual(da, db);
+}
+
+const slowHash = promisify<string, Buffer, number, Buffer>(scrypt);
+
+/** Compares two passwords in constant time. The slow hash makes every guess cost time; nothing is stored. */
+export async function samePassword(given: string, expected: string): Promise<boolean> {
+  const salt = randomBytes(16);
+  const [a, b] = await Promise.all([slowHash(given, salt, 32), slowHash(expected, salt, 32)]);
+  return timingSafeEqual(a, b);
 }
 
 function deriveHkdfKey(key: string): Buffer {

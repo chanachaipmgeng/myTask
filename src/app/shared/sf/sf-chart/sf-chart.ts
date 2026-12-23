@@ -6,10 +6,12 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   AreaSeriesService,
@@ -255,6 +257,7 @@ export interface SfChartOptions {
         [zoomSettings]="zoomSettings()"
         [crosshair]="crosshairSettings()"
         [enableAnimation]="options().enableAnimation ?? true"
+        (loaded)="drawnKey = chartKey"
         (pointClick)="pointClick.emit($event)"
       >
         <e-series-collection>
@@ -352,11 +355,15 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
   /**
    * The chart is rebuilt when the theme or the set of series changes. Adding or removing
    * <e-series> on a live chart makes Syncfusion read an undefined series list
-   * ("getVisibleSeries … reading 'length'"); data changes still update in place.
+   * ("getVisibleSeries … reading 'length'"); data changes still update in place. New data that comes
+   * before the first drawing is done hits the same error, so that chart is rebuilt as well.
    */
   protected readonly chartInstanceKey = computed(() =>
-    [this.theme.sfTheme(), ...this.series().map((s) => `${s.type}:${s.name ?? s.yName}`)].join('|'),
+    [this.rebuilds(), this.theme.sfTheme(), ...this.series().map((s) => `${s.type}:${s.name ?? s.yName}`)].join('|'),
   );
+  private readonly rebuilds = signal(0);
+  /** Key of the chart that finished its first drawing. */
+  protected drawnKey = '';
   protected readonly displaySeries = computed(() => {
     const dark = this.theme.isDark();
     const list = this.series();
@@ -423,6 +430,18 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
   protected readonly crosshairSettings = computed<CrosshairSettingsModel>(() =>
     this.options().crosshair ? { enable: true, lineType: 'Vertical' } : { enable: false },
   );
+
+  constructor() {
+    effect(() => {
+      this.series();
+      this.primaryXAxis();
+      this.primaryYAxis();
+      this.options();
+      untracked(() => {
+        if (this.drawnKey !== this.chartInstanceKey()) this.rebuilds.update((n) => n + 1);
+      });
+    });
+  }
 
   ngAfterViewInit(): void {
     if (typeof ResizeObserver !== 'undefined' && this.hostBox?.nativeElement) {

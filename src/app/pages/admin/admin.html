@@ -2,7 +2,9 @@
   @if (inScoringHub()) {
     <app-page-head
       [title]="pageName(adminSection() === 'cycles' ? 'sc-cycles' : 'sc-weights')"
-      description="ตั้งโควตา MD น้ำหนักคะแนนแยกสาย กฎแจ้งเตือน และเปิด/ปิดรอบประเมิน — เกณฑ์ Rubric และการตรวจก่อนล็อกคะแนนอยู่ในแท็บด้านบน"
+      [description]="adminSection() === 'cycles'
+        ? 'เปิด ปิด และเลือกรอบประเมินที่ใช้กรองทั้งระบบ'
+        : 'ตั้งโควตา MD ต่อสัปดาห์ เป้าส่งตรงเวลา และน้ำหนักคะแนนแยกสาย · กฎแจ้งเตือนอยู่ที่หน้าแจ้งเตือน'"
     />
   } @else {
     <app-page-head
@@ -27,7 +29,7 @@
   <div class="tab-stage-in">
   <app-section-card
     title="เปิดรอบประเมิน (ปี / ช่วงวัน / ทีม)"
-    subtitle="กำหนดรอบที่ใช้กรองทั้งระบบ — เลือกใช้บนแถบ Global Filter หรือกดเปิดเป็นรอบระบบ"
+    subtitle="กำหนดรอบที่ใช้กรองทั้งระบบ — เลือกใช้บนแถบตัวกรองด้านบน หรือกดเปิดเป็นรอบระบบ"
     badge="รอบคะแนน"
     badgeTone="info"
   >
@@ -199,6 +201,7 @@
           placeholder="ค้นหาชื่อ / อีเมล / ตำแหน่ง..."
           [value]="personQuery()"
           [clearButton]="true"
+          (valueInput)="onPersonQuery($event)"
           (valueChange)="onPersonQuery($event)"
         />
       </div>
@@ -685,74 +688,19 @@
     </app-section-card>
 
     <app-section-card
-      title="กฎแจ้งเตือนใบงานเสี่ยง"
-      subtitle="ใกล้ครบกำหนด และเวลาจริงเกินแผน"
+      title="เป้าส่งมอบตรงเวลา"
+      subtitle="เส้นเป้าบนกราฟและป้ายในหน้าภาพรวมทุกสายงาน — ไม่เปลี่ยนคะแนนใบ"
+      badge="%"
+      badgeTone="info"
     >
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-wrap gap-4">
-          <app-sf-checkbox label="สัปดาห์ที่ commit ใกล้หมด" [checked]="rules().deadline" [disabled]="!canEdit()" (checkedChange)="onDeadline($event)" />
-          <app-sf-checkbox label="เวลาจริงมีแนวโน้มเกินประมาณการ" [checked]="rules().overrun" [disabled]="!canEdit()" (checkedChange)="onOverrun($event)" />
-          <app-sf-checkbox label="ถึงวัน Alert SLA" [checked]="rules().policyAlert ?? rules().deadline" [disabled]="!canEdit()" (checkedChange)="onAlertRule('policyAlert', $event)" />
-          <app-sf-checkbox label="เกิน Policy Date" [checked]="rules().policyBreach ?? rules().deadline" [disabled]="!canEdit()" (checkedChange)="onAlertRule('policyBreach', $event)" />
-        </div>
-        <app-form-field label="เกณฑ์เกิน (เท่าของ estimate)">
-          <app-sf-number [value]="rules().overrunLimit" [disabled]="!canEdit()" [min]="1.1" [max]="5" [step]="0.1" format="n1" (valueChange)="onOverrunLimit($event)" />
+      <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+        <app-form-field label="เป้าส่งตรงเวลา (%)" hint="50–100 · ค่าเริ่มต้น 90">
+          <app-sf-number [value]="onTimeTarget()" [disabled]="!canEdit()" [min]="50" [max]="100" [step]="1" format="n0" (valueChange)="onOnTimeTarget($event)" />
         </app-form-field>
-        <div class="flex flex-col gap-2 pt-2 border-t border-[var(--border)]">
-          <app-sf-checkbox
-            label="ส่งสรุปแจ้งเตือนเข้า Teams ทุกวัน (แยกช่องตามทีม)"
-            [checked]="rules().digestEnabled ?? false"
-            [disabled]="!canEdit()"
-            (checkedChange)="onAlertRule('digestEnabled', $event)"
-          />
-          <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-            <app-form-field label="เวลาส่ง (เวลาไทย)">
-              <app-sf-dropdown
-                [items]="digestHourOptions"
-                [value]="'' + (rules().digestHour ?? 9)"
-                [disabled]="!canEdit() || !(rules().digestEnabled ?? false)"
-                (valueChange)="onDigestHour($event)"
-              />
-            </app-form-field>
-            <app-sf-checkbox
-              label="เฉพาะวันจันทร์–ศุกร์"
-              [checked]="rules().digestWeekdaysOnly ?? true"
-              [disabled]="!canEdit() || !(rules().digestEnabled ?? false)"
-              (checkedChange)="onAlertRule('digestWeekdaysOnly', $event)"
-            />
-          </div>
-          <p class="text-xs text-muted">
-            ส่งเฉพาะชนิดที่เปิดไว้ด้านบน · 1 โพสต์ต่อช่อง (จำนวนแต่ละชนิด + ใบที่ด่วนที่สุดชนิดละ 10 ใบ) · ช่องของทีมตั้งที่หน้าเชื่อมต่อระบบ แท็บ Microsoft Teams · ถ้าระบบปิดอยู่ตอนถึงเวลา จะส่งตามหลังภายในวันเดียวกัน
-          </p>
-        </div>
-        <div class="flex flex-col gap-2 pt-2 border-t border-[var(--border)]">
-          <p class="m-0 text-sm font-semibold">แจ้งเหตุการณ์เข้า Teams ด้วย</p>
-          <div class="flex flex-wrap gap-4">
-            <app-sf-checkbox label="มีคนขอทบทวนคะแนน → หัวหน้าทีม" [checked]="rules().notifyDisputes ?? true" [disabled]="!canEdit()" (checkedChange)="onAlertRule('notifyDisputes', $event)" />
-            <app-sf-checkbox label="คำขอแก้เกณฑ์รออนุมัติ → แอดมิน" [checked]="rules().notifyRubricChanges ?? true" [disabled]="!canEdit()" (checkedChange)="onAlertRule('notifyRubricChanges', $event)" />
-            <app-sf-checkbox label="ใบงานถูกตีกลับจาก QA → ผู้รับผิดชอบ" [checked]="rules().notifyQaBounce ?? true" [disabled]="!canEdit()" (checkedChange)="onAlertRule('notifyQaBounce', $event)" />
-          </div>
-          <p class="text-xs text-muted">
-            กระดิ่งในระบบแจ้งผู้เกี่ยวข้องทุกครั้งเสมอ · สวิตช์นี้คุมเฉพาะการโพสต์เข้า Teams (ช่องของทีมถ้ามี ไม่งั้นช่องกลาง)
-          </p>
-        </div>
+        <p class="text-xs text-muted m-0">ใช้กับการ์ด“ส่งมอบตรงเวลา” ป้ายสถานะ และเส้นเป้าบนกราฟในหน้าภาพรวมทุกสายงาน</p>
       </div>
     </app-section-card>
   </div>
-
-  <app-section-card
-    title="เป้าส่งมอบตรงเวลา"
-    subtitle="เส้นเป้าบนกราฟและป้ายในหน้าภาพรวมงาน — ไม่เปลี่ยนคะแนนใบ"
-    badge="%"
-    badgeTone="info"
-  >
-    <div class="form-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-      <app-form-field label="เป้าส่งตรงเวลา (%)" hint="50–100 · ค่าเริ่มต้น 90">
-        <app-sf-number [value]="onTimeTarget()" [disabled]="!canEdit()" [min]="50" [max]="100" [step]="1" format="n0" (valueChange)="onOnTimeTarget($event)" />
-      </app-form-field>
-      <p class="text-xs text-muted m-0">ใช้กับการ์ด“ส่งมอบตรงเวลา” ป้ายสถานะ และเส้นเป้าบนกราฟในหน้าภาพรวมงาน</p>
-    </div>
-  </app-section-card>
 
   <app-section-card
     title="น้ำหนักคะแนนแยกสาย"
@@ -808,6 +756,7 @@
     </div>
     <p class="text-[11px] text-muted pt-2">
       น้ำหนักชุดนี้คือค่าที่ใช้คิดดัชนีรายคนจริง — เกณฑ์ <code>RUB-IDX-RD</code> ในหน้าเกณฑ์คะแนนแสดงค่าเดียวกันแบบอ่านอย่างเดียว
+      · R&amp;D: ส่วนที่คนนั้นไม่มีงานให้วัด (ไม่มี Spike ที่วัดได้ หรือไม่มี Feature/CR ที่ปิด) ไม่ถูกนับเป็น 0 น้ำหนักจะกระจายไปส่วนที่เหลือ
     </p>
   </app-section-card>
   </div>

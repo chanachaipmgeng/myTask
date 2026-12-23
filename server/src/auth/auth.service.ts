@@ -1,7 +1,7 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Response } from 'express';
 import { AccessRole, Person } from '../../../shared/domain/models';
-import { randomToken } from '../common/crypto';
+import { randomToken, samePassword } from '../common/crypto';
 import { APP_CONFIG, AppConfig } from '../config';
 import { Db } from '../db/db.service';
 import {
@@ -29,6 +29,9 @@ import {
   fetchJwks,
   verifyIdToken,
 } from './oidc';
+
+/** A test sign-in lasts 12 hours, so turning it off really ends it soon. */
+const TEST_SESSION_DAYS = 0.5;
 
 @Injectable()
 export class AuthService {
@@ -173,6 +176,18 @@ export class AuthService {
     return this.issueSession(person, res, 'dev');
   }
 
+  /** UAT only (config.testLoginPassword): a user name with the shared test password. */
+  async loginWithTestPassword(personId: string, password: string, res: Response): Promise<AuthUser> {
+    const expected = this.config.testLoginPassword;
+    const person = expected && (await samePassword(password, expected)) ? await getPerson(this.db, personId) : null;
+    if (!person || person.active === false) {
+      if (expected) await this.db.audit(null, 'auth.test_login_failed', personId.slice(0, 80), {});
+      // One answer for every reason, so names cannot be tried out.
+      throw new UnauthorizedException('ชื่อผู้ใช้หรือรหัสทดสอบไม่ถูกต้อง');
+    }
+    return this.issueSession(person, res, 'test', TEST_SESSION_DAYS);
+  }
+
   async logout(rawToken: string | undefined, res: Response): Promise<void> {
     if (rawToken) {
       await deleteSession(this.db, rawToken);
@@ -185,9 +200,14 @@ export class AuthService {
     });
   }
 
-  private async issueSession(person: Person, res: Response, method: 'gitlab' | 'oidc' | 'dev' = 'gitlab'): Promise<AuthUser> {
+  private async issueSession(
+    person: Person,
+    res: Response,
+    method: 'gitlab' | 'oidc' | 'dev' | 'test' = 'gitlab',
+    days = this.config.sessionDays,
+  ): Promise<AuthUser> {
     const token = randomToken(32);
-    const expires = new Date(Date.now() + this.config.sessionDays * 86_400_000);
+    const expires = new Date(Date.now() + days * 86_400_000);
     await createSession(this.db, person.id, token, expires);
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true,

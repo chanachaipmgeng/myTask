@@ -14,6 +14,7 @@ alwaysApply: false
 - **Dynamic Net Quota**: ใช้ `calculateNetWeeklyQuota(baseQuota, leaveDays, holidays)` คำนวณความจุสุทธิตามสัดส่วนวันทำงานจริง
 - **Reviewer & QA Credit**: `calculateReviewerCredit` (10%) และ `calculateQaCredit` (15-20% หรือ `qaEstimatedMd`)
 - **Multi-Role Split**: เมื่อ `isSplitEffort === true` ให้คำนวณสัดส่วนคะแนนและ Effort ตาม `TicketAllocation`
+- **ดัชนี R&D ไม่นับส่วนที่คนนั้นไม่มีงาน** (`researchParts`): หน้าจอที่อธิบายสูตรต้องอ่านน้ำหนักจาก `PersonScore.research` ห้ามเขียน 40/25/20/15 ตายตัว · คะแนนใบที่ใช้ในดัชนีให้เรียก `indexTicketScore`
 - โควตา MD/สัปดาห์ใช้จัดกำลังคน ไม่ใช่ตัวคูณดัชนีโดยตรง
 - `hoursPerMd` ค่าเริ่ม 6 (โฟกัส) — estimate/actual จากชั่วโมง ÷ ค่านี้
 - `applyGanttDateEdit` ใน `work-views.ts` แก้เฉพาะ `actualStartOn` และ `dueOn` ของใบที่ยังไม่ปิด — ห้ามทับ `firstDueOn` เด็ดขาด

@@ -1,3 +1,4 @@
+import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { RelockDialogComponent } from '../../shared/ui/relock-dialog/relock-dialog';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
@@ -48,6 +49,7 @@ import {
   PageWorkspaceComponent,
   ProfileCardComponent,
   SectionCardComponent,
+  TimeCoverageNoticeComponent,
   lookupTeamName,
   prismChartPalette,
 } from '../../shared/ui';
@@ -79,6 +81,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RelockDialogComponent,
+    TimeCoverageNoticeComponent,
     TicketAssigneeComponent,
     TicketTypeChartComponent,
     SfButtonComponent,
@@ -102,6 +105,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   styleUrl: './team-dashboard.scss',
 })
 export class TeamDashboard {
+  protected readonly pageName = pageName;
   private readonly scorecard = inject(ScorecardService);
   private readonly api = inject(ApiClient, { optional: true });
   private readonly notice = inject(ShellNotice);
@@ -125,7 +129,7 @@ export class TeamDashboard {
    * The app's tickets plus the server's closed list (this year) for the people on screen — the
    * bootstrap holds only a fraction of a team's closed tickets. Same source as /cockpit.
    */
-  private readonly closed = createClosedTicketsSource(() => this.scopedPeople().map((p) => p.id));
+  protected readonly closed = createClosedTicketsSource(() => this.scopedPeople().map((p) => p.id));
 
   /** ใบที่ใช้คิดดัชนีบนการ์ด — รวมใบปิด ไม่ตามชิปสถานะเปิดของ Global Filter */
   protected readonly scoredTickets = computed(() => {
