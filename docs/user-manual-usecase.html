@@ -25,7 +25,7 @@
       color: #fff;
       border-radius: 12px;
     }
-    .cover h1 { font-size: 26pt; line-height: 1.3; margin: 40px 0 16px; }
+    .cover h1 { color: #fff; font-size: 26pt; line-height: 1.3; margin: 40px 0 16px; }
     .cover .meta { opacity: 0.92; font-size: 11pt; margin: 0.4rem 0; }
     .badge {
       display: inline-block; padding: 6px 14px; border-radius: 999px;
@@ -43,8 +43,6 @@
       page-break-after: avoid; border-bottom: 2px solid #dbeafe; padding-bottom: 4px;
     }
     article.screen {
-      page-break-inside: avoid;
-      break-inside: avoid;
       margin: 0 0 18px;
       padding: 12px 14px 14px;
       border: 1px solid #e2e8f0;
@@ -112,6 +110,12 @@
       vertical-align: top;
     }
     table.md-table th { background: #eff6ff; color: #1e40af; }
+    p.purpose { page-break-after: avoid; break-after: avoid; }
+    table.md-table tr:first-child { page-break-after: avoid; break-after: avoid; }
+    table.md-table tr, .detail-row { page-break-inside: avoid; break-inside: avoid; }
+    table.points td:first-child, table.points th:first-child { width: 2.6rem; text-align: center; }
+    table.points td:first-child { color: #be123c; font-weight: 700; }
+    table.points td:nth-child(2) { width: 32%; }
     figure.shot {
       margin: 10px 0 4px;
       page-break-inside: avoid;
@@ -126,6 +130,8 @@
       border-radius: 8px;
       background: #f8fafc;
     }
+    figure.shot.numbered { break-after: avoid; page-break-after: avoid; }
+    figure.shot.numbered img { max-height: 215mm; }
     figure.shot figcaption {
       font-size: 8.5pt;
       color: #64748b;
@@ -154,14 +160,14 @@
   <section class="cover">
     <div class="badge">Man-day Scorecard · v3.0.0 (Enterprise)</div>
     <h1>คู่มือ Use Case myTask<br/>ส่งใบงาน · ลาและวันหยุด · งานแทรก · branch · คะแนน · งานโหลด</h1>
-    <p class="meta">ฉบับ 21 ธ.ค. 2026 — จำลองสถานการณ์ด้วยสูตรจริง ทดสอบด้วยบัญชีชนะชัย · โหมดสว่าง</p>
+    <p class="meta">ฉบับ 23 ธ.ค. 2026 — จำลองสถานการณ์ด้วยสูตรจริง ทดสอบด้วยบัญชีชนะชัย · โหมดสว่าง</p>
     <p class="meta">แคปจอจริงจาก Docker (Light &amp; Obsidian Dark Mode · สิทธิ์ Member &amp; Admin)</p>
     <p class="meta">แหล่ง: docs/คู่มือ-use-case-งานแทรก-ลา-branch-คะแนน.md</p>
   </section>
-  <h1>คู่มือ Use Case: ส่งใบงานปกติ · ลาและวันหยุด · งานแทรก · สร้าง branch · คะแนน · งานโหลด (อัปเดต 21 ธ.ค. 2026)</h1>
+  <h1>คู่มือ Use Case: ส่งใบงานปกติ · ลาและวันหยุด · งานแทรก · สร้าง branch · คะแนน · งานโหลด (อัปเดต 23 ธ.ค. 2026)</h1>
 <p>คู่มือนี้ตอบคำถามว่า &quot;ถ้าเกิดเหตุการณ์นี้ ระบบแสดงอะไร และต้องทำอะไรต่อ&quot; โดยไล่ทีละสถานการณ์ แต่ละสถานการณ์มีขั้นตอนการกระทำ หน้าจอที่เกี่ยวข้อง และคะแนนที่ได้จริงจากสูตรของระบบ</p>
 <dl class="detail-grid">
-<div class="detail-row"><dt>ทดสอบเมื่อ</dt><dd>21 ธ.ค. 2026 บน Docker stack ในเครื่อง (branch <code>claude/usecase-manual</code> จาก main <code>9be7cb1</code>)</dd></div>
+<div class="detail-row"><dt>ทดสอบเมื่อ</dt><dd>21 ธ.ค. 2026 บน Docker stack ในเครื่อง · โฟลว์ตั้งแต่ได้งานจนได้คะแนนและภาพ u22–u25 ทดสอบ 23 ธ.ค. 2026 บนชุดสำเนาข้อมูลจริง</dd></div>
 <div class="detail-row"><dt>บัญชีที่ใช้</dt><dd><strong>ชนะชัย</strong> (สิทธิ์ <code>admin</code> · สาย R&amp;D · ระดับ Senior · โควตาฐาน 3.5 MD/สัปดาห์) · โหมดสว่าง · Desktop 1440×900</dd></div>
 <div class="detail-row"><dt>ข้อมูลจริง</dt><dd>วันลาของชนะชัยจาก HRPlus (4, 21, 22, 30 ธ.ค. 2026) · วันหยุดบริษัท (7, 10, 31 ธ.ค. 2026 และ 1 ม.ค. 2027) · ใบงานและคะแนนจริงที่ซิงก์จาก myProject</dd></div>
 <div class="detail-row"><dt>ข้อมูลจำลอง</dt><dd>ฐานข้อมูลจริง<strong>ยังไม่เคยมีงานแทรก (MD-Direct) และยังไม่มี branch ที่ผูกใบงาน</strong> จึงจำลองใบงาน 6 ใบที่ขึ้นต้นด้วย <code>[จำลอง]</code> (OP-90001 ถึง OP-90003, OP-90099 ถึง OP-90101) ใส่เฉพาะในเบราว์เซอร์ตอนแคปภาพ</dd></div>
@@ -170,10 +176,67 @@
 </dl>
 <p><strong>อ่านคู่กับ:</strong> <a href="./คู่มือโฟลว์ใช้งานจริง-ตั้งค่าถึงคะแนน.md">คู่มือโฟลว์ใช้งานจริง-ตั้งค่าถึงคะแนน.md</a> (ทุกหน้าจอตามลำดับโฟลว์) · <a href="./คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md">คู่มือโฟลว์-เงื่อนไข-การคำนวณ-และการวิเคราะห์.md</a> (สูตรละเอียด)</p>
 <hr />
+<h2 class="section" id="โฟลว์จริงตั้งแต่ได้งานจนได้คะแนน">โฟลว์จริงตั้งแต่ได้งานจนได้คะแนน</h2>
+<p>ทำได้ในระบบนี้ทุกขั้น เมื่อผู้ดูแลเปิดการเขียนกลับ myProject (writeback) แล้ว <strong>กดบันทึกในใบงาน ข้อมูลเข้า myProject ทันที</strong> ทีมที่ยังใช้ myProject โดยตรงทำแบบเดิมได้ ข้อมูลจะเข้ามาเองทุก 15 นาที</p>
+<p>ปุ่มทั้งหมดอยู่ใต้หัวใบงาน: <strong>เปลี่ยนสถานะ · ลงเวลา · แก้วันส่ง · ถูกงานด่วนแทรก · จ่ายงาน / เปลี่ยนคน</strong> (ปุ่มแก้วันส่งและจ่ายงานเห็นเฉพาะหัวหน้าและผู้ดูแลระบบ)</p>
+<figure class="shot"><img src="manual-usecase/u27-change-status.webp" alt="ปุ่มเปลี่ยนสถานะในใบงาน" /><figcaption>ปุ่มเปลี่ยนสถานะในใบงาน</figcaption></figure>
+<p><strong>เปลี่ยนสถานะ</strong> แสดงเฉพาะสถานะที่ทำได้ และบอกว่าเลือกแล้วมีผลอะไร</p>
+<figure class="shot"><img src="manual-usecase/u28-log-time.webp" alt="ปุ่มลงเวลาในใบงาน" /><figcaption>ปุ่มลงเวลาในใบงาน</figcaption></figure>
+<p><strong>ลงเวลา</strong> ลงในชื่อคนที่กด 6 ชั่วโมงเท่ากับ 1 MD (ภาพจากใบทดสอบ OP-74201 บนระบบจริง 23 ธ.ค. 2026)</p>
+<table class="md-table"><tbody>
+<tr><th>ขั้น</th><th>ใครทำ</th><th>ทำที่ไหน</th><th>ต้องทำอะไร</th><th>ถ้าไม่ทำ</th></tr>
+<tr><td>1. เปิดใบและจ่ายงาน</td><td>หัวหน้า · ผู้พัฒนาเปิดใบให้ตัวเองได้</td><td>ปุ่ม <strong>+ สร้างใบงาน</strong> หรือในใบงาน →「จ่ายงาน / เปลี่ยนคน」「แก้วันส่ง」</td><td>ใส่ผู้รับ ประมาณการ และวันส่ง · <strong>ใบลูกให้ดูวันส่งใหม่ทุกครั้ง</strong> เพราะติดวันมาจากใบแม่ หรือกรอก Policy Date</td><td>ไม่มีผู้รับ = ไม่เข้าคะแนนของใคร · ไม่มีวันส่ง = วัดตรงเวลาไม่ได้</td></tr>
+<tr><td>2. สร้าง branch</td><td>ผู้พัฒนา</td><td>ใบงาน → แท็บ「โค้ด &amp; MR」หรือสร้างใน mygitplus เอง</td><td>ชื่อ branch ต้องมีเลขใบงาน เช่น <code>feat/OP-73962-...</code> หรือ <code>FEATURE/20261201-73962V2</code></td><td>กิจกรรม Git ไม่ขึ้นในใบงาน</td></tr>
+<tr><td>3. ลงเวลา</td><td>ผู้พัฒนา</td><td>ในใบงาน →「ลงเวลา」</td><td>ลงทุกวันที่ทำ</td><td>ความแม่นได้เต็มชั่วคราวโดยไม่ได้วัดจริง</td></tr>
+<tr><td>4. มีงานด่วนแทรก</td><td>ผู้พัฒนาและหัวหน้า</td><td>ในใบเดิม →「ถูกงานด่วนแทรก」และบอร์ด</td><td>ทำตาม <a href="#ส่วนที่-4-มีงานแทรก-งานด่วนผู้บริหาร--md-direct">ส่วนที่ 4</a></td><td>งานเดิมส่งช้าแล้วโดนหักคะแนน</td></tr>
+<tr><td>5. ส่งงานครั้งแรก</td><td>ผู้พัฒนา</td><td>ในใบงาน →「เปลี่ยนสถานะ」</td><td>เปลี่ยนสถานะเป็น <code>*Developed</code></td><td>ระบบใช้ Reply Date หรือวันที่ปิดแทน ซึ่งมักช้ากว่าวันส่งจริง</td></tr>
+<tr><td>6. ตรวจ</td><td>QA</td><td>ในใบงาน →「เปลี่ยนสถานะ」</td><td>รับตรวจเลือก <code>*Testing in Progress</code> · ไม่ผ่านเลือก <code>*Test Failed and Re-Work</code></td><td>จำนวนตีกลับไม่ตรงความจริง</td></tr>
+<tr><td>7. ปิดงาน</td><td>หัวหน้า</td><td>ในใบงาน →「เปลี่ยนสถานะ」</td><td>เปลี่ยนสถานะเป็น <strong>Completed/Closed</strong></td><td>ยังไม่มีคะแนน เพราะคะแนนคิดเมื่อปิดใบ</td></tr>
+<tr><td>8. คะแนนไม่ตรงความจริง</td><td>เจ้าของใบ → หัวหน้า</td><td>ระบบนี้ →「ขอทบทวนคะแนน」</td><td>บอกเหตุผล แล้วรอหัวหน้าอนุมัติ</td><td>คะแนนคงเดิม · หลังล็อกงวดแล้วเปลี่ยนได้เฉพาะผู้ดูแลระบบ</td></tr>
+</tbody></table>
+<p><strong>วันที่ใช้วัดตรงเวลาคือวันส่งงานครั้งแรก (ขั้น 5) ไม่ใช่วันปิด</strong> เวลารอ QA จึงไม่ทำให้ผู้พัฒนาเสียคะแนน</p>
+<article class="screen"><h3 id="ทำงานเสร็จแล้วค่อยเปิดใบ-rd">ทำงานเสร็จแล้วค่อยเปิดใบ (R&amp;D)</h3>
+
+<p>เมื่อไม่มีใครเปิดใบให้ก่อน ให้กรอก 3 วันนี้ตามจริงตอนเปิดใบ (เปิดไปแล้วแก้ได้ที่แท็บภาพรวม →「แก้ไข」) <strong>ถ้าไม่กรอก ระบบไม่มีทางรู้ว่าทำไปก่อนแล้ว</strong></p>
+<table class="md-table"><tbody>
+<tr><th>ช่องในใบงาน</th><th>กรอกอะไร</th><th>ใช้ทำอะไร</th></tr>
+<tr><td><strong>Receipt Date</strong></td><td>วันที่รับงานหรือเริ่มทำจริง</td><td>บอกว่างานเริ่มก่อนเปิดใบ</td></tr>
+<tr><td><strong>Policy Date</strong></td><td>วันที่ตกลงว่าจะส่ง</td><td>วันส่งที่ใช้เทียบ</td></tr>
+<tr><td><strong>Reply Date</strong></td><td>วันที่ส่งงานจริง</td><td>วันที่ใช้วัดตรงเวลา แทนวันที่เปลี่ยนสถานะ</td></tr>
+</tbody></table>
+<ul>
+<li><strong>R&amp;D เปิดใบเองในโปรเจกต์ภายใน</strong> (ชื่อขึ้นต้นด้วย myHR Corporation): ใช้ Reply Date วัดตรงเวลาให้ทันที</li>
+<li><strong>ทีมอื่นเปิดใบ หรือโปรเจกต์ลูกค้า:</strong> รอหัวหน้าเปิดใบงานแล้วกด「ใช้วันส่งจริงนี้」</li>
+<li><strong>Reply Date อยู่ก่อน Receipt Date:</strong> ต้องมีวันใดวันหนึ่งกรอกผิด จึงรอหัวหน้ายืนยันเช่นกัน</li>
+</ul>
+<figure class="shot"><img src="manual-usecase/u26-late-opening.webp" alt="แถบเปิดใบย้อนหลังที่หัวหน้าเห็นในใบงาน" /><figcaption>แถบเปิดใบย้อนหลังที่หัวหน้าเห็นในใบงาน</figcaption></figure>
+<ul>
+<li>เจ้าของใบยืนยันเองไม่ได้ และยืนยันได้ก่อนล็อกคะแนนของเดือนนั้นเท่านั้น</li>
+<li>หัวหน้าหาใบที่รอยืนยันได้ที่หน้าตรวจข้อมูลใบงาน (<code>/quality/data-gaps</code>) หัวข้อ「เปิดย้อนหลัง รอยืนยัน」หรือเปิดคอลัมน์「เปิดย้อนหลัง」ในรายการใบงาน</li>
+</ul>
+<p><strong>วันส่งที่ใช้เทียบคือวันส่งครั้งแรก</strong> ระบบล็อกไว้ตั้งแต่ใบเข้ามา ถ้าวันส่งอยู่ก่อนวันเปิดใบ แปลว่าติดมาจากใบแม่ ระบบจะรอ Policy Date แล้วใช้วันนั้นแทน <strong>หัวหน้าจึงควรกรอก Policy Date ให้ครบทุกใบลูกก่อนเริ่มงาน</strong> ถ้าปิดใบโดยไม่มี Policy Date ระบบจะใช้วันส่งเก่าและได้ตรงเวลา 0 คะแนน</p>
+</article>
+<article class="screen"><h3 id="คะแนนในระบบจริงสมบูรณ์แค่ไหน-ตรวจ-23-ธค-2026">คะแนนในระบบจริงสมบูรณ์แค่ไหน (ตรวจ 23 ธ.ค. 2026)</h3>
+
+<p><strong>ใช้ได้กับ R&amp;D · ยังไม่ควรใช้ตัดสิน Support และ Implement</strong> เพราะสองสายนี้แทบไม่มีเวลาและประมาณการในใบงาน</p>
+<table class="md-table"><tbody>
+<tr><th>ส่วน</th><th>สถานะ</th><th>รายละเอียด</th></tr>
+<tr><td>วันหยุดบริษัท</td><td>ใช้ได้</td><td>มีครบทั้งปี 2026 และ 2027 จาก HRPlus</td></tr>
+<tr><td>วันส่งครั้งแรก</td><td>ใช้ได้กับ R&amp;D</td><td>ใบที่วันส่งอยู่ก่อนวันเปิดใบแก้เป็น Policy Date แล้ว 904 ใบ · เหลือ 17 ใบที่ R&amp;D เปิดเอง รอหัวหน้าตรวจ และราว 60 ใบที่ไม่มี Policy Date ให้ใช้</td></tr>
+<tr><td>ใบเปิดย้อนหลัง</td><td>ใช้ได้เมื่อกรอกวันจริง</td><td>R&amp;D ที่เปิดใบเองแต่ไม่กรอก Reply Date จริง ยังวัดจากวันที่เปลี่ยนสถานะ</td></tr>
+<tr><td>ส่งงานครั้งแรก</td><td>ใช้ได้กับ R&amp;D</td><td>มีวันส่งงาน 5,822 จาก 6,079 ใบ</td></tr>
+<tr><td>เวลาที่ใช้จริง</td><td>ใช้ได้กับ R&amp;D</td><td>R&amp;D ไม่มีเวลา 212 จาก 6,079 ใบ · Implement 5,215 จาก 5,487 · Support 5,106 จาก 5,157</td></tr>
+<tr><td>งานแทรก</td><td>เห็นแล้วว่าใบไหนแทรกใบไหน แต่คะแนนยังไม่คุ้มครองเอง</td><td>myProject บันทึกไว้ 1,979 ใบในปีนี้ · ใบ R&amp;D ที่ถูกแทรกได้เฉลี่ย 75.8 ใบอื่นได้ 84.2</td></tr>
+<tr><td>วันลา</td><td><strong>ยังไม่ครบ</strong></td><td>HRPlus ส่งวันลามาแค่ 1 คน ต้องขอ token ที่อ่านได้ทั้งบริษัทและจับคู่รหัสพนักงาน</td></tr>
+<tr><td>รีวิวโค้ด (20 คะแนน)</td><td><strong>ยังไม่มีข้อมูล</strong></td><td>ยังไม่ได้ซิงก์ MR ของทุก repo ทุกใบจึงได้ 20 เต็ม</td></tr>
+</tbody></table>
+</article>
+<hr />
 <h2 class="section" id="คำตอบด่วน">คำตอบด่วน</h2>
 <table class="md-table"><tbody>
 <tr><th>คำถาม</th><th>คำตอบ</th></tr>
-<tr><td><strong>มีงานแทรก ระบบบอกไหมว่าแทรกมาจากใบไหน</strong></td><td><strong>บอก</strong> ใบที่ถูกพักจะเก็บรหัสใบงานด่วนไว้ (<code>pausedByTicketId</code>) และแสดงใน 5 จุด: การ์ดบนบอร์ด「พักงาน · ให้ OP-xxxx」, แถบบนหัว drawer ใบงาน, เส้นเหตุการณ์「จากใบ OP-xxxx」, tooltip บนปฏิทิน, และกล่องแจ้งในหน้าต่างแก้ไขบนบอร์ด (ก่อนรอบนี้มีแค่ในเส้นเหตุการณ์ รอบนี้เพิ่มอีก 4 จุด) นอกจากนี้ยังบันทึกใน Audit Log และถ้าเปิด writeback จะคอมเมนต์ในใบงาน myProject ด้วย</td></tr>
+<tr><td><strong>รู้ได้อย่างไรว่างานไหนแทรกงานไหน</strong></td><td>เปิดใบงานแล้วดูแถบใต้หัว ใบเดิมขึ้น「ถูกงานด่วนแทรก: OP-…」ใบด่วนขึ้น「งานด่วนนี้แทรกงาน: OP-…」ข้อมูลมาจากช่อง <strong>Effect from immediate</strong> และ <strong>Immediate ID</strong> ของ myProject ซึ่งกรอกจากปุ่ม「ถูกงานด่วนแทรก」ในใบงานหรือใน myProject ก็ได้ (ดู <a href="#40-บันทึกงานแทรกในใบงาน">4.0</a>)</td></tr>
+<tr><td><strong>ถ้าหัวหน้าพักงานในระบบนี้ บอกไหมว่าพักให้ใบไหน</strong></td><td><strong>บอก</strong> ใบที่ถูกพักจะเก็บรหัสใบงานด่วนไว้ (<code>pausedByTicketId</code>) และแสดงใน 5 จุด: การ์ดบนบอร์ด「พักงาน · ให้ OP-xxxx」, แถบบนหัว drawer ใบงาน, เส้นเหตุการณ์「จากใบ OP-xxxx」, tooltip บนปฏิทิน, และกล่องแจ้งในหน้าต่างแก้ไขบนบอร์ด (ก่อนรอบนี้มีแค่ในเส้นเหตุการณ์ รอบนี้เพิ่มอีก 4 จุด) นอกจากนี้ยังบันทึกใน Audit Log และถ้าเปิด writeback จะคอมเมนต์ในใบงาน myProject ด้วย</td></tr>
 <tr><td><strong>ระบบพักงานเดิมให้อัตโนมัติไหม</strong></td><td><strong>อัตโนมัติหลังกดยืนยัน</strong> ไม่ทำเงียบ ๆ ทุกทางมีหน้าต่างให้ยืนยันก่อน ระบบหางานที่กำลังทำ (In Progress / Reopened) ของคนนั้นให้ แล้วพักงานและเลื่อนวันส่งออกไปตามขนาดงานด่วน (วันทำการ ข้ามเสาร์-อาทิตย์และวันหยุดบริษัท)</td></tr>
 <tr><td><strong>งานแทรกแสดงเป็น type อะไร</strong></td><td><strong>ไม่มี type ใหม่</strong> ใบงานยังเป็นประเภทเดิมจาก myProject (เช่น <code>DEV-Bugs Fix</code>, <code>DEV-Enhancement</code>) แต่มีป้ายเพิ่ม: ใบด่วนมีป้าย <strong>MD-DIRECT</strong> (ใน drawer เป็น「งานด่วน MD」) ใบที่ถูกพักมีป้าย <strong>พักงาน</strong> ส่วน「นอกแผน」เป็นคนละเรื่อง มาจากฟิลด์งานนอกแผนใน myProject</td></tr>
 <tr><td><strong>งานเดิมที่ถูกพักโดนหักคะแนนไหม</strong></td><td><strong>ไม่โดน</strong> วันส่งถูกเลื่อนออกไปเท่ากับวันที่พัก และวันพักถูกหักออกจากเวลาใช้จริงก่อนคิดความแม่น เมื่อปลดพักแล้ว ใบนั้นได้คะแนนตรงเวลาและความแม่นเต็ม (ดูตารางในส่วนที่ 4)</td></tr>
@@ -231,17 +294,18 @@
 <tr><th>สถานการณ์</th><th>ตรงเวลา (40)</th><th>ความแม่น (20)</th><th>รีวิว (20)</th><th>Reopen (20)</th><th><strong>รวม</strong></th></tr>
 <tr><td>ส่ง QA 17 ธ.ค. ใช้จริง 2.2 MD (สัดส่วน 1.1)</td><td>40</td><td>20</td><td>20</td><td>20</td><td><strong>100</strong></td></tr>
 <tr><td>ส่งตรงเวลา แต่ใช้จริง 3.5 MD (สัดส่วน 1.75 เกินกรอบ M 0.8–1.5)</td><td>40</td><td>10</td><td>20</td><td>20</td><td><strong>90</strong></td></tr>
-<tr><td>ส่ง QA 23 ธ.ค. ช้า 5 วัน (ไม่เกิน 7 วัน)</td><td>20</td><td>20</td><td>20</td><td>20</td><td><strong>80</strong></td></tr>
-<tr><td>ส่ง QA 4 ม.ค. ช้าเกิน 7 วัน</td><td>0</td><td>20</td><td>20</td><td>20</td><td><strong>60</strong></td></tr>
+<tr><td>ส่ง QA 23 ธ.ค. คือสัปดาห์ถัดไป</td><td>20</td><td>20</td><td>20</td><td>20</td><td><strong>80</strong></td></tr>
+<tr><td>ส่ง QA 4 ม.ค. ช้าตั้งแต่ 2 สัปดาห์</td><td>0</td><td>20</td><td>20</td><td>20</td><td><strong>60</strong></td></tr>
 <tr><td>ส่งตรงเวลา แต่ QA ตีกลับ 1 ครั้ง และรีวิว 3 รอบ</td><td>40</td><td>20</td><td>10</td><td>10</td><td><strong>80</strong></td></tr>
 </tbody></table>
+<blockquote><strong>ตรงเวลานับเป็นสัปดาห์ (จันทร์–อาทิตย์) ไม่ได้นับวัน</strong> วันส่งพุธแล้วส่งศุกร์สัปดาห์เดียวกันได้ 40 เต็ม แต่วันส่งศุกร์แล้วส่งจันทร์ถัดไปได้ 20 แม้ช้าแค่ 1 วันทำการ</blockquote>
 <blockquote>ความแม่นใช้กรอบตามขนาด: XS/S 0.5–2.0 · M 0.8–1.5 · L/XL 0.85–1.3 (นอกกรอบเล็กน้อยได้ครึ่ง นอกกว่านั้นได้ 0) · ถ้ายังไม่ลงเวลาจริง (0 MD) ระบบให้ความแม่นเต็มชั่วคราว</blockquote>
 </article>
 <hr />
 <h2 class="section" id="ส่วนที่-2-การได้คะแนน">ส่วนที่ 2: การได้คะแนน</h2>
 <table class="md-table"><tbody>
 <tr><th>ส่วน</th><th>เต็ม</th><th>เงื่อนไข</th></tr>
-<tr><td>ตรงเวลา</td><td>40</td><td>ส่งเข้า Ready for QA ภายในวันส่งครั้งแรก = 40 · ช้า 1–7 วัน = 20 · ช้ากว่านั้น = 0</td></tr>
+<tr><td>ตรงเวลา</td><td>40</td><td>ส่งงานครั้งแรกภายในสัปดาห์ของวันส่งครั้งแรก = 40 · ช้าไป 1 สัปดาห์ = 20 · ตั้งแต่ 2 สัปดาห์ = 0</td></tr>
 <tr><td>ความแม่น</td><td>20</td><td>เวลาใช้จริงสุทธิ ÷ ประมาณการ อยู่ในกรอบตามขนาด (เวลาใช้จริงสุทธิ = ใช้จริง − วันพักงาน)</td></tr>
 <tr><td>รีวิว</td><td>20</td><td>รีวิวไม่เกิน 2 รอบและไม่ติดบล็อก = 20 · 3 รอบ = 10 · มากกว่านั้น = 0</td></tr>
 <tr><td>Reopen</td><td>20</td><td>ไม่ถูกเปิดซ้ำ = 20 · 1 ครั้ง = 10 · 2 ครั้งขึ้นไป = 0</td></tr>
@@ -324,6 +388,32 @@
 </article>
 <hr />
 <h2 class="section" id="ส่วนที่-4-มีงานแทรก-งานด่วนผู้บริหาร--md-direct">ส่วนที่ 4: มีงานแทรก (งานด่วนผู้บริหาร / MD-Direct)</h2>
+<p>มี 2 ทาง ใช้คู่กันได้</p>
+<dl class="detail-grid">
+<div class="detail-row"><dt>ใครทำ</dt><dd>ผู้พัฒนาหรือหัวหน้า · หัวหน้าหรือผู้ดูแลระบบเท่านั้น</dd></div>
+<div class="detail-row"><dt>ใช้เมื่อ</dt><dd>ทุกครั้งที่มีงานด่วนแทรก · รู้ว่างานเดิมจะส่งช้าเพราะงานด่วน</dd></div>
+<div class="detail-row"><dt>ระบบบอกว่าใบไหนแทรกใบไหน</dt><dd>บอก · บอก</dd></div>
+<div class="detail-row"><dt>คะแนนงานเดิม</dt><dd><strong>ไม่เปลี่ยน</strong> ถ้าส่งช้าต้องขอทบทวนคะแนน · คุ้มครองทันที เลื่อนวันส่งและไม่หักคะแนน</dd></div>
+</dl>
+<article class="screen"><h3 id="40-บันทึกงานแทรกในใบงาน">4.0 บันทึกงานแทรกในใบงาน</h3>
+
+<ol>
+<li>เปิด<strong>ใบงานเดิมที่ถูกแทรก</strong> (ไม่ใช่ใบด่วน)</li>
+<li>กด <strong>「ถูกงานด่วนแทรก」</strong></li>
+<li>ใส่เลขใบงานด่วน หลายใบคั่นด้วยจุลภาค เช่น <code>OP-73900, OP-73912</code> ระบบทวนให้เห็นว่าใบไหนแทรกใบไหน</li>
+<li>กด <strong>「บันทึกงานแทรก」</strong> ระบบเติมช่อง <strong>Effect from immediate</strong> และ <strong>Immediate ID</strong> ใน myProject ให้ทันที</li>
+</ol>
+<p>กรอกสองช่องนี้ใน myProject โดยตรงก็ได้ผลเหมือนกัน แต่ต้องรอซิงก์ไม่เกิน 15 นาที</p>
+<figure class="shot"><img src="manual-usecase/u29-mark-interrupt.webp" alt="ช่องใส่เลขใบงานด่วนที่เข้ามาแทรก" /><figcaption>ช่องใส่เลขใบงานด่วนที่เข้ามาแทรก</figcaption></figure>
+<figure class="shot"><img src="manual-usecase/u22-interrupted-drawer.webp" alt="ใบเดิมบอกว่าถูกงานด่วนใบไหนแทรก" /><figcaption>ใบเดิมบอกว่าถูกงานด่วนใบไหนแทรก</figcaption></figure>
+<p><strong>ใบเดิม</strong> มีแถบ「ถูกงานด่วนแทรก」พร้อมเลขใบที่กดเปิดได้ ถ้าใบนั้นปิดแล้วและส่งช้ากว่าสัปดาห์ที่กำหนด จะมีลิงก์「ขอทบทวนคะแนน」ให้</p>
+<figure class="shot"><img src="manual-usecase/u23-urgent-drawer.webp" alt="ใบด่วนบอกว่าแทรกงานใบไหนบ้าง" /><figcaption>ใบด่วนบอกว่าแทรกงานใบไหนบ้าง</figcaption></figure>
+<p><strong>ใบด่วน</strong> บอกทางกลับกันว่าแทรกงานใบไหนบ้าง</p>
+<figure class="shot"><img src="manual-usecase/u25-interrupted-board.webp" alt="ป้ายถูกแทรกบนบอร์ด" /><figcaption>ป้ายถูกแทรกบนบอร์ด</figcaption></figure>
+<p>บนบอร์ด ใบที่ถูกแทรกมีป้าย <strong>ถูกแทรก</strong> ชี้เมาส์เพื่อดูเลขใบด่วน · ในรายการใบงาน (<code>/work/list</code>) เปิดคอลัมน์「ถูกงานด่วนแทรก」ได้จากปุ่มเลือกคอลัมน์ · ถ้าติ๊กแต่ไม่ใส่เลข ระบบขึ้นว่า「ไม่ได้ระบุใบ」</p>
+<figure class="shot"><img src="manual-usecase/u24-interrupted-review.webp" alt="แบบฟอร์มขอทบทวนที่เติมเหตุผลให้แล้ว" /><figcaption>แบบฟอร์มขอทบทวนที่เติมเหตุผลให้แล้ว</figcaption></figure>
+<p><strong>ขอคะแนนคืนเมื่อส่งช้าเพราะงานด่วน:</strong> กด「ขอทบทวนคะแนน」ระบบเลือกใบและเติมเหตุผล「ถูกงานด่วนแทรก: OP-…」ให้ · เลือกป้าย <strong>BLK</strong> ให้ดาว แล้วกดส่ง · เมื่อหัวหน้าอนุมัติ ใบนั้นได้คะแนนตรงเวลาและความแม่นเต็ม ตัวอย่างในภาพเปลี่ยนจาก 80 เป็น 100 · ต้องขอ<strong>ก่อนล็อกคะแนนของเดือนนั้น</strong> (ระบบล็อกเองวันที่ 1 ของเดือนถัดไป เวลา 02:00 น.)</p>
+</article>
 <article class="screen"><h3 id="สถานการณ์ตัวอย่าง-จำลอง">สถานการณ์ตัวอย่าง (จำลอง)</h3>
 
 <ul>
@@ -448,7 +538,18 @@
 </tbody></table>
 <p><strong>สิทธิ์:</strong> สมาชิกสร้างได้เฉพาะใบของตัวเอง · repo ต้องผูกกับโปรเจกต์ของใบงานก่อน (admin ข้ามเงื่อนไขนี้ได้)</p>
 </article>
-<article class="screen"><h3 id="กติกาตั้งชื่อ-branch-ทดสอบด้วยโค้ดจริง">กติกาตั้งชื่อ branch (ทดสอบด้วยโค้ดจริง)</h3>
+<article class="screen"><h3 id="ชื่อ-branch-ที่ระบบอ่านเลขใบงานได้">ชื่อ branch ที่ระบบอ่านเลขใบงานได้</h3>
+
+<table class="md-table"><tbody>
+<tr><th>แบบ</th><th>ตัวอย่าง</th></tr>
+<tr><td>ระบบตั้งให้</td><td><code>feat/OP-73962-export-leave-report</code></td></tr>
+<tr><td>แบบที่ทีมใช้อยู่ (วันที่ แล้วตามด้วยเลขใบ)</td><td><code>FEATURE/20261201-73962</code> · <code>DEV/20261201-73962V2</code></td></tr>
+<tr><td>ชื่อ merge</td><td><code>Merge branch 'DEV/20261201-73962' into 'UAT'</code></td></tr>
+<tr><td>ข้อความ commit ที่ขึ้นต้นด้วยเลขใบ</td><td><code>73962 แก้หน้าจอลา</code></td></tr>
+</tbody></table>
+<p><strong>เลขใบต้องคั่นจากตัวเลขอื่น</strong> เช่น <code>FEATURE/2026120173962</code> อ่านไม่ได้ เพราะเลขใบติดกับวันที่</p>
+</article>
+<article class="screen"><h3 id="ชื่อ-branch-ที่ระบบตั้งให้ตามประเภทใบ">ชื่อ branch ที่ระบบตั้งให้ตามประเภทใบ</h3>
 
 <table class="md-table"><tbody>
 <tr><th>ประเภทใบ</th><th>ชื่อใบ</th><th>ชื่อ branch ที่ได้</th></tr>
@@ -524,8 +625,13 @@
 </article>
 <hr />
 <h2 class="section" id="สิ่งที่แก้ในรอบนี้">สิ่งที่แก้ในรอบนี้</h2>
-<table class="md-table"><tbody>
+<table class="md-table points"><tbody>
 <tr><th>จุด</th><th>ก่อน</th><th>หลัง</th></tr>
+<tr><td>งานแทรกที่บันทึกใน myProject</td><td>ดูได้ทีละใบในกล่องฟิลด์ ไม่รู้ว่าใบด่วนแทรกงานใดบ้าง</td><td>เห็นทั้งสองทางในใบงาน มีป้ายบนบอร์ด คอลัมน์ในรายการใบงาน และเติมเหตุผลในคำขอทบทวนให้</td></tr>
+<tr><td>ชื่อ branch แบบ <code>FEATURE/วันที่-เลขใบ</code></td><td>ระบบอ่านเลขใบไม่ได้ กิจกรรม Git หายไปราวหนึ่งในสาม</td><td>อ่านได้ กิจกรรมที่จับคู่ใบงานได้เพิ่มจาก 4,159 เป็น 6,254 รายการ</td></tr>
+<tr><td>วันส่งของใบลูกที่อยู่ก่อนวันเปิดใบ</td><td>ล็อกวันเก่าจากใบแม่ ได้ตรงเวลา 0 คะแนนเสมอ</td><td>ใช้ Policy Date ที่คนกรอกแทน และรอจนกว่าจะมีคนกรอก</td></tr>
+<tr><td>ใบ R&amp;D ที่เปิดหลังทำงานเสร็จ</td><td>วัดจากวันที่เปลี่ยนสถานะ ซึ่งช้ากว่าวันส่งจริงเสมอ</td><td>วัดจาก Reply Date ที่กรอกไว้ก่อนวันเปิดใบ และมีปุ่มให้หัวหน้ายืนยัน</td></tr>
+<tr><td>กติกาตรงเวลาบนบอร์ด</td><td>นับเป็นวัน ไม่ตรงกับตอนซิงก์</td><td>นับเป็นสัปดาห์เหมือนกันทุกที่</td></tr>
 <tr><td>การ์ดบนบอร์ด</td><td>「พักงาน」</td><td>「พักงาน · ให้ OP-xxxx」และ tooltip「พักเพราะงานด่วน …」</td></tr>
 <tr><td>drawer ใบงาน</td><td>ไม่แสดงสถานะพัก</td><td>แถบ「พักงานอยู่/เคยพักงาน เพราะงานด่วน … · เลื่อนวันส่ง +N วันทำการ (เดิม … → …)」และชิป「งานด่วน MD」บนใบด่วน</td></tr>
 <tr><td>หน้าต่างแก้ไขบนบอร์ด</td><td>「สถานะพักงาน (งานด่วนผู้บริหาร): กำหนดส่งเดิม …」</td><td>บอกใบด่วน วันส่งเดิมและวันส่งใหม่</td></tr>

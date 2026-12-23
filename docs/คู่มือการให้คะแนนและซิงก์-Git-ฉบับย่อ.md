@@ -44,8 +44,8 @@
 
 ### 1.3 กติกาคุ้มครองความเป็นธรรม (Fairness Rules)
 
-1. **Fair Cutoff Rule (ตัดเวลาที่ `Ready for QA`)**: ความตรงเวลา (`weekOffset`) ของ Dev วัดจากวันที่ลากการ์ดเข้า **`Ready for QA` ครั้งแรก (`readyForQaAt`)** (หรือ fallback ที่ `Reply Date` จาก myProject) เทียบกับ `firstDueOn` — **เวลารอคิว QA (`qaWaitHours`) ไม่หักคะแนนส่งตรงเวลา และถูกหักออกจาก `Net Actual MD` ก่อนคิดความแม่นยำ**
-2. **การล็อก `firstDueOn`**: เมื่อใบงานเข้าครั้งแรก ระบบเลือกวันกำหนดส่งตามลำดับ **`dueDate → cfDueDate (CF46) → policyDate (CF185) → planDate (CF45)`** แล้ว **ล็อกค่าใน `first_due_on` ห้ามซิงก์รอบถัดไปเขียนทับ** (จะเปลี่ยนได้เฉพาะคำขอเลื่อนวันที่อนุมัติแล้วใน `ticket_due_shifts` หรือ MD Mandate Auto-Shift เท่านั้น)
+1. **Fair Cutoff Rule (ตัดเวลาที่ `Ready for QA`)**: ความตรงเวลา (`weekOffset`) ของ Dev วัดจากวันที่ลากการ์ดเข้า **`Ready for QA` ครั้งแรก (`readyForQaAt`)** (หรือ fallback ที่ `Reply Date` จาก myProject) เทียบกับ `firstDueOn` — **เวลารอคิว QA (`qaWaitHours`) ไม่หักคะแนนส่งตรงเวลา และถูกหักออกจาก `Net Actual MD` ก่อนคิดความแม่นยำ** · R&D ที่เปิดใบหลังทำงานเสร็จวัดจากวันส่งจริงที่กรอกไว้ (Reply Date ก่อนวันเปิดใบ)
+2. **การล็อก `firstDueOn`**: เมื่อใบงานเข้าครั้งแรก ระบบเลือกวันกำหนดส่งตามลำดับ **`dueDate → cfDueDate (CF46) → policyDate (CF185) → planDate (CF45)`** แล้ว **ล็อกค่าใน `first_due_on` ห้ามซิงก์รอบถัดไปเขียนทับ** (จะเปลี่ยนได้เฉพาะคำขอเลื่อนวันที่อนุมัติแล้วใน `ticket_due_shifts` หรือ MD Mandate Auto-Shift เท่านั้น) · ถ้า `dueDate` อยู่ก่อนวันเปิดใบ (ใบลูกติดวันมาจากใบแม่) ระบบใช้ Policy Date ที่คนกรอกแทน และยังไม่ล็อกจนกว่าจะมีคนกรอกหรือปิดใบ
 3. **ข้อยกเว้นคุ้มครองคะแนน (`Exempt Variance`)**: หากใบงานได้รับอนุมัติรหัสเหตุผล **`REQ`** (เปลี่ยน Requirement), **`BLK`** (ติดบล็อกภายนอก), **`ENV`** (ปัญหา Server/Environment) หรือถูกพักงานจาก **`[MD-DIRECT]` (`pausedDays > 0`)** → ระบบให้ **Plan `40` + Accuracy `20` เต็มอัตโนมัติ** เหลือวัดเพียง Review (`20`) และ No Reopen (`20`)
 4. **เครดิตการช่วยทีม & งานร่วมหลายคน**:
    - **Peer Review Credit**: ผู้ตรวจและ Approve MR (`approvedBy` / `reviewers`) ได้รับเครดิต **10–15% ของ `estimateMd`**
@@ -121,9 +121,9 @@
    - หากใบงานยังไม่มี `policyDate` / `dueDate` ระบบ **Auto-SLA** จะบวกวันทำการ (ข้ามเสาร์–อาทิตย์และวันหยุดบริษัทจาก `/admin/holidays`) จาก `CF43 Receipt Date` ตามชนิดงาน (`Bug-Investigate/Ops = 2 วัน`, `Bug-Fix/Spike = 3 วัน`, `Feature/CR/TechDebt = 5 วัน`) พร้อมเติม `alertDate` ล่วงหน้า `1 วันทำการ` และติดป้าย **`Auto`** เฉพาะใน Scorecard (**ไม่เขียนทับ myProject**)
    - ระบบล็อกค่า `first_due_on` ครั้งแรกไว้ถาวร ป้องกันการแก้กำหนดส่งย้อนหลัง
 2. **ขั้นที่ 2 — สร้าง Branch & ซิงก์ GitLab (`mygitplus → myTask`)**:
-   - นักพัฒนาตั้งชื่อ Branch ให้มีรหัสใบงาน เช่น **`feat/OP-75001-pnd1k-export`** หรือ **`fix/OP-75055-ot-calc`**
+   - นักพัฒนาตั้งชื่อ Branch ให้มีรหัสใบงาน เช่น **`feat/OP-75001-pnd1k-export`** หรือแบบที่ทีมใช้อยู่ **`FEATURE/20261201-75055V2`**
    - ระบบ `GitLabClient` ซิงก์ Branches + Merge Requests จาก Repo ที่ผูกกับโปรเจกต์ไว้ (และแปลงชื่อผู้ใช้ที่มีจุด เช่น `chanachai.o` เป็นตัวเลข `user_id` ด้วย `resolveUserId()` เพื่อป้องกัน HTTP 404)
-   - ใช้ Regex **`OP-\d+`** จับคู่ Branch/MR เข้ากับใบงาน `OP-75001` อัตโนมัติ
+   - อ่าน **เลขใบงานจากชื่อ** (`parseTicketIdFromBranch`) จับคู่ Branch/MR เข้ากับใบงาน `OP-75001` อัตโนมัติ
    - **กรณีลืมใส่เลขใบงาน (`Unmatched Branch`)**: Branch จะไปโผล่ที่หน้า **`/mygit`** และแท็บ **Git & กิ่งโค้ด** ใน `/org/projects/:id` ให้กด **สร้างใบงาน myProject ในคลิกเดียว** แล้วผูกกลับให้อัตโนมัติ
    - **ปุ่ม「+ สร้างใบงาน」จาก Unmatched Branch ต้องเปิด `OPENPROJECT_WRITEBACK=true`** (ค่าเริ่ม `false`) — ถ้าปิดอยู่ระบบปฏิเสธและไม่สร้างใบงานบน myProject ใดๆ (กิ่งยังเป็น Unmatched และไม่มีใบให้ผูกคะแนน)
 3. **ขั้นที่ 3 — เปิด MR → รีวิวโค้ด → Approve → Auto-Sync Merge**:
