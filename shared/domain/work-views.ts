@@ -175,11 +175,14 @@ export interface WorkGanttTask {
   TaskID: string;
   TaskName: string;
   ParentID: string | null;
+  /** ขอบซ้าย/ขวาของแท่งบนแกนเวลา · ไม่ส่งจำนวนวันไปด้วย เพราะแผนภูมินับเองคนละแบบแล้วเลื่อนวันส่ง */
   StartDate: Date | null;
   EndDate: Date | null;
+  /** วันเริ่มและกำหนดส่งของใบ (YYYY-MM-DD) ที่ตารางแสดง · ว่างได้เมื่อใบไม่มี */
+  StartOn: string | null;
+  DueOn: string | null;
   BaselineStartDate: Date | null;
   BaselineEndDate: Date | null;
-  Duration: number | null;
   Progress: number;
   ResourceInfo: { resourceId: string; resourceName: string }[];
   slipped: boolean;
@@ -734,27 +737,19 @@ export function workGanttTasks(
   );
   const visibleIds = new Set(visible.map((ticket) => ticket.id));
   return visible.map((ticket) => {
-    const start =
-      parseDay(ticket.actualStartOn) ??
-      parseDay(ticket.firstDueOn) ??
-      parseDay(ticket.dueOn) ??
-      parseDay(ticket.closedOn);
+    const started = parseDay(ticket.actualStartOn);
     const end =
       parseDay(ticket.closedOn) ??
       parseDay(ticket.dueOn) ??
       parseDay(ticket.firstDueOn) ??
-      (start ? addDays(start, Math.max(1, Math.ceil(ticket.estimateMd || 1))) : null);
+      (started ? addDays(started, Math.max(1, Math.ceil(ticket.estimateMd || 1))) : null);
+    // No start date, or one after the due date: one day at the end, so the end stays where it really is.
+    const start = started && end && started.getTime() <= end.getTime() ? started : end;
     const baselineStart = parseDay(ticket.firstDueOn) ?? start;
     const baselineEnd =
       baselineStart && ticket.estimateMd > 0
         ? addDays(baselineStart, Math.max(1, Math.ceil(ticket.estimateMd)))
         : parseDay(ticket.dueOn) ?? end;
-    const duration =
-      start && end
-        ? Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) || 1)
-        : ticket.estimateMd > 0
-          ? Math.max(1, Math.ceil(ticket.estimateMd))
-          : null;
     const rawParent = ticket.parentId?.trim() || null;
     const parentId = rawParent && rawParent !== ticket.id && visibleIds.has(rawParent) ? rawParent : null;
     return {
@@ -763,9 +758,10 @@ export function workGanttTasks(
       ParentID: parentId,
       StartDate: start,
       EndDate: end,
+      StartOn: ticket.actualStartOn?.slice(0, 10) || null,
+      DueOn: (ticket.dueOn ?? ticket.firstDueOn)?.slice(0, 10) || null,
       BaselineStartDate: baselineStart,
       BaselineEndDate: baselineEnd,
-      Duration: duration,
       Progress: ticket.closed ? 100 : workflowStatusOf(ticket) === 'Backlog' ? 0 : 40,
       ResourceInfo: ticket.assigneeId
         ? [{ resourceId: ticket.assigneeId, resourceName: names.get(ticket.assigneeId) ?? ticket.assigneeId }]
@@ -866,6 +862,37 @@ export type GanttDateEditResult =
  * Updates actualStartOn and dueOn on an open ticket from Gantt timeline edits.
  * Never overwrites firstDueOn (locked initial promise) and rejects edits on closed tickets.
  */
+export interface GanttBarDays {
+  start: string | null | undefined;
+  due: string | null | undefined;
+}
+
+/**
+ * วันที่ผู้ใช้แก้จริงบน Gantt — แผนภูมิเลื่อนอีกวันให้เองเพื่อคงความยาวแท่ง ค่านั้นห้ามบันทึก
+ * คืน null เมื่อไม่มีวันไหนเปลี่ยน (เช่นลากแถบความคืบหน้า)
+ */
+export function ganttDateChanges(
+  shown: GanttBarDays & { hasStart: boolean },
+  edited: GanttBarDays,
+  action?: string,
+): { startDate?: string | null; dueDate?: string | null } | null {
+  const startChanged = edited.start !== undefined && edited.start !== shown.start;
+  const dueChanged = edited.due !== undefined && edited.due !== shown.due;
+  if (!startChanged && !dueChanged) {
+    return null;
+  }
+  if (startChanged && action === 'CellEditing') {
+    return { startDate: edited.start };
+  }
+  if (startChanged && dueChanged && !shown.hasStart) {
+    return { dueDate: edited.due };
+  }
+  return {
+    ...(startChanged ? { startDate: edited.start } : {}),
+    ...(dueChanged ? { dueDate: edited.due } : {}),
+  };
+}
+
 export function applyGanttDateEdit(
   ticket: Ticket,
   edit: { startDate?: string | null; dueDate?: string | null },

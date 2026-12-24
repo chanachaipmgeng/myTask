@@ -15,6 +15,7 @@ import { projectDetailCommands } from '../../../core/project-link';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { SidebarModule, type EventArgs as SidebarEventArgs } from '@syncfusion/ej2-angular-navigations';
 import { canAssignWork, openprojectProjectCatalog } from '../../../core/admin-settings';
+import { testResultText } from '../../../../../shared/domain/op-fields';
 import {
   ApiClient,
   ScoreHistoryDto,
@@ -443,6 +444,8 @@ export class TicketDetailDialogComponent {
     return res.ticketIsCurrent ? 'latest' : 'stored';
   });
   /** An empty field and one that could not be read must not look the same. */
+  protected readonly unitTestText = testResultText;
+
   protected readonly liveBlank = computed(() =>
     this.data()?.ticket?.source === 'openproject' && !this.live() ? 'ดูไม่ได้ตอนนี้' : '—',
   );

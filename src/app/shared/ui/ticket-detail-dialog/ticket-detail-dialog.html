@@ -341,7 +341,7 @@
               <div class="field-grid">
                 <div class="field-cell">
                   <span class="field-cell__label">ชุดทดสอบ</span>
-                  <span class="field-cell__val">{{ live()?.opUnitTest || (t.dodChecklist?.unitTest ? 'ผ่าน' : liveBlank()) }}</span>
+                  <span class="field-cell__val">{{ unitTestText(live()?.opUnitTest) || (t.dodChecklist?.unitTest ? 'ผ่าน' : liveBlank()) }}</span>
                 </div>
                 <div class="field-cell">
                   <span class="field-cell__label">Check pass</span>

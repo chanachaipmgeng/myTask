@@ -422,9 +422,10 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
       shared: true,
     }),
   );
+  /** ซูมด้วยการลากคลุมเท่านั้น — ถ้าให้ล้อเมาส์ซูมด้วย หน้าจะเลื่อนผ่านกราฟไม่ได้ */
   protected readonly zoomSettings = computed<ZoomSettingsModel>(() =>
     this.options().zoomable
-      ? { enableSelectionZooming: true, enableMouseWheelZooming: true, enablePan: true, mode: 'X' }
+      ? { enableSelectionZooming: true, enableMouseWheelZooming: false, enablePan: true, mode: 'X' }
       : { enableSelectionZooming: false },
   );
   protected readonly crosshairSettings = computed<CrosshairSettingsModel>(() =>

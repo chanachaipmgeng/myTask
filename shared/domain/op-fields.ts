@@ -191,3 +191,11 @@ export interface OpTypeRequirementsResponse {
   message?: string;
   fields: OpCreateExtraField[];
 }
+
+/** ผลทดสอบจาก myProject เป็นข้อความ · ถ้าช่องตั้งเป็นแบบติ๊ก myProject ส่ง true/false มา ห้ามแสดงค่าดิบ */
+export function testResultText(raw: string | null | undefined): string {
+  const text = raw?.trim() ?? '';
+  if (text === 'true') return 'ผ่าน';
+  if (text === 'false') return 'ยังไม่ติ๊ก';
+  return text;
+}

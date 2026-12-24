@@ -29,7 +29,14 @@ import { ThemeService } from '../../core/theme.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
-import { GANTT_WINDOW_MAX_DAYS, ganttTimelineWindow, nearestDueOrder, workGanttTasks } from '../../core/work-views';
+import {
+  GANTT_WINDOW_MAX_DAYS,
+  type WorkGanttTask,
+  ganttDateChanges,
+  ganttTimelineWindow,
+  nearestDueOrder,
+  workGanttTasks,
+} from '../../core/work-views';
 import { buildProjectSlate } from '../../../../shared/domain/project-work';
 import { todayInBangkok } from '../../core/workflow';
 import {
@@ -80,6 +87,8 @@ export class WorkTimeline {
     id: 'work-gantt-v2',
     height: '580px',
     viewType: this.ganttViewType(),
+    // Tickets keep their own dates; the rows the chart adds for people have none.
+    taskMode: 'Custom',
     renderBaseline: this.viewMode() === 'project',
     allowSelection: true,
     enableVirtualization: false,
@@ -143,6 +152,7 @@ export class WorkTimeline {
     baselineStartDate: 'BaselineStartDate',
     baselineEndDate: 'BaselineEndDate',
     resourceInfo: 'ResourceInfo',
+    manual: 'Manual',
   };
   /** คอลัมน์รูปผู้รับ (มุมโปรเจกต์ — มุมคนจัดกลุ่มตามคนอยู่แล้ว) */
   private readonly whoTpl = viewChild<TemplateRef<unknown>>('ganttWhoTpl');
@@ -173,9 +183,10 @@ export class WorkTimeline {
         visible: !resourceMode && !!whoTpl,
         template: whoTpl as unknown as string,
       },
-      { field: 'StartDate', headerText: 'เริ่ม', width: 108, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date' },
-      { field: 'EndDate', headerText: 'กำหนดส่ง', width: 112, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date' },
-      { field: 'Duration', headerText: 'วัน', width: 55, allowEditing: false },
+      // The table reads the ticket, not the bar: a bar ends on the close date and may have no start date.
+      { field: 'StartDate', headerText: 'เริ่ม', width: 108, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date', valueAccessor: ticketDay('StartOn') },
+      { field: 'EndDate', headerText: 'กำหนดส่ง', width: 112, editType: 'datepickeredit', format: 'dd/MM/yyyy', type: 'date', valueAccessor: ticketDay('DueOn') },
+      { field: 'Duration', headerText: 'วัน', width: 55, allowEditing: false, valueAccessor: barLength },
     ];
   });
 
@@ -292,7 +303,11 @@ export class WorkTimeline {
   /** คง alias เดิมให้เทมเพลตที่อ้าง isTruncated แสดงคำเตือน virtualize */
   protected readonly isTruncated = this.isVirtualized;
 
+  /** Bumped to draw the bars again from the tickets after an edit that was not saved. */
+  private readonly redraw = signal(0);
+
   protected readonly ganttTasks = computed(() => {
+    this.redraw();
     const raw = this.tasks();
     // Cap ที่ 150 รายการแรกเพื่อไม่ให้ Syncfusion Gantt ค้างเมื่อมีใบงานจำนวนมาก
     const list =
@@ -314,6 +329,9 @@ export class WorkTimeline {
         resourceMode || !task.ParentID || !includedIds.has(task.ParentID) ? null : task.ParentID;
       return {
         ...task,
+        Manual: true,
+        StartDate: atHour(task.StartDate, DAY_START_HOUR),
+        EndDate: atHour(task.EndDate, DAY_END_HOUR),
         ParentID: safeParentId,
         ResourceInfo: resourceInfo,
         AssigneeId: resourceInfo[0]?.resourceId ?? '',
@@ -385,7 +403,7 @@ export class WorkTimeline {
     });
   }
 
-  protected async onActionComplete(args: { requestType?: string; data?: unknown }): Promise<void> {
+  protected async onActionComplete(args: { requestType?: string; action?: string; data?: unknown }): Promise<void> {
     if (args.requestType !== 'save' || !this.canEdit()) {
       return;
     }
@@ -395,13 +413,23 @@ export class WorkTimeline {
     }
     const record = (raw as { taskData?: Record<string, unknown> }).taskData ?? (raw as Record<string, unknown>);
     const taskId = typeof record['TaskID'] === 'string' ? record['TaskID'] : '';
-    if (!taskId) {
+    // Not ganttTasks(): the chart writes the edited dates into the rows it was given.
+    const before = this.tasks().find((task) => task.TaskID === taskId);
+    if (!before) {
       return;
     }
-    const startDate = toIsoDate(record['StartDate']);
-    const dueDate = toIsoDate(record['EndDate']);
-    const result = await this.scorecard.updateTicketDates(taskId, { startDate, dueDate });
+    const changes = ganttDateChanges(
+      { start: utcDay(before.StartDate), due: utcDay(before.EndDate), hasStart: !!before.StartOn },
+      { start: toIsoDate(record['StartDate']), due: toIsoDate(record['EndDate']) },
+      args.action,
+    );
+    if (!changes) {
+      this.redraw.update((n) => n + 1);
+      return;
+    }
+    const result = await this.scorecard.updateTicketDates(taskId, changes);
     if (!result.ok) {
+      this.redraw.update((n) => n + 1);
       const msg = result.message ?? 'แก้ไขวันที่ไม่สำเร็จ';
       this.errorMessage.set(msg);
       this.statusMessage.set('');
@@ -442,6 +470,33 @@ function ganttTaskId(raw: unknown): string {
   }
   const direct = record['TaskID'];
   return typeof direct === 'string' ? direct : '';
+}
+
+/** Hours of one working day on the chart: a bar runs from the start of its first day to the end of its last. */
+const DAY_START_HOUR = 8;
+const DAY_END_HOUR = 17;
+
+/** The calendar day of a ticket date at an hour of the viewer's own clock, which is the one the chart draws with. */
+function atHour(day: Date | null, hour: number): Date | null {
+  return day ? new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour) : null;
+}
+
+function utcDay(day: Date | null): string | null {
+  return day ? day.toISOString().slice(0, 10) : null;
+}
+
+function ticketDay(field: 'StartOn' | 'DueOn') {
+  return (_: string, data: { taskData?: Partial<WorkGanttTask> }): Date => {
+    const iso = data?.taskData?.[field];
+    // The grid leaves a null cell empty, though its type does not say so.
+    return iso ? new Date(`${iso}T00:00:00`) : (null as unknown as Date);
+  };
+}
+
+/** Days from start to end, weekends included. Empty without a start date: the bar is then only a mark. */
+function barLength(_: string, data: { taskData?: Partial<WorkGanttTask>; ganttProperties?: { duration?: number } }): string {
+  const days = data?.ganttProperties?.duration;
+  return data?.taskData?.StartOn && days ? String(Math.round(days)) : '';
 }
 
 function toIsoDate(value: unknown): string | null | undefined {
