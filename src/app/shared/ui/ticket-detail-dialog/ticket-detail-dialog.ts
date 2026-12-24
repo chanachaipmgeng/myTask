@@ -134,7 +134,9 @@ export class TicketDetailDialogComponent {
   });
 
   protected readonly detailTabs = computed<SfTabItem[]>(() => {
-    const fileCount = this.data()?.attachments?.length ?? 0;
+    const d = this.data();
+    const fileCount = d?.attachments?.length ?? 0;
+    const gitCount = (d?.branches?.length ?? 0) + (d?.mrs?.length ?? 0);
     return [
       { id: 'overview', header: 'ภาพรวม' },
       { id: 'activity', header: 'ความเคลื่อนไหว' },
@@ -142,7 +144,7 @@ export class TicketDetailDialogComponent {
       { id: 'relations', header: 'ความสัมพันธ์' },
       { id: 'people', header: 'คนเกี่ยวข้อง' },
       { id: 'time', header: 'เวลา' },
-      { id: 'mr', header: 'โค้ด & MR' },
+      { id: 'mr', header: gitCount > 0 ? `โค้ด & MR (${gitCount})` : 'โค้ด & MR' },
     ];
   });
 
@@ -790,6 +792,7 @@ export class TicketDetailDialogComponent {
       if (repoIds.length === 1 && res.webUrl && typeof window !== 'undefined') {
         window.open(res.webUrl, '_blank', 'noopener');
       }
+      void this.refresh();
     } catch (err) {
       this.notice.error(err instanceof Error ? err.message : String(err), 'สร้าง branch ไม่สำเร็จ');
     } finally {

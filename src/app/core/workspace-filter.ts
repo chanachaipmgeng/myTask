@@ -24,6 +24,7 @@ import {
   currentViewer,
   effectiveRole,
   OpenProjectCatalogEntry,
+  masterPriorities,
   openprojectProjectCatalog,
   openprojectTypeCatalog,
 } from './admin-settings';
@@ -132,6 +133,25 @@ export class WorkspaceFilter {
   private groupsRequested = false;
   readonly opProject = signal('');
   readonly opType = signal('');
+  readonly opProjects = computed<string[]>(() =>
+    this.opProject()
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  readonly opTypes = computed<string[]>(() =>
+    this.opType()
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  readonly priority = signal('');
+  readonly priorities = computed<string[]>(() =>
+    this.priority()
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
   readonly track = signal<WorkspaceTrackFilter>('All');
   /** ว่าง = ทุกพนักงานในขอบเขตทีม ไม่ใช่รายการว่าง */
   readonly personIds = signal<string[]>([]);
@@ -233,12 +253,16 @@ export class WorkspaceFilter {
     const org = this.pageProfile().org;
     const has = (key: (typeof org)[number]) => profileHas(this.pageProfile(), key);
     const selfId = this.selfPersonId();
+    const opProject = has('project') ? this.opProject() : '';
+    const opProjectKeys = opProject ? this.expandProjectKeys(opProject) : undefined;
     return {
       teamId: !isMember && has('team') ? this.teamId() : '',
       groupId: !isMember && has('team') ? this.groupId() : '',
       groupPersonIds: !isMember && has('team') ? this.groupPersonIds() : null,
-      opProject: has('project') ? this.opProject() : '',
+      opProject,
+      opProjectKeys,
       opType: has('type') ? this.opType() : '',
+      priority: has('priority') ? this.priority() : '',
       track: !isMember && has('track') ? this.track() : 'All',
       personId: isMember ? selfId : '',
       personIds: isMember && selfId ? [selfId] : [],
@@ -258,6 +282,7 @@ export class WorkspaceFilter {
       (!isMember && has('team') && (!!this.teamId() || !!this.groupId())) ||
       (has('project') && !!this.opProject()) ||
       (has('type') && !!this.opType()) ||
+      (has('priority') && !!this.priority()) ||
       (!isMember && has('track') && this.track() !== 'All') ||
       (has('status') && this.statusScope() !== 'unclosed') ||
       (has('cycle') && !!this.cycleId()) ||
@@ -434,16 +459,17 @@ export class WorkspaceFilter {
     const isAdmin = effectiveRole() === 'admin';
     const allowedTeams = this.allowedTeams();
 
-    const catalogMap = new Map<string, OpenProjectCatalogEntry>();
+    const catalogByAny = new Map<string, OpenProjectCatalogEntry>();
     for (const row of catalog) {
-      if (row.identifier) {
-        catalogMap.set(row.identifier, row);
-      }
+      if (row.identifier) catalogByAny.set(row.identifier, row);
+      if (row.id > 0) catalogByAny.set(String(row.id), row);
+      if (row.name) catalogByAny.set(row.name, row);
     }
 
     const map = new Map<string, string>();
     for (const row of catalog) {
-      if (!row.identifier) continue;
+      const key = row.identifier || (row.id > 0 ? String(row.id) : '');
+      if (!key) continue;
       // Inactive projects are hidden from the dropdown
       if (row.active === false) continue;
 
@@ -455,20 +481,25 @@ export class WorkspaceFilter {
         }
       }
 
-      map.set(row.identifier, row.name || row.identifier);
+      map.set(key, row.name || row.identifier || key);
     }
 
     for (const row of fromTickets) {
       if (!row.id) continue;
-      const catEntry = catalogMap.get(row.id);
-      if (catEntry && catEntry.active === false) {
-        continue;
-      }
-      if (!isAdmin && allowedTeams && allowedTeams.length > 0 && catEntry) {
-        const assigned = catEntry.assignedTeamIds ?? [];
-        if (assigned.length > 0 && !assigned.some((t) => allowedTeams.includes(t))) {
-          continue;
+      const catEntry = catalogByAny.get(row.id) ?? catalogByAny.get(row.label);
+      if (catEntry) {
+        if (catEntry.active === false) continue;
+        if (!isAdmin && allowedTeams && allowedTeams.length > 0) {
+          const assigned = catEntry.assignedTeamIds ?? [];
+          if (assigned.length > 0 && !assigned.some((t) => allowedTeams.includes(t))) {
+            continue;
+          }
         }
+        const canonical = catEntry.identifier || (catEntry.id > 0 ? String(catEntry.id) : row.id);
+        if (!map.has(canonical)) {
+          map.set(canonical, catEntry.name || catEntry.identifier || row.label);
+        }
+        continue;
       }
       if (!map.has(row.id)) {
         map.set(row.id, row.label);
@@ -482,6 +513,8 @@ export class WorkspaceFilter {
         .sort((a, b) => a.text.localeCompare(b.text, 'th')),
     ];
   });
+
+  readonly projectMultiOptions = computed(() => this.projectOptions().filter((row) => row.value !== ''));
 
   readonly typeOptions = computed(() => {
     const seen = new Set<string>();
@@ -499,6 +532,28 @@ export class WorkspaceFilter {
         .sort((a, b) => a.localeCompare(b, 'th'))
         .map((name) => ({ text: name, value: name })),
     ];
+  });
+
+  readonly typeMultiOptions = computed(() => this.typeOptions().filter((row) => row.value !== ''));
+
+  readonly priorityMultiOptions = computed(() => {
+    const seen = new Set<string>();
+    const ordered: string[] = [];
+    for (const p of masterPriorities()) {
+      const name = p.name?.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        ordered.push(name);
+      }
+    }
+    for (const t of this.scorecard.tickets()) {
+      const name = t.priority?.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        ordered.push(name);
+      }
+    }
+    return ordered.map((name) => ({ text: name, value: name }));
   });
 
   readonly trackChipOptions = computed(() =>
@@ -538,14 +593,22 @@ export class WorkspaceFilter {
         parts.push(`กลุ่ม ${this.groupLabel()}`);
       }
     }
-    if (has('project')) {
-      const project = this.projectOptions().find((row) => row.value === this.opProject());
-      if (project?.value) {
-        parts.push(project.text);
+    if (has('project') && this.opProjects().length) {
+      const selected = this.opProjects();
+      if (selected.length === 1) {
+        const project = this.projectOptions().find((row) => row.value === selected[0]);
+        parts.push(project?.text ?? selected[0]);
+      } else {
+        parts.push(`${selected.length} โปรเจกต์`);
       }
     }
-    if (has('type') && this.opType()) {
-      parts.push(this.opType());
+    if (has('type') && this.opTypes().length) {
+      const selected = this.opTypes();
+      parts.push(selected.length === 1 ? selected[0] : `${selected.length} ชนิดใบงาน`);
+    }
+    if (has('priority') && this.priorities().length) {
+      const selected = this.priorities();
+      parts.push(selected.length === 1 ? `ความสำคัญ ${selected[0]}` : `${selected.length} ความสำคัญ`);
     }
     if (!isMember && has('track') && this.track() !== 'All') {
       const chip = this.trackChipOptions().find((row) => row.id === this.track());
@@ -650,6 +713,7 @@ export class WorkspaceFilter {
       const groupId = this.groupId();
       const opProject = this.opProject();
       const opType = this.opType();
+      const priority = this.priority();
       const track = this.track();
       const personIds = this.personIds();
       const cycleId = this.cycleId();
@@ -665,6 +729,7 @@ export class WorkspaceFilter {
         groupId,
         opProject,
         opType,
+        priority,
         track,
         personIds,
         statusScope,
@@ -679,6 +744,7 @@ export class WorkspaceFilter {
         normalizeParam(current['group']) === normalizeParam(next['group'] as string | undefined) &&
         normalizeParam(current['project']) === normalizeParam(next['project'] as string | undefined) &&
         normalizeParam(current['type']) === normalizeParam(next['type'] as string | undefined) &&
+        normalizeParam(current['priority']) === normalizeParam(next['priority'] as string | undefined) &&
         parseTrack(current['track']) === parseTrack(next['track'] as string | undefined) &&
         samePersonIds(
           parsePersonIds(current['person'] as string | undefined),
@@ -717,6 +783,7 @@ export class WorkspaceFilter {
       groupId: this.groupId(),
       opProject: this.opProject(),
       opType: this.opType(),
+      priority: this.priority(),
       track: this.track(),
       personId: '',
       personIds: [],
@@ -734,6 +801,7 @@ export class WorkspaceFilter {
     const teamId = scope.teamId?.trim() ?? '';
     const opProject = scope.opProject?.trim() ?? '';
     const opType = scope.opType?.trim() ?? '';
+    const priority = scope.priority?.trim() ?? '';
     const statusScope = scope.statusScope ?? 'unclosed';
     const cycleId = scope.cycleId?.trim() ?? '';
     const fromDate = isIsoDay(scope.fromDate) ? scope.fromDate : '';
@@ -744,6 +812,7 @@ export class WorkspaceFilter {
     params['group'] = scope.groupId?.trim() || null;
     params['project'] = opProject || null;
     params['type'] = opType || null;
+    params['priority'] = priority || null;
     // คนเป็นเลนส์ของหน้า ไม่เขียนลง URL องค์กร
     params['person'] = null;
     params['statusScope'] = statusScope === 'unclosed' ? null : statusScope;
@@ -843,8 +912,43 @@ export class WorkspaceFilter {
     this.opProject.set(normalizeParam(opProject));
   }
 
+  setProjects(values: readonly string[] | null | undefined): void {
+    const clean = [...new Set((values ?? []).map((v) => String(v ?? '').trim()).filter(Boolean))];
+    this.opProject.set(clean.join(','));
+  }
+
   setType(opType: string): void {
     this.opType.set(normalizeParam(opType));
+  }
+
+  setTypes(values: readonly string[] | null | undefined): void {
+    const clean = [...new Set((values ?? []).map((v) => String(v ?? '').trim()).filter(Boolean))];
+    this.opType.set(clean.join(','));
+  }
+
+  setPriorities(values: readonly string[] | null | undefined): void {
+    const clean = [...new Set((values ?? []).map((v) => String(v ?? '').trim()).filter(Boolean))];
+    this.priority.set(clean.join(','));
+  }
+
+  private expandProjectKeys(csv: string): string[] {
+    const catalog = openprojectProjectCatalog();
+    const out = new Set<string>();
+    for (const raw of csv.split(',').map((s) => s.trim()).filter(Boolean)) {
+      out.add(raw);
+      const match = catalog.find(
+        (c) =>
+          c.identifier === raw ||
+          (c.id > 0 && String(c.id) === raw) ||
+          c.name === raw,
+      );
+      if (match) {
+        if (match.identifier) out.add(match.identifier);
+        if (match.id > 0) out.add(String(match.id));
+        if (match.name) out.add(match.name);
+      }
+    }
+    return [...out];
   }
 
   setTrack(track: string): void {
@@ -936,6 +1040,7 @@ export class WorkspaceFilter {
     if (effectiveRole() !== 'member') writeGroupPref(this.selfPersonId(), '');
     this.opProject.set('');
     this.opType.set('');
+    this.priority.set('');
     this.track.set('All');
     this.setPersonIds([]);
     this.statusScope.set('unclosed');
@@ -973,6 +1078,7 @@ export class WorkspaceFilter {
     const nextGroup = normalizeParam(params['group'] as string | undefined);
     const nextProject = normalizeParam(params['project'] as string | undefined);
     const nextType = normalizeParam(params['type'] as string | undefined);
+    const nextPriority = normalizeParam(params['priority'] as string | undefined);
     const nextPersonIds = parsePersonIds(params['person'] as string | undefined);
     const nextStatusScopeRaw = normalizeParam(params['statusScope'] as string | undefined).toLowerCase();
     const nextStatusScope =
@@ -987,6 +1093,7 @@ export class WorkspaceFilter {
       nextGroup ||
       nextProject ||
       nextType ||
+      nextPriority ||
       nextPersonIds.length > 0 ||
       nextStatusScope !== 'unclosed' ||
       nextTrack !== 'All' ||
@@ -1004,6 +1111,7 @@ export class WorkspaceFilter {
     if (this.groupId() !== nextGroup) this.groupId.set(nextGroup);
     if (this.opProject() !== nextProject) this.opProject.set(nextProject);
     if (this.opType() !== nextType) this.opType.set(nextType);
+    if (this.priority() !== nextPriority) this.priority.set(nextPriority);
     if (!samePersonIds(this.personIds(), nextPersonIds)) this.personIds.set(nextPersonIds);
     if (this.statusScope() !== nextStatusScope) this.statusScope.set(nextStatusScope);
     if (this.track() !== nextTrack) this.track.set(nextTrack);

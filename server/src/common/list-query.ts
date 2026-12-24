@@ -44,6 +44,7 @@ export interface ListQuery {
   statusScope?: 'unclosed' | 'closed' | 'all';
   project?: string;
   opType?: string;
+  priority?: string;
   track?: string;
   active?: ListActiveFilter;
   /** จาก Syncfusion DataState / Excel filter */
@@ -112,6 +113,7 @@ export function parseListQuery(
     statusScope,
     project: (query['project'] ?? query['opProject'] ?? '').trim() || undefined,
     opType: (query['opType'] ?? query['type'] ?? '').trim() || undefined,
+    priority: (query['priority'] ?? '').trim() || undefined,
     track: (query['track'] ?? '').trim() || undefined,
     active,
     filters: parseFilterPredicates(query['filters']),

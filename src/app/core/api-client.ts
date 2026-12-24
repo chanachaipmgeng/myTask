@@ -123,6 +123,9 @@ export interface ListQueryParams {
   statusScope?: 'unclosed' | 'closed' | 'all';
   project?: string;
   opType?: string;
+  priority?: string;
+  fromDate?: string;
+  toDate?: string;
   track?: string;
   /** โปรเจกต์/เอนทิตี active flag */
   active?: 'all' | 'active' | 'inactive';
@@ -234,6 +237,9 @@ function toListQueryString(params?: ListQueryParams): string {
   if (params.statusScope?.trim()) query.set('statusScope', params.statusScope.trim());
   if (params.project?.trim()) query.set('project', params.project.trim());
   if (params.opType?.trim()) query.set('opType', params.opType.trim());
+  if (params.priority?.trim()) query.set('priority', params.priority.trim());
+  if (params.fromDate?.trim()) query.set('fromDate', params.fromDate.trim());
+  if (params.toDate?.trim()) query.set('toDate', params.toDate.trim());
   if (params.track?.trim()) query.set('track', params.track.trim());
   if (params.active && params.active !== 'all') query.set('active', params.active);
   if (params.filters?.length) query.set('filters', JSON.stringify(params.filters));
@@ -2417,6 +2423,21 @@ export interface TicketDetailResponse {
     unresolvedThreads: number;
     reviewRounds: number;
     reviewers: string[];
+  }[];
+  branches?: {
+    id: number;
+    projectId: number;
+    projectName: string;
+    branchName: string;
+    authorUsername: string | null;
+    personId: string | null;
+    personName: string | null;
+    ticketId: string | null;
+    webUrl: string | null;
+    lastCommitSha: string | null;
+    lastCommitTitle: string | null;
+    lastCommitAt: string | null;
+    status: 'active' | 'merged' | 'closed';
   }[];
   opUrl?: string | null;
   errors?: string[];

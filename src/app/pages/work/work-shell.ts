@@ -66,7 +66,10 @@ export class WorkShell {
     if (this.canCreateTicket()) {
       void this.integrationStatus.refresh();
     }
-    const initialMine = this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member';
+    const initialMine =
+      this.route.snapshot.data['scope'] === 'mine' ||
+      effectiveRole() === 'member' ||
+      this.route.snapshot.queryParamMap.get('people') === 'mine';
     const initialScope: WorkHubScope = initialMine ? 'mine' : 'team';
     this.filter.scope.set(initialScope);
     this.browse.peopleScope.set(initialMine ? 'mine' : 'team');
@@ -100,6 +103,7 @@ export class WorkShell {
     }
     this.filter.opProject.set(initialWorkspace.opProject ?? '');
     this.filter.opType.set(initialWorkspace.opType ?? '');
+    this.filter.priority.set(initialWorkspace.priority ?? '');
     this.filter.track.set(initialWorkspace.track ?? 'All');
     this.filter.statusScope.set(initialWorkspace.statusScope ?? 'all');
 
@@ -134,11 +138,17 @@ export class WorkShell {
         this.filter.allowedTeams.set(allowed ? [...allowed] : null);
       }
       const opProject = scoped.opProject ?? '';
+      const opProjectKeys = scoped.opProjectKeys ?? null;
       const opType = scoped.opType ?? '';
+      const priority = scoped.priority ?? '';
       const track = nextScope === 'mine' ? 'All' : (scoped.track ?? 'All');
       const statusScope = scoped.statusScope ?? 'all';
       if (this.filter.opProject() !== opProject) this.filter.opProject.set(opProject);
+      if (!sameIds(this.filter.opProjectKeys() ?? [], opProjectKeys ?? []) || (this.filter.opProjectKeys() === null) !== (opProjectKeys === null)) {
+        this.filter.opProjectKeys.set(opProjectKeys ? [...opProjectKeys] : null);
+      }
       if (this.filter.opType() !== opType) this.filter.opType.set(opType);
+      if (this.filter.priority() !== priority) this.filter.priority.set(priority);
       if (this.filter.track() !== track) this.filter.track.set(track);
       if (this.filter.statusScope() !== statusScope) this.filter.statusScope.set(statusScope);
 

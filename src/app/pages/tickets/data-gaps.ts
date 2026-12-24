@@ -3,12 +3,14 @@ import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work
 import { hasMrData } from '../../../../shared/domain/mr-data';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ShellNotice } from '../../core/shell-notice';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
@@ -89,6 +91,7 @@ const SEVERITY_LABEL: Record<DataGapSeverity | 'ok', string> = {
     SfTextBoxComponent,
   ],
   templateUrl: './data-gaps.html',
+  providers: [TicketBrowseState],
 })
 export class DataGapsPage {
   protected readonly pageName = pageName;
@@ -96,6 +99,7 @@ export class DataGapsPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() =>
     this.isMine() ? [this.activePersonId()] : this.workspace.teamPeopleIds(),
@@ -103,17 +107,9 @@ export class DataGapsPage {
   private readonly notice = inject(ShellNotice);
   private readonly ticketDetail = inject(TicketDetailService);
 
-  /** Members always see their own tickets; others start on their own and can widen to the filter scope. */
+  /** ใช้ขอบเขตคนจากแถบตัวกรองกลาง (เฉพาะฉัน / ของทีม / เลือกคน) */
   protected readonly isMember = computed(() => effectiveRole() === 'member');
-  protected readonly peopleScope = signal<'mine' | 'scope'>(effectiveRole() === 'member' ? 'mine' : 'scope');
-  protected readonly isMine = computed(() => this.isMember() || this.peopleScope() === 'mine');
-  protected readonly peopleOptions: FilterChipOption[] = [
-    { id: 'mine', label: 'เฉพาะฉัน' },
-    { id: 'scope', label: 'ทุกคนในตัวกรอง', hint: 'ทุกคนตามทีม/สาย/โปรเจกต์ที่เลือกในแถบตัวกรองด้านบน' },
-  ];
-  protected setPeopleScope(id: string): void {
-    this.peopleScope.set(id === 'scope' ? 'scope' : 'mine');
-  }
+  protected readonly isMine = computed(() => this.isMember() || this.browse.peopleScope() === 'mine');
 
   protected readonly activePersonId = computed(() => currentSession()?.person.id ?? currentViewer().id);
 
@@ -123,23 +119,31 @@ export class DataGapsPage {
 
   constructor() {
     const q = this.route.snapshot.queryParamMap;
+    const initialMine = this.isMember() || q.get('people') === 'mine';
+    this.browse.peopleScope.set(initialMine ? 'mine' : 'team');
+    inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     const view = q.get('view');
     if (view === 'scored' || view === 'unscored' || view === 'all') this.view.set(view);
-    if (q.get('people') === 'scope') this.peopleScope.set('scope');
     this.query.set(q.get('q') ?? '');
   }
 
   private readonly scopedTickets = computed(() => {
-    const scope = { ...this.workspace.scope(), statusScope: 'all' as const };
+    const scope = this.workspace.scope();
     const tickets = filterTicketsByWorkspace(
       this.closedSource.tickets(),
       this.scorecard.people(),
       scope,
       this.workspace.activeCycle(),
     );
-    if (!this.isMine()) return tickets;
-    const me = this.activePersonId();
-    return tickets.filter((t) => t.assigneeId === me || t.programmerId === me);
+    if (this.isMine()) {
+      const me = this.activePersonId();
+      return tickets.filter((t) => t.assigneeId === me || t.programmerId === me);
+    }
+    const picked = this.browse.narrowPersonIds('');
+    if (picked) {
+      return tickets.filter((t) => (t.assigneeId && picked.has(t.assigneeId)) || (t.programmerId && picked.has(t.programmerId)));
+    }
+    return tickets;
   });
 
   protected readonly hasMr = computed(() => hasMrData(this.scorecard.tickets()));

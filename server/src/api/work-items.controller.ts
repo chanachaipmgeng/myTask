@@ -19,6 +19,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { extractTicketIdFromText, GitLabMergeRequestRaw } from '../../../shared/domain/gitlab-mr';
+import { listGitBranches } from '../data/git.repo';
 import { LiveTicketFields, Size, Ticket, TicketDueShift, TicketStageLog } from '../../../shared/domain/models';
 import { applyMasterStatusToTicketPatch, opStatusCandidatesForStage } from '../../../shared/domain/master-registry';
 import { opinionStarsOrNull } from '../../../shared/domain/opinion-stars';
@@ -132,6 +133,9 @@ export class WorkItemsController {
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
+    @Query('priority') priority?: string,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
     @Query('track') track?: string,
     @Query('filters') filters?: string,
   ) {
@@ -149,6 +153,9 @@ export class WorkItemsController {
         statusScope,
         project,
         opType,
+        priority,
+        fromDate,
+        toDate,
         track,
         filters,
       },
@@ -192,6 +199,9 @@ export class WorkItemsController {
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
+    @Query('priority') priority?: string,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
     @Query('track') track?: string,
     @Query('filters') filters?: string,
   ) {
@@ -207,6 +217,9 @@ export class WorkItemsController {
         statusScope,
         project,
         opType,
+        priority,
+        fromDate,
+        toDate,
         track,
         filters,
       },
@@ -232,6 +245,9 @@ export class WorkItemsController {
     @Query('statusScope') statusScope?: string,
     @Query('project') project?: string,
     @Query('opType') opType?: string,
+    @Query('priority') priority?: string,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
     @Query('track') track?: string,
     @Query('filters') filters?: string,
     @Query('format') format?: string,
@@ -248,6 +264,9 @@ export class WorkItemsController {
         statusScope,
         project,
         opType,
+        priority,
+        fromDate,
+        toDate,
         track,
         filters,
       },
@@ -330,6 +349,28 @@ export class WorkItemsController {
           }
         : null;
 
+    let expandedProject = listQuery.project;
+    if (listQuery.project) {
+      const settings = await getSettings(this.db);
+      const catalog = settings.openprojectProjectCatalog ?? [];
+      const keys = new Set<string>();
+      for (const raw of listQuery.project.split(',').map((s) => s.trim()).filter(Boolean)) {
+        keys.add(raw);
+        const match = catalog.find(
+          (c) =>
+            c.identifier === raw ||
+            (c.id > 0 && String(c.id) === raw) ||
+            c.name === raw,
+        );
+        if (match) {
+          if (match.identifier) keys.add(match.identifier);
+          if (match.id > 0) keys.add(String(match.id));
+          if (match.name) keys.add(match.name);
+        }
+      }
+      expandedProject = [...keys].join(',');
+    }
+
     return {
       q: listQuery.q || undefined,
       statusScope: listQuery.statusScope,
@@ -339,8 +380,11 @@ export class WorkItemsController {
       // Same team-staging rule as the bootstrap ticket slice, so paged lists match the hub counts.
       rdStagingPeopleIds:
         this.config.openproject.teamStaging === 'rd' ? ctx.allPeople.map((p) => p.id) : null,
-      project: listQuery.project,
+      project: expandedProject,
       opType: listQuery.opType,
+      priority: listQuery.priority,
+      fromDate: listQuery.fromDate,
+      toDate: listQuery.toDate,
       track: listQuery.track,
       sort: listQuery.sort || 'id',
       dir: listQuery.dir,
@@ -618,8 +662,9 @@ export class WorkItemsController {
       ];
     }
 
-    const [mrs, rubrics, lastSync, links] = await Promise.all([
+    const [mrs, branches, rubrics, lastSync, links] = await Promise.all([
       this.resolveTicketMrs(ticket),
+      listGitBranches(this.db, { ticketId: ticket.id, opId: ticket.opId }).catch(() => []),
       listRubrics(this.db),
       lastSuccessfulSync(this.db, 'openproject'),
       listInterruptLinks(this.db, ticket),
@@ -665,6 +710,7 @@ export class WorkItemsController {
       timeEntries,
       activities,
       mrs,
+      branches,
       opUrl: opUrl || null,
       errors,
     };

@@ -169,9 +169,11 @@ export class CockpitPage {
   private readonly api = inject(ApiClient, { optional: true });
 
   constructor() {
-    if (this.route.snapshot.data['scope'] === 'mine' || effectiveRole() === 'member') {
-      this.browse.setPeopleScope('mine');
-    }
+    const initialMine =
+      this.route.snapshot.data['scope'] === 'mine' ||
+      effectiveRole() === 'member' ||
+      this.route.snapshot.queryParamMap.get('people') === 'mine';
+    this.browse.peopleScope.set(initialMine ? 'mine' : 'team');
     if (effectiveRole() !== 'member') {
       inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     }
@@ -831,7 +833,7 @@ export class CockpitPage {
     labelStyle: { color: 'var(--muted)' },
   };
 
-  protected readonly scoreParts = computed(() => scoreWaterfall(this.scopedTickets()));
+  protected readonly scoreParts = computed(() => scoreWaterfall(this.glanceTickets()));
   protected readonly waterfallSeries = computed<SfChartSeriesConfig[]>(() =>
     scorePartWaterfallSeries(this.scoreParts().points),
   );
@@ -1079,7 +1081,7 @@ export class CockpitPage {
     const part = SCORE_PARTS[chartPointIndex(args)];
     if (!part) return;
     const people = this.scorecard.peopleById();
-    const scored = this.scopedTickets()
+    const scored = this.glanceTickets()
       .filter((t) => t.closed)
       .map((t) => {
         const s = scoreTicket(t);

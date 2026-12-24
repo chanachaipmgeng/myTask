@@ -37,8 +37,11 @@ export class WorkHubFilter {
   readonly groupPersonIds = signal<readonly string[] | null>(null);
   /** '' = ทุกโปรเจกต์ */
   readonly opProject = signal('');
+  readonly opProjectKeys = signal<readonly string[] | null>(null);
   /** '' = ทุกชนิดใบงาน */
   readonly opType = signal('');
+  /** '' = ทุกความสำคัญ */
+  readonly priority = signal('');
   readonly dueBucket = signal<DueBucket>('all');
   readonly statusScope = signal<'unclosed' | 'closed' | 'all'>('unclosed');
   /** 0 = สัปดาห์นี้, -1 ย้อน, +1 ถัดไป */
@@ -61,6 +64,7 @@ export class WorkHubFilter {
     const teamId = this.teamId().trim();
     const opProject = this.opProject().trim();
     const opType = this.opType().trim();
+    const priority = this.priority().trim();
     const dueBucket = listLens ? this.dueBucket() : 'all';
     const statusScope = this.statusScope();
     return {
@@ -74,7 +78,9 @@ export class WorkHubFilter {
       ...(teamId ? { teamId } : {}),
       ...(!teamId && this.allowedTeams()?.length ? { teamIds: this.allowedTeams()! } : {}),
       ...(opProject ? { opProject } : {}),
+      ...(this.opProjectKeys()?.length ? { opProjectKeys: this.opProjectKeys()! } : {}),
       ...(opType ? { opType } : {}),
+      ...(priority ? { priority } : {}),
       ...(this.groupPersonIds() ? { groupPersonIds: this.groupPersonIds()! } : {}),
       ...(people ? { people } : {}),
     };

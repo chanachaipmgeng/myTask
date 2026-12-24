@@ -81,8 +81,12 @@ export interface WorkspaceScope {
   /** สมาชิกของกลุ่มที่เลือก (null/ไม่ส่ง = ไม่กรองตามกลุ่ม) — แคบลงจากสิทธิ์ทีมเท่านั้น */
   groupPersonIds?: readonly string[] | null;
   opProject?: string;
-  /** ชนิดใบงานจริงจาก OpenProject (opType) หรือ TicketType */
+  /** Expanded project keys (id / identifier / name) matching the selected opProject(s). */
+  opProjectKeys?: readonly string[];
+  /** ชนิดใบงานจริงจาก OpenProject (opType) หรือ TicketType — รองรับหลายค่าคั่นด้วยจุลภาค */
   opType?: string;
+  /** ความสำคัญ (Priority) — รองรับหลายค่าคั่นด้วยจุลภาค */
+  priority?: string;
   track?: WorkspaceTrackFilter;
   personId?: string;
   /**
@@ -334,8 +338,23 @@ export function filterTicketsByWorkspace(
   const trackFilter = scope.track && scope.track !== 'All' ? scope.track : 'All';
   const personIds = workspacePersonIds(scope);
   const personAllow = personIds.length ? new Set(personIds) : null;
-  const opProject = scope.opProject?.trim() ?? '';
-  const opType = scope.opType?.trim() ?? '';
+  const opProjects = (scope.opProjectKeys?.length
+    ? scope.opProjectKeys
+    : (scope.opProject ?? '').split(',')
+  )
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const opProjectSet = opProjects.length ? new Set(opProjects) : null;
+  const opTypes = (scope.opType ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const opTypeSet = opTypes.length ? new Set(opTypes) : null;
+  const priorities = (scope.priority ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const prioritySet = priorities.length ? new Set(priorities) : null;
   const range = resolveWorkspaceDateRange(scope, cycle);
   const groupAllow = scope.groupPersonIds ? new Set(scope.groupPersonIds) : null;
   return tickets.filter((ticket) => {
@@ -348,15 +367,22 @@ export function filterTicketsByWorkspace(
     if (personAllow && !personAllow.has((ticket.assigneeId ?? '').trim())) {
       return false;
     }
-    if (opProject) {
+    if (opProjectSet) {
       const key = resolveProjectKey(ticket);
-      if (key !== opProject) {
+      const mod = ticket.module?.trim() ?? '';
+      if (!opProjectSet.has(key) && (!mod || !opProjectSet.has(mod))) {
         return false;
       }
     }
-    if (opType) {
+    if (opTypeSet) {
       const displayType = (ticket.opType ?? '').trim() || ticket.type;
-      if (displayType !== opType && ticket.type !== opType) {
+      if (!opTypeSet.has(displayType) && !opTypeSet.has(ticket.type)) {
+        return false;
+      }
+    }
+    if (prioritySet) {
+      const p = (ticket.priority ?? '').trim().toLowerCase();
+      if (!p || !prioritySet.has(p)) {
         return false;
       }
     }

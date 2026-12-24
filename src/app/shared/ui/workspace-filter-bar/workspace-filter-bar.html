@@ -157,22 +157,33 @@
               @if (orgOn('project')) {
               <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
                 <span>โปรเจกต์</span>
-                <app-sf-dropdown
-                  [items]="workspaceFilter.projectOptions()"
-                  [value]="workspaceFilter.opProject()"
-                  [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาโปรเจกต์...', placeholder: 'ทุกโปรเจกต์', width: inline ? '190px' : '100%', cssClass: 'e-outline' }"
-                  (valueChange)="onWorkspaceProject($event)"
+                <app-sf-multiselect
+                  [items]="workspaceFilter.projectMultiOptions()"
+                  [value]="workspaceFilter.opProjects()"
+                  [options]="{ mode: 'CheckBox', allowFiltering: true, changeOnBlur: false, showDropDownIcon: true, filterBarPlaceholder: 'ค้นหาชื่อโปรเจกต์...', placeholder: 'ทุกโปรเจกต์', width: inline ? '220px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspaceProjects($event)"
                 />
               </label>
               }
               @if (orgOn('type')) {
               <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
                 <span>ชนิดใบงาน</span>
-                <app-sf-dropdown
-                  [items]="workspaceFilter.typeOptions()"
-                  [value]="workspaceFilter.opType()"
-                  [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชนิดใบงานจาก myProject...', placeholder: 'ทุกชนิดใบงาน', width: inline ? '170px' : '100%', cssClass: 'e-outline' }"
-                  (valueChange)="onWorkspaceType($event)"
+                <app-sf-multiselect
+                  [items]="workspaceFilter.typeMultiOptions()"
+                  [value]="workspaceFilter.opTypes()"
+                  [options]="{ mode: 'CheckBox', allowFiltering: true, changeOnBlur: false, showDropDownIcon: true, filterBarPlaceholder: 'ค้นหาชนิดใบงานจาก myProject...', placeholder: 'ทุกชนิดใบงาน', width: inline ? '195px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspaceTypes($event)"
+                />
+              </label>
+              }
+              @if (orgOn('priority')) {
+              <label class="workspace-filter-field" [class.workspace-filter-field--inline]="inline">
+                <span>ความสำคัญ</span>
+                <app-sf-multiselect
+                  [items]="workspaceFilter.priorityMultiOptions()"
+                  [value]="workspaceFilter.priorities()"
+                  [options]="{ mode: 'CheckBox', allowFiltering: true, changeOnBlur: false, showDropDownIcon: true, filterBarPlaceholder: 'ค้นหาความสำคัญ...', placeholder: 'ทุกความสำคัญ', width: inline ? '160px' : '100%', cssClass: 'e-outline' }"
+                  (valueChange)="onWorkspacePriorities($event)"
                 />
               </label>
               }

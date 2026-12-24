@@ -4,6 +4,7 @@ export type OrgFilterKey =
   | 'track'
   | 'project'
   | 'type'
+  | 'priority'
   | 'cycle'
   | 'year'
   | 'dates'
@@ -17,13 +18,13 @@ export interface PageFilterProfile {
 }
 
 const NONE: PageFilterProfile = { org: [], hideBar: true };
-const WORK: readonly OrgFilterKey[] = ['team', 'project', 'type'];
-const COCKPIT: readonly OrgFilterKey[] = ['team', 'track', 'cycle'];
-const ANALYTICS: readonly OrgFilterKey[] = ['team', 'track', 'cycle', 'year', 'dates'];
-const TEAM: readonly OrgFilterKey[] = ['team', 'track'];
-const SCORE: readonly OrgFilterKey[] = ['team', 'track', 'cycle', 'year', 'dates', 'status'];
-const PAGE_OWNED: readonly OrgFilterKey[] = ['team', 'track'];
-const TICKET_LIST: readonly OrgFilterKey[] = ['team', 'track', 'type'];
+const WORK: readonly OrgFilterKey[] = ['team', 'project', 'type', 'priority', 'status'];
+const COCKPIT: readonly OrgFilterKey[] = ['team', 'project', 'type', 'priority', 'status', 'cycle'];
+const ANALYTICS: readonly OrgFilterKey[] = ['team', 'project', 'type', 'priority', 'status', 'cycle', 'year', 'dates'];
+const TEAM: readonly OrgFilterKey[] = ['team', 'project', 'type', 'priority', 'status'];
+const SCORE: readonly OrgFilterKey[] = ['team', 'project', 'type', 'priority', 'status', 'cycle', 'year', 'dates'];
+const PAGE_OWNED: readonly OrgFilterKey[] = ['team', 'project', 'type', 'priority', 'status'];
+const TICKET_LIST: readonly OrgFilterKey[] = ['team', 'project', 'type', 'priority', 'status', 'cycle', 'dates'];
 
 function pathOf(url: string): string {
   const path = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
@@ -97,7 +98,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: TEAM, hideBar: false };
   }
   if (path.startsWith('/people/')) {
-    return { org: ['team', 'track', 'cycle'], hideBar: false };
+    return { org: ['team', 'project', 'type', 'priority', 'status', 'cycle'], hideBar: false };
   }
   if (path.startsWith('/org/')) {
     return { org: TEAM, hideBar: false };

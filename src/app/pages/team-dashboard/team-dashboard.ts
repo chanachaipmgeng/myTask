@@ -616,6 +616,7 @@ export class TeamDashboard {
   });
 
   constructor() {
+    this.browse.peopleScope.set(effectiveRole() === 'member' ? 'mine' : 'team');
     if (effectiveRole() !== 'member') {
       inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     }

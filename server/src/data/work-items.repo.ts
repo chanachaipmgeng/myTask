@@ -250,6 +250,9 @@ export interface WorkItemPageQuery {
   rdStagingPeopleIds?: readonly string[] | null;
   project?: string;
   opType?: string;
+  priority?: string;
+  fromDate?: string;
+  toDate?: string;
   track?: string;
   sort?: string;
   dir?: ListSortDir;
@@ -390,15 +393,59 @@ export function buildWorkItemWhere(query: WorkItemPageQuery): { whereSql: string
   }
 
   if (query.project) {
-    params.push(query.project);
-    clauses.push(
-      `(op_project = $${params.length} OR module = $${params.length} OR id = $${params.length})`,
-    );
+    const projectKeys = query.project
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (projectKeys.length === 1) {
+      params.push(projectKeys[0]);
+      clauses.push(
+        `(op_project = $${params.length} OR module = $${params.length} OR id = $${params.length})`,
+      );
+    } else if (projectKeys.length > 1) {
+      params.push(projectKeys);
+      clauses.push(
+        `(op_project = ANY($${params.length}::text[]) OR module = ANY($${params.length}::text[]) OR id = ANY($${params.length}::text[]))`,
+      );
+    }
   }
 
   if (query.opType) {
-    params.push(query.opType);
-    clauses.push(`(op_type = $${params.length} OR data->>'type' = $${params.length})`);
+    const typeKeys = query.opType
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (typeKeys.length === 1) {
+      params.push(typeKeys[0]);
+      clauses.push(`(op_type = $${params.length} OR data->>'type' = $${params.length})`);
+    } else if (typeKeys.length > 1) {
+      params.push(typeKeys);
+      clauses.push(`(op_type = ANY($${params.length}::text[]) OR data->>'type' = ANY($${params.length}::text[]))`);
+    }
+  }
+
+  if (query.priority) {
+    const priKeys = query.priority
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (priKeys.length === 1) {
+      params.push(priKeys[0]);
+      clauses.push(`LOWER(COALESCE(data->>'priority', '')) = $${params.length}`);
+    } else if (priKeys.length > 1) {
+      params.push(priKeys);
+      clauses.push(`LOWER(COALESCE(data->>'priority', '')) = ANY($${params.length}::text[])`);
+    }
+  }
+
+  if (query.fromDate) {
+    params.push(query.fromDate);
+    clauses.push(`COALESCE(closed_on::text, due_on, first_due_on, to_char(updated_at AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM-DD')) >= $${params.length}`);
+  }
+
+  if (query.toDate) {
+    params.push(query.toDate);
+    clauses.push(`COALESCE(closed_on::text, due_on, first_due_on, to_char(updated_at AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM-DD')) <= $${params.length}`);
   }
 
   if (query.track && query.track !== 'All') {

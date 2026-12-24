@@ -76,11 +76,6 @@
   </div>
 
   <div tabs class="flex flex-col gap-2">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      @if (!isMember()) {
-        <app-filter-chips [options]="peopleOptions" [value]="peopleScope()" (valueChange)="setPeopleScope($event)" />
-      }
-    </div>
     <div class="flex flex-wrap items-center gap-2">
       <app-sf-textbox
         class="!w-[300px] max-w-full"

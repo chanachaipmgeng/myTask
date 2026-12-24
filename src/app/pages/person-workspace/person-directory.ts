@@ -1,6 +1,6 @@
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageName } from '../../core/page-name';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -10,7 +10,10 @@ import {
   listTeamWorkspaceCards,
 } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
-import { effectiveRole } from '../../core/admin-settings';
+import { currentViewer, effectiveRole } from '../../core/admin-settings';
+import { currentSession } from '../../core/session';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ChartDrillService } from '../../core/chart-drill.service';
 import { GITLAB_LINK_LABEL, GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
@@ -69,6 +72,7 @@ type DirectoryView = 'people' | 'teams';
   ],
   templateUrl: './person-directory.html',
   styleUrl: './person-workspace.scss',
+  providers: [TicketBrowseState],
 })
 export class PersonDirectoryPage {
   private readonly route = inject(ActivatedRoute);
@@ -76,6 +80,7 @@ export class PersonDirectoryPage {
   private readonly scorecard = inject(ScorecardService);
   private readonly chartDrill = inject(ChartDrillService);
   protected readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
 
@@ -167,6 +172,8 @@ export class PersonDirectoryPage {
   private readonly gitlabLinks = inject(GitLabLinkStatusService);
 
   constructor() {
+    this.browse.peopleScope.set(effectiveRole() === 'member' ? 'mine' : 'team');
+    inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     void this.gitlabLinks.load();
     effect(() => {
       const view = this.routeDirectoryView();
@@ -247,11 +254,19 @@ export class PersonDirectoryPage {
     this.setDirectoryView('people');
   }
 
-  /** กรองตาม Global scope (team/track) — ไม่ซ้อน personId จาก route */
+  /** กรองตาม Global scope + ขอบเขตคนจากแถบตัวกรองกลาง (เฉพาะฉัน / ของทีม / เลือกคน) */
   protected readonly filteredPeople = computed(() => {
     const q = this.query().trim().toLowerCase();
     const scope = { ...this.workspace.scope(), personId: '', personIds: [] };
+    const selfId = currentSession()?.person.id ?? currentViewer().id;
+    const isMine = effectiveRole() === 'member' || this.browse.peopleScope() === 'mine';
+    const picked = isMine ? null : this.browse.narrowPersonIds('');
     return filterPeopleByWorkspace(this.scorecard.people(), scope, this.workspace.activeCycle())
+      .filter((person) => {
+        if (isMine) return person.id === selfId;
+        if (picked) return picked.has(person.id);
+        return true;
+      })
       .slice()
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
       .filter((person) => {

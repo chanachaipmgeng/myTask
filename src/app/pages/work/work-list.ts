@@ -354,6 +354,7 @@ export class WorkList {
     this.hub.teamId();
     this.hub.opProject();
     this.hub.opType();
+    this.hub.priority();
     this.hub.dueBucket();
     this.hub.weekOffset();
     this.hub.assigneeIds();
@@ -362,6 +363,7 @@ export class WorkList {
     this.workspace.groupPersonIds();
     this.workspace.opProject();
     this.workspace.opType();
+    this.workspace.priority();
     this.browseQuery();
     this.remotePage();
     this.remotePageSize();
@@ -454,6 +456,7 @@ export class WorkList {
     const globalTeam = this.hub.teamId() || this.workspace.teamId();
     const project = this.hub.opProject() || this.workspace.opProject();
     const opType = this.hub.opType() || this.workspace.opType();
+    const priority = this.hub.priority() || this.workspace.priority();
     const remote = browseRemoteQuery(this.browseQuery());
     const scope = workHubRemoteScope(
       this.browseQuery(),
@@ -474,6 +477,7 @@ export class WorkList {
       includeUnowned: true,
       project: project || undefined,
       opType: opType || undefined,
+      priority: priority || undefined,
       statusScope: remote.statusScope,
       filters: this.remoteFilters().length ? this.remoteFilters() : undefined,
     };

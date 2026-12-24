@@ -23,6 +23,7 @@ import { TicketBrowseBridge } from '../../../core/ticket-browse-bridge';
 import { SfButtonComponent } from '../../sf/sf-button/sf-button';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
 import { SfDropdownComponent } from '../../sf/sf-dropdown/sf-dropdown';
+import { SfMultiSelectComponent } from '../../sf/sf-multiselect/sf-multiselect';
 import { FilterChipsComponent } from '../filter-chips/filter-chips';
 import { GlobalPersonFilterComponent } from '../global-person-filter/global-person-filter';
 import { PersonAvatarComponent } from '../person-avatar/person-avatar';
@@ -43,6 +44,7 @@ import { PersonAvatarComponent } from '../person-avatar/person-avatar';
     SfButtonComponent,
     SfDatePickerComponent,
     SfDropdownComponent,
+    SfMultiSelectComponent,
   ],
   templateUrl: './workspace-filter-bar.html',
   styleUrl: './workspace-filter-bar.scss',
@@ -99,8 +101,9 @@ export class WorkspaceFilterBarComponent {
     if (on('cycle') && f.cycleId()) count++;
     if (on('year') && f.yearCe() != null) count++;
     if (on('dates') && (f.fromDate() || f.toDate())) count++;
-    if (on('project') && f.opProject()) count++;
-    if (on('type') && f.opType()) count++;
+    if (on('project') && f.opProjects().length > 0) count++;
+    if (on('type') && f.opTypes().length > 0) count++;
+    if (on('priority') && f.priorities().length > 0) count++;
     if (on('track') && this.role() !== 'member' && f.track() && f.track() !== 'All') count++;
     return count;
   });
@@ -200,10 +203,15 @@ export class WorkspaceFilterBarComponent {
     if (this.filterPopoverOpen()) this.filterPopoverOpen.set(false);
   }
 
-  /** คลิกนอกแถบปิดป็อปโอเวอร์ (คลิกในแถบไม่ขึ้นมาถึง document เพราะ host หยุด propagation) */
-  @HostListener('document:click')
-  protected onOutsideClick(): void {
-    if (this.filterPopoverOpen()) this.filterPopoverOpen.set(false);
+  /** คลิกนอกแถบปิดป็อปโอเวอร์ (เว้นคลิกบน popup ของ Syncfusion ที่อยู่นอก host) */
+  @HostListener('document:click', ['$event'])
+  protected onOutsideClick(event?: Event): void {
+    if (!this.filterPopoverOpen()) return;
+    const target = event?.target as HTMLElement | null;
+    if (target?.closest('.e-ddl.e-popup, .e-popup-open, .e-multiselect.e-popup')) {
+      return;
+    }
+    this.filterPopoverOpen.set(false);
   }
 
   /** Open the popover leftward from the button when its 480px would run past the screen edge. */
@@ -224,11 +232,14 @@ export class WorkspaceFilterBarComponent {
   protected onWorkspaceGroup(value: string): void {
     this.workspaceFilter.setGroupFilter(value ?? '');
   }
-  protected onWorkspaceProject(value: string): void {
-    this.workspaceFilter.setProject(value ?? '');
+  protected onWorkspaceProjects(values: string[]): void {
+    this.workspaceFilter.setProjects(values);
   }
-  protected onWorkspaceType(value: string): void {
-    this.workspaceFilter.setType(value ?? '');
+  protected onWorkspaceTypes(values: string[]): void {
+    this.workspaceFilter.setTypes(values);
+  }
+  protected onWorkspacePriorities(values: string[]): void {
+    this.workspaceFilter.setPriorities(values);
   }
   protected onWorkspaceTrack(value: string): void {
     this.workspaceFilter.setTrack(value);

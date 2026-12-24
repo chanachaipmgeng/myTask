@@ -28,10 +28,19 @@ export async function listGitBranches(
     unmatchedOnly?: boolean;
     status?: string;
     projectId?: number | number[];
+    ticketId?: string;
+    opId?: number | null;
   },
 ): Promise<GitBranchItem[]> {
   const conditions: string[] = [];
   const params: unknown[] = [];
+
+  if (filters?.ticketId) {
+    const keys = [filters.ticketId];
+    if (filters.opId != null) keys.push(String(filters.opId));
+    params.push(keys);
+    conditions.push(`b.ticket_id = ANY($${params.length}::text[])`);
+  }
 
   if (filters?.personId) {
     params.push(filters.personId);

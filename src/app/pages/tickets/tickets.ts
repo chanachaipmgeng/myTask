@@ -26,6 +26,7 @@ import { currentSession } from '../../core/session';
 import { BugCause, PocResult, Size, Ticket, TicketType, Track, VarianceCode, WorkflowStatus, normalizeTrack } from '../../core/models';
 import { applyMasterStatusToTicketPatch } from '../../../../shared/domain/master-registry';
 import { canEditBoardPlanning, canMoveWorkflowByRole } from '../../../../shared/domain/workflow';
+import { resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
 import { SIZE_POINTS, SIZE_STANDARD_MD, scoreTicket } from '../../core/scoring';
 import { parseClosedTicketCsv, parseClosedTicketJson } from '../../core/ticket-file';
 import { ShellNotice } from '../../core/shell-notice';
@@ -196,6 +197,15 @@ export class TicketsPage {
     // หน้านี้คือมุม「คะแนนตอนปิด」— เริ่มที่ใบที่ปิดแล้ว ไม่งั้นเห็นแต่ใบเปิดที่ยังไม่มีคะแนน (ยกเว้นลิงก์มาจากหน้าอื่นพร้อม ?q= หรือ ?status=)
     this.browse.setStatus(this.route.snapshot.queryParamMap.get('status') ?? (qParam ? 'all' : 'done'));
     inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
+    // ถ้าผู้ใช้เปลี่ยนสถานะจากแถบตัวกรองกลาง ให้ซิงก์เข้ากับชิปสถานะของหน้านี้ด้วย
+    let prevWsStatus = this.workspace.statusScope();
+    effect(() => {
+      const next = this.workspace.statusScope();
+      if (next === prevWsStatus) return;
+      prevWsStatus = next;
+      this.browse.setStatus(next === 'closed' ? 'done' : next === 'all' ? 'all' : 'open');
+      this.remotePage.set(1);
+    });
     // คน/ขอบเขตคนเปลี่ยนจากแถบตัวกรองหลัก → กลับหน้า 1
     let lastPeopleKey = '';
     effect(() => {
@@ -466,6 +476,11 @@ export class TicketsPage {
     this.workspace.groupPersonIds();
     this.workspace.opProject();
     this.workspace.opType();
+    this.workspace.priority();
+    this.workspace.cycleId();
+    this.workspace.fromDate();
+    this.workspace.toDate();
+    this.workspace.statusScope();
     this.browseQuery();
     this.isMine();
     this.activePersonId();
@@ -802,6 +817,8 @@ export class TicketsPage {
           : { assigneeId: remote.assigneeId }),
       statusScope: remote.statusScope,
       project: this.workspace.opProject() || undefined,
+      priority: this.workspace.priority() || undefined,
+      ...(resolveWorkspaceDateRange(this.workspace.scope(), this.workspace.activeCycle()) ?? {}),
       filters: this.remoteFilters().length ? this.remoteFilters() : undefined,
     };
   }

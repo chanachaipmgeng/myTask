@@ -44,10 +44,14 @@ export type WorkFilterOptions = {
   teamIds?: readonly string[];
   /** สมาชิกกลุ่ม myProject ที่เลือกบนแถบหลัก — ไม่ส่ง = ไม่กรองตามกลุ่ม */
   groupPersonIds?: readonly string[];
-  /** กรองตามโปรเจกต์ OpenProject / โมดูล */
+  /** กรองตามโปรเจกต์ OpenProject / โมดูล — รองรับหลายค่าคั่นด้วยจุลภาค */
   opProject?: string;
-  /** กรองตามชนิดใบงานจริงจาก OpenProject (opType) หรือ TicketType */
+  /** Expanded project keys (id / identifier / name) matching the selected opProject(s). */
+  opProjectKeys?: readonly string[];
+  /** กรองตามชนิดใบงานจริงจาก OpenProject (opType) หรือ TicketType — รองรับหลายค่าคั่นด้วยจุลภาค */
   opType?: string;
+  /** กรองตามความสำคัญ (Priority) — รองรับหลายค่าคั่นด้วยจุลภาค */
+  priority?: string;
   /** กรองถังวันส่ง (all = ไม่กรอง) */
   dueBucket?: DueBucket;
   /** สถานะใบงาน: 'unclosed' (ยังไม่ปิด - ค่าเริ่ม), 'closed' (ปิดแล้ว), 'all' (ทั้งหมด) */
@@ -432,7 +436,23 @@ export function filterWorkTickets(
   const teamAllow = !teamId && options?.teamIds?.length ? new Set(options.teamIds) : null;
   const groupAllow = options?.groupPersonIds ? new Set(options.groupPersonIds) : null;
   const opProject = options?.opProject?.trim() ?? '';
-  const opType = options?.opType?.trim() ?? '';
+  const opProjectList = (options?.opProjectKeys?.length
+    ? options.opProjectKeys
+    : opProject.split(',')
+  )
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const opProjectSet = opProjectList.length ? new Set(opProjectList) : null;
+  const opTypeList = (options?.opType ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const opTypeSet = opTypeList.length ? new Set(opTypeList) : null;
+  const priorityList = (options?.priority ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const prioritySet = priorityList.length ? new Set(priorityList) : null;
   const dueBucket = options?.dueBucket ?? 'all';
   const statusScope = options?.statusScope;
   const today = options?.today ?? todayInBangkok();
@@ -455,9 +475,15 @@ export function filterWorkTickets(
     if (groupAllow && !groupAllow.has((ticket.assigneeId ?? '').trim())) {
       return false;
     }
-    if (opType) {
+    if (opTypeSet) {
       const displayType = (ticket.opType ?? '').trim() || ticket.type;
-      if (displayType !== opType && ticket.type !== opType) {
+      if (!opTypeSet.has(displayType) && !opTypeSet.has(ticket.type)) {
+        return false;
+      }
+    }
+    if (prioritySet) {
+      const p = (ticket.priority ?? '').trim().toLowerCase();
+      if (!p || !prioritySet.has(p)) {
         return false;
       }
     }
@@ -472,13 +498,13 @@ export function filterWorkTickets(
         return false;
       }
     }
-    if (opProject) {
+    if (opProjectSet) {
       const key = resolveProjectKey(ticket);
       if (opProject === '__none__') {
         if (key) {
           return false;
         }
-      } else if (key !== opProject && resolveProjectLabel(ticket) !== opProject) {
+      } else if (!opProjectSet.has(key) && !opProjectSet.has(resolveProjectLabel(ticket))) {
         return false;
       }
     }
