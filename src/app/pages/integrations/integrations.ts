@@ -643,13 +643,13 @@ export class IntegrationsPage {
   ];
   protected readonly runGridOptions: SfGridOptions = listGridOptions({ pageSize: 8 });
   protected readonly archivedTicketColumns: SfGridColumn[] = [
-    { field: 'id', headerText: 'รหัสใบงาน', width: 130, cellType: 'code' },
-    { field: 'title', headerText: 'หัวข้อใบงาน', width: 240 },
-    { field: 'projectKey', headerText: 'โปรเจกต์', width: 120 },
-    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 180, cellType: 'person', personIdField: 'assigneeId' },
-    { field: 'deletedAt', headerText: 'วันเวลาที่ลบ', width: 170, cellType: 'datetime' },
-    { field: 'reason', headerText: 'เหตุผล', width: 180 },
-    { field: 'actions', headerText: 'การจัดการ', width: 180, textAlign: 'Right', allowFiltering: false, allowSorting: false },
+    { field: 'id', headerText: 'รหัสใบงาน', width: 120, cellType: 'code' },
+    { field: 'title', headerText: 'หัวข้อใบงาน', width: 200 },
+    { field: 'projectKey', headerText: 'โปรเจกต์', width: 110 },
+    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 160, cellType: 'person', personIdField: 'assigneeId' },
+    { field: 'deletedAt', headerText: 'วันเวลาที่ลบ', width: 150, cellType: 'datetime' },
+    { field: 'reason', headerText: 'เหตุผล', width: 140 },
+    { field: 'actions', headerText: 'การจัดการ', width: 170, textAlign: 'Right', allowFiltering: false, allowSorting: false },
   ];
   protected readonly archivedTicketGridOptions: SfGridOptions = listGridOptions({
     id: 'integrations-archived-tickets-grid',
@@ -658,12 +658,12 @@ export class IntegrationsPage {
     exportFileName: 'archived-tickets',
   });
   protected readonly syncBlocklistColumns: SfGridColumn[] = [
-    { field: 'source', headerText: 'แหล่งข้อมูล', width: 130, cellType: 'code' },
-    { field: 'entityType', headerText: 'ประเภท', width: 110 },
-    { field: 'externalId', headerText: 'รหัสภายนอก', width: 150, cellType: 'code' },
-    { field: 'reason', headerText: 'เหตุผล', width: 180 },
-    { field: 'deletedBy', headerText: 'ผู้ดำเนินการ', width: 140 },
-    { field: 'deletedAt', headerText: 'วันที่บล็อก', width: 170, cellType: 'datetime' },
+    { field: 'source', headerText: 'แหล่งข้อมูล', width: 120, cellType: 'code' },
+    { field: 'entityType', headerText: 'ประเภท', width: 100 },
+    { field: 'externalId', headerText: 'รหัสภายนอก', width: 130, cellType: 'code' },
+    { field: 'reason', headerText: 'เหตุผล', width: 160 },
+    { field: 'deletedBy', headerText: 'ผู้ดำเนินการ', width: 130 },
+    { field: 'deletedAt', headerText: 'วันที่บล็อก', width: 150, cellType: 'datetime' },
     { field: 'actions', headerText: 'การจัดการ', width: 120, textAlign: 'Right', allowFiltering: false, allowSorting: false },
   ];
   protected readonly syncBlocklistGridOptions: SfGridOptions = listGridOptions({
