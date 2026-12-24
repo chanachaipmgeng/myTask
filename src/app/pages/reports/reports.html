@@ -109,40 +109,38 @@
         <p class="fine tabular-nums" data-testid="reports-scope-index">
           ดัชนีของช่วงที่เลือก {{ scopeIndexText() }}
         </p>
-        <div class="reports-table-wrap" tabindex="0" role="region" aria-label="ตารางรายงาน เลื่อนแนวนอนได้">
-          <table class="reports-table">
-            <thead>
-              <tr>
-                <th>ทีม</th>
-                <th class="num">คน</th>
-                <th class="num">ใบปิด</th>
-                <th class="num">MD ปิด</th>
-                <th class="num">MD แผน</th>
-                <th class="num">ดัชนีเฉลี่ย</th>
-                <th class="num">แผน %</th>
-                <th class="num">คุณภาพ</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (team of teamTable(); track team.teamId) {
-                <tr [class.is-selected]="team.teamId === teamId()">
-                  <td>{{ team.teamName }}</td>
-                  <td class="num tabular-nums">{{ team.headcount }}</td>
-                  <td class="num tabular-nums">{{ team.closedCount }}</td>
-                  <td class="num tabular-nums">{{ formatMdValue(team.closedMd) }}</td>
-                  <td class="num tabular-nums">{{ formatMdValue(team.plannedMd) }}</td>
-                  <td class="num tabular-nums">{{ formatIndex(team.meanDevelopmentIndex) }}</td>
-                  <td class="num tabular-nums">{{ formatIndex(team.meanPlanIndexPct) }}</td>
-                  <td class="num tabular-nums">{{ formatIndex(team.meanQuality) }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="8">ไม่มีแถวที่ล็อกคะแนนสำหรับทีมนี้ในรอบที่เลือก</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        @if (teamTable().length === 0) {
+          <p class="fine m-0">ไม่มีแถวที่ล็อกคะแนนสำหรับทีมนี้ในรอบที่เลือก</p>
+        } @else {
+          <ng-template #teamClosedMdTpl let-data>
+            <span class="tabular-nums">{{ formatMdValue(data.closedMd) }}</span>
+          </ng-template>
+          <ng-template #teamPlannedMdTpl let-data>
+            <span class="tabular-nums">{{ formatMdValue(data.plannedMd) }}</span>
+          </ng-template>
+          <ng-template #teamIndexTpl let-data>
+            <span class="tabular-nums">{{ formatIndex(data.meanDevelopmentIndex) }}</span>
+          </ng-template>
+          <ng-template #teamPlanTpl let-data>
+            <span class="tabular-nums">{{ formatIndex(data.meanPlanIndexPct) }}</span>
+          </ng-template>
+          <ng-template #teamQualityTpl let-data>
+            <span class="tabular-nums">{{ formatIndex(data.meanQuality) }}</span>
+          </ng-template>
+          <app-sf-grid
+            [data]="teamTable()"
+            [columns]="teamGridColumns"
+            [options]="teamGridOptions"
+            [cellTemplates]="{
+              closedMd: teamClosedMdTpl,
+              plannedMd: teamPlannedMdTpl,
+              meanDevelopmentIndex: teamIndexTpl,
+              meanPlanIndexPct: teamPlanTpl,
+              meanQuality: teamQualityTpl
+            }"
+            (rowDataBound)="onTeamRowBound($event)"
+          />
+        }
       </app-section-card>
 
       <app-section-card

@@ -1037,57 +1037,32 @@
                 ไม่มีใบงานในถังขยะ (ถังขยะว่างเปล่า)
               </div>
             } @else {
-              <div class="overflow-x-auto w-full">
-                <table class="w-full text-xs text-left border-collapse">
-                  <thead>
-                    <tr class="border-b border-[color:var(--line)] text-muted font-semibold bg-slate-500/5">
-                      <th class="p-2.5">รหัสใบงาน</th>
-                      <th class="p-2.5">หัวข้อใบงาน</th>
-                      <th class="p-2.5">โปรเจกต์</th>
-                      <th class="p-2.5">ผู้รับผิดชอบ</th>
-                      <th class="p-2.5">วันเวลาที่ลบ</th>
-                      <th class="p-2.5">เหตุผล</th>
-                      <th class="p-2.5 text-right">การจัดการ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (item of archivedTickets(); track item.id) {
-                      <tr class="border-b border-[color:var(--line)] hover:bg-slate-500/5">
-                        <td class="p-2.5 font-mono font-bold">{{ item.id }}</td>
-                        <td class="p-2.5 font-medium max-w-xs truncate">{{ item.title }}</td>
-                        <td class="p-2.5 text-muted">{{ item.projectKey || '—' }}</td>
-                        <td class="p-2.5 text-muted">
-                          @if (item.assigneeName || item.assigneeId) {
-                            <app-person-avatar [personId]="item.assigneeId ?? ''" [name]="item.assigneeName || item.assigneeId" size="xs" [showName]="true" />
-                          } @else {
-                            —
-                          }
-                        </td>
-                        <td class="p-2.5 text-muted font-mono">{{ item.deletedAt | dateTime }}</td>
-                        <td class="p-2.5 text-muted">{{ item.reason || '—' }}</td>
-                        <td class="p-2.5 text-right flex items-center justify-end gap-1.5">
-                          <app-sf-button
-                            cssClass="e-small e-outline"
-                            type="button"
-                            (click)="restoreArchivedTicket(item.id)"
-                          >
-                            กู้คืน
-                          </app-sf-button>
-                          @if (canEdit()) {
-                            <app-sf-button
-                              cssClass="e-small e-danger"
-                              type="button"
-                              (click)="openPurgeDialog(item)"
-                            >
-                              ลบถาวร
-                            </app-sf-button>
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+              <ng-template #archivedActionsTpl let-data>
+                <div class="flex items-center justify-end gap-1.5">
+                  <app-sf-button
+                    cssClass="e-small e-outline"
+                    type="button"
+                    (click)="restoreArchivedTicket(data.id)"
+                  >
+                    กู้คืน
+                  </app-sf-button>
+                  @if (canEdit()) {
+                    <app-sf-button
+                      cssClass="e-small e-danger"
+                      type="button"
+                      (click)="openPurgeDialog(data)"
+                    >
+                      ลบถาวร
+                    </app-sf-button>
+                  }
+                </div>
+              </ng-template>
+              <app-sf-grid
+                [data]="archivedTicketRows()"
+                [columns]="archivedTicketColumns"
+                [options]="archivedTicketGridOptions"
+                [cellTemplates]="{ actions: archivedActionsTpl }"
+              />
             }
           } @else {
             @if (syncBlocklist().length === 0) {
@@ -1095,42 +1070,21 @@
                 ไม่มีรายการบล็อกลิสต์
               </div>
             } @else {
-              <div class="overflow-x-auto w-full">
-                <table class="w-full text-xs text-left border-collapse">
-                  <thead>
-                    <tr class="border-b border-[color:var(--line)] text-muted font-semibold bg-slate-500/5">
-                      <th class="p-2.5">แหล่งข้อมูล</th>
-                      <th class="p-2.5">ประเภท</th>
-                      <th class="p-2.5">รหัสภายนอก</th>
-                      <th class="p-2.5">เหตุผล</th>
-                      <th class="p-2.5">ผู้ดำเนินการ</th>
-                      <th class="p-2.5">วันที่บล็อก</th>
-                      <th class="p-2.5 text-right">การจัดการ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (b of syncBlocklist(); track b.id) {
-                      <tr class="border-b border-[color:var(--line)] hover:bg-slate-500/5">
-                        <td class="p-2.5 font-mono font-bold">{{ b.source }}</td>
-                        <td class="p-2.5 uppercase font-mono text-[11px]">{{ b.entityType }}</td>
-                        <td class="p-2.5 font-mono font-bold">{{ b.externalId }}</td>
-                        <td class="p-2.5 text-muted">{{ b.reason || '—' }}</td>
-                        <td class="p-2.5 text-muted">{{ b.deletedBy || 'System' }}</td>
-                        <td class="p-2.5 text-muted font-mono">{{ b.deletedAt | dateTime }}</td>
-                        <td class="p-2.5 text-right">
-                          <app-sf-button
-                            cssClass="e-small e-outline"
-                            type="button"
-                            (click)="unblockEntity(b.externalId)"
-                          >
-                            ปลดบล็อก
-                          </app-sf-button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+              <ng-template #blocklistActionsTpl let-data>
+                <app-sf-button
+                  cssClass="e-small e-outline"
+                  type="button"
+                  (click)="unblockEntity(data.externalId)"
+                >
+                  ปลดบล็อก
+                </app-sf-button>
+              </ng-template>
+              <app-sf-grid
+                [data]="syncBlocklistRows()"
+                [columns]="syncBlocklistColumns"
+                [options]="syncBlocklistGridOptions"
+                [cellTemplates]="{ actions: blocklistActionsTpl }"
+              />
             }
           }
         </app-section-card>

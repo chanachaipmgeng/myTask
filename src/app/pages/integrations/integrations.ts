@@ -169,8 +169,6 @@ function emptyCustomFields(): Record<CustomFieldKey, string> {
   };
 }
 
-import { PersonAvatarComponent } from '../../shared/ui/person-avatar/person-avatar';
-
 /** Tickets a sync left out: blocked ones and, in the pilot stage, those of people who are switched off. */
 function skippedNote(skipped: number | undefined): string {
   return skipped ? ` · ข้าม ${skipped} ใบ (ปิดซิงก์ไว้ หรือเจ้าของใบปิดใช้งานอยู่)` : '';
@@ -180,7 +178,6 @@ function skippedNote(skipped: number | undefined): string {
   selector: 'app-integrations',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    PersonAvatarComponent,
     SfButtonComponent,
     SfTooltipComponent,
     FilterChipsComponent,
@@ -645,6 +642,51 @@ export class IntegrationsPage {
     { field: 'added', headerText: 'จำนวนข้อความ', width: 130, textAlign: 'Right', cellType: 'metric', format: 'N0' },
   ];
   protected readonly runGridOptions: SfGridOptions = listGridOptions({ pageSize: 8 });
+  protected readonly archivedTicketColumns: SfGridColumn[] = [
+    { field: 'id', headerText: 'รหัสใบงาน', width: 120, cellType: 'code' },
+    { field: 'title', headerText: 'หัวข้อใบงาน', width: 200 },
+    { field: 'projectKey', headerText: 'โปรเจกต์', width: 110 },
+    { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 160, cellType: 'person', personIdField: 'assigneeId' },
+    { field: 'deletedAt', headerText: 'วันเวลาที่ลบ', width: 150, cellType: 'datetime' },
+    { field: 'reason', headerText: 'เหตุผล', width: 140 },
+    { field: 'actions', headerText: 'การจัดการ', width: 170, textAlign: 'Right', allowFiltering: false, allowSorting: false },
+  ];
+  protected readonly archivedTicketGridOptions: SfGridOptions = listGridOptions({
+    id: 'integrations-archived-tickets-grid',
+    excelExport: true,
+    csvExport: true,
+    exportFileName: 'archived-tickets',
+  });
+  protected readonly syncBlocklistColumns: SfGridColumn[] = [
+    { field: 'source', headerText: 'แหล่งข้อมูล', width: 120, cellType: 'code' },
+    { field: 'entityType', headerText: 'ประเภท', width: 100 },
+    { field: 'externalId', headerText: 'รหัสภายนอก', width: 130, cellType: 'code' },
+    { field: 'reason', headerText: 'เหตุผล', width: 160 },
+    { field: 'deletedBy', headerText: 'ผู้ดำเนินการ', width: 130 },
+    { field: 'deletedAt', headerText: 'วันที่บล็อก', width: 150, cellType: 'datetime' },
+    { field: 'actions', headerText: 'การจัดการ', width: 120, textAlign: 'Right', allowFiltering: false, allowSorting: false },
+  ];
+  protected readonly syncBlocklistGridOptions: SfGridOptions = listGridOptions({
+    id: 'integrations-sync-blocklist-grid',
+    excelExport: true,
+    csvExport: true,
+    exportFileName: 'sync-blocklist',
+  });
+  protected readonly archivedTicketRows = computed(() =>
+    this.archivedTickets().map((item) => ({
+      ...item,
+      projectKey: item.projectKey || '—',
+      assigneeName: item.assigneeName || item.assigneeId || '—',
+      reason: item.reason || '—',
+    })),
+  );
+  protected readonly syncBlocklistRows = computed(() =>
+    this.syncBlocklist().map((row) => ({
+      ...row,
+      reason: row.reason || '—',
+      deletedBy: row.deletedBy || 'System',
+    })),
+  );
 
   // ── GitLab username check (admin) ─────────────────────────────────────────
   @ViewChild('glUserDialog') private glUserDialog?: ConfirmDialogComponent;

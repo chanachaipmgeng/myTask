@@ -323,6 +323,28 @@ export class AdminPage {
   });
 
   protected readonly departmentOverrideCount = computed(() => Object.keys(departmentTrackOverrides()).length);
+  protected readonly departmentTrackColumns: SfGridColumn[] = [
+    { field: 'department', headerText: 'แผนกจาก myProject', width: 260, cellType: 'title-sub', subtitleField: 'mixedNote' },
+    { field: 'count', headerText: 'พนักงาน', width: 110, textAlign: 'Right', cellType: 'metric', suffix: ' คน' },
+    { field: 'effectiveTrackLabel', headerText: 'สายงานที่ใช้อยู่', width: 180, cellType: 'badge', toneMap: trackToneMap },
+    { field: 'sourceLabel', headerText: 'ที่มา', width: 170, cellType: 'badge' },
+    { field: 'selectedValue', headerText: 'กำหนดสายงานคิดคะแนน', width: 240, allowFiltering: false, allowSorting: false },
+  ];
+  protected readonly departmentTrackGridOptions: SfGridOptions = listGridOptions({
+    id: 'admin-department-track-grid',
+    excelExport: true,
+    csvExport: true,
+    exportFileName: 'department-tracks',
+  });
+  protected readonly departmentTrackGridRows = computed(() =>
+    this.departmentTrackRows().map((row) => ({
+      ...row,
+      mixedNote: row.mixedRoleTracks ? 'มีบางคนแยกสายตามตำแหน่ง/ฝ่ายย่อย (เช่น QA, UX/BA)' : '',
+      effectiveTrackLabel: `${row.effectiveTrack} · ${trackShortLabel(row.effectiveTrack)}`,
+      sourceLabel: row.source === 'override' ? 'กำหนดเอง' : `อัตโนมัติ (${row.autoTrack})`,
+      sourceTone: row.source === 'override' ? 'violet' : 'secondary',
+    })),
+  );
 
   protected readonly sixTrackFormulas = computed(() => {
     const w = trackWeights();
