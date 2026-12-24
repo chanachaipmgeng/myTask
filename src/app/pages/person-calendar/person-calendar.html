@@ -5,9 +5,11 @@
         layout="icon-start"
         title="ชั่วโมงที่ลง"
         [value]="hoursValue(summary().hours, 'ชม.')"
-        [hint]="hoursState() === 'ready' ? 'ควรลงถึงวันนี้ ' + summary().expected.toLocaleString('th-TH') + ' ชม. (ไม่นับวันหยุดและวันลา)' : ''"
+        [hint]="hoursState() === 'ready' && judgesHours() ? 'ควรลงถึงวันนี้ ' + summary().expected.toLocaleString('th-TH') + ' ชม. (ไม่นับวันหยุดและวันลา)' : ''"
         accent="info"
       />
+    }
+    @if (judgesHours()) {
       <app-kpi-stat
         layout="icon-start"
         title="วันที่ยังลงไม่ครบ"
@@ -23,7 +25,7 @@
       [hint]="'ทั้งปี ' + leaveDaysThisYear().toLocaleString('th-TH') + ' วัน'"
       accent="violet"
     />
-    @if (!canSeeHours()) {
+    @if (!judgesHours()) {
       <app-kpi-stat layout="icon-start" title="วันหยุดบริษัท" [value]="summary().holidays + ' วัน'" hint="ในเดือนนี้" accent="coral" />
     }
     <app-kpi-stat
@@ -67,7 +69,7 @@
           </span>
         }
         @if (canSeeHours()) {
-          <span class="pcal__note">ส้ม = ลงยังไม่ครบ · เทา = ยังไม่ลง · จุดขาว = มีกิจกรรม Git</span>
+          <span class="pcal__note">{{ hoursNote() }}</span>
         }
       </div>
 

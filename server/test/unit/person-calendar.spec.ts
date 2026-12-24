@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { EmployeeLeave, Ticket } from '../../../shared/domain/models';
 import { buildPersonCalendar, dayOffBook, monthGrid, summarizeMonth } from '../../../shared/domain/person-calendar';
+import { dailyTimeLogFrom, mustLogTime } from '../../../shared/domain/time-log';
 
 const TODAY = '2026-12-16';
 const HOLIDAYS = [{ date: '2026-12-10', name: 'วันรัฐธรรมนูญ' }];
@@ -18,10 +19,10 @@ const ticket = (id: string, patch: Partial<Ticket>) =>
 
 const logged = (date: string, hours: number, ticketIds: string[] = []) => ({ date, hours, ticketIds, hasGitlabActivity: false });
 
-const build = (hours: ReturnType<typeof logged>[] | null, tickets: Ticket[] = []) =>
+const build = (hours: ReturnType<typeof logged>[] | null, tickets: Ticket[] = [], mustLog = (_date: string) => true) =>
   new Map(
     buildPersonCalendar({
-      personId: 'a', ...monthGrid('2026-12'), today: TODAY, hoursPerDay: 6, hours, tickets, dayOff: dayOffBook(HOLIDAYS, LEAVES),
+      personId: 'a', ...monthGrid('2026-12'), today: TODAY, hoursPerDay: 6, mustLog, hours, tickets, dayOff: dayOffBook(HOLIDAYS, LEAVES),
     }).map((day) => [day.date, day]),
   );
 
@@ -61,6 +62,16 @@ describe('the calendar of one person', () => {
     assert.equal(summarizeMonth(days, '2026-12').hours, null);
   });
 
+  it('expects no hours on a day the person need not log, and still shows what they logged', () => {
+    const days = build([logged('2026-12-07', 2), logged('2026-12-15', 2)], [], (date) => date >= '2026-12-14');
+    assert.deepEqual([days.get('2026-12-07')!.target, days.get('2026-12-07')!.hours, days.get('2026-12-07')!.status], [0, 2, 'full']);
+    assert.equal(days.get('2026-12-11')!.status, 'none');
+    assert.equal(days.get('2026-12-14')!.status, 'missing');
+    assert.equal(days.get('2026-12-15')!.status, 'short');
+    const month = summarizeMonth([...days.values()], '2026-12');
+    assert.deepEqual([month.hours, month.expected, month.fullDays, month.shortDays], [4, 18, 0, 3]);
+  });
+
   it('puts the tickets on the day they are due: late first, closed last', () => {
     const days = build([], [
       ticket('OP-3', { dueOn: '2026-12-15', closed: true }),
@@ -90,5 +101,19 @@ describe('the calendar of one person', () => {
       due: 2,
       late: 1,
     });
+  });
+});
+
+describe('who logs hours every day', () => {
+  it('is the developers, from 1 January 2027', () => {
+    for (const track of ['RD', 'RND'] as const) {
+      assert.equal(mustLogTime(track, '2026-12-31'), false);
+      assert.equal(mustLogTime(track, '2027-01-01'), true);
+      assert.equal(dailyTimeLogFrom(track), '2027-01-01');
+    }
+    for (const track of ['Implement', 'IMP', 'QA', 'UXBA', 'SUP', 'INFRA', undefined] as const) {
+      assert.equal(mustLogTime(track, '2027-06-01'), false, String(track));
+      assert.equal(dailyTimeLogFrom(track), null);
+    }
   });
 });

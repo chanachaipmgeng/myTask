@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { dayOffBook } from '../../../../shared/domain/person-calendar';
+import { mustLogTime } from '../../../../shared/domain/time-log';
 import { ApiClient, TeamTimeResponse } from '../../core/api-client';
 import { pageName } from '../../core/page-name';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -204,12 +205,15 @@ export class TeamTimePage {
   /** Weekends, company holidays and leave: what is still expected of each person each day. */
   private readonly dayOff = computed(() => dayOffBook(this.scorecard.holidays(), this.scorecard.leaves()));
 
+  private readonly tracks = computed(() => new Map(this.scorecard.roster().map((p) => [p.id, p.track] as const)));
+
   protected holidayName(date: string): string | null {
     return this.dayOff().holidayName(date);
   }
 
   protected targetFor(personId: string, date: string, target: number): number {
-    return this.dayOff().targetHours(personId, date, target);
+    const track = this.tracks().get(personId);
+    return mustLogTime(track, date) ? this.dayOff().targetHours(personId, date, target) : 0;
   }
 
   /** "หยุด" / "ลา" / "ลาครึ่งวัน" for a day with no hours expected (or fewer), else ''. */
