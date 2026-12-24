@@ -97,7 +97,7 @@ export class WorkspaceFilterBarComponent {
     const on = (key: OrgFilterKey) => this.orgOn(key);
     const f = this.workspaceFilter;
     let count = 0;
-    if (on('status') && f.statusScope() !== 'unclosed') count++;
+    if (on('status') && f.statusPicked()) count++;
     if (on('cycle') && f.cycleId()) count++;
     if (on('year') && f.yearCe() != null) count++;
     if (on('dates') && (f.fromDate() || f.toDate())) count++;

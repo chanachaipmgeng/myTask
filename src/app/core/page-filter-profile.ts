@@ -10,9 +10,13 @@ export type OrgFilterKey =
   | 'dates'
   | 'status';
 
+export type StatusScope = 'unclosed' | 'closed' | 'all';
+
 export interface PageFilterProfile {
   /** มิติที่หน้านี้ใช้ และให้แถบบนแสดง */
   org: readonly OrgFilterKey[];
+  /** สถานะใบงานเมื่อผู้ใช้ยังไม่ได้เลือก — ไม่ระบุ = ทุกสถานะ เพราะหน้าผลงานและคะแนนต้องนับใบที่ปิดแล้ว */
+  statusDefault?: StatusScope;
   /** ไม่แสดงแถบ Global ทั้งแถบ (ค่าที่ประกาศใน org ยังใช้กรองข้อมูลได้) */
   hideBar: boolean;
 }
@@ -53,7 +57,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return NONE;
   }
   if (path.startsWith('/work') || (path.startsWith('/org/teams/') && path.includes('/work'))) {
-    return { org: WORK, hideBar: false };
+    return { org: WORK, statusDefault: 'unclosed', hideBar: false };
   }
   if (path === '/cockpit') {
     return { org: COCKPIT, hideBar: false };
@@ -78,7 +82,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   }
   if (path.startsWith('/quality/tickets')) {
     // สาย/ชนิดใบงานอยู่บนแถบหลักจุดเดียว — หน้ารายการไม่มี dropdown ซ้ำ
-    return { org: TICKET_LIST, hideBar: false };
+    return { org: TICKET_LIST, statusDefault: 'closed', hideBar: false };
   }
   if (
     path.startsWith('/quality/audit') ||

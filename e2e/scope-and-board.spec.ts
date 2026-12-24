@@ -250,17 +250,17 @@ test('QA page: with writeback off sending back a myProject ticket says why it ca
 test('a team lead is not offered buttons to pages only the admin may open', async ({ page }) => {
   await loginAs(page, 'watchara');
   await page.goto('/reports');
-  await expect(page.locator('app-section-card').getByText('ยังไม่มีรอบที่ล็อกคะแนน')).toBeVisible();
+  await expect(page.getByText(/ยังไม่มีรอบที่ล็อกคะแนน/).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'ไปหน้าตรวจและล็อกคะแนน' })).toHaveCount(0);
+  // The old address opens the tab that took this page over.
   await page.goto('/insights/report');
-  await expect(page.getByRole('button', { name: 'คำนวณใหม่' })).toBeVisible();
+  await expect(page).toHaveURL(/\/quality\/time-audit\?.*tab=bottlenecks/);
+  await expect(page.getByRole('button', { name: /คำนวณใหม่/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toHaveCount(0);
 
   await loginAs(page, 'chanachai');
   await page.goto('/reports');
   await expect(page.getByRole('link', { name: 'ไปหน้าตรวจและล็อกคะแนน' })).toBeVisible();
-  await page.goto('/insights/report');
-  await expect(page.getByRole('link', { name: 'ตั้งค่าการซิงก์' })).toBeVisible();
 });
 
 /** IMP-OPEN as a myProject ticket in review; the names and the save are answered here. */

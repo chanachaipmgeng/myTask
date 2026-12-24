@@ -420,6 +420,7 @@ export class CockpitPage {
     const target = INDEX_TARGET;
     const onScore = kpis.mainScore >= target;
     const noClosed = kpis.closedCount === 0;
+    const noScore = noClosed && kpis.mainScore === 0;
     const unowned = this.isMine()
       ? 0
       : countUnownedOpenForPeople(this.scorecard.tickets(), this.scorecard.people(), this.glancePeople());
@@ -431,11 +432,13 @@ export class CockpitPage {
     return [
       {
         label: this.isMine() ? 'ดัชนีผลงานของฉัน' : 'ดัชนีเฉลี่ยรายคนของทีม',
-        value: kpis.mainScore,
-        hint: onScore
-          ? `ผ่านเป้า +${(kpis.mainScore - target).toFixed(1)} · เป้า ${target}`
-          : `ต่ำกว่าเป้า ${(target - kpis.mainScore).toFixed(1)} · เป้า ${target}`,
-        tone: onScore ? 'good' : 'bad',
+        value: noScore ? '—' : kpis.mainScore,
+        hint: noScore
+          ? `${NO_CLOSED_IN_WINDOW_HINT} · เป้า ${target}`
+          : onScore
+            ? `ผ่านเป้า +${(kpis.mainScore - target).toFixed(1)} · เป้า ${target}`
+            : `ต่ำกว่าเป้า ${(target - kpis.mainScore).toFixed(1)} · เป้า ${target}`,
+        tone: noScore ? 'neutral' : onScore ? 'good' : 'bad',
       },
       {
         label: 'ภาระงานในมือ',

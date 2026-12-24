@@ -198,12 +198,13 @@ export class TicketsPage {
     this.browse.setStatus(this.route.snapshot.queryParamMap.get('status') ?? (qParam ? 'all' : 'done'));
     inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     // ถ้าผู้ใช้เปลี่ยนสถานะจากแถบตัวกรองกลาง ให้ซิงก์เข้ากับชิปสถานะของหน้านี้ด้วย
-    let prevWsStatus = this.workspace.statusScope();
+    // (เทียบค่าที่เลือกเอง ไม่ใช่ค่าที่ใช้อยู่ เพราะค่าเริ่มต้นเปลี่ยนตามหน้าตอนย้ายหน้า)
+    let prevWsStatus = this.workspace.statusChoice();
     effect(() => {
-      const next = this.workspace.statusScope();
+      const next = this.workspace.statusChoice();
       if (next === prevWsStatus) return;
       prevWsStatus = next;
-      this.browse.setStatus(next === 'closed' ? 'done' : next === 'all' ? 'all' : 'open');
+      this.browse.setStatus(next === 'unclosed' ? 'open' : next === 'all' ? 'all' : 'done');
       this.remotePage.set(1);
     });
     // คน/ขอบเขตคนเปลี่ยนจากแถบตัวกรองหลัก → กลับหน้า 1

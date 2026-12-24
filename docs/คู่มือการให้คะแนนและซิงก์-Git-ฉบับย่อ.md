@@ -117,7 +117,7 @@
 ### ลำดับการทำงานอัตโนมัติ (End-to-End Automation Pipeline)
 
 1. **ขั้นที่ 1 — ซิงก์ใบงาน & เติม Auto-SLA ข้ามวันหยุด (`myProject → myTask`)**:
-   - Cron รันทุก `15 นาที` (หรือกดซิงก์มือบน `/integrations`) ดึง Work Packages จาก `myprojectplus.myhr.co.th` (API v3, pagination `offset += 1`)
+   - Cron รันทุก `15 นาที` หรือตาม `OPENPROJECT_SYNC_CRON` (หรือกดซิงก์มือบน `/integrations`) ดึง Work Packages จาก `myprojectplus.myhr.co.th` (API v3, pagination `offset += 1`)
    - หากใบงานยังไม่มี `policyDate` / `dueDate` ระบบ **Auto-SLA** จะบวกวันทำการ (ข้ามเสาร์–อาทิตย์และวันหยุดบริษัทจาก `/admin/holidays`) จาก `CF43 Receipt Date` ตามชนิดงาน (`Bug-Investigate/Ops = 2 วัน`, `Bug-Fix/Spike = 3 วัน`, `Feature/CR/TechDebt = 5 วัน`) พร้อมเติม `alertDate` ล่วงหน้า `1 วันทำการ` และติดป้าย **`Auto`** เฉพาะใน Scorecard (**ไม่เขียนทับ myProject**)
    - ระบบล็อกค่า `first_due_on` ครั้งแรกไว้ถาวร ป้องกันการแก้กำหนดส่งย้อนหลัง
 2. **ขั้นที่ 2 — สร้าง Branch & ซิงก์ GitLab (`mygitplus → myTask`)**:

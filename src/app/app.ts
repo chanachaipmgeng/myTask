@@ -66,12 +66,13 @@ import {
   matchNavId,
   screenTitle,
 } from './core/navigation';
+import { withoutOlderClosed } from '../../shared/domain/closed-window';
 import { environmentBadge } from '../../shared/domain/deployment';
 import { countTeamOpenTickets } from '../../shared/domain/ticket-counts';
 import { resolvePersonTeamId } from '../../shared/domain/work-views';
 
 /** Workspace-wide filters (WorkspaceFilter) that follow the user from page to page. */
-const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'person', 'statusScope', 'track', 'cycle', 'from', 'to', 'year'] as const;
+const GLOBAL_NAV_QUERY_KEYS = ['teamId', 'project', 'type', 'priority', 'person', 'statusScope', 'track', 'cycle', 'from', 'to', 'year'] as const;
 
 import { GlobalSearchService } from './core/global-search.service';
 import { GlobalSearchDialogComponent } from './shared/ui/global-search-dialog/global-search-dialog';
@@ -507,7 +508,8 @@ export class App implements AfterViewInit {
     if (!person) return null;
     const quota = weeklyQuotas()[person.level];
     const tickets = this.scorecard.tickets();
-    const dash = personDashboard(person, tickets, {
+    // Same year window as /me: in January the tickets closed last year are still loaded.
+    const dash = personDashboard(person, withoutOlderClosed(tickets, todayInBangkok()), {
       weights: trackWeights(),
       quota,
       serverScore: this.scorecard.serverPersonScoreFor(person.id),
