@@ -17,7 +17,8 @@
 
   <div kpi>
     @if (points().length === 0 && typeFilter() === 'all' && share().spikeMd === 0) {
-      <app-data-source-notice
+      <app-empty-state
+        variant="banner"
         title="ยังไม่มีใบงาน AI, Spike, myBOX หรือ AI Agent ในขอบเขตนี้"
         detail="หน้านี้นับจากประเภทใบงานใน myProject · จะมีตัวเลขเมื่อมีใบประเภทเหล่านี้ในทีมหรือคนที่เลือก ลองเปลี่ยนทีมที่แถบตัวกรองด้านบน"
       />

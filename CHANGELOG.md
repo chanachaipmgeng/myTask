@@ -6,6 +6,11 @@
 
 ## ยังไม่ออกเวอร์ชัน
 
+### ยุบ Component ซ้ำ ลบไฟล์เก่า และจัดแนว Toolbar หน้า Admin (ชุดที่ 1)
+- **ยุบ `app-data-source-notice` เข้ากับ `app-empty-state`**: เพิ่ม `variant="banner"` ใน `EmptyStateComponent` แล้วเปลี่ยนหน้า `/quality/ai`, `/mygit`, `/team/time` มาใช้ตัวเดียวกัน พร้อมลบ `src/app/shared/ui/data-source-notice`
+- **ลบไฟล์หน้าเก่าที่ไม่ได้ใช้งาน**: ลบ `src/app/pages/analytics/analytics.ts` และ `analytics.html` (เส้นทาง `/analytics` redirect ไป `/quality/time-audit?tab=bottlenecks` แล้ว)
+- **จัด `.list-toolbar` หน้า Admin**: ปรับช่องค้นหาใน `/admin/master-data` ให้ชิดซ้ายพร้อมปุ่มล้าง `×`, และจัดแถบกรอง+สลับมุมมอง `ตาราง | การ์ด` ใน `/admin` (`สิทธิ์ & พนักงาน`) ด้วย `.list-toolbar`
+
 ### มาตรฐานแถบตัวกรองกลางและแถบค้นหาตาราง (Filter & List Toolbar)
 - **แถบตัวกรองกลาง (`app-workspace-filter-bar`)**: หน้าที่มีตัวกรองรองพับเข้าปุ่ม `ตัวกรองเพิ่ม` แบบเดียวกันทุกความกว้างเดสก์ท็อป (`hasExtraFilters`), และปรับ `/admin/projects` ใน `page-filter-profile` ให้แสดงเฉพาะ `กลุ่ม` (ไม่แสดงตัวกรองใบงานที่ไม่เกี่ยวข้อง) พร้อมกระชับคอลัมน์ตารางโปรเจกต์ (`admin-projects-catalog-grid-v6`) ไม่ให้ปุ่ม `แดชบอร์ด`/`ดูงาน` ตกขอบที่ `1280×800`
 - **แถบเครื่องมือตารางแถวเดียว (`.list-toolbar`)**: ย้ายช่องค้นหา ตัวเรียง และสวิตช์ `การ์ด | ตาราง` ออกจากหัวหน้า `<app-page-head>` มาวางใน `.list-toolbar` เหนือตาราง/การ์ดใน `/workspace/people`, `/people` และ `/work/list`

@@ -52,7 +52,8 @@
 
   <div kpi>
     @if (gitNotice(); as notice) {
-      <app-data-source-notice
+      <app-empty-state
+        variant="banner"
         [title]="notice.title"
         [detail]="notice.detail"
         [tone]="notice.tone"

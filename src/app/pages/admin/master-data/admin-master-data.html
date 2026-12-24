@@ -59,11 +59,13 @@
   </div>
 
   <app-section-card main [title]="activeTabTitle()">
-    <div class="flex flex-wrap items-center justify-end gap-3 mb-3">
-      <div class="w-full sm:w-64">
+    <div class="list-toolbar mb-3">
+      <div class="list-toolbar__left">
         <app-sf-textbox
           placeholder="ค้นหาชื่อ, รหัส, หมวด..."
           [value]="searchQuery()"
+          [clearButton]="true"
+          width="260px"
           (valueInput)="searchQuery.set($event)"
           (valueChange)="searchQuery.set($event)"
         />

@@ -18,7 +18,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
   BadgeTone,
-  DataSourceNoticeComponent,
+  EmptyStateComponent,
   FilterChipOption,
   FilterChipsComponent,
   KpiStatCardComponent,
@@ -48,7 +48,7 @@ type InboxTab = 'activity' | 'mrs' | 'unmatched' | 'tickets' | 'sync';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SfButtonComponent,
-    DataSourceNoticeComponent,
+    EmptyStateComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageHeadComponent,

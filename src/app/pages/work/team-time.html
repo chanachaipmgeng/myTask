@@ -32,7 +32,8 @@
 
   <div kpi>
     @if (data()?.source === 'live' && isEmptyWeek() && scope() !== 'mine') {
-      <app-data-source-notice
+      <app-empty-state
+        variant="banner"
         [title]="'ยังไม่มีใครลงเวลาใน myProject ช่วง ' + displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
         detail="หน้านี้อ่านเวลาที่ลงในใบงาน · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน"
       />

@@ -173,44 +173,47 @@
     [badge]="filteredRoster().length + ' / ' + roster().length + ' คน'"
     badgeTone="danger"
   >
-    <div class="flex flex-wrap items-center gap-2 mb-3">
-      <app-sf-dropdown
-        [items]="rosterTeamFilterOptions()"
-        [value]="rosterTeamFilter()"
-        [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาแผนก/ทีม...', placeholder: 'ทุกแผนก/ทีม', width: '175px', popupWidth: '280px', cssClass: 'e-outline' }"
-        (valueChange)="onRosterTeamFilter($event)"
-      />
-      <app-sf-dropdown
-        [items]="rosterTrackFilterOptions()"
-        [value]="rosterTrackFilter()"
-        [options]="{ placeholder: 'ทุกสายงาน', width: '145px', cssClass: 'e-outline' }"
-        (valueChange)="onRosterTrackFilter($event)"
-      />
-      <app-sf-dropdown
-        [items]="rosterRoleFilterOptions"
-        [value]="rosterRoleFilter()"
-        [options]="{ placeholder: 'ทุกสิทธิ์', width: '145px', cssClass: 'e-outline' }"
-        (valueChange)="onRosterRoleFilter($event)"
-      />
-      <app-filter-chips
-        [options]="rosterViewOptions"
-        [value]="rosterViewMode()"
-        (valueChange)="setRosterView($event)"
-      />
-      <div class="w-full sm:w-56">
+    <div class="list-toolbar mb-3">
+      <div class="list-toolbar__left">
         <app-sf-textbox
           placeholder="ค้นหาชื่อ / อีเมล / ตำแหน่ง..."
           [value]="personQuery()"
           [clearButton]="true"
+          width="240px"
           (valueInput)="onPersonQuery($event)"
           (valueChange)="onPersonQuery($event)"
         />
+        <app-sf-dropdown
+          [items]="rosterTeamFilterOptions()"
+          [value]="rosterTeamFilter()"
+          [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาแผนก/ทีม...', placeholder: 'ทุกแผนก/ทีม', width: '175px', popupWidth: '280px', cssClass: 'e-outline' }"
+          (valueChange)="onRosterTeamFilter($event)"
+        />
+        <app-sf-dropdown
+          [items]="rosterTrackFilterOptions()"
+          [value]="rosterTrackFilter()"
+          [options]="{ placeholder: 'ทุกสายงาน', width: '145px', cssClass: 'e-outline' }"
+          (valueChange)="onRosterTrackFilter($event)"
+        />
+        <app-sf-dropdown
+          [items]="rosterRoleFilterOptions"
+          [value]="rosterRoleFilter()"
+          [options]="{ placeholder: 'ทุกสิทธิ์', width: '145px', cssClass: 'e-outline' }"
+          (valueChange)="onRosterRoleFilter($event)"
+        />
+        @if (hasRosterFilter()) {
+          <app-sf-button cssClass="e-small e-flat" type="button" (click)="clearRosterFilters()">
+            ล้างกรอง
+          </app-sf-button>
+        }
       </div>
-      @if (hasRosterFilter()) {
-        <app-sf-button cssClass="e-small e-flat" type="button" (click)="clearRosterFilters()">
-          ล้างกรอง
-        </app-sf-button>
-      }
+      <div class="list-toolbar__right">
+        <app-filter-chips
+          [options]="rosterViewOptions"
+          [value]="rosterViewMode()"
+          (valueChange)="setRosterView($event)"
+        />
+      </div>
     </div>
 
     <!-- DataGrid View -->

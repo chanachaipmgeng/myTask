@@ -15,7 +15,7 @@ import { mondayOfWeek, shiftIsoDay } from '../../core/work-views';
 import { todayInBangkok } from '../../core/workflow';
 import { leaveDayFraction, leaveTypeLabel } from '../../../../shared/domain/leaves';
 import { ticketsToLogTimeOn } from '../../../../shared/domain/time-log';
-import { DataSourceNoticeComponent, FilterChipsComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, ScopeLinkComponent, SectionCardComponent, StatusBadgeComponent, formatDateOnly } from '../../shared/ui';
+import { EmptyStateComponent, FilterChipsComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, ScopeLinkComponent, SectionCardComponent, StatusBadgeComponent, formatDateOnly } from '../../shared/ui';
 import { SfDialogComponent, SfDialogOptions } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
@@ -28,7 +28,7 @@ import { TicketTimeFormComponent } from '../../shared/ui/ticket-time-form/ticket
   selector: 'app-team-time',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DataSourceNoticeComponent,
+    EmptyStateComponent,
     FilterChipsComponent,
     FormFieldComponent,
     KpiStatCardComponent,
