@@ -69,7 +69,7 @@ export interface CalendarDay {
   hours: number | null;
   ticketIds: string[];
   hasGit: boolean;
-  /** `none`: nothing to judge — a day off, still to come, or the hours are not known. */
+  /** `none`: nothing to judge — a day off or one they need not log, still to come, or the hours are not known. */
   status: 'full' | 'short' | 'missing' | 'none';
   due: CalendarDueTicket[];
 }
@@ -80,6 +80,8 @@ export interface PersonCalendarInput {
   to: string;
   today: string;
   hoursPerDay: number;
+  /** Whether the person must log hours that day; no hours are expected of them on the others. */
+  mustLog: (date: string) => boolean;
   /** Null when the hours are not known: no day is then said to be short. */
   hours: readonly { date: string; hours: number; ticketIds: string[]; hasGitlabActivity: boolean }[] | null;
   tickets: readonly Ticket[];
@@ -109,7 +111,7 @@ export function buildPersonCalendar(input: PersonCalendarInput): CalendarDay[] {
   for (let date = input.from; date <= input.to; date = addDays(date, 1)) {
     const day = logged.get(date);
     const hours = input.hours ? (day?.hours ?? 0) : null;
-    const target = dayOff.targetHours(personId, date, input.hoursPerDay);
+    const target = input.mustLog(date) ? dayOff.targetHours(personId, date, input.hoursPerDay) : 0;
     days.push({
       date,
       holiday: dayOff.holidayName(date),

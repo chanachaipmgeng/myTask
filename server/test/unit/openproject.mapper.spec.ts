@@ -618,6 +618,21 @@ describe('Policy & SLA dates sync + Auto-SLA rules', () => {
     assert.equal(ticket.size, 'M');
   });
 
+  // The developers fill in Actual Man-hours when a ticket closes and log hours day by day as well. Whichever
+  // was not filled in completely must not lower the actual effort.
+  it('takes the larger of the logged hours and Actual Man-hours', () => {
+    const actual = (spentTime: string | null, field: number | null, entries?: number) =>
+      mapWorkPackage(
+        { ...sampleWp(), spentTime, customField189: field },
+        { ...baseCtx(), spentHours: new Map(entries === undefined ? [] : [[100, entries]]) },
+      ).actualMd;
+    assert.equal(actual('PT2H', 12), 2, 'only part of the hours logged');
+    assert.equal(actual('PT12H', 3), 2, 'more logged than the field says');
+    assert.equal(actual(null, 12, 2), 2, 'hours added up from the entries of a full sync');
+    assert.equal(actual('PT12H', null), 2);
+    assert.equal(actual(null, null), 0, 'nothing filled in at all');
+  });
+
   it('preserves leading asterisk in activity status names for closedOn, readyForQaAt, and reopenCount', () => {
     const activities = [
       { createdAt: '2026-11-10T03:00:00Z', details: [{ raw: 'Status changed from Work in Progress to *Developed' }] },

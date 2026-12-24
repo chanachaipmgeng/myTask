@@ -112,8 +112,9 @@ export interface OpenProjectMapping {
     exceptionTag: string;
     rdWorkTrack: string;
     spikeOutcome: string;
-    /** Man-hours fallback custom fields (used when standard estimatedTime/spentTime are 0) */
+    /** Used when the standard estimatedTime is 0. */
     estimatedHours: string;
+    /** The larger of this and the logged time counts as the actual hours. */
     actualHours: string;
     /** Test Failed count custom field (used alongside activity reopen detection) */
     testFailedCount: string;
@@ -571,7 +572,8 @@ export function mapWorkPackage(wp: OpWorkPackage, ctx: MapContext): Ticket {
 
   const nativeSpentHours = ctx.spentHours.get(wp.id) ?? isoDurationToHours(wp.spentTime);
   const cfActualHours = asNonNegFloat(customValue(wp, cf.actualHours));
-  const spentHours = nativeSpentHours > 0 ? nativeSpentHours : (cfActualHours ?? 0);
+  // Whichever was not filled in completely must not lower the actual effort (decided 25 December 2026).
+  const spentHours = Math.max(nativeSpentHours, cfActualHours ?? 0);
   const opEstimateMd = round2(estimateHours / ctx.hoursPerMd);
   // Lead ยืนยัน Estimate ที่ระบบเสนอไว้ → คงไว้จนกว่า myProject จะมีชั่วโมงประมาณของตัวเอง
   const leadEstimateMd =
