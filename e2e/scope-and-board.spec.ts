@@ -97,11 +97,11 @@ test('person page: a Support person is labelled Support and sees the Support for
   await expect(page.getByText('สูตร Implement')).toHaveCount(0);
 });
 
-for (const [name, mine, team] of [
-  ['Git & MR', '/mygit?scope=mine', '/mygit'],
-  ['time log', '/me/time', '/team/time'],
-]) {
-  test(`${name}: my page and the team page link to each other instead of a switch inside the page`, async ({ page }) => {
+for (const [name, mine, me, tab, team] of [
+  ['Git & MR', '/mygit?scope=mine', '/me', 'git', '/mygit'],
+  ['time log', '/me/time', '/me', 'schedule', '/team/time'],
+] as const) {
+  test(`${name}: my tab and the team page link to each other instead of a switch inside the page`, async ({ page }) => {
     await loginAs(page, 'watchara');
     await page.goto(mine);
     const toTeam = page.getByRole('link', { name: 'ดูของทีม' });
@@ -110,7 +110,7 @@ for (const [name, mine, team] of [
     await toTeam.click();
     await expect(page).toHaveURL((url) => url.pathname === team && url.searchParams.get('scope') === null);
     await page.getByRole('link', { name: 'ดูของฉัน' }).click();
-    await expect(page).toHaveURL((url) => url.pathname === mine.split('?')[0]);
+    await expect(page).toHaveURL((url) => url.pathname === me && url.searchParams.get('tab') === tab);
     await expect(toTeam).toBeVisible();
   });
 }

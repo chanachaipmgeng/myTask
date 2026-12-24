@@ -1,7 +1,7 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 
-// One calendar holds a person's hours, leave, company holidays and due tickets. It is that person's own page
-// (/me/time) and the calendar tab of their page. watchara leads kanchawee.
+// One calendar holds a person's hours, leave, company holidays and due tickets. The old address /me/time
+// opens the calendar tab of /me, and the same calendar is the tab of their page. watchara leads kanchawee.
 const WEB = 'http://127.0.0.1:4310';
 const MONTH = { from: '2026-12-28', to: '2027-01-31' };
 
@@ -107,7 +107,9 @@ async function expectWholeMonth(page: Page): Promise<void> {
 
 test('my calendar holds my hours, leave, company holidays and due tickets', async ({ page }) => {
   const asked = await open(page, 'kanchawee', '/me/time', { hours: HOURS });
-  await expect(page.getByRole('heading', { name: 'ปฏิทิน & ลงเวลาของฉัน' })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.pathname === '/me' && url.searchParams.get('tab') === 'schedule');
+  await expect(page.getByRole('heading', { name: 'ภาพรวมของฉัน' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'ปฏิทิน & เวลา' })).toHaveAttribute('aria-selected', 'true');
   await expectWholeMonth(page);
   expect(asked.map((q) => [q.get('personId'), q.get('from'), q.get('to')])[0]).toEqual(['kanchawee', MONTH.from, MONTH.to]);
 });
@@ -266,7 +268,7 @@ test('a day with many due tickets shows three and says how many more', async ({ 
 
 test('the old calendar address opens the calendar of today', async ({ page }) => {
   await open(page, 'watchara', '/schedule');
-  await expect(page).toHaveURL((url) => url.pathname === '/me/time');
+  await expect(page).toHaveURL((url) => url.pathname === '/me' && url.searchParams.get('tab') === 'schedule');
   await page.goto('/schedule?scope=team&teamId=implement');
   await expect(page).toHaveURL((url) => url.pathname === '/team/schedule' && url.searchParams.get('teamId') === 'implement' && !url.searchParams.has('scope'));
   await expect(page.getByRole('heading', { name: 'ปฏิทินทีม & วันลา' })).toBeVisible();
@@ -274,5 +276,5 @@ test('the old calendar address opens the calendar of today', async ({ page }) =>
 
 test('a member who opens the team calendar lands on their own', async ({ page }) => {
   await open(page, 'kanchawee', '/team/schedule');
-  await expect(page).toHaveURL((url) => url.pathname === '/me/time');
+  await expect(page).toHaveURL((url) => url.pathname === '/me' && url.searchParams.get('tab') === 'schedule');
 });

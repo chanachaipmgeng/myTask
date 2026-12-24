@@ -149,6 +149,11 @@
       }
 
       @if (activeTab() === 'schedule') {
+        @if (home()) {
+          <div class="flex flex-wrap gap-2">
+            <app-scope-link />
+          </div>
+        }
         <app-person-calendar [personId]="personId()" [tickets]="tickets()" />
       }
 
@@ -165,7 +170,7 @@
       @if (activeTab() === 'git') {
         <div class="flex flex-wrap gap-2">
           @if (home()) {
-            <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" [queryParams]="{ scope: 'mine' }">เปิด Git &amp; MR ของฉัน</app-sf-button>
+            <app-scope-link />
           } @else {
             <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" queryParamsHandling="preserve">เปิด Git &amp; MR ของทีม</app-sf-button>
           }
@@ -465,7 +470,7 @@
                   </app-sf-button>
                 }
                 @if (reply.route) {
-                  <app-sf-button cssClass="e-outline e-small" [routerLink]="reply.route">{{ reply.routeLabel || 'เปิดดู' }}</app-sf-button>
+                  <app-sf-button cssClass="e-outline e-small" [routerLink]="reply.route" [queryParams]="reply.queryParams ?? null">{{ reply.routeLabel || 'เปิดดู' }}</app-sf-button>
                 }
               </div>
             </div>
