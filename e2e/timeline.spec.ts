@@ -171,8 +171,9 @@ test('timeline: by person, the tickets keep their dates and a person has no bar 
   await page.getByText('มุมมองตามคน').first().click();
   const rows = () =>
     page.evaluate(() => {
-      const chart = (document.querySelector('.e-gantt') as unknown as { ej2_instances: any[] }).ej2_instances[0];
-      return chart.viewType === 'ResourceView'
+      // Changing the view replaces the chart, so for a moment there is none.
+      const chart = (document.querySelector('.e-gantt') as unknown as { ej2_instances?: any[] } | null)?.ej2_instances?.[0];
+      return chart?.viewType === 'ResourceView'
         ? chart.flatData.map((r: any) => ({ ticket: r.taskData.TaskID as string, start: r.ganttProperties.startDate, children: r.hasChildRecords }))
         : [];
     });

@@ -312,7 +312,8 @@ test('hand a ticket on: a member does it from the list and the board, and a refu
   const search = page.locator('.e-ddl.e-popup-open .e-input-filter');
   await expect(search).toBeFocused();
   await search.pressSequentially('review');
-  const names = page.locator('.e-ddl.e-popup-open .e-list-item');
+  // The name alone: the row also holds the person's picture, and its initials count as text.
+  const names = page.locator('.e-ddl.e-popup-open .e-list-item .sf-ddl-person__label');
   await expect(names).toHaveText(['ผู้ตรวจ Reviewer']);
   await names.click();
   await save.click();
