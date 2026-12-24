@@ -57,7 +57,7 @@
   />
   <app-kpi-stat
     title="ปิดสมบูรณ์แล้ว"
-    [state]="o.dataState()"
+    [state]="o.closedState()"
     [value]="o.view().closedCount"
     [trendValue]="o.view().closedCount === 0 ? 'ยังไม่มีงานปิด' : o.closedProgressPct() + '% ปิดแล้ว'"
     [trendDirection]="o.view().closedCount > 0 && o.view().index >= o.view().target ? 'up' : 'flat'"

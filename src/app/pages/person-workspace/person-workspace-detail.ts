@@ -128,6 +128,7 @@ export class PersonWorkspaceDetailPage {
   protected readonly overview = new PersonOverview({
     personId: () => this.selectedPersonId(),
     tickets: () => this.closedSource.tickets(),
+    closedPending: () => this.closedSource.pending(),
     mine: false,
   });
   private readonly heldCard = viewChild('heldCard', { read: ElementRef });
@@ -328,7 +329,7 @@ export class PersonWorkspaceDetailPage {
       },
       {
         label: 'แผนส่งมอบ',
-        value: pct === null ? '—' : `${pct.toFixed(0)}%`,
+        value: this.closedSource.pending() ? '…' : pct === null ? '—' : `${pct.toFixed(0)}%`,
         hint: this.planDeliveryHint() || 'ยังไม่มีโควตาในช่วงนี้',
         tone: pct === null ? 'neutral' : pct >= 80 ? 'good' : 'bad',
         accent: 'teal',

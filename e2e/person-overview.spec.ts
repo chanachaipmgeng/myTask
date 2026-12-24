@@ -7,6 +7,8 @@ const CARDS = ['กำลังทำ', 'ปิดสมบูรณ์แล้
 async function openAs(page: Page, personId: string, path: string): Promise<void> {
   const res = await page.request.post('/api/auth/dev', { data: { personId }, headers: { Origin: WEB } });
   expect(res.ok(), `dev login as ${personId}`).toBeTruthy();
+  // The numbers count up from 0 otherwise, and a slow machine reads them on the way.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(path);
   await page.waitForLoadState('networkidle');
 }
@@ -25,19 +27,12 @@ const card = (page: Page, title: string | RegExp): Locator =>
   page.locator('app-kpi-stat').filter({ has: page.locator('.kpi-stat__title', { hasText: title }) });
 const section = (page: Page, title: string): Locator => page.locator('app-section-card').filter({ hasText: title }).first();
 
-/** The card values once their count-up has stopped. */
+const value = (page: Page, title: string | RegExp): Locator => card(page, title).locator('.kpi-stat__value');
+
+/** The card values, once none of them is still loading. */
 async function numbers(page: Page): Promise<string[]> {
-  const read = () => Promise.all(CARDS.map((title) => card(page, title).locator('.kpi-stat__value').innerText()));
-  let last = await read();
-  await expect
-    .poll(async () => {
-      const now = await read();
-      const same = now.join() === last.join();
-      last = now;
-      return same;
-    }, { intervals: [600] })
-    .toBe(true);
-  return last;
+  for (const title of CARDS) await expect(value(page, title)).toHaveText(/\d/);
+  return Promise.all(CARDS.map((title) => value(page, title).innerText()));
 }
 
 test('a lead sees the same numbers and work on a person’s page as that person on their first page', async ({ page }) => {
@@ -95,4 +90,20 @@ test('switching to another person changes every number to theirs', async ({ page
   await expect(page.getByRole('heading', { name: 'พนักงาน · ณัฐภัทร' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(await numbers(page)).toEqual(own);
+});
+
+test('the closed tickets are not counted before all of them are there', async ({ page }) => {
+  let answer = (): void => undefined;
+  const asked = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/api/cockpit/closed-tickets*', async (route) => {
+    await asked;
+    await route.continue();
+  });
+  const res = await page.request.post('/api/auth/dev', { data: { personId: 'watchara' }, headers: { Origin: WEB } });
+  expect(res.ok()).toBeTruthy();
+  await page.goto('/workspace/people/kanchawee');
+  await expect(value(page, 'กำลังทำ')).toHaveText('1');
+  await expect(value(page, 'ปิดสมบูรณ์แล้ว')).toHaveText('…');
+  answer();
+  await expect(value(page, 'ปิดสมบูรณ์แล้ว')).toHaveText('3');
 });
