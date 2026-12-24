@@ -9,7 +9,7 @@
   } @else {
     <app-page-head
       [title]="pageName('adm-rbac')"
-      description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดย่อยที่แถบด้านบน"
+      description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดย่อยด้านล่าง"
     />
   }
 
@@ -617,15 +617,15 @@
     }
 
     <p class="fine text-muted mb-2 md:hidden">เลื่อนตารางไปทางขวาเพื่อดูทีมทั้งหมด</p>
-    <div class="overflow-x-auto border border-[color:var(--line)] rounded-lg" appTabScroller>
+    <div class="max-w-full overflow-x-auto border border-[color:var(--line)] rounded-lg" appTabScroller>
       <table class="w-full text-left text-xs border-collapse">
         <thead>
           <tr class="bg-slate-100 dark:bg-slate-800 border-b border-[color:var(--line)]">
-            <th class="p-2.5 font-bold border-r border-[color:var(--line)] min-w-[160px] sticky left-0 z-[1] bg-slate-100 dark:bg-slate-800">
+            <th class="p-1.5 font-bold border-r border-[color:var(--line)] min-w-[140px] sticky left-0 z-[1] bg-slate-100 dark:bg-slate-800">
               ทีมต้นทาง \ ทีมที่มองเห็น
             </th>
             @for (target of orgTeams(); track target.id) {
-              <th class="p-2.5 text-center font-semibold min-w-[90px] border-r border-[color:var(--line)]">
+              <th class="p-1.5 text-center font-semibold min-w-[72px] border-r border-[color:var(--line)]">
                 {{ target.label.split(' - ')[0] || target.label }}
               </th>
             }
@@ -634,11 +634,11 @@
         <tbody>
           @for (source of orgTeams(); track source.id) {
             <tr class="border-b border-[color:var(--line)] hover:bg-slate-50 dark:hover:bg-slate-800/50">
-              <td class="p-2.5 font-medium border-r border-[color:var(--line)] whitespace-nowrap sticky left-0 z-[1] bg-[color:var(--surface)]">
+              <td class="p-1.5 font-medium border-r border-[color:var(--line)] whitespace-nowrap sticky left-0 z-[1] bg-[color:var(--surface)]">
                 {{ source.label }}
               </td>
               @for (target of orgTeams(); track target.id) {
-                <td class="p-2.5 text-center border-r border-[color:var(--line)]">
+                <td class="p-1.5 text-center border-r border-[color:var(--line)]">
                   @if (source.id === target.id) {
                     <span class="inline-block px-1.5 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-muted" title="ทีมของตนเอง (เห็นได้เสมอ)">
                       ทีมตนเอง

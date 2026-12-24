@@ -1003,8 +1003,8 @@
                         [label]="b.status === 'merged' ? 'Merged' : b.status === 'closed' ? 'ปิดแล้ว' : 'สร้างแล้ว'"
                         [tone]="b.status === 'merged' ? 'violet' : b.status === 'closed' ? 'secondary' : 'success'"
                       ></app-status-badge>
-                      <code class="text-xs font-mono">{{ b.branchName }}</code>
-                      <span class="muted">{{ b.projectName }}</span>
+                      <code class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-500/10">{{ b.branchName }}</code>
+                      <span class="muted text-xs">{{ b.projectName }}</span>
                       @if (b.webUrl) {
                         <app-sf-button cssClass="e-outline e-small" [href]="b.webUrl" target="_blank" rel="noopener">
                           เปิดใน mygitplus

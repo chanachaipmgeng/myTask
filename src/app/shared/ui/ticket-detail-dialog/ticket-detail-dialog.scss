@@ -585,8 +585,9 @@ a.ticket-drawer__project--link {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem 0.65rem;
   min-width: 0;
+  padding: 0.3rem 0;
 }
 
 .branch-repo-warn {

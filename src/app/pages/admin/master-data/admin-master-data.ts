@@ -336,13 +336,13 @@ export class AdminMasterDataPage {
   };
 
   protected readonly groupColumns: SfGridColumn[] = [
-    { field: 'name', headerText: 'ชื่อกรุ๊ป (Group)', width: 195 },
-    { field: 'opGroupId', headerText: 'รหัส myProject', width: 126, textAlign: 'Right', cellType: 'code' },
-    { field: 'memberCount', headerText: 'สมาชิก', width: 85, textAlign: 'Right', cellType: 'metric', format: 'N0', suffix: ' คน' },
-    { field: 'teamLabel', headerText: 'ทีม/แผนกที่ผูก', width: 155 },
-    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 96, cellType: 'badge', toneMap: this.sourceToneMap },
-    { field: 'activeLabel', headerText: 'สถานะ', width: 92, cellType: 'badge', toneMap: this.activeToneMap },
-    { field: 'actions', headerText: 'จัดการ', width: 185, textAlign: 'Center', allowFiltering: false, allowSorting: false },
+    { field: 'name', headerText: 'ชื่อกรุ๊ป (Group)', width: 175 },
+    { field: 'opGroupId', headerText: 'รหัส myProject', width: 118, textAlign: 'Right', cellType: 'code' },
+    { field: 'memberCount', headerText: 'สมาชิก', width: 78, textAlign: 'Right', cellType: 'metric', format: 'N0', suffix: ' คน' },
+    { field: 'teamLabel', headerText: 'ทีม/แผนกที่ผูก', width: 135 },
+    { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 88, cellType: 'badge', toneMap: this.sourceToneMap },
+    { field: 'activeLabel', headerText: 'สถานะ', width: 84, cellType: 'badge', toneMap: this.activeToneMap },
+    { field: 'actions', headerText: 'จัดการ', width: 175, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
   protected readonly typeColumns: SfGridColumn[] = [
@@ -386,7 +386,7 @@ export class AdminMasterDataPage {
     { field: 'actions', headerText: 'จัดการ', width: 192, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
-  protected readonly groupGridOptions: SfGridOptions = listGridOptions({ id: 'master-groups-grid-v2', pageSize: 15, search: false });
+  protected readonly groupGridOptions: SfGridOptions = listGridOptions({ id: 'master-groups-grid-v3', pageSize: 15, search: false });
   protected readonly typeGridOptions: SfGridOptions = listGridOptions({ id: 'master-types-grid-v2', pageSize: 15, search: false });
   protected readonly statusGridOptions: SfGridOptions = listGridOptions({ id: 'master-statuses-grid-v2', pageSize: 15, search: false });
   protected readonly priorityGridOptions: SfGridOptions = listGridOptions({ id: 'master-priorities-grid-v2', pageSize: 15, search: false });

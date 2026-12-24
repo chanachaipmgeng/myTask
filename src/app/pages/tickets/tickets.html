@@ -7,6 +7,7 @@
   [asideSubtitle]="isMine() ? 'เกณฑ์ Rubric 100 คะแนน' : 'เกณฑ์ Rubric · CSV/JSON · เพิ่มใบงาน'"
   asideWidth="360px"
 >
+  @if (!embeddedInTeamShell()) {
   <app-page-head
     head
     [title]="pageName('ql-tickets')"
@@ -47,6 +48,7 @@
       }
     </div>
   </app-page-head>
+  }
 
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat

@@ -57,32 +57,42 @@ export class FilterChipsComponent implements AfterViewInit, OnChanges, OnDestroy
     this.scheduleSync(this.pill().ready);
   }
 
+  private syncTimer?: ReturnType<typeof setTimeout>;
+
   ngOnDestroy(): void {
     this.resizeObserver?.disconnect();
+    if (this.syncTimer) clearTimeout(this.syncTimer);
   }
 
   private scheduleSync(animate: boolean): void {
     if (typeof requestAnimationFrame === 'undefined') return;
     requestAnimationFrame(() => {
-      const track = this.trackRef?.nativeElement;
-      if (!track) return;
-      const active = track.querySelector<HTMLElement>('.chip-pill-btn.is-active');
-      if (!active) {
-        this.pill.update((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-        return;
-      }
-      const trackRect = track.getBoundingClientRect();
-      const btnRect = active.getBoundingClientRect();
-      const x = Math.round(btnRect.left - trackRect.left + track.scrollLeft);
-      const y = Math.round(btnRect.top - trackRect.top + track.scrollTop);
-      const width = Math.round(btnRect.width);
-      const height = Math.round(btnRect.height);
-      this.pill.set({ x, y, width, height, visible: width > 0, ready: animate });
-      if (!animate) {
-        requestAnimationFrame(() => {
-          this.pill.update((prev) => ({ ...prev, ready: true }));
-        });
-      }
+      this.measureActivePill(animate);
+      if (this.syncTimer) clearTimeout(this.syncTimer);
+      // Re-measure after enter animation / webfont metrics settle to prevent pill bleed.
+      this.syncTimer = setTimeout(() => this.measureActivePill(true), 220);
     });
+  }
+
+  private measureActivePill(animate: boolean): void {
+    const track = this.trackRef?.nativeElement;
+    if (!track) return;
+    const active = track.querySelector<HTMLElement>('.chip-pill-btn.is-active');
+    if (!active) {
+      this.pill.update((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const trackRect = track.getBoundingClientRect();
+    const btnRect = active.getBoundingClientRect();
+    const x = Math.round(btnRect.left - trackRect.left + track.scrollLeft);
+    const y = Math.round(btnRect.top - trackRect.top + track.scrollTop);
+    const width = Math.round(btnRect.width);
+    const height = Math.round(btnRect.height);
+    this.pill.set({ x, y, width, height, visible: width > 0, ready: animate });
+    if (!animate) {
+      requestAnimationFrame(() => {
+        this.pill.update((prev) => ({ ...prev, ready: true }));
+      });
+    }
   }
 }

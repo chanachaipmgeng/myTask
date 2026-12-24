@@ -91,7 +91,10 @@ export function resolveTicketIdFromGitText(...parts: Array<string | null | undef
   }
   for (const part of parts) {
     const numeric = parseTicketIdFromBranch(part ?? '');
-    if (numeric) return `OP-${numeric}`;
+    // Ignore short fragments (e.g. -07, -097) and bare calendar years (e.g. -2026-)
+    if (numeric && numeric.length >= 4 && !/^20[2-3]\d$/.test(numeric)) {
+      return `OP-${numeric}`;
+    }
   }
   return '';
 }

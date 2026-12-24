@@ -16,6 +16,9 @@
       <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading() || saving()" (click)="discoverGitLabProjects()">
         ดึงรายชื่อ Repo GitLab
       </app-sf-button>
+      <app-sf-button cssClass="e-outline e-btn-violet e-small" type="button" (click)="toggleSyncHub()">
+        {{ showSyncHub() ? 'ซ่อนแผนภาพ Sync Hub' : 'แสดงแผนภาพ Sync Hub' }}
+      </app-sf-button>
     </div>
   </app-page-head>
 
@@ -37,23 +40,25 @@
       </div>
     </app-section-card>
   } @else {
-    <app-ecosystem-hub
-      mode="live"
-      centerLabel="สถานะการเชื่อมต่อสด"
-      centerBrand="myTask Sync Hub"
-      [showPillars]="false"
-      [nodes]="hubNodes()"
-      [activeNodeId]="intSection()"
-      (nodeSelect)="setIntSection($event)"
-    ></app-ecosystem-hub>
+    @if (showSyncHub()) {
+      <app-ecosystem-hub
+        mode="live"
+        centerLabel="สถานะการเชื่อมต่อสด"
+        centerBrand="myTask Sync Hub"
+        [showPillars]="false"
+        [nodes]="hubNodes()"
+        [activeNodeId]="intSection()"
+        (nodeSelect)="setIntSection($event)"
+      ></app-ecosystem-hub>
+    }
 
   <app-filter-chips
     [options]="intSectionOptions()"
     [value]="intSection()"
-    [nowrap]="true"
+    [nowrap]="false"
     (valueChange)="setIntSection($event)"
   />
-  <div class="flex flex-col gap-4 min-w-0">
+  <div class="flex flex-col gap-4 min-w-0 pb-20">
       @if (intSection() === 'op-conn') {
       <div class="tab-stage-in flex flex-col gap-4">
         <app-section-card
@@ -310,7 +315,7 @@
           }
         </app-section-card>
 
-        <div class="card-grid-2">
+        <div class="grid grid-cols-1 gap-4">
           <app-section-card
             variant="nested"
             title="สถานะ → ขั้นงาน"

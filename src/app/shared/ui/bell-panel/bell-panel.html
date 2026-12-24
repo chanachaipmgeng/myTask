@@ -40,7 +40,7 @@
                 <strong>ยังไม่อ่าน {{ group.unread.toLocaleString('th-TH') }}</strong>
               }
               @if (group.unread !== group.total) {
-                {{ group.unread > 0 ? '· ' : '' }}{{ group.source === 'message' ? 'ข้อความ' : 'ใบ' }} {{ group.total.toLocaleString('th-TH') }}
+                {{ group.unread > 0 ? ' จาก ' : '' }}{{ group.total.toLocaleString('th-TH') }} {{ group.source === 'message' ? 'ข้อความ' : 'ใบ' }}
               }
               @if (group.source === 'message' && group.rows.length < group.total) {
                 · {{ group.rows.length.toLocaleString('th-TH') }} ใบงาน

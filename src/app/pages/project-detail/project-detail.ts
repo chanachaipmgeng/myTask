@@ -165,6 +165,11 @@ export class ProjectDetailPage {
 
   // Phase 2: Project Memberships state
   readonly memberships = signal<ProjectMembership[]>([]);
+  readonly membershipLimit = signal<number>(20);
+  readonly visibleMemberships = computed(() => this.memberships().slice(0, this.membershipLimit()));
+  protected showMoreMemberships(): void {
+    this.membershipLimit.update((n) => n + 20);
+  }
   readonly membershipsLoading = signal<boolean>(false);
   readonly syncingMemberships = signal<boolean>(false);
   readonly membershipModalOpen = signal<boolean>(false);

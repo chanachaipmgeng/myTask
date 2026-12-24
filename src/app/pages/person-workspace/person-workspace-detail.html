@@ -1,8 +1,9 @@
 @if (selectedPerson(); as person) {
   <app-page-workspace
     asideMode="right"
+    [defaultCollapsed]="true"
     asideWidth="310px"
-    persistKey="person-ws-detail"
+    persistKey="person-ws-detail-v2"
     asideTitle="โปรไฟล์พนักงาน"
     [asideSubtitle]="person.department || trackLabel(person)"
   >

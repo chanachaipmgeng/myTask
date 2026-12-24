@@ -155,6 +155,7 @@ export class TicketsPage {
   private readonly scorecard = inject(ScorecardService);
   /** Browser vs server Score Ledger agreement, shown as a badge in the page head. */
   protected readonly ledgerParity = this.scorecard.ledgerParity;
+  protected readonly embeddedInTeamShell = computed(() => this.router.url.startsWith('/org/teams/'));
   private readonly api = inject(ApiClient, { optional: true });
   private readonly myProject = inject(MyProjectSyncAdapter);
   private readonly notice = inject(ShellNotice);

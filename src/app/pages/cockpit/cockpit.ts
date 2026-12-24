@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { ApiClient } from '../../core/api-client';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -159,6 +159,8 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
 })
 export class CockpitPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly embeddedInTeamShell = computed(() => this.router.url.startsWith('/org/teams/'));
   protected readonly scorecard = inject(ScorecardService);
   protected readonly theme = inject(ThemeService);
   private readonly workspace = inject(WorkspaceFilter);

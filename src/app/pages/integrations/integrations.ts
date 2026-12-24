@@ -336,6 +336,10 @@ export class IntegrationsPage {
     { id: 'ops-delivery', label: 'คิวส่งข้อความ & Webhook', description: 'Teams ที่รอส่งซ้ำ · ส่งไม่สำเร็จ · GitLab webhook', icon: 'e-icons e-send' },
     { id: 'sync-blocklist', label: 'ถังขยะ & บล็อกลิสต์', description: 'Archived · Blocklist · Purge', icon: 'e-icons e-trash', badge: this.archivedTickets().length || null, badgeTone: 'warning' },
   ]);
+  protected readonly showSyncHub = signal(false);
+  protected toggleSyncHub(): void {
+    this.showSyncHub.update((v) => !v);
+  }
   protected setIntSection(id: string): void {
     if (id === 'op-conn' || id === 'op-audit' || id === 'op-sla' || id === 'op-logs' || id === 'gitlab' || id === 'teams' || id === 'ops-delivery' || id === 'sync-blocklist') {
       this.intSection.set(id);

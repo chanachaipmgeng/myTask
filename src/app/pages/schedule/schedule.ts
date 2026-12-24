@@ -823,7 +823,13 @@ export class SchedulePage {
   }
 
   protected onLoadChartDialogOpen(): void {
-    queueMicrotask(() => this.loadChart()?.instance()?.refresh());
+    setTimeout(() => {
+      try {
+        this.loadChart()?.instance()?.refresh();
+      } catch {
+        // ignore if chart destroyed before timeout
+      }
+    }, 120);
   }
 
   private bindBoardHostResize(host: HTMLElement): void {

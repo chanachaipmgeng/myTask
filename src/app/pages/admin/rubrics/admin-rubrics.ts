@@ -580,8 +580,8 @@ export class AdminRubricsPage implements OnInit {
     this.drawerKeywords.set('');
     this.resetNewExample();
 
-    if (category === 'SIZING') {
-      const sKey = sizeKey ?? 'M';
+    if (category === 'SIZING' && sizeKey) {
+      const sKey = sizeKey;
       const g = TRACK_SIZING_GUIDELINES.find((x) => x.size === sKey) ?? TRACK_SIZING_GUIDELINES[2];
       this.drawerRubricId.set(track === 'ALL' ? `RUB-SIZE-${sKey}` : `RUB-SIZE-${track}-${sKey}`);
       this.drawerTitle.set(`${g.trackTitle} (${track === 'ALL' ? 'ทุกสายงาน' : track})`);
@@ -593,9 +593,20 @@ export class AdminRubricsPage implements OnInit {
       this.drawerTolMd.set(0.5);
       this.drawerMinRatio.set(sKey === 'XS' || sKey === 'S' ? 0.5 : sKey === 'M' ? 0.8 : 0.85);
       this.drawerMaxRatio.set(sKey === 'XS' || sKey === 'S' ? 2.0 : sKey === 'M' ? 1.5 : 1.3);
+    } else if (category === 'SIZING') {
+      this.drawerRubricId.set(`RUB-SIZE-CUSTOM-${Date.now().toString().slice(-4)}`);
+      this.drawerTitle.set('');
+      this.drawerDescription.set('');
+      this.drawerStoryPoint.set(1);
+      this.drawerBaseMd.set(0.5);
+      this.drawerFocusHours.set(3);
+      this.drawerToleranceMode.set('RATIO');
+      this.drawerTolMd.set(0.5);
+      this.drawerMinRatio.set(0.8);
+      this.drawerMaxRatio.set(1.5);
     } else {
       this.drawerRubricId.set(`RUB-NEW-${Date.now().toString().slice(-4)}`);
-      this.drawerTitle.set('เกณฑ์ใหม่');
+      this.drawerTitle.set('');
       this.drawerDescription.set('');
     }
 
@@ -610,7 +621,7 @@ export class AdminRubricsPage implements OnInit {
         `น้ำหนักดัชนีที่ใช้คิดคะแนนจริงแก้ที่“${INDEX_WEIGHTS_SOURCE_LABEL}”— เกณฑ์นี้แสดงค่าเดียวกันแบบอ่านอย่างเดียว`,
         'เกณฑ์ดัชนีรายคน',
       );
-      void this.router.navigate(['/admin'], { queryParams: { tab: 'scoring' } });
+      void this.router.navigate(['/admin/scoring']);
       return;
     }
 

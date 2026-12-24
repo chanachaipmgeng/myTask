@@ -15,8 +15,9 @@
   } @else if (project(); as p) {
     <app-page-workspace
       asideMode="right"
+      [defaultCollapsed]="true"
       asideWidth="320px"
-      persistKey="project-detail-v2"
+      persistKey="project-detail-v3"
       asideTitle="ภาพรวมโปรเจกต์"
     >
       <!-- Page Header -->
@@ -252,6 +253,16 @@
                 <app-status-badge [label]="st.label + ' ' + st.delayedCount" tone="danger" />
               }
             </div>
+            @if (memberships().length > visibleMemberships().length) {
+              <div class="flex items-center justify-between pt-3 mt-2 border-t border-[color:var(--line)]">
+                <span class="text-xs text-muted">
+                  แสดง {{ visibleMemberships().length }} จาก {{ memberships().length.toLocaleString('th-TH') }} รายการ
+                </span>
+                <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMoreMemberships()">
+                  แสดงเพิ่ม (+20)
+                </app-sf-button>
+              </div>
+            }
           }
         </app-section-card>
         <!-- Aging & Blocker Watchlist -->
@@ -420,6 +431,16 @@
                 </div>
               }
             </div>
+            @if (memberships().length > visibleMemberships().length) {
+              <div class="flex items-center justify-between pt-3 mt-2 border-t border-[color:var(--line)]">
+                <span class="text-xs text-muted">
+                  แสดง {{ visibleMemberships().length }} จาก {{ memberships().length.toLocaleString('th-TH') }} รายการ
+                </span>
+                <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMoreMemberships()">
+                  แสดงเพิ่ม (+20)
+                </app-sf-button>
+              </div>
+            }
           }
         </app-section-card>
 
@@ -670,7 +691,7 @@
             </div>
           } @else {
             <div class="pd-member-list">
-              @for (m of memberships(); track m.id) {
+              @for (m of visibleMemberships(); track m.id) {
                 <div class="pd-member-row">
                   <div class="pd-member-row__who">
                     @if (m.principalType === 'user' && m.personId) {
@@ -709,6 +730,16 @@
                 </div>
               }
             </div>
+            @if (memberships().length > visibleMemberships().length) {
+              <div class="flex items-center justify-between pt-3 mt-2 border-t border-[color:var(--line)]">
+                <span class="text-xs text-muted">
+                  แสดง {{ visibleMemberships().length }} จาก {{ memberships().length.toLocaleString('th-TH') }} รายการ
+                </span>
+                <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMoreMemberships()">
+                  แสดงเพิ่ม (+20)
+                </app-sf-button>
+              </div>
+            }
           }
         </app-section-card>
 
@@ -813,6 +844,16 @@
                 <app-status-badge [label]="teamNames().get(teamId) ?? teamId" tone="primary" />
               }
             </div>
+            @if (memberships().length > visibleMemberships().length) {
+              <div class="flex items-center justify-between pt-3 mt-2 border-t border-[color:var(--line)]">
+                <span class="text-xs text-muted">
+                  แสดง {{ visibleMemberships().length }} จาก {{ memberships().length.toLocaleString('th-TH') }} รายการ
+                </span>
+                <app-sf-button cssClass="e-outline e-small" type="button" (click)="showMoreMemberships()">
+                  แสดงเพิ่ม (+20)
+                </app-sf-button>
+              </div>
+            }
           } @else {
             <p class="pd-aside__muted">โปรเจกต์ส่วนกลาง ทุกทีมเข้าถึงได้</p>
           }

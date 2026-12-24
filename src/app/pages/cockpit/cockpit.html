@@ -1,4 +1,5 @@
 <div class="bento-cockpit">
+  @if (!embeddedInTeamShell()) {
   <app-hero-band
     badge="สด"
     [live]="true"
@@ -36,6 +37,7 @@
       </app-sf-button>
     }
   </app-hero-band>
+  }
 
   <app-overview-glance
     [tickets]="glanceTickets()"

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { TooltipModule } from '@syncfusion/ej2-angular-popups';
+import { ChangeDetectionStrategy, Component, ViewChild, effect, input } from '@angular/core';
+import { TooltipComponent, TooltipModule } from '@syncfusion/ej2-angular-popups';
 
 export type SfTooltipPosition = 'TopCenter' | 'BottomCenter' | 'LeftCenter' | 'RightCenter';
 
@@ -18,6 +18,7 @@ export type SfTooltipPosition = 'TopCenter' | 'BottomCenter' | 'LeftCenter' | 'R
   },
   template: `
     <ejs-tooltip
+      #tipRef
       [content]="content()"
       [position]="position()"
       opensOn="Hover"
@@ -55,12 +56,25 @@ export type SfTooltipPosition = 'TopCenter' | 'BottomCenter' | 'LeftCenter' | 'R
   `,
 })
 export class SfTooltipComponent {
+  @ViewChild('tipRef') private tipRef?: TooltipComponent;
   readonly content = input('');
   readonly position = input<SfTooltipPosition>('BottomCenter');
   /** Nav rows: the projected control should fill the rail. */
   readonly stretch = input(false);
   /** Footer profile: grow beside the logout icon. */
   readonly fill = input(false);
+
+  constructor() {
+    effect(() => {
+      if (!this.content().trim()) {
+        try {
+          this.tipRef?.close();
+        } catch {
+          // ignore if tooltip not initialized yet
+        }
+      }
+    });
+  }
 
   protected guard(args: { cancel: boolean }): void {
     if (!this.content().trim()) args.cancel = true;
