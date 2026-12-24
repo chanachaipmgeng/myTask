@@ -1,6 +1,6 @@
 import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { TabScrollerDirective } from '../../shared/motion/tab-scroller.directive';
-import { ChangeDetectionStrategy, Component, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
@@ -35,6 +35,7 @@ import { displayDate, displayWeekdayDate } from '../../../../shared/domain/date-
 import { leaveTypeLabel } from '../../../../shared/domain/leaves';
 import { formatDateTime } from '../../shared/ui/date-format';
 import {
+  HeroBandMetric,
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
@@ -57,7 +58,11 @@ import {
 import { SfHeatmapComponent, SfHeatmapOptions } from '../../shared/sf/sf-heatmap/sf-heatmap';
 import type { ICellClickEventArgs } from '@syncfusion/ej2-angular-heatmap';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
+import { HeldTicketsComponent } from '../my-workspace/held-tickets/held-tickets';
 import { PersonDashboard } from '../person-dashboard/person-dashboard';
+import { PersonOverviewComponent } from '../person-overview/person-overview';
+import { PersonOverviewCardsComponent } from '../person-overview/person-overview-cards';
+import { PersonOverview } from '../person-overview/person-overview.state';
 
 type PersonWsTab = 'overview' | 'work' | 'tickets' | 'schedule' | 'analysis' | 'git';
 
@@ -83,7 +88,10 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
     SfDropdownComponent,
     SfHeatmapComponent,
     SfProgressComponent,
+    HeldTicketsComponent,
     PersonDashboard,
+    PersonOverviewCardsComponent,
+    PersonOverviewComponent,
     SfGridComponent,
     RouterLink,
     PageHeadComponent,
@@ -116,6 +124,13 @@ export class PersonWorkspaceDetailPage {
     return id ? [id] : [];
   });
   protected readonly browse = inject(TicketBrowseState);
+  /** The same numbers and lists this person sees on their own first page (/me). */
+  protected readonly overview = new PersonOverview({
+    personId: () => this.selectedPersonId(),
+    tickets: () => this.closedSource.tickets(),
+    mine: false,
+  });
+  private readonly heldCard = viewChild('heldCard', { read: ElementRef });
 
   protected readonly personBranches = signal<GitBranchItem[]>([]);
   protected readonly loadingPersonBranches = signal(false);
@@ -297,22 +312,40 @@ export class PersonWorkspaceDetailPage {
   protected readonly openTickets = computed(() => this.personTickets().filter((t) => !t.closed));
   protected readonly closedTickets = computed(() => this.personTickets().filter((t) => t.closed));
 
-  /** การ์ด «ใบเปิด» → openTickets() */
-  protected openOpenTicketsDrill(): void {
-    this.chartDrill.openTickets('ใบที่เปิดอยู่', this.openTickets(), { emptyText: 'ไม่มีใบเปิด' });
+  /** What only this page adds to the person's own cards, shown under the name. */
+  protected readonly headMetrics = computed<HeroBandMetric[]>(() => {
+    const row = this.personRow();
+    const target = row?.target ?? 75;
+    const index = row && this.closedTickets().length > 0 ? row.index : null;
+    const pct = this.planDelivery()?.pct ?? null;
+    return [
+      {
+        label: 'ดัชนีพัฒนาการ',
+        value: index === null ? '—' : index.toFixed(1),
+        hint: `เป้า ${target}`,
+        tone: index === null ? 'neutral' : index >= target ? 'good' : 'bad',
+        accent: 'violet',
+      },
+      {
+        label: 'แผนส่งมอบ',
+        value: pct === null ? '—' : `${pct.toFixed(0)}%`,
+        hint: this.planDeliveryHint() || 'ยังไม่มีโควตาในช่วงนี้',
+        tone: pct === null ? 'neutral' : pct >= 80 ? 'good' : 'bad',
+        accent: 'teal',
+      },
+    ];
+  });
+
+  /** The list sits at the end of the overview; other tabs do not show it. */
+  protected showHeld(): void {
+    this.setTab('overview');
+    setTimeout(() => (this.heldCard()?.nativeElement as HTMLElement | undefined)?.scrollIntoView({ block: 'center' }));
   }
 
-  /** การ์ด «ปิดแล้ว» → closedTickets() */
-  protected openClosedTicketsDrill(): void {
-    this.chartDrill.openTickets('ใบที่ปิดแล้ว', this.closedTickets(), { emptyText: 'ยังไม่มีใบที่ปิด' });
-  }
-
-  protected readonly recentOpen = computed(() =>
-    this.openTickets()
-      .slice()
-      .sort((a, b) => (b.firstDueOn || b.dueOn || '').localeCompare(a.firstDueOn || a.dueOn || ''))
-      .slice(0, 8),
-  );
+  protected readonly showHeldCard = computed(() => {
+    const held = this.overview.held();
+    return held === 'failed' || held === 'denied' || this.overview.heldCount() > 0;
+  });
 
   protected readonly openWorkColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'รหัส', width: 120 },

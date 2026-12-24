@@ -441,16 +441,19 @@ export class WorkItemsController {
   }
 
   /**
-   * Tickets the caller holds to review or test while somebody else does the work. Whoever tests is often
-   * in another department than the Programmer, so the rows say what the ticket is and never its score,
-   * and `canOpen` follows the same team rules as everywhere else.
+   * Tickets a person holds to review or test while somebody else does the work: the caller, or with
+   * `personId` anyone whose page the caller may open. Whoever tests is often in another department than
+   * the Programmer, so the rows say what the ticket is and never its score, and `canOpen` follows the
+   * caller's own team rules as everywhere else.
    */
   @Get('held')
   @Roles('admin', 'executive', 'manager', 'lead', 'member')
-  async held(@Req() req: AuthedRequest): Promise<HeldTicketsResponse> {
+  async held(@Req() req: AuthedRequest, @Query('personId') personIdRaw?: string): Promise<HeldTicketsResponse> {
     const ctx = await this.scope.resolve(req.authUser);
+    const personId = String(personIdRaw ?? '').trim() || ctx.selfId;
+    if (personId !== ctx.selfId) ctx.assertCanAccessPerson(personId, { selfOnlyForMember: true });
     const [settings, creds] = await Promise.all([getSettings(this.db), this.openProject.resolveCredentials()]);
-    const { total, tickets } = await listHeldWorkItems(this.db, ctx.selfId, {
+    const { total, tickets } = await listHeldWorkItems(this.db, personId, {
       inactiveProjectKeys: inactiveProjectKeys(settings.openprojectProjectCatalog),
       limit: HELD_LIST_LIMIT,
     });

@@ -1,16 +1,18 @@
 @let list = held();
 <app-section-card
   title="ใบที่ถือไว้ตรวจ"
-  subtitle="ใบที่ myProject มอบหมายให้คุณอยู่ตอนนี้ แต่คนทำงานคือคนอื่น เช่น รอรีวิวหรือรอทดสอบ · คะแนนของใบเข้าคนทำ ไม่เข้าคุณ"
-  [badge]="list && list !== 'failed' ? list.total.toLocaleString('th-TH') + ' ใบ' : ''"
+  [subtitle]="'ใบที่ myProject มอบหมายให้' + who() + 'อยู่ตอนนี้ แต่คนทำงานคือคนอื่น เช่น รอรีวิวหรือรอทดสอบ · คะแนนของใบเข้าคนทำ ไม่เข้า' + who()"
+  [badge]="list && list !== 'failed' && list !== 'denied' ? list.total.toLocaleString('th-TH') + ' ใบ' : ''"
   badgeTone="info"
 >
   @if (list === null) {
     <app-sf-message content="กำลังโหลดใบงาน…" severity="Info" />
   } @else if (list === 'failed') {
     <app-sf-message content="โหลดใบที่ถือไว้ตรวจไม่สำเร็จ ลองรีเฟรชหน้า" severity="Error" />
+  } @else if (list === 'denied') {
+    <app-sf-message content="ดูใบที่ถือไว้ตรวจได้เฉพาะคนในทีมของคุณ" severity="Info" />
   } @else if (list.total === 0) {
-    <app-sf-message content="ตอนนี้ไม่มีใบที่รอคุณตรวจ" severity="Success" />
+    <app-sf-message [content]="'ตอนนี้ไม่มีใบที่รอ' + who() + 'ตรวจ'" severity="Success" />
   } @else {
     @if (list.total > list.rows.length) {
       <app-sf-message
@@ -37,7 +39,7 @@
       [data]="list.rows"
       [columns]="columns"
       [cellTemplates]="{ id: idTpl, status: statusTpl, handOn: handOnTpl }"
-      [options]="gridOptions"
+      [options]="gridOptions()"
     />
   }
 </app-section-card>

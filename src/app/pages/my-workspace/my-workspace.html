@@ -1,7 +1,7 @@
 ﻿<app-page-workspace
   asideMode="right"
   asideTitle="myTask AI Coach"
-  [asideSubtitle]="view().trackLabel + ' · ' + view().level"
+  [asideSubtitle]="overview.view().trackLabel + ' · ' + overview.view().level"
   asideWidth="336px"
   persistKey="me-workspace"
 >
@@ -9,7 +9,7 @@
     head
     [title]="pageName('me-bento')"
     [description]="greetingLine() + ' — ศูนย์ควบคุมภาระงาน ดัชนีคะแนน และ AI Coach ส่วนตัว'"
-    [badge]="view().trackLabel + ' · ' + view().level"
+    [badge]="overview.view().trackLabel + ' · ' + overview.view().level"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
@@ -25,94 +25,7 @@
     </div>
   </app-page-head>
 
-  <div kpi class="pw-kpi-grid-4">
-    @if (hasActions()) {
-      <div class="me-action-strip col-span-full" role="group" aria-label="ต้องจัดการก่อน">
-        <span class="me-action-strip__label">ต้องจัดการก่อน</span>
-        @if (heldCount() > 0) {
-          <app-sf-button cssClass="e-outline e-small e-primary" iconCss="e-icons e-check-box" (click)="setActiveTab('held')">
-            ถือไว้ตรวจ {{ heldCount().toLocaleString('th-TH') }} ใบ
-          </app-sf-button>
-        }
-        @if (qaWait().tickets.length > 0) {
-          <app-sf-button cssClass="e-outline e-small e-info" iconCss="e-icons e-check-box" (click)="openQaWait()">
-            รอ QA {{ qaWait().tickets.length.toLocaleString('th-TH') }} ใบ{{ qaWait().oldestDays > 0 ? ' · นานสุด ' + qaWait().oldestDays + ' วัน' : '' }}
-          </app-sf-button>
-        }
-        @if (closedNoActualTickets().length > 0) {
-          <app-sf-button cssClass="e-outline e-small e-warning" iconCss="e-icons e-clock" (click)="openClosedNoActual()">
-            ปิดแล้วยังไม่ลงเวลา {{ closedNoActualTickets().length.toLocaleString('th-TH') }} ใบ
-          </app-sf-button>
-        }
-        @if (staleTickets().length > 0) {
-          <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-folder" (click)="openStale()">
-            ค้างนานเกิน {{ staleOverdueDays }} วัน {{ staleTickets().length.toLocaleString('th-TH') }} ใบ
-          </app-sf-button>
-        }
-        @if (openNoEstimateCount() > 0) {
-          <app-sf-button
-            cssClass="e-outline e-small e-warning"
-            iconCss="e-icons e-edit"
-            routerLink="/quality/data-gaps"
-            [queryParams]="{ view: 'gaps' }"
-          >
-            เติม Estimate {{ openNoEstimateCount() }} ใบ
-          </app-sf-button>
-        }
-      </div>
-    }
-    <app-kpi-stat
-      title="กำลังทำ"
-      [state]="dataState()"
-      [value]="activeWipCount()"
-      [trendValue]="activeWipInHandCount() <= 2 ? 'งานค้างปกติ' : 'งานค้างล้น'"
-      [trendDirection]="activeWipInHandCount() <= 2 ? 'up' : 'down'"
-      [hint]="activeWipHint()"
-      iconCss="e-icons e-clock"
-      accent="violet"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="ดูใบที่กำลังทำ"
-      (activate)="openActiveWip()"
-    />
-    <app-kpi-stat
-      title="ปิดสมบูรณ์แล้ว"
-      [state]="dataState()"
-      [value]="view().closedCount"
-      [trendValue]="view().closedCount === 0 ? 'ยังไม่มีงานปิด' : closedProgressPct() + '% ปิดแล้ว'"
-      [trendDirection]="view().closedCount > 0 && view().index >= view().target ? 'up' : 'flat'"
-      [hint]="view().closedCount === 0 ? 'ดัชนีคะแนนเริ่มนับเมื่อปิดใบแรก · เป้า ' + view().target : 'ปิดในปีนี้ · ดัชนีคะแนน ' + view().indexLabel + ' (คิดจาก' + indexWindowNote() + ') / เป้า ' + view().target"
-      iconCss="e-icons e-check"
-      accent="success"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="ดูใบที่ปิด"
-      (activate)="openClosedTickets()"
-    />
-    <app-kpi-stat
-      title="เลยกำหนด / เสี่ยง"
-      [state]="dataState()"
-      [value]="overdueOrRiskCount()"
-      [trendValue]="overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องติดตาม'"
-      [trendDirection]="overdueOrRiskCount() === 0 ? 'up' : 'down'"
-      [hint]="'เลยกำหนด ' + overdueCount() + ' ใบ' + (dueTodayCount() > 0 ? ' · ครบกำหนดวันนี้ ' + dueTodayCount() + ' ใบ' : '') + ' · ' + overdueRuleHint"
-      iconCss="e-icons e-warning"
-      accent="danger"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="ดูใบที่เสี่ยง"
-      (activate)="openOverdueOrRisk()"
-    />
-    <app-kpi-stat
-      [title]="freeMd() < 0 ? 'งานเกินโควตาสัปดาห์นี้' : 'โควตาว่างสัปดาห์นี้'"
-      [state]="dataState()"
-      [value]="freeMdLabel()"
-      [hint]="quotaHint()"
-      iconCss="e-icons e-timeline-today"
-      [accent]="freeMd() < 0 ? 'danger' : freeMd() < 1 ? 'warning' : 'success'"
-      layout="icon-start"
-    />
-  </div>
+  <app-person-overview-cards kpi [overview]="overview" (heldClick)="setActiveTab('held')" />
 
   <div tabs class="flex flex-col gap-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -126,210 +39,7 @@
 
   <div main class="flex flex-col gap-3 min-w-0">
     @if (activeTab() === 'bento') {
-      <!-- Priority 1: Actionable Todo Agenda -->
-      <app-section-card
-        title="สิ่งที่ต้องทำวันนี้"
-        subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อดูรายละเอียด"
-        [badge]="dataState() === 'ready' ? topTodoItems().length.toLocaleString('th-TH') + ' รายการ' : ''"
-        badgeTone="warning"
-      >
-        <div actions class="flex flex-wrap items-center gap-2">
-          <app-filter-chips
-            [options]="todoFilterOptions()"
-            [value]="todoFilter()"
-            [nowrap]="true"
-            (valueChange)="setTodoFilter($event)"
-          />
-          <app-sf-button cssClass="e-flat e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">
-            ดูทั้งหมด{{ dataState() === 'ready' ? ' (' + view().openWork.length + ')' : '' }}
-          </app-sf-button>
-        </div>
-
-        @if (dataState() === 'loading') {
-          <app-loading-skeleton variant="table" [rows]="4" />
-        } @else if (dataState() === 'failed') {
-          <app-sf-message severity="Error" content="โหลดใบงานไม่สำเร็จ จึงยังบอกไม่ได้ว่ามีงานค้างหรือไม่ ลองรีเฟรชหน้า" />
-        } @else if (topTodoItems().length === 0) {
-          <div class="me-empty-state">
-            <span class="me-empty-state__icon e-icons e-check"></span>
-            <p class="me-empty-state__title">{{ todoFilter() === 'focus' && dueAgenda().length > 0 ? 'ไม่มีงานครบกำหนดในสัปดาห์นี้' : 'ไม่มีใบงานค้างในมือ' }}</p>
-            <p class="me-empty-state__sub">
-              @if (todoFilter() === 'focus' && dueAgenda().length > 0) {
-                สลับไปแท็บ "ค้างทั้งหมด" เพื่อดูงานที่เลยกำหนดอีก {{ dueAgenda().length }} ใบ
-              } @else if (isDevTrack()) {
-                พร้อมรับภารกิจใหม่หรือช่วยรีวิว MR ของทีม
-              } @else {
-                พร้อมรับภารกิจใหม่หรือช่วยดูแลงานในทีม
-              }
-            </p>
-          </div>
-        } @else {
-          <div class="me-todo-list">
-            @for (item of topTodoItems(); track item.id) {
-              <div class="me-todo-wrap">
-                <div class="me-todo-row" (click)="openTicket(item.id)">
-                  <button type="button" class="me-todo-row__main">
-                    <span class="me-todo-row__icon" [attr.data-level]="item.priorityLevel" aria-hidden="true">
-                      <span class="e-icons" [class.e-warning]="item.priorityLevel === 'high'" [class.e-check-box]="item.priorityLevel === 'medium'" [class.e-clock]="item.priorityLevel === 'normal'"></span>
-                    </span>
-                    <span class="me-todo-row__content">
-                      <span class="me-todo-row__title">{{ item.id }} · {{ item.title }}</span>
-                      <span class="me-todo-row__meta">
-                        <span>กำหนดส่ง {{ item.dueLabel }}</span>
-                        <span>·</span>
-                        <span>{{ item.nextAction }}</span>
-                      </span>
-                    </span>
-                  </button>
-                  <div class="me-todo-row__right">
-                    <app-assignee-button [ticketId]="item.id" [iconOnly]="true" />
-                    <app-sf-button
-                      cssClass="e-outline e-small"
-                      type="button"
-                      [title]="'ดู Checklist ส่งมอบ'"
-                      (click)="toggleAgendaChecklist(item.id, $event)"
-                    >
-                      {{ checklistProgress(item) }}
-                    </app-sf-button>
-                    <span class="me-priority-pill" [attr.data-level]="item.priorityLevel">
-                      <span class="me-priority-pill__dot"></span>
-                      <span>{{ item.priorityText }}</span>
-                    </span>
-                    <span class="me-todo-row__chev e-icons e-chevron-right" aria-hidden="true"></span>
-                  </div>
-                </div>
-
-                @if (revealedAgendaId() === item.id) {
-                  <div class="me-todo-checklist">
-                    @for (check of item.checklist; track check.id) {
-                      <span class="me-todo-checklist__item" [class.is-done]="check.done">
-                        <span class="e-icons" [class.e-check]="check.done" [class.e-circle-info]="!check.done"></span>
-                        <span>{{ check.label }}</span>
-                      </span>
-                    }
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        }
-      </app-section-card>
-
-      <!-- Priority 2: Overview Donut + Index Sparkline -->
-      <app-section-card
-        title="ภาพรวมสถานะงาน"
-        [subtitle]="'ใบที่เปิดอยู่ + ใบที่ปิดในปีนี้ · ดัชนีกลางวงคิดจาก' + indexWindowNote() + ' · กดที่กราฟเพื่อดูใบงาน'"
-        badge="ปิดในปีนี้"
-        badgeTone="violet"
-      >
-        <div class="me-overview-grid">
-          <div class="me-overview-donut">
-            @if (donutData().length > 0) {
-              <app-sf-donut-chart
-                [data]="donutData()"
-                xName="label"
-                yName="count"
-                [options]="donutOptions()"
-                (pointClick)="onOverviewPointClick($event)"
-              />
-            } @else {
-              <div class="me-empty-state">
-                <span class="me-empty-state__icon e-icons e-chart" aria-hidden="true"></span>
-                <p class="me-empty-state__title">{{ dataState() === 'loading' ? 'กำลังโหลด…' : dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีใบงานในรอบนี้' }}</p>
-              </div>
-            }
-          </div>
-
-          <ul class="me-overview-legend">
-            @for (seg of overviewSegments(); track seg.label) {
-              <li class="me-overview-legend__row">
-                <span class="me-overview-legend__left">
-                  <span class="me-overview-legend__dot" [style.background]="seg.color"></span>
-                  <span class="me-overview-legend__label">{{ seg.label }}</span>
-                </span>
-                <span class="me-overview-legend__val tabular-nums">
-                  <strong>{{ seg.count }}</strong>
-                  <span class="me-overview-legend__pct">({{ seg.pct }}%)</span>
-                </span>
-              </li>
-            }
-          </ul>
-        </div>
-
-        <div class="me-overview-foot">
-          <div class="me-sparkline-box">
-            <div class="me-sparkline-box__meta">
-              <span>แนวโน้ม {{ indexSpark().count }} งวด</span>
-              <strong class="tabular-nums">{{ view().indexLabel }}</strong>
-            </div>
-            <app-sf-chart
-              [series]="indexSpark().series"
-              [primaryXAxis]="sparkXAxis"
-              [primaryYAxis]="sparkYAxis"
-              [options]="sparkChartOptions"
-              (pointClick)="onSparkPointClick($event)"
-            />
-          </div>
-          @if (myCoaching(); as coach) {
-            <div class="me-overview-badges">
-              <app-status-badge [label]="'ตรงเวลา ' + coach.onTimePct + '%'" tone="success"></app-status-badge>
-              <app-status-badge
-                [label]="
-                  coach.estimationAccuracyPct === 0
-                    ? 'ความแม่นยำ: รอ Actual MD'
-                    : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
-                "
-                [tone]="coach.estimationAccuracyPct === 0 ? 'secondary' : 'info'"
-              ></app-status-badge>
-              <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
-            </div>
-          }
-        </div>
-      </app-section-card>
-
-      <!-- Priority 3: Recent Activity Timeline -->
-      <app-section-card
-        title="ไทม์ไลน์กิจกรรมล่าสุด"
-        subtitle="ความเคลื่อนไหวใบงาน สัญญาณความเสี่ยง และผลคะแนนที่ปิดล่าสุด"
-      >
-        <app-sf-button actions cssClass="e-flat e-small" type="button" (click)="setActiveTab('closed')">
-          ประวัติทั้งหมด
-        </app-sf-button>
-
-        @if (activityFeed().length === 0) {
-          <div class="me-empty-state">
-            <span class="me-empty-state__icon e-icons e-timeline-today"></span>
-            <p class="me-empty-state__title">{{ dataState() === 'loading' ? 'กำลังโหลด…' : dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีประวัติกิจกรรมในรอบนี้' }}</p>
-          </div>
-        } @else {
-          <ng-template #activityStepTpl let-data>
-            @if (activityFeed()[data.itemIndex]; as ev) {
-              <button
-                type="button"
-                class="delivery-timeline__hit"
-                [attr.aria-label]="ev.title"
-                (click)="openTicket(ev.ticketId)"
-              >
-                <div class="delivery-timeline__card" [attr.data-tone]="activityTone(ev.tone)">
-                  <div class="delivery-timeline__dot" aria-hidden="true">
-                    <span [class]="ev.iconCss"></span>
-                  </div>
-                  <div class="delivery-timeline__body">
-                    <p class="delivery-timeline__title m-0">{{ ev.title }}</p>
-                    <p class="delivery-timeline__detail fine m-0">{{ ev.sublabel }}</p>
-                  </div>
-                  <div class="delivery-timeline__when tabular-nums">{{ ev.timeLabel }}</div>
-                </div>
-              </button>
-            }
-          </ng-template>
-          <app-sf-timeline
-            [items]="activityTimelineItems()"
-            [itemTemplate]="activityStepTpl"
-            [options]="{ cssClass: 'delivery-timeline', orientation: 'Vertical', align: 'Before' }"
-          />
-        }
-      </app-section-card>
+      <app-person-overview [overview]="overview" (historyClick)="setActiveTab('closed')" />
     } @else if (activeTab() === 'open') {
       <div class="tab-stage-in">
         <app-section-card
@@ -339,13 +49,13 @@
           badgeTone="info"
         >
           <app-sf-button actions cssClass="e-primary e-small" routerLink="/work/list" [queryParams]="{ people: 'mine' }" queryParamsHandling="merge">เปิดรายการงานที่เปิด</app-sf-button>
-          @if (dataState() !== 'ready') {
-            <app-sf-message [content]="dataState() === 'loading' ? 'กำลังโหลดใบงาน…' : 'โหลดใบงานไม่สำเร็จ ลองรีเฟรชหน้า'" [severity]="dataState() === 'loading' ? 'Info' : 'Error'" />
-          } @else if (topTodoItems().length === 0) {
+          @if (overview.dataState() !== 'ready') {
+            <app-sf-message [content]="overview.dataState() === 'loading' ? 'กำลังโหลดใบงาน…' : 'โหลดใบงานไม่สำเร็จ ลองรีเฟรชหน้า'" [severity]="overview.dataState() === 'loading' ? 'Info' : 'Error'" />
+          } @else if (overview.topTodoItems().length === 0) {
             <app-sf-message content="ตอนนี้ไม่มีใบงานเปิดอยู่ของคุณ" severity="Success" />
           } @else {
             <ul class="m-0 flex list-none flex-col gap-2 p-0">
-              @for (item of topTodoItems(); track item.id) {
+              @for (item of overview.topTodoItems(); track item.id) {
                 <li class="flex flex-wrap items-center justify-between gap-2">
                   <app-sf-button cssClass="e-link e-small" type="button" (click)="openTicket(item.id)">{{ item.id }} · {{ item.title }}</app-sf-button>
                   <span class="flex items-center gap-2">
@@ -359,7 +69,7 @@
         </app-section-card>
       </div>
     } @else if (activeTab() === 'held') {
-      <app-held-tickets class="tab-stage-in" [held]="held()" />
+      <app-held-tickets class="tab-stage-in" [held]="overview.held()" />
     } @else if (activeTab() === 'closed') {
       <div class="tab-stage-in">
         <app-section-card
@@ -400,7 +110,7 @@
               [primaryXAxis]="categoryAxis"
               [primaryYAxis]="indexAxis"
               [options]="trendChartOptions"
-              (pointClick)="onTrendPointClick($event)"
+              (pointClick)="overview.onTrendPointClick($event)"
             />
           </div>
         </app-section-card>
@@ -429,7 +139,7 @@
       </div>
 
       <div class="me-coach-insights">
-        @if (myCoaching(); as coach) {
+        @if (overview.coaching(); as coach) {
           <div class="me-insight-row" data-tone="amber">
             <span class="me-insight-row__icon e-icons e-star-filled" aria-hidden="true"></span>
             <div class="me-insight-row__text">
@@ -456,20 +166,20 @@
 
         <div
           class="me-insight-row"
-          [attr.data-tone]="dataState() !== 'ready' ? null : overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
-          [class.is-clickable]="myRisks().length > 0"
-          [attr.role]="myRisks().length > 0 ? 'button' : null"
-          [attr.tabindex]="myRisks().length > 0 ? 0 : null"
-          (click)="myRisks().length > 0 && openTicket(myRisks()[0].ticketId)"
-          (keydown.enter)="myRisks().length > 0 && openTicket(myRisks()[0].ticketId)"
+          [attr.data-tone]="overview.dataState() !== 'ready' ? null : overview.overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
+          [class.is-clickable]="overview.risks().length > 0"
+          [attr.role]="overview.risks().length > 0 ? 'button' : null"
+          [attr.tabindex]="overview.risks().length > 0 ? 0 : null"
+          (click)="overview.risks().length > 0 && openTicket(overview.risks()[0].ticketId)"
+          (keydown.enter)="overview.risks().length > 0 && openTicket(overview.risks()[0].ticketId)"
         >
-          <span class="me-insight-row__icon e-icons" [class.e-warning]="overdueOrRiskCount() > 0" [class.e-check]="overdueOrRiskCount() === 0" aria-hidden="true"></span>
+          <span class="me-insight-row__icon e-icons" [class.e-warning]="overview.overdueOrRiskCount() > 0" [class.e-check]="overview.overdueOrRiskCount() === 0" aria-hidden="true"></span>
           <div class="me-insight-row__text">
-            @if (dataState() !== 'ready') {
-              <strong>{{ dataState() === 'loading' ? 'กำลังโหลดใบงาน…' : 'โหลดใบงานไม่สำเร็จ' }}</strong>
-            } @else if (overdueOrRiskCount() > 0) {
-              <strong>มี {{ overdueOrRiskCount() }} งานต้องเฝ้าระวัง</strong>
-              <span>{{ myRisks()[0]?.ticketId ? myRisks()[0].ticketId + ' · ' + myRisks()[0].title : 'ตรวจกำหนดส่งเพื่อรักษาคะแนน On-time' }}</span>
+            @if (overview.dataState() !== 'ready') {
+              <strong>{{ overview.dataState() === 'loading' ? 'กำลังโหลดใบงาน…' : 'โหลดใบงานไม่สำเร็จ' }}</strong>
+            } @else if (overview.overdueOrRiskCount() > 0) {
+              <strong>มี {{ overview.overdueOrRiskCount() }} งานต้องเฝ้าระวัง</strong>
+              <span>{{ overview.risks()[0]?.ticketId ? overview.risks()[0].ticketId + ' · ' + overview.risks()[0].title : 'ตรวจกำหนดส่งเพื่อรักษาคะแนน On-time' }}</span>
             } @else {
               <strong>แผนส่งมอบอยู่ในกรอบเวลา</strong>
               <span>ไม่มีใบงานเลยกำหนดหรือเสี่ยงล่าช้าในตอนนี้</span>
