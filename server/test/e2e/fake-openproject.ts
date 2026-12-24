@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { AddressInfo } from 'node:net';
-import type { OpUser } from '../../src/integrations/openproject/openproject.client';
+import type { OpTimeEntry, OpUser } from '../../src/integrations/openproject/openproject.client';
 import type { OpActivity, OpWorkPackage } from '../../src/integrations/openproject/openproject.mapper';
 
 export interface FakeOpenProject {
@@ -22,7 +22,9 @@ export interface FakeOpenProject {
   notOnPages: Set<number>;
   /** Attachment id → href of what it is attached to; the file content is `file <id>`. */
   attachments: Map<number, string>;
-  timeEntries: unknown[];
+  timeEntries: OpTimeEntry[];
+  /** Filters each list of time entries was asked with, in order. */
+  timeEntryCalls: string[];
   /** Accounts the user list has. */
   users: OpUser[];
   /** Status list; while it is empty the type, status and role lists cannot be read. */
@@ -53,7 +55,8 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
   const listed = new Map<number, OpWorkPackage>();
   const notOnPages = new Set<number>();
   const attachments = new Map<number, string>();
-  const timeEntries: unknown[] = [];
+  const timeEntries: OpTimeEntry[] = [];
+  const timeEntryCalls: string[] = [];
   const statuses: FakeOpenProject['statuses'] = [];
   const users: OpUser[] = [];
   const members: OpUser[] = [];
@@ -102,7 +105,13 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
       if (searchParams.get('select')) return collection([...tickets.keys()].map((id) => ({ id })));
       return collection([...tickets.values()].filter((t) => !notOnPages.has(t.id)).map((t) => listed.get(t.id) ?? t));
     }
-    if (pathname === '/api/v3/time_entries') return collection(searchParams.get('offset') === '1' ? timeEntries : []);
+    if (pathname === '/api/v3/time_entries') {
+      if (searchParams.get('offset') !== '1') return collection([]);
+      const filters = searchParams.get('filters') ?? '[]';
+      timeEntryCalls.push(filters);
+      const changed = (JSON.parse(filters) as { updatedAt?: { values: string[] } }[]).find((f) => f.updatedAt)?.updatedAt?.values;
+      return collection(timeEntries.filter((e) => !changed || (e.updatedAt ?? '') >= changed[0]!));
+    }
     if (statuses.length > 0) {
       if (pathname === '/api/v3/statuses') return collection(statuses);
       if (/^\/api\/v3\/(types|roles|priorities)$/.test(pathname)) return collection([]);
@@ -159,6 +168,7 @@ export async function startFakeOpenProject(): Promise<FakeOpenProject> {
     notOnPages,
     attachments,
     timeEntries,
+    timeEntryCalls,
     statuses,
     users,
     members,

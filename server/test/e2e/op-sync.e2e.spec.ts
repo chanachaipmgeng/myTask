@@ -38,6 +38,8 @@ describe('e2e: myProject sync writes only what changed', () => {
     op.notOnPages.clear();
     op.activities.clear();
     op.failActivitiesFor.clear();
+    op.timeEntries.length = 0;
+    op.timeEntryCalls.length = 0;
     op.tickets.set(100, fakeTicket(100, '2026-12-21T03:00:00Z', 'Closed'));
     op.activities.set(100, closedAt('2026-11-28T03:00:00Z'));
     const first = await sync.sync('manual', null, { full: true });
@@ -89,6 +91,46 @@ describe('e2e: myProject sync writes only what changed', () => {
     await sync.sync('manual', null);
     assert.equal((await getWorkItem(db, 'OP-100'))?.actualMd, 1);
     assert.equal((await sync.sync('manual', null)).unchanged, 1);
+  });
+
+  describe('time logged in myProject itself, which does not touch the ticket', () => {
+    /** Logs time on a ticket the way myProject does: the ticket keeps its date, so no page lists it. */
+    const logTime = (id: number, hours: string, total: string, updatedAt = new Date().toISOString()) => {
+      op.timeEntries.push({ id: op.timeEntries.length + 1, hours, updatedAt, _links: { workPackage: { href: `/api/v3/work_packages/${id}` } } });
+      op.tickets.set(id, { ...op.tickets.get(id)!, spentTime: total });
+      op.notOnPages.add(id);
+    };
+    const actualMd = async () => (await getWorkItem(db, 'OP-100'))?.actualMd;
+
+    it('is picked up by the next scheduled run, from the changed entries alone', async () => {
+      await sync.sync('schedule', null);
+      op.timeEntryCalls.length = 0;
+      logTime(100, 'PT6H', 'PT6H');
+      const res = await sync.sync('schedule', null);
+      assert.deepEqual([res.status, res.updated, await actualMd()], ['success', 1, 1]);
+      assert.equal(op.timeEntryCalls.length, 1);
+      assert.match(op.timeEntryCalls[0]!, /updatedAt/);
+    });
+
+    it('is found later when a run missed it, and goes away when it is deleted in myProject', async () => {
+      logTime(100, 'PT6H', 'PT6H', '2026-12-01T03:00:00Z');
+      assert.equal((await sync.sync('manual', null)).updated, 1);
+      assert.equal(await actualMd(), 1);
+      op.timeEntries.length = 0;
+      op.tickets.set(100, { ...op.tickets.get(100)!, spentTime: null });
+      assert.equal((await sync.sync('manual', null)).updated, 1);
+      assert.equal(await actualMd(), 0);
+    });
+
+    it('leaves out tickets that are not ours', async () => {
+      op.tickets.set(200, fakeTicket(200, '2026-12-01T03:00:00Z', 'Closed'));
+      await sync.sync('schedule', null);
+      await db.query('DELETE FROM work_items WHERE op_id = 200');
+      op.opened.length = 0;
+      logTime(200, 'PT6H', 'PT6H');
+      await sync.sync('schedule', null);
+      assert.deepEqual([op.opened, await getWorkItem(db, 'OP-200')], [[], null]);
+    });
   });
 
   it('is not a failed run when one ticket cannot be read and the rest did not change', async () => {

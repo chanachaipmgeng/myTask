@@ -472,7 +472,8 @@ export class OpenProjectSyncService implements OnModuleInit {
         // Tickets left out in an earlier run (their owner was not in use yet) are on none of these
         // pages until myProject changes them.
         const inWindow = { updatedSince: windowStart, projects: syncProjects, assigneeIds: targetAssigneeIds };
-        const missing = since && this.missingCheckDue(trigger) ? await this.missingTickets(client, inWindow, read) : [];
+        const fullCheck = since !== null && this.missingCheckDue(trigger);
+        const missing = fullCheck ? await this.missingTickets(client, inWindow, read) : [];
         let filled = 0;
         for (const opId of missing.slice(0, MISSING_PER_RUN)) {
           try {
@@ -487,6 +488,23 @@ export class OpenProjectSyncService implements OnModuleInit {
         added += filled;
         // More to fill: go on in the next run instead of tomorrow.
         if (filled > 0 && missing.length > MISSING_PER_RUN) this.missingCheckedAt = 0;
+
+        // Nor does myProject touch a ticket when time is logged on it.
+        const retimed = since ? await this.ticketsWithOtherTime(client, fullCheck ? null : since, read) : [];
+        for (const opId of retimed.slice(0, MISSING_PER_RUN)) {
+          try {
+            const wp = await client.getWorkPackage(opId);
+            if (isSkippedTicket(wp, setup)) continue;
+            const { result } = await this.storeWorkPackage(client, wp, setup, {
+              onlyIfNewer: true,
+              readHistory: 'if-newer',
+              approvedShifts,
+            });
+            if (result === 'updated') updated += 1;
+          } catch (error) {
+            this.log.warn(`time logged on OP-${opId} not read: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
 
         // myProject does not touch a ticket when its status is renamed, so no page above lists these.
         for (const opId of await ticketsAgainstTheirStatus(this.db, setup)) {
@@ -558,6 +576,33 @@ export class OpenProjectSyncService implements OnModuleInit {
       return ids.filter((id) => !stored.has(id) && !alreadyRead.has(id)).sort((a, b) => b - a);
     } catch (error) {
       this.log.warn(`could not look for missing tickets: ${error instanceof Error ? error.message : String(error)}`);
+      return [];
+    }
+  }
+
+  /**
+   * Stored tickets whose logged time may differ from what is stored: those with an entry changed since
+   * `since`, or, with null, those whose entries add up to something else. Only the latter sees an entry
+   * that was deleted.
+   */
+  private async ticketsWithOtherTime(
+    client: OpenProjectClient,
+    since: Date | null,
+    alreadyRead: ReadonlySet<number>,
+  ): Promise<number[]> {
+    try {
+      const logged = await this.loadSpentHours(client, since);
+      const rows = await this.db.query<{ op_id: number; spent: string | null }>(
+        `SELECT op_id, data->>'opSpentTime' AS spent FROM work_items
+         WHERE deleted_at IS NULL AND (op_id = ANY($1::int[]) OR ($2 AND op_id IS NOT NULL AND data->>'opSpentTime' IS NOT NULL))`,
+        [[...logged.keys()], since === null],
+      );
+      return rows
+        .filter((row) => since || Math.abs((logged.get(Number(row.op_id)) ?? 0) - isoDurationToHours(row.spent)) > 0.01)
+        .map((row) => Number(row.op_id))
+        .filter((id) => !alreadyRead.has(id));
+    } catch (error) {
+      this.log.warn(`could not read the logged time: ${error instanceof Error ? error.message : String(error)}`);
       return [];
     }
   }
@@ -870,10 +915,10 @@ export class OpenProjectSyncService implements OnModuleInit {
     }
   }
 
+  /** Hours per ticket of all entries, or of those changed since `since`. */
   private async loadSpentHours(client: OpenProjectClient, since: Date | null): Promise<Map<number, number>> {
     const spent = new Map<number, number>();
-    const spentFrom = since ? since.toISOString().slice(0, 10) : null;
-    for await (const entry of client.paginateTimeEntries({ spentFrom })) {
+    for await (const entry of client.paginateTimeEntries({ updatedSince: since?.toISOString() })) {
       const wpId = client.workPackageIdFromTimeEntry(entry);
       if (wpId === null) {
         continue;
