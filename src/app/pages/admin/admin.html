@@ -816,50 +816,31 @@
     @if (departmentTrackRows().length === 0) {
       <p class="m-0 text-sm text-muted">ยังไม่มีข้อมูลแผนกจากพนักงานที่ซิงก์เข้ามา (ซิงก์ผู้ใช้จาก myProject ก่อน)</p>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full text-xs">
-          <thead>
-            <tr class="border-b border-[color:var(--line)] text-left text-muted">
-              <th class="py-2 pr-3">แผนกจาก myProject</th>
-              <th class="py-2 pr-3 text-right">พนักงาน</th>
-              <th class="py-2 pr-3">สายงานที่ใช้อยู่</th>
-              <th class="py-2 pr-3">ที่มา</th>
-              <th class="py-2 min-w-[210px]">กำหนดสายงานคิดคะแนน</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of departmentTrackRows(); track row.department) {
-              <tr class="border-b border-[color:var(--line)]/50">
-                <td class="py-2 pr-3 font-medium">
-                  {{ row.department }}
-                  @if (row.mixedRoleTracks) {
-                    <span class="block text-[11px] text-muted">มีบางคนแยกสายตามตำแหน่ง/ฝ่ายย่อย (เช่น QA, UX/BA)</span>
-                  }
-                </td>
-                <td class="py-2 pr-3 text-right tabular-nums">{{ row.count }} คน</td>
-                <td class="py-2 pr-3">
-                  <app-status-badge [label]="row.effectiveTrack + ' · ' + trackShortLabel(row.effectiveTrack)" [tone]="row.tone" />
-                </td>
-                <td class="py-2 pr-3">
-                  <app-status-badge
-                    [label]="row.source === 'override' ? 'กำหนดเอง' : 'อัตโนมัติ (' + row.autoTrack + ')'"
-                    [tone]="row.source === 'override' ? 'violet' : 'secondary'"
-                  />
-                </td>
-                <td class="py-1.5">
-                  <app-sf-dropdown
-                    [items]="departmentTrackOptions"
-                    [value]="row.selectedValue"
-                    [disabled]="!canEdit() || departmentTrackSaving()"
-                    cssClass="e-small"
-                    (valueChange)="onDepartmentTrackChange(row.department, $event)"
-                  />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <ng-template #departmentTrackTpl let-data>
+        <app-status-badge [label]="data.effectiveTrackLabel" [tone]="data.tone" />
+      </ng-template>
+      <ng-template #departmentSourceTpl let-data>
+        <app-status-badge [label]="data.sourceLabel" [tone]="data.sourceTone" />
+      </ng-template>
+      <ng-template #departmentSelectTpl let-data>
+        <app-sf-dropdown
+          [items]="departmentTrackOptions"
+          [value]="data.selectedValue"
+          [disabled]="!canEdit() || departmentTrackSaving()"
+          cssClass="e-small"
+          (valueChange)="onDepartmentTrackChange(data.department, $event)"
+        />
+      </ng-template>
+      <app-sf-grid
+        [data]="departmentTrackGridRows()"
+        [columns]="departmentTrackColumns"
+        [options]="departmentTrackGridOptions"
+        [cellTemplates]="{
+          effectiveTrackLabel: departmentTrackTpl,
+          sourceLabel: departmentSourceTpl,
+          selectedValue: departmentSelectTpl
+        }"
+      />
     }
   </app-section-card>
   </div>

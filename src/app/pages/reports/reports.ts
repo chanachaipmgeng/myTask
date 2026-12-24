@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { IDataOptions } from '@syncfusion/ej2-angular-pivotview';
+import type { RowDataBoundEventArgs } from '@syncfusion/ej2-angular-grids';
 import { KpiPeriodType } from '../../../../shared/domain/kpi-snapshot';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { trackWeights } from '../../core/admin-settings';
@@ -59,6 +60,12 @@ const COMPARE_LABEL: Record<FrozenCompareKey, string> = {
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfPivotTableComponent, type SfPivotTableOptions } from '../../shared/sf/sf-pivot-table/sf-pivot-table';
+import {
+  SfGridColumn,
+  SfGridComponent,
+  SfGridOptions,
+  listGridOptions,
+} from '../../shared/sf/sf-grid/sf-grid';
 
 @Component({
   selector: 'app-reports',
@@ -68,6 +75,7 @@ import { SfPivotTableComponent, type SfPivotTableOptions } from '../../shared/sf
     SfButtonComponent,
     SfMessageComponent,
     SfPivotTableComponent,
+    SfGridComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     LoadingSkeletonComponent,
@@ -188,6 +196,22 @@ export class ReportsPage {
     const teams = teamFrozenSummaries(this.activeRows());
     const teamId = this.teamId();
     return teamId === 'all' ? teams : teams.filter((team) => team.teamId === teamId);
+  });
+  protected readonly teamGridColumns: SfGridColumn[] = [
+    { field: 'teamName', headerText: 'ทีม', width: 180 },
+    { field: 'headcount', headerText: 'คน', width: 90, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'closedCount', headerText: 'ใบปิด', width: 100, textAlign: 'Right', cellType: 'metric', format: 'N0' },
+    { field: 'closedMd', headerText: 'MD ปิด', width: 110, textAlign: 'Right' },
+    { field: 'plannedMd', headerText: 'MD แผน', width: 110, textAlign: 'Right' },
+    { field: 'meanDevelopmentIndex', headerText: 'ดัชนีเฉลี่ย', width: 120, textAlign: 'Right' },
+    { field: 'meanPlanIndexPct', headerText: 'แผน %', width: 110, textAlign: 'Right' },
+    { field: 'meanQuality', headerText: 'คุณภาพ', width: 110, textAlign: 'Right' },
+  ];
+  protected readonly teamGridOptions: SfGridOptions = listGridOptions({
+    id: 'reports-team-score-grid',
+    excelExport: true,
+    csvExport: true,
+    exportFileName: 'reports-team-scores',
   });
 
   protected readonly compareDeltas = computed(() => {
@@ -336,6 +360,11 @@ export class ReportsPage {
 
   protected formatMdValue(value: number): string {
     return formatMd(value);
+  }
+
+  protected onTeamRowBound(args: RowDataBoundEventArgs): void {
+    const row = args.data as FrozenTeamTotal | undefined;
+    if (row?.teamId && row.teamId === this.teamId()) args.row?.classList.add('reports-team-selected');
   }
 
   /** Copy the team table (same columns and values as on screen) as CSV, ready to paste into Excel/Sheets. */

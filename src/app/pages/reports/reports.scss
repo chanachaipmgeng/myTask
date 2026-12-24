@@ -53,6 +53,10 @@
   background: color-mix(in srgb, var(--primary) 14%, transparent);
 }
 
+:host ::ng-deep .e-grid .e-row.reports-team-selected .e-rowcell {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
 .reports-delta-up {
   color: var(--teal);
 }
