@@ -6,6 +6,10 @@
 
 ## ยังไม่ออกเวอร์ชัน
 
+### เชื่อม `/work/projects` กับ `GET /api/org/projects` (รองรับสมาชิกโปรเจกต์จริง & แบ่งหน้า)
+- **หลังบ้าน (`GET /api/org/projects`)**: เพิ่มพารามิเตอร์ `mine=true` สำหรับกรองเฉพาะโปรเจกต์ที่ผู้ใช้เป็นสมาชิกใน myProject หรือมีใบงานที่รับผิดชอบใน `work_items`, พร้อมคำนวณ `overdueTicketsCount` และ `totalOverdueTickets` จากฐานข้อมูลจริง
+- **หน้าบ้าน (`/work/projects` & `page-filter-profile`)**: ดึงรายชื่อโปรเจกต์จาก `GET /api/org/projects?active=active` พร้อม pagination และปรับตัวกรองกลางของ `/work/projects` ให้เหลือเฉพาะ `กลุ่ม` + `เฉพาะฉัน / ของทีม` ไม่ให้พารามิเตอร์ `project=` จากหน้า `/work/list` ค้างมาซ่อนโปรเจกต์อื่น
+
 ### Project Quick Preview Drawer บน `/work/projects` & แก้การยึดขอบจอของ `DetailDrawerComponent`
 - **Quick Preview Drawer (Hybrid)**: กด `ดูภาพรวม` (หรือคลิกชื่อโปรเจกต์ในตาราง) บน `/work/projects` เพื่อเปิด Drawer ด้านขวาดู KPI, ความคืบหน้า, ผู้รับผิดชอบ และใบงานที่เปิดอยู่ (กดเปิดรายละเอียดใบงานซ้อนได้ทันที) โดยไม่เด้งหลุดจากหน้าเดิม พร้อมปุ่ม `เปิดหน้าเต็ม ↗` ไป `/org/projects/:id` และ `ดูใบงานทั้งหมด`
 - **ยึด `DetailDrawerComponent` กับ `document.body`**: ป้องกัน CSS `transform` ของแท็บ/อนิเมชันดึง `position: fixed` จนความสูง Drawer ยืดตามความสูงเนื้อหา

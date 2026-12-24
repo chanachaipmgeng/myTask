@@ -56,6 +56,9 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   if (path === '/me' || path.startsWith('/me/')) {
     return NONE;
   }
+  if (path === '/work/projects' || path.startsWith('/work/projects/')) {
+    return { org: ['team'], hideBar: false };
+  }
   if (path.startsWith('/work') || (path.startsWith('/org/teams/') && path.includes('/work'))) {
     return { org: WORK, statusDefault: 'unclosed', hideBar: false };
   }

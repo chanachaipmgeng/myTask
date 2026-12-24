@@ -129,6 +129,8 @@ export interface ListQueryParams {
   track?: string;
   /** โปรเจกต์/เอนทิตี active flag */
   active?: 'all' | 'active' | 'inactive';
+  /** เฉพาะโปรเจกต์ที่ผู้ใช้ปัจจุบันเป็นสมาชิกหรือมีใบงาน */
+  mine?: boolean;
   /** Syncfusion Excel filter predicates → JSON บนเซิร์ฟเวอร์ */
   filters?: { field: string; operator: string; value: string | number | boolean | null }[];
   from?: string;
@@ -242,6 +244,7 @@ function toListQueryString(params?: ListQueryParams): string {
   if (params.toDate?.trim()) query.set('toDate', params.toDate.trim());
   if (params.track?.trim()) query.set('track', params.track.trim());
   if (params.active && params.active !== 'all') query.set('active', params.active);
+  if (params.mine) query.set('mine', 'true');
   if (params.filters?.length) query.set('filters', JSON.stringify(params.filters));
   if (params.from?.trim()) query.set('from', params.from.trim());
   if (params.to?.trim()) query.set('to', params.to.trim());
@@ -365,6 +368,7 @@ export interface OpenProjectCatalogEntry {
   activeTicketsCount?: number;
   totalTickets?: number;
   closedTicketsCount?: number;
+  overdueTicketsCount?: number;
   progressPercent?: number;
   sampleAssigneeIds?: string[];
   nextDueOn?: string | null;
@@ -1424,6 +1428,7 @@ export class ApiClient {
         totalProjects: number;
         activeProjects: number;
         totalActiveTickets: number;
+        totalOverdueTickets?: number;
         unassignedTeamsCount: number;
       };
     }
