@@ -1194,15 +1194,17 @@ body:not(.e-dark-mode) .hub-underline-tab {
     transform: none !important;
     visibility: visible !important;
     left: 0 !important;
-    box-shadow: none !important;
+    box-shadow: var(--shadow-card) !important;
     z-index: 50 !important;
+    border-radius: var(--radius-panel, 24px) !important;
   }
 
   .app-frame.is-collapsed #app-nav.e-sidebar,
   .app-frame.is-collapsed #app-nav .e-sidebar,
   .app-frame.is-collapsed #app-nav,
   .app-frame.is-collapsed .e-sidebar.e-left {
-    width: 80px !important;
+    width: 64px !important;
+    border-radius: var(--radius-rail, 32px) !important;
   }
 
   .nav-backdrop {
@@ -1218,13 +1220,14 @@ body:not(.e-dark-mode) .hub-underline-tab {
     position: fixed !important;
     z-index: 1200 !important;
     width: 260px !important;
-    height: 100vh !important;
-    max-height: 100vh !important;
+    height: calc(100vh - 16px) !important;
+    max-height: calc(100vh - 16px) !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     overscroll-behavior: contain;
-    top: 0 !important;
-    left: 0 !important;
+    top: 8px !important;
+    left: 8px !important;
+    border-radius: var(--radius-panel, 24px) !important;
     transition: transform 0.28s var(--ease-out-expo), visibility 0.28s ease !important;
   }
 
@@ -1452,21 +1455,30 @@ body.e-light-mode {
     color: #14213d !important;
   }
 
-  /* Floating glass shell — light mode keeps paper ink on the glass sidebar. */
+  /* Floating glass shell — light mode keeps the MyHR gradient and white ink. */
   #app-nav,
   #app-nav.e-sidebar,
   #app-nav.e-control,
   .e-sidebar.e-left,
   .e-sidebar.e-left.e-control {
-    background: var(--surface-glass) !important;
-    border: 1px solid var(--border-glass) !important;
-    color: var(--ink) !important;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, #2746b3 88%, transparent) 0%,
+      color-mix(in srgb, #3154cc 86%, transparent) 52%,
+      color-mix(in srgb, #3b60dc 88%, transparent) 100%
+    ) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+    -webkit-backdrop-filter: var(--blur-glass);
+    backdrop-filter: var(--blur-glass);
   }
 
   .shell-appbar {
-    background: transparent !important;
-    border-bottom: 0 !important;
-    box-shadow: none !important;
+    background: color-mix(in srgb, var(--surface) 52%, transparent) !important;
+    border: 1px solid var(--border-glass) !important;
+    box-shadow: var(--shadow-card) !important;
+    -webkit-backdrop-filter: var(--blur-glass);
+    backdrop-filter: var(--blur-glass);
   }
 
   .appbar-title {
@@ -2144,8 +2156,8 @@ body.e-light-mode .saas-nav__rail-badge {
 
 body.e-light-mode .saas-sidebar.is-collapsed .saas-nav__item.is-active,
 body.e-light-mode .saas-sidebar.is-collapsed .saas-nav__item.has-flyout-open {
-  background: rgba(39, 70, 179, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(39, 70, 179, 0.32), 0 2px 8px rgba(39, 70, 179, 0.15);
+  background: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(17, 36, 110, 0.28);
 
   .saas-nav__icon {
     color: #2746b3;
@@ -2244,7 +2256,7 @@ body:not(.e-dark-mode) .shell-alert-backdrop {
   box-shadow: var(--shadow-floating, 0 12px 40px rgba(15, 23, 42, 0.18));
 }
 
-/* Collapsed 80px Sidebar Rail Header: stack logo & expand button vertically so they never clip */
+/* Collapsed 64px Sidebar Rail Header: stack logo & expand button vertically so they never clip */
 .saas-sidebar.is-collapsed .sidebar-brand-row {
   flex-direction: column;
   align-items: center;

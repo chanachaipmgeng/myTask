@@ -27,8 +27,8 @@
   --shell-menu-active-icon: var(--primary-bright);
   --shell-menu-active-shadow: var(--shadow-pill);
   --shell-menu-active-border: color-mix(in srgb, var(--primary) 28%, transparent);
-  --shell-appbar-bg: transparent;
-  --shell-appbar-border: transparent;
+  --shell-appbar-bg: color-mix(in srgb, var(--surface) 48%, transparent);
+  --shell-appbar-border: var(--border-glass);
   --shell-appbar-title: var(--ink);
   --shell-omni-bg: var(--surface-glass);
   --shell-omni-border: var(--border-glass);
@@ -50,31 +50,36 @@
   transition: grid-template-columns var(--dur-slow, 320ms) var(--ease-panel, cubic-bezier(0.32, 0.72, 0, 1));
 }
 
-// Light Mode — same floating glass shell; paper ink stays on the sidebar.
+// Light Mode — floating glass rail keeps the MyHR gradient and white ink.
 :host-context(.e-light-mode) .app-frame {
-  --shell-sidebar-bg: var(--surface-glass);
-  --shell-sidebar-border: var(--border-glass);
-  --shell-brand-text: var(--ink);
-  --shell-switcher-bg: var(--surface-track);
-  --shell-switcher-border: var(--border-glass);
-  --shell-switcher-hover: var(--surface-glass-hover);
-  --shell-dropdown-bg: var(--surface);
-  --shell-dropdown-border: var(--border-glass);
-  --shell-search-bg: var(--surface-track);
-  --shell-search-border: var(--border-glass);
-  --shell-search-color: var(--ink);
-  --shell-search-placeholder: var(--muted);
-  --shell-section-label: var(--muted);
-  --shell-menu-color: var(--ink);
-  --shell-menu-hover-bg: color-mix(in srgb, var(--primary) 10%, transparent);
-  --shell-menu-hover-color: var(--ink);
-  --shell-menu-active-bg: color-mix(in srgb, var(--primary) 14%, transparent);
-  --shell-menu-active-color: var(--primary);
-  --shell-menu-active-icon: var(--primary);
-  --shell-menu-active-shadow: var(--shadow-pill);
-  --shell-menu-active-border: color-mix(in srgb, var(--primary) 22%, transparent);
-  --shell-appbar-bg: transparent;
-  --shell-appbar-border: transparent;
+  --shell-sidebar-bg: linear-gradient(
+    180deg,
+    color-mix(in srgb, #2746b3 88%, transparent) 0%,
+    color-mix(in srgb, #3154cc 86%, transparent) 52%,
+    color-mix(in srgb, #3b60dc 88%, transparent) 100%
+  );
+  --shell-sidebar-border: rgba(255, 255, 255, 0.22);
+  --shell-brand-text: #ffffff;
+  --shell-switcher-bg: rgba(255, 255, 255, 0.14);
+  --shell-switcher-border: rgba(255, 255, 255, 0.24);
+  --shell-switcher-hover: rgba(255, 255, 255, 0.22);
+  --shell-dropdown-bg: #ffffff;
+  --shell-dropdown-border: #dce5f7;
+  --shell-search-bg: rgba(255, 255, 255, 0.15);
+  --shell-search-border: rgba(255, 255, 255, 0.26);
+  --shell-search-color: #ffffff;
+  --shell-search-placeholder: rgba(255, 255, 255, 0.72);
+  --shell-section-label: rgba(224, 234, 255, 0.78);
+  --shell-menu-color: rgba(255, 255, 255, 0.9);
+  --shell-menu-hover-bg: rgba(255, 255, 255, 0.14);
+  --shell-menu-hover-color: #ffffff;
+  --shell-menu-active-bg: #ffffff;
+  --shell-menu-active-color: #2746b3;
+  --shell-menu-active-icon: #2746b3;
+  --shell-menu-active-shadow: 0 4px 12px -2px rgba(17, 36, 110, 0.28);
+  --shell-menu-active-border: #ffffff;
+  --shell-appbar-bg: color-mix(in srgb, var(--surface) 52%, transparent);
+  --shell-appbar-border: var(--border-glass);
   --shell-appbar-title: var(--ink);
   --shell-omni-bg: var(--surface-glass);
   --shell-omni-border: var(--border-glass);
@@ -91,7 +96,7 @@
 }
 
 .app-frame.is-collapsed {
-  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 
 .app-frame.is-narrow {
@@ -122,8 +127,8 @@
 .app-frame.is-collapsed ::ng-deep #app-nav.e-sidebar,
 .app-frame.is-collapsed #app-nav,
 .app-frame.is-collapsed #app-nav.e-sidebar {
-  width: 80px !important;
-  max-width: 80px !important;
+  width: 64px !important;
+  max-width: 64px !important;
 }
 
 @media (min-width: 801px) {
@@ -169,12 +174,12 @@
 
   ::ng-deep .shell-appbar.e-appbar {
     top: 12px !important;
-    border-radius: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: none !important;
+    border-radius: var(--radius-panel, 24px) !important;
+    border: 1px solid var(--shell-appbar-border) !important;
+    background: var(--shell-appbar-bg) !important;
+    backdrop-filter: var(--blur-glass) !important;
+    -webkit-backdrop-filter: var(--blur-glass) !important;
+    box-shadow: var(--shadow-card) !important;
   }
 
   .workspace-filter-bar {
@@ -193,16 +198,32 @@
 }
 
 @media (max-width: 800px) {
+  .app-frame {
+    padding: 8px;
+    box-sizing: border-box;
+  }
+
   #app-nav,
   #app-nav.e-sidebar,
   .e-sidebar.e-left {
     position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    height: 100vh !important;
+    top: 8px !important;
+    left: 8px !important;
+    height: calc(100vh - 16px) !important;
     z-index: 1200 !important;
     width: 260px !important;
-    box-shadow: 12px 0 32px rgba(2, 6, 23, 0.35) !important;
+    border-radius: var(--radius-panel, 24px) !important;
+    box-shadow: var(--shadow-floating) !important;
+  }
+
+  ::ng-deep .shell-appbar.e-appbar {
+    top: 8px !important;
+    border-radius: var(--radius-nested, 14px) !important;
+    border: 1px solid var(--shell-appbar-border) !important;
+    background: var(--shell-appbar-bg) !important;
+    backdrop-filter: var(--blur-glass) !important;
+    -webkit-backdrop-filter: var(--blur-glass) !important;
+    box-shadow: var(--shadow-card) !important;
   }
 }
 
@@ -663,7 +684,7 @@
   height: 9px;
   border-radius: 50%;
   background: #10b981;
-  border: 2px solid var(--shell-sidebar-bg);
+  border: 2px solid color-mix(in srgb, var(--shell-brand-text) 18%, transparent);
 }
 
 .sidebar-profile__meta {
@@ -755,10 +776,11 @@
   justify-content: space-between !important;
   flex-wrap: nowrap !important;
   gap: 12px;
-  background: transparent !important;
-  border: 0 !important;
-  backdrop-filter: none;
-  box-shadow: none !important;
+  background: var(--shell-appbar-bg) !important;
+  border: 1px solid var(--shell-appbar-border) !important;
+  backdrop-filter: var(--blur-glass);
+  -webkit-backdrop-filter: var(--blur-glass);
+  box-shadow: var(--shadow-card) !important;
   z-index: 100 !important;
   overflow: visible !important;
 }
