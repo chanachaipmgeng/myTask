@@ -1,5 +1,8 @@
 import { inject } from '@angular/core';
 import { Router, RouterStateSnapshot, Routes, UrlTree } from '@angular/router';
+import { currentViewer } from './core/admin-settings';
+import { currentSession } from './core/session';
+import { ScorecardService } from './core/scorecard.service';
 import { requireRoles, requireRolesOrSendMembers } from './core/role.guard';
 import { ROUTE_ROLES } from './core/route-access';
 
@@ -185,10 +188,20 @@ export const routes: Routes = [
   { path: 'insights', redirectTo: 'insights/ols', pathMatch: 'full' },
   {
     path: 'insights/ols',
-    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
-    loadComponent: () =>
-      import('./pages/person-dashboard/person-dashboard').then((m) => m.PersonDashboard),
-    data: { hubOls: true },
+    pathMatch: 'full',
+    children: [],
+    canActivate: [
+      async () => {
+        const router = inject(Router);
+        const scorecard = inject(ScorecardService);
+        await scorecard.whenReady();
+        const selfId = currentSession()?.person.id ?? currentViewer().id;
+        if (!selfId) return router.createUrlTree(['/workspace/people']);
+        return router.createUrlTree(['/workspace/people', selfId], {
+          queryParams: { tab: 'analysis' },
+        });
+      },
+    ],
   },
   {
     path: 'insights/report',

@@ -28,6 +28,7 @@
         <app-sf-dropdown
           [items]="personSwitcherOptions()"
           [value]="person.id"
+          [personMode]="true"
           [options]="{ allowFiltering: true, filterBarPlaceholder: 'พิมพ์ชื่อเพื่อสลับคน...', width: '250px' }"
           (valueChange)="selectPerson($event)"
         />
