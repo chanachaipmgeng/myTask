@@ -40,6 +40,7 @@ const ZOOM_FORMAT_FIX: Record<string, string> = {
   'E dd yyyy': 'E dd MMM yyyy',
 };
 
+/** Template gantt takes `tasks` and has none of the timeline events pages listen to. */
 export interface SfGanttOptions {
   id?: string;
   height?: string;

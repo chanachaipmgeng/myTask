@@ -19,6 +19,7 @@ import {
 } from '@syncfusion/ej2-angular-kanban';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
 
+/** Template kanban cannot carry Scorecard data, cardTemplate, cardClick, or dialogOpen. */
 export interface SfKanbanOptions {
   id?: string;
   keyField?: string;

@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import {
   CheckBoxSelectionService,
   FieldSettingsModel,
   MultiSelectChangeEventArgs,
+  MultiSelectComponent,
   MultiSelectModule,
+  type MultiSelectModel,
   visualMode,
 } from '@syncfusion/ej2-angular-dropdowns';
+import { applySfModel, sfFields, sfModelExtra, sfOption, sfStringList } from '../sf-options';
 
-export interface SfMultiSelectOptions {
+export interface SfMultiSelectOptions extends Partial<MultiSelectModel> {
   placeholder?: string;
   mode?: visualMode;
   allowFiltering?: boolean;
@@ -18,8 +21,27 @@ export interface SfMultiSelectOptions {
   changeOnBlur?: boolean;
   width?: string;
   cssClass?: string;
+  groupBy?: string;
 }
 
+const BOUND = [
+  'dataSource',
+  'fields',
+  'value',
+  'enabled',
+  'placeholder',
+  'mode',
+  'allowFiltering',
+  'filterBarPlaceholder',
+  'changeOnBlur',
+  'showSelectAll',
+  'showDropDownIcon',
+  'width',
+  'cssClass',
+  'groupBy',
+] as const;
+
+/** Adapted from the enterprise-shell multiselect. Keeps aria names and the stable value guard. */
 @Component({
   selector: 'app-sf-multiselect',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,19 +49,19 @@ export interface SfMultiSelectOptions {
   providers: [CheckBoxSelectionService],
   template: `
     <ejs-multiselect
-      [dataSource]="items()"
-      [fields]="fields()"
+      [dataSource]="view().dataSource"
+      [fields]="view().fields"
       [value]="shown()"
-      [enabled]="!disabled()"
-      [placeholder]="options().placeholder ?? placeholder()"
-      [mode]="options().mode ?? 'Box'"
-      [allowFiltering]="options().allowFiltering ?? true"
-      [filterBarPlaceholder]="options().filterBarPlaceholder ?? 'ค้นหา...'"
-      [changeOnBlur]="options().changeOnBlur ?? true"
-      [showSelectAll]="options().showSelectAll ?? false"
-      [showDropDownIcon]="options().showDropDownIcon ?? true"
-      [width]="options().width ?? width()"
-      [cssClass]="options().cssClass ?? cssClass()"
+      [enabled]="view().enabled"
+      [placeholder]="view().placeholder"
+      [mode]="view().mode"
+      [allowFiltering]="view().allowFiltering"
+      [filterBarPlaceholder]="view().filterBarPlaceholder"
+      [changeOnBlur]="view().changeOnBlur"
+      [showSelectAll]="view().showSelectAll"
+      [showDropDownIcon]="view().showDropDownIcon"
+      [width]="view().width"
+      [cssClass]="view().cssClass"
       [htmlAttributes]="htmlAttributes()"
       (created)="rendered.set(true)"
       (change)="onChange($event)"
@@ -67,6 +89,7 @@ export class SfMultiSelectComponent {
   readonly valueChange = output<string[]>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly control = viewChild(MultiSelectComponent);
   protected readonly rendered = signal(false);
   /**
    * The value, passed on only when it holds something else. A new array with the same items would put back
@@ -82,8 +105,29 @@ export class SfMultiSelectComponent {
     'aria-label': this.accessibleName(),
   }));
 
+  protected readonly view = computed(() => {
+    const options = this.options();
+    const pick = <T>(key: string, fallback: T): T => sfOption(options, key, fallback);
+    return {
+      dataSource: pick('dataSource', this.items()),
+      fields: sfFields(this.fields(), options),
+      enabled: pick('enabled', !this.disabled()),
+      placeholder: pick('placeholder', this.placeholder()),
+      mode: pick('mode', 'Box' as visualMode),
+      allowFiltering: pick('allowFiltering', true),
+      filterBarPlaceholder: pick('filterBarPlaceholder', 'ค้นหา...'),
+      changeOnBlur: pick('changeOnBlur', true),
+      showSelectAll: pick('showSelectAll', false),
+      showDropDownIcon: pick('showDropDownIcon', true),
+      width: pick('width', this.width()),
+      cssClass: pick('cssClass', this.cssClass()),
+    };
+  });
+
   constructor() {
-    // Box mode renders the selected chips as an unnamed role="listbox"; give it the field's name.
+    effect(() => {
+      applySfModel(this.control(), sfModelExtra(this.options(), BOUND));
+    });
     effect(() => {
       if (!this.rendered()) return;
       const name = this.accessibleName();
@@ -94,7 +138,6 @@ export class SfMultiSelectComponent {
   }
 
   protected onChange(event: MultiSelectChangeEventArgs): void {
-    const val = Array.isArray(event.value) ? event.value.map(String) : [];
-    this.valueChange.emit(val);
+    this.valueChange.emit(sfStringList(event.value));
   }
 }

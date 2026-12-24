@@ -83,6 +83,7 @@ function rawActivityPalette(emptyPointColor: string): PaletteSettingsModel {
   };
 }
 
+/** Template heatmap cannot carry cells, paletteMode, or cellClick. */
 @Component({
   selector: 'app-sf-heatmap',
   changeDetection: ChangeDetectionStrategy.OnPush,

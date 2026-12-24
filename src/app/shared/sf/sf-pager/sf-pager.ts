@@ -9,6 +9,7 @@ export interface SfPagerChange {
   pageSize: number;
 }
 
+/** Template has no pager. The Scorecard pager stays for page, pageSize, total, and pageChange. */
 let nextPagerId = 1;
 
 @Component({

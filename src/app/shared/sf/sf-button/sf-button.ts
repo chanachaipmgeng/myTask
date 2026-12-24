@@ -36,6 +36,7 @@ const VARIANT_CLASS: Record<SfButtonVariant, string> = {
  * Parent encapsulated styles still match because _ngcontent-* is copied onto the control.
  * Neither href nor routerLink → <button type="button">. routerLink → <a ejs-button> with
  * RouterLink (external href is never passed through the router).
+ * Template button cannot carry ng-content, routerLink, href, teal/violet, or display:contents.
  */
 @Component({
   selector: 'app-sf-button',

@@ -1,7 +1,13 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, input, output, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, input, output, viewChild } from '@angular/core';
 import { RatingComponent, RatingModule } from '@syncfusion/ej2-angular-inputs';
+import type { RatingModel } from '@syncfusion/ej2-inputs';
 import { opinionStarsOrNull } from '../../../../../shared/domain/opinion-stars';
+import { sfPassThrough } from '../sf-options';
 
+/**
+ * Template rating cannot carry null values, Thai labels, compact mode, or the
+ * grid destroy patch. Scorecard rating stays, with leftover options passed through.
+ */
 let nextRatingId = 1;
 
 /**
@@ -157,10 +163,6 @@ export class SfRatingComponent {
   private readonly autoId = `sf-rating-${nextRatingId++}`;
   private readonly rating = viewChild(RatingComponent);
 
-  constructor() {
-    afterNextRender(() => adoptDetachedParts(this.rating()));
-  }
-
   readonly value = input<number | null>(null);
   readonly readOnly = input(false);
   readonly disabled = input(false);
@@ -169,8 +171,29 @@ export class SfRatingComponent {
   readonly label = input('ให้ดาว');
 
   readonly valueChange = output<number>();
+  readonly options = input<Partial<RatingModel>>({});
 
   protected readonly displayValue = computed(() => opinionStarsOrNull(this.value()) ?? 0);
+
+  constructor() {
+    afterNextRender(() => adoptDetachedParts(this.rating()));
+    effect(() => {
+      sfPassThrough(this.rating(), this.options(), [
+        'value',
+        'readOnly',
+        'disabled',
+        'showLabel',
+        'itemsCount',
+        'min',
+        'precision',
+        'allowReset',
+        'enableAnimation',
+        'showTooltip',
+        'labelPosition',
+        'cssClass',
+      ]);
+    });
+  }
 
   protected labelFor(data: RatingLabelContext | number | null | undefined): string {
     const raw = typeof data === 'number' || data == null ? data : data.value;

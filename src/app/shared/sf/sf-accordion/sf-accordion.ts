@@ -1,7 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, TemplateRef, input } from '@angular/core';
-import { AccordionModule, ExpandMode } from '@syncfusion/ej2-angular-navigations';
+import { ChangeDetectionStrategy, Component, TemplateRef, input, viewChild } from '@angular/core';
+import { AccordionComponent, AccordionModule, ExpandMode } from '@syncfusion/ej2-angular-navigations';
+import type { AccordionModel } from '@syncfusion/ej2-navigations';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { bindUnboundSfOptions, sfOption } from '../sf-options';
 
 export interface SfAccordionItem {
   id: string;
@@ -9,12 +11,14 @@ export interface SfAccordionItem {
   expanded?: boolean;
 }
 
-export interface SfAccordionOptions {
+export interface SfAccordionOptions extends Partial<AccordionModel> {
   id?: string;
   expandMode?: ExpandMode;
   cssClass?: string;
   motion?: MotionInput;
 }
+
+const BOUND = ['expandMode', 'id', 'cssClass', 'motion'] as const;
 
 @Component({
   selector: 'app-sf-accordion',
@@ -23,8 +27,8 @@ export interface SfAccordionOptions {
   template: `
     <app-motion-wrapper [config]="options().motion" variant="fade-up">
       <ejs-accordion
-        [id]="options().id ?? ''"
-        [expandMode]="options().expandMode ?? 'Multiple'"
+        [id]="sfOption(options(), 'id', '')"
+        [expandMode]="sfOption(options(), 'expandMode', 'Multiple')"
         [class]="options().cssClass ?? ''"
       >
         <e-accordionitems>
@@ -51,4 +55,11 @@ export class SfAccordionComponent {
   readonly items = input<SfAccordionItem[]>([]);
   readonly itemTemplates = input<Record<string, TemplateRef<unknown>>>({});
   readonly options = input<SfAccordionOptions>({});
+
+  private readonly host = viewChild(AccordionComponent);
+  protected readonly sfOption = sfOption;
+
+  constructor() {
+    bindUnboundSfOptions(this.host, this.options, BOUND);
+  }
 }

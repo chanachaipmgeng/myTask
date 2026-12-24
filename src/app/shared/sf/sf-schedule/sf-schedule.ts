@@ -43,6 +43,7 @@ export interface SfScheduleResource {
   colorField?: string;
 }
 
+/** Template schedule cannot carry Scorecard event templates, TimelineMonth, or page events. */
 export interface SfScheduleOptions {
   id?: string;
   cssClass?: string;

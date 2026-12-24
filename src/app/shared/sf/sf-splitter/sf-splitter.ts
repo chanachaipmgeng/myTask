@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, TemplateRef, input, output } from '@angular/core';
 import { Orientation, SplitterModule } from '@syncfusion/ej2-angular-layouts';
-import { ExpandedEventArgs, ResizeEventArgs, ResizingEventArgs } from '@syncfusion/ej2-layouts';
+import { ExpandedEventArgs, ResizeEventArgs, ResizingEventArgs, type SplitterModel } from '@syncfusion/ej2-layouts';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { sfOption } from '../sf-options';
 
 export interface SfSplitterPane {
   id: string;
@@ -13,7 +14,7 @@ export interface SfSplitterPane {
   resizable?: boolean;
 }
 
-export interface SfSplitterOptions {
+export interface SfSplitterOptions extends Partial<SplitterModel> {
   height?: string;
   orientation?: Orientation;
   separatorSize?: number;
@@ -28,9 +29,9 @@ export interface SfSplitterOptions {
   template: `
     <app-motion-wrapper [config]="options().motion" variant="fade-up">
       <ejs-splitter
-        [height]="options().height ?? '580px'"
-        [orientation]="options().orientation ?? 'Horizontal'"
-        [separatorSize]="options().separatorSize ?? 4"
+        [height]="sfOption(options(), 'height', '580px')"
+        [orientation]="sfOption(options(), 'orientation', 'Horizontal')"
+        [separatorSize]="sfOption(options(), 'separatorSize', 4)"
         [cssClass]="options().cssClass ?? ''"
         (resizeStart)="resizeStart.emit($event)"
         (resizing)="resizing.emit($event)"
@@ -60,6 +61,7 @@ export interface SfSplitterOptions {
   `,
 })
 export class SfSplitterComponent {
+  protected readonly sfOption = sfOption;
   readonly panes = input<SfSplitterPane[]>([]);
   readonly paneTemplates = input<Record<string, TemplateRef<unknown>>>({});
   readonly options = input<SfSplitterOptions>({});

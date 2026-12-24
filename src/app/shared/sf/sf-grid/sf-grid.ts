@@ -182,6 +182,11 @@ export function listGridOptions(overrides: SfGridOptions = {}): SfGridOptions {
   };
 }
 
+/**
+ * Template `app-sf-grid` cannot carry Scorecard remote `dataStateChange`, product
+ * cell types, freeze, persistence, or an empty toolbar of `undefined`. This
+ * wrapper stays the Scorecard implementation and keeps those page contracts.
+ */
 let nextGridId = 1;
 
 /** Grid requests that ask for a column filter menu's choices rather than for rows. */

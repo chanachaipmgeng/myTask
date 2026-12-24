@@ -54,6 +54,10 @@ export interface SfDonutChartOptions {
   motion?: MotionInput;
 }
 
+/**
+ * No template donut wrapper. Template `app-sf-chart` cannot carry data, xName,
+ * yName, and pointClick, so this Scorecard donut stays.
+ */
 @Component({
   selector: 'app-sf-donut-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
