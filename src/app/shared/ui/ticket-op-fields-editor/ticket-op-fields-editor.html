@@ -105,6 +105,7 @@
                       [value]="linkValue(f)"
                       [showClearButton]="!f.required"
                       [allowFiltering]="(f.options?.length ?? 0) > 8"
+                      [personMode]="f.key === 'assignee' || f.key === 'programmer'"
                       placeholder="เลือก"
                       [disabled]="readOnly() || !f.writable"
                       (valueChange)="setLink(f.key, $event)"

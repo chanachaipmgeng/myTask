@@ -16,6 +16,8 @@ import {
   type OpCreateTicketRequest,
 } from '../../../../../shared/domain/op-create';
 import { todayInBangkok } from '../../../../../shared/domain/workflow';
+import { SIZE_ORDER, sizeFromEstimateMd } from '../../../../../shared/domain/size-suggest';
+import type { SizingSizeKey } from '../../../../../shared/domain/rubrics';
 import { SfCheckboxComponent } from '../../sf/sf-checkbox/sf-checkbox';
 import { SfDatePickerComponent } from '../../sf/sf-datepicker/sf-datepicker';
 import { SfDialogComponent } from '../../sf/sf-dialog/sf-dialog';
@@ -24,6 +26,7 @@ import { SfMultiSelectComponent } from '../../sf/sf-multiselect/sf-multiselect';
 import { SfNumberComponent } from '../../sf/sf-number/sf-number';
 import { SfTextBoxComponent } from '../../sf/sf-textbox/sf-textbox';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog';
+import { FilterChipsComponent, type FilterChipOption } from '../filter-chips/filter-chips';
 
 type DateKey = 'startDate' | 'dueDate' | 'receiptDate' | 'policyDate' | 'alertDate';
 
@@ -52,6 +55,7 @@ const DATE_LABELS: Record<DateKey, string> = {
     SfMultiSelectComponent,
     SfNumberComponent,
     SfTextBoxComponent,
+    FilterChipsComponent,
   ],
   templateUrl: './ticket-op-create-dialog.html',
   styleUrl: './ticket-op-create-dialog.scss',
@@ -82,7 +86,19 @@ export class TicketOpCreateDialogComponent {
   protected readonly priorityId = signal<number | null>(null);
   protected readonly assigneeId = signal('');
   protected readonly programmerId = signal('');
-  protected readonly estimateMd = signal<number | null>(1);
+  protected readonly estimateMd = signal<number | null>(null);
+  protected readonly sizeChipOptions = computed<FilterChipOption[]>(() => {
+    const base = this.scorecard.sizingBaseMd();
+    return [
+      { id: 'NONE', label: 'ยังไม่ระบุ' },
+      ...SIZE_ORDER.map((size) => ({ id: size, label: `${size} (${base[size]})` })),
+    ];
+  });
+  protected readonly selectedSizeChip = computed<string>(() => {
+    const md = this.estimateMd();
+    if (md == null || !Number.isFinite(md) || md <= 0) return 'NONE';
+    return sizeFromEstimateMd(md, this.scorecard.sizingBaseMd());
+  });
   protected readonly dates = signal<Record<DateKey, string>>(this.emptyDates());
   /** What Auto-SLA last filled in, so a new type or priority can replace it without touching typed dates. */
   private autoDates: Partial<Record<DateKey, string>> = {};
@@ -152,7 +168,7 @@ export class TicketOpCreateDialogComponent {
   open(prefill?: { projectId?: string | number; subject?: string }): void {
     this.subject.set(prefill?.subject ?? '');
     this.description.set('');
-    this.estimateMd.set(1);
+    this.estimateMd.set(null);
     this.dates.set(this.emptyDates());
     this.autoDates = {};
     this.extras.set({});
@@ -274,6 +290,21 @@ export class TicketOpCreateDialogComponent {
   protected setPriority(value: number): void {
     this.priorityId.set(Number(value) || null);
     this.applyAutoSla(true);
+    this.checkedOk.set(false);
+  }
+
+  protected onSizeChipChange(sizeId: string): void {
+    if (sizeId === 'NONE') {
+      this.estimateMd.set(null);
+    } else if ((SIZE_ORDER as readonly string[]).includes(sizeId)) {
+      const md = this.scorecard.sizingBaseMd()[sizeId as SizingSizeKey];
+      this.estimateMd.set(md);
+    }
+    this.checkedOk.set(false);
+  }
+
+  protected onEstimateMdChange(value: number | null): void {
+    this.estimateMd.set(value != null && value > 0 ? value : null);
     this.checkedOk.set(false);
   }
 

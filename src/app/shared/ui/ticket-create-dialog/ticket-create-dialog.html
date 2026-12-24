@@ -92,6 +92,7 @@
         <app-sf-dropdown
           [items]="assigneeOptions()"
           [value]="selectedAssignee()"
+          [personMode]="true"
           [options]="{ placeholder: 'เลือกผู้รับผิดชอบ...', allowFiltering: true }"
           (valueChange)="selectedAssignee.set($event)"
         />

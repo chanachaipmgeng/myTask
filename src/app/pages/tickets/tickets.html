@@ -393,7 +393,7 @@
         </label>
         <label class="field">
           <span>ผู้รับผิดชอบ</span>
-          <app-sf-dropdown [items]="assigneeOptions()" [value]="assigneeId()" [allowFiltering]="true" (valueChange)="setChoice('assigneeId', $event)" />
+          <app-sf-dropdown [items]="assigneeOptions()" [value]="assigneeId()" [allowFiltering]="true" [personMode]="true" (valueChange)="setChoice('assigneeId', $event)" />
         </label>
         <label class="field">
           <span>วันที่ปิด</span>

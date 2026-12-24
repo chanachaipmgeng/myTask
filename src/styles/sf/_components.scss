@@ -1459,3 +1459,33 @@ ejs-heatmap [id*='_HeatMapRect_'] {
     min-height: 36px;
   }
 }
+
+/* Unified Person Picker avatar styling inside Syncfusion DropDownList (item + value templates) */
+.sf-ddl-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.sf-ddl-person--value {
+  display: flex;
+  height: 100%;
+  padding-inline: 0.55rem 0.25rem;
+}
+
+.sf-ddl-person__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.e-ddl.e-input-group.sf-ddl-person-host .e-input-value {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}

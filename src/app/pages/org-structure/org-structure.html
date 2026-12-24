@@ -255,6 +255,7 @@
         <app-sf-dropdown
           [items]="leadOptions()"
           [value]="teamFormLeadId()"
+          [personMode]="true"
           [options]="{ width: '100%', popupWidth: '280px', allowFiltering: true, filterBarPlaceholder: 'ค้นหาหัวหน้าทีม' }"
           (valueChange)="teamFormLeadId.set($event)"
         />

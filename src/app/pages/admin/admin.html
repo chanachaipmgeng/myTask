@@ -253,6 +253,7 @@
         [items]="managerOptions()"
         [value]="data.managerId ?? ''"
         [disabled]="!canEdit()"
+        [personMode]="true"
         [options]="{ width: '100%', popupWidth: '280px', allowFiltering: true, filterBarPlaceholder: 'ค้นหาหัวหน้า...' }"
         (valueChange)="onManager(data.id, $event)"
       />
@@ -383,6 +384,7 @@
         <app-sf-dropdown
           [items]="devLoginOptions()"
           [value]="devLoginTarget()"
+          [personMode]="true"
           [options]="{ allowFiltering: true, filterBarPlaceholder: 'ค้นหาชื่อ...', placeholder: 'เลือกพนักงาน' }"
           (valueChange)="devLoginTarget.set($event)"
         />

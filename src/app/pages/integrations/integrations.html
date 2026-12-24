@@ -379,7 +379,7 @@
             <div class="form-grid grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-2">
               <label class="field">
                 <span>คนในระบบ</span>
-                <app-sf-dropdown [items]="personOptions()" [value]="mapPersonId()" (valueChange)="onPerson($event)" [disabled]="!canEdit()" />
+                <app-sf-dropdown [items]="personOptions()" [value]="mapPersonId()" [allowFiltering]="true" [personMode]="true" (valueChange)="onPerson($event)" [disabled]="!canEdit()" />
               </label>
               <label class="field">
                 <span>ผู้ใช้ myProject ที่ยังไม่จับคู่</span>
