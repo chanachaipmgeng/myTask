@@ -47,6 +47,10 @@ const workChildren: Routes = [
     path: 'list',
     loadComponent: () => import('./pages/work/work-list').then((m) => m.WorkList),
   },
+  {
+    path: 'projects',
+    loadComponent: () => import('./pages/work/work-projects').then((m) => m.WorkProjects),
+  },
   // Old queue URL → backlog「ยังไม่มีผู้รับ」, staying inside /work or /org/teams/:id/work.
   // A relative redirectTo drops its query params, so rewrite the full URL in a guard instead.
   {
