@@ -65,6 +65,9 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   if (path === '/cockpit') {
     return { org: COCKPIT, hideBar: false };
   }
+  if (path === '/team/members' || path.startsWith('/team/members/')) {
+    return { org: ['team'], hideBar: false };
+  }
   if (path === '/team' || path.startsWith('/team/')) {
     return { org: TEAM, hideBar: false };
   }

@@ -1091,7 +1091,7 @@ const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
     ?.children?.map((child) => child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : ''));
 assert.deepEqual(childRoutes('member', 'hub-data'), ['/quality/data-gaps', '/quality/time-audit']);
 assert.deepEqual(childRoutes('lead', 'hub-work')?.includes('/work/backlog?assign=unassigned'), false);
-assert.deepEqual(childRoutes('lead', 'hub-git'), ['/cockpit', '/team', '/team/schedule', '/team/time', '/mygit']);
+assert.deepEqual(childRoutes('lead', 'hub-git'), ['/cockpit', '/team', '/team/members', '/team/schedule', '/team/time', '/mygit']);
 assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin/scoring', '/admin/cycles', '/admin/snapshot-check']);
 assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/insights/ols', '/quality/disputes', '/quality/audit', '/reports']);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=cycles'), false);
