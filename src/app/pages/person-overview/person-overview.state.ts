@@ -26,8 +26,8 @@ export interface PersonOverviewOptions {
   tickets: () => readonly Ticket[];
   /** True while closed tickets are still on their way, so a count would be too low. */
   closedPending?: () => boolean;
-  /** The signed-in person reading their own first page. */
-  mine: boolean;
+  /** The signed-in person reading their own work. A function is read again when the page changes person. */
+  mine: boolean | (() => boolean);
 }
 
 /**
@@ -42,13 +42,13 @@ export class PersonOverview {
   private readonly theme = inject(ThemeService);
   private readonly assigneeSaves = inject(AssigneeChangeService).saves;
 
-  readonly mine: boolean;
+  private readonly mineOf: () => boolean;
   readonly personId: () => string;
   private readonly allTickets: () => readonly Ticket[];
   readonly closedPending: () => boolean;
 
   constructor(options: PersonOverviewOptions) {
-    this.mine = options.mine;
+    this.mineOf = typeof options.mine === 'function' ? options.mine : () => options.mine as boolean;
     this.personId = options.personId;
     this.allTickets = options.tickets;
     this.closedPending = options.closedPending ?? (() => false);
@@ -57,6 +57,11 @@ export class PersonOverview {
       const id = this.personId();
       if (id) untracked(() => void this.loadHeld());
     });
+  }
+
+  /** The signed-in person reading their own work. */
+  get mine(): boolean {
+    return this.mineOf();
   }
 
   readonly person = computed(() => {
