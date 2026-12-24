@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { TicketAssigneeResponse } from '../../../../../shared/domain/ticket-owner';
+import { WORKFLOW_STATUS_LABEL_TH } from '../../../../../shared/domain/project-work';
 import { ApiClient } from '../../../core/api-client';
 import { AssigneeChangeService } from '../../../core/assignee-change.service';
 import { ScorecardService } from '../../../core/scorecard.service';
@@ -36,6 +37,10 @@ export class AssigneeDialogComponent {
   protected readonly choices = computed(() => {
     const info = this.info();
     return (info?.people ?? []).filter((p) => p.id !== info?.currentId).map((p) => ({ text: p.name, value: String(p.id) }));
+  });
+  protected readonly statusLabel = computed(() => {
+    const raw = (this.info()?.status ?? '').replace(/^\*+/, '').trim();
+    return (WORKFLOW_STATUS_LABEL_TH as Record<string, string>)[raw] ?? (raw || '—');
   });
 
   constructor() {

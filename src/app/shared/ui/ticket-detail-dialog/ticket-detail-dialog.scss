@@ -154,6 +154,13 @@ a.ticket-drawer__project--link {
   overflow: visible !important;
 }
 
+:host ::ng-deep #ticket-detail-drawer .e-tab > .e-tab-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface, #ffffff);
+}
+
 .meta-chip {
   font-size: 0.78rem;
   padding: 0.12rem 0.5rem;

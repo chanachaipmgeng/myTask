@@ -11,7 +11,7 @@
     @if (info(); as i) {
       <div>
         <p class="m-0 font-semibold">{{ id }} · {{ i.title }}</p>
-        <p class="fine m-0">สถานะ {{ i.status }}@if (i.ok) { · ตอนนี้อยู่ที่ {{ holder() }} }</p>
+        <p class="fine m-0">สถานะ {{ statusLabel() }}@if (i.ok) { · ตอนนี้อยู่ที่ {{ holder() }} }</p>
       </div>
       @if (i.ok) {
         <app-form-field label="ส่งต่อให้ (สมาชิกโปรเจกต์นี้ใน myProject)">

@@ -886,11 +886,11 @@
           <!-- Grade Distribution -->
           <div class="p-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--surface)] flex flex-col gap-1">
             <span class="text-[11px] text-muted font-medium">การกระจายเกรด (เดิม → จำลอง)</span>
-            <div class="grid grid-cols-4 gap-1 text-[11px] font-mono mt-0.5">
-              <div><strong class="text-tone-success">A:</strong> {{ simGradeBefore().a }}→{{ simGradeAfter().a }}</div>
-              <div><strong class="text-tone-link">B:</strong> {{ simGradeBefore().b }}→{{ simGradeAfter().b }}</div>
-              <div><strong class="text-tone-warning">C:</strong> {{ simGradeBefore().c }}→{{ simGradeAfter().c }}</div>
-              <div><strong class="text-tone-danger">D:</strong> {{ simGradeBefore().d }}→{{ simGradeAfter().d }}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono mt-0.5">
+              <div class="whitespace-nowrap"><strong class="text-tone-success">A:</strong> {{ simGradeBefore().a }}→{{ simGradeAfter().a }}</div>
+              <div class="whitespace-nowrap"><strong class="text-tone-link">B:</strong> {{ simGradeBefore().b }}→{{ simGradeAfter().b }}</div>
+              <div class="whitespace-nowrap"><strong class="text-tone-warning">C:</strong> {{ simGradeBefore().c }}→{{ simGradeAfter().c }}</div>
+              <div class="whitespace-nowrap"><strong class="text-tone-danger">D:</strong> {{ simGradeBefore().d }}→{{ simGradeAfter().d }}</div>
             </div>
           </div>
         </div>
@@ -906,7 +906,7 @@
         [disabled]="simSaving()"
         (click)="commitSimulatedRubric()"
       >
-        {{ simSaving() ? 'กำลังบันทึก...' : 'บันทึกเกณฑ์นี้ลงระบบ' }}
+        {{ simSaving() ? 'กำลังบันทึก...' : 'นำค่าจำลองนี้ไปบันทึกจริง' }}
       </app-sf-button>
     </div>
   </app-sf-dialog>

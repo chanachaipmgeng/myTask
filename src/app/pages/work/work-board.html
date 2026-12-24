@@ -148,7 +148,7 @@
   (closed)="onEditDialogClosed()"
 >
   @if (selected(); as ticket) {
-    <form id="board-edit-form" class="grid grid-cols-1 gap-3 md:grid-cols-2" (submit)="$event.preventDefault(); saveFields()">
+    <form id="board-edit-form" class="grid grid-cols-1 gap-3 md:grid-cols-2 min-h-[380px] content-start" (submit)="$event.preventDefault(); saveFields()">
       <div class="app-modal__intro md:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <p class="app-modal__intro-title">{{ ticket.id }} · {{ ticket.title || ticket.module }}</p>
@@ -319,8 +319,10 @@
     </form>
   }
   <div sf-dialog-footer>
-    <app-sf-button cssClass="e-outline" type="button" (click)="closeEditDialog()">ยกเลิก</app-sf-button>
-    <app-sf-button cssClass="e-primary" type="submit" form="board-edit-form" [disabled]="savingFields()">บันทึกฟิลด์</app-sf-button>
+    <app-sf-button cssClass="e-outline" type="button" (click)="closeEditDialog()">{{ editDialogTab() === 'timeline' ? 'ปิด' : 'ยกเลิก' }}</app-sf-button>
+    @if (editDialogTab() !== 'timeline') {
+      <app-sf-button cssClass="e-primary" type="submit" form="board-edit-form" [disabled]="savingFields()">บันทึกฟิลด์</app-sf-button>
+    }
   </div>
 </app-sf-dialog>
 

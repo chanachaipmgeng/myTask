@@ -40,9 +40,12 @@ export function buildDeliveryTimeline(
     step({
       id: 'start',
       title: 'เริ่มงานจริง',
-      detail: started
-        ? 'เข้ากำลังทำแล้ว — นับเป็นวันเริ่มงานจริง'
-        : 'ยังไม่เข้ากำลังทำ',
+      detail:
+        started && rank === 0
+          ? 'มีวันเริ่มงานในระบบ (สถานะยังอยู่ที่งานรอเริ่ม)'
+          : started
+            ? 'เข้ากำลังทำแล้ว — นับเป็นวันเริ่มงานจริง'
+            : 'ยังไม่เข้ากำลังทำ',
       at: ticket.actualStartOn ?? null,
       done: started,
       current: status === 'In Progress' || status === 'Reopened',
