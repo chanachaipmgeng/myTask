@@ -1,4 +1,5 @@
 <app-page-workspace asideMode="none">
+  @if (!embedded()) {
   <app-page-head
     head
     [breadcrumb]="pageCrumb('adm-holidays')"
@@ -28,6 +29,7 @@
       </app-sf-button>
     </div>
   </app-page-head>
+  }
 
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
@@ -92,6 +94,33 @@
     badgeTone="info"
     [loading]="loading()"
   >
+    @if (embedded()) {
+      <div class="list-toolbar mb-3">
+        <div class="list-toolbar__left">
+          <app-sf-dropdown
+            width="190px"
+            [items]="yearItems()"
+            [value]="'' + year()"
+            (valueChange)="setYear($event)"
+          />
+        </div>
+        <div class="list-toolbar__right">
+          <app-sf-button
+            cssClass="e-info e-small"
+            type="button"
+            iconCss="e-icons e-refresh"
+            [disabled]="syncing() || !hrplusConfigured()"
+            [title]="hrplusConfigured() ? 'ดึงวันหยุดปีที่เลือกจาก HRPlus' : 'ตั้งค่า HRPLUS_TOKEN ก่อน'"
+            (click)="sync()"
+          >
+            {{ syncing() ? 'กำลังซิงก์…' : 'ซิงก์จาก HRPlus' }}
+          </app-sf-button>
+          <app-sf-button cssClass="e-success e-small" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
+            เพิ่มวันหยุด
+          </app-sf-button>
+        </div>
+      </div>
+    }
     @if (view() === 'calendar') {
       <div class="holiday-year pb-16">
         @for (month of months(); track month.key) {

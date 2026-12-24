@@ -126,11 +126,13 @@ const COLORS = [
 ];
 
 import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-assignee';
+import { AdminHolidaysPage } from '../admin/holidays/admin-holidays';
 
 @Component({
   selector: 'app-schedule',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AdminHolidaysPage,
     TicketAssigneeComponent,
     SfButtonComponent,
     PageHeadComponent,
@@ -164,6 +166,29 @@ export class SchedulePage {
   protected readonly isAdmin = computed(() => effectiveRole() === 'admin' || actualRole() === 'admin');
   private readonly holidaysDialog = viewChild<SfDialogComponent>('holidaysDialog');
   protected readonly holidaysDialogOpen = signal(false);
+  protected readonly scheduleTab = signal<'calendar' | 'holidays'>('calendar');
+  protected readonly scheduleTabOptions: FilterChipOption[] = [
+    { id: 'calendar', label: 'ปฏิทินทีม & วันลา' },
+    { id: 'holidays', label: 'จัดการวันหยุดบริษัท' },
+  ];
+  private readonly queryTab = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('tab'))),
+    { initialValue: this.route.snapshot.queryParamMap.get('tab') },
+  );
+  private readonly syncTabEffect = effect(() => {
+    const tab = this.queryTab();
+    this.scheduleTab.set(tab === 'holidays' && this.isAdmin() && !this.isMine() ? 'holidays' : 'calendar');
+  });
+  protected setScheduleTab(tab: string): void {
+    const next = tab === 'holidays' && this.isAdmin() && !this.isMine() ? 'holidays' : 'calendar';
+    this.scheduleTab.set(next);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: next === 'holidays' ? 'holidays' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
   protected readonly asideTab = signal<'tickets' | 'leaves' | 'holidays'>('tickets');
   protected readonly asideTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'tickets', label: `ใบงาน (${this.dayAgendaAll().length})` },
@@ -218,7 +243,11 @@ export class SchedulePage {
 
   protected goToAdminHolidays(): void {
     this.closeHolidaysDialog();
-    void this.router.navigate(['/admin/holidays']);
+    if (!this.isMine() && this.isAdmin()) {
+      this.setScheduleTab('holidays');
+      return;
+    }
+    void this.router.navigate(['/team/schedule'], { queryParams: { tab: 'holidays' } });
   }
   protected readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);

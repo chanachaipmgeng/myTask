@@ -18,6 +18,17 @@
     </div>
   </app-page-head>
 
+  @if (isAdmin() && !isMine()) {
+    <div class="mb-3">
+      <app-filter-chips
+        [options]="scheduleTabOptions"
+        [value]="scheduleTab()"
+        (valueChange)="setScheduleTab($event)"
+      />
+    </div>
+  }
+
+  @if (scheduleTab() === 'calendar') {
   <app-workspace-asidebar
     mode="right"
     asideTitle="รายละเอียดวัน"
@@ -298,6 +309,9 @@
       }
     </div>
   </app-workspace-asidebar>
+  } @else if (isAdmin() && !isMine()) {
+    <app-admin-holidays [embedded]="true" />
+  }
 </section>
 
 <app-sf-dialog

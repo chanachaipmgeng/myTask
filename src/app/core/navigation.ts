@@ -140,7 +140,6 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
       // The org chart (/org/structure) is a tab of this page.
       { id: 'org-people', text: 'พนักงาน & ทีม', textFor: { lead: 'คนในทีม' }, route: '/workspace/people', iconCss: 'e-icons e-people' },
       { id: 'org-projects', text: 'จัดการโปรเจกต์', route: '/admin/projects', iconCss: 'e-icons e-folder', roles: ['admin', 'executive', 'manager'] },
-      { id: 'adm-holidays', text: 'ปฏิทินวันหยุด', route: '/admin/holidays', iconCss: 'e-icons e-day', roles: ['admin'] },
     ],
   },
   {

@@ -11,6 +11,10 @@
 - ยกโทเคน พื้นหลังออโรรา ฟอนต์ Montserrat + Sarabun และเชลล์กระจกลอยพร้อมแถบบนโปร่งมาใช้กับเมนูและหน้าจอเดิมของ myTask
 - คงคอนทราสต์ตัวหนังสือรองและโทเคนสถานะของ Scorecard ไม่เปลี่ยนสูตรคะแนน และไม่เปิด writeback
 
+### รวมหน้าจัดการวันหยุดเข้ากับปฏิทินทีม (`/team/schedule`)
+- **รวม `/admin/holidays` เข้า `/team/schedule`**: เพิ่มแท็บ `จัดการวันหยุดบริษัท` (`?tab=holidays`) สำหรับ Admin ในหน้า `/team/schedule` โดยฝัง `AdminHolidaysPage` (`[embedded]="true"`) พร้อมสลับจากปุ่ม `จัดการวันหยุด →` ใน Dialog วันหยุดได้ทันทีโดยไม่ซ้ำหัวหน้า
+- **Redirect ลิงก์เดิม & ลดเมนูซ้ำ**: เปลี่ยนเส้นทาง `/admin/holidays` ไปยัง `/team/schedule?tab=holidays` และถอดเมนูย่อย `ปฏิทินวันหยุด` ออกจากกลุ่ม `องค์กร & บุคลากร` ใน Sidebar
+
 ### ยุบ Component ซ้ำ ลบไฟล์เก่า และจัดแนว Toolbar หน้า Admin (ชุดที่ 1)
 - **ยุบ `app-data-source-notice` เข้ากับ `app-empty-state`**: เพิ่ม `variant="banner"` ใน `EmptyStateComponent` แล้วเปลี่ยนหน้า `/quality/ai`, `/mygit`, `/team/time` มาใช้ตัวเดียวกัน พร้อมลบ `src/app/shared/ui/data-source-notice`
 - **ลบไฟล์หน้าเก่าที่ไม่ได้ใช้งาน**: ลบ `src/app/pages/analytics/analytics.ts` และ `analytics.html` (เส้นทาง `/analytics` redirect ไป `/quality/time-audit?tab=bottlenecks` แล้ว)
