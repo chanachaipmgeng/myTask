@@ -113,7 +113,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'ql-tickets', text: 'ตารางคะแนน', route: '/quality/tickets', iconCss: 'e-icons e-table' },
       // The one page that compares everyone's index; other pages link here instead of repeating the numbers.
       { id: 'ql-people-board', text: 'กระดานดัชนีพนักงาน', route: '/people', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
-      { id: 'ov-ols', text: 'วิเคราะห์รายคน', textFor: { member: 'วิเคราะห์คะแนนของฉัน' }, route: '/insights/ols', iconCss: 'e-icons e-user' },
+      { id: 'ov-ols', text: 'วิเคราะห์คะแนนของฉัน', route: '/insights/ols', iconCss: 'e-icons e-user', onlyRoles: ['member'] },
       { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
       { id: 'ql-audit', text: 'ตรวจคุณภาพ QA', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
       { id: 'ql-reports', text: 'รายงาน', route: '/reports', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
@@ -627,7 +627,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
     return isMember ? 'คะแนนใบงานของฉัน' : 'ตารางคะแนนใบงาน';
   }
   if (url.startsWith('/insights/ols')) {
-    return isMember ? 'วิเคราะห์รายคนของฉัน' : 'วิเคราะห์รายคน';
+    return isMember ? 'วิเคราะห์คะแนนของฉัน' : 'วิเคราะห์รายคน';
   }
   if (url.startsWith('/quality/ai') || url.startsWith('/insights/ai') || url.startsWith('/ai')) {
     return isMember ? 'งาน AI & Spike ของฉัน' : 'สัดส่วนงาน AI & Spike';

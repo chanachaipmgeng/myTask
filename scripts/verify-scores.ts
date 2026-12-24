@@ -1093,7 +1093,7 @@ assert.deepEqual(childRoutes('member', 'hub-data'), ['/quality/data-gaps', '/qua
 assert.deepEqual(childRoutes('lead', 'hub-work')?.includes('/work/backlog?assign=unassigned'), false);
 assert.deepEqual(childRoutes('lead', 'hub-git'), ['/cockpit', '/team', '/team/members', '/team/schedule', '/team/time', '/mygit']);
 assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin/scoring', '/admin/cycles', '/admin/snapshot-check']);
-assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/insights/ols', '/quality/disputes', '/quality/audit', '/reports']);
+assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/quality/disputes', '/quality/audit', '/reports']);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=cycles'), false);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=rbac'), true);
 assert.equal(isNavChildActive({ route: '/admin', queryParams: { tab: 'cycles' } }, '/admin?tab=cycles'), true);
@@ -1159,8 +1159,7 @@ for (const [url, role] of [
   ['/quality/time-audit', 'member'],
   ['/me/time', 'member'],
   ['/mygit?scope=mine', 'member'],
-  ['/insights/ols', 'lead'],
-  ['/insights/ols', 'admin'],
+  ['/insights/ols', 'member'],
   ['/admin/cycles', 'admin'],
   ['/admin/scoring', 'admin'],
 ] as const) {
