@@ -38,6 +38,7 @@ export const THAI_UI_TEXT = {
     Search: 'ค้นหา',
     Excelexport: 'ส่งออก Excel',
     Csvexport: 'ส่งออก CSV',
+    Pdfexport: 'ส่งออก PDF',
     Columnchooser: 'เลือกคอลัมน์',
     ChooseColumns: 'เลือกคอลัมน์ที่แสดง',
     SearchColumns: 'ค้นหาชื่อคอลัมน์',

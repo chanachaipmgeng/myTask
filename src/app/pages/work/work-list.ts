@@ -250,6 +250,7 @@ export class WorkList {
       columnChooser: true,
       excelExport: true,
       csvExport: true,
+      pdfExport: true,
       exportFileName: this.isMine() ? 'my-work-list' : 'team-work-list',
       search: false,
       remote: this.useRemote(),
