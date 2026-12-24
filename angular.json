@@ -56,12 +56,20 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource/montserrat/latin-400.css",
+              "node_modules/@fontsource/montserrat/latin-500.css",
+              "node_modules/@fontsource/montserrat/latin-600.css",
+              "node_modules/@fontsource/montserrat/latin-700.css",
+              "node_modules/@fontsource/montserrat/latin-800.css",
               "node_modules/@fontsource/sarabun/latin-400.css",
               "node_modules/@fontsource/sarabun/latin-600.css",
               "node_modules/@fontsource/sarabun/latin-700.css",
               "node_modules/@fontsource/sarabun/thai-400.css",
               "node_modules/@fontsource/sarabun/thai-600.css",
               "node_modules/@fontsource/sarabun/thai-700.css",
+              "src/styles/tokens/index.scss",
+              "src/styles/shell/index.scss",
+              "src/styles/tailwind.css",
               "src/styles.scss",
               "src/styles/sf/index.scss"
             ]

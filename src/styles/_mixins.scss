@@ -1,0 +1,12 @@
+/** Styles for reduced motion: the OS setting (unless the app is forced to "full") or the app's own "reduce" choice. */
+@mixin when-motion-reduced {
+  html[data-motion='reduce'] & {
+    @content;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-motion='full']) & {
+      @content;
+    }
+  }
+}

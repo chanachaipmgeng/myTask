@@ -5,43 +5,43 @@
 // =============================================================================
 
 .app-frame {
-  // Dark Mode (Default) Tokens — Obsidian Royal × Violet Glow (Agent Desk Inspired)
-  --shell-sidebar-bg: linear-gradient(180deg, #090b16 0%, #0d1022 58%, #10132a 100%);
-  --shell-sidebar-border: rgba(139, 92, 246, 0.16);
-  --shell-brand-text: #ffffff;
-  --shell-switcher-bg: rgba(255, 255, 255, 0.06);
-  --shell-switcher-border: rgba(139, 92, 246, 0.2);
-  --shell-switcher-hover: rgba(139, 92, 246, 0.14);
-  --shell-dropdown-bg: #0e1124;
-  --shell-dropdown-border: rgba(139, 92, 246, 0.24);
-  --shell-search-bg: rgba(255, 255, 255, 0.06);
-  --shell-search-border: rgba(148, 163, 255, 0.16);
-  --shell-search-color: #ffffff;
-  --shell-search-placeholder: rgba(203, 213, 225, 0.58);
-  --shell-section-label: rgba(148, 163, 200, 0.65);
-  --shell-menu-color: rgba(226, 232, 248, 0.82);
-  --shell-menu-hover-bg: rgba(139, 92, 246, 0.1);
-  --shell-menu-hover-color: #ffffff;
-  --shell-menu-active-bg: linear-gradient(90deg, rgba(49, 84, 204, 0.34) 0%, rgba(139, 92, 246, 0.28) 100%);
-  --shell-menu-active-color: #ffffff;
-  --shell-menu-active-icon: #c4b5fd;
-  --shell-menu-active-shadow: 0 4px 16px -4px rgba(124, 58, 237, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  --shell-menu-active-border: rgba(167, 139, 250, 0.38);
-  --shell-appbar-bg: rgba(9, 11, 22, 0.88);
-  --shell-appbar-border: rgba(139, 92, 246, 0.15);
-  --shell-appbar-title: #f8fafc;
-  --shell-omni-bg: rgba(255, 255, 255, 0.05);
-  --shell-omni-border: rgba(148, 163, 255, 0.15);
-  --shell-omni-color: #f8fafc;
-  --shell-omni-placeholder: #8e9cb8;
-  --shell-omni-kbd-bg: rgba(139, 92, 246, 0.12);
-  --shell-omni-kbd-border: rgba(167, 139, 250, 0.28);
-  --shell-omni-kbd-color: #ddd6fe;
-  --shell-btn-bg: rgba(255, 255, 255, 0.05);
-  --shell-btn-border: rgba(148, 163, 255, 0.14);
-  --shell-btn-color: #cbd5e1;
-  --shell-btn-hover-bg: rgba(139, 92, 246, 0.14);
-  --shell-btn-hover-color: #ffffff;
+  // Floating glass shell — template default. Menu ink follows the paper, not a filled rail.
+  --shell-sidebar-bg: var(--surface-glass);
+  --shell-sidebar-border: var(--border-glass);
+  --shell-brand-text: var(--ink);
+  --shell-switcher-bg: var(--surface-track);
+  --shell-switcher-border: var(--border-glass);
+  --shell-switcher-hover: var(--surface-glass-hover);
+  --shell-dropdown-bg: var(--surface-glass-strong);
+  --shell-dropdown-border: var(--border-glass);
+  --shell-search-bg: var(--surface-track);
+  --shell-search-border: var(--border-glass);
+  --shell-search-color: var(--ink);
+  --shell-search-placeholder: var(--muted);
+  --shell-section-label: var(--muted);
+  --shell-menu-color: var(--ink);
+  --shell-menu-hover-bg: color-mix(in srgb, var(--primary) 12%, transparent);
+  --shell-menu-hover-color: var(--ink);
+  --shell-menu-active-bg: color-mix(in srgb, var(--primary) 18%, transparent);
+  --shell-menu-active-color: var(--ink);
+  --shell-menu-active-icon: var(--primary-bright);
+  --shell-menu-active-shadow: var(--shadow-pill);
+  --shell-menu-active-border: color-mix(in srgb, var(--primary) 28%, transparent);
+  --shell-appbar-bg: transparent;
+  --shell-appbar-border: transparent;
+  --shell-appbar-title: var(--ink);
+  --shell-omni-bg: var(--surface-glass);
+  --shell-omni-border: var(--border-glass);
+  --shell-omni-color: var(--ink);
+  --shell-omni-placeholder: var(--muted);
+  --shell-omni-kbd-bg: var(--surface-track);
+  --shell-omni-kbd-border: var(--border-glass);
+  --shell-omni-kbd-color: var(--muted);
+  --shell-btn-bg: var(--surface-glass);
+  --shell-btn-border: var(--border-glass);
+  --shell-btn-color: var(--ink);
+  --shell-btn-hover-bg: var(--surface-glass-hover);
+  --shell-btn-hover-color: var(--ink);
 
   display: grid;
   grid-template-columns: 244px minmax(0, 1fr);
@@ -50,48 +50,48 @@
   transition: grid-template-columns var(--dur-slow, 320ms) var(--ease-panel, cubic-bezier(0.32, 0.72, 0, 1));
 }
 
-// Light Mode — Corporate Company Palette (MyHR Royal Blue Sidebar + Crisp White AppBar)
+// Light Mode — same floating glass shell; paper ink stays on the sidebar.
 :host-context(.e-light-mode) .app-frame {
-  --shell-sidebar-bg: linear-gradient(180deg, #2746b3 0%, #3154cc 52%, #3b60dc 100%);
-  --shell-sidebar-border: rgba(255, 255, 255, 0.18);
-  --shell-brand-text: #ffffff;
-  --shell-switcher-bg: rgba(255, 255, 255, 0.14);
-  --shell-switcher-border: rgba(255, 255, 255, 0.24);
-  --shell-switcher-hover: rgba(255, 255, 255, 0.22);
-  --shell-dropdown-bg: #ffffff;
-  --shell-dropdown-border: #dce5f7;
-  --shell-search-bg: rgba(255, 255, 255, 0.15);
-  --shell-search-border: rgba(255, 255, 255, 0.26);
-  --shell-search-color: #ffffff;
-  --shell-search-placeholder: rgba(255, 255, 255, 0.72);
-  --shell-section-label: rgba(224, 234, 255, 0.75);
-  --shell-menu-color: rgba(255, 255, 255, 0.88);
-  --shell-menu-hover-bg: rgba(255, 255, 255, 0.14);
-  --shell-menu-hover-color: #ffffff;
-  --shell-menu-active-bg: #ffffff;
-  --shell-menu-active-color: #2746b3;
-  --shell-menu-active-icon: #2746b3;
-  --shell-menu-active-shadow: 0 4px 12px -2px rgba(17, 36, 110, 0.28);
-  --shell-menu-active-border: #ffffff;
-  --shell-appbar-bg: rgba(255, 255, 255, 0.96);
-  --shell-appbar-border: #e6ecf8;
-  --shell-appbar-title: #14213d;
-  --shell-omni-bg: #f1f5fb;
-  --shell-omni-border: #dce6fa;
-  --shell-omni-color: #14213d;
-  --shell-omni-placeholder: #64748b;
-  --shell-omni-kbd-bg: #ffffff;
-  --shell-omni-kbd-border: #cbd5e1;
-  --shell-omni-kbd-color: #475569;
-  --shell-btn-bg: #f4f7fe;
-  --shell-btn-border: #e2eaf8;
-  --shell-btn-color: #3b5380;
-  --shell-btn-hover-bg: #e7effd;
-  --shell-btn-hover-color: #2746b3;
+  --shell-sidebar-bg: var(--surface-glass);
+  --shell-sidebar-border: var(--border-glass);
+  --shell-brand-text: var(--ink);
+  --shell-switcher-bg: var(--surface-track);
+  --shell-switcher-border: var(--border-glass);
+  --shell-switcher-hover: var(--surface-glass-hover);
+  --shell-dropdown-bg: var(--surface);
+  --shell-dropdown-border: var(--border-glass);
+  --shell-search-bg: var(--surface-track);
+  --shell-search-border: var(--border-glass);
+  --shell-search-color: var(--ink);
+  --shell-search-placeholder: var(--muted);
+  --shell-section-label: var(--muted);
+  --shell-menu-color: var(--ink);
+  --shell-menu-hover-bg: color-mix(in srgb, var(--primary) 10%, transparent);
+  --shell-menu-hover-color: var(--ink);
+  --shell-menu-active-bg: color-mix(in srgb, var(--primary) 14%, transparent);
+  --shell-menu-active-color: var(--primary);
+  --shell-menu-active-icon: var(--primary);
+  --shell-menu-active-shadow: var(--shadow-pill);
+  --shell-menu-active-border: color-mix(in srgb, var(--primary) 22%, transparent);
+  --shell-appbar-bg: transparent;
+  --shell-appbar-border: transparent;
+  --shell-appbar-title: var(--ink);
+  --shell-omni-bg: var(--surface-glass);
+  --shell-omni-border: var(--border-glass);
+  --shell-omni-color: var(--ink);
+  --shell-omni-placeholder: var(--muted);
+  --shell-omni-kbd-bg: var(--surface);
+  --shell-omni-kbd-border: var(--border-glass);
+  --shell-omni-kbd-color: var(--muted);
+  --shell-btn-bg: var(--surface-glass);
+  --shell-btn-border: var(--border-glass);
+  --shell-btn-color: var(--ink);
+  --shell-btn-hover-bg: var(--surface-glass-hover);
+  --shell-btn-hover-color: var(--primary);
 }
 
 .app-frame.is-collapsed {
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
 }
 
 .app-frame.is-narrow {
@@ -112,16 +112,18 @@
   box-sizing: border-box !important;
   overflow: hidden !important;
   background: var(--shell-sidebar-bg) !important;
-  border-right: 1px solid var(--shell-sidebar-border) !important;
-  box-shadow: none !important;
+  border: 1px solid var(--shell-sidebar-border) !important;
+  box-shadow: var(--shadow-card) !important;
+  -webkit-backdrop-filter: var(--blur-glass);
+  backdrop-filter: var(--blur-glass);
 }
 
 .app-frame.is-collapsed ::ng-deep #app-nav,
 .app-frame.is-collapsed ::ng-deep #app-nav.e-sidebar,
 .app-frame.is-collapsed #app-nav,
 .app-frame.is-collapsed #app-nav.e-sidebar {
-  width: 64px !important;
-  max-width: 64px !important;
+  width: 80px !important;
+  max-width: 80px !important;
 }
 
 @media (min-width: 801px) {
@@ -146,9 +148,10 @@
     z-index: 20 !important;
     border-radius: var(--radius-panel, 24px) !important;
     border: 1px solid var(--shell-sidebar-border) !important;
-    box-shadow:
-      0 14px 34px -14px rgba(17, 36, 110, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    box-shadow: var(--shadow-card) !important;
+    background: var(--shell-sidebar-bg) !important;
+    -webkit-backdrop-filter: var(--blur-glass);
+    backdrop-filter: var(--blur-glass);
     transition:
       width var(--dur-slow, 320ms) var(--ease-panel, cubic-bezier(0.32, 0.72, 0, 1)),
       border-radius var(--dur-slow, 320ms) var(--ease-panel, cubic-bezier(0.32, 0.72, 0, 1)) !important;
@@ -166,11 +169,12 @@
 
   ::ng-deep .shell-appbar.e-appbar {
     top: 12px !important;
-    border-radius: var(--radius-card, 18px) !important;
-    border: 1px solid var(--border-glass) !important;
-    backdrop-filter: blur(20px) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
-    box-shadow: var(--shadow-card) !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
   }
 
   .workspace-filter-bar {
@@ -423,7 +427,7 @@
   gap: 10px;
   padding-right: 2px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 
   &::-webkit-scrollbar {
     width: 4px;
@@ -432,7 +436,7 @@
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.22);
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
     border-radius: 999px;
   }
 }
@@ -569,8 +573,8 @@
   height: 18px;
   padding: 0 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.9);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -751,9 +755,9 @@
   justify-content: space-between !important;
   flex-wrap: nowrap !important;
   gap: 12px;
-  background: var(--shell-appbar-bg) !important;
-  border-bottom: 1px solid var(--shell-appbar-border) !important;
-  backdrop-filter: blur(12px);
+  background: transparent !important;
+  border: 0 !important;
+  backdrop-filter: none;
   box-shadow: none !important;
   z-index: 100 !important;
   overflow: visible !important;
@@ -1056,7 +1060,7 @@
 
 .saas-sidebar a:focus-visible,
 .saas-sidebar button:focus-visible {
-  outline: 2px solid #ffffff !important;
+  outline: 2px solid var(--primary-bright) !important;
   outline-offset: 2px;
 }
 

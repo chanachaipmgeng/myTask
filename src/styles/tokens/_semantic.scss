@@ -1,0 +1,303 @@
+/*
+ * Semantic shell tokens. Change a template with:
+ *   document.documentElement.dataset.shellTemplate = 'ocean'
+ * or ThemeService.applyTemplate('ocean').
+ *
+ * Accent knobs every template may override:
+ *   --brand-0..3, --primary*, --ai-accent*, --nav-grad-*, --atmosphere-*, --spotlight-color
+ */
+
+/* Tokens live on :root / html only — never on body.e-* alone, or body
+ * would re-declare brand vars and shadow data-shell-template overrides. */
+:root,
+html.e-dark-mode {
+  color-scheme: dark;
+
+  /* Brand ladder (royal default) */
+  --brand-0: #1e3a8a;
+  --brand-1: #2746b3;
+  --brand-2: #3154cc;
+  --brand-3: #6382f6;
+  --brand-glow: #8b5cf6;
+
+  --ink: #f1f5ff;
+  --muted: #9aa7c2;
+  --paper: #06070d;
+  --surface: #0c0f1c;
+  --card: rgba(12, 15, 28, 0.78);
+
+  --primary: var(--brand-2);
+  --primary-hover: var(--brand-1);
+  --primary-bright: var(--brand-3);
+  --ai-accent: var(--brand-glow);
+
+  --teal: #14b8a6;
+  --cyan: #38bdf8;
+  --violet: #a855f7;
+  --coral: #fb923c;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --good: #10b981;
+  --bad: #f43f5e;
+  --copper: #f59e0b;
+
+  --line: color-mix(in srgb, var(--ai-accent) 14%, transparent);
+  --surface-glass: rgba(11, 14, 26, 0.68);
+  --surface-glass-strong: rgba(13, 16, 30, 0.94);
+  --surface-glass-hover: color-mix(in srgb, var(--ai-accent) 8%, transparent);
+  --surface-track: rgba(255, 255, 255, 0.06);
+  /* Deep "ink" panel that stays dark in both modes (light mode does not redeclare --on-ink). Text on it is --on-ink / --on-ink-muted. */
+  --surface-ink: color-mix(in srgb, var(--brand-0) 34%, var(--paper));
+  --on-ink: #f1f5ff;
+  --on-ink-muted: color-mix(in srgb, var(--on-ink) 72%, transparent);
+  --border-glass: rgba(148, 163, 255, 0.2);
+  --border-glow: color-mix(in srgb, var(--ai-accent) 34%, transparent);
+  --color-bg-subtle: rgba(17, 21, 38, 0.72);
+  --color-border-subtle: rgba(148, 163, 255, 0.12);
+  --color-fg-default: #e6ecff;
+
+  --nav-grad-from: #12182c;
+  --nav-grad-to: #0c1222;
+  --nav-ink: #ffffff;
+  --nav-ink-muted: rgba(255, 255, 255, 0.82);
+  --nav-pill: rgba(255, 255, 255, 0.16);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: var(--brand-1);
+  --header-bg: color-mix(in srgb, var(--paper) 82%, transparent);
+  --header-ink: var(--ink);
+  --header-muted: var(--muted);
+  --header-border: var(--line);
+  --header-blur: var(--blur-glass);
+  --appbar-bg: var(--surface-glass-strong);
+
+  --atmosphere-a: color-mix(in srgb, var(--brand-2) 22%, transparent);
+  --atmosphere-b: color-mix(in srgb, var(--ai-accent) 18%, transparent);
+  --atmosphere-c: color-mix(in srgb, var(--cyan) 12%, transparent);
+  --atmosphere-d: color-mix(in srgb, var(--coral) 9%, transparent);
+  --atmosphere-drift: 46s;
+  --atmosphere-stars: 0.55;
+  --spotlight-color: color-mix(in srgb, var(--ai-accent) 22%, transparent);
+
+  --shadow-card:
+    0 12px 32px -14px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(148, 163, 255, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card-hover:
+    0 16px 38px -12px rgba(0, 0, 0, 0.85),
+    0 0 24px -8px color-mix(in srgb, var(--ai-accent) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --shadow-pill: 0 2px 12px -2px rgba(0, 0, 0, 0.55);
+  --shadow-floating: 0 22px 48px -12px rgba(0, 0, 0, 0.72);
+
+  --color-sf-primary: var(--primary);
+  --color-sf-primary-hover: var(--primary-hover);
+  --color-sf-surface: var(--surface);
+  --color-sf-primary-bg-color: var(--primary-bright);
+  --color-sf-primary-border-color: var(--primary-bright);
+  --color-sf-primary-bg-color-hover: var(--primary);
+  --color-sf-primary-border-color-hover: var(--primary);
+
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-sans);
+}
+
+:root.e-light-mode,
+html.e-light-mode {
+  color-scheme: light;
+
+  --brand-0: #1f3999;
+  --brand-1: #2746b3;
+  --brand-2: #2746b3;
+  --brand-3: #3b60dc;
+  --brand-glow: #7c3aed;
+
+  --ink: #142b50;
+  --muted: #5d6e8c;
+  --paper: #f3f6fd;
+  --surface: #ffffff;
+  --card: rgba(255, 255, 255, 0.7);
+
+  --primary: var(--brand-2);
+  --primary-hover: var(--brand-0);
+  --primary-bright: var(--brand-3);
+  --ai-accent: var(--brand-glow);
+
+  --teal: #0d9488;
+  --cyan: #0284c7;
+  --violet: #7c3aed;
+  --coral: #ea580c;
+  --amber: #d97706;
+  --rose: #e11d48;
+
+  --line: color-mix(in srgb, var(--primary) 10%, transparent);
+  --surface-glass: rgba(255, 255, 255, 0.64);
+  --surface-glass-strong: rgba(255, 255, 255, 0.96);
+  --surface-glass-hover: color-mix(in srgb, var(--primary) 4.5%, transparent);
+  --surface-track: rgba(20, 43, 80, 0.06);
+  --surface-ink: color-mix(in srgb, var(--brand-0) 50%, var(--ink));
+  --border-glass: color-mix(in srgb, var(--primary) 17%, transparent);
+  --border-glow: color-mix(in srgb, var(--ai-accent) 22%, transparent);
+  --blur-glass: blur(18px) saturate(155%);
+  --color-bg-subtle: #f7f9fe;
+  --color-border-subtle: color-mix(in srgb, var(--primary) 10%, transparent);
+  --color-fg-default: #142b50;
+
+  --nav-grad-from: var(--brand-1);
+  --nav-grad-to: var(--brand-3);
+  --nav-ink: #ffffff;
+  --nav-ink-muted: rgba(255, 255, 255, 0.82);
+  --nav-pill: rgba(255, 255, 255, 0.16);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: var(--brand-1);
+  --header-bg: color-mix(in srgb, var(--paper) 82%, transparent);
+  --header-ink: var(--ink);
+  --header-muted: var(--muted);
+  --header-border: var(--line);
+  --header-blur: var(--blur-glass);
+  --appbar-bg: var(--surface-glass-strong);
+
+  --atmosphere-a: color-mix(in srgb, var(--brand-2) 26%, transparent);
+  --atmosphere-b: color-mix(in srgb, var(--ai-accent) 21%, transparent);
+  --atmosphere-c: color-mix(in srgb, var(--cyan) 20%, transparent);
+  --atmosphere-d: color-mix(in srgb, var(--coral) 18%, transparent);
+  --atmosphere-drift: 46s;
+  --atmosphere-stars: 0;
+  --spotlight-color: color-mix(in srgb, var(--primary) 9%, transparent);
+
+  --shadow-card:
+    0 14px 34px -14px color-mix(in srgb, var(--primary) 18%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--primary) 8%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --shadow-card-hover:
+    0 14px 34px -12px color-mix(in srgb, var(--primary) 15%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--ai-accent) 10%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --shadow-pill:
+    0 2px 8px -2px color-mix(in srgb, var(--primary) 12%, transparent),
+    0 1px 2px rgba(20, 43, 80, 0.04);
+  --shadow-floating: 0 18px 42px -12px rgba(20, 43, 80, 0.16);
+
+  --color-sf-primary: var(--primary);
+  --color-sf-primary-hover: var(--primary-hover);
+  --color-sf-surface: var(--surface);
+  --color-sf-primary-bg-color: var(--primary);
+  --color-sf-primary-border-color: var(--primary);
+  --color-sf-primary-bg-color-hover: var(--primary-hover);
+  --color-sf-primary-border-color-hover: var(--primary-hover);
+
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* —— Template accents (override brand ladder) —— */
+
+:root[data-shell-template='ocean'],
+:root[data-shell-template='ocean'].e-dark-mode {
+  --brand-0: #0e7490;
+  --brand-1: #0891b2;
+  --brand-2: #06b6d4;
+  --brand-3: #67e8f9;
+  --brand-glow: #22d3ee;
+  --nav-grad-from: #0b1c24;
+  --nav-grad-to: #07141a;
+}
+
+html.e-light-mode[data-shell-template='ocean'] {
+  --brand-0: #0e7490;
+  --brand-1: #0e7490;
+  --brand-2: #0891b2;
+  --brand-3: #06b6d4;
+  --brand-glow: #0891b2;
+  --nav-grad-from: #0e7490;
+  --nav-grad-to: #06b6d4;
+}
+
+:root[data-shell-template='forest'],
+:root[data-shell-template='forest'].e-dark-mode {
+  --brand-0: #047857;
+  --brand-1: #059669;
+  --brand-2: #10b981;
+  --brand-3: #6ee7b7;
+  --brand-glow: #34d399;
+  --nav-grad-from: #0c1a14;
+  --nav-grad-to: #08110d;
+}
+
+html.e-light-mode[data-shell-template='forest'] {
+  --brand-0: #047857;
+  --brand-1: #059669;
+  --brand-2: #059669;
+  --brand-3: #10b981;
+  --brand-glow: #0d9488;
+  --nav-grad-from: #047857;
+  --nav-grad-to: #10b981;
+}
+
+:root[data-shell-template='sunset'],
+:root[data-shell-template='sunset'].e-dark-mode {
+  --brand-0: #c2410c;
+  --brand-1: #ea580c;
+  --brand-2: #f97316;
+  --brand-3: #fdba74;
+  --brand-glow: #fb7185;
+  --nav-grad-from: #1c100c;
+  --nav-grad-to: #120a08;
+}
+
+html.e-light-mode[data-shell-template='sunset'] {
+  --brand-0: #c2410c;
+  --brand-1: #ea580c;
+  --brand-2: #ea580c;
+  --brand-3: #f97316;
+  --brand-glow: #e11d48;
+  --nav-grad-from: #c2410c;
+  --nav-grad-to: #f97316;
+}
+
+:root[data-shell-template='slate'],
+:root[data-shell-template='slate'].e-dark-mode {
+  --brand-0: #334155;
+  --brand-1: #475569;
+  --brand-2: #64748b;
+  --brand-3: #cbd5e1;
+  --brand-glow: #94a3b8;
+  --nav-grad-from: #111827;
+  --nav-grad-to: #0b1220;
+}
+
+html.e-light-mode[data-shell-template='slate'] {
+  --brand-0: #1e293b;
+  --brand-1: #334155;
+  --brand-2: #475569;
+  --brand-3: #64748b;
+  --brand-glow: #64748b;
+  --nav-grad-from: #334155;
+  --nav-grad-to: #64748b;
+}
+
+:root[data-shell-template='berry'],
+:root[data-shell-template='berry'].e-dark-mode {
+  --brand-0: #9d174d;
+  --brand-1: #be185d;
+  --brand-2: #db2777;
+  --brand-3: #f9a8d4;
+  --brand-glow: #e879f9;
+  --nav-grad-from: #1c1018;
+  --nav-grad-to: #140c12;
+}
+
+html.e-light-mode[data-shell-template='berry'] {
+  --brand-0: #9d174d;
+  --brand-1: #be185d;
+  --brand-2: #be185d;
+  --brand-3: #db2777;
+  --brand-glow: #a21caf;
+  --nav-grad-from: #9d174d;
+  --nav-grad-to: #db2777;
+}
+
+/* royal = default brand ladder; explicit for ThemeService clarity */
+:root[data-shell-template='royal'] {
+  /* inherits semantic defaults */
+}

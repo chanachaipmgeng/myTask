@@ -13,13 +13,20 @@
     (function() {
       try {
         var params = new URLSearchParams(window.location.search);
+        var root = document.documentElement;
         var qTheme = params.get('theme');
         var saved = (qTheme === 'light' || qTheme === 'dark') ? qTheme : localStorage.getItem('md-theme');
         var isDark = saved !== 'light';
         var link = document.getElementById('sf-theme-link');
         if (link) link.href = (isDark ? 'assets/themes/tailwind3-dark.css' : 'assets/themes/tailwind3.css') + '?v=2.3.0';
-        document.documentElement.classList.toggle('e-dark-mode', isDark);
-        document.documentElement.classList.toggle('e-light-mode', !isDark);
+        root.classList.toggle('e-dark-mode', isDark);
+        root.classList.toggle('e-light-mode', !isDark);
+        root.dataset.shellTemplate = 'royal';
+        root.dataset.shellLayout = 'floating';
+        root.dataset.shellMode = 'modern';
+        root.dataset.navTone = 'auto';
+        root.dataset.paperTone = 'auto';
+        root.dataset.headerTone = 'glass';
       } catch (e) {}
     })();
   </script>

@@ -1,0 +1,69 @@
+/*
+ * Tailwind 4 entry. Preflight is left out on purpose so Syncfusion keeps its own reset.
+ * Scales that already live in tokens/_scale.scss (--text-*, --radius-*, --leading-*, --font-*)
+ * share Tailwind's variable names, so utilities read the same values the components use.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './patterns.css';
+
+@source '../**/*.{html,ts}';
+@source '../../shared/**/*.{html,ts}';
+
+/* Dark mode follows the shell class, not the OS setting. */
+@custom-variant dark (&:where(.e-dark-mode, .e-dark-mode *));
+
+@theme {
+  --spacing: 4px;
+
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1100px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-bright: var(--primary-bright);
+  --color-primary-50: #eef2fd;
+  --color-primary-100: #dce4fb;
+  --color-primary-200: #bac8f6;
+  --color-primary-300: #8fa5ee;
+  --color-primary-400: #5f7ce3;
+  --color-primary-500: #2e4fc8;
+  --color-primary-600: #2443b0;
+  --color-primary-700: #1c3690;
+  --color-primary-800: #162b70;
+  --color-primary-900: #112154;
+  --color-primary-950: #0b1538;
+  --color-navy: var(--navy);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-cyan: var(--cyan);
+  --color-teal: var(--teal);
+  --color-violet: var(--violet);
+  --color-coral: var(--coral);
+  --color-royal: var(--brand-2);
+  --color-accent: var(--ai-accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-glass: var(--surface-glass);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-copper: var(--copper);
+  --color-tone-success: var(--emerald-text);
+  --color-tone-warning: var(--amber-text);
+  --color-tone-danger: var(--rose-text);
+  --color-tone-info: var(--cyan-text);
+  --color-tone-violet: var(--violet-text);
+  --color-tone-link: var(--link);
+  --color-tone-soft: var(--ink-2);
+
+  --text-base: var(--text-md);
+}

@@ -1,0 +1,68 @@
+/* Ambient background — driven by semantic atmosphere tokens. */
+
+body {
+  position: relative;
+  isolation: isolate;
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-flat);
+}
+
+/* Aurora wash (both modes): four large soft blobs that drift slowly. The layer is oversized so the
+   drift never shows an edge. Cards use --surface-glass, so this shows through them. */
+body::before {
+  inset: -14%;
+  background:
+    radial-gradient(48vmax 36vmax at 14% 6%, var(--atmosphere-a), transparent 64%),
+    radial-gradient(42vmax 34vmax at 90% 14%, var(--atmosphere-b), transparent 62%),
+    radial-gradient(46vmax 36vmax at 78% 96%, var(--atmosphere-c), transparent 62%),
+    radial-gradient(40vmax 32vmax at 10% 92%, var(--atmosphere-d), transparent 60%);
+  opacity: 1;
+  animation: atmosphere-drift var(--atmosphere-drift, 46s) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes atmosphere-drift {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2.5%, 2%, 0) scale(1.06);
+  }
+}
+
+/* Star dust (dark only; light sets --atmosphere-stars: 0) */
+body::after {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1px 1px at 72% 28%, color-mix(in srgb, var(--ai-accent) 55%, white), transparent),
+    radial-gradient(1px 1px at 38% 76%, color-mix(in srgb, var(--cyan) 50%, white), transparent),
+    radial-gradient(1.5px 1.5px at 88% 64%, rgba(255, 255, 255, 0.22), transparent),
+    radial-gradient(1px 1px at 54% 42%, rgba(255, 255, 255, 0.18), transparent);
+  opacity: var(--atmosphere-stars, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full']) body::before,
+  html:not([data-motion='full']) body::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+html[data-motion='reduce'] body::before,
+html[data-motion='reduce'] body::after {
+  transition: none;
+  animation: none;
+}
+
+/* Classic mode is flat: no drift. */
+html[data-shell-mode='classic'] body::before {
+  animation: none;
+}
