@@ -25,9 +25,8 @@ import {
   ToolbarActionArgs,
 } from '@syncfusion/ej2-angular-schedule';
 import { actualRole, currentViewer, effectiveRole } from '../../core/admin-settings';
-import { ApiClient } from '../../core/api-client';
-import { formatDateTime } from '../../shared/ui/date-format';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
+import { injectLeaveSyncNote } from '../../core/leave-sync-note';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -35,7 +34,7 @@ import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { Person, Ticket, WorkflowStatus, normalizeTrack, trackDisplayLabel } from '../../core/models';
+import { Person, Ticket, WorkflowStatus, normalizeTrack } from '../../core/models';
 import { workflowStatusOf } from '../../core/workflow';
 import { displayMonthLong, displayWeekdayDate } from '../../../../shared/domain/date-display';
 import { resolvePersonTeamId } from '../../core/work-views';
@@ -177,10 +176,10 @@ export class SchedulePage {
   );
   private readonly syncTabEffect = effect(() => {
     const tab = this.queryTab();
-    this.scheduleTab.set(tab === 'holidays' && this.isAdmin() && !this.isMine() ? 'holidays' : 'calendar');
+    this.scheduleTab.set(tab === 'holidays' && this.isAdmin() ? 'holidays' : 'calendar');
   });
   protected setScheduleTab(tab: string): void {
-    const next = tab === 'holidays' && this.isAdmin() && !this.isMine() ? 'holidays' : 'calendar';
+    const next = tab === 'holidays' && this.isAdmin() ? 'holidays' : 'calendar';
     this.scheduleTab.set(next);
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -243,65 +242,17 @@ export class SchedulePage {
 
   protected goToAdminHolidays(): void {
     this.closeHolidaysDialog();
-    if (!this.isMine() && this.isAdmin()) {
-      this.setScheduleTab('holidays');
-      return;
-    }
-    void this.router.navigate(['/team/schedule'], { queryParams: { tab: 'holidays' } });
+    this.setScheduleTab('holidays');
   }
   protected readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly api = inject(ApiClient);
 
-  /**
-   * Last leave sync from the HR system, read from the non-secret status endpoint that every
-   * signed-in role may call. Admins fall back to the full data-source list on older servers.
-   */
-  protected readonly leaveSyncAt = signal<string | null>(null);
-  /** The most recent leave sync reported an error. */
-  private readonly leaveSyncFailed = signal(false);
-  protected readonly leaveSyncLabel = computed(() => {
-    const at = this.leaveSyncAt();
-    return at ? formatDateTime(at) : '';
-  });
-  /** True when at least one leave in view came from a synced HR source (not typed in by hand). */
-  protected readonly hasSyncedLeaves = computed(() =>
-    this.scorecard.leaves().some((leave) => Boolean(leave.source) && leave.source !== 'manual'),
-  );
-  private leaveSyncRequested = false;
-  /** Tells people leave is filed in the HR system and synced here — this page has no leave form. */
-  protected readonly leaveSourceNote = computed(() => {
-    const sync = this.leaveSyncLabel()
-      ? ` · ซิงก์ล่าสุด ${this.leaveSyncLabel()}${this.leaveSyncFailed() ? ' (รอบล่าสุดไม่สำเร็จ)' : ''}`
-      : this.hasSyncedLeaves()
-        ? ' · มีรายการที่ซิงก์จากระบบ HR แล้ว'
-        : '';
-    return `ยื่นลาในระบบ HR (HRPlus) ตามปกติ — หน้านี้ไม่มีฟอร์มขอลา ระบบจะซิงก์วันลามาแสดงและหักโควตาให้เอง${sync} · ถ้าวันลาไม่ตรงกับระบบ HR ให้แจ้งผู้ดูแลระบบ`;
-  });
-  private readonly queryScope = toSignal(
-    this.route.queryParamMap.pipe(map((params) => params.get('scope'))),
-    { initialValue: this.route.snapshot.queryParamMap.get('scope') },
-  );
-  private readonly routeData = toSignal(this.route.data, {
-    initialValue: this.route.snapshot.data,
-  });
-
-  protected readonly isMine = computed(() => {
-    // The menu hides /team/schedule from members; a member who opens it by URL still sees only their own.
-    if (effectiveRole() === 'member') return true;
-    const q = this.queryScope();
-    if (q === 'team') return false;
-    if (q === 'mine') return true;
-    const dataScope = this.routeData()?.['scope'] ?? this.route.snapshot.data['scope'];
-    if (dataScope === 'team') return false;
-    if (dataScope === 'mine') return true;
-    return true; // Default /schedule is personal calendar (our own schedule!)
-  });
+  protected readonly leaveSourceNote = injectLeaveSyncNote();
 
   private readonly scopedPeople = computed(() => {
     const people = this.scorecard.people();
     const selfId = currentSession()?.person.id ?? currentViewer().id;
-    if (this.isMine() || this.browse.peopleScope() === 'mine') {
+    if (this.browse.peopleScope() === 'mine') {
       return people.filter((p) => p.id === selfId);
     }
     const base = this.workspace.applyToPeople(people);
@@ -312,7 +263,7 @@ export class SchedulePage {
   private readonly scopedTickets = computed(() => {
     const tickets = this.scorecard.tickets();
     const selfId = currentSession()?.person.id ?? currentViewer().id;
-    if (this.isMine() || this.browse.peopleScope() === 'mine') {
+    if (this.browse.peopleScope() === 'mine') {
       return this.workspace.applyToTickets(tickets).filter((t) => t.assigneeId === selfId);
     }
     const base = this.workspace.applyToTickets(tickets);
@@ -449,24 +400,8 @@ export class SchedulePage {
     tooltip: { enable: true, shared: true },
   };
   /** สายงานจาก Global Filter */
-  protected readonly track = computed<TrackFilter>(() => (this.isMine() ? 'All' : this.workspace.track()));
-  /** All = ทุกคนในสายที่กรอง · หรือ person.id รายคน */
-  protected readonly personId = signal<string>(
-    this.isMine() ? (currentSession()?.person.id ?? currentViewer().id) : 'All',
-  );
-  protected readonly selectedTeam = signal<string>(this.workspace.teamId() || 'All');
-  private readonly syncRoleAndWorkspace = effect(() => {
-    const mine = this.isMine();
-    const selfId = currentSession()?.person.id ?? currentViewer().id;
-    const wsTeam = this.workspace.teamId();
-    if (mine) {
-      if (this.personId() !== selfId) this.personId.set(selfId);
-      if (this.selectedTeam() !== 'All') this.selectedTeam.set('All');
-    } else {
-      const nextTeam = wsTeam || 'All';
-      if (this.selectedTeam() !== nextTeam) this.selectedTeam.set(nextTeam);
-    }
-  });
+  protected readonly track = computed<TrackFilter>(() => this.workspace.track());
+  protected readonly selectedTeam = computed(() => this.workspace.teamId() || 'All');
   protected readonly resourcePage = signal<number>(1);
   protected readonly resourcePageSize = signal<number>(15);
 
@@ -506,32 +441,12 @@ export class SchedulePage {
     focusDate(buildTeamSchedule(this.scorecard.people(), this.scorecard.tickets(), 'All', 'All').events),
   );
 
-  protected readonly personOptions = computed(() => {
-    const track = this.track();
-    const team = this.selectedTeam();
-    const people = this.scopedPeople()
-      .filter(
-        (person) =>
-          (track === 'All' || normalizeTrack(person.track) === normalizeTrack(track)) &&
-          (team === 'All' || resolvePersonTeamId(person) === team),
-      )
-      .slice()
-      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));
-    return [
-      { text: 'ทุกคน (ตามหน้า)', value: 'All' },
-      ...people.map((person) => ({
-        text: `${person.nickname} · ${trackDisplayLabel(person.track)}`,
-        value: person.id,
-      })),
-    ];
-  });
-
   protected readonly boardModel = computed(() =>
     buildTeamSchedule(
       this.scopedPeople(),
       this.scopedTickets(),
       this.track(),
-      this.personId(),
+      'All',
       this.selectedTeam(),
       this.resourcePage(),
       this.resourcePageSize(),
@@ -647,30 +562,8 @@ export class SchedulePage {
   });
 
   constructor() {
-    this.browse.peopleScope.set(this.isMine() ? 'mine' : 'team');
-    if (effectiveRole() !== 'member') {
-      inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
-    }
-    effect(() => {
-      if (this.isMine() && this.browse.peopleScope() !== 'mine') {
-        this.browse.peopleScope.set('mine');
-      }
-    });
-    effect(() => {
-      if (this.leaveSyncRequested || !this.scorecard.usingApi()) return;
-      this.leaveSyncRequested = true;
-      const isAdmin = actualRole() === 'admin';
-      void this.api
-        .getLeaveSyncStatus()
-        .then((res) => {
-          this.leaveSyncAt.set(res.lastSyncAt ?? null);
-          this.leaveSyncFailed.set(res.lastStatus === 'error');
-        })
-        .catch(() => (isAdmin ? this.loadLeaveSyncFromSources() : undefined))
-        .catch(() => {
-          /* best-effort: the note still explains where leave comes from */
-        });
-    });
+    this.browse.peopleScope.set('team');
+    inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
 
     effect(() => {
       const ready = this.scorecard.apiReady();
@@ -717,24 +610,6 @@ export class SchedulePage {
     });
   }
 
-  private readonly syncPersonWithTrack = effect(() => {
-    void this.track();
-    const current = this.personId();
-    if (current === 'All') {
-      return;
-    }
-    const stillVisible = this.personOptions().some((opt) => opt.value === current);
-    if (!stillVisible) {
-      this.personId.set('All');
-    }
-  });
-
-  protected setPerson(raw: string): void {
-    const value = raw?.trim() || 'All';
-    this.personId.set(value);
-    this.resourcePage.set(1);
-  }
-
   protected setDayFilter(value: string): void {
     this.dayFilter.set(value === 'SLIPPED' ? 'SLIPPED' : 'ALL');
   }
@@ -771,17 +646,6 @@ export class SchedulePage {
   protected onDataBound(): void {
     this.board()?.hideSpinner();
     this.syncViewRange();
-  }
-
-  /** Admin fallback for servers without the leave sync-status endpoint. */
-  private async loadLeaveSyncFromSources(): Promise<void> {
-    const res = await this.api.listDataSources();
-    const latest = (res.sources ?? [])
-      .filter((source) => source.kind === 'leaves' && source.enabled && source.lastSyncAt)
-      .sort((a, b) => a.lastSyncAt!.localeCompare(b.lastSyncAt!))
-      .pop();
-    this.leaveSyncAt.set(latest?.lastSyncAt ?? null);
-    this.leaveSyncFailed.set(latest?.lastStatus === 'error');
   }
 
   private syncViewRange(): void {

@@ -358,7 +358,7 @@ export class MyWorkspacePage {
             ? `งานในมือเกินโควตาสัปดาห์นี้ ${Math.abs(this.overview.freeMd()).toFixed(1)} MD`
             : `โควตาสัปดาห์นี้เหลือประมาณ ${this.overview.freeMd().toFixed(1)} MD`,
         detail: `ระดับ ${this.overview.view().level} · ${this.overview.quotaHint()}`,
-        route: '/schedule',
+        route: '/me/time',
         routeLabel: 'เช็กปฏิทิน & วันลา',
       });
       this.coachQuery.set('');

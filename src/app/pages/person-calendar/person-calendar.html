@@ -1,0 +1,127 @@
+<div class="pcal">
+  <div [class]="canSeeHours() ? 'pw-kpi-grid-4' : 'pw-kpi-grid-3'">
+    @if (canSeeHours()) {
+      <app-kpi-stat
+        layout="icon-start"
+        title="ชั่วโมงที่ลง"
+        [value]="hoursValue(summary().hours, 'ชม.')"
+        [hint]="hoursState() === 'ready' ? 'ควรลงถึงวันนี้ ' + summary().expected.toLocaleString('th-TH') + ' ชม. (ไม่นับวันหยุดและวันลา)' : ''"
+        accent="info"
+      />
+      <app-kpi-stat
+        layout="icon-start"
+        title="วันที่ยังลงไม่ครบ"
+        [value]="hoursValue(summary().shortDays, 'วัน')"
+        [hint]="hoursState() === 'ready' ? 'ลงครบแล้ว ' + summary().fullDays + ' วัน' : ''"
+        [accent]="hoursState() === 'ready' ? (summary().shortDays > 0 ? 'warning' : 'success') : 'default'"
+      />
+    }
+    <app-kpi-stat
+      layout="icon-start"
+      title="วันลา"
+      [value]="summary().leaveDays.toLocaleString('th-TH') + ' วัน'"
+      [hint]="'ทั้งปี ' + leaveDaysThisYear().toLocaleString('th-TH') + ' วัน'"
+      accent="violet"
+    />
+    @if (!canSeeHours()) {
+      <app-kpi-stat layout="icon-start" title="วันหยุดบริษัท" [value]="summary().holidays + ' วัน'" hint="ในเดือนนี้" accent="coral" />
+    }
+    <app-kpi-stat
+      layout="icon-start"
+      title="ใบงานครบกำหนด"
+      [value]="summary().due.toLocaleString('th-TH') + ' ใบ'"
+      [hint]="summary().late > 0 ? 'เลยกำหนดแล้วยังไม่ปิด ' + summary().late + ' ใบ' : 'ไม่มีใบที่เลยกำหนด'"
+      [accent]="summary().late > 0 ? 'danger' : 'default'"
+    />
+  </div>
+
+  @if (hoursState() === 'failed') {
+    <app-sf-message severity="Warning" content="โหลดชั่วโมงที่ลงไม่สำเร็จ จึงยังบอกไม่ได้ว่าวันไหนลงครบ · วันลา วันหยุด และใบงานดูได้ตามปกติ · กดรีเฟรชเพื่อลองใหม่" />
+  } @else if (hoursState() === 'unlinked') {
+    <app-sf-message severity="Info" content="คนนี้ยังไม่ผูกกับบัญชี myProject จึงไม่มีชั่วโมงให้แสดง · ให้ผู้ดูแลระบบผูกบัญชีที่หน้าพนักงาน" />
+  }
+
+  <div class="pcal__layout">
+    <app-section-card
+      class="pcal__main"
+      [title]="'ปฏิทินเดือน' + monthLabel()"
+      [subtitle]="isSelf() ? 'กดวันเพื่อดูใบงานและลงเวลาของวันนั้น' : 'กดวันเพื่อดูชั่วโมง ใบงาน และวันลาของวันนั้น'"
+      [loading]="loading()"
+    >
+      <div actions class="flex flex-wrap items-center gap-2">
+        @if (canOpenTeamCalendar()) {
+          <app-sf-button cssClass="e-outline e-small" routerLink="/team/schedule" queryParamsHandling="preserve">เปิดปฏิทินทีม</app-sf-button>
+        }
+        @if (canSeeHours()) {
+          <app-sf-button cssClass="e-outline e-small e-btn-teal" type="button" [disabled]="loading()" (click)="load()">
+            {{ loading() ? 'กำลังโหลด…' : 'รีเฟรช' }}
+          </app-sf-button>
+        }
+      </div>
+
+      <div class="pcal__layers" role="group" aria-label="เลือกสิ่งที่แสดงบนปฏิทิน">
+        @for (item of layers(); track item.id) {
+          <span class="pcal__layer">
+            <span class="pcal__swatch" [style.background]="item.color" aria-hidden="true"></span>
+            <app-sf-checkbox [label]="item.label" [checked]="shown().has(item.id)" (checkedChange)="toggleLayer(item.id, $event)" />
+          </span>
+        }
+        @if (canSeeHours()) {
+          <span class="pcal__note">ส้ม = ลงยังไม่ครบ · เทา = ยังไม่ลง · จุดขาว = มีกิจกรรม Git</span>
+        }
+      </div>
+
+      <ng-template #entryTpl let-entry>
+        <div class="pcal-evt" [attr.data-date]="entry.DateKey" [attr.data-kind]="entry.Kind" [title]="entry.Title">
+          <span class="pcal-evt__text">{{ entry.Subject }}</span>
+          @if (entry.HasGit) {
+            <span class="pcal-evt__git" title="มีกิจกรรม GitLab"></span>
+          }
+        </div>
+      </ng-template>
+      <app-sf-schedule
+        [selectedDate]="selectedDate()"
+        [eventSettings]="eventSettings()"
+        [eventTemplate]="entryTpl"
+        [options]="scheduleOptions"
+        (navigating)="onNavigating($event)"
+        (popupOpen)="onPopupOpen($event)"
+        (cellClick)="onCellClick($event)"
+        (eventClick)="onEventClick($event)"
+        (eventRendered)="onEventRendered($event)"
+      />
+    </app-section-card>
+
+    <app-section-card class="pcal__side" title="รายการในเดือนนี้" subtitle="กดรายการเพื่อเปิดวันนั้น">
+      <app-filter-chips [options]="listTabs()" [value]="listTab()" (valueChange)="pickTab($event)" />
+      @if (listTab() === 'off') {
+        <app-sf-message class="block mt-2" severity="Info" [compact]="true" [content]="leaveNote()" />
+      }
+      @if (listItems().length > 0) {
+        <ul class="pcal__list">
+          @for (item of listItems(); track item.key) {
+            <li>
+              <button type="button" class="pcal__item" [class.is-active]="drawerOpen() && drawerDay()?.date === item.date" (click)="openDay(item.date)">
+                <span class="pcal__item-top">
+                  <strong class="tabular-nums">{{ item.dayLabel }}</strong>
+                  <app-status-badge [label]="item.badge" [tone]="item.tone" />
+                </span>
+                <span class="pcal__item-text" [title]="item.text">{{ item.text }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="pcal__empty">{{ emptyText() }}</p>
+      }
+    </app-section-card>
+  </div>
+</div>
+
+<app-day-drawer
+  [day]="drawerDay()"
+  [visible]="drawerOpen()"
+  [writeback]="writeback()"
+  (closed)="drawerOpen.set(false)"
+  (logged)="load()"
+/>

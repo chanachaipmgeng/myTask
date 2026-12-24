@@ -9,16 +9,8 @@ import { ROUTE_ROLES } from './core/route-access';
 /** Members open /me instead of the lead overview: it already sums up their own work. */
 const memberToMe = (_url: string, router: Router): UrlTree => router.createUrlTree(['/me']);
 
-/** A member's team calendar is their own calendar: same page, under the menu entry they have. */
-const memberToOwnSchedule = (url: string, router: Router): UrlTree => {
-  const tree = router.parseUrl(url.replace(/^\/team\/schedule(?=$|[?#])/, '/schedule'));
-  const { scope: _scope, ...rest } = tree.queryParams;
-  tree.queryParams = rest;
-  return tree;
-};
-
-/** A member's team time log only ever holds their own hours: send them to the page where they log them. */
-const memberToOwnTime = (_url: string, router: Router): UrlTree => router.createUrlTree(['/me/time']);
+/** Of the team's calendar and time log a member has only their own part, which is their own calendar. */
+const memberToOwnCalendar = (_url: string, router: Router): UrlTree => router.createUrlTree(['/me/time']);
 
 /** A member's Git page is always「ของฉัน」: keep the URL on the menu entry that shows it. */
 const memberToOwnGit = (url: string, router: Router): UrlTree | true => {
@@ -96,8 +88,7 @@ export const routes: Routes = [
       },
       {
         path: 'time',
-        loadComponent: () => import('./pages/work/team-time').then((m) => m.TeamTimePage),
-        data: { scope: 'mine' },
+        loadComponent: () => import('./pages/person-calendar/my-calendar').then((m) => m.MyCalendarPage),
       },
       { path: 'cockpit', pathMatch: 'full', redirectTo: '/cockpit' },
       { path: 'work', pathMatch: 'full', redirectTo: '/work' },
@@ -107,7 +98,7 @@ export const routes: Routes = [
       { path: 'work/board', pathMatch: 'full', redirectTo: '/work/board' },
       { path: 'work/list', pathMatch: 'full', redirectTo: '/work/list' },
       { path: 'time-log', pathMatch: 'full', redirectTo: '/me/time' },
-      { path: 'schedule', pathMatch: 'full', redirectTo: '/schedule' },
+      { path: 'schedule', pathMatch: 'full', redirectTo: '/me/time' },
       { path: 'tickets', pathMatch: 'full', redirectTo: '/quality/tickets' },
       { path: 'time-audit', pathMatch: 'full', redirectTo: '/quality/time-audit' },
       { path: 'disputes', pathMatch: 'full', redirectTo: '/quality/disputes' },
@@ -234,15 +225,13 @@ export const routes: Routes = [
   },
   {
     path: 'team/time',
-    canActivate: [requireRolesOrSendMembers(memberToOwnTime, ...ROUTE_ROLES.workspace)],
+    canActivate: [requireRolesOrSendMembers(memberToOwnCalendar, ...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/work/team-time').then((m) => m.TeamTimePage),
-    data: { scope: 'team' },
   },
   {
     path: 'team/schedule',
-    canActivate: [requireRolesOrSendMembers(memberToOwnSchedule, ...ROUTE_ROLES.workspace)],
+    canActivate: [requireRolesOrSendMembers(memberToOwnCalendar, ...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/schedule/schedule').then((m) => m.SchedulePage),
-    data: { scope: 'team' },
   },
   {
     path: 'cockpit',
@@ -337,10 +326,14 @@ export const routes: Routes = [
     ],
   },
   { path: 'pipeline', redirectTo: 'work/board', pathMatch: 'full' },
+  // The old address of both calendars: mine is /me/time now, the team's kept its own page.
   {
     path: 'schedule',
-    canActivate: [requireRoles(...ROUTE_ROLES.workspace)],
-    loadComponent: () => import('./pages/schedule/schedule').then((m) => m.SchedulePage),
+    pathMatch: 'full',
+    redirectTo: ({ queryParams: { scope, ...queryParams } }) =>
+      inject(Router).createUrlTree(scope === 'team' ? ['/team/schedule'] : ['/me/time'], {
+        queryParams: scope === 'team' ? queryParams : {},
+      }),
   },
   {
     path: 'queue',

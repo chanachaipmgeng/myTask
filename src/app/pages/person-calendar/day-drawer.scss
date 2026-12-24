@@ -1,0 +1,87 @@
+.git-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #16a34a;
+  vertical-align: middle;
+}
+
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 0.25rem;
+}
+
+.drawer-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #94a3b8 28%, transparent);
+  background: color-mix(in srgb, #94a3b8 8%, transparent);
+}
+
+.drawer-summary__hours {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, #94a3b8 24%, transparent);
+}
+
+.drawer-section__title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.drawer-ticket-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-ticket-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.drawer-ticket-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, #94a3b8 22%, transparent);
+  background: color-mix(in srgb, #94a3b8 5%, transparent);
+}
+
+.muted {
+  color: #64748b;
+}
+
+:host-context(.e-dark-mode) .muted {
+  color: #94a3b8;
+}
+
+/* A ticket id lines up with the title under it. */
+.drawer-ticket-item ::ng-deep .e-btn.e-link {
+  align-self: flex-start;
+  padding-inline: 0;
+}

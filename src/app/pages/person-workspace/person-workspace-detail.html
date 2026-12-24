@@ -122,49 +122,7 @@
       }
 
       @if (activeTab() === 'schedule') {
-        <app-section-card title="ปฏิทิน 14 วันข้างหน้า" subtitle="วันลา วันหยุดบริษัท และใบงานที่ครบกำหนดของคนนี้">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <app-section-card variant="nested" title="วันลา &amp; วันหยุด">
-              <ul class="person-ws__ticket-list">
-                @for (leave of calendarLeaves(); track leave.id) {
-                  <li>
-                    <span>{{ leave.dateLabel }}</span>
-                    <app-status-badge [label]="leave.typeLabel + ' · ' + leave.dayLabel" tone="info" />
-                  </li>
-                }
-                @for (h of calendarHolidays(); track h.date) {
-                  <li>
-                    <span>{{ h.dateLabel }}</span>
-                    <app-status-badge [label]="h.name" tone="violet" />
-                  </li>
-                }
-                @if (calendarLeaves().length === 0 && calendarHolidays().length === 0) {
-                  <li class="person-ws__empty">ไม่มีวันลาหรือวันหยุดใน 14 วันนี้</li>
-                }
-              </ul>
-            </app-section-card>
-            <app-section-card variant="nested" title="ใบงานครบกำหนด" [badge]="calendarDue().length.toLocaleString('th-TH') + ' ใบ'" badgeTone="warning">
-              <ul class="person-ws__ticket-list">
-                @for (row of calendarDue(); track row.id) {
-                  <li>
-                    <button type="button" class="person-ws__ticket-open" (click)="openTicket(row.id, $event)">
-                      <span class="person-ws__ticket-id">{{ row.dueLabel }}</span>
-                      <span>{{ row.id }} · {{ row.title }}</span>
-                    </button>
-                    <app-status-badge [value]="row.status" [toneMap]="workflowStatusToneMap" />
-                  </li>
-                } @empty {
-                  <li class="person-ws__empty">ไม่มีใบเปิดที่ครบกำหนดใน 14 วันนี้</li>
-                }
-              </ul>
-            </app-section-card>
-          </div>
-          @if (canOpenTeamSchedule()) {
-            <div class="flex flex-wrap gap-2 mt-3">
-              <app-sf-button cssClass="e-outline" routerLink="/team/schedule" queryParamsHandling="preserve">เปิดปฏิทินทีม</app-sf-button>
-            </div>
-          }
-        </app-section-card>
+        <app-person-calendar [personId]="selectedPersonId()" [tickets]="closedSource.tickets()" />
       }
 
       @if (activeTab() === 'analysis') {

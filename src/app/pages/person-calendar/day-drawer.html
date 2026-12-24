@@ -1,0 +1,93 @@
+<app-sf-dialog id="day-drawer" [visible]="visible()" [header]="title()" [options]="options" (closed)="closed.emit()">
+  @if (day(); as d) {
+    <div class="drawer-body">
+      @if (d.hours !== null) {
+        <div class="drawer-summary">
+          <div class="drawer-summary__hours">
+            <strong class="text-2xl tabular-nums">{{ d.hours }}</strong>
+            <span class="muted text-sm">/ {{ d.target }} ชม.</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            @if (d.hasGit) {
+              <span class="git-dot" aria-hidden="true"></span>
+              <span class="text-xs muted">มีกิจกรรม Git</span>
+            }
+            @if (status(); as badge) {
+              <app-status-badge [label]="badge.label" [tone]="badge.tone" />
+            }
+          </div>
+        </div>
+      }
+
+      @if (d.offNote) {
+        <app-sf-message severity="Info" [content]="d.offNote" />
+      }
+
+      @if (d.hours !== null) {
+        <div class="drawer-section">
+          <h4 class="drawer-section__title">ใบงานที่ลงเวลาในวันนี้ ({{ d.ticketIds.length }})</h4>
+          @if (d.ticketIds.length) {
+            <ul class="drawer-ticket-list">
+              @for (id of d.ticketIds; track id) {
+                <li class="drawer-ticket-item">
+                  <app-sf-button cssClass="e-link" type="button" (click)="openTicket(id)">{{ id }}</app-sf-button>
+                  @if (ticketTitle(id); as name) {
+                    <span class="muted text-xs truncate" [title]="name">{{ name }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted m-0 text-xs">ยังไม่ได้ลงเวลาในวันนี้</p>
+          }
+        </div>
+      }
+
+      @if (d.due.length) {
+        <div class="drawer-section">
+          <h4 class="drawer-section__title">ใบงานที่ครบกำหนดวันนี้ ({{ d.due.length }})</h4>
+          <ul class="drawer-ticket-list">
+            @for (ticket of d.due; track ticket.id) {
+              <li class="drawer-ticket-item">
+                <span class="drawer-ticket-item__head">
+                  <app-sf-button cssClass="e-link" type="button" (click)="openTicket(ticket.id)">{{ ticket.id }}</app-sf-button>
+                  <app-status-badge [label]="dueLabel[ticket.state]" [tone]="dueTone[ticket.state]" />
+                </span>
+                <span class="muted text-xs truncate" [title]="ticket.title">{{ ticket.title }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (canLog()) {
+        <div class="drawer-section">
+          <h4 class="drawer-section__title">ลงเวลาเพิ่มลง myProject</h4>
+          @if (!writeback()) {
+            <p class="muted m-0 text-xs">
+              ตอนนี้ยังลงเวลาจากหน้านี้ไม่ได้ เพราะผู้ดูแลระบบยังไม่เปิดการเขียนกลับ myProject · ลงเวลาในใบงานบน myProject ได้ตามปกติ
+            </p>
+          } @else if (logTicketId()) {
+            <div class="flex flex-col gap-3">
+              <app-form-field label="ลงเวลาให้ใบงาน">
+                <app-sf-dropdown
+                  [items]="loggableItems()"
+                  [value]="logTicketId()"
+                  [allowFiltering]="true"
+                  filterBarPlaceholder="ค้นรหัสหรือชื่อใบ"
+                  popupWidth="420px"
+                  (valueChange)="pickTicket($event)"
+                />
+              </app-form-field>
+              @for (id of [logTicketId()]; track id) {
+                <app-ticket-time-form [ticketId]="id" [day]="d.date" (saved)="logged.emit()" />
+              }
+            </div>
+          } @else {
+            <p class="muted m-0 text-xs">ไม่มีใบงานที่เปิดอยู่หรือเพิ่งปิดใน 14 วันให้ลงเวลา</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</app-sf-dialog>

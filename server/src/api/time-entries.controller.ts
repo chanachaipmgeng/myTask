@@ -28,6 +28,7 @@ export class TimeEntriesController {
     @Query('to') toRaw: string | undefined,
     @Req() req: AuthedRequest,
     @Query('git') gitRaw?: string,
+    @Query('personId') personIdRaw?: string,
   ) {
     // git=0 → skip the GitLab activity dots (the page asks for them in a second, slower call).
     const withGit = gitRaw !== '0' && gitRaw !== 'false';
@@ -35,11 +36,11 @@ export class TimeEntriesController {
     const hoursPerMd = settings.hoursPerMd || 6;
     const { from, to } = resolveWeekRange(fromRaw, toRaw);
     const days = enumerateDates(from, to, 62);
+    // One person's calendar asks for that person alone, so myProject sends no one else's hours.
+    const onlyPersonId = (personIdRaw ?? '').trim() || (ctx.access === 'member' ? ctx.selfId : '');
+    if (onlyPersonId) ctx.assertCanAccessPerson(onlyPersonId, { selfOnlyForMember: true });
     const activeVisible = ctx.visiblePeople.filter((p) => p.active !== false);
-    const visiblePeople =
-      ctx.access === 'member'
-        ? activeVisible.filter((p) => p.id === ctx.selfId)
-        : activeVisible;
+    const visiblePeople = onlyPersonId ? activeVisible.filter((p) => p.id === onlyPersonId) : activeVisible;
 
     type DayCell = {
       date: string;
@@ -75,9 +76,12 @@ export class TimeEntriesController {
     // instead of waiting for myProject before starting the GitLab fan-out.
     const loadHours = async (): Promise<'live' | 'offline'> => {
       const client = await this.syncService.getClient();
+      // Without an account in myProject there is nobody to ask for: no hours, and not an error.
+      if (client && onlyPersonId && byOpUser.size === 0) return 'live';
       if (client) {
+        const userId = onlyPersonId ? visiblePeople[0]?.openprojectUserId : null;
         try {
-          for await (const entry of client.paginateTimeEntries({ spentFrom: from, spentTo: to })) {
+          for await (const entry of client.paginateTimeEntries({ spentFrom: from, spentTo: to, userId })) {
             const userId = client.userIdFromTimeEntry(entry);
             const row = userId != null ? byOpUser.get(userId) : undefined;
             if (!row) continue;

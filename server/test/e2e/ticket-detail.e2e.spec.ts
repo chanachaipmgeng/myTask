@@ -285,6 +285,37 @@ describe('e2e: opening a ticket reads it from myProject', () => {
     }
   });
 
+  it('gives the logged hours of one person alone, to people who may open that person’s page', async () => {
+    const entry = (id: number, user: number, spentOn: string) => ({
+      id,
+      spentOn,
+      hours: 'PT2H',
+      _links: { user: { href: `/api/v3/users/${user}` }, workPackage: { href: '/api/v3/work_packages/100' } },
+    });
+    op.timeEntries.push(entry(1, 10, '2026-12-01'), entry(2, 11, '2026-12-01'));
+    op.timeEntryCalls.length = 0;
+    const month = 'from=2026-11-30&to=2027-01-03&git=0';
+    const read = (who: Client, personId: string) =>
+      who.get<{ source: string; rows: { personId: string; totalHours: number; days: { date: string; hours: number; ticketIds: string[] }[] }[] }>(
+        `/api/team-time?${month}&personId=${personId}`,
+      );
+    try {
+      const { body } = await read(lead, 'nakarin');
+      assert.deepEqual([body.source, body.rows.map((r) => [r.personId, r.totalHours])], ['live', [['nakarin', 2]]]);
+      assert.deepEqual(body.rows[0]!.days.find((d) => d.date === '2026-12-01')!.ticketIds, ['OP-100']);
+      assert.equal(op.timeEntryCalls.length, 1);
+      assert.match(op.timeEntryCalls[0]!, /"user":\{"operator":"=","values":\["10"\]\}/, 'asks myProject for that person only');
+
+      assert.deepEqual((await read(member, 'nakarin')).body.rows.map((r) => r.personId), ['nakarin']);
+      assert.equal((await read(member, 'paweena')).status, 403);
+      const outside = new Client();
+      await outside.login('watchara');
+      assert.equal((await read(outside, 'nakarin')).status, 403, 'a lead of another department');
+    } finally {
+      op.timeEntries.length = 0;
+    }
+  });
+
   // Last: the API stops calling myProject for a while after this many failures.
   it('shows the stored ticket before the browser gives up when myProject does not answer', async () => {
     op.hang = true;

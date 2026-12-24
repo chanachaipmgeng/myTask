@@ -1,9 +1,7 @@
 <section id="schedule-page" class="page schedule-page">
   <app-page-head
-    [title]="pageName(isMine() ? 'me-schedule' : 'gt-team-sched')"
-    [description]="isMine()
-      ? 'ดูช่วงเวลางานของตัวเองตั้งแต่วันเริ่มจริงถึงวันครบกำหนด แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก (อ่านอย่างเดียว)'
-      : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
+    [title]="pageName('gt-team-sched')"
+    description="แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <app-sf-button
@@ -18,7 +16,7 @@
     </div>
   </app-page-head>
 
-  @if (isAdmin() && !isMine()) {
+  @if (isAdmin()) {
     <div class="mb-3">
       <app-filter-chips
         [options]="scheduleTabOptions"
@@ -42,7 +40,7 @@
     <app-section-card
       main
       class="schedule-layout__timeline"
-      [title]="isMine() ? 'ไทม์ไลน์ของฉัน' : 'ไทม์ไลน์ทีม'"
+      title="ไทม์ไลน์ทีม"
       subtitle="คลิกแถบงานเพื่อโฟกัสวันและดูรายการใบงาน · กดพับแผงรายละเอียด (Ctrl+.) เพื่อดูเต็มหน้าจอ"
     >
       <div actions class="flex flex-wrap items-center gap-2">
@@ -55,7 +53,7 @@
         @if (visibleStats().slipped > 0) {
           <app-status-badge [label]="'หลุดสัปดาห์ ' + visibleStats().slipped" tone="warning"></app-status-badge>
         }
-        @if (personId() === 'All' && totalResourcePages() > 1) {
+        @if (totalResourcePages() > 1) {
           <div class="inline-flex items-center gap-1.5 ml-2 pl-2 border-l border-[color:var(--border)]">
             <app-sf-button
               cssClass="e-small e-outline"
@@ -256,15 +254,13 @@
                     <span class="text-[11px] font-semibold text-muted">{{ leave.dayLabel }}</span>
                   </div>
                 </div>
-                @if (!isMine()) {
-                  <app-person-avatar
-                    [personId]="leave.userId"
-                    [name]="leave.personName"
-                    [showName]="true"
-                    size="xs"
-                    [linkToWorkspace]="false"
-                  />
-                }
+                <app-person-avatar
+                  [personId]="leave.userId"
+                  [name]="leave.personName"
+                  [showName]="true"
+                  size="xs"
+                  [linkToWorkspace]="false"
+                />
                 @if (leave.reason) {
                   <span class="text-xs text-muted truncate">{{ leave.reason }}</span>
                 }
@@ -309,7 +305,7 @@
       }
     </div>
   </app-workspace-asidebar>
-  } @else if (isAdmin() && !isMine()) {
+  } @else if (isAdmin()) {
     <app-admin-holidays [embedded]="true" />
   }
 </section>
