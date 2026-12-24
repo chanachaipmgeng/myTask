@@ -24,7 +24,7 @@ assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento', 'me-time', 'me-sche
 assert.deepEqual(childIds('admin', 'hub-git'), ['ov-cockpit', 'gt-team', 'gt-team-sched', 'gt-team-time', 'gt-mygit']);
 assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ov-ols', 'ql-disputes', 'ql-audit', 'ql-reports']);
 assert.deepEqual(childIds('admin', 'hub-data'), ['dt-gaps', 'dt-time']);
-assert.deepEqual(childIds('admin', 'hub-org'), ['org-people', 'org-projects', 'adm-holidays']);
+assert.deepEqual(childIds('admin', 'hub-org'), ['org-people', 'org-projects']);
 assert.deepEqual(childIds('admin', 'hub-scoring'), ['sc-rubrics', 'sc-weights', 'sc-cycles', 'sc-snapshot']);
 assert.deepEqual(childIds('admin', 'hub-sync'), ['adm-integrations', 'adm-data-integration', 'gt-notify']);
 // Members get four groups; their one analysis page sits with their scores.

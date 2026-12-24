@@ -1,5 +1,5 @@
 import { pageCrumb, pageName } from '../../../core/page-name';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { displayMonthLongName } from '../../../../../shared/domain/date-display';
 import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
 import {
@@ -101,6 +101,7 @@ function emptyForm(date = ''): HolidayForm {
   styleUrl: './admin-holidays.scss',
 })
 export class AdminHolidaysPage implements OnInit {
+  readonly embedded = input(false);
   protected readonly pageName = pageName;
   protected readonly pageCrumb = pageCrumb;
   private readonly api = inject(ApiClient);

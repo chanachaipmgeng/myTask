@@ -387,8 +387,11 @@ export const routes: Routes = [
   },
   {
     path: 'admin/holidays',
-    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
-    loadComponent: () => import('./pages/admin/holidays/admin-holidays').then((m) => m.AdminHolidaysPage),
+    pathMatch: 'full',
+    redirectTo: () =>
+      inject(Router).createUrlTree(['/team/schedule'], {
+        queryParams: { tab: 'holidays' },
+      }),
   },
   {
     path: 'admin/data-integration',
