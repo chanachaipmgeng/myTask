@@ -88,6 +88,50 @@ export function frozenClosedCount(rows: readonly { score: { closedCount?: number
   return rows.reduce((sum, row) => sum + num(row.score?.closedCount), 0);
 }
 
+/**
+ * One frozen person row for the reports pivot.
+ * Average of `developmentIndex` is the person mean of that team and period.
+ * Does not read live tickets or call `scorePerson`.
+ */
+export interface FrozenPivotFact {
+  personId: string;
+  teamId: string;
+  teamName: string;
+  periodType: KpiPeriodType;
+  periodKey: string;
+  periodLabel: string;
+  closedMd: number;
+  closedCount: number;
+  developmentIndex: number;
+}
+
+export function frozenPivotFacts(
+  rows: readonly FrozenScoreRow[],
+  periodType: KpiPeriodType,
+  periodKey: string,
+  periodLabel: string,
+): FrozenPivotFact[] {
+  return rows.map((row) => ({
+    personId: row.personId,
+    teamId: row.teamId,
+    teamName: row.teamName.trim() || row.teamId,
+    periodType,
+    periodKey,
+    periodLabel,
+    closedMd: num(row.score.closedMd),
+    closedCount: num(row.score.closedCount),
+    developmentIndex: num(row.score.developmentIndex),
+  }));
+}
+
+/** Keep one period kind in the pivot columns. Months and quarters stay apart. */
+export function frozenPivotFactsOfKind(
+  facts: readonly FrozenPivotFact[],
+  periodType: KpiPeriodType,
+): FrozenPivotFact[] {
+  return facts.filter((fact) => fact.periodType === periodType);
+}
+
 export function teamFrozenSummaries(rows: readonly FrozenScoreRow[]): FrozenTeamTotal[] {
   const groups = new Map<string, FrozenScoreRow[]>();
   const names = new Map<string, string>();

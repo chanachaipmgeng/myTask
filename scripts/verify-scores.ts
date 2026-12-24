@@ -51,6 +51,8 @@ import {
   compareFrozenRounds,
   frozenClosedCount,
   frozenPeriodId,
+  frozenPivotFacts,
+  frozenPivotFactsOfKind,
   frozenScopeSummary,
   orgFrozenOverview,
   parseFrozenPeriodId,
@@ -1045,6 +1047,30 @@ assert.equal(previousFrozenPeriod(
 assert.equal(frozenPeriodId({ periodType: 'month', periodKey: '2025-10' }), 'month|2025-10');
 assert.deepEqual(parseFrozenPeriodId('month|2025-10'), { periodType: 'month', periodKey: '2025-10' });
 assert.equal(parseFrozenPeriodId('live'), null);
+const augustPivot = frozenPivotFacts(augustFrozen, 'month', '2025-08', 'เดือน 2025-08');
+assert.equal(augustPivot.length, augustFrozen.length);
+assert.equal(augustPivot.every((fact) => fact.periodType === 'month' && fact.periodKey === '2025-08'), true);
+const firstTeamPivot = augustPivot.filter((fact) => fact.teamId === firstTeam.teamId);
+assert.equal(firstTeamPivot.length, firstTeam.headcount);
+assert.equal(
+  Math.round(firstTeamPivot.reduce((sum, fact) => sum + fact.closedMd, 0) * 100) / 100,
+  firstTeam.closedMd,
+);
+assert.equal(
+  firstTeamPivot.reduce((sum, fact) => sum + fact.closedCount, 0),
+  firstTeam.closedCount,
+);
+assert.equal(
+  Math.round((firstTeamPivot.reduce((sum, fact) => sum + fact.developmentIndex, 0) / firstTeamPivot.length) * 10) / 10,
+  firstTeam.meanDevelopmentIndex,
+);
+const mixedPivot = [
+  ...augustPivot,
+  ...frozenPivotFacts(octoberFrozen, 'month', '2025-10', 'เดือน 2025-10'),
+  ...frozenPivotFacts(augustFrozen, 'quarter', '2025-Q3', 'ไตรมาส 2025-Q3'),
+];
+assert.equal(frozenPivotFactsOfKind(mixedPivot, 'month').every((fact) => fact.periodType === 'month'), true);
+assert.equal(frozenPivotFactsOfKind(mixedPivot, 'quarter').length, augustFrozen.length);
 // Which group holds which page: see verify-navigation.ts for the 2026-12-24 regroup.
 assert.equal(matchNavId('/reports', 'lead'), 'hub-quality');
 assert.equal(screenTitle('/reports', 'member'), 'รายงาน');

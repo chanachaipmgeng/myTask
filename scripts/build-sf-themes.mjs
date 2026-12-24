@@ -33,6 +33,7 @@ const USED_COMPONENT_STYLES = [
   'ej2-treegrid/styles/tailwind3-lite.css',
   'ej2-gantt/styles/tailwind3-lite.css',
   'ej2-schedule/styles/tailwind3-lite.css',
+  'ej2-pivotview/styles/tailwind3-lite.css',
 ];
 
 function stripCommentsAndExternalImports(css) {

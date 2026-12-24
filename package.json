@@ -42,6 +42,7 @@
     "@syncfusion/ej2-angular-layouts": "32.2.3",
     "@syncfusion/ej2-angular-navigations": "32.2.9",
     "@syncfusion/ej2-angular-notifications": "32.2.3",
+    "@syncfusion/ej2-angular-pivotview": "32.2.9",
     "@syncfusion/ej2-angular-popups": "32.2.8",
     "@syncfusion/ej2-angular-progressbar": "32.2.3",
     "@syncfusion/ej2-angular-schedule": "32.2.3",

@@ -146,6 +146,27 @@
       </app-section-card>
 
       <app-section-card
+        title="ตารางไขว้ทีมกับรอบ"
+        [subtitle]="isLivePreview() ? 'แถวร่างชุดเดียวกับตารางรายทีม ยังไม่ได้ล็อกรอบ' : 'แถวทีม คอลัมน์รอบชนิดเดียวกัน จากคะแนนที่ล็อกไว้'"
+        [badge]="isLivePreview() ? 'ร่าง · ข้อมูลสด' : 'ล็อกรอบแล้ว'"
+        [badgeTone]="isLivePreview() ? 'warning' : 'info'"
+        [loading]="pivotLoading() || rowsLoading() || (isLivePreview() && closedSource.pending())"
+      >
+        <p class="fine">
+          ผลรวม MD ที่ปิดกับใบที่ปิด และดัชนีเฉลี่ยรายคน จากแถวที่หน้านี้ใช้อยู่ ไม่ได้คิดคะแนนใหม่จากใบงาน
+        </p>
+        <div
+          class="reports-pivot-wrap"
+          data-testid="reports-pivot"
+          tabindex="0"
+          role="region"
+          aria-label="ตารางไขว้ทีมกับรอบ เลื่อนแนวนอนได้"
+        >
+          <app-sf-pivot-table [dataSourceSettings]="pivotSettings()" [options]="pivotOptions" />
+        </div>
+      </app-section-card>
+
+      <app-section-card
         title="ภาพรวมองค์กร"
         subtitle="รวมทุกทีมที่มองเห็นในรอบที่เลือก ไม่ได้เปลี่ยนตามชิปทีม"
         badge="องค์กร"
