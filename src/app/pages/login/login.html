@@ -1,15 +1,14 @@
 <div class="login-shell">
   <div class="login-backdrop" aria-hidden="true">
-    <span class="login-glow login-glow--blue"></span>
-    <span class="login-glow login-glow--violet"></span>
-    <span class="login-grid"></span>
+    <span class="login-blob login-blob--a"></span>
+    <span class="login-blob login-blob--b"></span>
+    <span class="login-blob login-blob--c"></span>
   </div>
 
-  <header class="login-topbar">
+  <header class="login-tools">
     <div class="login-brand">
       <img src="assets/brand/mytask-icon.png" alt="" class="login-brand__icon" width="28" height="28" />
-      <span class="login-brand__name">myTask</span>
-      <span class="login-brand__tag">MyHR Plus</span>
+      <span>myTask</span>
     </div>
     <app-sf-tooltip [content]="theme.isDark() ? 'โหมดสว่าง' : 'โหมดมืด'" position="BottomCenter">
       <button
@@ -23,178 +22,189 @@
     </app-sf-tooltip>
   </header>
 
-  <div class="login-stage">
-    <!-- Sign-in card: Microsoft Entra ID is the only way in. -->
-    <main class="login-panel">
-      <section class="login-card cosmic-border-beam" appReveal="scale-soft" [revealDuration]="380" aria-labelledby="login-title">
-        <img src="assets/brand/mytask-icon-256.png" alt="myTask" class="login-card__mark" width="52" height="52" />
-        <h1 id="login-title" class="login-card__title">เข้าสู่ระบบ</h1>
-        <p class="login-card__sub">ใช้บัญชี Microsoft ขององค์กร (Entra ID) ไม่ต้องตั้งรหัสผ่านแยก</p>
-
-        @if (envBadge(); as env) {
-          <div class="login-alert login-alert--warning" role="status">
-            <span class="e-icons e-warning" aria-hidden="true"></span>
-            <div>
-              <strong>นี่คือ {{ env.label }}</strong>
-              <p>{{ env.hint }}</p>
-            </div>
-          </div>
-        }
-
-        @if (ssoError(); as err) {
-          <div class="login-alert login-alert--danger" role="alert">
-            <span class="e-icons e-warning" aria-hidden="true"></span>
-            <div>
-              <strong>{{ err.title }}</strong>
-              <p>{{ err.detail }}</p>
-            </div>
-          </div>
-        }
-
-        @if (session(); as s) {
-          <div class="login-alert login-alert--info" role="status">
-            <span class="e-icons e-circle-info" aria-hidden="true"></span>
-            <div>
-              <strong>เข้าสู่ระบบอยู่แล้วเป็น {{ s.person.nickname || s.person.fullName }}</strong>
-              <p>ไปต่อที่หน้าแรกได้เลย</p>
-            </div>
-          </div>
-          <button type="button" class="login-btn login-btn--primary" (click)="continueSignedIn()">
-            <span>ไปที่หน้าแรก</span>
-            <span class="e-icons e-chevron-right" aria-hidden="true"></span>
-          </button>
-        } @else if (oidc(); as provider) {
-          <button
-            type="button"
-            class="login-btn login-btn--microsoft"
-            [disabled]="redirecting()"
-            [attr.aria-busy]="redirecting()"
-            (click)="startSso()"
-          >
-            @if (redirecting()) {
-              <span class="e-icons e-spinner e-spin" aria-hidden="true"></span>
-              <span>กำลังพาไปหน้า Microsoft…</span>
-            } @else {
-              <svg class="login-btn__ms" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="#f25022" d="M2 2h9.5v9.5H2z" /><path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z" />
-                <path fill="#00a4ef" d="M2 12.5h9.5V22H2z" /><path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z" />
-              </svg>
-              <span>เข้าสู่ระบบด้วย{{ provider.label }}</span>
-            }
-          </button>
-        } @else if (!apiReady()) {
-          <div class="login-alert login-alert--muted" role="status">
-            <span class="e-icons e-spinner e-spin" aria-hidden="true"></span>
-            <div><strong>กำลังเชื่อมต่อเซิร์ฟเวอร์…</strong></div>
-          </div>
-        } @else {
-          <div class="login-alert login-alert--warning" role="status">
-            <span class="e-icons e-warning" aria-hidden="true"></span>
-            <div>
-              <strong>{{ usingApi() ? 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Microsoft' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' }}</strong>
-              <p>{{ usingApi() ? 'แอดมินต้องตั้งค่า Entra ID (OIDC) ก่อนจึงจะเข้าระบบได้' : 'ลองรีเฟรชหน้านี้อีกครั้ง ถ้ายังไม่ได้ให้ติดต่อแอดมินระบบ' }}</p>
-            </div>
-          </div>
-        }
-
-        @if ((devLoginEnabled() || testLoginEnabled()) && !session()) {
-          <form class="login-dev" (submit)="submitDevLogin($event)">
-            <div class="login-dev__head">
-              <span class="login-dev__badge">{{ testLoginEnabled() ? 'UAT' : 'DEV' }}</span>
-              <span class="login-dev__label">{{
-                testLoginEnabled() ? 'เข้าด้วยชื่อผู้ใช้และรหัสทดสอบ (ชั่วคราว)' : 'เข้าสู่ระบบทดสอบ (เฉพาะเครื่องพัฒนา)'
-              }}</span>
-            </div>
-            <div class="login-dev__row" [class.login-dev__row--two]="testLoginEnabled()">
-              <input
-                type="text"
-                name="devPersonId"
-                class="login-dev__input"
-                [placeholder]="testLoginEnabled() ? 'ชื่อผู้ใช้' : 'กรอก personId เช่น chanachai'"
-                aria-label="ชื่อผู้ใช้"
-                autocomplete="off"
-                [value]="devPersonId()"
-                (input)="devPersonId.set($any($event.target).value)"
-                [disabled]="devBusy()"
-              />
-              @if (testLoginEnabled()) {
-                <input
-                  type="password"
-                  name="testPassword"
-                  class="login-dev__input"
-                  placeholder="รหัสทดสอบ"
-                  aria-label="รหัสทดสอบ"
-                  autocomplete="off"
-                  [value]="testPassword()"
-                  (input)="testPassword.set($any($event.target).value)"
-                  [disabled]="devBusy()"
-                />
-              }
-              <button
-                type="submit"
-                class="login-dev__btn"
-                [disabled]="devBusy() || !devPersonId().trim() || (testLoginEnabled() && !testPassword())"
-              >
-                {{ devBusy() ? 'กำลังเข้า…' : 'เข้าสู่ระบบ' }}
-              </button>
-            </div>
-            @if (devError(); as errMsg) {
-              <p class="login-dev__error" role="alert">{{ errMsg }}</p>
-            }
-          </form>
-        }
-
-        <ul class="login-notes">
-          <li><span class="e-icons e-check" aria-hidden="true"></span>เห็นข้อมูลตามบทบาทและทีมที่ได้รับสิทธิ์</li>
-          <li><span class="e-icons e-check" aria-hidden="true"></span>ครั้งแรก: อีเมลต้องตรงกับรายชื่อพนักงานที่เปิดใช้งานในระบบ</li>
-          <li><span class="e-icons e-check" aria-hidden="true"></span>เข้าแล้วจะไปที่หน้าแรก</li>
-        </ul>
-
-        <footer class="login-card__foot">
-          <span class="login-status" [class.is-off]="!usingApi()">
-            <span class="login-status__dot" aria-hidden="true"></span>
-            {{ usingApi() ? 'เซิร์ฟเวอร์พร้อมใช้งาน' : 'เซิร์ฟเวอร์ออฟไลน์' }}
-          </span>
-          <span>เข้าไม่ได้? ติดต่อแอดมินระบบ</span>
-        </footer>
-      </section>
-    </main>
-
-    <!-- What the workspace does, in the words of the current menus. -->
-    <aside class="login-story" appReveal="fade-up" [revealDelay]="80" [revealDuration]="420">
-      <span class="login-story__eyebrow"><span class="login-story__dot" aria-hidden="true"></span>Man-day Scorecard</span>
-      <h2 class="login-story__title">
-        งาน ทีม และคะแนน
-        <span class="login-story__accent">อยู่ในที่เดียว</span>
-      </h2>
-      <p class="login-story__sub">
-        ติดตามใบงานจาก myProject และ MR จาก GitLab วางแผนงานรายสัปดาห์ตามโควตาที่หักวันลาแล้ว
-        และดูคะแนน Man-day ที่คิดจากข้อมูลจริงของแต่ละคน
-      </p>
-
-      <ol class="login-flow" aria-label="เส้นทางของใบงาน">
-        @for (s of flow; track s.step) {
-          <li class="login-flow__step" [attr.data-tone]="s.tone">
-            <span class="login-flow__num tabular-nums">{{ s.step }}</span>
-            <strong>{{ s.title }}</strong>
-            <span class="login-flow__sub">{{ s.sub }}</span>
-          </li>
-        }
-      </ol>
-
-      <div class="login-modules">
-        @for (m of modules; track m.title) {
-          <div class="login-module" [attr.data-tone]="m.tone">
-            <span class="login-module__icon e-icons {{ m.icon }}" aria-hidden="true"></span>
-            <div>
-              <strong>{{ m.title }}</strong>
-              <span>{{ m.desc }}</span>
-            </div>
-          </div>
-        }
+  <section class="sign ui-split-box" aria-labelledby="login-title">
+    <div class="sign-stage">
+      <div class="sign-backdrop" aria-hidden="true">
+        <span class="sign-blob sign-blob--a"></span>
+        <span class="sign-blob sign-blob--b"></span>
+        <span class="sign-blob sign-blob--c"></span>
       </div>
-    </aside>
-  </div>
+
+      <div class="sign-board">
+        <div class="sign-art ui-rise">
+          <span class="sign-art__wash" aria-hidden="true"></span>
+          <span class="ui-grain" aria-hidden="true"></span>
+
+          <div class="sign-brand">
+            <div class="sign-brand__head">
+              <img src="assets/brand/mytask-icon-256.png" alt="" class="sign-mark" width="40" height="40" />
+              <span>
+                <strong>myTask</strong>
+                <span class="sign-kicker">MyHR Plus</span>
+              </span>
+            </div>
+            <p class="ui-eyebrow">Man-day Scorecard</p>
+            <h1 class="ui-heading-1">งาน ทีม และคะแนน อยู่ในที่เดียว</h1>
+            <p class="ui-lead">
+              ติดตามใบงานจาก myProject และ MR จาก GitLab วางแผนงานรายสัปดาห์ตามโควตาที่หักวันลาแล้ว
+              และดูคะแนน Man-day ที่คิดจากข้อมูลจริงของแต่ละคน
+            </p>
+          </div>
+
+          <div class="sign-hub">
+            <span class="sign-hub__ring" aria-hidden="true"></span>
+            <img src="assets/brand/mytask-icon-256.png" alt="" class="sign-mark sign-hub__core" width="40" height="40" />
+            <ul class="sign-modules" aria-label="ส่วนของระบบ">
+              @for (item of hub; track item; let i = $index) {
+                <li [style.--i]="i">{{ item }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <main class="sign-card-wrap ui-rise">
+          <section class="sign-card ui-glass-card cosmic-border-beam" aria-labelledby="login-title">
+            <div class="sign-card__brand">
+              <img src="assets/brand/mytask-icon-256.png" alt="" class="sign-mark" width="40" height="40" />
+              <span>
+                <strong>myTask</strong>
+                <span class="sign-kicker">เข้าสู่ระบบ</span>
+              </span>
+            </div>
+            <h2 id="login-title" class="sign-card__title">เข้าสู่ระบบ</h2>
+            <p class="ui-lead">ใช้บัญชี Microsoft ขององค์กร (Entra ID) ไม่ต้องตั้งรหัสผ่านแยก</p>
+
+            @if (envBadge(); as env) {
+              <div class="login-alert login-alert--warning" role="status">
+                <span class="e-icons e-warning" aria-hidden="true"></span>
+                <div>
+                  <strong>นี่คือ {{ env.label }}</strong>
+                  <p>{{ env.hint }}</p>
+                </div>
+              </div>
+            }
+
+            @if (ssoError(); as err) {
+              <div class="login-alert login-alert--danger" role="alert">
+                <span class="e-icons e-warning" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ err.title }}</strong>
+                  <p>{{ err.detail }}</p>
+                </div>
+              </div>
+            }
+
+            @if (session(); as s) {
+              <div class="login-alert login-alert--info" role="status">
+                <span class="e-icons e-circle-info" aria-hidden="true"></span>
+                <div>
+                  <strong>เข้าสู่ระบบอยู่แล้วเป็น {{ s.person.nickname || s.person.fullName }}</strong>
+                  <p>ไปต่อที่หน้าแรกได้เลย</p>
+                </div>
+              </div>
+              <button type="button" class="login-btn login-btn--primary" (click)="continueSignedIn()">
+                <span>ไปที่หน้าแรก</span>
+                <span class="e-icons e-chevron-right" aria-hidden="true"></span>
+              </button>
+            } @else if (oidc(); as provider) {
+              <button
+                type="button"
+                class="login-btn login-btn--primary"
+                [disabled]="redirecting()"
+                [attr.aria-busy]="redirecting()"
+                (click)="startSso()"
+              >
+                @if (redirecting()) {
+                  <span class="e-icons e-spinner e-spin" aria-hidden="true"></span>
+                  <span>กำลังพาไปหน้า Microsoft…</span>
+                } @else {
+                  <svg class="login-btn__ms" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path fill="#f25022" d="M2 2h9.5v9.5H2z" /><path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z" />
+                    <path fill="#00a4ef" d="M2 12.5h9.5V22H2z" /><path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z" />
+                  </svg>
+                  <span>เข้าสู่ระบบด้วย{{ provider.label }}</span>
+                }
+              </button>
+            } @else if (!apiReady()) {
+              <div class="login-alert login-alert--muted" role="status">
+                <span class="e-icons e-spinner e-spin" aria-hidden="true"></span>
+                <div><strong>กำลังเชื่อมต่อเซิร์ฟเวอร์…</strong></div>
+              </div>
+            } @else {
+              <div class="login-alert login-alert--warning" role="status">
+                <span class="e-icons e-warning" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ usingApi() ? 'ยังไม่ได้ตั้งค่าการเข้าสู่ระบบด้วย Microsoft' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้' }}</strong>
+                  <p>{{ usingApi() ? 'แอดมินต้องตั้งค่า Entra ID (OIDC) ก่อนจึงจะเข้าระบบได้' : 'ลองรีเฟรชหน้านี้อีกครั้ง ถ้ายังไม่ได้ให้ติดต่อแอดมินระบบ' }}</p>
+                </div>
+              </div>
+            }
+
+            @if ((devLoginEnabled() || testLoginEnabled()) && !session()) {
+              <form class="login-dev" (submit)="submitDevLogin($event)">
+                <div class="login-dev__head">
+                  <span class="login-dev__badge">{{ testLoginEnabled() ? 'UAT' : 'DEV' }}</span>
+                  <span class="login-dev__label">{{
+                    testLoginEnabled() ? 'เข้าด้วยชื่อผู้ใช้และรหัสทดสอบ (ชั่วคราว)' : 'เข้าสู่ระบบทดสอบ (เฉพาะเครื่องพัฒนา)'
+                  }}</span>
+                </div>
+                <div class="login-dev__row" [class.login-dev__row--two]="testLoginEnabled()">
+                  <input
+                    type="text"
+                    name="devPersonId"
+                    class="login-dev__input"
+                    [placeholder]="testLoginEnabled() ? 'ชื่อผู้ใช้' : 'กรอก personId เช่น chanachai'"
+                    aria-label="ชื่อผู้ใช้"
+                    autocomplete="off"
+                    [value]="devPersonId()"
+                    (input)="devPersonId.set($any($event.target).value)"
+                    [disabled]="devBusy()"
+                  />
+                  @if (testLoginEnabled()) {
+                    <input
+                      type="password"
+                      name="testPassword"
+                      class="login-dev__input"
+                      placeholder="รหัสทดสอบ"
+                      aria-label="รหัสทดสอบ"
+                      autocomplete="off"
+                      [value]="testPassword()"
+                      (input)="testPassword.set($any($event.target).value)"
+                      [disabled]="devBusy()"
+                    />
+                  }
+                  <button
+                    type="submit"
+                    class="login-dev__btn"
+                    [disabled]="devBusy() || !devPersonId().trim() || (testLoginEnabled() && !testPassword())"
+                  >
+                    {{ devBusy() ? 'กำลังเข้า…' : 'เข้าสู่ระบบ' }}
+                  </button>
+                </div>
+                @if (devError(); as errMsg) {
+                  <p class="login-dev__error" role="alert">{{ errMsg }}</p>
+                }
+              </form>
+            }
+
+            <ul class="login-notes">
+              <li><span class="e-icons e-check" aria-hidden="true"></span>เห็นข้อมูลตามบทบาทและทีมที่ได้รับสิทธิ์</li>
+              <li><span class="e-icons e-check" aria-hidden="true"></span>ครั้งแรก: อีเมลต้องตรงกับรายชื่อพนักงานที่เปิดใช้งานในระบบ</li>
+              <li><span class="e-icons e-check" aria-hidden="true"></span>เข้าแล้วจะไปที่หน้าแรก</li>
+            </ul>
+
+            <footer class="sign-card__foot">
+              <span class="login-status" [class.is-off]="!usingApi()">
+                <span class="login-status__dot" aria-hidden="true"></span>
+                {{ usingApi() ? 'เซิร์ฟเวอร์พร้อมใช้งาน' : 'เซิร์ฟเวอร์ออฟไลน์' }}
+              </span>
+              <span>เข้าไม่ได้? ติดต่อแอดมินระบบ</span>
+            </footer>
+          </section>
+        </main>
+      </div>
+    </div>
+  </section>
 
   <p class="login-copy">© {{ year }} MyHR Plus · myTask</p>
 </div>
