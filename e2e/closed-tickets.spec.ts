@@ -50,7 +50,10 @@ test('disputes: a lead can ask for a review of a closed ticket', async ({ page }
 test('the priority picked in the bar stays when moving to another page', async ({ page }) => {
   await openAs(page, 'watchara', '/work/list?priority=High');
   await expect(page.locator('.workspace-filter-summary')).toContainText('ความสำคัญ High');
-  await page.locator('#app-nav').getByText('ทีม', { exact: true }).first().click();
+  await page.locator('#app-nav').getByText('ภาพรวม & ทีม', { exact: true }).first().click();
+  await expect(page).toHaveURL(/\/cockpit/);
+  await expect(page.locator('.workspace-filter-summary')).toContainText('ความสำคัญ High');
+  await page.locator('nav.shell-contextual-tabs').getByText('ผลงานทีม', { exact: true }).click();
   await expect(page).toHaveURL(/\/team/);
   await expect(page.locator('.workspace-filter-summary')).toContainText('ความสำคัญ High');
 });
