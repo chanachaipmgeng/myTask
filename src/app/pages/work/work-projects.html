@@ -127,11 +127,9 @@
               }
 
               <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[color:var(--line)]/60">
-                @if (p.detailRoute) {
-                  <app-sf-button cssClass="e-outline e-small" type="button" [routerLink]="p.detailRoute">
-                    ดูโปรเจกต์
-                  </app-sf-button>
-                }
+                <app-sf-button cssClass="e-outline e-small" type="button" (click)="openPreview(p.projectKey)">
+                  ดูภาพรวม
+                </app-sf-button>
                 <app-sf-button cssClass="e-primary e-small" type="button" (click)="openProjectTickets(p.projectKey)">
                   ดูใบงาน
                 </app-sf-button>
@@ -148,13 +146,13 @@
       >
         <ng-template #nameTpl let-row>
           <div class="flex flex-col min-w-0">
-            @if (row.detailRoute) {
-              <a class="font-semibold text-sm truncate hover:underline text-[color:var(--primary)]" [routerLink]="row.detailRoute">
-                {{ row.label }}
-              </a>
-            } @else {
-              <span class="font-semibold text-sm truncate">{{ row.label }}</span>
-            }
+            <button
+              type="button"
+              class="text-left font-semibold text-sm truncate hover:underline text-[color:var(--primary)] bg-transparent border-0 p-0 cursor-pointer"
+              (click)="openPreview(row.projectKey)"
+            >
+              {{ row.label }}
+            </button>
             <span class="text-xs text-muted truncate">{{ row.identifier }}</span>
           </div>
         </ng-template>
@@ -174,11 +172,9 @@
 
         <ng-template #actionsTpl let-row>
           <div class="flex items-center justify-center gap-1.5">
-            @if (row.detailRoute) {
-              <app-sf-button cssClass="e-outline e-small" type="button" [routerLink]="row.detailRoute">
-                โปรเจกต์
-              </app-sf-button>
-            }
+            <app-sf-button cssClass="e-outline e-small" type="button" (click)="openPreview(row.projectKey)">
+              ภาพรวม
+            </app-sf-button>
             <app-sf-button cssClass="e-primary e-small" type="button" (click)="openProjectTickets(row.projectKey)">
               ใบงาน
             </app-sf-button>
@@ -199,3 +195,122 @@
     }
   </div>
 </app-page-workspace>
+
+<app-detail-drawer
+  [open]="selectedProject() !== null"
+  [title]="selectedProject()?.label || ''"
+  [subtitle]="selectedProject()?.identifier || ''"
+  width="min(620px, 100vw)"
+  (close)="closePreview()"
+>
+  @if (selectedProject(); as p) {
+    <div headerActions>
+      <app-status-badge [value]="p.healthLabel" [toneMap]="healthToneMap" />
+    </div>
+  }
+
+  @if (selectedProject(); as p) {
+    <div class="flex flex-col gap-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">ใบงานทั้งหมด</div>
+          <div class="font-bold text-base tabular-nums mt-0.5">{{ p.total }}</div>
+        </div>
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">เปิดอยู่</div>
+          <div class="font-bold text-base tabular-nums mt-0.5">{{ p.open }}</div>
+        </div>
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">เกินกำหนด</div>
+          <div class="font-bold text-base tabular-nums mt-0.5" [class.text-tone-danger]="p.overdue > 0">{{ p.overdue }}</div>
+        </div>
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">คืบหน้า</div>
+          <div class="font-bold text-base tabular-nums mt-0.5">{{ p.closedPct }}%</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-muted">ปิดแล้ว {{ p.closed }} จาก {{ p.total }} ใบ · กำหนดส่งถัดไป {{ p.nextDueLabel }}</span>
+          <span class="font-semibold tabular-nums">{{ p.closedPct }}%</span>
+        </div>
+        <app-sf-progress
+          [id]="'wp-drawer-prog-' + (p.id ?? p.identifier)"
+          height="10"
+          [value]="p.closedPct"
+          [options]="{ tone: 'auto' }"
+        />
+      </div>
+
+      @if (p.openAssigneeIds.length > 0) {
+        <div>
+          <div class="text-xs font-semibold text-muted mb-2">ผู้รับผิดชอบใบเปิด ({{ p.openAssigneeIds.length }} คน)</div>
+          <div class="flex flex-wrap gap-2">
+            @for (uid of p.openAssigneeIds.slice(0, 10); track uid) {
+              <span class="inline-flex items-center px-2 py-1 rounded-full border border-[color:var(--line)] text-xs">
+                <app-person-avatar [personId]="uid" [name]="personNickname(uid)" [showName]="true" size="xs" />
+              </span>
+            }
+            @if (p.openAssigneeIds.length > 10) {
+              <span class="text-xs font-semibold text-muted self-center">+{{ p.openAssigneeIds.length - 10 }}</span>
+            }
+          </div>
+        </div>
+      }
+
+      <div>
+        <div class="text-xs font-semibold text-muted mb-2">ใบงานที่เปิดอยู่ (แสดงสูงสุด 10 ใบ · กดเพื่อดูรายละเอียด)</div>
+        @if (previewTickets().length === 0) {
+          <p class="text-sm text-muted m-0">ไม่มีใบงานที่เปิดอยู่</p>
+        } @else {
+          <div class="flex flex-col divide-y divide-[color:var(--line)]/60 border border-[color:var(--line)] rounded-xl overflow-hidden">
+            @for (t of previewTickets(); track t.id) {
+              <button
+                type="button"
+                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 bg-transparent border-0 hover:bg-[color:var(--primary)]/5 cursor-pointer"
+                (click)="openTicket(t.id)"
+              >
+                <div class="flex flex-col min-w-0 flex-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-mono font-semibold text-[color:var(--primary)] shrink-0">{{ t.id }}</span>
+                    <span class="text-sm font-medium truncate">{{ t.title || t.module }}</span>
+                  </div>
+                  <div class="flex items-center gap-2 text-xs text-muted mt-0.5">
+                    @if (t.dueOn || t.firstDueOn) {
+                      <span class="tabular-nums">กำหนด {{ formatDateOnly(t.dueOn || t.firstDueOn || '') }}</span>
+                    }
+                    @if (t.assigneeId) {
+                      <span>· {{ personNickname(t.assigneeId) }}</span>
+                    }
+                  </div>
+                </div>
+                <app-status-badge
+                  [label]="statusLabel(ticketStatus(t))"
+                  [value]="ticketStatus(t)"
+                  [toneMap]="workflowStatusToneMap"
+                />
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (selectedProject(); as p) {
+    <div footer class="flex flex-wrap items-center justify-end gap-2">
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="closePreview()">
+        ปิด
+      </app-sf-button>
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="closePreview(); openProjectTickets(p.projectKey)">
+        ดูใบงานทั้งหมด
+      </app-sf-button>
+      @if (p.detailRoute) {
+        <app-sf-button cssClass="e-primary e-small" type="button" [routerLink]="p.detailRoute" (click)="closePreview()">
+          เปิดหน้าเต็ม ↗
+        </app-sf-button>
+      }
+    </div>
+  }
+</app-detail-drawer>
