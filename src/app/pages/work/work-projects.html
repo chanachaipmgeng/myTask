@@ -1,19 +1,17 @@
 <app-page-workspace asideMode="none">
-  <app-closed-data-notice notices [source]="closedSource" />
-
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
-      title="โปรเจกต์ที่มีงาน"
-      [state]="closedSource.pending() ? 'loading' : 'ready'"
+      title="โปรเจกต์ที่เกี่ยวข้อง"
+      [state]="loading() ? 'loading' : 'ready'"
       [value]="summary().totalProjects"
-      hint="โปรเจกต์ที่เปิดใช้งานในขอบเขตที่เลือก"
+      [hint]="isMineScope() ? 'โปรเจกต์ที่คุณเป็นสมาชิกหรือมีใบงาน' : 'โปรเจกต์ที่เปิดใช้งานในขอบเขตทีม'"
       iconCss="e-icons e-folder"
       accent="info"
       layout="icon-start"
     />
     <app-kpi-stat
       title="ใบงานเปิดรวม"
-      [state]="closedSource.pending() ? 'loading' : 'ready'"
+      [state]="loading() ? 'loading' : 'ready'"
       [value]="summary().totalOpen"
       hint="ใบงานที่ยังไม่ปิดทั้งหมด"
       iconCss="e-icons e-timeline-today"
@@ -22,7 +20,7 @@
     />
     <app-kpi-stat
       title="ใบงานเกินกำหนด"
-      [state]="closedSource.pending() ? 'loading' : 'ready'"
+      [state]="loading() ? 'loading' : 'ready'"
       [value]="summary().totalOverdue"
       hint="ใบเปิดที่เลยกำหนดส่งแล้ว"
       iconCss="e-icons e-warning"
@@ -31,9 +29,9 @@
     />
     <app-kpi-stat
       title="ความคืบหน้าเฉลี่ย"
-      [state]="closedSource.pending() ? 'loading' : 'ready'"
+      [state]="loading() ? 'loading' : 'ready'"
       [value]="summary().avgClosedPct !== null ? summary().avgClosedPct + '%' : '—'"
-      hint="สัดส่วนใบปิดเทียบใบงานทั้งหมด"
+      hint="สัดส่วนใบปิดในหน้านี้"
       iconCss="e-icons e-check"
       [accent]="summary().avgClosedPct !== null ? 'success' : 'default'"
       layout="icon-start"
@@ -41,6 +39,10 @@
   </div>
 
   <div main class="flex flex-col gap-4 min-w-0">
+    @if (error()) {
+      <app-sf-message severity="Error" [content]="error()" />
+    }
+
     <div class="list-toolbar">
       <div class="list-toolbar__left">
         <app-sf-textbox
@@ -48,8 +50,8 @@
           [value]="query()"
           [clearButton]="true"
           width="240px"
-          (valueInput)="query.set($event)"
-          (valueChange)="query.set($event)"
+          (valueInput)="onSearchInput($event)"
+          (valueChange)="onSearchInput($event)"
         />
       </div>
       <div class="list-toolbar__right">
@@ -67,17 +69,21 @@
       </div>
     </div>
 
-    @if (filteredProjects().length === 0) {
+    @if (loading() && projects().length === 0) {
+      <app-section-card [showHead]="false" [loading]="true">
+        <p class="text-sm text-muted m-0 py-6 text-center">กำลังโหลดรายชื่อโปรเจกต์...</p>
+      </app-section-card>
+    } @else if (projects().length === 0) {
       <app-section-card [showHead]="false">
         <app-empty-state
           iconCss="e-icons e-folder"
           title="ไม่พบโปรเจกต์ในขอบเขตนี้"
-          detail="ลองล้างคำค้นหาหรือเปลี่ยนขอบเขตกลุ่ม/คนในแถบตัวกรองด้านบน"
+          detail="ลองล้างคำค้นหา หรือสลับระหว่าง「เฉพาะฉัน / ของทีม」ที่แถบตัวกรองด้านบน"
         />
       </app-section-card>
     } @else if (viewMode() === 'cards') {
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" role="list">
-        @for (p of filteredProjects(); track p.projectKey) {
+        @for (p of projects(); track p.projectKey) {
           <app-section-card
             role="listitem"
             variant="nested"
@@ -93,7 +99,7 @@
                   <span class="font-semibold tabular-nums">{{ p.closedPct }}%</span>
                 </div>
                 <app-sf-progress
-                  [id]="'wp-prog-' + (p.id ?? p.identifier)"
+                  [id]="'wp-prog-' + p.id"
                   height="10"
                   [value]="p.closedPct"
                   [options]="{ tone: 'auto' }"
@@ -141,7 +147,7 @@
     } @else {
       <app-section-card
         title="รายชื่อโปรเจกต์"
-        [badge]="filteredProjects().length + ' โปรเจกต์'"
+        [badge]="totalCount().toLocaleString('th-TH') + ' โปรเจกต์'"
         badgeTone="info"
       >
         <ng-template #nameTpl let-row>
@@ -160,7 +166,7 @@
         <ng-template #progressTpl let-row>
           <div class="flex items-center gap-2">
             <app-sf-progress
-              [id]="'wp-grid-prog-' + (row.id ?? row.identifier)"
+              [id]="'wp-grid-prog-' + row.id"
               class="flex-1"
               height="10"
               [value]="row.closedPct"
@@ -182,7 +188,7 @@
         </ng-template>
 
         <app-sf-grid
-          [data]="filteredProjects()"
+          [data]="projects()"
           [columns]="gridColumns"
           [cellTemplates]="{
             label: nameTpl,
@@ -192,6 +198,32 @@
           [options]="gridOptions"
         />
       </app-section-card>
+    }
+
+    @if (totalPages() > 1) {
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <span class="text-xs text-muted tabular-nums">
+          หน้า {{ page() }} / {{ totalPages() }} (รวม {{ totalCount().toLocaleString('th-TH') }} โปรเจกต์)
+        </span>
+        <div class="flex items-center gap-2">
+          <app-sf-button
+            cssClass="e-outline e-small"
+            type="button"
+            [disabled]="page() <= 1 || loading()"
+            (click)="goToPage(page() - 1)"
+          >
+            « หน้าก่อน
+          </app-sf-button>
+          <app-sf-button
+            cssClass="e-outline e-small"
+            type="button"
+            [disabled]="page() >= totalPages() || loading()"
+            (click)="goToPage(page() + 1)"
+          >
+            หน้าถัดไป »
+          </app-sf-button>
+        </div>
+      </div>
     }
   </div>
 </app-page-workspace>
@@ -236,7 +268,7 @@
           <span class="font-semibold tabular-nums">{{ p.closedPct }}%</span>
         </div>
         <app-sf-progress
-          [id]="'wp-drawer-prog-' + (p.id ?? p.identifier)"
+          [id]="'wp-drawer-prog-' + p.id"
           height="10"
           [value]="p.closedPct"
           [options]="{ tone: 'auto' }"
@@ -306,11 +338,9 @@
       <app-sf-button cssClass="e-outline e-small" type="button" (click)="closePreview(); openProjectTickets(p.projectKey)">
         ดูใบงานทั้งหมด
       </app-sf-button>
-      @if (p.detailRoute) {
-        <app-sf-button cssClass="e-primary e-small" type="button" [routerLink]="p.detailRoute" (click)="closePreview()">
-          เปิดหน้าเต็ม ↗
-        </app-sf-button>
-      }
+      <app-sf-button cssClass="e-primary e-small" type="button" [routerLink]="p.detailRoute" (click)="closePreview()">
+        เปิดหน้าเต็ม ↗
+      </app-sf-button>
     </div>
   }
 </app-detail-drawer>

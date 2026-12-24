@@ -110,11 +110,19 @@ export class PersonDirectoryPage {
     void this.workspace.navigateWithFilter(['/org/teams', teamId, 'work']);
   }
 
-  protected readonly directoryTitle = computed(() => pageName('org-people'));
+  protected readonly isTeamMembersView = computed(
+    () => this.route.snapshot.data['scope'] === 'team-members',
+  );
+
+  protected readonly directoryTitle = computed(() =>
+    this.isTeamMembersView() ? pageName('gt-team-members') : pageName('org-people'),
+  );
   protected readonly directoryDescription = computed(() =>
-    this.directoryView() === 'teams'
-      ? 'เลือกการ์ดทีมเพื่อกรองรายชื่อพนักงานในทีมนั้น'
-      : 'เลือกการ์ดพนักงานเพื่อเปิดหน้ารายคน: งาน คะแนน ปฏิทิน และบทวิเคราะห์',
+    this.isTeamMembersView()
+      ? 'รายชื่อลูกทีมและสมาชิกในทีมที่ดูแล — คลิกการ์ดเพื่อเปิดหน้ารายคน: งาน คะแนน ปฏิทิน และบทวิเคราะห์'
+      : this.directoryView() === 'teams'
+        ? 'เลือกการ์ดทีมเพื่อกรองรายชื่อพนักงานในทีมนั้น'
+        : 'เลือกการ์ดพนักงานเพื่อเปิดหน้ารายคน: งาน คะแนน ปฏิทิน และบทวิเคราะห์',
   );
 
   protected readonly directoryColumns: SfGridColumn[] = [
@@ -261,12 +269,27 @@ export class PersonDirectoryPage {
     const selfId = currentSession()?.person.id ?? currentViewer().id;
     const isMine = effectiveRole() === 'member' || this.browse.peopleScope() === 'mine';
     const picked = isMine ? null : this.browse.narrowPersonIds('');
-    return filterPeopleByWorkspace(this.scorecard.people(), scope, this.workspace.activeCycle())
+    const base = filterPeopleByWorkspace(this.scorecard.people(), scope, this.workspace.activeCycle())
       .filter((person) => {
         if (isMine) return person.id === selfId;
         if (picked) return picked.has(person.id);
         return true;
-      })
+      });
+    const noExplicitGroup =
+      !this.workspace.groupFilterValue() && (!this.workspace.teamId() || this.workspace.teamId() === 'All');
+    const scoped = (() => {
+      if (!this.isTeamMembersView() || isMine || picked || !noExplicitGroup) return base;
+      const selfPerson = this.scorecard.people().find((p) => p.id === selfId);
+      const selfTeamId = selfPerson ? resolvePersonTeamId(selfPerson) : '';
+      const related = base.filter(
+        (person) =>
+          person.id === selfId ||
+          person.managerId === selfId ||
+          (selfTeamId !== '' && resolvePersonTeamId(person) === selfTeamId),
+      );
+      return related.length > 0 ? related : base;
+    })();
+    return scoped
       .slice()
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
       .filter((person) => {

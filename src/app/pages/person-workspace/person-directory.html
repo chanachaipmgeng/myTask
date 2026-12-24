@@ -51,7 +51,9 @@
     />
   </div>
 
-  <app-org-people-tabs tabs [active]="directoryView()" />
+  @if (!isTeamMembersView()) {
+    <app-org-people-tabs tabs [active]="directoryView()" />
+  }
 
   <div main class="flex flex-col gap-3 min-w-0">
     <div class="list-toolbar">

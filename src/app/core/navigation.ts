@@ -98,6 +98,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       // Members start at /me, which already sums up their own work.
       { id: 'ov-cockpit', text: 'ภาพรวมทุกสายงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'gt-team', text: 'ผลงานทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
+      { id: 'gt-team-members', text: 'สมาชิกทีม', route: '/team/members', iconCss: 'e-icons e-people', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'gt-team-sched', text: 'ปฏิทินทีม & วันลา', route: '/team/schedule', iconCss: 'e-icons e-timeline-today', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'gt-team-time', text: 'ลงเวลาทีม', route: '/team/time', iconCss: 'e-icons e-day' },
       { id: 'gt-mygit', text: 'Git & MR ทีม', route: '/mygit', iconCss: 'e-icons e-refresh' },
@@ -606,6 +607,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (rawPath === '/team/time' || rawPath === '/work/team-time') return isMember ? 'เวลาทีมของฉัน' : 'ลงเวลาทีม';
   if (rawPath === '/team/schedule' || (rawPath === '/schedule' && scope === 'team')) return 'ปฏิทินทีม & วันลา';
   if (rawPath === '/schedule') return 'ปฏิทิน & วันลาของฉัน';
+  if (rawPath === '/team/members' || rawPath.startsWith('/team/members/')) return 'สมาชิกทีม';
   if (rawPath === '/team' || rawPath.startsWith('/team/')) return isMember ? 'ทีมของฉัน' : 'ผลงานทีม';
   if (url.startsWith('/workspace/people')) {
     if (isMember) return 'งานและคะแนนของฉัน';

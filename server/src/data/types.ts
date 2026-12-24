@@ -41,6 +41,8 @@ export interface OpenProjectCatalogEntry {
   totalTickets?: number;
   /** Closed tickets (list API only). */
   closedTicketsCount?: number;
+  /** Open overdue tickets (list API only). */
+  overdueTicketsCount?: number;
   /** 0–100 from closed MD or closed/total count (list API only). */
   progressPercent?: number;
   /** Up to 5 distinct open-ticket assignees (list API only). */

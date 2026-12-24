@@ -542,17 +542,29 @@ export class OrgController {
     @Query('dir') dir?: string,
     @Query('teamId') teamId?: string,
     @Query('active') active?: string,
+    @Query('mine') mine?: string,
   ) {
     const ctx = await this.scope.resolve(req.authUser);
     const listQuery = parseListQuery(
       { q, page, pageSize, sort, dir, teamId, active },
       { defaultSort: 'name', defaultDir: 'asc', defaultPageSize: 12 },
     );
-    const [settings, membershipCtx, membershipCounts] = await Promise.all([
+    const wantMine = mine === 'true' || mine === '1';
+    const [settings, membershipCtx, membershipCounts, myTicketRows] = await Promise.all([
       getSettings(this.db),
       getPersonMembershipContext(this.db, ctx.selfId),
       getProjectMembershipCounts(this.db),
+      wantMine
+        ? this.db.query<{ project_key: string }>(
+            `SELECT DISTINCT project_key
+             FROM work_items
+             WHERE project_key IS NOT NULL
+               AND (NULLIF(data->>'assigneeId', '') = $1 OR NULLIF(data->>'currentAssigneeId', '') = $1)`,
+            [ctx.selfId],
+          )
+        : Promise.resolve([]),
     ]);
+    const myTicketProjectKeys = new Set(myTicketRows.map((r) => r.project_key).filter(Boolean));
     const catalog = settings.openprojectProjectCatalog ?? [];
 
     const stats = await this.db.query<{
@@ -560,6 +572,7 @@ export class OrgController {
       total: string | number;
       closed: string | number;
       open_count: string | number;
+      overdue_count: string | number;
       closed_est: string | number;
       total_est: string | number;
       next_due: string | null;
@@ -569,6 +582,7 @@ export class OrgController {
          COUNT(id) AS total,
          COUNT(id) FILTER (WHERE closed = true) AS closed,
          COUNT(id) FILTER (WHERE closed = false) AS open_count,
+         COUNT(id) FILTER (WHERE closed = false AND COALESCE(first_due_on, due_on) < $1) AS overdue_count,
          COALESCE(SUM(CASE WHEN closed THEN COALESCE(estimate_md, 0) ELSE 0 END), 0) AS closed_est,
          COALESCE(SUM(COALESCE(estimate_md, 0)), 0) AS total_est,
          MIN(
@@ -586,6 +600,7 @@ export class OrgController {
       total: number;
       closed: number;
       open: number;
+      overdue: number;
       closedEst: number;
       totalEst: number;
       nextDue: string | null;
@@ -597,6 +612,7 @@ export class OrgController {
         total: Number(row.total) || 0,
         closed: Number(row.closed) || 0,
         open: Number(row.open_count) || 0,
+        overdue: Number(row.overdue_count) || 0,
         closedEst: Number(row.closed_est) || 0,
         totalEst: Number(row.total_est) || 0,
         nextDue: row.next_due || null,
@@ -636,6 +652,7 @@ export class OrgController {
       total: 0,
       closed: 0,
       open: 0,
+      overdue: 0,
       closedEst: 0,
       totalEst: 0,
       nextDue: null,
@@ -674,6 +691,7 @@ export class OrgController {
           activeTicketsCount: agg.open,
           totalTickets: agg.total,
           closedTicketsCount: agg.closed,
+          overdueTicketsCount: agg.overdue,
           progressPercent,
           sampleAssigneeIds,
           nextDueOn: agg.nextDue,
@@ -691,6 +709,16 @@ export class OrgController {
     if (listQuery.teamId) {
       projectsWithStats = projectsWithStats.filter((p) =>
         (p.assignedTeamIds ?? []).includes(listQuery.teamId!),
+      );
+    }
+
+    if (wantMine) {
+      projectsWithStats = projectsWithStats.filter(
+        (p) =>
+          membershipCtx.memberProjectIds.has(p.id) ||
+          myTicketProjectKeys.has(String(p.id)) ||
+          (p.identifier && myTicketProjectKeys.has(p.identifier)) ||
+          (p.name && myTicketProjectKeys.has(p.name)),
       );
     }
 
@@ -725,6 +753,7 @@ export class OrgController {
     const pageResult = paginateItems(projectsWithStats, listQuery);
     const activeCount = projectsWithStats.filter((p) => p.active !== false).length;
     const openTickets = projectsWithStats.reduce((sum, p) => sum + (p.activeTicketsCount ?? 0), 0);
+    const overdueTickets = projectsWithStats.reduce((sum, p) => sum + (p.overdueTicketsCount ?? 0), 0);
     const unassignedTeams = projectsWithStats.filter(
       (p) => !p.assignedTeamIds || p.assignedTeamIds.length === 0,
     ).length;
@@ -738,6 +767,7 @@ export class OrgController {
         totalProjects: projectsWithStats.length,
         activeProjects: activeCount,
         totalActiveTickets: openTickets,
+        totalOverdueTickets: overdueTickets,
         unassignedTeamsCount: unassignedTeams,
       },
     };

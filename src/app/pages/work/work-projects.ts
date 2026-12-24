@@ -1,21 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   PROJECT_HEALTH_LABEL,
   ProjectHealth,
-  ProjectRollup,
-  buildProjectRollups,
   workflowStatusLabel,
 } from '../../../../shared/domain/project-work';
 import { resolveProjectKey } from '../../../../shared/domain/work-views';
-import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
-import { createClosedTicketsSource } from '../../core/closed-tickets-source';
+import { effectiveRole } from '../../core/admin-settings';
+import { ApiClient, OpenProjectCatalogEntry } from '../../core/api-client';
 import { Ticket } from '../../core/models';
-import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
-import { currentSession } from '../../core/session';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
-import { viewerTeamId } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { workflowStatusOf } from '../../core/workflow';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -27,11 +22,11 @@ import {
   SfGridOptions,
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
+import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import {
   BadgeTone,
-  ClosedDataNoticeComponent,
   EmptyStateComponent,
   FilterChipOption,
   FilterChipsComponent,
@@ -44,15 +39,23 @@ import {
   workflowStatusToneMap,
 } from '../../shared/ui';
 import { DetailDrawerComponent } from '../../shared/ui/detail-drawer/detail-drawer';
-import { workHubPeopleTickets } from './work-browse';
-import { WorkHubFilter } from './work-hub-filter';
 
-export interface WorkProjectRow extends ProjectRollup {
-  id: number | null;
+export interface WorkProjectRow {
+  id: number;
+  projectKey: string;
   identifier: string;
+  label: string;
+  total: number;
+  closed: number;
+  open: number;
+  overdue: number;
+  closedPct: number;
+  health: ProjectHealth;
   healthLabel: string;
   nextDueLabel: string;
-  detailRoute: string[] | null;
+  openAssigneeIds: string[];
+  membershipCount: number;
+  detailRoute: string[];
 }
 
 const HEALTH_TONES: Record<ProjectHealth, BadgeTone> = {
@@ -62,12 +65,18 @@ const HEALTH_TONES: Record<ProjectHealth, BadgeTone> = {
   closed: 'teal',
 };
 
+function deriveProjectHealth(total: number, closed: number, open: number, overdue: number): ProjectHealth {
+  if (overdue > 0) return 'overdue';
+  if (total > 0 && closed >= total) return 'closed';
+  if (open > 0) return 'moving';
+  return 'waiting';
+}
+
 @Component({
   selector: 'app-work-projects',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    ClosedDataNoticeComponent,
     DetailDrawerComponent,
     EmptyStateComponent,
     FilterChipsComponent,
@@ -79,6 +88,7 @@ const HEALTH_TONES: Record<ProjectHealth, BadgeTone> = {
     SfButtonComponent,
     SfDropdownComponent,
     SfGridComponent,
+    SfMessageComponent,
     SfProgressComponent,
     SfTextBoxComponent,
   ],
@@ -86,27 +96,39 @@ const HEALTH_TONES: Record<ProjectHealth, BadgeTone> = {
 })
 export class WorkProjects {
   private readonly router = inject(Router);
+  private readonly api = inject(ApiClient);
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
-  private readonly hub = inject(WorkHubFilter);
   private readonly browse = inject(TicketBrowseState);
   private readonly ticketDetail = inject(TicketDetailService);
-  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
 
   protected readonly workflowStatusToneMap = workflowStatusToneMap;
   protected readonly statusLabel = workflowStatusLabel;
   protected readonly formatDateOnly = formatDateOnly;
 
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
+  protected readonly projects = signal<WorkProjectRow[]>([]);
+  protected readonly totalCount = signal(0);
+  protected readonly page = signal(1);
+  protected readonly pageSize = 12;
+  protected readonly apiSummary = signal({
+    totalProjects: 0,
+    totalOpen: 0,
+    totalOverdue: 0,
+    avgClosedPct: null as number | null,
+  });
+
   protected readonly selectedProjectKey = signal<string | null>(null);
   protected readonly query = signal('');
-  protected readonly sortMode = signal<'open' | 'overdue' | 'name' | 'progress'>('open');
+  protected readonly sortMode = signal<'activeTicketsCount' | 'name' | 'progressPercent' | 'membershipCount'>('activeTicketsCount');
   protected readonly viewMode = signal<'cards' | 'table'>('cards');
 
   protected readonly sortOptions = [
-    { text: 'งานเปิดมากสุด', value: 'open' },
-    { text: 'เกินกำหนดมากสุด', value: 'overdue' },
+    { text: 'งานเปิดมากสุด', value: 'activeTicketsCount' },
     { text: 'ชื่อโปรเจกต์ (ก-ฮ)', value: 'name' },
-    { text: 'ความคืบหน้าสูงสุด', value: 'progress' },
+    { text: 'ความคืบหน้าสูงสุด', value: 'progressPercent' },
+    { text: 'สมาชิกมากสุด', value: 'membershipCount' },
   ];
 
   protected readonly viewModeOptions: FilterChipOption[] = [
@@ -145,105 +167,141 @@ export class WorkProjects {
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'work-projects-grid-v1',
+    id: 'work-projects-grid-v2',
     pageSize: 15,
     search: false,
   });
 
-  private readonly selfId = computed(
-    () => currentSession()?.person.id ?? currentViewer().id,
+  protected readonly isMineScope = computed(
+    () => effectiveRole() === 'member' || this.browse.peopleScope() === 'mine',
   );
 
-  private readonly browseQuery = computed(() =>
-    this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
-  );
+  private readonly activeTeamId = computed(() => {
+    const id = this.workspace.teamId();
+    return id && id !== 'All' ? id : undefined;
+  });
 
-  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people()));
-
-  private readonly scopedTickets = computed(() =>
-    workHubPeopleTickets(
-      this.closedSource.tickets(),
-      this.scorecard.people(),
-      this.hubOptions(),
-      this.browseQuery(),
-    ),
-  );
+  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
+  protected readonly summary = this.apiSummary;
 
   private readonly peopleById = computed(() => this.scorecard.peopleById());
+  private requestSeq = 0;
 
-  protected readonly projects = computed<WorkProjectRow[]>(() => {
-    const catalog = openprojectProjectCatalog();
-    const byKey = new Map<string, (typeof catalog)[number]>();
-    for (const p of catalog) {
-      byKey.set(String(p.id), p);
-      if (p.identifier) byKey.set(p.identifier.toLowerCase(), p);
-      if (p.name) byKey.set(p.name.toLowerCase(), p);
-    }
-
-    const rollups = buildProjectRollups(this.scopedTickets());
-    const rows: WorkProjectRow[] = [];
-    for (const r of rollups) {
-      if (!r.projectKey || r.projectKey === 'ไม่มีโปรเจกต์' || r.projectKey === '—') continue;
-      const meta =
-        byKey.get(r.projectKey) ??
-        byKey.get(r.projectKey.toLowerCase()) ??
-        byKey.get(r.label.toLowerCase());
-      if (meta && !meta.active) continue;
-      rows.push({
-        ...r,
-        id: meta?.id ?? null,
-        identifier: meta?.identifier || r.projectKey,
-        label: meta?.name || r.label,
-        healthLabel: PROJECT_HEALTH_LABEL[r.health],
-        nextDueLabel: r.nextDueOn ? formatDateOnly(r.nextDueOn) : '—',
-        detailRoute: projectDetailCommands(r.projectKey),
-      });
-    }
-    return rows;
-  });
-
-  protected readonly filteredProjects = computed<WorkProjectRow[]>(() => {
-    const q = this.query().trim().toLowerCase();
-    const mode = this.sortMode();
-    let list = this.projects();
-    if (q) {
-      list = list.filter(
-        (p) =>
-          p.label.toLowerCase().includes(q) ||
-          p.identifier.toLowerCase().includes(q) ||
-          p.projectKey.toLowerCase().includes(q),
-      );
-    }
-    const sorted = [...list];
-    sorted.sort((a, b) => {
-      if (mode === 'overdue') return b.overdue - a.overdue || b.open - a.open || a.label.localeCompare(b.label, 'th');
-      if (mode === 'name') return a.label.localeCompare(b.label, 'th');
-      if (mode === 'progress') return b.closedPct - a.closedPct || b.total - a.total;
-      return b.open - a.open || b.overdue - a.overdue || a.label.localeCompare(b.label, 'th');
+  constructor() {
+    effect((onCleanup) => {
+      const mine = this.isMineScope();
+      const teamId = mine ? undefined : this.activeTeamId();
+      const q = this.query().trim() || undefined;
+      const sort = this.sortMode();
+      const page = this.page();
+      const timer = setTimeout(() => {
+        void untracked(() => this.loadProjects({ mine, teamId, q, sort, page }));
+      }, q ? 200 : 0);
+      onCleanup(() => clearTimeout(timer));
     });
-    return sorted;
-  });
+  }
 
-  protected readonly summary = computed(() => {
-    const rows = this.filteredProjects();
-    const totalProjects = rows.length;
-    const totalOpen = rows.reduce((sum, r) => sum + r.open, 0);
-    const totalOverdue = rows.reduce((sum, r) => sum + r.overdue, 0);
-    const totalTickets = rows.reduce((sum, r) => sum + r.total, 0);
-    const totalClosed = rows.reduce((sum, r) => sum + r.closed, 0);
-    const avgClosedPct = totalTickets > 0 ? Math.round((totalClosed / totalTickets) * 100) : null;
-    return { totalProjects, totalOpen, totalOverdue, avgClosedPct };
-  });
+  private async loadProjects(opts: {
+    mine: boolean;
+    teamId?: string;
+    q?: string;
+    sort: string;
+    page: number;
+  }): Promise<void> {
+    const seq = ++this.requestSeq;
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const res = await this.api.getProjects({
+        active: 'active',
+        mine: opts.mine || undefined,
+        teamId: opts.teamId,
+        q: opts.q,
+        sort: opts.sort,
+        dir: opts.sort === 'name' ? 'asc' : 'desc',
+        page: opts.page,
+        pageSize: this.pageSize,
+      });
+      if (seq !== this.requestSeq) return;
+      const items = (res.projects ?? res.items ?? []).map((p) => this.mapProject(p));
+      this.projects.set(items);
+      this.totalCount.set(res.total ?? res.count ?? items.length);
+      const sum = res.summary;
+      const avgClosedPct =
+        items.length > 0
+          ? Math.round(items.reduce((acc, row) => acc + row.closedPct, 0) / items.length)
+          : null;
+      this.apiSummary.set({
+        totalProjects: sum?.totalProjects ?? res.total ?? items.length,
+        totalOpen: sum?.totalActiveTickets ?? items.reduce((acc, r) => acc + r.open, 0),
+        totalOverdue: sum?.totalOverdueTickets ?? items.reduce((acc, r) => acc + r.overdue, 0),
+        avgClosedPct,
+      });
+    } catch (err) {
+      if (seq !== this.requestSeq) return;
+      this.error.set(err instanceof Error ? err.message : 'โหลดรายชื่อโปรเจกต์ไม่สำเร็จ');
+      this.projects.set([]);
+      this.totalCount.set(0);
+    } finally {
+      if (seq === this.requestSeq) {
+        this.loading.set(false);
+      }
+    }
+  }
+
+  private mapProject(p: OpenProjectCatalogEntry): WorkProjectRow {
+    const total = p.totalTickets ?? 0;
+    const closed = p.closedTicketsCount ?? 0;
+    const open = p.activeTicketsCount ?? 0;
+    const overdue = p.overdueTicketsCount ?? 0;
+    const closedPct = p.progressPercent ?? (total > 0 ? Math.round((closed / total) * 100) : 0);
+    const health = deriveProjectHealth(total, closed, open, overdue);
+    return {
+      id: p.id,
+      projectKey: String(p.id),
+      identifier: p.identifier || String(p.id),
+      label: p.name || p.identifier || String(p.id),
+      total,
+      closed,
+      open,
+      overdue,
+      closedPct,
+      health,
+      healthLabel: PROJECT_HEALTH_LABEL[health],
+      nextDueLabel: p.nextDueOn ? formatDateOnly(p.nextDueOn) : '—',
+      openAssigneeIds: p.sampleAssigneeIds ?? [],
+      membershipCount: p.membershipCount ?? 0,
+      detailRoute: ['/org/projects', String(p.id)],
+    };
+  }
+
+  protected onSearchInput(value: string): void {
+    this.query.set(value ?? '');
+    this.page.set(1);
+  }
 
   protected setSortMode(value: string): void {
-    if (value === 'open' || value === 'overdue' || value === 'name' || value === 'progress') {
+    if (
+      value === 'activeTicketsCount' ||
+      value === 'name' ||
+      value === 'progressPercent' ||
+      value === 'membershipCount'
+    ) {
       this.sortMode.set(value);
+      this.page.set(1);
     }
   }
 
   protected setViewMode(value: string): void {
     if (value === 'cards' || value === 'table') {
       this.viewMode.set(value);
+    }
+  }
+
+  protected goToPage(next: number): void {
+    const clamped = Math.max(1, Math.min(this.totalPages(), next));
+    if (clamped !== this.page()) {
+      this.page.set(clamped);
     }
   }
 
@@ -257,10 +315,16 @@ export class WorkProjects {
   });
 
   protected readonly previewTickets = computed<Ticket[]>(() => {
-    const key = this.selectedProjectKey();
-    if (!key) return [];
-    return this.scopedTickets()
-      .filter((t) => resolveProjectKey(t) === key && workflowStatusOf(t) !== 'Done')
+    const p = this.selectedProject();
+    if (!p) return [];
+    const keys = new Set([p.projectKey, p.identifier.toLowerCase(), p.label.toLowerCase()]);
+    return this.scorecard
+      .tickets()
+      .filter((t) => {
+        if (workflowStatusOf(t) === 'Done') return false;
+        const tk = resolveProjectKey(t);
+        return keys.has(tk) || keys.has(tk.toLowerCase());
+      })
       .slice()
       .sort((a, b) =>
         (a.dueOn || a.firstDueOn || '9999-12-31').localeCompare(b.dueOn || b.firstDueOn || '9999-12-31'),

@@ -213,6 +213,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/team-dashboard/team-dashboard').then((m) => m.TeamDashboard),
   },
   {
+    path: 'team/members',
+    canActivate: [requireRoles(...ROUTE_ROLES.directory)],
+    loadComponent: () =>
+      import('./pages/person-workspace/person-directory').then((m) => m.PersonDirectoryPage),
+    data: { scope: 'team-members' },
+  },
+  {
     path: 'team/time',
     canActivate: [requireRolesOrSendMembers(memberToOwnTime, ...ROUTE_ROLES.workspace)],
     loadComponent: () => import('./pages/work/team-time').then((m) => m.TeamTimePage),

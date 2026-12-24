@@ -56,11 +56,17 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   if (path === '/me' || path.startsWith('/me/')) {
     return NONE;
   }
+  if (path === '/work/projects' || path.startsWith('/work/projects/')) {
+    return { org: ['team'], hideBar: false };
+  }
   if (path.startsWith('/work') || (path.startsWith('/org/teams/') && path.includes('/work'))) {
     return { org: WORK, statusDefault: 'unclosed', hideBar: false };
   }
   if (path === '/cockpit') {
     return { org: COCKPIT, hideBar: false };
+  }
+  if (path === '/team/members' || path.startsWith('/team/members/')) {
+    return { org: ['team'], hideBar: false };
   }
   if (path === '/team' || path.startsWith('/team/')) {
     return { org: TEAM, hideBar: false };
