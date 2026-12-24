@@ -362,11 +362,18 @@
   max-width: 100% !important;
 }
 
+:host-context(.e-light-mode) .e-card.kpi-stat,
+:host-context(body:not(.e-dark-mode)) .e-card.kpi-stat {
+  background: var(--card);
+  border-color: var(--border-glass);
+  box-shadow: var(--shadow-card);
+}
+
 :host-context(.e-light-mode) .e-card.kpi-stat .kpi-stat__value,
 :host-context(body:not(.e-dark-mode)) .e-card.kpi-stat .kpi-stat__value {
-  background: linear-gradient(135deg, #14213d 20%, var(--kpi-val-light) 100%) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
+  color: var(--ink);
+  background: none !important;
+  -webkit-text-fill-color: unset !important;
 }
 
 :host-context(.e-dark-mode) .e-card.kpi-stat {

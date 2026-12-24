@@ -32,21 +32,21 @@
 }
 
 :host-context(.e-light-mode) .hero-band {
-  --hb-banner-bg: linear-gradient(110deg, #eff4ff 0%, #e5eeff 58%, #dce7ff 100%);
-  --hb-banner-border: #dce6fa;
+  --hb-banner-bg: var(--card);
+  --hb-banner-border: var(--border-glass);
   --hb-banner-accent: #2746b3;
-  --hb-title: #14213d;
-  --hb-subtitle: #526484;
-  --hb-strip-bg: #ffffff;
-  --hb-strip-border: #e6ecf8;
+  --hb-title: var(--ink);
+  --hb-subtitle: var(--muted);
+  --hb-strip-bg: var(--surface);
+  --hb-strip-border: var(--border-glass);
   --hb-strip-shadow: var(--shadow-card);
-  --hb-divider: #e2eaf8;
-  --hb-label: #5c6f91;
-  --hb-value: #14213d;
-  --hb-unit: #5c6f91;
-  --hb-hint: #5c6f91;
-  --hb-badge-bg: #ffffff;
-  --hb-badge-border: #d5e0fa;
+  --hb-divider: var(--line);
+  --hb-label: var(--muted);
+  --hb-value: var(--ink);
+  --hb-unit: var(--muted);
+  --hb-hint: var(--muted);
+  --hb-badge-bg: var(--surface);
+  --hb-badge-border: var(--border-glass);
   --hb-badge-text: #2746b3;
 }
 
