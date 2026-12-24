@@ -15,6 +15,10 @@ export interface SfMessageOptions {
   motion?: MotionInput;
 }
 
+/**
+ * Adapted from the enterprise-shell message. `content` stays plain text for
+ * `ejs-message` so a `<` in a page string is not treated as HTML.
+ */
 @Component({
   selector: 'app-sf-message',
   changeDetection: ChangeDetectionStrategy.OnPush,

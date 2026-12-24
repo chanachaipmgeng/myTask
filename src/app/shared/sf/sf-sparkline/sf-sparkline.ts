@@ -9,14 +9,17 @@ import {
   effect,
   inject,
   input,
+  viewChild,
 } from '@angular/core';
 import {
   SparklineComponent,
+  SparklineModel,
   SparklineModule,
   SparklineTooltipService,
   SparklineType,
 } from '@syncfusion/ej2-angular-charts';
 import { ThemeService } from '../../../core/theme.service';
+import { applyUnboundSfOptions } from '../sf-options';
 
 export type SfSparklineType = SparklineType;
 export type SfSparklinePoint = { x: string | number; y: number };
@@ -78,6 +81,9 @@ export class SfSparklineComponent implements AfterViewInit {
   readonly fill = input('#4c68e5');
   readonly lineWidth = input(2);
   readonly tooltip = input(true);
+  readonly options = input<Partial<SparklineModel>>({});
+
+  private readonly sparkRef = viewChild<SparklineComponent>('spark');
 
   protected widthPx = '100%';
 
@@ -105,6 +111,20 @@ export class SfSparklineComponent implements AfterViewInit {
   );
 
   constructor() {
+    applyUnboundSfOptions(this.sparkRef, this.options, [
+      'id',
+      'width',
+      'height',
+      'theme',
+      'type',
+      'valueType',
+      'dataSource',
+      'xName',
+      'yName',
+      'fill',
+      'lineWidth',
+      'tooltipSettings',
+    ]);
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       if (this.refreshTimer !== null) {

@@ -10,11 +10,18 @@ import {
   inject,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import { AnimationSettingsModel, BeforeCloseEventArgs, DialogComponent, DialogModule } from '@syncfusion/ej2-angular-popups';
+import type { DialogModel } from '@syncfusion/ej2-popups';
 import { ViewportService } from '../../../core/viewport.service';
+import { sfOption } from '../sf-options';
 
-export interface SfDialogOptions {
+/**
+ * Adapted with template option folding. Keeps visible, title, isModal,
+ * sf-dialog-footer, opened, and the Esc guard. Template dialog cannot carry those.
+ */
+export interface SfDialogOptions extends Partial<DialogModel> {
   width?: string;
   height?: string;
   minHeight?: string;
@@ -74,7 +81,9 @@ export interface SfDialogOptions {
 export class SfDialogComponent implements OnDestroy {
   private readonly viewport = inject(ViewportService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly dialogRef = viewChild<DialogComponent>('dlg');
   @ViewChild('dlg') private dlg?: DialogComponent;
+  protected readonly sfOption = sfOption;
 
   readonly id = input<string>('');
   readonly header = input<string>('');
@@ -109,7 +118,7 @@ export class SfDialogComponent implements OnDestroy {
     if (this.viewport.isMobile()) {
       return this.mobileFullscreen() ? '100%' : 'calc(100vw - 16px)';
     }
-    return this.options().width ?? this.width();
+    return sfOption(this.options(), 'width', this.width());
   });
 
   protected readonly resolvedHeight = computed(() => {

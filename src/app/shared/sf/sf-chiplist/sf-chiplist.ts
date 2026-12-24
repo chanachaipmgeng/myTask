@@ -9,6 +9,10 @@ export interface SfChipListOptions {
   motion?: MotionInput;
 }
 
+/**
+ * Scorecard selector `app-sf-chiplist`, adapted from the template `app-sf-chips`.
+ * String chips, default selection `None`, and `chipClick` stay.
+ */
 @Component({
   selector: 'app-sf-chiplist',
   changeDetection: ChangeDetectionStrategy.OnPush,

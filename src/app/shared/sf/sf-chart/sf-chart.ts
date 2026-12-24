@@ -151,6 +151,7 @@ export function scorePartWaterfallSeries(points: readonly object[]): SfChartSeri
   ];
 }
 
+/** Template chart cannot carry Radar/Polar/Waterfall, pointClick, or Prism colors. */
 export interface SfChartOptions {
   height?: string;
   title?: string;

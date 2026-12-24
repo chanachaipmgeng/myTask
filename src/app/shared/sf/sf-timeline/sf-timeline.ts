@@ -1,9 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, TemplateRef, input } from '@angular/core';
 import { TimelineAllModule, TimelineItemModel, TimelineModule } from '@syncfusion/ej2-angular-layouts';
+import type { TimelineModel } from '@syncfusion/ej2-layouts';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { sfOption } from '../sf-options';
 
-export interface SfTimelineOptions {
+export interface SfTimelineOptions extends Partial<TimelineModel> {
   orientation?: 'Vertical' | 'Horizontal';
   align?: 'Before' | 'After' | 'Alternate' | 'AlternateReverse';
   cssClass?: string;
@@ -22,8 +24,8 @@ export interface SfTimelineOptions {
     >
       <ejs-timeline
         [items]="items()"
-        [orientation]="options().orientation ?? 'Vertical'"
-        [align]="options().align ?? 'Before'"
+        [orientation]="sfOption(options(), 'orientation', 'Vertical')"
+        [align]="sfOption(options(), 'align', 'Before')"
         [cssClass]="options().cssClass ?? ''"
       >
         @if (itemTemplate(); as tpl) {
@@ -36,6 +38,7 @@ export interface SfTimelineOptions {
   `,
 })
 export class SfTimelineComponent {
+  protected readonly sfOption = sfOption;
   readonly items = input<TimelineItemModel[]>([]);
   readonly itemTemplate = input<TemplateRef<{ $implicit: any }> | null>(null);
   readonly options = input<SfTimelineOptions>({});

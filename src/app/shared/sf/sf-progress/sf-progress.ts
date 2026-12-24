@@ -26,6 +26,10 @@ export interface SfProgressOptions {
 
 let nextProgressId = 1;
 
+/**
+ * Scorecard selector `app-sf-progress`, adapted from the template progress bar.
+ * `id`, brand track color, and tones `primary` / `auto` stay.
+ */
 @Component({
   selector: 'app-sf-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,

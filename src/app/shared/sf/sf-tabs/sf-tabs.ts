@@ -1,7 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, TemplateRef, ViewChild, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, input, output, viewChild } from '@angular/core';
 import { OverflowMode, SelectEventArgs, TabComponent, TabModule } from '@syncfusion/ej2-angular-navigations';
+import type { TabModel } from '@syncfusion/ej2-navigations';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { bindUnboundSfOptions, sfOption } from '../sf-options';
 
 export interface SfTabItem {
   id: string;
@@ -10,13 +12,15 @@ export interface SfTabItem {
   disabled?: boolean;
 }
 
-export interface SfTabsOptions {
+export interface SfTabsOptions extends Partial<TabModel> {
   overflowMode?: OverflowMode;
   allowDragAndDrop?: boolean;
   headerPlacement?: 'Top' | 'Bottom' | 'Left' | 'Right';
   cssClass?: string;
   motion?: MotionInput;
 }
+
+const BOUND = ['selectedItem', 'overflowMode', 'allowDragAndDrop', 'headerPlacement', 'cssClass', 'id'] as const;
 
 @Component({
   selector: 'app-sf-tabs',
@@ -32,9 +36,9 @@ export interface SfTabsOptions {
         #tabRef
         [id]="id()"
         [selectedItem]="selectedItem()"
-        [overflowMode]="options().overflowMode ?? 'Scrollable'"
-        [allowDragAndDrop]="options().allowDragAndDrop ?? false"
-        [headerPlacement]="options().headerPlacement ?? 'Top'"
+        [overflowMode]="sfOption(options(), 'overflowMode', 'Scrollable')"
+        [allowDragAndDrop]="sfOption(options(), 'allowDragAndDrop', false)"
+        [headerPlacement]="sfOption(options(), 'headerPlacement', 'Top')"
         [cssClass]="resolvedCssClass()"
         (selected)="selected.emit($event)"
       >
@@ -54,7 +58,12 @@ export interface SfTabsOptions {
   `,
 })
 export class SfTabsComponent {
-  @ViewChild('tabRef') private tabRef?: TabComponent;
+  private readonly tabRef = viewChild<TabComponent>('tabRef');
+  protected readonly sfOption = sfOption;
+
+  constructor() {
+    bindUnboundSfOptions(this.tabRef, this.options, BOUND);
+  }
 
   readonly id = input<string>('');
   readonly tabs = input<SfTabItem[]>([]);
@@ -71,10 +80,10 @@ export class SfTabsComponent {
   });
 
   select(index: number): void {
-    this.tabRef?.select(index);
+    this.tabRef()?.select(index);
   }
 
   instance(): TabComponent | undefined {
-    return this.tabRef;
+    return this.tabRef();
   }
 }

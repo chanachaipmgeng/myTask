@@ -1,9 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, TemplateRef, computed, inject, input, output } from '@angular/core';
-import { ChangeEventArgs, DropDownListModule, FieldSettingsModel } from '@syncfusion/ej2-angular-dropdowns';
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, effect, inject, input, output, viewChild } from '@angular/core';
+import {
+  ChangeEventArgs,
+  DropDownListComponent,
+  DropDownListModule,
+  FieldSettingsModel,
+  type DropDownListModel,
+} from '@syncfusion/ej2-angular-dropdowns';
 import { Person } from '../../../core/models';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { PersonAvatarComponent } from '../../ui/person-avatar/person-avatar';
+import { applySfModel, sfFields, sfModelExtra, sfOption } from '../sf-options';
 
 const NON_PERSON_VALUES = new Set(['', '__unassigned__', '__none__', 'all', 'none', 'unassigned']);
 
@@ -15,7 +22,7 @@ interface ResolvedPersonOption {
   label: string;
 }
 
-export interface SfDropdownOptions {
+export interface SfDropdownOptions extends Partial<DropDownListModel> {
   placeholder?: string;
   filterBarPlaceholder?: string;
   allowFiltering?: boolean;
@@ -29,26 +36,50 @@ export interface SfDropdownOptions {
   groupBy?: string;
 }
 
+const BOUND = [
+  'dataSource',
+  'fields',
+  'value',
+  'placeholder',
+  'allowFiltering',
+  'filterType',
+  'showClearButton',
+  'enableVirtualization',
+  'enabled',
+  'cssClass',
+  'width',
+  'popupHeight',
+  'popupWidth',
+  'filterBarPlaceholder',
+  'itemTemplate',
+  'valueTemplate',
+  'groupBy',
+] as const;
+
+/**
+ * Adapted from the enterprise-shell dropdown. Pages still pass `items`,
+ * `personMode`, and a TemplateRef `itemTemplate`. Values stay strings.
+ */
 @Component({
   selector: 'app-sf-dropdown',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, DropDownListModule, PersonAvatarComponent],
   template: `
     <ejs-dropdownlist
-      [dataSource]="items()"
-      [fields]="resolvedFields()"
-      [value]="value()"
-      [enabled]="!disabled()"
-      [placeholder]="options().placeholder ?? placeholder()"
-      [allowFiltering]="options().allowFiltering ?? allowFiltering()"
+      [dataSource]="view().dataSource"
+      [fields]="view().fields"
+      [value]="view().value"
+      [enabled]="view().enabled"
+      [placeholder]="view().placeholder"
+      [allowFiltering]="view().allowFiltering"
       filterType="Contains"
-      [filterBarPlaceholder]="options().filterBarPlaceholder ?? filterBarPlaceholder()"
-      [showClearButton]="options().showClearButton ?? showClearButton()"
-      [enableVirtualization]="options().enableVirtualization ?? false"
-      [width]="options().width ?? width()"
-      [popupHeight]="options().popupHeight ?? '280px'"
-      [popupWidth]="options().popupWidth ?? popupWidth()"
-      [cssClass]="resolvedCssClass()"
+      [filterBarPlaceholder]="view().filterBarPlaceholder"
+      [showClearButton]="view().showClearButton"
+      [enableVirtualization]="view().enableVirtualization"
+      [width]="view().width"
+      [popupHeight]="view().popupHeight"
+      [popupWidth]="view().popupWidth"
+      [cssClass]="view().cssClass"
       (change)="onChange($event)"
     >
       @if (itemTemplate(); as tpl) {
@@ -100,8 +131,11 @@ export interface SfDropdownOptions {
 })
 export class SfDropdownComponent {
   private readonly scorecard = inject(ScorecardService);
+  private readonly control = viewChild(DropDownListComponent);
 
   readonly items = input<object[] | string[]>([]);
+  /** Template pages use `data`. Scorecard pages keep `items`. */
+  readonly data = input<object[] | string[] | undefined>(undefined);
   readonly fields = input<FieldSettingsModel>({ text: 'text', value: 'value' });
   readonly value = input<string | number | null>('');
   readonly placeholder = input<string>('เลือก...');
@@ -114,17 +148,33 @@ export class SfDropdownComponent {
   readonly cssClass = input<string>('');
   /** แสดงรูปโปรไฟล์พนักงานในทั้งรายการตัวเลือกและช่องค่าที่เลือกเป็นมาตรฐานเดียวกัน */
   readonly personMode = input<boolean>(false);
-  /** Group header field. Unset leaves the current flat list. */
   readonly groupBy = input<string | undefined>(undefined);
   /** Custom row. Pass an `ng-template` ref. Unset keeps the default item text. */
   readonly itemTemplate = input<TemplateRef<{ $implicit: unknown }> | null>(null);
   readonly options = input<SfDropdownOptions>({});
 
-  protected readonly resolvedFields = computed<FieldSettingsModel>(() => {
-    const base = this.fields();
-    const groupBy = this.options().groupBy ?? this.groupBy();
-    if (!groupBy) return base;
-    return { ...base, groupBy };
+  readonly valueChange = output<string>();
+  readonly rawChange = output<ChangeEventArgs>();
+
+  protected readonly view = computed(() => {
+    const options = this.options();
+    const pick = <T>(key: string, fallback: T): T => sfOption(options, key, fallback);
+    const source = this.data() ?? this.items();
+    return {
+      dataSource: pick('dataSource', source),
+      fields: sfFields(this.fields(), options, this.groupBy()),
+      value: pick('value', this.value()),
+      placeholder: pick('placeholder', this.placeholder()),
+      allowFiltering: pick('allowFiltering', this.allowFiltering()),
+      showClearButton: pick('showClearButton', this.showClearButton()),
+      enableVirtualization: pick('enableVirtualization', false),
+      enabled: pick('enabled', !this.disabled()),
+      width: pick('width', this.width()),
+      popupHeight: pick('popupHeight', '280px'),
+      popupWidth: pick('popupWidth', this.popupWidth()),
+      filterBarPlaceholder: pick('filterBarPlaceholder', this.filterBarPlaceholder()),
+      cssClass: this.resolvedCssClass(),
+    };
   });
 
   protected readonly resolvedCssClass = computed(() => {
@@ -145,11 +195,17 @@ export class SfDropdownComponent {
     return { byId, byOpId };
   });
 
+  constructor() {
+    effect(() => {
+      applySfModel(this.control(), sfModelExtra(this.options(), BOUND));
+    });
+  }
+
   protected resolvePersonRow(data: unknown): ResolvedPersonOption | null {
     if (!data || typeof data !== 'object') return null;
     const row = data as Record<string, unknown>;
-    const textField = this.resolvedFields().text || 'text';
-    const valueField = this.resolvedFields().value || 'value';
+    const textField = this.view().fields.text || 'text';
+    const valueField = this.view().fields.value || 'value';
     const label = String(row[textField] ?? row['text'] ?? '').trim();
     const rawVal = row['personId'] ?? row[valueField] ?? row['value'] ?? '';
     const valStr = String(rawVal ?? '').trim();
@@ -171,9 +227,6 @@ export class SfDropdownComponent {
       label: label || person?.nickname || person?.fullName || valStr,
     };
   }
-
-  readonly valueChange = output<string>();
-  readonly rawChange = output<ChangeEventArgs>();
 
   protected onChange(event: ChangeEventArgs): void {
     this.rawChange.emit(event);

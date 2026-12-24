@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ChangeEventArgs, NumericTextBoxModule } from '@syncfusion/ej2-angular-inputs';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, viewChild } from '@angular/core';
+import { NumericTextBoxComponent, NumericTextBoxModule } from '@syncfusion/ej2-angular-inputs';
+import type { NumericTextBoxModel } from '@syncfusion/ej2-inputs';
+import { sfPassThrough, sfPickOption } from '../sf-options';
 
 export type SfNumberPreset = 'default' | 'yearBe' | 'md' | 'int' | 'percent';
 
-export interface SfNumberOptions {
+export interface SfNumberOptions extends Partial<NumericTextBoxModel> {
   preset?: SfNumberPreset;
   min?: number;
   max?: number;
@@ -15,24 +17,40 @@ export interface SfNumberOptions {
   placeholder?: string;
 }
 
+const BOUND = [
+  'value',
+  'enabled',
+  'min',
+  'max',
+  'step',
+  'format',
+  'decimals',
+  'showSpinButton',
+  'width',
+  'placeholder',
+  'preset',
+] as const;
+
+/** Adapted from the enterprise-shell number box. Scorecard presets and ranges stay. */
 @Component({
   selector: 'app-sf-number',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NumericTextBoxModule],
   template: `
     <ejs-numerictextbox
-      [value]="value()"
-      [enabled]="!disabled()"
+      #box
+      [value]="pick('value', value() ?? undefined)"
+      [enabled]="pick('enabled', !disabled())"
       [min]="resolvedMin()"
       [max]="resolvedMax()"
       [step]="resolvedStep()"
       [format]="resolvedFormat()"
       [decimals]="resolvedDecimals()"
-      [showSpinButton]="options().showSpinButton ?? true"
-      [width]="options().width ?? width()"
-      [placeholder]="options().placeholder ?? placeholder()"
+      [showSpinButton]="pick('showSpinButton', options().showSpinButton ?? true)"
+      [width]="pick('width', options().width ?? width())"
+      [placeholder]="pick('placeholder', options().placeholder ?? placeholder())"
       (change)="onChange($event)"
-    ></ejs-numerictextbox>
+    />
   `,
   styles: `
     :host {
@@ -55,6 +73,7 @@ export class SfNumberComponent {
 
   readonly valueChange = output<number>();
 
+  private readonly box = viewChild<NumericTextBoxComponent>('box');
   private readonly activePreset = computed(() => this.options().preset ?? this.preset());
 
   protected readonly resolvedFormat = computed(() => {
@@ -89,7 +108,17 @@ export class SfNumberComponent {
   protected readonly resolvedMin = computed(() => this.options().min ?? this.min() ?? (this.activePreset() === 'yearBe' ? 2550 : 0));
   protected readonly resolvedMax = computed(() => this.options().max ?? this.max() ?? (this.activePreset() === 'yearBe' ? 2650 : 999999));
 
-  protected onChange(event: ChangeEventArgs): void {
+  constructor() {
+    effect(() => {
+      sfPassThrough(this.box(), this.options(), BOUND);
+    });
+  }
+
+  protected pick<K extends keyof NumericTextBoxModel>(key: K, fallback: NumericTextBoxModel[K]): NumericTextBoxModel[K] {
+    return sfPickOption(this.options(), key, fallback);
+  }
+
+  protected onChange(event: { value?: number | null }): void {
     const num = typeof event.value === 'number' && Number.isFinite(event.value) ? event.value : 0;
     this.valueChange.emit(num);
   }
