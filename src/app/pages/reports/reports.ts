@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { IDataOptions } from '@syncfusion/ej2-angular-pivotview';
 import { KpiPeriodType } from '../../../../shared/domain/kpi-snapshot';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { trackWeights } from '../../core/admin-settings';
@@ -7,11 +8,14 @@ import { indexTicketsByPerson, scorePersonIndexed } from '../../core/scoring';
 import { teamLabelForId } from '../../../../shared/domain/op-team-staging';
 import {
   FrozenCompareKey,
+  FrozenPivotFact,
   FrozenScoreRow,
   FrozenTeamTotal,
   compareFrozenRounds,
   frozenClosedCount,
   frozenPeriodId,
+  frozenPivotFacts,
+  frozenPivotFactsOfKind,
   frozenScopeSummary,
   orgFrozenOverview,
   parseFrozenPeriodId,
@@ -54,6 +58,7 @@ const COMPARE_LABEL: Record<FrozenCompareKey, string> = {
 
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { SfPivotTableComponent, type SfPivotTableOptions } from '../../shared/sf/sf-pivot-table/sf-pivot-table';
 
 @Component({
   selector: 'app-reports',
@@ -62,6 +67,7 @@ import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
     RouterLink,
     SfButtonComponent,
     SfMessageComponent,
+    SfPivotTableComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     LoadingSkeletonComponent,
@@ -96,8 +102,12 @@ export class ReportsPage {
   });
   protected readonly currentRows = signal<FrozenScoreRow[]>([]);
   protected readonly compareRows = signal<FrozenScoreRow[]>([]);
+  protected readonly lockedPivotFacts = signal<FrozenPivotFact[]>([]);
+  protected readonly pivotLoading = signal(false);
   private readonly ready = signal(false);
   private loadedKey = '';
+  private pivotLoadedType = '';
+  private pivotGen = 0;
 
   protected readonly isLivePreview = computed(() => !this.pageLoading() && this.periods().length === 0);
 
@@ -193,6 +203,52 @@ export class ReportsPage {
     return row ? this.formatDelta(row.delta, 0) : '—';
   });
 
+  protected readonly pivotPeriodType = computed<KpiPeriodType>(() => {
+    if (this.isLivePreview()) return 'month';
+    return parseFrozenPeriodId(this.periodId())?.periodType ?? 'month';
+  });
+
+  protected readonly pivotFacts = computed<FrozenPivotFact[]>(() => {
+    const teamId = this.teamId();
+    const source = this.isLivePreview()
+      ? frozenPivotFacts(this.livePreviewRows(), 'month', 'draft', 'ร่าง · ข้อมูลสด')
+      : frozenPivotFactsOfKind(this.lockedPivotFacts(), this.pivotPeriodType());
+    return teamId === 'all' ? source : source.filter((fact) => fact.teamId === teamId);
+  });
+
+  protected readonly pivotSettings = computed<IDataOptions>(() => ({
+    dataSource: this.pivotFacts().map((fact) => ({ ...fact })),
+    expandAll: true,
+    rows: [{ name: 'teamName', caption: 'ทีม' }],
+    columns: [{ name: 'periodLabel', caption: 'รอบ' }],
+    values: [
+      { name: 'closedMd', caption: 'MD ที่ปิด', type: 'Sum' },
+      { name: 'closedCount', caption: 'ใบที่ปิด', type: 'Sum' },
+      { name: 'developmentIndex', caption: 'ดัชนีเฉลี่ย', type: 'Avg' },
+    ],
+    formatSettings: [
+      { name: 'closedMd', format: 'N2' },
+      { name: 'closedCount', format: 'N0' },
+      { name: 'developmentIndex', format: 'N1' },
+    ],
+    sortSettings: [{ name: 'periodLabel', order: 'Ascending' }],
+    showGrandTotals: true,
+    showRowGrandTotals: true,
+    showColumnGrandTotals: true,
+  }));
+
+  protected readonly pivotOptions: SfPivotTableOptions = {
+    height: 'auto',
+    width: '100%',
+    motion: 'none',
+    showFieldList: false,
+    showGroupingBar: false,
+    allowCalculatedField: false,
+    allowConditionalFormatting: false,
+    allowDrillThrough: false,
+    view: 'Table',
+  };
+
   private readonly reload = effect(() => {
     const periodId = this.periodId();
     const compareId = this.compareId();
@@ -201,6 +257,15 @@ export class ReportsPage {
     untracked(() => {
       if (!periodId || this.loadedKey === key) return;
       void this.pull(periodId, compareId, key);
+    });
+  });
+
+  private readonly reloadPivot = effect(() => {
+    if (!this.ready() || this.isLivePreview()) return;
+    const periodType = this.pivotPeriodType();
+    untracked(() => {
+      if (this.pivotLoadedType === periodType) return;
+      void this.pullPivot(periodType);
     });
   });
 
@@ -362,6 +427,36 @@ export class ReportsPage {
       this.error.set(err instanceof Error ? err.message : 'โหลดแถวที่ล็อกคะแนนไม่สำเร็จ');
     } finally {
       if (gen === this.pullGen) this.rowsLoading.set(false);
+    }
+  }
+
+  private async pullPivot(periodType: KpiPeriodType): Promise<void> {
+    const gen = ++this.pivotGen;
+    this.pivotLoading.set(true);
+    try {
+      const periods = this.periods().filter((period) => period.periodType === periodType);
+      const facts: FrozenPivotFact[] = [];
+      for (const period of periods) {
+        const raw = await this.fetchRows(period.periodType, period.periodKey);
+        if (gen !== this.pivotGen) return;
+        facts.push(
+          ...frozenPivotFacts(
+            this.join(raw),
+            period.periodType,
+            period.periodKey,
+            this.periodText(period.periodType, period.periodKey),
+          ),
+        );
+      }
+      if (gen !== this.pivotGen) return;
+      this.lockedPivotFacts.set(facts);
+      this.pivotLoadedType = periodType;
+    } catch (err) {
+      if (gen !== this.pivotGen) return;
+      this.lockedPivotFacts.set([]);
+      this.error.set(err instanceof Error ? err.message : 'โหลดแถวที่ล็อกคะแนนไม่สำเร็จ');
+    } finally {
+      if (gen === this.pivotGen) this.pivotLoading.set(false);
     }
   }
 

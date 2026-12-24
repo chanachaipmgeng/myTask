@@ -1429,6 +1429,19 @@ body.e-dark-mode .e-tooltip-wrap.app-sf-tooltip .e-arrow-tip-inner {
   border-color: #13182e !important;
 }
 
+/* Pivot table on /reports: keep the Syncfusion grid inside the section card. */
+app-sf-pivot-table .e-pivotview,
+app-sf-pivot-table .e-pivotview .e-grid {
+  background: transparent;
+}
+
+app-sf-pivot-table .e-pivotview .e-headercell,
+app-sf-pivot-table .e-pivotview .e-rowsheader,
+app-sf-pivot-table .e-pivotview .e-columnsheader,
+app-sf-pivot-table .e-pivotview .e-valuescontent {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Every chart point opens the shared drill-down dialog (ChartDrillService): show it is clickable. */
 ejs-chart [id*='_Series_'][id*='_Point_'],
 ejs-accumulationchart [id*='_Series_'][id*='_Point_'],

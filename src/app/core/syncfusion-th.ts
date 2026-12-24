@@ -204,6 +204,24 @@ export const THAI_UI_TEXT = {
     generalTab: 'ทั่วไป',
     unassignedTask: 'ยังไม่ระบุผู้รับ',
   },
+  pivotview: {
+    applyToGrandTotal: 'ใช้กับผลรวมทั้งหมด',
+    grandTotal: 'รวมทั้งหมด',
+    total: 'รวม',
+    value: 'ค่า',
+    noValue: 'ไม่มีค่า',
+    row: 'แถว',
+    column: 'คอลัมน์',
+    collapse: 'ยุบ',
+    expand: 'ขยาย',
+    emptyData: 'ไม่มีแถวให้แสดง',
+    grouping: 'จัดกลุ่ม',
+    sort: 'เรียง',
+  },
+  pivotfieldlist: {
+    grandTotal: 'รวมทั้งหมด',
+    emptyData: 'ไม่มีแถวให้แสดง',
+  },
 };
 
 const MONTHS_WIDE = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];

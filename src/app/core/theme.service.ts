@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 
 export type AppTheme = 'dark' | 'light';
 
-const SF_THEME_VERSION = '2.3.0';
+const SF_THEME_VERSION = '2.3.1';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
