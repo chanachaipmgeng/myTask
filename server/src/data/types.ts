@@ -92,6 +92,8 @@ export interface AppSettings {
   trackWeights: TrackWeights;
   alertRules: AlertRulesSetting;
   levelOverrides: Record<string, Level>;
+  /** แมปชื่อแผนกใน myProject → สายงานคิดคะแนน (override แทนกฎอัตโนมัติ) */
+  departmentTrackOverrides: Record<string, import('../../../shared/domain/models').TrackCode>;
   hoursPerMd: number;
   openprojectMapping: OpenProjectMapping;
   /** Snapshot โปรเจกต์จาก discovery — ใช้เป็น dropdown แม้ยังไม่มีใบซิงก์ */

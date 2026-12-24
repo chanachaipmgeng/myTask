@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { SAMPLE_VIEWERS, SampleViewer } from '../data/seed';
-import { AccessRole, Level } from './models';
+import { AccessRole, Level, TrackCode } from './models';
+import { normalizeDepartmentTrackOverrides } from '../../../shared/domain/op-team-staging';
 import {
   DEFAULT_ON_TIME_TARGET_PCT,
   DEFAULT_TRACK_WEIGHTS,
@@ -52,6 +53,7 @@ function readStoredWorkspaceMode(): AccessRole | null {
 
 export const weeklyQuotas = signal<Record<Level, number>>({ ...WEEKLY_QUOTA });
 export const levelOverrides = signal<Record<string, Level>>({});
+export const departmentTrackOverrides = signal<Record<string, TrackCode>>({});
 export const accessOverrides = signal<Record<string, AccessRole>>({});
 export const viewAsRole = signal<AccessRole | null>(readStoredWorkspaceMode());
 export const trackWeights = signal<TrackWeights>(cloneWeights(DEFAULT_TRACK_WEIGHTS));
@@ -173,6 +175,31 @@ export function setPersonLevel(personId: string, level: Level): boolean {
     return false;
   }
   levelOverrides.update((current) => ({ ...current, [personId]: level }));
+  return true;
+}
+
+export function setDepartmentTrackOverride(department: string, track: TrackCode | null): boolean {
+  const key = department.trim();
+  if (!canEditAdmin() || !key) {
+    return false;
+  }
+  departmentTrackOverrides.update((current) => {
+    const next = { ...current };
+    if (track) {
+      next[key] = track;
+    } else {
+      delete next[key];
+    }
+    return next;
+  });
+  return true;
+}
+
+export function resetDepartmentTrackOverrides(): boolean {
+  if (!canEditAdmin()) {
+    return false;
+  }
+  departmentTrackOverrides.set({});
   return true;
 }
 
@@ -318,6 +345,7 @@ export function applyRemoteSettings(settings: {
   trackWeights?: TrackWeights;
   alertRules?: AlertRules;
   levelOverrides?: Record<string, string>;
+  departmentTrackOverrides?: Record<string, string>;
   hoursPerMd?: number;
   openprojectProjectCatalog?: OpenProjectCatalogEntry[];
   openprojectTypeCatalog?: OpenProjectTypeCatalogEntry[];
@@ -357,6 +385,9 @@ export function applyRemoteSettings(settings: {
       }
     }
     levelOverrides.set(next);
+  }
+  if (settings.departmentTrackOverrides) {
+    departmentTrackOverrides.set(normalizeDepartmentTrackOverrides(settings.departmentTrackOverrides));
   }
   if (typeof settings.hoursPerMd === 'number' && settings.hoursPerMd > 0) {
     hoursPerMd.set(settings.hoursPerMd);

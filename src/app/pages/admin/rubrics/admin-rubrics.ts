@@ -297,25 +297,23 @@ export class AdminRubricsPage implements OnInit {
     );
   });
 
-  // Track Filter Chips
+  // Track Filter Chips (ใช้กรองคู่มือตัวอย่างและเกณฑ์เสนอขนาดเฉพาะสายงาน)
   protected readonly trackOptions = computed<FilterChipOption[]>(() => {
-    const all = this.rawRubrics();
+    const all = this.rawRubrics().filter((r) => !isReadOnlyRubric(r));
     const countTrack = (t: string) => {
       if (t === 'ALL') return all.length;
-      // นับแบบเดียวกับ filteredRubrics: เกณฑ์ ALL ใช้ได้ทุกสาย
       return all.filter((r) => {
         const app = (r.applicable_track ?? 'ALL').toUpperCase();
         return (
-          app === 'ALL' ||
           app === t ||
-          app.includes(t) ||
-          (t === 'IMP' && (app === 'IMP' || app === 'IMPLEMENT'))
+          (t === 'IMP' && app === 'IMPLEMENT') ||
+          (t === 'RND' && app === 'RD')
         );
       }).length;
     };
 
     return [
-      { id: 'ALL', label: 'ทุกสายงาน', count: countTrack('ALL') },
+      { id: 'ALL', label: 'มาตรฐานกลาง (ทุกสาย)', count: countTrack('ALL') },
       { id: 'IMP', label: 'Implement (IMP)', count: countTrack('IMP') },
       { id: 'RND', label: 'R&D (RND)', count: countTrack('RND') },
       { id: 'QA', label: 'QA / Tester', count: countTrack('QA') },
@@ -325,16 +323,41 @@ export class AdminRubricsPage implements OnInit {
     ];
   });
 
-  // Filtered Rubrics computed by selectedTrack
+  /** เกณฑ์กลางที่มีผลต่อสูตรคำนวณคะแนนจริง (ใช้ร่วมกันทุกสายงาน ไม่ขึ้นกับตัวกรองสายงาน) */
+  protected readonly coreScoringRubrics = computed(() =>
+    this.rubrics().filter((r) => {
+      if (isReadOnlyRubric(r)) return false;
+      const app = (r.applicable_track ?? 'ALL').toUpperCase();
+      return app === 'ALL' || r.rubric_id === 'RUB-TICK-STD';
+    }),
+  );
+
+  /** เกณฑ์เฉพาะสายงาน (เช่น RUB-SIZE-IMP-M) — ใช้สำหรับตัวอย่าง/คำสำคัญเสนอขนาด */
+  protected readonly trackSpecificRubrics = computed(() => {
+    const track = this.selectedTrack();
+    return this.rubrics().filter((r) => {
+      if (isReadOnlyRubric(r)) return false;
+      const app = (r.applicable_track ?? 'ALL').toUpperCase();
+      if (app === 'ALL' || r.rubric_id === 'RUB-TICK-STD') return false;
+      if (track === 'ALL') return true;
+      return app === track || (track === 'IMP' && app === 'IMPLEMENT') || (track === 'RND' && app === 'RD');
+    });
+  });
+
+  /** Filtered Rubrics computed by selectedTrack */
   protected readonly filteredRubrics = computed(() => {
     const track = this.selectedTrack();
-    const list = this.rubrics();
+    const list = this.rubrics().filter((r) => !isReadOnlyRubric(r));
     if (track === 'ALL') return list;
     return list.filter((r) => {
       const app = (r.applicable_track ?? 'ALL').toUpperCase();
       return app === 'ALL' || app === track || app.includes(track);
     });
   });
+
+  protected openScoringSettings(): void {
+    void this.router.navigate(['/admin'], { queryParams: { tab: 'scoring' } });
+  }
 
   // Drawer (Side-over Panel) State
   protected readonly drawerOpen = signal<boolean>(false);
@@ -350,13 +373,21 @@ export class AdminRubricsPage implements OnInit {
     const options = [
       { text: 'SIZING (กรอบขนาดงาน)', value: 'SIZING' },
       { text: 'TICKET_SCORE (คะแนนใบงาน 100)', value: 'TICKET_SCORE' },
-      { text: 'EXCEPTION (ข้อยกเว้นพิเศษ)', value: 'EXCEPTION' },
     ];
-    // PERSON_INDEX is edit-only: it is listed only while such a rubric is open, so its name shows.
-    return this.drawerCategory() === 'PERSON_INDEX'
-      ? [...options, { text: 'PERSON_INDEX (ดัชนีรายคน)', value: 'PERSON_INDEX' }]
-      : options;
+    // EXCEPTION และ PERSON_INDEX แสดงเฉพาะเมื่อเปิดแถวเดิมที่มีอยู่แล้ว
+    if (this.drawerCategory() === 'EXCEPTION') {
+      return [...options, { text: 'EXCEPTION (ข้อยกเว้นพิเศษ · ยังไม่ใช้ในสูตร)', value: 'EXCEPTION' }];
+    }
+    if (this.drawerCategory() === 'PERSON_INDEX') {
+      return [...options, { text: 'PERSON_INDEX (ดัชนีรายคน · อ่านอย่างเดียว)', value: 'PERSON_INDEX' }];
+    }
+    return options;
   });
+
+  /** จริงเมื่อกำลังตั้งเกณฑ์ SIZING แบบเฉพาะสายงาน (มีผลเฉพาะตัวอย่าง/คำสำคัญเสนอขนาด) */
+  protected readonly drawerIsTrackSpecificSizing = computed(
+    () => this.drawerCategory() === 'SIZING' && this.drawerTrack() !== 'ALL',
+  );
   protected readonly drawerTrackOptions = [
     { text: 'ALL (ทุกสายงาน)', value: 'ALL' },
     { text: 'IMP (Implement)', value: 'IMP' },

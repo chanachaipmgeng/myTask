@@ -392,6 +392,7 @@ export interface BootstrapSettings {
   trackWeights: TrackWeights;
   alertRules: AlertRules;
   levelOverrides: Record<string, string>;
+  departmentTrackOverrides?: Record<string, string>;
   hoursPerMd: number;
   openprojectMapping: unknown;
   openprojectProjectCatalog?: OpenProjectCatalogEntry[];

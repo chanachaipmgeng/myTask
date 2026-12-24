@@ -12,6 +12,7 @@ import {
   normalizeCycleSettings,
 } from '../../../shared/domain/scorecard-cycle';
 import { DEFAULT_OPENPROJECT_MAPPING, validateMapping } from '../integrations/openproject/openproject.mapper';
+import { normalizeDepartmentTrackOverrides } from '../../../shared/domain/op-team-staging';
 import type { Db, Queryable } from '../db/db.service';
 import { AlertRulesSetting, AppSettings, ConnectionRow, OpenProjectCatalogEntry } from './types';
 import { decryptSecret, encryptSecret } from '../common/crypto';
@@ -62,6 +63,7 @@ export function defaultSettings(): AppSettings {
     },
     alertRules: { ...DEFAULT_ALERTS },
     levelOverrides: {},
+    departmentTrackOverrides: {},
     hoursPerMd: FOCUS_HOURS_PER_MD,
     openprojectMapping: {
       ...DEFAULT_OPENPROJECT_MAPPING,
@@ -152,6 +154,7 @@ export function mergeSettings(raw: Partial<AppSettings> | null | undefined): App
     },
     alertRules: mergeAlertRules(raw.alertRules),
     levelOverrides: { ...(raw.levelOverrides ?? {}) },
+    departmentTrackOverrides: normalizeDepartmentTrackOverrides(raw.departmentTrackOverrides),
     hoursPerMd:
       typeof raw.hoursPerMd === 'number' && raw.hoursPerMd > 0 && raw.hoursPerMd <= 24
         ? raw.hoursPerMd

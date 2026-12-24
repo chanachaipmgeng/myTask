@@ -3,7 +3,7 @@
     head
     [breadcrumb]="pageCrumb('sc-rubrics')"
     [title]="pageName('sc-rubrics')"
-    description="ปรับแต่งเกณฑ์ประเมินขนาดงาน (Sizing), น้ำหนักคะแนนใบงาน (Ticket Score), และสูตรดัชนีชี้วัด (Person Index) แบบไดนามิกโดยไม่ต้องแก้ไขโค้ด"
+    description="จัดการเกณฑ์คะแนนใบงาน 100 คะแนน, กรอบความแม่นยำขนาดงาน (XS–XL) ที่ใช้ร่วมกันทุกสายงาน และคู่มือตัวอย่าง/คำสำคัญเสนอขนาดแยกตามสายงาน"
     periodBadge="v2026.4"
   >
     <div actions class="flex flex-wrap items-center gap-2">
@@ -22,10 +22,10 @@
   <!-- KPI Summary Cards -->
   <div kpi class="pw-kpi-grid-4">
     <app-kpi-stat
-      title="เกณฑ์ทั้งหมด"
+      title="เกณฑ์คำนวณคะแนนกลาง"
       [state]="loading() ? 'loading' : 'ready'"
-      [value]="filteredRubrics().length + ' เกณฑ์'"
-      [hint]="selectedTrack() === 'ALL' ? 'แสดงทุกสายงาน' : 'กรองเฉพาะสาย ' + selectedTrack()"
+      [value]="coreScoringRubrics().length + ' เกณฑ์'"
+      hint="ใช้ร่วมกันทุกสายงาน"
       iconCss="e-icons e-settings"
       accent="teal"
       layout="icon-start"
@@ -126,80 +126,28 @@
     }
   </div>
 
-  <!-- Track Filter Chips -->
-  <div tabs class="flex flex-wrap items-center justify-between gap-2">
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="text-xs font-bold text-muted uppercase tracking-wider">
-        สายงาน:
-      </span>
-      <app-filter-chips
-        [options]="trackOptions()"
-        [value]="selectedTrack()"
-        (valueChange)="selectTrack($event)"
-      />
-    </div>
-    @if (selectedTrack() !== 'ALL') {
-      <app-sf-button
-        cssClass="e-flat e-small text-muted"
-        iconCss="e-icons e-close"
-        (click)="selectTrack('ALL')"
-      >
-        ล้างตัวกรอง (ดูทั้งหมด)
-      </app-sf-button>
-    }
-  </div>
-
-  <div main class="flex flex-col gap-4 min-w-0">
-  <!-- Track-Specific Sizing Guidelines (Bento Cards) -->
-  <app-section-card
-    title="คู่มือเทียบขนาดงาน 6 สายงาน"
-    [subtitle]="'หลักการ ' + hoursPerMd() + ' Focus Hours/MD · ค่าเดียวกับหน้าตั้งค่าการเชื่อมต่อ · แสดงตัวอย่างงานจริงสำหรับสาย: ' + (selectedTrack() === 'ALL' ? 'ทุกสายงาน (มาตรฐานกลาง)' : selectedTrack())"
-  >
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-3">
-      @for (g of sizingGuidelines; track g.size) {
-        <app-section-card
-          variant="nested"
-          [title]="g.trackTitle"
-          [subtitle]="g.baseMd + ' MD (' + g.focusHours + ' ชม.) · ' + g.tolerance"
-          [badge]="'Size ' + g.size + ' · ' + g.sp + ' SP'"
-          [badgeTone]="g.badgeTone"
-        >
-          @if (guidelineExamples()[g.size]; as examples) {
-            @if (examples.length) {
-              <ul class="m-0 pl-4 flex flex-col gap-1 text-xs text-muted leading-relaxed list-disc">
-                @for (ex of examples.slice(0, 3); track $index) {
-                  <li>{{ ex.title }}</li>
-                }
-              </ul>
-            } @else {
-              <p class="m-0 text-xs text-muted leading-relaxed">ยังไม่มีตัวอย่างใบงาน — กด“ตั้งเกณฑ์”เพื่อเพิ่ม</p>
-            }
-          }
-          <app-sf-button
-            cssClass="e-outline e-small"
-            class="self-start mt-auto"
-            iconCss="e-icons e-edit"
-            type="button"
-            (click)="openCreateDrawer('SIZING', selectedTrack(), g.size)"
-          >
-            ตั้งเกณฑ์
-          </app-sf-button>
-        </app-section-card>
-      }
-    </div>
-  </app-section-card>
-
-  <!-- Rubric Registry Grid Section -->
-  <div class="mt-5">
+  <div main class="flex flex-col gap-5 min-w-0">
+    <!-- Section 1: Core Scoring Rubrics (Global across all tracks) -->
     <app-section-card
-      title="ตารางพารามิเตอร์เกณฑ์มาตรฐาน"
-      subtitle="คลิกปุ่ม “แก้ไข” หรือดับเบิลคลิกเพื่อเปิดแผงแก้ไขพารามิเตอร์อย่างละเอียด"
+      title="เกณฑ์กลางที่มีผลต่อคะแนนจริง (ใช้ร่วมกันทุกสายงาน)"
+      subtitle="สูตรคะแนนใบงาน 100 คะแนน (RUB-TICK-STD) และกรอบขนาดมาตรฐาน XS–XL (RUB-SIZE-*) ที่เซิร์ฟเวอร์และหน้าเว็บใช้คำนวณคะแนนจริง · ดับเบิลคลิกแถวเพื่อแก้ไข"
+      badge="ใช้คำนวณจริง · ทุกสายงาน"
+      badgeTone="success"
     >
-      <div actions class="flex items-center gap-2">
+      <div actions class="flex flex-wrap items-center gap-2">
+        <app-sf-button
+          cssClass="e-outline e-small"
+          iconCss="e-icons e-link"
+          type="button"
+          (click)="openScoringSettings()"
+        >
+          สูตรดัชนี 6 สาย &amp; แมปแผนก myProject
+        </app-sf-button>
         <app-sf-button
           cssClass="e-primary e-small"
           iconCss="e-icons e-plus"
-          (click)="openCreateDrawer('SIZING')"
+          type="button"
+          (click)="openCreateDrawer('SIZING', 'ALL')"
         >
           เพิ่มเกณฑ์
         </app-sf-button>
@@ -207,15 +155,103 @@
 
       <div class="overflow-x-auto w-full">
         <app-sf-grid
-          [data]="filteredRubrics()"
+          [data]="coreScoringRubrics()"
           [columns]="columns"
           [options]="gridOptions"
           (actionComplete)="onActionComplete($event)"
           (recordDoubleClick)="onRowDoubleClick($event)"
         />
       </div>
+
+      <p class="m-0 pt-2 text-[11px] text-muted">
+        หมายเหตุ: น้ำหนักดัชนีรายบุคคลทั้ง 6 สายงาน (IMP, R&amp;D, QA, UXBA, SUP, INFRA) และการจับคู่แผนกจาก myProject ตั้งค่าที่หน้า
+        <button type="button" class="underline text-[color:var(--primary)] bg-transparent border-0 p-0 cursor-pointer text-[11px]" (click)="openScoringSettings()">
+          สิทธิ์ RBAC &amp; ตั้งค่า → โควตา &amp; น้ำหนัก
+        </button>
+      </p>
     </app-section-card>
-  </div>
+
+    <!-- Section 2: Track-Specific Sizing Guidelines & Suggestion Keywords -->
+    <app-section-card
+      title="คู่มือเทียบขนาดและคำสำคัญเสนอขนาดตามสายงาน (6 สาย)"
+      [subtitle]="'หลักการ ' + hoursPerMd() + ' Focus Hours/MD · ใช้เป็นคู่มืออ้างอิงและเสนอขนาดงานตอนซิงก์ myProject เท่านั้น (ไม่มีผลต่อคะแนนจนกว่า Lead จะยืนยันขนาด)'"
+      [badge]="selectedTrack() === 'ALL' ? 'มาตรฐานกลาง' : 'สาย ' + selectedTrack()"
+      badgeTone="info"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[color:var(--line)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-muted uppercase tracking-wider">เลือกสายงาน:</span>
+          <app-filter-chips
+            [options]="trackOptions()"
+            [value]="selectedTrack()"
+            (valueChange)="selectTrack($event)"
+          />
+        </div>
+        @if (selectedTrack() !== 'ALL') {
+          <app-sf-button
+            cssClass="e-flat e-small text-muted"
+            iconCss="e-icons e-close"
+            type="button"
+            (click)="selectTrack('ALL')"
+          >
+            กลับไปมาตรฐานกลาง
+          </app-sf-button>
+        }
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-3">
+        @for (g of sizingGuidelines; track g.size) {
+          <app-section-card
+            variant="nested"
+            [title]="g.trackTitle"
+            [subtitle]="g.baseMd + ' MD (' + g.focusHours + ' ชม.) · ' + g.tolerance"
+            [badge]="'Size ' + g.size + ' · ' + g.sp + ' SP'"
+            [badgeTone]="g.badgeTone"
+          >
+            @if (guidelineExamples()[g.size]; as examples) {
+              @if (examples.length) {
+                <ul class="m-0 pl-4 flex flex-col gap-1 text-xs text-muted leading-relaxed list-disc">
+                  @for (ex of examples.slice(0, 3); track $index) {
+                    <li>{{ ex.title }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="m-0 text-xs text-muted leading-relaxed">ยังไม่มีตัวอย่างใบงาน — กด“ตั้งเกณฑ์”เพื่อเพิ่ม</p>
+              }
+            }
+            <app-sf-button
+              cssClass="e-outline e-small"
+              class="self-start mt-auto"
+              iconCss="e-icons e-edit"
+              type="button"
+              (click)="openCreateDrawer('SIZING', selectedTrack(), g.size)"
+            >
+              ตั้งตัวอย่าง / คำสำคัญ
+            </app-sf-button>
+          </app-section-card>
+        }
+      </div>
+
+      @if (trackSpecificRubrics().length > 0) {
+        <div class="mt-4 pt-3 border-t border-[color:var(--line)]">
+          <div class="text-xs font-semibold text-muted mb-2">
+            เกณฑ์ตัวอย่าง/คำสำคัญที่แยกไว้เฉพาะสายงาน ({{ trackSpecificRubrics().length }} รายการ · ดับเบิลคลิกเพื่อแก้ไข)
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @for (r of trackSpecificRubrics(); track r.rubric_id) {
+              <app-sf-button
+                cssClass="e-outline e-small"
+                iconCss="e-icons e-edit"
+                type="button"
+                (click)="openEditDrawer(r.rubric_id)"
+              >
+                {{ r.rubric_id }} · {{ r.applicable_track }}
+              </app-sf-button>
+            }
+          </div>
+        </div>
+      }
+    </app-section-card>
   </div>
 </app-page-workspace>
 
@@ -341,6 +377,11 @@
 
           <!-- SIZING Category -->
           @if (drawerCategory() === 'SIZING') {
+            @if (drawerIsTrackSpecificSizing()) {
+              <div class="p-2.5 rounded-lg border border-[color:var(--line)] bg-sky-500/10 text-[11px] leading-relaxed">
+                <strong>เกณฑ์เฉพาะสาย {{ drawerTrack() }}:</strong> มีผลเฉพาะ <strong>ตัวอย่างใบงาน</strong> และ <strong>คำสำคัญเสนอขนาด</strong> ตอนซิงก์ myProject เท่านั้น · ส่วนค่า Base MD และกรอบความแม่นยำ (Min–Max Ratio) ในสูตรคำนวณคะแนนใช้ตามเกณฑ์กลาง (<code>RUB-SIZE-XS..XL</code>)
+              </div>
+            }
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div class="flex flex-col gap-1">
                 <label class="font-medium text-muted">Story Point (SP)</label>

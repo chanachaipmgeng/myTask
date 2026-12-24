@@ -1,4 +1,28 @@
-import { Track } from './models';
+import { Track, TrackCode, normalizeTrack } from './models';
+
+/** แมปชื่อแผนกจริงใน myProject → สายงานคิดคะแนน (override แทนกฎอัตโนมัติ) */
+export type DepartmentTrackOverrides = Record<string, TrackCode>;
+
+const VALID_TRACK_CODES: ReadonlySet<string> = new Set(['RND', 'IMP', 'QA', 'UXBA', 'SUP', 'INFRA']);
+
+export function normalizeDepartmentTrackOverrides(
+  raw: Record<string, unknown> | null | undefined,
+): DepartmentTrackOverrides {
+  const out: DepartmentTrackOverrides = {};
+  if (!raw || typeof raw !== 'object') {
+    return out;
+  }
+  for (const [dept, val] of Object.entries(raw)) {
+    const key = dept.trim();
+    if (!key || typeof val !== 'string') continue;
+    const upper = val.trim().toUpperCase();
+    const code = upper === 'IMPLEMENT' ? 'IMP' : upper === 'RD' ? 'RND' : upper;
+    if (VALID_TRACK_CODES.has(code)) {
+      out[key] = code as TrackCode;
+    }
+  }
+  return out;
+}
 
 /** โหมด Team Staging — `rd` = POC เฉพาะ R&D, `all` = ทุกทีม */
 export type OpenProjectTeamStaging = 'rd' | 'all';
@@ -14,6 +38,8 @@ export interface DepartmentTeamMap {
   track: Track;
   /** true เมื่อแผนกถือเป็น R&D ตามกฎ staging */
   isRd: boolean;
+  /** 'override' เมื่อมาจากตารางแมปที่แอดมินกำหนดเอง · 'auto' เมื่อมาจากกฎอัตโนมัติ */
+  trackSource: 'override' | 'auto';
 }
 
 /** สร้าง slug สำหรับชื่อทีม/แผนกจาก myProject (รองรับภาษาไทยและอังกฤษ) */
@@ -38,12 +64,13 @@ export function mapDepartmentToTeam(
   department: string | null | undefined,
   unit?: string | null,
   jobTitle?: string | null,
+  overrides?: DepartmentTrackOverrides | null,
 ): DepartmentTeamMap {
   const raw = (department ?? '').trim();
   const lower = raw.toLowerCase();
   const combined = `${raw} ${unit ?? ''} ${jobTitle ?? ''}`.toLowerCase();
   if (!raw) {
-    return { teamId: 'unassigned', teamName: 'ยังไม่ระบุทีม', track: 'Implement', isRd: false };
+    return { teamId: 'unassigned', teamName: 'ยังไม่ระบุทีม', track: 'Implement', isRd: false, trackSource: 'auto' };
   }
   // The unit decides too: some R&D people sit in another department.
   const isRd =
@@ -52,6 +79,18 @@ export function mapDepartmentToTeam(
     lower.includes('research') ||
     lower === 'r&d' ||
     lower.includes('r&d');
+
+  const overrideCode = overrides?.[raw];
+  if (overrideCode && VALID_TRACK_CODES.has(overrideCode)) {
+    const normalized = normalizeTrack(overrideCode);
+    return {
+      teamId: slugifyTeamName(raw),
+      teamName: raw,
+      track: normalized,
+      isRd: normalized === 'RND' || isRd,
+      trackSource: 'override',
+    };
+  }
 
   let track: Track = isRd ? 'RD' : 'Implement';
   if (
@@ -77,6 +116,7 @@ export function mapDepartmentToTeam(
     teamName: raw,
     track,
     isRd,
+    trackSource: 'auto',
   };
 }
 

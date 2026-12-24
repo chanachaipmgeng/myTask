@@ -759,6 +759,103 @@
       · R&amp;D: ส่วนที่คนนั้นไม่มีงานให้วัด (ไม่มี Spike ที่วัดได้ หรือไม่มี Feature/CR ที่ปิด) ไม่ถูกนับเป็น 0 น้ำหนักจะกระจายไปส่วนที่เหลือ
     </p>
   </app-section-card>
+
+  <!-- สูตรดัชนีรายบุคคลครบทั้ง 6 สายงาน -->
+  <app-section-card
+    title="สรุปสูตรดัชนีรายบุคคลทั้ง 6 สายงาน"
+    subtitle="ทุกสายงานใช้สูตรคะแนนใบงาน (100 คะแนน) และกรอบความแม่นยำจากหน้าเกณฑ์คะแนนร่วมกัน แล้วนำมาถ่วงน้ำหนักดัชนีรายบุคคลตามตารางนี้"
+    badge="6 สายงาน"
+    badgeTone="info"
+  >
+    <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+      @for (row of sixTrackFormulas(); track row.code) {
+        <app-section-card variant="nested" [showHead]="false">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <app-status-badge [label]="row.code" [tone]="row.tone" />
+                <strong class="text-sm">{{ row.label }}</strong>
+              </div>
+              <app-status-badge
+                [label]="row.editable ? 'ปรับน้ำหนักได้ด้านบน' : 'สูตรมาตรฐาน'"
+                [tone]="row.editable ? 'violet' : 'secondary'"
+              />
+            </div>
+            <p class="m-0 text-xs text-muted leading-relaxed tabular-nums">{{ row.formula }}</p>
+          </div>
+        </app-section-card>
+      }
+    </div>
+  </app-section-card>
+
+  <!-- ตารางแมป แผนก myProject -> สายงานคิดคะแนน -->
+  <app-section-card
+    title="การแมปแผนก myProject → สายงานคิดคะแนน"
+    subtitle="ระบบดึงชื่อแผนกจาก myProject (customField1) แล้วจับคู่เข้าสายงาน 6 สายอัตโนมัติ · หากต้องการบังคับให้แผนกไหนใช้สูตรสายงานอื่น สามารถกำหนดเองได้โดยไม่ถูกซิงก์ทับ"
+    [badge]="departmentOverrideCount() ? 'กำหนดเอง ' + departmentOverrideCount() + ' แผนก' : 'อัตโนมัติทั้งหมด'"
+    [badgeTone]="departmentOverrideCount() ? 'violet' : 'teal'"
+  >
+    @if (canEdit() && departmentOverrideCount() > 0) {
+      <app-sf-button
+        actions
+        cssClass="e-outline e-small"
+        type="button"
+        [disabled]="departmentTrackSaving()"
+        (click)="onResetDepartmentTracks()"
+      >
+        คืนค่าอัตโนมัติทั้งหมด
+      </app-sf-button>
+    }
+
+    @if (departmentTrackRows().length === 0) {
+      <p class="m-0 text-sm text-muted">ยังไม่มีข้อมูลแผนกจากพนักงานที่ซิงก์เข้ามา (ซิงก์ผู้ใช้จาก myProject ก่อน)</p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="border-b border-[color:var(--line)] text-left text-muted">
+              <th class="py-2 pr-3">แผนกจาก myProject</th>
+              <th class="py-2 pr-3 text-right">พนักงาน</th>
+              <th class="py-2 pr-3">สายงานที่ใช้อยู่</th>
+              <th class="py-2 pr-3">ที่มา</th>
+              <th class="py-2 min-w-[210px]">กำหนดสายงานคิดคะแนน</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of departmentTrackRows(); track row.department) {
+              <tr class="border-b border-[color:var(--line)]/50">
+                <td class="py-2 pr-3 font-medium">
+                  {{ row.department }}
+                  @if (row.mixedRoleTracks) {
+                    <span class="block text-[11px] text-muted">มีบางคนแยกสายตามตำแหน่ง/ฝ่ายย่อย (เช่น QA, UX/BA)</span>
+                  }
+                </td>
+                <td class="py-2 pr-3 text-right tabular-nums">{{ row.count }} คน</td>
+                <td class="py-2 pr-3">
+                  <app-status-badge [label]="row.effectiveTrack + ' · ' + trackShortLabel(row.effectiveTrack)" [tone]="row.tone" />
+                </td>
+                <td class="py-2 pr-3">
+                  <app-status-badge
+                    [label]="row.source === 'override' ? 'กำหนดเอง' : 'อัตโนมัติ (' + row.autoTrack + ')'"
+                    [tone]="row.source === 'override' ? 'violet' : 'secondary'"
+                  />
+                </td>
+                <td class="py-1.5">
+                  <app-sf-dropdown
+                    [items]="departmentTrackOptions"
+                    [value]="row.selectedValue"
+                    [disabled]="!canEdit() || departmentTrackSaving()"
+                    cssClass="e-small"
+                    (valueChange)="onDepartmentTrackChange(row.department, $event)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-section-card>
   </div>
   }
 

@@ -8,9 +8,12 @@ import {
   alertRules,
   canEditAdmin,
   currentViewer,
+  departmentTrackOverrides,
   levelOverrides,
   onTimeTargetPct,
+  resetDepartmentTrackOverrides,
   setAlertRules,
+  setDepartmentTrackOverride,
   setPersonAccess,
   setPersonLevel,
   setTrackWeights,
@@ -27,7 +30,8 @@ import {
   ScoreMetaDto,
   ScoreRecomputeDto,
 } from '../../core/api-client';
-import { AccessRole, Level, Person, normalizeTrack, trackShortLabel } from '../../core/models';
+import { AccessRole, Level, Person, TrackCode, normalizeTrack, trackShortLabel } from '../../core/models';
+import { mapDepartmentToTeam } from '../../../../shared/domain/op-team-staging';
 import { trackToneMap } from '../../shared/ui/badge';
 import {
   ALL_ROLES,
@@ -267,6 +271,138 @@ export class AdminPage {
     { text: 'Lead / Senior (หัวหน้าทีม)', value: 'lead' },
     { text: 'Member (พนักงานทั่วไป)', value: 'member' },
   ];
+  protected readonly departmentTrackOptions = [
+    { text: 'อัตโนมัติ (ตามกฎ myProject)', value: 'AUTO' },
+    { text: 'IMP · Implement', value: 'IMP' },
+    { text: 'RND · R&D', value: 'RND' },
+    { text: 'QA · QA / Tester', value: 'QA' },
+    { text: 'UXBA · UX / BA', value: 'UXBA' },
+    { text: 'SUP · Support', value: 'SUP' },
+    { text: 'INFRA · Infra / DevOps', value: 'INFRA' },
+  ];
+  protected readonly departmentTrackSaving = signal(false);
+
+  protected readonly departmentTrackRows = computed(() => {
+    const overrides = departmentTrackOverrides();
+    const byDept = new Map<string, { count: number; tracks: Set<TrackCode> }>();
+    for (const p of this.scorecard.people()) {
+      if (p.active === false) continue;
+      const dept = (p.department ?? '').trim();
+      if (!dept) continue;
+      const entry = byDept.get(dept) ?? { count: 0, tracks: new Set<TrackCode>() };
+      entry.count += 1;
+      entry.tracks.add(normalizeTrack(p.track));
+      byDept.set(dept, entry);
+    }
+    for (const dept of Object.keys(overrides)) {
+      if (!byDept.has(dept)) {
+        byDept.set(dept, { count: 0, tracks: new Set<TrackCode>() });
+      }
+    }
+    return [...byDept.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'th'))
+      .map(([department, info]) => {
+        const autoTrack = normalizeTrack(mapDepartmentToTeam(department).track);
+        const override = overrides[department] ?? null;
+        const effectiveTrack = override ?? autoTrack;
+        return {
+          department,
+          count: info.count,
+          autoTrack,
+          effectiveTrack,
+          selectedValue: override ?? 'AUTO',
+          source: override ? ('override' as const) : ('auto' as const),
+          mixedRoleTracks: !override && info.tracks.size > 1,
+          tone: trackToneMap[effectiveTrack] ?? 'primary',
+        };
+      });
+  });
+
+  protected readonly departmentOverrideCount = computed(() => Object.keys(departmentTrackOverrides()).length);
+
+  protected readonly sixTrackFormulas = computed(() => {
+    const w = trackWeights();
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    return [
+      {
+        code: 'IMP' as TrackCode,
+        label: 'Implement (IMP)',
+        tone: trackToneMap['IMP'] ?? 'primary',
+        editable: true,
+        formula: `คะแนนใบงาน ${pct(w.implement.ticket)} · แผน ${pct(w.implement.plan)} · ความแม่นยำ ${pct(w.implement.accuracy)} · คุณภาพ ${pct(w.implement.quality)}`,
+      },
+      {
+        code: 'RND' as TrackCode,
+        label: 'R&D (RND)',
+        tone: trackToneMap['RND'] ?? 'teal',
+        editable: true,
+        formula: `หลักฐานส่งมอบ (DoD) ${pct(w.research.dod)} · งานทดลอง (Spike) ${pct(w.research.spike)} · ผลลัพธ์รับเข้า ${pct(w.research.outcome)} · รีวิว & Reopen ${pct(w.research.review)}`,
+      },
+      {
+        code: 'QA' as TrackCode,
+        label: 'QA / Tester (QA)',
+        tone: trackToneMap['QA'] ?? 'info',
+        editable: false,
+        formula: 'คะแนนใบงาน 40% · ความแม่นยำ 25% · คุณภาพ 20% · DoD / แผน 15%',
+      },
+      {
+        code: 'UXBA' as TrackCode,
+        label: 'UX / BA (UXBA)',
+        tone: trackToneMap['UXBA'] ?? 'violet',
+        editable: false,
+        formula: 'ความแม่นยำ 40% · คะแนนใบงาน 25% · คุณภาพ 20% · แผน 15%',
+      },
+      {
+        code: 'SUP' as TrackCode,
+        label: 'Support (SUP)',
+        tone: trackToneMap['SUP'] ?? 'warning',
+        editable: false,
+        formula: 'คะแนนใบงาน 45% · แผน 20% · คุณภาพ 20% · ความแม่นยำ 15%',
+      },
+      {
+        code: 'INFRA' as TrackCode,
+        label: 'Infra / DevOps (INFRA)',
+        tone: trackToneMap['INFRA'] ?? 'coral',
+        editable: false,
+        formula: 'คะแนนใบงาน 40% · คุณภาพ 25% · ความแม่นยำ 20% · แผน 15%',
+      },
+    ];
+  });
+
+  protected async onDepartmentTrackChange(department: string, raw: string): Promise<void> {
+    if (!this.canEdit() || this.departmentTrackSaving()) return;
+    const next: TrackCode | null = raw === 'AUTO' ? null : (raw as TrackCode);
+    if (!setDepartmentTrackOverride(department, next)) return;
+    this.departmentTrackSaving.set(true);
+    try {
+      await this.persistSettings();
+      if (this.usingApi()) {
+        await this.scorecard.reloadFromApi();
+      }
+      this.appendLocalAudit(
+        'settings.department_track',
+        department,
+        next ? `กำหนดสายงานคิดคะแนนเป็น ${next}` : 'คืนค่ากลับเป็นอัตโนมัติตาม myProject',
+      );
+    } finally {
+      this.departmentTrackSaving.set(false);
+    }
+  }
+
+  protected async onResetDepartmentTracks(): Promise<void> {
+    if (!this.canEdit() || this.departmentTrackSaving() || this.departmentOverrideCount() === 0) return;
+    if (!resetDepartmentTrackOverrides()) return;
+    this.departmentTrackSaving.set(true);
+    try {
+      await this.persistSettings();
+      if (this.usingApi()) {
+        await this.scorecard.reloadFromApi();
+      }
+      this.appendLocalAudit('settings.department_track.reset', 'all', 'ล้างการกำหนดสายงานรายแผนกทั้งหมด');
+    } finally {
+      this.departmentTrackSaving.set(false);
+    }
+  }
   protected readonly levels: readonly Level[] = ['Senior', 'Mid', 'Junior', 'FirstMonth'];
   protected readonly viewer = currentViewer;
   protected readonly session = currentSession;
@@ -979,6 +1115,7 @@ export class AdminPage {
         trackWeights: trackWeights(),
         alertRules: alertRules(),
         levelOverrides: levelOverrides(),
+        departmentTrackOverrides: departmentTrackOverrides(),
       });
       this.notice.success('บันทึก settings ไปที่เซิร์ฟเวอร์แล้ว');
     } catch {

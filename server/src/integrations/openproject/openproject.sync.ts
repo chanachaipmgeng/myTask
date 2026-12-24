@@ -1060,7 +1060,7 @@ export class OpenProjectSyncService implements OnModuleInit {
         const unitTitle = user._links?.customField2?.title ?? null;
         const roleTitle = user._links?.customField3?.title ?? null;
         const avatarUrl = normalizeOpenProjectAvatarUrl(user.avatar, opUserId, creds.url);
-        const teamMap = mapDepartmentToTeam(deptTitle, unitTitle, roleTitle);
+        const teamMap = mapDepartmentToTeam(deptTitle, unitTitle, roleTitle, settings.departmentTrackOverrides);
         const staging = this.config.openproject.teamStaging;
         const locked = user.status === 'locked';
 
