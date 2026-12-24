@@ -85,6 +85,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'wk-list', text: 'รายการใบงาน', route: '/work/list', iconCss: 'e-icons e-table' },
       { id: 'wk-timeline', text: 'ไทม์ไลน์ Gantt', route: '/work/timeline', iconCss: 'e-icons e-timeline-work-week' },
       { id: 'wk-backlog', text: 'งานรอเริ่ม', route: '/work/backlog', iconCss: 'e-icons e-folder' },
+      { id: 'wk-projects', text: 'โปรเจกต์ที่ดูแล', textFor: { member: 'โปรเจกต์ของฉัน' }, route: '/work/projects', iconCss: 'e-icons e-folder' },
       { id: 'wk-handoff', text: 'งานค้าง & SLA', route: '/work/handoff', iconCss: 'e-icons e-clock', roles: ['admin', 'lead'] },
     ],
   },
@@ -657,6 +658,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/work/queue') || url.startsWith('/queue')) return 'คิวจ่ายงาน';
   if (url.startsWith('/work/board')) return isMember ? 'บอร์ดงานของฉัน' : 'บอร์ดงาน';
   if (url.startsWith('/work/timeline')) return isMember ? 'ไทม์ไลน์ของฉัน' : 'ไทม์ไลน์งาน';
+  if (url.startsWith('/work/projects')) return isMember ? 'โปรเจกต์ของฉัน' : 'โปรเจกต์ที่ดูแล';
   if (url.startsWith('/work')) return isMember ? 'งานของฉัน' : 'งานทีม';
   if (url.startsWith('/schedule')) return isMember ? 'ปฏิทินงานของฉัน' : 'ปฏิทิน & วันลา';
   if (url.startsWith('/me')) return 'หน้าแรก';

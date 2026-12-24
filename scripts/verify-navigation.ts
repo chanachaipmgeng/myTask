@@ -92,6 +92,8 @@ for (const url of ['/me', '/team', '/work/board', '/org/teams/rd/work/team-time'
 assert.equal(navLabel('ov-cockpit', 'admin'), 'ภาพรวมทุกสายงาน');
 assert.equal(navLabel('wk-summary', 'admin'), 'งานตามกำหนดส่ง');
 assert.equal(navLabel('wk-backlog', 'member'), 'งานรอเริ่ม');
+assert.equal(navLabel('wk-projects', 'member'), 'โปรเจกต์ของฉัน');
+assert.equal(navLabel('wk-projects', 'lead'), 'โปรเจกต์ที่ดูแล');
 assert.equal(navLabel('gt-team', 'lead'), 'ผลงานทีม');
 assert.equal(navLabel('sc-snapshot', 'admin'), 'ตรวจและล็อกคะแนน');
 

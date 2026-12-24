@@ -20,6 +20,7 @@ const TEAM_TABS = [
   { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
   // The assign queue is the「ยังไม่มีผู้รับ」chip on this page (/work/queue redirects there).
   { text: 'งานรอเริ่ม', path: 'backlog', icon: 'e-icons e-folder' },
+  { text: 'โปรเจกต์ที่ดูแล', path: 'projects', icon: 'e-icons e-folder' },
   { text: 'งานค้าง & SLA', path: 'handoff', icon: 'e-icons e-clock' },
 ] as const;
 
@@ -29,6 +30,7 @@ const MINE_TABS = [
   { text: 'รายการใบงาน', path: 'list', icon: 'e-icons e-table' },
   { text: 'ไทม์ไลน์ Gantt', path: 'timeline', icon: 'e-icons e-timeline-work-week' },
   { text: 'งานรอเริ่ม', path: 'backlog', icon: 'e-icons e-folder' },
+  { text: 'โปรเจกต์ของฉัน', path: 'projects', icon: 'e-icons e-folder' },
 ] as const;
 
 @Component({
