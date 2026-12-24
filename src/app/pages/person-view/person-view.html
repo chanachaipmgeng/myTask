@@ -1,42 +1,62 @@
-@if (selectedPerson(); as person) {
+@if (home() || selectedPerson()) {
   <app-page-workspace
     asideMode="right"
-    [defaultCollapsed]="true"
-    asideWidth="310px"
-    persistKey="person-ws-detail-v2"
-    asideTitle="โปรไฟล์พนักงาน"
-    [asideSubtitle]="person.department || trackLabel(person)"
+    [defaultCollapsed]="!home()"
+    [asideWidth]="home() ? '336px' : '310px'"
+    [persistKey]="home() ? 'me-workspace' : 'person-ws-detail-v2'"
+    [asideTitle]="home() ? 'myTask AI Coach' : 'โปรไฟล์พนักงาน'"
+    [asideSubtitle]="home() ? overview.view().trackLabel + ' · ' + overview.view().level : (selectedPerson()?.department || (selectedPerson() ? trackLabel(selectedPerson()!) : ''))"
   >
-    <app-page-head
-      head
-      [title]="'พนักงาน · ' + person.nickname"
-      [avatarPersonId]="person.id"
-      [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
-      [metrics]="headMetrics()"
-    >
-      <div actions class="flex flex-wrap items-center gap-2">
-        @if (gitlabBadge(); as gl) {
-          <span [title]="gl.title"><app-status-badge [label]="gl.label" [tone]="gl.tone" /></span>
-        }
-        <app-sf-button
-          cssClass="e-outline e-small"
-          iconCss="e-icons e-chevron-left"
-          type="button"
-          (click)="clearSelectedPerson()"
-        >
-          {{ canOpenDirectory() ? 'การ์ดทุกคน' : 'กลับหน้าของฉัน' }}
-        </app-sf-button>
-        <app-sf-dropdown
-          [items]="personSwitcherOptions()"
-          [value]="person.id"
-          [personMode]="true"
-          [options]="{ allowFiltering: true, filterBarPlaceholder: 'พิมพ์ชื่อเพื่อสลับคน...', width: '250px' }"
-          (valueChange)="selectPerson($event)"
-        />
-      </div>
-    </app-page-head>
+    @if (home()) {
+      <app-page-head
+        head
+        [title]="pageName('me-bento')"
+        [description]="greetingLine() + ' — ศูนย์ควบคุมภาระงาน ดัชนีคะแนน และ AI Coach ส่วนตัว'"
+        [badge]="overview.view().trackLabel + ' · ' + overview.view().level"
+      >
+        <div actions class="flex flex-wrap items-center gap-2">
+          @if (gitlabBadge(); as gl) {
+            <span [title]="gl.title"><app-status-badge [label]="gl.label" [tone]="gl.tone" /></span>
+          }
+          <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
+            ตารางคะแนน
+          </app-sf-button>
+        </div>
+      </app-page-head>
+    } @else if (selectedPerson(); as person) {
+      <app-page-head
+        head
+        [title]="'พนักงาน · ' + person.nickname"
+        [avatarPersonId]="person.id"
+        [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
+        [metrics]="headMetrics()"
+      >
+        <div actions class="flex flex-wrap items-center gap-2">
+          @if (gitlabBadge(); as gl) {
+            <span [title]="gl.title"><app-status-badge [label]="gl.label" [tone]="gl.tone" /></span>
+          }
+          <app-sf-button
+            cssClass="e-outline e-small"
+            iconCss="e-icons e-chevron-left"
+            type="button"
+            (click)="clearSelectedPerson()"
+          >
+            {{ canOpenDirectory() ? 'การ์ดทุกคน' : 'กลับหน้าของฉัน' }}
+          </app-sf-button>
+          <app-sf-dropdown
+            [items]="personSwitcherOptions()"
+            [value]="person.id"
+            [personMode]="true"
+            [options]="{ allowFiltering: true, filterBarPlaceholder: 'พิมพ์ชื่อเพื่อสลับคน...', width: '250px' }"
+            (valueChange)="selectPerson($event)"
+          />
+        </div>
+      </app-page-head>
+    }
 
-    <app-closed-data-notice notices [source]="closedSource" />
+    @if (closedSource(); as source) {
+      <app-closed-data-notice notices [source]="source" />
+    }
     <app-person-overview-cards kpi [overview]="overview" (heldClick)="showHeld()" />
 
     <nav tabs class="hub-underline-tabs" appTabScroller role="tablist" aria-label="มุมมองคน">
@@ -59,12 +79,19 @@
       @if (activeTab() === 'overview') {
         <app-person-overview [overview]="overview" (historyClick)="setTab('tickets')" />
         @if (showHeldCard()) {
-          <app-held-tickets #heldCard [held]="overview.held()" [personName]="person.nickname" />
+          <app-held-tickets
+            #heldCard
+            [held]="overview.held()"
+            [personName]="mine() ? '' : (selectedPerson()?.nickname ?? '')"
+          />
         }
       }
 
       @if (activeTab() === 'work') {
-        <app-section-card title="งานของคนนี้" subtitle="คนนี้มาจากหน้ารายคน ชิปสถานะกรองตารางนี้โดยไม่สลับเป็นของทีม">
+        <app-section-card
+          [title]="mine() ? 'งานของฉัน' : 'งานของคนนี้'"
+          [subtitle]="mine() ? 'ชิปสถานะกรองตารางนี้ โดยไม่สลับเป็นของทีม' : 'คนนี้มาจากหน้ารายคน ชิปสถานะกรองตารางนี้โดยไม่สลับเป็นของทีม'"
+        >
           <app-ticket-browse-bar
             [status]="browse.status()"
             [statusCounts]="statusCounts()"
@@ -92,7 +119,7 @@
       }
 
       @if (activeTab() === 'tickets') {
-        <app-section-card title="คะแนนใบงาน" subtitle="ดัชนีและใบที่ปิดของคนนี้ในปีนี้">
+        <app-section-card title="คะแนนใบงาน" [subtitle]="mine() ? 'ดัชนีและใบที่ปิดของฉันในปีนี้' : 'ดัชนีและใบที่ปิดของคนนี้ในปีนี้'">
           <p class="person-ws__hint">
             ดัชนี {{ closedTickets().length > 0 && personRow() ? personRow()!.index.toFixed(1) : '—' }}
             · แผน {{ closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—' }}
@@ -122,23 +149,26 @@
       }
 
       @if (activeTab() === 'schedule') {
-        <app-person-calendar [personId]="selectedPersonId()" [tickets]="closedSource.tickets()" />
+        <app-person-calendar [personId]="personId()" [tickets]="tickets()" />
       }
 
       @if (activeTab() === 'analysis') {
-        <!-- Full per-person analysis (was /people/:id): charts, ticket lists, KPI rubric, AI Coach, manage dialog. -->
         @defer (on immediate) {
-          <app-person-dashboard [embedded]="true" [forPersonId]="person.id" />
+          <app-person-dashboard [embedded]="true" [forPersonId]="personId()" />
         } @loading (minimum 150ms) {
           <app-section-card title="กำลังโหลดการวิเคราะห์รายคน...">
-            <p class="person-ws__hint m-0">กำลังเตรียมกราฟและตารางของ {{ person.nickname }}</p>
+            <p class="person-ws__hint m-0">กำลังเตรียมกราฟและตารางของ {{ selectedPerson()?.nickname || overview.view().name }}</p>
           </app-section-card>
         }
       }
 
       @if (activeTab() === 'git') {
         <div class="flex flex-wrap gap-2">
-          <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" queryParamsHandling="preserve">เปิด Git &amp; MR ของทีม</app-sf-button>
+          @if (home()) {
+            <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" [queryParams]="{ scope: 'mine' }">เปิด Git &amp; MR ของฉัน</app-sf-button>
+          } @else {
+            <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" queryParamsHandling="preserve">เปิด Git &amp; MR ของทีม</app-sf-button>
+          }
         </div>
         <div class="person-ws__kpi-grid" appStagger [staggerStep]="45">
           <app-kpi-stat
@@ -329,7 +359,6 @@
                         [href]="b.webUrl"
                         target="_blank"
                         rel="noopener"
-
                         cssClass="e-outline e-small"
                       >
                         เปิดใน Git
@@ -344,34 +373,167 @@
       }
     </div>
 
-    <aside aside class="person-ws__profile" aria-label="โปรไฟล์สั้น">
-      <div class="person-ws__profile-head">
-        <app-person-avatar [personId]="person.id" [name]="person.fullName || person.nickname" size="lg" />
-        <div class="min-w-0">
-          <p class="person-ws__profile-role">{{ person.jobTitle || person.role }} · {{ trackLabel(person) }}</p>
-        </div>
-      </div>
-      <ul class="person-ws__profile-facts">
-        <li><span>แผนก</span><span>{{ person.department || '—' }}</span></li>
-        <li><span>ฝ่าย</span><span>{{ person.unit || '—' }}</span></li>
-        <li><span>อีเมล</span><span>{{ person.email || '—' }}</span></li>
-        <li><span>ระดับ</span><span>{{ person.level }}</span></li>
-      </ul>
-      <div class="person-ws__bars">
-        <div>
-          <div class="person-ws__bar-label">
-            <span>โควตาสัปดาห์ (MD)</span>
-            <span>{{ personRow()?.quota ?? '—' }}</span>
+    @if (home()) {
+      <div aside class="flex flex-col gap-3">
+        <app-section-card
+          class="cosmic-border-beam"
+          variant="nested"
+          title="โค้ชคะแนน & คำสั่งด่วน"
+          glowTone="ai"
+        >
+          <div actions class="flex flex-wrap items-center gap-1.5">
+            <app-sf-button
+              cssClass="e-btn-violet e-small"
+              iconCss="e-icons e-comment-show"
+              type="button"
+              (click)="openAiCopilot()"
+            >
+              AI Copilot
+            </app-sf-button>
+            <app-sf-button cssClass="e-flat e-small" routerLink="/insights/ols">วิเคราะห์เต็ม</app-sf-button>
           </div>
-          <app-sf-progress
-            id="pw-quota"
-            height="10"
-            [value]="quotaProgress()"
-            [options]="{ trackThickness: 10, progressThickness: 10 }"
-          />
-        </div>
+
+          <div class="me-coach-insights">
+            @if (overview.coaching(); as coach) {
+              <div class="me-insight-row" data-tone="amber">
+                <span class="me-insight-row__icon e-icons e-star-filled" aria-hidden="true"></span>
+                <div class="me-insight-row__text">
+                  <strong>จุดแข็งเด่นชัด</strong>
+                  <span>{{ coach.strengthNote }}</span>
+                </div>
+              </div>
+              <div class="me-insight-row" data-tone="cyan">
+                <span class="me-insight-row__icon e-icons e-arrow-up" aria-hidden="true"></span>
+                <div class="me-insight-row__text">
+                  <strong>โฟกัสสปรินต์ถัดไป</strong>
+                  <span>{{ coach.coachingFocus }}</span>
+                </div>
+              </div>
+            } @else {
+              <div class="me-insight-row" data-tone="violet">
+                <span class="me-insight-row__icon e-icons e-chart" aria-hidden="true"></span>
+                <div class="me-insight-row__text">
+                  <strong>พร้อมวิเคราะห์พัฒนาการ</strong>
+                  <span>ปิดใบงานเพิ่มเพื่อให้ระบบสรุปจุดแข็งและแนวโน้มรายบุคคล</span>
+                </div>
+              </div>
+            }
+
+            <div
+              class="me-insight-row"
+              [attr.data-tone]="overview.dataState() !== 'ready' ? null : overview.overdueOrRiskCount() > 0 ? 'danger' : 'emerald'"
+              [class.is-clickable]="overview.risks().length > 0"
+              [attr.role]="overview.risks().length > 0 ? 'button' : null"
+              [attr.tabindex]="overview.risks().length > 0 ? 0 : null"
+              (click)="overview.risks().length > 0 && openTicket(overview.risks()[0].ticketId)"
+              (keydown.enter)="overview.risks().length > 0 && openTicket(overview.risks()[0].ticketId)"
+            >
+              <span class="me-insight-row__icon e-icons" [class.e-warning]="overview.overdueOrRiskCount() > 0" [class.e-check]="overview.overdueOrRiskCount() === 0" aria-hidden="true"></span>
+              <div class="me-insight-row__text">
+                @if (overview.dataState() !== 'ready') {
+                  <strong>{{ overview.dataState() === 'loading' ? 'กำลังโหลดใบงาน…' : 'โหลดใบงานไม่สำเร็จ' }}</strong>
+                } @else if (overview.overdueOrRiskCount() > 0) {
+                  <strong>มี {{ overview.overdueOrRiskCount() }} งานต้องเฝ้าระวัง</strong>
+                  <span>{{ overview.risks()[0]?.ticketId ? overview.risks()[0].ticketId + ' · ' + overview.risks()[0].title : 'ตรวจกำหนดส่งเพื่อรักษาคะแนน On-time' }}</span>
+                } @else {
+                  <strong>แผนส่งมอบอยู่ในกรอบเวลา</strong>
+                  <span>ไม่มีใบงานเลยกำหนดหรือเสี่ยงล่าช้าในตอนนี้</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (coachReply(); as reply) {
+            <div class="me-coach-reply">
+              <div class="me-coach-reply__head">
+                <strong>{{ reply.headline }}</strong>
+                <app-sf-tooltip content="ปิดคำตอบ" position="BottomCenter">
+                  <app-sf-button
+                    cssClass="e-flat e-small"
+                    type="button"
+                    iconCss="e-icons e-close"
+                    aria-label="ปิดคำตอบ"
+                    (click)="clearCoachReply()"
+                  ></app-sf-button>
+                </app-sf-tooltip>
+              </div>
+              <p class="me-coach-reply__detail">{{ reply.detail }}</p>
+              <div class="me-coach-reply__actions">
+                @if (reply.ticketId) {
+                  <app-sf-button cssClass="e-primary e-small" type="button" (click)="openTicket(reply.ticketId)">
+                    เปิดใบงาน {{ reply.ticketId }}
+                  </app-sf-button>
+                }
+                @if (reply.route) {
+                  <app-sf-button cssClass="e-outline e-small" [routerLink]="reply.route">{{ reply.routeLabel || 'เปิดดู' }}</app-sf-button>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="me-coach-bottom">
+            <div class="me-coach-chips">
+              @for (prompt of quickPrompts; track prompt) {
+                <app-sf-button cssClass="e-outline e-small" type="button" (click)="runQuickPrompt(prompt)">{{ prompt }}</app-sf-button>
+              }
+            </div>
+
+            <form class="me-coach-form" (submit)="submitCoachPrompt($event)">
+              <span class="me-coach-form__spark" aria-hidden="true">✦</span>
+              <input
+                type="text"
+                class="me-coach-form__input"
+                placeholder="พิมพ์คำสั่งด่วนหรือรหัสใบงาน..."
+                aria-label="คำสั่งด่วนหรือค้นหาใบงานของฉัน"
+                [value]="coachQuery()"
+                (input)="onCoachInput($event)"
+              />
+              <app-sf-tooltip content="ค้นหา / ทำตามคำสั่ง" position="TopCenter">
+                <app-sf-button cssClass="e-btn-violet e-small" type="submit" aria-label="ค้นหา / ทำตามคำสั่ง">
+                  <span class="e-icons e-send"></span>
+                </app-sf-button>
+              </app-sf-tooltip>
+            </form>
+          </div>
+        </app-section-card>
+
+        <app-section-card variant="nested" title="ทางลัดของฉัน">
+          <div class="grid grid-cols-2 gap-1.5">
+            <app-sf-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</app-sf-button>
+            <app-sf-button cssClass="e-outline e-small" routerLink="/me/privacy">ความเป็นส่วนตัว</app-sf-button>
+          </div>
+        </app-section-card>
       </div>
-    </aside>
+    } @else if (selectedPerson(); as person) {
+      <aside aside class="person-ws__profile" aria-label="โปรไฟล์สั้น">
+        <div class="person-ws__profile-head">
+          <app-person-avatar [personId]="person.id" [name]="person.fullName || person.nickname" size="lg" />
+          <div class="min-w-0">
+            <p class="person-ws__profile-role">{{ person.jobTitle || person.role }} · {{ trackLabel(person) }}</p>
+          </div>
+        </div>
+        <ul class="person-ws__profile-facts">
+          <li><span>แผนก</span><span>{{ person.department || '—' }}</span></li>
+          <li><span>ฝ่าย</span><span>{{ person.unit || '—' }}</span></li>
+          <li><span>อีเมล</span><span>{{ person.email || '—' }}</span></li>
+          <li><span>ระดับ</span><span>{{ person.level }}</span></li>
+        </ul>
+        <div class="person-ws__bars">
+          <div>
+            <div class="person-ws__bar-label">
+              <span>โควตาสัปดาห์ (MD)</span>
+              <span>{{ personRow()?.quota ?? '—' }}</span>
+            </div>
+            <app-sf-progress
+              id="pw-quota"
+              height="10"
+              [value]="quotaProgress()"
+              [options]="{ trackThickness: 10, progressThickness: 10 }"
+            />
+          </div>
+        </div>
+      </aside>
+    }
   </app-page-workspace>
 } @else {
   <app-section-card title="ไม่พบพนักงาน" subtitle="รหัสใน URL อาจไม่อยู่ในสิทธิ์หรือยังไม่ซิงก์">
