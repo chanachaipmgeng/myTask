@@ -17,6 +17,7 @@ import {
   monthGrid,
   summarizeMonth,
 } from '../../../../shared/domain/person-calendar';
+import { dailyTimeLogFrom, mustLogTime } from '../../../../shared/domain/time-log';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, TeamTimeResponse } from '../../core/api-client';
 import { injectLeaveSyncNote } from '../../core/leave-sync-note';
@@ -35,6 +36,7 @@ import {
   KpiStatCardComponent,
   SectionCardComponent,
   StatusBadgeComponent,
+  formatDateOnly,
 } from '../../shared/ui';
 import { DUE_LABEL, dayOffNote, dayStatusBadge, weekdayLabel } from './calendar-labels';
 import { DayDrawerComponent, DrawerDay } from './day-drawer';
@@ -142,6 +144,21 @@ export class PersonCalendarComponent {
   });
   protected readonly writeback = computed(() => this.current()?.data?.writeback === true);
 
+  // ---- Whether they must log every day ----
+  private readonly track = computed(() => this.scorecard.roster().find((p) => p.id === this.personId())?.track);
+  private readonly logFrom = computed(() => dailyTimeLogFrom(this.track()));
+  /** The month on screen has days whose hours are asked of this person, and the reader may see them. */
+  protected readonly judgesHours = computed(() => {
+    const from = this.logFrom();
+    return this.canSeeHours() && from !== null && this.month() >= from.slice(0, 7);
+  });
+  protected readonly hoursNote = computed(() => {
+    const git = 'จุดขาว = มีกิจกรรม Git';
+    if (this.judgesHours()) return `ส้ม = ลงยังไม่ครบ · เทา = ยังไม่ลง · ${git}`;
+    const from = this.logFrom();
+    return `${from ? `เริ่มลงเวลารายวัน ${formatDateOnly(from)}` : 'สายงานนี้ไม่ต้องลงเวลารายวัน'} · ${git}`;
+  });
+
   /** Bumped per load so a slow answer for another month or person never replaces a newer one. */
   private loadSeq = 0;
 
@@ -178,6 +195,7 @@ export class PersonCalendarComponent {
       ...monthGrid(this.month()),
       today: todayInBangkok(),
       hoursPerDay: this.current()?.data?.hoursPerDayTarget ?? 6,
+      mustLog: (date) => mustLogTime(this.track(), date),
       hours: this.hoursState() === 'ready' ? this.row()!.days : null,
       tickets: this.tickets(),
       dayOff: dayOffBook(this.scorecard.holidays(), this.scorecard.leaves()),
@@ -328,7 +346,7 @@ export class PersonCalendarComponent {
     });
     const hours = (day: CalendarDay) => {
       const badge = dayStatusBadge(day)!;
-      return item(day, day.ticketIds.join(', ') || `${day.hours}/${day.target} ชม.`, badge.label, badge.tone);
+      return item(day, day.ticketIds.join(', ') || (day.target > 0 ? `${day.hours}/${day.target} ชม.` : `${day.hours} ชม.`), badge.label, badge.tone);
     };
     return {
       short: month.filter((day) => day.status === 'missing' || day.status === 'short').map(hours).reverse(),
@@ -351,17 +369,21 @@ export class PersonCalendarComponent {
   });
   protected readonly listTabs = computed<FilterChipOption[]>(() => {
     const lists = this.lists();
-    const hours = [
-      { id: 'short', label: 'ยังไม่ครบ', count: lists.short.length },
-      { id: 'logged', label: 'ลงแล้ว', count: lists.logged.length },
-    ];
+    const short = { id: 'short', label: 'ยังไม่ครบ', count: lists.short.length };
+    const logged = { id: 'logged', label: 'ลงแล้ว', count: lists.logged.length };
     return [
-      ...(this.canSeeHours() ? hours : []),
+      ...(this.judgesHours() ? [short] : []),
+      ...(this.canSeeHours() ? [logged] : []),
       { id: 'due', label: 'ครบกำหนด', count: lists.due.length },
       { id: 'off', label: 'ลา/หยุด', count: lists.off.length },
     ];
   });
-  protected readonly listTab = computed<ListTab>(() => this.pickedTab() ?? (this.canSeeHours() ? 'short' : 'due'));
+  protected readonly listTab = computed<ListTab>(() => {
+    const picked = this.pickedTab();
+    // Another month may not have the list that was picked.
+    if (picked && this.listTabs().some((tab) => tab.id === picked)) return picked;
+    return this.judgesHours() ? 'short' : 'due';
+  });
   protected readonly listItems = computed(() => this.lists()[this.listTab()]);
   protected readonly emptyText = computed(() => {
     const tab = this.listTab();

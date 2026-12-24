@@ -455,7 +455,7 @@ export class IntegrationsPage {
     { key: 'rdWorkTrack', label: 'แนวงานวิจัย', hint: 'แนวงาน R&D จากฟิลด์กำหนดเอง' },
     { key: 'spikeOutcome', label: 'ผลงานทดลอง', hint: 'ผลงานทดลอง / PoC จากฟิลด์กำหนดเอง' },
     { key: 'estimatedHours', label: 'Estimated Man-hours (ชม. ประมาณการ)', hint: 'เช่น customField190 · ใช้เมื่อ estimatedTime ว่าง' },
-    { key: 'actualHours', label: 'Actual Man-hours (ชม. ทำจริง)', hint: 'เช่น customField189 · ใช้เมื่อ spentTime ว่าง' },
+    { key: 'actualHours', label: 'Actual Man-hours (ชม. ทำจริง)', hint: 'เช่น customField189 · เทียบกับเวลาที่ลงในใบ ใช้ค่าที่มากกว่า' },
     { key: 'testFailedCount', label: 'Test Failed (จำนวนครั้งทดสอบไม่ผ่าน)', hint: 'เช่น customField127 · นับร่วมกับ reopen' },
     { key: 'testFailedExtra', label: 'Test Failed+1 (เคสเพิ่มเติม)', hint: 'เช่น customField128' },
     { key: 'testFailType', label: 'Test Failed Type', hint: 'multi-select · เช่น customField198' },

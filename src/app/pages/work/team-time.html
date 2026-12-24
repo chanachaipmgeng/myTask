@@ -5,7 +5,7 @@
   persistKey="team-time-v2"
   asideTitle="สรุป & สัญลักษณ์"
 >
-  <app-page-head head [title]="pageName('gt-team-time')" description="ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม เทียบเกณฑ์ 6 ชม./วัน · กดช่องเพื่อดูรายละเอียดของวัน">
+  <app-page-head head [title]="pageName('gt-team-time')" description="ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม · ทีม R&D ลงรายวันเทียบเกณฑ์ 6 ชม./วัน ตั้งแต่ 1 ม.ค. 2027 · กดช่องเพื่อดูรายละเอียดของวัน">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
       <app-scope-link />
       <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
@@ -161,7 +161,7 @@
       <app-section-card title="คำอธิบายสัญลักษณ์" variant="nested">
         <p class="legend muted m-0 flex flex-wrap gap-2 text-xs">
           <span><span class="legend-swatch legend-swatch--empty"></span>ยังไม่ลง / ว่าง</span>
-          <span><span class="legend-swatch legend-swatch--off"></span>วันหยุด / ลา (ไม่นับขาด)</span>
+          <span><span class="legend-swatch legend-swatch--off"></span>วันหยุด ลา หรือไม่ต้องลงรายวัน (ไม่นับขาด)</span>
           <span><span class="legend-swatch legend-swatch--warn"></span>ยังไม่ครบ {{ matrix.hoursPerDayTarget }} ชม.</span>
           <span><span class="legend-swatch legend-swatch--ok"></span>ครบเป้า</span>
           <span>· จุดเขียว = มี push/merge บน GitLab</span>

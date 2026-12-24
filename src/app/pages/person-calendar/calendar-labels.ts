@@ -22,7 +22,7 @@ export function dayOffNote(day: { holiday: string | null; leave: { label: string
 export function dayStatusBadge(day: { date: string; hours: number | null; target: number }): { label: string; tone: BadgeTone } | null {
   const { hours, target } = day;
   if (hours === null) return null;
-  if (target <= 0) return hours > 0 ? { label: 'ลงในวันหยุด', tone: 'success' } : { label: 'ไม่ต้องลงเวลา', tone: 'secondary' };
+  if (target <= 0) return hours > 0 ? { label: 'ลงแล้ว', tone: 'success' } : { label: 'ไม่ต้องลงเวลา', tone: 'secondary' };
   if (hours + 0.01 >= target) return { label: 'ลงครบ', tone: 'success' };
   if (day.date > todayInBangkok()) return { label: hours > 0 ? 'ลงล่วงหน้า' : 'ยังไม่ถึง', tone: 'secondary' };
   if (hours > 0) return { label: `ขาด ${Math.round((target - hours) * 10) / 10} ชม.`, tone: 'warning' };

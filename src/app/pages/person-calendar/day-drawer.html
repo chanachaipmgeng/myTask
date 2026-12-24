@@ -5,7 +5,7 @@
         <div class="drawer-summary">
           <div class="drawer-summary__hours">
             <strong class="text-2xl tabular-nums">{{ d.hours }}</strong>
-            <span class="muted text-sm">/ {{ d.target }} ชม.</span>
+            <span class="muted text-sm">{{ d.target > 0 ? '/ ' + d.target + ' ชม.' : 'ชม.' }}</span>
           </div>
           <div class="flex items-center gap-1.5">
             @if (d.hasGit) {
