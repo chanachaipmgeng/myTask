@@ -343,6 +343,7 @@ export class TicketsPage {
       columnChooser: true,
       excelExport: true,
       csvExport: true,
+      pdfExport: true,
       autoFreezeDesktop: 2,
       exportFileName: this.isMine() ? 'my-tickets-scorecard' : 'team-tickets-scorecard',
       remote: this.useRemote(),

@@ -134,6 +134,7 @@ export class PeopleBoard {
     columnChooser: true,
     excelExport: true,
     csvExport: true,
+    pdfExport: true,
     exportFileName: 'people-scorecard',
   });
   protected readonly trackToneMap = trackToneMap;

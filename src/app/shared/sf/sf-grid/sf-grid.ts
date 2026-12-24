@@ -15,7 +15,10 @@ import {
   AggregateRowModel,
   AggregateService,
   ColumnChooserService,
+  ContextMenuItem,
+  ContextMenuService,
   DataStateChangeEventArgs,
+  DetailRowService,
   EditService,
   EditSettingsModel,
   ExcelExportService,
@@ -28,19 +31,26 @@ import {
   GridModule,
   GroupService,
   GroupSettingsModel,
+  InfiniteScrollService,
   PageService,
   PageSettingsModel,
+  PdfExportService,
   ReorderService,
   ResizeService,
   RowDataBoundEventArgs,
+  RowDDService,
   RowSelectEventArgs,
   SearchService,
+  SelectionService,
+  SelectionSettingsModel,
   SortService,
   SortSettingsModel,
   TextWrapSettingsModel,
   ToolbarItems,
   ToolbarService,
+  VirtualScrollService,
 } from '@syncfusion/ej2-angular-grids';
+import { pdfExportTheme } from './pdf-export-theme';
 import { SfButtonComponent } from '../sf-button/sf-button';
 import { ClickEventArgs } from '@syncfusion/ej2-navigations';
 import { TicketDetailService } from '../../../core/ticket-detail.service';
@@ -139,11 +149,30 @@ export interface SfGridOptions {
   columnChooser?: boolean;
   excelExport?: boolean;
   csvExport?: boolean;
+  /** Adds the PDF toolbar button. Thai text uses the embedded export font. */
+  pdfExport?: boolean;
   exportFileName?: string;
   resizable?: boolean;
   reorderable?: boolean;
   allowTextWrap?: boolean;
   enablePersistence?: boolean;
+  /** Turns paging off. Ignored on remote grids, which keep `dataStateChange`. */
+  virtualScroll?: boolean;
+  /** Turns paging off. Ignored while virtual scroll is on, and on remote grids. */
+  infiniteScroll?: boolean;
+  /** Cell selection so Ctrl+C copies cells. Leaves row click alone when off. */
+  clipboard?: boolean;
+  /** Leading checkbox column. Off unless a page asks for it. */
+  checkboxSelection?: boolean;
+  contextMenu?: boolean;
+  /** Reorders rows inside this grid. Off unless a page asks for it. */
+  rowDragDrop?: boolean;
+  /** Shows the `detailTemplate` input under the row. Named apart from GridModel.detailTemplate. */
+  detailRows?: boolean;
+  /** Shows the `rowTemplate` input. The template must render the `<tr>`. Named apart from GridModel.rowTemplate. */
+  customRow?: boolean;
+  /** Lets one non-frozen column take leftover width. Off by default. */
+  fillColumn?: boolean;
   /** Adaptive frozen columns on desktop (automatically 1 on tablet, 0 on mobile) */
   autoFreezeDesktop?: number;
   height?: string | number;
@@ -228,6 +257,7 @@ const GRID_BOUND = [
   'columnChooser',
   'excelExport',
   'csvExport',
+  'pdfExport',
   'exportFileName',
   'resizable',
   'reorderable',
@@ -236,6 +266,21 @@ const GRID_BOUND = [
   'extraToolbar',
   'motion',
   'remote',
+  'virtualScroll',
+  'infiniteScroll',
+  'clipboard',
+  'checkboxSelection',
+  'contextMenu',
+  'rowDragDrop',
+  'detailRows',
+  'customRow',
+  'fillColumn',
+  'allowPdfExport',
+  'enableVirtualization',
+  'enableInfiniteScrolling',
+  'allowRowDragAndDrop',
+  'selectionSettings',
+  'contextMenuItems',
 ] as const;
 let nextGridId = 1;
 
@@ -263,10 +308,17 @@ const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegi
     FreezeService,
     ColumnChooserService,
     ExcelExportService,
+    PdfExportService,
     ToolbarService,
     AggregateService,
     ReorderService,
     EditService,
+    SelectionService,
+    ContextMenuService,
+    DetailRowService,
+    RowDDService,
+    VirtualScrollService,
+    InfiniteScrollService,
   ],
   template: `
     <app-motion-wrapper
@@ -297,6 +349,7 @@ const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegi
         [textWrapSettings]="textWrapSettings"
         [showColumnChooser]="columnChooser()"
         [allowExcelExport]="excelExport() || csvExport()"
+        [allowPdfExport]="pdfExport()"
         [enablePersistence]="enablePersistence()"
         [frozenColumns]="adaptiveFrozenColumns()"
         [toolbar]="toolbar()"
@@ -305,6 +358,12 @@ const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegi
         [gridLines]="options().gridLines ?? 'Horizontal'"
         [editSettings]="options().editSettings!"
         [aggregates]="aggregateRows()"
+        [enableVirtualization]="virtualScroll()"
+        [enableInfiniteScrolling]="infiniteScroll()"
+        [allowRowDragAndDrop]="rowDragDrop()"
+        [rowDropSettings]="rowDropSettings()"
+        [selectionSettings]="selectionSettings()"
+        [contextMenuItems]="contextMenuItems()"
         (toolbarClick)="onToolbarClick($event)"
         (rowSelected)="rowSelected.emit($event)"
         (rowDataBound)="rowDataBound.emit($event)"
@@ -313,14 +372,27 @@ const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegi
         (dataBound)="onDataBound()"
         (dataStateChange)="onDataStateChange($event)"
       >
+        @if (detailRow(); as tpl) {
+          <ng-template #detailTemplate let-rowData>
+            <ng-container *ngTemplateOutlet="tpl; context: { $implicit: rowData }"></ng-container>
+          </ng-template>
+        }
+        @if (customRowTemplate(); as tpl) {
+          <ng-template #rowTemplate let-rowData>
+            <ng-container *ngTemplateOutlet="tpl; context: { $implicit: rowData }"></ng-container>
+          </ng-template>
+        }
         <e-columns>
+          @if (checkboxSelection()) {
+            <e-column type="checkbox" width="48" [allowFiltering]="false" [allowSorting]="false"></e-column>
+          }
           @for (col of columns(); track col.field || col.headerText) {
             @let tpl = templateFor(col);
             <e-column
               [field]="col.field!"
               [headerText]="col.headerText"
-              [width]="col.width ?? 'auto'"
-              [minWidth]="col.minWidth ?? 60"
+              [width]="widthOf(col)"
+              [minWidth]="minWidthOf(col)"
               [textAlign]="col.textAlign ?? 'Left'"
               [format]="col.format!"
               [type]="col.type!"
@@ -684,6 +756,8 @@ export class SfGridComponent {
   readonly cellTemplates = input<Record<string, TemplateRef<{ $implicit: any }>>>({});
   readonly aggregates = input<readonly SfGridAggregate[]>([]);
   readonly options = input<SfGridOptions & Partial<GridModel>>({});
+  readonly detailTemplate = input<TemplateRef<{ $implicit: unknown }> | null>(null);
+  readonly rowTemplate = input<TemplateRef<{ $implicit: unknown }> | null>(null);
   /**
    * Remote grids: loads the choices of a column filter menu from the API (`remoteFilter` field).
    * Without it a remote grid has no column filters.
@@ -705,6 +779,7 @@ export class SfGridComponent {
   }
   /** Syncfusion custom remote binding — ยิงเมื่อ paging/sorting/filtering/search */
   readonly dataStateChange = output<DataStateChangeEventArgs>();
+  readonly selectionChange = output<object[]>();
 
   constructor() {
     watchSfOptions(this.gridQuery, this.options, GRID_BOUND);
@@ -905,7 +980,10 @@ export class SfGridComponent {
       !Array.isArray(raw) && raw && 'count' in raw ? Number((raw as SfGridRemoteData).count) : rows.length;
     return `${total}:${rows.length}:${headKey}`;
   });
-  protected readonly paging = computed(() => this.options().paging ?? true);
+  protected readonly paging = computed(() => {
+    if (this.virtualScroll() || this.infiniteScroll()) return false;
+    return this.options().paging ?? true;
+  });
   protected readonly sorting = computed(() => this.options().sorting ?? true);
   protected readonly grouping = computed(() => this.options().grouping ?? false);
   protected readonly resizable = computed(() => this.options().resizable ?? true);
@@ -914,10 +992,45 @@ export class SfGridComponent {
   protected readonly columnChooser = computed(() => this.options().columnChooser ?? false);
   protected readonly excelExport = computed(() => this.options().excelExport ?? false);
   protected readonly csvExport = computed(() => this.options().csvExport ?? false);
+  protected readonly pdfExport = computed(() => this.options().pdfExport ?? false);
   protected readonly enablePersistence = computed(() => this.options().enablePersistence ?? false);
-  protected readonly height = computed(() => this.options().height ?? 'auto');
+  /** Remote grids keep paging and `dataStateChange`, so scroll modes stay off there. */
+  protected readonly virtualScroll = computed(() => !!this.options().virtualScroll && !this.remoteEnabled());
+  protected readonly infiniteScroll = computed(
+    () => !!this.options().infiniteScroll && !this.virtualScroll() && !this.remoteEnabled(),
+  );
+  protected readonly checkboxSelection = computed(() => !!this.options().checkboxSelection);
+  protected readonly rowDragDrop = computed(() => !!this.options().rowDragDrop && !this.remoteEnabled());
+  protected readonly height = computed(() => {
+    const requested = this.options().height ?? 'auto';
+    if ((this.virtualScroll() || this.infiniteScroll()) && (requested === 'auto' || requested === '100%')) return 420;
+    return requested;
+  });
   protected readonly density = computed(() => this.options().density ?? 'default');
-  protected readonly rowHeight = computed(() => this.options().rowHeight);
+  protected readonly rowHeight = computed(() => {
+    const requested = this.options().rowHeight;
+    if (requested != null) return requested;
+    if (this.virtualScroll() || this.infiniteScroll()) return 40;
+    return requested;
+  });
+  protected readonly selectionSettings = computed<SelectionSettingsModel | undefined>(() => {
+    if (this.checkboxSelection()) return { type: 'Multiple', checkboxOnly: true, persistSelection: true };
+    if (this.options().clipboard) return { type: 'Multiple', mode: 'Cell' };
+    return undefined;
+  });
+  protected readonly contextMenuItems = computed<ContextMenuItem[] | undefined>(() => {
+    if (!this.options().contextMenu) return undefined;
+    const items: ContextMenuItem[] = ['AutoFit', 'AutoFitAll', 'SortAscending', 'SortDescending', 'Copy'];
+    if (this.grouping()) items.push('Group', 'Ungroup');
+    if (this.options().editSettings?.allowEditing) items.push('Edit', 'Delete', 'Save', 'Cancel');
+    if (this.pdfExport()) items.push('PdfExport');
+    if (this.excelExport()) items.push('ExcelExport');
+    if (this.csvExport()) items.push('CsvExport');
+    return items;
+  });
+  protected readonly rowDropSettings = computed(() => (this.rowDragDrop() ? { targetID: this.gridId() } : undefined));
+  protected readonly detailRow = computed(() => (this.options().detailRows ? this.detailTemplate() : null));
+  protected readonly customRowTemplate = computed(() => (this.options().customRow ? this.rowTemplate() : null));
 
   protected readonly aggregateRows = computed<AggregateRowModel[]>(() => {
     const list = this.aggregates();
@@ -971,6 +1084,7 @@ export class SfGridComponent {
   }));
 
   protected readonly adaptiveFrozenColumns = computed(() => {
+    if (this.virtualScroll() || this.infiniteScroll()) return 0;
     const colFrozenCount = this.columns().filter((c) => c.isFrozen).length;
     const requested = this.options().autoFreezeDesktop ?? colFrozenCount;
     if (!requested) return 0;
@@ -985,6 +1099,7 @@ export class SfGridComponent {
     if (this.columnChooser()) items.push('ColumnChooser');
     if (this.excelExport()) items.push('ExcelExport');
     if (this.csvExport()) items.push('CsvExport');
+    if (this.pdfExport()) items.push('PdfExport');
     if (this.options().extraToolbar?.length) {
       for (const item of this.options().extraToolbar!) {
         if (item === 'Edit') items.push({ text: 'แก้ไข', id: `${this.gridId()}_edit`, prefixIcon: 'e-edit' });
@@ -995,6 +1110,32 @@ export class SfGridComponent {
     }
     return items.length ? items : undefined;
   });
+
+  /**
+   * When every visible column has a fixed width, one non-frozen column takes the leftover space.
+   * Off unless `fillColumn` is set, so existing column widths stay as the page set them.
+   */
+  private readonly fillColumn = computed((): SfGridColumn | null => {
+    if (!this.options().fillColumn) return null;
+    const visible = this.columns().filter((col) => col.visible !== false);
+    const widthOfCol = (col: SfGridColumn) =>
+      typeof col.width === 'number' ? col.width : Number.parseFloat(String(col.width ?? ''));
+    if (!visible.length || visible.some((col) => !Number.isFinite(widthOfCol(col)))) return null;
+    const candidates = visible.slice(1).filter((col) => !col.isFrozen);
+    if (!candidates.length) return null;
+    const titled = candidates.find((col) => col.cellType === 'title-sub');
+    if (titled) return titled;
+    return candidates.reduce((widest, col) => (widthOfCol(col) > widthOfCol(widest) ? col : widest));
+  });
+
+  protected widthOf(col: SfGridColumn): number | string {
+    return col === this.fillColumn() ? 'auto' : (col.width ?? 'auto');
+  }
+
+  protected minWidthOf(col: SfGridColumn): number | string {
+    if (col === this.fillColumn()) return col.minWidth ?? col.width ?? 60;
+    return col.minWidth ?? 60;
+  }
 
   protected templateFor(col: SfGridColumn): TemplateRef<{ $implicit: any }> | null {
     const key = col.templateKey ?? col.field;
@@ -1016,6 +1157,10 @@ export class SfGridComponent {
     }
     if (itemId.endsWith('_csvexport')) {
       this.exportCsv(`${fileName}.csv`);
+      return;
+    }
+    if (itemId.endsWith('_pdfexport')) {
+      void this.exportPdf(`${fileName}.pdf`);
       return;
     }
     if (itemId.endsWith('_edit')) {
@@ -1090,6 +1235,16 @@ export class SfGridComponent {
 
   exportCsv(fileName?: string): void {
     this.gridRef?.csvExport({ fileName: fileName || `${this.gridId()}.csv` });
+  }
+
+  async exportPdf(fileName?: string): Promise<void> {
+    const name = fileName || `${this.gridId()}.pdf`;
+    const theme = await pdfExportTheme();
+    this.gridRef?.pdfExport({
+      fileName: name,
+      pageOrientation: 'Landscape',
+      theme,
+    });
   }
 
   refresh(): void {
