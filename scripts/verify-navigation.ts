@@ -20,7 +20,7 @@ const childIds = (role: AccessRole, hubId: string) =>
   (hubs(role).find((hub) => hub.id === hubId)?.children ?? []).map((child) => child.id);
 
 // Menu regroup (Phase 2 IA): 5 Workspace hubs + 4 Admin hubs.
-assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento', 'me-time', 'me-git']);
+assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento']);
 assert.deepEqual(childIds('admin', 'hub-git'), ['ov-cockpit', 'gt-team', 'gt-team-members', 'gt-team-sched', 'gt-team-time', 'gt-mygit']);
 assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ql-disputes', 'ql-audit', 'ql-reports']);
 assert.deepEqual(childIds('admin', 'hub-data'), ['dt-gaps', 'dt-time']);
@@ -33,7 +33,8 @@ assert.deepEqual(childIds('member', 'hub-quality'), ['ql-tickets', 'ov-ols', 'ql
 
 for (const role of ROLES) {
   const leaves = leavesFor(role);
-  assert.ok(childIds(role, 'hub-home').includes('me-time'), `${role} can log their own time`);
+  assert.ok(childIds(role, 'hub-home').includes('me-bento'), `${role} opens their own first page`);
+  assert.equal(canOpenRoute('/me/time', role), true, `${role} can still open the old calendar link`);
   for (const route of ['/quality/ai', '/org/structure']) {
     assert.ok(!leaves.some((leaf) => leaf.route === route), `${role}: ${route} is not a menu entry of its own`);
   }
@@ -60,12 +61,12 @@ assert.deepEqual(buildContextualTabs('/quality/ai', 'admin'), []);
 
 // My own page and the team's are two menu entries: each links to the other, with the filters kept.
 const SCOPE_PAIRS = [
-  ['/me/time', '/team/time'],
-  ['/mygit?scope=mine', '/mygit'],
-];
+  ['/me?tab=schedule', 'schedule', '/team/time'],
+  ['/me?tab=git', 'git', '/mygit'],
+] as const;
 for (const role of ROLES) {
-  for (const [mine, team] of SCOPE_PAIRS) {
-    const toTeam = otherScopePage(`${mine}${mine.includes('?') ? '&' : '?'}teamId=rd`, role);
+  for (const [mine, tab, team] of SCOPE_PAIRS) {
+    const toTeam = otherScopePage(`${mine}&teamId=rd`, role);
     if (role === 'member') {
       assert.equal(toTeam, null, `member ${mine}: no way to the team page`);
       continue;
@@ -73,18 +74,23 @@ for (const role of ROLES) {
     assert.equal(toTeam?.text, 'ดูของทีม', `${role} ${mine}`);
     assert.equal(toTeam?.route, team, `${role} ${mine}`);
     assert.equal(toTeam?.queryParams.scope, null, `${role} ${mine}`);
+    assert.equal(toTeam?.queryParams.tab, null, `${role} ${mine}`);
     const toMine = otherScopePage(team, role);
     assert.equal(toMine?.text, 'ดูของฉัน', `${role} ${team}`);
-    assert.equal(toMine?.route, mine.split('?')[0], `${role} ${team}`);
-    assert.equal(toMine?.queryParams.scope, mine.includes('scope=mine') ? 'mine' : null, `${role} ${team}`);
+    assert.equal(toMine?.route, '/me', `${role} ${team}`);
+    assert.equal(toMine?.queryParams.scope, null, `${role} ${team}`);
+    assert.equal(toMine?.queryParams.tab, tab, `${role} ${team}`);
   }
 }
+assert.equal(otherScopePage('/me/time', 'lead')?.route, '/team/time');
+assert.equal(otherScopePage('/me', 'lead'), null);
 // My calendar holds my time log too, so the team's calendar links back to the same page as the team's time log.
 assert.deepEqual(
-  [otherScopePage('/team/schedule', 'lead')?.text, otherScopePage('/team/schedule', 'lead')?.route],
-  ['ดูของฉัน', '/me/time'],
+  [otherScopePage('/team/schedule', 'lead')?.text, otherScopePage('/team/schedule', 'lead')?.route, otherScopePage('/team/schedule', 'lead')?.queryParams.tab],
+  ['ดูของฉัน', '/me', 'schedule'],
 );
-assert.equal(navLabel('me-time', 'lead'), 'ปฏิทิน & ลงเวลาของฉัน');
+assert.equal(navLabel('me-bento', 'lead'), 'ภาพรวมของฉัน');
+assert.deepEqual(buildContextualTabs('/me', 'lead'), []);
 // Pages without a counterpart offer nothing, nor does the time log inside a team's workspace.
 for (const url of ['/me', '/team', '/work/board', '/org/teams/rd/work/team-time']) {
   assert.equal(otherScopePage(url, 'admin'), null, url);

@@ -59,6 +59,7 @@ import {
   TicketCreateDialogComponent,
   workflowStatusToneMap,
   ClosedDataNoticeComponent,
+  ScopeLinkComponent,
 } from '../../shared/ui';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfGridColumn, SfGridComponent, SfGridOptions, listGridOptions } from '../../shared/sf/sf-grid/sf-grid';
@@ -92,6 +93,7 @@ interface SmartCoachReply {
   detail: string;
   ticketId?: string;
   route?: string;
+  queryParams?: Record<string, string>;
   routeLabel?: string;
 }
 
@@ -127,6 +129,7 @@ interface SmartCoachReply {
     StatusBadgeComponent,
     TicketBrowseBarComponent,
     TicketCreateDialogComponent,
+    ScopeLinkComponent,
   ],
   providers: [TicketBrowseState],
   templateUrl: './person-view.html',
@@ -617,7 +620,8 @@ export class PersonViewComponent {
             ? `งานในมือเกินโควตาสัปดาห์นี้ ${Math.abs(this.overview.freeMd()).toFixed(1)} MD`
             : `โควตาสัปดาห์นี้เหลือประมาณ ${this.overview.freeMd().toFixed(1)} MD`,
         detail: `ระดับ ${this.overview.view().level} · ${this.overview.quotaHint()}`,
-        route: '/me/time',
+        route: '/me',
+        queryParams: { tab: 'schedule' },
         routeLabel: 'เช็กปฏิทิน & วันลา',
       });
       this.coachQuery.set('');

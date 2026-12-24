@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Router, RouterStateSnapshot, Routes, UrlTree } from '@angular/router';
+import { CanActivateFn, Router, RouterStateSnapshot, Routes, UrlTree } from '@angular/router';
 import { currentViewer } from './core/admin-settings';
 import { currentSession } from './core/session';
 import { ScorecardService } from './core/scorecard.service';
@@ -9,15 +9,18 @@ import { ROUTE_ROLES } from './core/route-access';
 /** Members open /me instead of the lead overview: it already sums up their own work. */
 const memberToMe = (_url: string, router: Router): UrlTree => router.createUrlTree(['/me']);
 
-/** Of the team's calendar and time log a member has only their own part, which is their own calendar. */
-const memberToOwnCalendar = (_url: string, router: Router): UrlTree => router.createUrlTree(['/me/time']);
+/** Of the team's calendar and time log a member has only their own part, which is the calendar tab on /me. */
+const memberToOwnCalendar = (_url: string, router: Router): UrlTree =>
+  router.createUrlTree(['/me'], { queryParams: { tab: 'schedule' } });
 
-/** A member's Git page is always「ของฉัน」: keep the URL on the menu entry that shows it. */
-const memberToOwnGit = (url: string, router: Router): UrlTree | true => {
-  const tree = router.parseUrl(url);
-  if (tree.queryParams['scope'] === 'mine') return true;
-  tree.queryParams = { ...tree.queryParams, scope: 'mine' };
-  return tree;
+/** A member's Git is the Git tab on /me. */
+const memberToOwnGit = (_url: string, router: Router): UrlTree =>
+  router.createUrlTree(['/me'], { queryParams: { tab: 'git' } });
+
+/** Old「ของฉัน」Git links open the Git tab. The team page stays at /mygit. */
+const mineGitToTab: CanActivateFn = (route) => {
+  if (route.queryParamMap.get('scope') !== 'mine') return true;
+  return inject(Router).createUrlTree(['/me'], { queryParams: { tab: 'git' } });
 };
 
 const workChildren: Routes = [
@@ -88,7 +91,8 @@ export const routes: Routes = [
       },
       {
         path: 'time',
-        loadComponent: () => import('./pages/person-calendar/my-calendar').then((m) => m.MyCalendarPage),
+        pathMatch: 'full',
+        redirectTo: () => inject(Router).createUrlTree(['/me'], { queryParams: { tab: 'schedule' } }),
       },
       { path: 'cockpit', pathMatch: 'full', redirectTo: '/cockpit' },
       { path: 'work', pathMatch: 'full', redirectTo: '/work' },
@@ -97,8 +101,16 @@ export const routes: Routes = [
       { path: 'work/backlog', pathMatch: 'full', redirectTo: '/work/backlog' },
       { path: 'work/board', pathMatch: 'full', redirectTo: '/work/board' },
       { path: 'work/list', pathMatch: 'full', redirectTo: '/work/list' },
-      { path: 'time-log', pathMatch: 'full', redirectTo: '/me/time' },
-      { path: 'schedule', pathMatch: 'full', redirectTo: '/me/time' },
+      {
+        path: 'time-log',
+        pathMatch: 'full',
+        redirectTo: () => inject(Router).createUrlTree(['/me'], { queryParams: { tab: 'schedule' } }),
+      },
+      {
+        path: 'schedule',
+        pathMatch: 'full',
+        redirectTo: () => inject(Router).createUrlTree(['/me'], { queryParams: { tab: 'schedule' } }),
+      },
       { path: 'tickets', pathMatch: 'full', redirectTo: '/quality/tickets' },
       { path: 'time-audit', pathMatch: 'full', redirectTo: '/quality/time-audit' },
       { path: 'disputes', pathMatch: 'full', redirectTo: '/quality/disputes' },
@@ -169,7 +181,7 @@ export const routes: Routes = [
   // กล่องงาน Git & MR (Git Inbox)
   {
     path: 'mygit',
-    canActivate: [requireRolesOrSendMembers(memberToOwnGit, ...ROUTE_ROLES.workspace)],
+    canActivate: [requireRolesOrSendMembers(memberToOwnGit, ...ROUTE_ROLES.workspace), mineGitToTab],
     loadComponent: () => import('./pages/mygit/mygit').then((m) => m.MyGitPage),
   },
   { path: 'git-inbox', redirectTo: 'mygit', pathMatch: 'full' },
@@ -326,13 +338,13 @@ export const routes: Routes = [
     ],
   },
   { path: 'pipeline', redirectTo: 'work/board', pathMatch: 'full' },
-  // The old address of both calendars: mine is /me/time now, the team's kept its own page.
+  // The old address of both calendars: mine is the calendar tab on /me, the team's kept its own page.
   {
     path: 'schedule',
     pathMatch: 'full',
     redirectTo: ({ queryParams: { scope, ...queryParams } }) =>
-      inject(Router).createUrlTree(scope === 'team' ? ['/team/schedule'] : ['/me/time'], {
-        queryParams: scope === 'team' ? queryParams : {},
+      inject(Router).createUrlTree(scope === 'team' ? ['/team/schedule'] : ['/me'], {
+        queryParams: scope === 'team' ? queryParams : { tab: 'schedule' },
       }),
   },
   {

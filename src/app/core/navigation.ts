@@ -68,8 +68,6 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     exact: true,
     children: [
       { id: 'me-bento', text: 'ภาพรวมของฉัน', route: '/me', iconCss: 'e-icons e-home' },
-      { id: 'me-time', text: 'ปฏิทิน & ลงเวลาของฉัน', route: '/me/time', iconCss: 'e-icons e-timeline-today' },
-      { id: 'me-git', text: 'Git & MR ของฉัน', route: '/mygit', queryParams: { scope: 'mine' }, iconCss: 'e-icons e-refresh' },
     ],
   },
   {
@@ -302,37 +300,57 @@ function activeNavChild(url: string, role: AccessRole): SidebarSubItem | null {
 }
 
 /**
- * The same page for myself and for the team: menu entries that link to each other. My calendar holds my time log
- * and my leave, so both team pages link back to it; it links to the first of them.
+ * My calendar and my Git live as tabs on /me. The team pages still have their own menu entries,
+ * and each links back to the matching tab. My calendar holds my time log and my leave, so both
+ * team pages link back to that tab; it links to the team time log.
  */
-const SCOPE_PAIRS: readonly { mine: string; team: string }[] = [
-  { mine: 'me-time', team: 'gt-team-time' },
-  { mine: 'me-time', team: 'gt-team-sched' },
-  { mine: 'me-git', team: 'gt-mygit' },
-];
+const TEAM_SCOPE: Record<'schedule' | 'git', string> = {
+  schedule: 'gt-team-time',
+  git: 'gt-mygit',
+};
 
 export type ScopeLink = {
   text: string;
   pageName: string;
   route: string;
-  /** Merged into the current params, so the filters stay; `scope: null` takes the old scope off. */
-  queryParams: { scope: string | null };
+  /** Merged into the current params, so the filters stay; null takes that param off. */
+  queryParams: { scope: string | null; tab: string | null };
 };
 
-/** The link from the page at `url` to its「ของทีม」or「ของฉัน」counterpart, if `role` has that entry in the menu. */
+function mineTab(url: string): 'schedule' | 'git' | null {
+  const [rawPath, rawQuery] = url.split('?');
+  const path = (rawPath || '/').replace(/\/$/, '') || '/';
+  const tab = new URLSearchParams(rawQuery || '').get('tab');
+  if (path === '/me' && (tab === 'schedule' || tab === 'git')) return tab;
+  if (path === '/me/time') return 'schedule';
+  return null;
+}
+
+/** The link from the page at `url` to its「ของทีม」or「ของฉัน」counterpart. */
 export function otherScopePage(url: string, role: AccessRole): ScopeLink | null {
+  const tab = mineTab(url);
+  if (tab) {
+    if (role === 'member') return null;
+    const targetId = TEAM_SCOPE[tab];
+    const target = hubsFor(role).flatMap((hub) => hub.children ?? []).find((child) => child.id === targetId);
+    if (!target) return null;
+    return {
+      text: 'ดูของทีม',
+      pageName: target.text,
+      route: target.route,
+      queryParams: { scope: null, tab: null },
+    };
+  }
+
   const here = activeNavChild(url, role)?.id;
-  const pair = SCOPE_PAIRS.find((p) => p.mine === here || p.team === here);
-  if (!pair) return null;
-  const toTeam = pair.mine === here;
-  const targetId = toTeam ? pair.team : pair.mine;
-  const target = hubsFor(role).flatMap((hub) => hub.children ?? []).find((child) => child.id === targetId);
-  if (!target) return null;
+  const teamTab = here === 'gt-team-time' || here === 'gt-team-sched' ? 'schedule' : here === 'gt-mygit' ? 'git' : null;
+  if (!teamTab || role === 'member') return null;
+  if (!hubsFor(role).some((hub) => hub.children?.some((child) => child.id === here))) return null;
   return {
-    text: toTeam ? 'ดูของทีม' : 'ดูของฉัน',
-    pageName: target.text,
-    route: target.route,
-    queryParams: { scope: target.queryParams?.['scope'] ?? null },
+    text: 'ดูของฉัน',
+    pageName: teamTab === 'schedule' ? 'ปฏิทิน & เวลา' : 'Git & โค้ด',
+    route: '/me',
+    queryParams: { scope: null, tab: teamTab },
   };
 }
 
@@ -599,7 +617,7 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (rawPath === '/reports' || rawPath.startsWith('/reports/')) return 'รายงาน';
 
   if (rawPath === '/me/privacy') return 'ความเป็นส่วนตัวของฉัน';
-  if (rawPath === '/me/time') return 'ปฏิทิน & ลงเวลาของฉัน';
+  if (rawPath === '/me/time') return 'ภาพรวมของฉัน';
   if (rawPath === '/team/time' || rawPath === '/work/team-time') return isMember ? 'เวลาทีมของฉัน' : 'ลงเวลาทีม';
   if (rawPath === '/team/schedule') return 'ปฏิทินทีม & วันลา';
   if (rawPath === '/team/members' || rawPath.startsWith('/team/members/')) return 'สมาชิกทีม';
