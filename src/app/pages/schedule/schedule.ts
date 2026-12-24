@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import {
@@ -31,6 +31,8 @@ import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } 
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
+import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
+import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { Person, Ticket, WorkflowStatus, normalizeTrack, trackDisplayLabel } from '../../core/models';
@@ -51,7 +53,6 @@ import {
   WorkspaceAsidebarComponent,
   workflowStatusToneMap,
 } from '../../shared/ui';
-import { SfCalendarComponent } from '../../shared/sf/sf-calendar/sf-calendar';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../shared/sf/sf-chart/sf-chart';
 import { SfDialogComponent } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
@@ -141,7 +142,6 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
     FilterChipsComponent,
     StatusBadgeComponent,
     WorkspaceAsidebarComponent,
-    SfCalendarComponent,
     SfChartComponent,
     SfDialogComponent,
     SfMessageComponent,
@@ -149,15 +149,77 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   ],
   templateUrl: './schedule.html',
   styleUrl: './schedule.scss',
+  providers: [TicketBrowseState],
 })
 export class SchedulePage {
   protected readonly statusLabel = workflowStatusLabel;
   protected readonly pageName = pageName;
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly chartDrill = inject(ChartDrillService);
   private readonly workspace = inject(WorkspaceFilter);
+  protected readonly browse = inject(TicketBrowseState);
+  protected readonly isAdmin = computed(() => effectiveRole() === 'admin' || actualRole() === 'admin');
+  private readonly holidaysDialog = viewChild<SfDialogComponent>('holidaysDialog');
+  protected readonly holidaysDialogOpen = signal(false);
+  protected readonly asideTab = signal<'tickets' | 'leaves' | 'holidays'>('tickets');
+  protected readonly asideTabOptions = computed<FilterChipOption[]>(() => [
+    { id: 'tickets', label: `ใบงาน (${this.dayAgendaAll().length})` },
+    { id: 'leaves', label: `วันลา (${this.scopedLeaves().length})` },
+    { id: 'holidays', label: `วันหยุด (${this.allHolidaysThisYear().length})` },
+  ]);
+
+  protected setAsideTab(id: string): void {
+    if (id === 'tickets' || id === 'leaves' || id === 'holidays') {
+      this.asideTab.set(id);
+    }
+  }
+
+  protected jumpToIsoDate(iso: string): void {
+    const d = parseDay(iso);
+    if (!d) return;
+    this.goToDay(startOfDay(d));
+    const board = this.board()?.instance();
+    if (board) {
+      board.selectedDate = d;
+    }
+  }
+
+  protected readonly allHolidaysThisYear = computed(() => {
+    const year = String(this.selectedDay().getFullYear());
+    const today = todayInBangkok();
+    return this.scorecard
+      .holidays()
+      .filter((h) => h.date.startsWith(year))
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((h) => {
+        const parsed = parseDay(h.date);
+        return {
+          ...h,
+          dateLabel: parsed ? formatThaiDay(parsed) : h.date,
+          isPast: h.date < today,
+          isToday: h.date === today,
+        };
+      });
+  });
+
+  protected openHolidaysDialog(): void {
+    this.holidaysDialogOpen.set(true);
+    this.holidaysDialog()?.open();
+  }
+
+  protected closeHolidaysDialog(): void {
+    this.holidaysDialog()?.close();
+    this.holidaysDialogOpen.set(false);
+  }
+
+  protected goToAdminHolidays(): void {
+    this.closeHolidaysDialog();
+    void this.router.navigate(['/admin/holidays']);
+  }
   protected readonly theme = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(ApiClient);
@@ -209,20 +271,24 @@ export class SchedulePage {
 
   private readonly scopedPeople = computed(() => {
     const people = this.scorecard.people();
-    if (this.isMine()) {
-      const selfId = currentSession()?.person.id ?? currentViewer().id;
+    const selfId = currentSession()?.person.id ?? currentViewer().id;
+    if (this.isMine() || this.browse.peopleScope() === 'mine') {
       return people.filter((p) => p.id === selfId);
     }
-    return this.workspace.applyToPeople(people);
+    const base = this.workspace.applyToPeople(people);
+    const picked = this.browse.narrowPersonIds('');
+    return picked ? base.filter((p) => picked.has(p.id)) : base;
   });
 
   private readonly scopedTickets = computed(() => {
     const tickets = this.scorecard.tickets();
-    if (this.isMine()) {
-      const selfId = currentSession()?.person.id ?? currentViewer().id;
+    const selfId = currentSession()?.person.id ?? currentViewer().id;
+    if (this.isMine() || this.browse.peopleScope() === 'mine') {
       return this.workspace.applyToTickets(tickets).filter((t) => t.assigneeId === selfId);
     }
-    return this.workspace.applyToTickets(tickets);
+    const base = this.workspace.applyToTickets(tickets);
+    const picked = this.browse.narrowPersonIds('');
+    return picked ? base.filter((t) => t.assigneeId && picked.has(t.assigneeId)) : base;
   });
 
   protected readonly scopedLeaves = computed(() => {
@@ -402,6 +468,7 @@ export class SchedulePage {
     { id: 'Day', label: 'วัน' },
     { id: 'Week', label: 'สัปดาห์' },
     { id: 'WorkWeek', label: 'วันทำงาน' },
+    { id: 'Month', label: 'เดือน' },
     { id: 'TimelineWeek', label: 'ไทม์ไลน์สัปดาห์' },
     { id: 'TimelineMonth', label: 'ไทม์ไลน์เดือน' },
     { id: 'Agenda', label: 'กำหนดการ' },
@@ -441,13 +508,37 @@ export class SchedulePage {
       this.resourcePageSize(),
     ),
   );
-  protected readonly eventSettings = computed(() => ({
-    dataSource: this.boardModel().events,
-    enableTooltip: true,
-    allowAdding: false,
-    allowEditing: false,
-    allowDeleting: false,
-  }));
+  protected readonly eventSettings = computed(() => {
+    const visibleOwners = new Set(this.boardModel().people.map((p) => p.Id));
+    const leaveEvents = this.scopedLeaves()
+      .filter((l) => visibleOwners.has(l.userId))
+      .map((l) => {
+        const start = parseDay(l.leaveDate);
+        if (!start) return null;
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+        return {
+          Id: `leave-${l.id}`,
+          Subject: `${l.typeLabel} (${l.dayLabel})`,
+          StartTime: start,
+          EndTime: end,
+          IsAllDay: true,
+          OwnerId: l.userId,
+          IsLeave: true,
+          LeaveType: l.typeLabel,
+          LeaveTone: l.typeTone,
+          DayLabel: l.dayLabel,
+          Description: l.reason || `${l.typeLabel} · ${l.dayLabel}`,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+    return {
+      dataSource: [...this.boardModel().events, ...leaveEvents],
+      enableTooltip: true,
+      allowAdding: false,
+      allowEditing: false,
+      allowDeleting: false,
+    };
+  });
 
   protected readonly selectedDayLabel = computed(() => formatThaiDay(this.selectedDay()));
 
@@ -527,6 +618,15 @@ export class SchedulePage {
   });
 
   constructor() {
+    this.browse.peopleScope.set(this.isMine() ? 'mine' : 'team');
+    if (effectiveRole() !== 'member') {
+      inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
+    }
+    effect(() => {
+      if (this.isMine() && this.browse.peopleScope() !== 'mine') {
+        this.browse.peopleScope.set('mine');
+      }
+    });
     effect(() => {
       if (this.leaveSyncRequested || !this.scorecard.usingApi()) return;
       this.leaveSyncRequested = true;
@@ -615,6 +715,7 @@ export class SchedulePage {
       id === 'Day' ||
       id === 'Week' ||
       id === 'WorkWeek' ||
+      id === 'Month' ||
       id === 'TimelineWeek' ||
       id === 'TimelineMonth' ||
       id === 'Agenda'
@@ -796,10 +897,14 @@ export class SchedulePage {
   }
 
   protected onEventClick(args: EventClickArgs): void {
-    const data = args.event as ScheduleEvent | undefined;
+    const data = args.event as (ScheduleEvent & { IsLeave?: boolean }) | undefined;
     const start = data?.StartTime instanceof Date ? data.StartTime : null;
     if (start) {
       this.goToDay(startOfDay(start));
+    }
+    if (data?.IsLeave) {
+      this.asideTab.set('leaves');
+      return;
     }
     if (data?.TicketId) {
       this.openTicket(data.TicketId);
@@ -842,7 +947,11 @@ export class SchedulePage {
   }
 
   protected onEventRendered(args: EventRenderedArgs): void {
-    const data = args.data as ScheduleEvent;
+    const data = args.data as ScheduleEvent & { IsLeave?: boolean; LeaveTone?: BadgeTone };
+    if (data.IsLeave) {
+      args.element.classList.add('sched-task-appt', `sched-task-appt--${data.LeaveTone ?? 'teal'}`);
+      return;
+    }
     if (data.Slipped) {
       args.element.classList.add('ticket-slipped');
     }
@@ -1069,6 +1178,7 @@ const SCHEDULE_VIEWS: NonNullable<SfScheduleOptions['views']> = [
   'Day',
   'Week',
   'WorkWeek',
+  'Month',
   'TimelineWeek',
   'TimelineMonth',
   'Agenda',

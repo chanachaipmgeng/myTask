@@ -80,16 +80,24 @@
       </div>
 
       <app-section-card title="หมวดงานแยกสาย" [subtitle]="sampleSummary() + ' · Bug · Customization · Enhancement · Request · Spike · TechDebt · กดที่กราฟเพื่อดูใบงาน'">
-        <app-sf-donut-chart [data]="samplePoints()" xName="x" yName="y" [options]="sampleDonutOptions()" (pointClick)="onSamplePointClick($event)" />
-        <ul class="team-donut-legend" aria-label="หมวดงานแยกสาย">
-          @for (item of sampleLegend(); track item.label) {
-            <li><span class="team-donut-legend__dot" aria-hidden="true" [style.background]="item.color"></span>{{ item.label }} <span class="tabular-nums text-muted">{{ item.md }}</span></li>
-          }
-        </ul>
+        @if (samplePoints().length > 0) {
+          <app-sf-donut-chart [data]="samplePoints()" xName="x" yName="y" [options]="sampleDonutOptions()" (pointClick)="onSamplePointClick($event)" />
+          <ul class="team-donut-legend" aria-label="หมวดงานแยกสาย">
+            @for (item of sampleLegend(); track item.label) {
+              <li><span class="team-donut-legend__dot" aria-hidden="true" [style.background]="item.color"></span>{{ item.label }} <span class="tabular-nums text-muted">{{ item.md }}</span></li>
+            }
+          </ul>
+        } @else {
+          <p class="muted text-xs m-0">ไม่มีข้อมูลหมวดงานในขอบเขตนี้</p>
+        }
       </app-section-card>
 
         <app-section-card title="เส้นรายเดือน" subtitle="ปิดตามแผน = MD ที่ปิดเทียบโควตาของเดือนนั้น (หักลา) · ความแม่น และ rework เป็น % ของใบปิด · เดือนที่โหลดไม่เต็มเดือนไม่แสดง · กดที่กราฟเพื่อดูใบงาน">
-          <app-sf-chart [series]="monthlySeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="percentAxis" [options]="monthlyChartOptions" (pointClick)="onMonthlyPointClick($event)" />
+          @if (monthlyPoints().length > 0) {
+            <app-sf-chart [series]="monthlySeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="percentAxis" [options]="monthlyChartOptions" (pointClick)="onMonthlyPointClick($event)" />
+          } @else {
+            <p class="muted text-xs m-0">ยังไม่มีข้อมูลรายเดือนที่สมบูรณ์</p>
+          }
         </app-section-card>
 
         <div class="card-grid-2__full">
@@ -108,13 +116,21 @@
               </app-sf-button>
             </div>
           }
-          <app-sf-chart [series]="quotaSeries()" [primaryXAxis]="quotaCategoryAxis" [primaryYAxis]="quotaValueAxis" [options]="quotaChartOptions()" (pointClick)="onQuotaPointClick($event)" />
+          @if (visibleQuotaPoints().length > 0) {
+            <app-sf-chart [series]="quotaSeries()" [primaryXAxis]="quotaCategoryAxis" [primaryYAxis]="quotaValueAxis" [options]="quotaChartOptions()" (pointClick)="onQuotaPointClick($event)" />
+          } @else {
+            <p class="muted text-xs m-0">ไม่มีข้อมูลโควตาในขอบเขตนี้</p>
+          }
         </app-section-card>
         </div>
 
         <div class="card-grid-2__full">
           <app-section-card title="สัดส่วนภาระงานรายเดือน: ตามแผน นอกแผน และงานด่วนผู้บริหาร (MD-Direct)" subtitle="MD จริงของใบที่ปิดแต่ละเดือนแยกตามหมวด · กดที่กราฟเพื่อดูใบงาน">
-            <app-sf-chart [series]="mdCompSeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="quotaAxis" [options]="mdCompChartOptions" (pointClick)="onMdCompPointClick($event)" />
+            @if (mdCompositionPoints().length > 0) {
+              <app-sf-chart [series]="mdCompSeries()" [primaryXAxis]="categoryAxis" [primaryYAxis]="quotaAxis" [options]="mdCompChartOptions" (pointClick)="onMdCompPointClick($event)" />
+            } @else {
+              <p class="muted text-xs m-0">ยังไม่มีข้อมูลภาระงานรายเดือน</p>
+            }
           </app-section-card>
         </div>
     </div>

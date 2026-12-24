@@ -73,9 +73,9 @@ export class WorkBacklog {
     { id: 'unassigned', label: 'ยังไม่มีผู้รับ', count: this.unassignedCount() },
     {
       id: 'no-programmer',
-      label: 'รอใส่ Programmer',
+      label: 'รอใส่ Programmer (Backlog)',
       count: this.noProgrammerCount(),
-      hint: 'ใบ DEV ที่มีคนถืออยู่แต่ยังไม่ได้เลือกคนทำ',
+      hint: 'ใบ Backlog ที่ยังมีคนถืออยู่แต่ยังไม่ได้เลือกคนทำ',
     },
     { id: 'assigned', label: 'มีผู้รับแล้ว', count: this.assignedCount() },
   ]);
@@ -178,16 +178,16 @@ export class WorkBacklog {
   protected readonly assigneeChange = inject(AssigneeChangeService);
 
   protected readonly columns = computed<SfGridColumn[]>(() => [
-    { field: 'id', headerText: 'รหัส', width: 102, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'ชื่องาน', width: 210, cellType: 'title-sub' },
-    { field: 'trackLabel', headerText: 'สาย', width: 85, cellType: 'badge' },
-    { field: 'type', headerText: 'ประเภท', width: 100, cellType: 'badge' },
-    { field: 'size', headerText: 'ขนาด', width: 78, cellType: 'badge', textAlign: 'Center' },
-    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 88, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
-    { field: 'assignee', headerText: this.assignChip() === 'no-programmer' ? 'ผู้ถือใบ' : 'ผู้รับ', width: 125, visible: !this.isMine(), cellType: 'person', personIdField: 'assigneeId' },
-    { field: 'status', headerText: 'สถานะ', width: 105, cellType: 'badge', filterLabels: WORKFLOW_STATUS_LABEL_TH },
-    ...(this.canPick() ? [{ field: 'pick', headerText: 'จ่ายงาน', width: 124, allowSorting: false, allowFiltering: false }] : []),
-    ...(this.assigneeChange.available() ? [{ field: 'handOn', headerText: 'ส่งต่อ', width: 146, allowSorting: false, allowFiltering: false }] : []),
+    { field: 'id', headerText: 'รหัส', width: 92, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'ชื่องาน', width: 190, cellType: 'title-sub' },
+    { field: 'trackLabel', headerText: 'สาย', width: 85, visible: false, cellType: 'badge' },
+    { field: 'type', headerText: 'ประเภท', width: 96, visible: false, cellType: 'badge' },
+    { field: 'size', headerText: 'ขนาด', width: 72, cellType: 'badge', textAlign: 'Center' },
+    { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 96, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },
+    { field: 'assignee', headerText: this.assignChip() === 'no-programmer' ? 'ผู้ถือใบ' : 'ผู้รับ', width: 115, visible: !this.isMine(), cellType: 'person', personIdField: 'assigneeId' },
+    { field: 'status', headerText: 'สถานะ', width: 100, cellType: 'badge', filterLabels: WORKFLOW_STATUS_LABEL_TH },
+    ...(this.canPick() ? [{ field: 'pick', headerText: 'จ่ายงาน', width: 116, allowSorting: false, allowFiltering: false }] : []),
+    ...(this.assigneeChange.available() ? [{ field: 'handOn', headerText: 'ส่งต่อ', width: 132, allowSorting: false, allowFiltering: false }] : []),
   ]);
 
   protected readonly aggregates: SfGridAggregate[] = [
@@ -199,10 +199,10 @@ export class WorkBacklog {
     listGridOptions({
       id:
         (this.isMine()
-          ? 'my-work-backlog-grid-v3'
+          ? 'my-work-backlog-grid-v4'
           : this.assignChip() === 'no-programmer'
-            ? `work-backlog-no-programmer-grid${this.canPick() ? '-pick' : ''}`
-            : 'work-backlog-grid-v3') + (this.assigneeChange.available() ? '-hand' : ''),
+            ? `work-backlog-no-programmer-grid-v4${this.canPick() ? '-pick' : ''}`
+            : 'work-backlog-grid-v4') + (this.assigneeChange.available() ? '-hand' : ''),
       filtering: 'Excel',
       columnChooser: true,
       excelExport: true,

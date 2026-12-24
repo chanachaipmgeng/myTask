@@ -40,7 +40,7 @@
     <app-kpi-stat
       title="รอจับคู่"
       [value]="stats().unmatched"
-      hint="วันลายังไม่ลงปฏิทินจนกว่าจะจับคู่"
+      [hint]="stats().activePeopleCount > 0 ? ('จากพนักงานที่ใช้งาน ' + stats().activePeopleCount + ' คน · วันลายังไม่ลงปฏิทินจนกว่าจะจับคู่') : 'วันลายังไม่ลงปฏิทินจนกว่าจะจับคู่'"
       iconCss="e-icons e-people"
       [accent]="stats().unmatched > 0 ? 'warning' : 'success'"
       layout="icon-start"

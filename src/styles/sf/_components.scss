@@ -1489,3 +1489,38 @@ ejs-heatmap [id*='_HeatMapRect_'] {
   flex: 1 1 auto;
   overflow: hidden;
 }
+
+/* Right-docked Syncfusion Dialog Drawer (e.g. /me/time day detail & time-log drawer) */
+.e-dlg-container:has(.app-right-drawer.e-dialog) {
+  justify-content: flex-end !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+}
+
+.app-right-drawer.e-dialog {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  left: auto !important;
+  bottom: 0 !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  margin: 0 !important;
+  border-radius: 16px 0 0 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.app-right-drawer.e-dialog .e-dlg-content {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-bottom: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .app-right-drawer.e-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    border-radius: 0 !important;
+  }
+}

@@ -13,11 +13,13 @@ import {
 import {
   ActionEventArgs,
   AgendaService,
+  CellClickEventArgs,
   DayService,
   EventClickArgs,
   EventRenderedArgs,
   EventSettingsModel,
   GroupModel,
+  MonthService,
   NavigatingEventArgs,
   PopupOpenEventArgs,
   RenderCellEventArgs,
@@ -70,6 +72,7 @@ export interface SfScheduleOptions {
     DayService,
     WeekService,
     WorkWeekService,
+    MonthService,
     TimelineViewsService,
     TimelineMonthService,
     AgendaService,
@@ -97,6 +100,7 @@ export interface SfScheduleOptions {
         (created)="created.emit()"
         (actionBegin)="actionBegin.emit($event)"
         (actionComplete)="handleActionComplete($event)"
+        (cellClick)="cellClick.emit($event)"
         (dataBound)="handleDataBound()"
         (eventClick)="eventClick.emit($event)"
         (eventRendered)="eventRendered.emit($event)"
@@ -153,6 +157,7 @@ export class SfScheduleComponent implements AfterViewInit, OnDestroy {
   readonly created = output<void>();
   readonly actionBegin = output<ActionEventArgs>();
   readonly actionComplete = output<ActionEventArgs>();
+  readonly cellClick = output<CellClickEventArgs>();
   readonly dataBound = output<void>();
   readonly eventClick = output<EventClickArgs>();
   readonly eventRendered = output<EventRenderedArgs>();

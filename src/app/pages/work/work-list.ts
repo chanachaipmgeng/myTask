@@ -198,17 +198,17 @@ export class WorkList {
     const mobile = this.viewport.isMobile();
     const selfOnly = this.isSelfScope();
     return [
-    { field: 'workLabel', headerText: 'ใบงาน', width: mobile ? 148 : (selfOnly ? 250 : 190) },
-    { field: 'projectLabel', headerText: 'โปรเจกต์', width: 120, visible: !mobile },
+    { field: 'workLabel', headerText: 'ใบงาน', width: mobile ? 148 : (selfOnly ? 240 : 175) },
+    { field: 'projectLabel', headerText: 'โปรเจกต์', width: 110, visible: !mobile },
     { field: 'teamLabel', headerText: 'ทีม', width: 95, visible: false },
     { field: 'type', headerText: 'ประเภท', width: 100, visible: false, remoteFilter: 'displayType' },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 120, visible: !mobile && !selfOnly },
-    { field: 'status', headerText: 'สถานะ', width: mobile ? 88 : 108, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 110, visible: !mobile && !selfOnly },
+    { field: 'status', headerText: 'สถานะ', width: mobile ? 88 : 100, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
     { field: 'priorityLabel', headerText: 'ความสำคัญ', width: 95, visible: false },
-    { field: 'size', headerText: 'ขนาด', width: 74, visible: !mobile },
-    { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: mobile ? 82 : 106 },
+    { field: 'size', headerText: 'ขนาด', width: 64, visible: !mobile },
+    { field: 'dueOnLabel', headerText: 'กำหนดส่ง', width: mobile ? 82 : 96 },
     { field: 'policyDateLabel', headerText: 'กำหนดตาม Policy', width: 120, visible: false },
-    { field: 'policySlaLabel', headerText: 'สถานะ Policy', width: 120, visible: !mobile },
+    { field: 'policySlaLabel', headerText: 'สถานะ Policy', width: 120, visible: false },
     { field: 'receiptDateLabel', headerText: 'วันรับเรื่อง', width: 105, visible: false },
     { field: 'alertDateLabel', headerText: 'วันเตือน', width: 105, visible: false },
     { field: 'replyDateLabel', headerText: 'วันตอบกลับ', width: 105, visible: false },
@@ -220,7 +220,7 @@ export class WorkList {
     {
       field: 'action',
       headerText: 'จัดการ',
-      width: 234,
+      width: 195,
       visible: !mobile,
       textAlign: 'Center',
       allowFiltering: false,
@@ -233,15 +233,15 @@ export class WorkList {
     listGridOptions({
       id: this.viewport.isMobile()
         ? this.useRemote()
-          ? 'work-operational-list-grid-v22-mobile-remote'
-          : 'work-operational-list-grid-v22-mobile'
+          ? 'work-operational-list-grid-v23-mobile-remote'
+          : 'work-operational-list-grid-v23-mobile'
         : this.isSelfScope()
         ? this.useRemote()
-          ? 'my-work-operational-list-grid-v22-remote'
-          : 'my-work-operational-list-grid-v22'
+          ? 'my-work-operational-list-grid-v23-remote'
+          : 'my-work-operational-list-grid-v23'
         : this.useRemote()
-          ? 'work-operational-list-grid-v22-remote'
-          : 'work-operational-list-grid-v22',
+          ? 'work-operational-list-grid-v23-remote'
+          : 'work-operational-list-grid-v23',
       enablePersistence: !this.viewport.isMobile(),
       filtering: 'Excel',
       grouping: this.useRemote() ? false : this.groupByProject(),

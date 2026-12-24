@@ -15,9 +15,12 @@ import { mondayOfWeek, shiftIsoDay } from '../../core/work-views';
 import { todayInBangkok } from '../../core/workflow';
 import { leaveDayFraction, leaveTypeLabel } from '../../../../shared/domain/leaves';
 import { ticketsToLogTimeOn } from '../../../../shared/domain/time-log';
-import { DataSourceNoticeComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, ScopeLinkComponent, SectionCardComponent, formatDateOnly } from '../../shared/ui';
+import { DataSourceNoticeComponent, FilterChipsComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, ScopeLinkComponent, SectionCardComponent, StatusBadgeComponent, formatDateOnly } from '../../shared/ui';
+import { SfDialogComponent, SfDialogOptions } from '../../shared/sf/sf-dialog/sf-dialog';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
+import { SfScheduleComponent, SfScheduleOptions } from '../../shared/sf/sf-schedule/sf-schedule';
+import { CellClickEventArgs, EventClickArgs, EventRenderedArgs, EventSettingsModel, NavigatingEventArgs, PopupOpenEventArgs } from '@syncfusion/ej2-angular-schedule';
 import { FormFieldComponent } from '../../shared/ui/form-field/form-field';
 import { TicketTimeFormComponent } from '../../shared/ui/ticket-time-form/ticket-time-form';
 
@@ -26,6 +29,7 @@ import { TicketTimeFormComponent } from '../../shared/ui/ticket-time-form/ticket
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DataSourceNoticeComponent,
+    FilterChipsComponent,
     FormFieldComponent,
     KpiStatCardComponent,
     PageHeadComponent,
@@ -33,8 +37,11 @@ import { TicketTimeFormComponent } from '../../shared/ui/ticket-time-form/ticket
     ScopeLinkComponent,
     SectionCardComponent,
     SfButtonComponent,
+    SfDialogComponent,
     SfDropdownComponent,
     SfMessageComponent,
+    SfScheduleComponent,
+    StatusBadgeComponent,
     TicketTimeFormComponent,
   ],
   templateUrl: './team-time.html',
@@ -62,6 +69,26 @@ export class TeamTimePage {
     () => this.weekMonday() === mondayOfWeek(todayInBangkok()),
   );
 
+  /** Active date for Syncfusion Schedule in personal (/me/time) mode. */
+  protected readonly scheduleDate = signal<Date>(new Date(`${todayInBangkok()}T12:00:00`));
+  protected readonly isCurrentMonth = computed(() => {
+    const d = this.scheduleDate();
+    const now = todayInBangkok();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === now.slice(0, 7);
+  });
+  protected readonly periodRange = computed(() => {
+    if (this.scope() === 'mine') {
+      const d = this.scheduleDate();
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      return {
+        from: this.toIsoDate(new Date(y, m, 1)),
+        to: this.toIsoDate(new Date(y, m + 1, 0)),
+      };
+    }
+    return { from: this.weekMonday(), to: this.weekFriday() };
+  });
+
   protected readonly loading = signal(false);
   private readonly rawData = signal<TeamTimeResponse | null>(null);
   protected readonly data = computed<TeamTimeResponse | null>(() => {
@@ -77,12 +104,71 @@ export class TeamTimePage {
     return res;
   });
   private readonly selectedKey = signal<{ personId: string; date: string } | null>(null);
-  /** The chosen day as the table shows it now, so its hours change after logging more. */
+  protected readonly drawerOpen = signal(false);
+  protected readonly asideTab = signal<'short' | 'logged' | 'off'>('short');
+
+  protected readonly drawerOptions: SfDialogOptions = {
+    width: '480px',
+    isModal: true,
+    showCloseIcon: true,
+    allowDragging: false,
+    closeOnEscape: true,
+    cssClass: 'app-right-drawer',
+    fullscreenOnMobile: true,
+  };
+
+  protected readonly drawerTitle = computed(() => {
+    const sel = this.selectedCell();
+    if (!sel) return 'รายละเอียดการลงเวลา';
+    return `${this.weekdayLabel(sel.date)} (${formatDateOnly(sel.date)}) · ${sel.nickname}`;
+  });
+
+  protected readonly selectedCellTarget = computed(() => {
+    const sel = this.selectedCell();
+    const matrix = this.data();
+    if (!sel || !matrix) return 6;
+    return this.targetFor(sel.personId, sel.date, matrix.hoursPerDayTarget);
+  });
+
+  protected readonly selectedCellStatus = computed(() => {
+    const sel = this.selectedCell();
+    const matrix = this.data();
+    if (!sel || !matrix) return { label: '', tone: 'secondary' as const };
+    return this.myDayStatus(sel.personId, sel, matrix.hoursPerDayTarget);
+  });
+
+  protected openDayDrawer(personId: string, date: string): void {
+    this.selectedKey.set({ personId, date });
+    this.drawerOpen.set(true);
+  }
+
+  protected closeDayDrawer(): void {
+    this.drawerOpen.set(false);
+  }
+
+  protected setAsideTab(tab: string): void {
+    if (tab === 'short' || tab === 'logged' || tab === 'off') {
+      this.asideTab.set(tab);
+    }
+  }
+  /** The chosen day as the table/calendar shows it now, so its hours change after logging more. */
   protected readonly selectedCell = computed(() => {
     const key = this.selectedKey();
-    const row = key && this.data()?.rows.find((r) => r.personId === key.personId);
-    const day = row && row.days.find((d) => d.date === key.date);
-    return row && day ? { personId: row.personId, nickname: row.nickname, ...day } : null;
+    if (!key) return null;
+    const row = this.data()?.rows.find((r) => r.personId === key.personId);
+    const day = row?.days.find((d) => d.date === key.date);
+    if (row && day) return { personId: row.personId, nickname: row.nickname, ...day };
+    if (this.scope() === 'mine' && row) {
+      return {
+        personId: row.personId,
+        nickname: row.nickname,
+        date: key.date,
+        hours: 0,
+        ticketIds: [] as string[],
+        hasGitlabActivity: false,
+      };
+    }
+    return null;
   });
 
   private readonly selfId = computed(() => currentSession()?.person.id ?? currentViewer().id);
@@ -120,8 +206,8 @@ export class TeamTimePage {
   );
   protected readonly description = computed(() =>
     this.scope() === 'mine'
-      ? 'กดวันในตาราง เลือกใบงาน แล้วลงชั่วโมงที่ใช้จริงได้จากหน้านี้ · เวลาไปอยู่ใน myProject'
-      : 'ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม เทียบเกณฑ์ 6 ชม./วัน',
+      ? 'กดวันบนปฏิทินหรือรายการด้านขวา เพื่อเปิด Drawer ดูใบงานและลงชั่วโมงลง myProject'
+      : 'ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม เทียบเกณฑ์ 6 ชม./วัน · กดช่องเพื่อเปิด Drawer ดูรายละเอียด',
   );
 
   protected readonly summaryStats = computed(() => {
@@ -152,6 +238,228 @@ export class TeamTimePage {
       fullDays,
       shortDays: due.length - fullDays,
     };
+  });
+
+  private readonly ticketTitles = computed(
+    () => new Map(this.scorecard.tickets().map((t) => [t.id, t.title?.trim() || t.module || t.id] as const)),
+  );
+
+  protected ticketTitle(id: string): string {
+    return this.ticketTitles().get(id) ?? '';
+  }
+
+  protected readonly myScheduleOptions: SfScheduleOptions = {
+    id: 'my-time-schedule-v1',
+    cssClass: 'my-time-schedule',
+    height: '620px',
+    currentView: 'Month',
+    views: ['Month', 'Agenda'],
+    firstDayOfWeek: 1,
+    rowAutoHeight: true,
+    readonly: false,
+    allowDragAndDrop: false,
+    allowResizing: false,
+    showQuickInfo: false,
+  };
+
+  protected readonly myScheduleEventSettings = computed<EventSettingsModel>(() => {
+    const matrix = this.data();
+    const me = matrix?.rows[0];
+    if (!matrix || !me || this.scope() !== 'mine') {
+      return { dataSource: [] };
+    }
+    const events: Record<string, unknown>[] = [];
+    for (const cell of me.days) {
+      const start = new Date(`${cell.date}T00:00:00`);
+      const end = new Date(`${shiftIsoDay(cell.date, 1)}T00:00:00`);
+      const holiday = this.holidayName(cell.date);
+      const offTitle = this.dayOffTitle(me.personId, cell.date);
+      const target = this.targetFor(me.personId, cell.date, matrix.hoursPerDayTarget);
+
+      if (holiday) {
+        events.push({
+          Id: `hol-${cell.date}`,
+          Subject: `วันหยุด · ${holiday}`,
+          StartTime: start,
+          EndTime: end,
+          IsAllDay: true,
+          DateKey: cell.date,
+          Kind: 'holiday',
+          Color: '#e11d48',
+          HasGit: cell.hasGitlabActivity,
+        });
+      } else if (offTitle) {
+        events.push({
+          Id: `leave-${cell.date}`,
+          Subject: offTitle,
+          StartTime: start,
+          EndTime: end,
+          IsAllDay: true,
+          DateKey: cell.date,
+          Kind: 'leave',
+          Color: '#7c3aed',
+          HasGit: cell.hasGitlabActivity,
+        });
+      }
+
+      if (cell.hours > 0) {
+        const isOk = target <= 0 || cell.hours + 0.01 >= target;
+        const ticketSummary = cell.ticketIds.length
+          ? ` · ${cell.ticketIds.slice(0, 2).join(', ')}${cell.ticketIds.length > 2 ? ` +${cell.ticketIds.length - 2}` : ''}`
+          : '';
+        events.push({
+          Id: `log-${cell.date}`,
+          Subject: `${cell.hours}${target > 0 ? `/${target}` : ''} ชม.${ticketSummary}`,
+          StartTime: start,
+          EndTime: end,
+          IsAllDay: true,
+          DateKey: cell.date,
+          Kind: isOk ? 'ok' : 'warn',
+          Color: isOk ? '#10b981' : '#d97706',
+          HasGit: cell.hasGitlabActivity,
+          TicketIds: cell.ticketIds,
+        });
+      } else if (target > 0 && cell.date <= this.today) {
+        events.push({
+          Id: `miss-${cell.date}`,
+          Subject: `ยังไม่ลง (0/${target} ชม.)`,
+          StartTime: start,
+          EndTime: end,
+          IsAllDay: true,
+          DateKey: cell.date,
+          Kind: 'missing',
+          Color: '#64748b',
+          HasGit: cell.hasGitlabActivity,
+        });
+      }
+    }
+    return { dataSource: events };
+  });
+
+  protected onScheduleNavigating(args: NavigatingEventArgs): void {
+    if (args.action === 'date' && args.currentDate) {
+      const next = new Date(args.currentDate);
+      const prevYm = `${this.scheduleDate().getFullYear()}-${this.scheduleDate().getMonth()}`;
+      const nextYm = `${next.getFullYear()}-${next.getMonth()}`;
+      this.scheduleDate.set(next);
+      if (prevYm !== nextYm) {
+        this.selectedKey.set(null);
+        void this.reload();
+      }
+    }
+  }
+
+  protected onSchedulePopupOpen(args: PopupOpenEventArgs): void {
+    args.cancel = true;
+  }
+
+  protected onScheduleCellClick(args: CellClickEventArgs): void {
+    args.cancel = true;
+    if (args.startTime) {
+      this.openDayDrawer(this.selfId(), this.toIsoDate(args.startTime));
+    }
+  }
+
+  protected onScheduleEventClick(args: EventClickArgs): void {
+    args.cancel = true;
+    const raw = Array.isArray(args.event) ? args.event[0] : args.event;
+    const dateKey = (raw as Record<string, unknown> | undefined)?.['DateKey'];
+    if (typeof dateKey === 'string' && dateKey) {
+      this.openDayDrawer(this.selfId(), dateKey);
+    }
+  }
+
+  protected onScheduleEventRendered(args: EventRenderedArgs): void {
+    const color = String((args.data as Record<string, unknown>)?.['Color'] ?? '');
+    if (color && args.element) {
+      args.element.style.backgroundColor = color;
+      args.element.style.borderColor = color;
+    }
+  }
+
+  private toIsoDate(d: Date): string {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  protected isWeekend(date: string): boolean {
+    const dow = new Date(`${date}T12:00:00`).getDay();
+    return dow === 0 || dow === 6;
+  }
+
+  protected myDayStatus(
+    personId: string,
+    cell: { date: string; hours: number },
+    baseTarget: number,
+  ): { label: string; tone: 'success' | 'warning' | 'violet' | 'coral' | 'secondary' } {
+    const off = this.dayOffLabel(personId, cell.date);
+    if (this.holidayName(cell.date)) return { label: off || 'วันหยุด', tone: 'coral' };
+    if (off) return { label: off, tone: 'violet' };
+    const target = this.targetFor(personId, cell.date, baseTarget);
+    if (cell.hours + 0.01 >= target && target > 0) return { label: 'ครบเป้า', tone: 'success' };
+    if (cell.date > this.today) return { label: cell.hours > 0 ? 'ลงล่วงหน้า' : 'ยังไม่ถึง', tone: 'secondary' };
+    if (cell.hours > 0) return { label: `ขาด ${(Math.round((target - cell.hours) * 10) / 10)} ชม.`, tone: 'warning' };
+    return { label: 'ยังไม่ลง', tone: 'warning' };
+  }
+
+  protected readonly myAsideLists = computed(() => {
+    const matrix = this.data();
+    const me = matrix?.rows[0];
+    if (!matrix || !me || this.scope() !== 'mine') {
+      return { short: [], logged: [], off: [] };
+    }
+    type AsideItem = {
+      personId: string;
+      date: string;
+      dayLabel: string;
+      hours: number;
+      target: number;
+      ticketCount: number;
+      hasGit: boolean;
+      statusLabel: string;
+      statusTone: 'success' | 'warning' | 'violet' | 'coral' | 'secondary';
+      subtitle: string;
+    };
+    const short: AsideItem[] = [];
+    const logged: AsideItem[] = [];
+    const off: AsideItem[] = [];
+
+    for (const cell of me.days) {
+      const target = this.targetFor(me.personId, cell.date, matrix.hoursPerDayTarget);
+      const status = this.myDayStatus(me.personId, cell, matrix.hoursPerDayTarget);
+      const offTitle = this.dayOffTitle(me.personId, cell.date);
+      const base: AsideItem = {
+        personId: me.personId,
+        date: cell.date,
+        dayLabel: this.weekdayLabel(cell.date),
+        hours: cell.hours,
+        target,
+        ticketCount: cell.ticketIds.length,
+        hasGit: cell.hasGitlabActivity,
+        statusLabel: status.label,
+        statusTone: status.tone,
+        subtitle: offTitle || (cell.ticketIds.length ? cell.ticketIds.join(', ') : `${cell.hours} / ${target} ชม.`),
+      };
+      if (offTitle) off.push(base);
+      if (cell.hours > 0) logged.push(base);
+      if (target > 0 && cell.date <= this.today && cell.hours + 0.01 < target) {
+        short.push(base);
+      }
+    }
+    short.reverse();
+    logged.reverse();
+    return { short, logged, off };
+  });
+
+  protected readonly asideTabs = computed(() => {
+    const lists = this.myAsideLists();
+    return [
+      { id: 'short', label: 'ยังไม่ครบ', count: lists.short.length },
+      { id: 'logged', label: 'ลงแล้ว', count: lists.logged.length },
+      { id: 'off', label: 'ลา/หยุด', count: lists.off.length },
+    ];
   });
 
   protected readonly dayTotals = computed<number[]>(() => {
@@ -233,8 +541,7 @@ export class TeamTimePage {
    */
   protected async reload(): Promise<void> {
     const seq = ++this.reloadSeq;
-    const from = this.weekMonday();
-    const to = this.weekFriday();
+    const { from, to } = this.periodRange();
     this.loading.set(true);
     if (!this.scorecard.usingApi()) {
       this.rawData.set(this.offlineMatrix());
@@ -247,8 +554,6 @@ export class TeamTimePage {
       const res = await this.api.getTeamTime(from, to, false);
       if (seq !== this.reloadSeq) return;
       this.rawData.set(res ?? this.offlineMatrix());
-      // On one's own page today is ready to fill in without looking for its cell first.
-      if (this.scope() === 'mine' && !this.selectedKey()) this.selectedKey.set({ personId: this.selfId(), date: this.today });
     } catch (err) {
       if (seq !== this.reloadSeq) return;
       this.notice.warning(err instanceof Error ? err.message : String(err), 'โหลดเวลาทีมไม่สำเร็จ');
@@ -280,9 +585,9 @@ export class TeamTimePage {
     return this.holidayByDate().get(date) ?? null;
   }
 
-  /** Hours expected that day: none on a holiday, less on (half-)leave. */
+  /** Hours expected that day: none on weekends/holidays, less on (half-)leave. */
   protected targetFor(personId: string, date: string, target: number): number {
-    if (this.holidayByDate().has(date)) return 0;
+    if (this.isWeekend(date) || this.holidayByDate().has(date)) return 0;
     const leave = this.leaveByKey().get(`${personId}|${date}`);
     return leave ? Math.max(0, target * (1 - leave.fraction)) : target;
   }
@@ -310,7 +615,7 @@ export class TeamTimePage {
   }
 
   protected openCell(row: TeamTimeResponse['rows'][number], day: TeamTimeResponse['rows'][number]['days'][number]): void {
-    this.selectedKey.set({ personId: row.personId, date: day.date });
+    this.openDayDrawer(row.personId, day.date);
   }
 
   protected openTicket(id: string): void {
@@ -334,13 +639,13 @@ export class TeamTimePage {
   }
 
   private offlineMatrix(): TeamTimeResponse {
-    const monday = this.weekMonday();
+    const { from, to } = this.periodRange();
     const days: string[] = [];
-    for (let i = 0; i < 5; i += 1) {
-      days.push(shiftIsoDay(monday, i));
+    let cursor = from;
+    for (let i = 0; i < 62 && cursor <= to; i += 1) {
+      days.push(cursor);
+      cursor = shiftIsoDay(cursor, 1);
     }
-    const from = days[0]!;
-    const to = days[days.length - 1]!;
     const people = this.scorecard.roster();
     const tickets = this.scorecard.tickets();
     const rows = people.map((person) => {

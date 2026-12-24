@@ -1,25 +1,28 @@
 <app-page-workspace
   asideMode="right"
   asideWidth="320px"
-  persistKey="team-time"
-  [asideTitle]="scope() === 'mine' ? 'ลงเวลาของวันที่เลือก' : 'รายละเอียดวัน & สัญลักษณ์'"
+  [defaultCollapsed]="scope() === 'team'"
+  [persistKey]="scope() === 'mine' ? 'me-time-v2' : 'team-time-v2'"
+  [asideTitle]="scope() === 'mine' ? 'รายการในเดือนนี้' : 'สรุป & สัญลักษณ์'"
 >
   <app-page-head head [title]="title()" [description]="description()">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
       <app-scope-link />
-      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
-        « สัปดาห์ก่อน
-      </app-sf-button>
-      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading() || isCurrentWeek()" (click)="goToCurrentWeek()">
-        สัปดาห์นี้
-      </app-sf-button>
-      <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(1)">
-        สัปดาห์ถัดไป »
-      </app-sf-button>
-      @if (isEmptyWeek()) {
-        <app-sf-button cssClass="e-primary e-small" type="button" [disabled]="loading() || searchingRecent()" (click)="jumpToLatestLoggedWeek()">
-          {{ searchingRecent() ? 'กำลังค้นหา…' : 'ไปสัปดาห์ล่าสุดที่มีการลงเวลา' }}
+      @if (scope() !== 'mine') {
+        <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">
+          « สัปดาห์ก่อน
         </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading() || isCurrentWeek()" (click)="goToCurrentWeek()">
+          สัปดาห์นี้
+        </app-sf-button>
+        <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(1)">
+          สัปดาห์ถัดไป »
+        </app-sf-button>
+        @if (isEmptyWeek()) {
+          <app-sf-button cssClass="e-primary e-small" type="button" [disabled]="loading() || searchingRecent()" (click)="jumpToLatestLoggedWeek()">
+            {{ searchingRecent() ? 'กำลังค้นหา…' : 'ไปสัปดาห์ล่าสุดที่มีการลงเวลา' }}
+          </app-sf-button>
+        }
       }
       <app-sf-button cssClass="e-outline e-small e-btn-teal" type="button" [disabled]="loading()" (click)="reload()">
         {{ loading() ? 'กำลังโหลด…' : 'รีเฟรช' }}
@@ -28,16 +31,16 @@
   </app-page-head>
 
   <div kpi>
-    @if (data()?.source === 'live' && isEmptyWeek()) {
+    @if (data()?.source === 'live' && isEmptyWeek() && scope() !== 'mine') {
       <app-data-source-notice
-        [title]="(scope() === 'mine' ? 'คุณยังไม่ได้ลงเวลาใน myProject ช่วง ' : 'ยังไม่มีใครลงเวลาใน myProject ช่วง ') + displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
-        [detail]="'หน้านี้อ่านเวลาที่ลงในใบงาน · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน' + (scope() === 'mine' ? ' · กดวันในตารางเพื่อลงเวลา' : '')"
+        [title]="'ยังไม่มีใครลงเวลาใน myProject ช่วง ' + displayDate(weekMonday()) + ' → ' + displayDate(weekFriday())"
+        detail="หน้านี้อ่านเวลาที่ลงในใบงาน · 0 ชม. แปลว่ายังไม่ได้ลงเวลา ไม่ได้แปลว่าไม่มีงาน"
       />
     } @else if (scope() === 'mine') {
       <div class="pw-kpi-grid-3">
         <app-kpi-stat
           layout="icon-start"
-          [title]="isCurrentWeek() ? 'ชั่วโมงของฉันสัปดาห์นี้' : 'ชั่วโมงของฉันสัปดาห์ที่เลือก'"
+          [title]="isCurrentMonth() ? 'ชั่วโมงของฉันเดือนนี้' : 'ชั่วโมงของฉันเดือนที่เลือก'"
           [state]="data() ? 'ready' : 'loading'"
           [value]="summaryStats().totalHours + ' ชม.'"
           [hint]="'ควรลงถึงวันนี้ ' + myWeek().expected + ' ชม. (ไม่นับวันหยุดและวันลา)'"
@@ -56,7 +59,7 @@
           title="วันที่ยังลงไม่ครบ"
           [state]="data() ? 'ready' : 'loading'"
           [value]="myWeek().shortDays + ' วัน'"
-          [hint]="myWeek().shortDays > 0 ? 'กดช่องสีส้มหรือสีเทาเพื่อลงเพิ่ม' : 'ครบทุกวันแล้ว'"
+          [hint]="myWeek().shortDays > 0 ? 'กดวันบนปฏิทินเพื่อลงเวลาเพิ่ม' : 'ครบทุกวันแล้ว'"
           [accent]="myWeek().shortDays > 0 ? 'warning' : 'success'"
         />
       </div>
@@ -111,7 +114,7 @@
 
   <app-section-card
     main
-    [title]="scope() === 'mine' ? 'เวลาของฉันรายวัน' : 'ตารางลงเวลารายคน'"
+    [title]="scope() === 'mine' ? 'ปฏิทินลงเวลาของฉัน' : 'ตารางลงเวลารายคน'"
     [subtitle]="
       data()
         ? (displayDate(data()!.from) + ' → ' + displayDate(data()!.to) + ' · แหล่งข้อมูล ' + (data()!.source === 'live' ? 'myProject สด' : 'ประมาณจาก MD ของใบที่ปิด (ดึง myProject ไม่ได้)'))
@@ -121,6 +124,28 @@
     @if (!data()) {
       <p class="muted">กำลังโหลดตารางเวลา…</p>
     } @else if (data(); as matrix) {
+      @if (scope() === 'mine') {
+        <app-sf-schedule
+          [selectedDate]="scheduleDate()"
+          [eventSettings]="myScheduleEventSettings()"
+          [eventTemplate]="myTimeEventTpl"
+          [options]="myScheduleOptions"
+          (navigating)="onScheduleNavigating($event)"
+          (popupOpen)="onSchedulePopupOpen($event)"
+          (cellClick)="onScheduleCellClick($event)"
+          (eventClick)="onScheduleEventClick($event)"
+          (eventRendered)="onScheduleEventRendered($event)"
+        />
+
+        <ng-template #myTimeEventTpl let-evt>
+          <div class="my-sch-evt" [title]="evt.Subject">
+            <span class="my-sch-evt__text">{{ evt.Subject }}</span>
+            @if (evt.HasGit) {
+              <span class="my-sch-evt__git" title="มีกิจกรรม GitLab"></span>
+            }
+          </div>
+        </ng-template>
+      } @else {
       <div class="matrix-wrap">
         <table class="matrix">
           <thead>
@@ -178,34 +203,141 @@
           }
         </table>
       </div>
+      }
     }
   </app-section-card>
 
   <div aside class="flex flex-col gap-3">
-    @if (selectedCell(); as sel) {
+    @if (scope() === 'mine') {
+      <app-section-card title="รายการรายวัน" subtitle="คลิกวันเพื่อเปิด Drawer ดูรายละเอียดและลงเวลา" variant="nested">
+        <div class="mb-2.5">
+          <app-filter-chips
+            [options]="asideTabs()"
+            [value]="asideTab()"
+            (valueChange)="setAsideTab($event)"
+          />
+        </div>
+
+        @let items = asideTab() === 'short' ? myAsideLists().short : asideTab() === 'logged' ? myAsideLists().logged : myAsideLists().off;
+        @if (items.length > 0) {
+          <ul class="aside-day-list">
+            @for (item of items; track item.date) {
+              <li>
+                <button
+                  type="button"
+                  class="aside-day-item"
+                  [class.is-active]="drawerOpen() && selectedCell()?.date === item.date"
+                  (click)="openDayDrawer(item.personId, item.date)"
+                >
+                  <div class="aside-day-item__top">
+                    <span class="aside-day-item__date">
+                      {{ item.dayLabel }}
+                      @if (item.hasGit) {
+                        <span class="git-dot" title="มีกิจกรรม GitLab"></span>
+                      }
+                    </span>
+                    <app-status-badge [label]="item.statusLabel" [tone]="item.statusTone" />
+                  </div>
+                  <div class="aside-day-item__sub">
+                    <span class="truncate" [title]="item.subtitle">{{ item.subtitle }}</span>
+                    @if (item.target > 0 || item.hours > 0) {
+                      <strong class="tabular-nums shrink-0">{{ item.hours }}/{{ item.target }} ชม.</strong>
+                    }
+                  </div>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted m-0 text-xs">
+            {{
+              asideTab() === 'short'
+                ? 'ลงเวลาครบทุกวันทำงานในเดือนนี้แล้ว'
+                : asideTab() === 'logged'
+                  ? 'ยังไม่มีรายการลงเวลาในเดือนนี้'
+                  : 'ไม่มีวันลาหรือวันหยุดบริษัทในเดือนนี้'
+            }}
+          </p>
+        }
+      </app-section-card>
+    } @else {
       <app-section-card
-        [title]="'รายละเอียด ' + sel.nickname"
-        [subtitle]="displayDate(sel.date) + ' · ' + sel.hours + ' ชั่วโมง'"
+        title="รายละเอียดรายวัน"
+        subtitle="กดช่องวันในตารางเพื่อเปิด Drawer"
         variant="nested"
       >
+        <p class="muted m-0 text-xs">เลือกช่องวันของพนักงานในตาราง เพื่อดูใบงานที่ลงเวลาหรือลงเวลาเพิ่มใน Drawer ด้านขวา</p>
+      </app-section-card>
+    }
+
+    @if (data(); as matrix) {
+      <app-section-card title="คำอธิบายสัญลักษณ์" variant="nested">
+        <p class="legend muted m-0 flex flex-wrap gap-2 text-xs">
+          <span><span class="legend-swatch legend-swatch--empty"></span>ยังไม่ลง / ว่าง</span>
+          <span><span class="legend-swatch legend-swatch--off"></span>วันหยุด / ลา (ไม่นับขาด)</span>
+          <span><span class="legend-swatch legend-swatch--warn"></span>ยังไม่ครบ {{ matrix.hoursPerDayTarget }} ชม.</span>
+          <span><span class="legend-swatch legend-swatch--ok"></span>ครบเป้า</span>
+          <span>· จุดเขียว = มี push/merge บน GitLab</span>
+        </p>
+      </app-section-card>
+    }
+  </div>
+</app-page-workspace>
+
+<app-sf-dialog
+  id="time-day-detail-drawer"
+  [visible]="drawerOpen()"
+  [header]="drawerTitle()"
+  [options]="drawerOptions"
+  (closed)="closeDayDrawer()"
+>
+  @if (selectedCell(); as sel) {
+    <div class="drawer-body">
+      <div class="drawer-summary">
+        <div class="drawer-summary__hours">
+          <strong class="text-2xl tabular-nums">{{ sel.hours }}</strong>
+          <span class="muted text-sm">/ {{ selectedCellTarget() }} ชม.</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          @if (sel.hasGitlabActivity) {
+            <span class="git-dot" title="มีกิจกรรม GitLab"></span>
+            <span class="text-xs muted">มีกิจกรรม Git</span>
+          }
+          <app-status-badge [label]="selectedCellStatus().label" [tone]="selectedCellStatus().tone" />
+        </div>
+      </div>
+
+      @if (dayOffTitle(sel.personId, sel.date); as offNote) {
+        <app-sf-message severity="Info" [content]="offNote" />
+      }
+
+      <div class="drawer-section">
+        <h4 class="drawer-section__title">ใบงานที่ลงเวลาในวันนี้ ({{ sel.ticketIds.length }})</h4>
         @if (sel.ticketIds.length) {
-          <ul class="ticket-list">
+          <ul class="drawer-ticket-list">
             @for (id of sel.ticketIds; track id) {
-              <li>
+              <li class="drawer-ticket-item">
                 <app-sf-button cssClass="e-link" type="button" (click)="openTicket(id)">{{ id }}</app-sf-button>
+                @if (ticketTitle(id); as title) {
+                  <span class="muted text-xs truncate" [title]="title">{{ title }}</span>
+                }
               </li>
             }
           </ul>
         } @else {
           <p class="muted m-0 text-xs">ยังไม่ได้ลงเวลาในวันนี้</p>
         }
-        @if (canLogHere()) {
-          <div class="log-here">
-            @if (!writeback()) {
-              <p class="muted m-0 text-xs">
-                ตอนนี้ยังลงเวลาจากหน้านี้ไม่ได้ เพราะผู้ดูแลระบบยังไม่เปิดการเขียนกลับ myProject · ลงเวลาในใบงานบน myProject ได้ตามปกติ
-              </p>
-            } @else if (logTicketId()) {
+      </div>
+
+      @if (canLogHere()) {
+        <div class="drawer-section">
+          <h4 class="drawer-section__title">ลงเวลาเพิ่มลง myProject</h4>
+          @if (!writeback()) {
+            <p class="muted m-0 text-xs">
+              ตอนนี้ยังลงเวลาจากหน้านี้ไม่ได้ เพราะผู้ดูแลระบบยังไม่เปิดการเขียนกลับ myProject · ลงเวลาในใบงานบน myProject ได้ตามปกติ
+            </p>
+          } @else if (logTicketId()) {
+            <div class="flex flex-col gap-3">
               <app-form-field label="ลงเวลาให้ใบงาน">
                 <app-sf-dropdown
                   [items]="loggableItems()"
@@ -219,32 +351,12 @@
               @for (id of [logTicketId()]; track id) {
                 <app-ticket-time-form [ticketId]="id" [day]="sel.date" (saved)="reload()" />
               }
-            } @else {
-              <p class="muted m-0 text-xs">ไม่มีใบงานที่เปิดอยู่หรือเพิ่งปิดใน 14 วันให้ลงเวลา</p>
-            }
-          </div>
-        }
-      </app-section-card>
-    } @else {
-      <app-section-card
-        title="รายละเอียดรายวัน"
-        subtitle="กดวันในตารางเพื่อดูใบงาน"
-        variant="nested"
-      >
-        <p class="muted m-0 text-xs">เลือกช่องวันในตารางเพื่อดูว่าลงเวลาในใบงานใดบ้าง</p>
-      </app-section-card>
-    }
-
-    @if (data(); as matrix) {
-      <app-section-card title="คำอธิบายสัญลักษณ์" variant="nested">
-        <p class="legend muted m-0 flex flex-wrap gap-2 text-xs">
-          <span><span class="legend-swatch legend-swatch--empty"></span>ว่าง</span>
-          <span><span class="legend-swatch legend-swatch--off"></span>วันหยุด / ลา (ไม่นับขาด)</span>
-          <span><span class="legend-swatch legend-swatch--warn"></span>ยังไม่ครบ {{ matrix.hoursPerDayTarget }} ชม.</span>
-          <span><span class="legend-swatch legend-swatch--ok"></span>ครบเป้า</span>
-          <span>· จุดเขียว = มี push/merge บน GitLab</span>
-        </p>
-      </app-section-card>
-    }
-  </div>
-</app-page-workspace>
+            </div>
+          } @else {
+            <p class="muted m-0 text-xs">ไม่มีใบงานที่เปิดอยู่หรือเพิ่งปิดใน 14 วันให้ลงเวลา</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</app-sf-dialog>

@@ -132,7 +132,7 @@
               </div>
               <p class="fine m-0">
                 {{ cycle.startOn | dateOnly }} → {{ cycle.endOn | dateOnly }} · ปี พ.ศ. {{ cycle.yearCe + 543 }} ·
-                สถานะ {{ cycle.status }} · ทีม
+                สถานะ {{ cycle.status === 'open' ? 'เปิดใช้งาน' : 'ปิดรอบแล้ว' }} · ทีม
                 {{ cycle.teamIds.length ? teamNames(cycle.teamIds) : 'ทุกทีม' }}
               </p>
             </div>
@@ -148,7 +148,8 @@
               <app-sf-button
                 cssClass="e-small e-outline e-danger"
                 type="button"
-                [disabled]="!canEdit() || cycleBusy()"
+                [disabled]="!canEdit() || cycleBusy() || cycle.id === activeCycleId()"
+                [attr.title]="cycle.id === activeCycleId() ? 'ไม่สามารถลบรอบระบบที่กำลังใช้งานอยู่ได้' : 'ลบรอบประเมิน'"
                 (click)="askDeleteCycle(cycle, cycleDeleteConfirm)"
               >
                 ลบ

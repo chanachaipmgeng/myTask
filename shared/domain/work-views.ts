@@ -716,9 +716,9 @@ export function workSummaryStats(
       },
       {
         id: 'needsOwner',
-        label: 'รอใส่ Programmer',
+        label: 'รอใส่ Programmer (งานเปิด)',
         value: open.filter(needsOwner).length.toLocaleString('en-US'),
-        hint: 'ใบที่ยังเปิดและยังไม่ระบุคนทำ · ใส่ให้ครบก่อนปิดใบ คะแนนจึงเข้าคนทำ',
+        hint: 'ใบที่ยังเปิดในขอบเขตนี้และยังไม่ระบุคนทำ · ใส่ให้ครบก่อนปิดใบ คะแนนจึงเข้าคนทำ',
       },
       {
         id: 'openMd',

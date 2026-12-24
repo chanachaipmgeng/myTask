@@ -6,6 +6,14 @@
       : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
   >
     <div actions class="flex flex-wrap items-center gap-2">
+      <app-sf-button
+        cssClass="e-outline e-small"
+        iconCss="e-icons e-day"
+        type="button"
+        (click)="openHolidaysDialog()"
+      >
+        วันหยุดบริษัท ({{ allHolidaysThisYear().length }})
+      </app-sf-button>
       <app-scope-link />
     </div>
   </app-page-head>
@@ -17,6 +25,8 @@
     asideWidth="316px"
     chromeOffset="196px"
     [lockViewport]="true"
+    [defaultCollapsed]="true"
+    persistKey="schedule-aside-v2"
   >
     <app-section-card
       main
@@ -74,7 +84,7 @@
           <span class="schedule-swatch is-slipped"></span>
           แถบสีส้ม = เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก
           <span class="schedule-swatch is-holiday"></span>
-          ช่องสีชมพู = วันหยุดบริษัท · ซ่อนอยู่ {{ boardModel().hidden }} ใบ (ไม่มีผู้รับหรือวันที่) · รายการวันลาอยู่ด้านล่างของหน้านี้
+          ช่องสีชมพู = วันหยุดบริษัท · แสดงงาน + วันลารวมบนปฏิทินเดียวกัน · ซ่อนอยู่ {{ boardModel().hidden }} ใบ (ไม่มีผู้รับหรือวันที่)
         </span>
       </div>
 
@@ -86,33 +96,48 @@
       } @else {
         <div #boardHost class="schedule-board-host">
           <ng-template #schedEventTpl let-data>
-            <div class="sched-task" [class.is-slipped]="data.Slipped" [class.is-paused]="data.IsPaused">
-              <div class="sched-task__row">
-                <span class="sched-task__id"><app-ticket-assignee [assigneeId]="data.OwnerId ?? ''" />{{ data.TicketId }}</span>
-                <span class="sched-task__pct">{{ data.Progress }}%</span>
+            @if (data.IsLeave) {
+              <div class="sched-task">
+                <div class="sched-task__row">
+                  <span class="sched-task__id">🗓 {{ data.LeaveType }}</span>
+                  <span class="sched-task__pct">{{ data.DayLabel }}</span>
+                </div>
+                <div class="sched-task__title">{{ data.Description }}</div>
               </div>
-              <div class="sched-task__title">{{ data.Title }}</div>
-              <div class="sched-task__meta">
-                <span class="sched-task__dot" [attr.data-tone]="statusTone(data.Status)"></span>
-                <span>{{ statusLabel(data.Status) }}</span>
-                <span>· {{ data.Size }}</span>
-                @if (data.Slipped) {
-                  <span class="sched-task__flag">หลุด</span>
-                }
-                @if (data.IsPaused) {
-                  <span class="sched-task__flag is-paused">พัก</span>
-                }
-                @if (data.IsMdDirect) {
-                  <span class="sched-task__flag is-md">MD</span>
-                }
+            } @else {
+              <div class="sched-task" [class.is-slipped]="data.Slipped" [class.is-paused]="data.IsPaused">
+                <div class="sched-task__row">
+                  <span class="sched-task__id"><app-ticket-assignee [assigneeId]="data.OwnerId ?? ''" />{{ data.TicketId }}</span>
+                  <span class="sched-task__pct">{{ data.Progress }}%</span>
+                </div>
+                <div class="sched-task__title">{{ data.Title }}</div>
+                <div class="sched-task__meta">
+                  <span class="sched-task__dot" [attr.data-tone]="statusTone(data.Status)"></span>
+                  <span>{{ statusLabel(data.Status) }}</span>
+                  <span>· {{ data.Size }}</span>
+                  @if (data.Slipped) {
+                    <span class="sched-task__flag">หลุด</span>
+                  }
+                  @if (data.IsPaused) {
+                    <span class="sched-task__flag is-paused">พัก</span>
+                  }
+                  @if (data.IsMdDirect) {
+                    <span class="sched-task__flag is-md">MD</span>
+                  }
+                </div>
               </div>
-            </div>
+            }
           </ng-template>
           <ng-template #schedTooltipTpl let-data>
             <div class="schedule-tip">
-              <p class="schedule-tip-title">{{ data.TicketId }} · {{ data.Title }}</p>
-              <p>{{ statusLabel(data.Status) }} · ความคืบหน้า {{ data.Progress }}% · {{ data.Type }} · {{ data.Size }}</p>
-              <p>{{ data.WeekLabel }}@if (data.IsPaused) { · พักงาน@if (data.PausedBy) { (ให้งานด่วน {{ data.PausedBy }})}}@if (data.IsMdDirect) { · MD-DIRECT}</p>
+              @if (data.IsLeave) {
+                <p class="schedule-tip-title">{{ data.LeaveType }} ({{ data.DayLabel }})</p>
+                <p>{{ data.Description }}</p>
+              } @else {
+                <p class="schedule-tip-title">{{ data.TicketId }} · {{ data.Title }}</p>
+                <p>{{ statusLabel(data.Status) }} · ความคืบหน้า {{ data.Progress }}% · {{ data.Type }} · {{ data.Size }}</p>
+                <p>{{ data.WeekLabel }}@if (data.IsPaused) { · พักงาน@if (data.PausedBy) { (ให้งานด่วน {{ data.PausedBy }})}}@if (data.IsMdDirect) { · MD-DIRECT}</p>
+              }
             </div>
           </ng-template>
           <app-sf-schedule
@@ -138,122 +163,141 @@
     </app-section-card>
 
     <div aside class="flex flex-col gap-3">
-      <div class="schedule-day-calendar">
-        <app-sf-calendar
-          [value]="selectedDay()"
-          [options]="{ firstDayOfWeek: 1 }"
-          (dateChange)="onCalendarChange($event)"
-        />
-      </div>
-
       <app-filter-chips
-        [options]="dayFilterOptions()"
-        [value]="dayFilter()"
-        (valueChange)="setDayFilter($event)"
-      ></app-filter-chips>
+        [options]="asideTabOptions()"
+        [value]="asideTab()"
+        (valueChange)="setAsideTab($event)"
+      />
 
-      @if (dayAgenda().length === 0) {
-        <app-sf-message
-          content="ไม่มีใบงานในช่วงวันที่เลือกตามตัวกรองปัจจุบัน"
-          severity="Info"
+      @if (asideTab() === 'tickets') {
+        <app-filter-chips
+          [options]="dayFilterOptions()"
+          [value]="dayFilter()"
+          (valueChange)="setDayFilter($event)"
         />
-      } @else {
-        <div class="schedule-day-agenda" appStagger [staggerStep]="45">
-          @for (item of dayAgenda(); track item.Id) {
-            <app-section-card
-              variant="nested"
-              [showHead]="false"
-              [class.schedule-day-agenda__slipped]="item.Slipped"
-            >
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="m-0 font-semibold text-sm leading-snug">{{ item.TicketId }} · {{ item.Title }}</p>
-                    <div class="flex items-center gap-2 mt-1.5">
-                      <app-person-avatar [personId]="item.OwnerId" [name]="ownerLabel(item.OwnerId)" [showName]="true" size="xs" />
-                      <span class="fine">· {{ item.Progress }}%</span>
+
+        @if (dayAgenda().length === 0) {
+          <app-sf-message
+            content="ไม่มีใบงานในช่วงวันที่เลือกตามตัวกรองปัจจุบัน"
+            severity="Info"
+          />
+        } @else {
+          <div class="schedule-day-agenda" appStagger [staggerStep]="45">
+            @for (item of dayAgenda(); track item.Id) {
+              <app-section-card
+                variant="nested"
+                [showHead]="false"
+                [class.schedule-day-agenda__slipped]="item.Slipped"
+              >
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="m-0 font-semibold text-sm leading-snug">{{ item.TicketId }} · {{ item.Title }}</p>
+                      <div class="flex items-center gap-2 mt-1.5">
+                        <app-person-avatar [personId]="item.OwnerId" [name]="ownerLabel(item.OwnerId)" [showName]="true" size="xs" />
+                        <span class="fine">· {{ item.Progress }}%</span>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1 justify-end">
+                      <app-status-badge [label]="statusLabel(item.Status)" [tone]="statusTone(item.Status)"></app-status-badge>
+                      <app-status-badge
+                        [label]="item.Slipped ? 'หลุดสัปดาห์' : 'ตรงสัปดาห์'"
+                        [tone]="item.Slipped ? 'warning' : 'success'"
+                      ></app-status-badge>
                     </div>
                   </div>
-                  <div class="flex flex-wrap gap-1 justify-end">
-                    <app-status-badge [label]="statusLabel(item.Status)" [tone]="statusTone(item.Status)"></app-status-badge>
-                    <app-status-badge
-                      [label]="item.Slipped ? 'หลุดสัปดาห์' : 'ตรงสัปดาห์'"
-                      [tone]="item.Slipped ? 'warning' : 'success'"
-                    ></app-status-badge>
+                  <p class="m-0 text-xs text-muted leading-relaxed">{{ item.Description }}</p>
+                  <div class="flex flex-wrap gap-2">
+                    <app-sf-button
+                      cssClass="e-primary e-small"
+                      type="button"
+                      (click)="openTicket(item.TicketId)"
+                    >
+                      ดูรายละเอียด
+                    </app-sf-button>
+                    <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ด</app-sf-button>
+                    <app-sf-button cssClass="e-flat e-small" routerLink="/quality/tickets">ดูตารางคะแนน</app-sf-button>
+                  </div>
+              </app-section-card>
+            }
+          </div>
+        }
+      }
+
+      @if (asideTab() === 'leaves') {
+        <app-sf-message severity="Info" [compact]="true" [content]="leaveSourceNote()" />
+        @if (scopedLeaves().length === 0) {
+          <app-sf-message
+            content="ยังไม่มีประวัติวันลาในรอบนี้ — เมื่อวันลาซิงก์มาจากระบบ HR ระบบจะลดโควตา (Net Quota) ให้อัตโนมัติ"
+            severity="Info"
+          />
+        } @else {
+          <div class="flex flex-col gap-2">
+            @for (leave of scopedLeaves(); track leave.id) {
+              <button
+                type="button"
+                class="w-full text-left rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--surface)]/60 p-2.5 flex flex-col gap-1.5 hover:border-[color:var(--primary)]/50 cursor-pointer"
+                (click)="jumpToIsoDate(leave.leaveDate)"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-xs tabular-nums">{{ leave.dateLabel }}</span>
+                  <div class="flex items-center gap-1.5">
+                    <app-status-badge [label]="leave.typeLabel" [tone]="leave.typeTone" />
+                    <span class="text-[11px] font-semibold text-muted">{{ leave.dayLabel }}</span>
                   </div>
                 </div>
-                <p class="m-0 text-xs text-muted leading-relaxed">{{ item.Description }}</p>
-                <div class="flex flex-wrap gap-2">
-                  <app-sf-button
-                    cssClass="e-primary e-small"
-                    type="button"
-                    (click)="openTicket(item.TicketId)"
-                  >
-                    ดูรายละเอียด
-                  </app-sf-button>
-                  <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ด</app-sf-button>
-                  <app-sf-button cssClass="e-flat e-small" routerLink="/quality/tickets">ดูตารางคะแนน</app-sf-button>
+                @if (!isMine()) {
+                  <app-person-avatar
+                    [personId]="leave.userId"
+                    [name]="leave.personName"
+                    [showName]="true"
+                    size="xs"
+                    [linkToWorkspace]="false"
+                  />
+                }
+                @if (leave.reason) {
+                  <span class="text-xs text-muted truncate">{{ leave.reason }}</span>
+                }
+              </button>
+            }
+          </div>
+        }
+      }
+
+      @if (asideTab() === 'holidays') {
+        @if (allHolidaysThisYear().length === 0) {
+          <app-sf-message content="ยังไม่มีข้อมูลวันหยุดบริษัทในปีนี้" severity="Info" />
+        } @else {
+          <div class="flex flex-col gap-1.5">
+            @for (h of allHolidaysThisYear(); track h.date) {
+              <button
+                type="button"
+                class="w-full text-left rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--surface)]/60 p-2.5 flex items-center justify-between gap-2 hover:border-[color:var(--primary)]/50 cursor-pointer"
+                [class.opacity-60]="h.isPast"
+                (click)="jumpToIsoDate(h.date)"
+              >
+                <div class="flex flex-col min-w-0">
+                  <span class="font-semibold text-xs truncate">{{ h.name }}</span>
+                  <span class="text-[11px] text-muted tabular-nums">{{ h.dateLabel }}</span>
                 </div>
-            </app-section-card>
-          }
-        </div>
+                @if (h.isToday) {
+                  <app-status-badge label="วันนี้" tone="primary" />
+                } @else if (h.isPast) {
+                  <app-status-badge label="ผ่านแล้ว" tone="secondary" />
+                } @else {
+                  <app-status-badge label="กำลังจะถึง" tone="teal" />
+                }
+              </button>
+            }
+          </div>
+        }
+        @if (isAdmin()) {
+          <app-sf-button cssClass="e-outline e-small w-full" iconCss="e-icons e-settings" type="button" (click)="goToAdminHolidays()">
+            จัดการวันหยุดบริษัท →
+          </app-sf-button>
+        }
       }
     </div>
   </app-workspace-asidebar>
-
-  <app-section-card
-    [title]="isMine() ? 'วันลาของฉัน' : 'วันลาของทีม'"
-    subtitle="วันลาและวันหยุดบริษัทลดโควตาของสัปดาห์นั้น (Net Quota) อัตโนมัติ · ลาตรงวันหยุดหรือเสาร์-อาทิตย์ไม่หักซ้ำ"
-    [badge]="scopedLeaves().length.toLocaleString('th-TH') + ' รายการ'"
-    [badgeTone]="scopedLeaves().length > 0 ? 'info' : 'secondary'"
-  >
-    <app-sf-message severity="Info" class="schedule-leave-source" [compact]="true" [content]="leaveSourceNote()" />
-    @if (upcomingHolidays().length > 0) {
-      <p class="schedule-holiday-title">วันหยุดบริษัทที่จะถึง</p>
-      <div class="schedule-holiday-strip">
-        @for (h of upcomingHolidays(); track h.date) {
-          <div class="schedule-holiday-chip" [title]="h.name">
-            <span class="schedule-holiday-chip__date" aria-hidden="true">
-              <span class="schedule-holiday-chip__weekday">{{ h.weekday }}</span>
-              <span class="schedule-holiday-chip__day tabular-nums">{{ h.day }}</span>
-            </span>
-            <span class="schedule-holiday-chip__body">
-              <span class="schedule-holiday-chip__name">{{ h.name }}</span>
-              <span class="schedule-holiday-chip__meta tabular-nums">{{ h.weekday }} {{ h.day }} {{ h.month }} · {{ h.away }}</span>
-            </span>
-          </div>
-        }
-      </div>
-    }
-    @if (scopedLeaves().length === 0) {
-      <app-sf-message
-        content="ยังไม่มีประวัติวันลาในรอบนี้ — เมื่อวันลาซิงก์มาจากระบบ HR ระบบจะคำนวณลดโควตาสัปดาห์ (Net Quota) ให้อัตโนมัติ"
-        severity="Info"
-      />
-    } @else {
-      <div class="schedule-leave-list">
-        @for (leave of scopedLeaves(); track leave.id) {
-          <div class="schedule-leave-row">
-            <div class="schedule-leave-row__main">
-              @if (!isMine()) {
-                <app-person-avatar
-                  [personId]="leave.userId"
-                  [name]="leave.personName"
-                  [showName]="true"
-                  size="xs"
-                />
-              }
-              <span class="font-semibold text-sm tabular-nums">{{ leave.dateLabel }}</span>
-              <app-status-badge [label]="leave.typeLabel" [tone]="leave.typeTone" />
-              @if (leave.reason) {
-                <span class="text-xs text-[color:var(--text-muted)]">{{ leave.reason }}</span>
-              }
-            </div>
-            <span class="text-xs font-semibold tabular-nums">{{ leave.dayLabel }}</span>
-          </div>
-        }
-      </div>
-    }
-  </app-section-card>
 </section>
 
 <app-sf-dialog
@@ -289,5 +333,47 @@
   }
   <div sf-dialog-footer>
     <app-sf-button cssClass="e-outline" type="button" (click)="closeLoadChart()">ปิด</app-sf-button>
+  </div>
+</app-sf-dialog>
+
+<app-sf-dialog
+  #holidaysDialog
+  [header]="'ปฏิทินวันหยุดบริษัท ปี ' + (selectedDay().getFullYear() + 543)"
+  [visible]="false"
+  [options]="{ width: '560px', isModal: true, showCloseIcon: true, closeOnEscape: true, animationEffect: 'Fade' }"
+  (closed)="holidaysDialogOpen.set(false)"
+>
+  @if (holidaysDialogOpen()) {
+    <div class="flex flex-col gap-2">
+      @if (allHolidaysThisYear().length === 0) {
+        <p class="m-0 text-sm text-muted">ยังไม่มีข้อมูลวันหยุดบริษัทสำหรับปีนี้</p>
+      } @else {
+        <div class="flex flex-col divide-y divide-[color:var(--line)]/50 max-h-[60vh] overflow-y-auto">
+          @for (h of allHolidaysThisYear(); track h.date) {
+            <div class="flex items-center justify-between gap-3 py-2 text-xs" [class.opacity-60]="h.isPast">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-semibold tabular-nums whitespace-nowrap">{{ h.dateLabel }}</span>
+                <span class="truncate">{{ h.name }}</span>
+              </div>
+              @if (h.isToday) {
+                <app-status-badge label="วันนี้" tone="primary" />
+              } @else if (h.isPast) {
+                <app-status-badge label="ผ่านแล้ว" tone="secondary" />
+              } @else {
+                <app-status-badge label="กำลังจะถึง" tone="teal" />
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+  <div sf-dialog-footer class="flex items-center justify-end gap-2">
+    @if (isAdmin()) {
+      <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-settings" type="button" (click)="goToAdminHolidays()">
+        จัดการวันหยุด →
+      </app-sf-button>
+    }
+    <app-sf-button cssClass="e-outline e-small" type="button" (click)="closeHolidaysDialog()">ปิด</app-sf-button>
   </div>
 </app-sf-dialog>

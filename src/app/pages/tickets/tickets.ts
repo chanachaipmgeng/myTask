@@ -261,18 +261,19 @@ export class TicketsPage {
   );
 
   protected readonly ticketColumns = computed<SfGridColumn[]>(() => [
-    { field: 'id', headerText: 'รหัส', width: 92 },
-    { field: 'title', headerText: 'ชื่องาน', width: this.isMine() ? 220 : 200, visible: true },
+    { field: 'id', headerText: 'รหัส', width: 86 },
+    { field: 'title', headerText: 'ชื่องาน', width: this.isMine() ? 200 : 150, visible: true },
     { field: 'module', headerText: 'โมดูล', width: 130, visible: false },
-    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 124, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
-    { field: 'manage', headerText: 'จัดการ', width: 166, allowFiltering: false, allowSorting: false },
+    { field: 'workflowStatus', headerText: 'สถานะงาน', width: 98, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
+    { field: 'manage', headerText: 'จัดการ', width: 128, allowFiltering: false, allowSorting: false },
     { field: 'trackLabel', headerText: 'สาย', width: 100, visible: false },
-    { field: 'displayType', headerText: 'ชนิด', width: 96, remoteFilter: 'displayType' },
-    { field: 'size', headerText: 'ขนาด', width: 84, remoteFilter: 'size' },
+    { field: 'displayType', headerText: 'ชนิด', width: 96, visible: false, remoteFilter: 'displayType' },
+    { field: 'size', headerText: 'ขนาด', width: 84, visible: false, remoteFilter: 'size' },
     { field: 'points', headerText: 'แต้มขนาด', width: 88, textAlign: 'Right', visible: false },
-    { field: 'assignee', headerText: 'ผู้รับ', width: 118, visible: !this.isMine() },
-    { field: 'estimateMd', headerText: 'Est', width: 80, textAlign: 'Right', format: 'N2' },
-    { field: 'actualMd', headerText: 'ใช้จริง', width: 92, textAlign: 'Right', format: 'N2' },
+    { field: 'assignee', headerText: 'ผู้รับ', width: 96, visible: !this.isMine() },
+    { field: 'estimateMd', headerText: 'Est', width: 68, textAlign: 'Right', format: 'N2' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 78, textAlign: 'Right', format: 'N2' },
+    { field: 'score', headerText: 'คะแนน', width: 96, textAlign: 'Right' },
     { field: 'ratioLabel', headerText: 'อัตราส่วน', width: 110, visible: false },
     { field: 'weekOffsetLabel', headerText: 'สัปดาห์', width: 120, visible: false },
     { field: 'weekPoints', headerText: 'คะแนนสัปดาห์', width: 130, textAlign: 'Right', visible: false },
@@ -287,7 +288,6 @@ export class TicketsPage {
     { field: 'dodLabel', headerText: 'หลักฐานส่งมอบ', width: 110, visible: false },
     { field: 'spikeLabel', headerText: 'งานทดลอง', width: 90, visible: false },
     { field: 'unplannedLabel', headerText: 'นอกแผน', width: 100, visible: false },
-    { field: 'score', headerText: 'คะแนน', width: 92, textAlign: 'Right' },
     { field: 'policyDateLabel', headerText: 'กำหนดตาม Policy', width: 135, visible: false },
     { field: 'policySlaLabel', headerText: 'สถานะ SLA', width: 120, visible: false },
     { field: 'receiptDateLabel', headerText: 'วันรับเรื่อง', width: 115, visible: false },
@@ -321,11 +321,11 @@ export class TicketsPage {
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v16-remote'
-          : 'my-tickets-score-grid-v16'
+          ? 'my-tickets-score-grid-v18-remote'
+          : 'my-tickets-score-grid-v18'
         : this.useRemote()
-          ? 'tickets-score-grid-v16-remote'
-          : 'tickets-score-grid-v16',
+          ? 'tickets-score-grid-v18-remote'
+          : 'tickets-score-grid-v18',
       enablePersistence: true,
       search: false,
       // Online the server opens on the latest closed tickets (remoteSort), which is not a grid column.

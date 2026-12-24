@@ -14,6 +14,7 @@ import { ShellNotice } from '../../core/shell-notice';
 import { ThemeService } from '../../core/theme.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
+import { decodeHtmlEntities } from '../../../../shared/domain/text';
 import { KpiStatCardComponent } from '../../shared/kpi-stat-card/kpi-stat-card';
 import {
   FilterChipOption,
@@ -93,13 +94,13 @@ export class AnalyticsPage {
   }
 
   protected readonly hygieneColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัส', width: 112, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'ชื่องาน / โมดูล', width: 200 },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 108, cellType: 'badge' },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 165, cellType: 'person' },
-    { field: 'severity', headerText: 'ระดับ', width: 115, cellType: 'badge' },
-    { field: 'issueTypeLabel', headerText: 'ชนิดประเด็น', width: 155, cellType: 'badge' },
-    { field: 'detail', headerText: 'รายละเอียดที่ตรวจพบ', width: 280 },
+    { field: 'ticketId', headerText: 'รหัส', width: 98, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'ชื่องาน / โมดูล', width: 185 },
+    { field: 'trackLabel', headerText: 'สายงาน', width: 108, visible: false, cellType: 'badge' },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 135, cellType: 'person' },
+    { field: 'severity', headerText: 'ระดับ', width: 90, cellType: 'badge' },
+    { field: 'issueTypeLabel', headerText: 'ชนิดประเด็น', width: 135, cellType: 'badge' },
+    { field: 'detail', headerText: 'รายละเอียดที่ตรวจพบ', width: 260 },
   ];
   /** Thai labels for hygiene issue codes (codes stay as-is for export/API). */
   private static readonly ISSUE_TYPE_LABELS: Record<string, string> = {
@@ -136,7 +137,7 @@ export class AnalyticsPage {
       if (!existing) {
         grouped.set(issue.ticketId, {
           ticketId: issue.ticketId,
-          title: issue.title,
+          title: decodeHtmlEntities(issue.title),
           trackLabel: issue.trackLabel,
           assignee: issue.assignee,
           severity: issue.severity,
@@ -160,7 +161,7 @@ export class AnalyticsPage {
     }));
   });
   protected readonly hygieneGridOptions: SfGridOptions = listGridOptions({
-    id: 'hygiene-issues-grid-v4',
+    id: 'hygiene-issues-grid-v5',
     height: 'auto',
     filtering: 'Excel',
     columnChooser: true,

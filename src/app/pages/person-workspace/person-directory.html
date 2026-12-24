@@ -60,6 +60,7 @@
     />
     <app-kpi-stat
       title="ปิดแล้วปีนี้"
+      [state]="closedSource.pending() ? 'loading' : 'ready'"
       [value]="directoryStats().totalClosed.toLocaleString('th-TH') + ' ใบ'"
       [hint]="'ของ ' + directoryStats().peopleCount + ' คนในหน้านี้ · ดัชนีดูที่กระดานดัชนีพนักงาน'"
       iconCss="e-icons e-check"

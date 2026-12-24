@@ -13,6 +13,7 @@ import { ShellNotice } from '../../core/shell-notice';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { filterTicketsByWorkspace } from '../../../../shared/domain/workspace-scope';
+import { decodeHtmlEntities } from '../../../../shared/domain/text';
 import {
   BadgeTone,
   FilterChipOption,
@@ -75,14 +76,14 @@ export class TimeAuditPage {
   /** The Git column and its check show once a repository is linked (some ticket has an MR). */
   protected readonly hasGit = computed(() => this.report().hasGitData);
   private readonly allColumns: SfGridColumn[] = [
-    { field: 'ticketId', headerText: 'รหัส', width: 98, cellType: 'ticket-link' },
-    { field: 'title', headerText: 'ชื่องาน', width: 162 },
-    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 130, cellType: 'person' },
-    { field: 'estimateMd', headerText: 'ประมาณ', width: 84, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'openProjectActualMd', headerText: 'ใช้จริงใน myProject', width: 96, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'gitlabSpanMd', headerText: 'ช่วง Git', width: 110, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
-    { field: 'ratio', headerText: 'อัตราส่วน', width: 80, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
-    { field: 'anomalyLabel', headerText: 'ผลตรวจ', width: 132, cellType: 'badge' },
+    { field: 'ticketId', headerText: 'รหัส', width: 94, cellType: 'ticket-link' },
+    { field: 'title', headerText: 'ชื่องาน', width: 150 },
+    { field: 'assignee', headerText: 'ผู้รับผิดชอบ', width: 115, cellType: 'person' },
+    { field: 'estimateMd', headerText: 'ประมาณ', width: 96, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'openProjectActualMd', headerText: 'ใช้จริง (MD)', width: 130, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'gitlabSpanMd', headerText: 'ช่วง Git', width: 100, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: ' MD' },
+    { field: 'ratio', headerText: 'อัตราส่วน', width: 112, textAlign: 'Right', cellType: 'metric', format: 'N2', suffix: 'x' },
+    { field: 'anomalyLabel', headerText: 'ผลตรวจ', width: 124, cellType: 'badge' },
   ];
   protected readonly gridColumns = computed(() =>
     this.hasGit() ? this.allColumns : this.allColumns.filter((column) => column.field !== 'gitlabSpanMd'),
@@ -91,7 +92,7 @@ export class TimeAuditPage {
   // Saved column layouts are kept per id, so each set of columns has its own.
   protected readonly gridOptions = computed<SfGridOptions>(() =>
     listGridOptions({
-      id: this.hasGit() ? 'time-audit-grid-v5-git' : 'time-audit-grid-v5',
+      id: this.hasGit() ? 'time-audit-grid-v7-git' : 'time-audit-grid-v7',
       filtering: 'Excel',
       columnChooser: true,
       excelExport: true,
@@ -171,7 +172,7 @@ export class TimeAuditPage {
   }
 
   protected readonly scopedRows = computed(() => {
-    const rows = this.report().rows;
+    const rows = this.report().rows.map((r) => ({ ...r, title: decodeHtmlEntities(r.title) }));
     if (!this.isMine()) {
       return rows;
     }

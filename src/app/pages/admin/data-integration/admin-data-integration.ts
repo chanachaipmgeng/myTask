@@ -122,12 +122,17 @@ export class AdminDataIntegrationPage implements OnInit {
   protected readonly stats = computed(() => {
     const list = this.sources();
     const people = this.employees();
+    const activePeopleCount = this.scorecard.people().filter((p) => p.active !== false).length;
+    const mapped = people.filter((e) => e.personId).length;
+    const unmatchedFromSync = people.filter((e) => !e.personId && e.records > 0).length;
+    const unmappedPeople = activePeopleCount > 0 ? Math.max(unmatchedFromSync, activePeopleCount - mapped) : unmatchedFromSync;
     return {
       sources: list.length,
       active: list.filter((s) => s.enabled && s.hasToken).length,
       errors: list.filter((s) => s.lastStatus === 'error').length,
-      mapped: people.filter((e) => e.personId).length,
-      unmatched: people.filter((e) => !e.personId && e.records > 0).length,
+      mapped,
+      unmatched: unmappedPeople,
+      activePeopleCount,
     };
   });
 

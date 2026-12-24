@@ -2085,11 +2085,13 @@ body.e-light-mode .sidebar-score-card {
 }
 
 .sidebar-score-card__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   font-size: 11px;
+  line-height: 1.25;
   color: rgba(226, 232, 255, 0.84);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 
 .sidebar-score-card__cta {
