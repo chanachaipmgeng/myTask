@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ProgressBarModule, ProgressType } from '@syncfusion/ej2-angular-progressbar';
+import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
+import { ProgressBarComponent, ProgressBarModel, ProgressBarModule, ProgressType } from '@syncfusion/ej2-angular-progressbar';
 import { ThemeService } from '../../../core/theme.service';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { sfOption, watchSfOptions } from '../sf-options';
 
 export type SfProgressTone = 'primary' | 'success' | 'warning' | 'danger' | 'auto';
 
-export interface SfProgressOptions {
+export interface SfProgressOptions extends Partial<Omit<ProgressBarModel, 'cornerRadius' | 'height' | 'width'>> {
   type?: ProgressType;
   minimum?: number;
   maximum?: number;
@@ -24,11 +25,35 @@ export interface SfProgressOptions {
   motion?: MotionInput;
 }
 
+const PROGRESS_BOUND = [
+  'id',
+  'type',
+  'value',
+  'minimum',
+  'maximum',
+  'height',
+  'width',
+  'trackThickness',
+  'progressThickness',
+  'cornerRadius',
+  'showProgressValue',
+  'isStriped',
+  'segmentCount',
+  'trackColor',
+  'progressColor',
+  'animation',
+  'theme',
+  'tone',
+  'animated',
+  'motion',
+] as const;
+
 let nextProgressId = 1;
 
 /**
  * Scorecard selector `app-sf-progress`, adapted from the template progress bar.
- * `id`, brand track color, and tones `primary` / `auto` stay.
+ * `id`, brand track color, and tones `primary` / `auto` stay. Template
+ * `app-sf-progress-bar` uses Syncfusion `role` and its own generated id.
  */
 @Component({
   selector: 'app-sf-progress',
@@ -41,6 +66,7 @@ let nextProgressId = 1;
       [refreshKey]="value()"
     >
       <ejs-progressbar
+        #bar
         [id]="resolvedId()"
         [type]="resolvedType()"
         [value]="value()"
@@ -71,6 +97,7 @@ let nextProgressId = 1;
 export class SfProgressComponent {
   protected readonly theme = inject(ThemeService);
   private readonly autoId = `sf-prog-${nextProgressId++}`;
+  private readonly bar = viewChild<ProgressBarComponent>('bar');
 
   readonly id = input<string>('');
   readonly value = input<number>(0);
@@ -85,28 +112,38 @@ export class SfProgressComponent {
   readonly animated = input<boolean>(false);
   readonly options = input<SfProgressOptions>({});
 
+  constructor() {
+    watchSfOptions(this.bar, this.options, PROGRESS_BOUND);
+  }
+
   protected readonly resolvedId = computed(() => this.id() || this.autoId);
-  protected readonly resolvedType = computed(() => this.options().type ?? this.type());
-  protected readonly resolvedMin = computed(() => this.options().minimum ?? this.minimum());
-  protected readonly resolvedMax = computed(() => this.options().maximum ?? this.maximum());
-  protected readonly resolvedHeight = computed(() => this.options().height ?? this.height());
-  protected readonly resolvedWidth = computed(() => this.options().width ?? this.width());
-  protected readonly resolvedTrackThickness = computed(() => this.options().trackThickness ?? 8);
-  protected readonly resolvedProgressThickness = computed(() => this.options().progressThickness ?? 8);
-  protected readonly resolvedCornerRadius = computed(() => this.options().cornerRadius ?? 'Round');
+  protected readonly resolvedType = computed(() => sfOption(this.options(), 'type', this.type()));
+  protected readonly resolvedMin = computed(() => sfOption(this.options(), 'minimum', this.minimum()));
+  protected readonly resolvedMax = computed(() => sfOption(this.options(), 'maximum', this.maximum()));
+  protected readonly resolvedHeight = computed(() => sfOption(this.options(), 'height', this.height()));
+  protected readonly resolvedWidth = computed(() => sfOption(this.options(), 'width', this.width()));
+  protected readonly resolvedTrackThickness = computed(() => sfOption(this.options(), 'trackThickness', 8));
+  protected readonly resolvedProgressThickness = computed(() => sfOption(this.options(), 'progressThickness', 8));
+  protected readonly resolvedCornerRadius = computed(() => sfOption(this.options(), 'cornerRadius', 'Round'));
   protected readonly resolvedShowLabel = computed(
-    () => this.options().showProgressValue ?? this.showProgressValue(),
+    () => sfOption(this.options(), 'showProgressValue', this.showProgressValue()),
   );
-  protected readonly resolvedStriped = computed(() => this.options().isStriped ?? this.isStriped());
-  protected readonly resolvedSegments = computed(() => this.options().segmentCount ?? 1);
+  protected readonly resolvedStriped = computed(() => sfOption(this.options(), 'isStriped', this.isStriped()));
+  protected readonly resolvedSegments = computed(() => sfOption(this.options(), 'segmentCount', 1));
 
   protected readonly trackColor = computed(
-    () => this.options().trackColor ?? (this.theme.isDark() ? 'rgba(148, 179, 255, 0.14)' : 'rgba(39, 70, 179, 0.12)'),
+    () =>
+      sfOption(
+        this.options(),
+        'trackColor',
+        this.theme.isDark() ? 'rgba(148, 179, 255, 0.14)' : 'rgba(39, 70, 179, 0.12)',
+      ),
   );
 
   protected readonly progressColor = computed(() => {
-    if (this.options().progressColor) return this.options().progressColor!;
-    const tone = this.options().tone ?? this.tone();
+    const custom = sfOption(this.options(), 'progressColor', '');
+    if (custom) return custom;
+    const tone = sfOption(this.options(), 'tone', this.tone());
     if (tone === 'success') return '#10b981';
     if (tone === 'warning') return '#f59e0b';
     if (tone === 'danger') return '#f43f5e';
@@ -121,7 +158,7 @@ export class SfProgressComponent {
   });
 
   protected readonly animationConfig = computed(() => ({
-    enable: this.options().animated ?? this.animated(),
+    enable: sfOption(this.options(), 'animated', this.animated()),
     duration: 450,
     delay: 0,
   }));

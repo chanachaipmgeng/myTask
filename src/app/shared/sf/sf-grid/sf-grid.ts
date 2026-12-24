@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   AggregateRowModel,
@@ -49,6 +50,8 @@ import { BadgeTone } from '../../ui/badge';
 import { formatDateOnly, formatDateTime } from '../../ui/date-format';
 import { PersonAvatarComponent } from '../../ui/person-avatar/person-avatar';
 import { StatusBadgeComponent } from '../../ui/status-badge/status-badge';
+import { watchSfOptions } from '../sf-options';
+import type { GridModel } from '@syncfusion/ej2-angular-grids';
 
 export type SfGridCellType =
   | 'person'
@@ -183,10 +186,57 @@ export function listGridOptions(overrides: SfGridOptions = {}): SfGridOptions {
 }
 
 /**
- * Template `app-sf-grid` cannot carry Scorecard remote `dataStateChange`, product
- * cell types, freeze, persistence, or an empty toolbar of `undefined`. This
- * wrapper stays the Scorecard implementation and keeps those page contracts.
+ * Adapted from the enterprise-shell grid. Pages still bind remote
+ * `dataStateChange`, product `cellType` values, freeze, persistence, and an
+ * empty toolbar of `undefined`. Template remote paging (`stateChange`) is not
+ * the Scorecard contract.
  */
+const GRID_BOUND = [
+  'id',
+  'dataSource',
+  'allowPaging',
+  'pageSettings',
+  'allowSorting',
+  'sortSettings',
+  'allowFiltering',
+  'filterSettings',
+  'allowGrouping',
+  'groupSettings',
+  'allowResizing',
+  'allowReordering',
+  'allowTextWrap',
+  'textWrapSettings',
+  'showColumnChooser',
+  'allowExcelExport',
+  'enablePersistence',
+  'frozenColumns',
+  'toolbar',
+  'height',
+  'rowHeight',
+  'gridLines',
+  'editSettings',
+  'aggregates',
+  'columns',
+  'paging',
+  'pageSize',
+  'pageSizes',
+  'sorting',
+  'filtering',
+  'grouping',
+  'groupColumns',
+  'search',
+  'columnChooser',
+  'excelExport',
+  'csvExport',
+  'exportFileName',
+  'resizable',
+  'reorderable',
+  'autoFreezeDesktop',
+  'density',
+  'extraToolbar',
+  'motion',
+  'remote',
+] as const;
 let nextGridId = 1;
 
 /** Grid requests that ask for a column filter menu's choices rather than for rows. */
@@ -627,12 +677,13 @@ export class SfGridComponent {
   private readonly autoId = `sf-grid-${nextGridId++}`;
 
   @ViewChild('gridRef') private gridRef?: GridComponent;
+  private readonly gridQuery = viewChild<GridComponent>('gridRef');
 
   readonly data = input<object[] | SfGridRemoteData<object>>([]);
   readonly columns = input<readonly SfGridColumn[]>([]);
   readonly cellTemplates = input<Record<string, TemplateRef<{ $implicit: any }>>>({});
   readonly aggregates = input<readonly SfGridAggregate[]>([]);
-  readonly options = input<SfGridOptions>({});
+  readonly options = input<SfGridOptions & Partial<GridModel>>({});
   /**
    * Remote grids: loads the choices of a column filter menu from the API (`remoteFilter` field).
    * Without it a remote grid has no column filters.
@@ -654,6 +705,10 @@ export class SfGridComponent {
   }
   /** Syncfusion custom remote binding — ยิงเมื่อ paging/sorting/filtering/search */
   readonly dataStateChange = output<DataStateChangeEventArgs>();
+
+  constructor() {
+    watchSfOptions(this.gridQuery, this.options, GRID_BOUND);
+  }
 
   protected readonly String = String;
   protected readonly Boolean = Boolean;

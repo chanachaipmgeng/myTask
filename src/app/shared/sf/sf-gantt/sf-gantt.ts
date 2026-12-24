@@ -7,6 +7,7 @@ import {
   ViewChild,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import {
   ColumnModel,
@@ -18,6 +19,7 @@ import {
   ExcelExportService,
   FilterService,
   GanttComponent,
+  GanttModel,
   GanttModule,
   LabelSettingsModel,
   ResizeService,
@@ -32,6 +34,40 @@ import {
   ViewType,
 } from '@syncfusion/ej2-angular-gantt';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { sfOption, watchSfOptions } from '../sf-options';
+
+const GANTT_BOUND = [
+  'id',
+  'dataSource',
+  'resources',
+  'resourceFields',
+  'taskFields',
+  'columns',
+  'viewType',
+  'taskMode',
+  'height',
+  'renderBaseline',
+  'enableCriticalPath',
+  'highlightWeekends',
+  'allowSorting',
+  'allowFiltering',
+  'allowResizing',
+  'allowExcelExport',
+  'toolbar',
+  'splitterSettings',
+  'timelineSettings',
+  'labelSettings',
+  'editSettings',
+  'projectStartDate',
+  'projectEndDate',
+  'eventMarkers',
+  'workWeek',
+  'treeColumnIndex',
+  'allowSelection',
+  'enableVirtualization',
+  'gridLines',
+  'motion',
+] as const;
 
 const ZOOM_FORMAT_FIX: Record<string, string> = {
   'MMM, yy': 'MMM yy',
@@ -40,8 +76,12 @@ const ZOOM_FORMAT_FIX: Record<string, string> = {
   'E dd yyyy': 'E dd MMM yyyy',
 };
 
-/** Template gantt takes `tasks` and has none of the timeline events pages listen to. */
-export interface SfGanttOptions {
+/**
+ * Adapted from the enterprise-shell gantt. Pages still bind `data`, `taskFields`,
+ * `columns`, and `resources`, and listen to `created`, `dataBound`, `actionComplete`,
+ * `rowSelected`, and `taskbarClick`. Template `tasks` is not the Scorecard contract.
+ */
+export interface SfGanttOptions extends Partial<GanttModel> {
   id?: string;
   height?: string;
   viewType?: ViewType;
@@ -96,35 +136,35 @@ export interface SfGanttOptions {
     <div #hostBox class="sf-gantt-wrap">
       <ejs-gantt
         #ganttRef
-        [id]="options().id ?? 'sf-gantt'"
+        [id]="sfOption(options(), 'id', 'sf-gantt')"
         [dataSource]="data()"
         [resources]="resources()"
-        [resourceFields]="options().resourceFields ?? { id: 'resourceId', name: 'resourceName' }"
+        [resourceFields]="sfOption(options(), 'resourceFields', { id: 'resourceId', name: 'resourceName' })"
         [taskFields]="taskFields()"
         [columns]="columns()"
-        [viewType]="options().viewType ?? 'ProjectView'"
-        [taskMode]="options().taskMode ?? 'Auto'"
-        [height]="options().height ?? '520px'"
-        [renderBaseline]="options().renderBaseline ?? true"
-        [enableCriticalPath]="options().enableCriticalPath ?? false"
-        [highlightWeekends]="options().highlightWeekends ?? true"
-        [allowSorting]="options().allowSorting ?? true"
-        [allowFiltering]="options().allowFiltering ?? false"
-        [allowResizing]="options().allowResizing ?? true"
-        [allowExcelExport]="options().allowExcelExport ?? true"
-        [toolbar]="options().toolbar ?? defaultToolbar"
-        [splitterSettings]="options().splitterSettings ?? { position: '36%' }"
-        [timelineSettings]="options().timelineSettings ?? {}"
-        [labelSettings]="options().labelSettings ?? {}"
-        [editSettings]="options().editSettings ?? { allowEditing: false }"
-        [projectStartDate]="options().projectStartDate ?? undefined"
-        [projectEndDate]="options().projectEndDate ?? undefined"
-        [eventMarkers]="options().eventMarkers ?? []"
-        [workWeek]="options().workWeek ?? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']"
-        [treeColumnIndex]="options().treeColumnIndex ?? 1"
-        [allowSelection]="options().allowSelection ?? true"
-        [enableVirtualization]="options().enableVirtualization ?? false"
-        [gridLines]="options().gridLines ?? 'Horizontal'"
+        [viewType]="sfOption(options(), 'viewType', 'ProjectView')"
+        [taskMode]="sfOption(options(), 'taskMode', 'Auto')"
+        [height]="sfOption(options(), 'height', '520px')"
+        [renderBaseline]="sfOption(options(), 'renderBaseline', true)"
+        [enableCriticalPath]="sfOption(options(), 'enableCriticalPath', false)"
+        [highlightWeekends]="sfOption(options(), 'highlightWeekends', true)"
+        [allowSorting]="sfOption(options(), 'allowSorting', true)"
+        [allowFiltering]="sfOption(options(), 'allowFiltering', false)"
+        [allowResizing]="sfOption(options(), 'allowResizing', true)"
+        [allowExcelExport]="sfOption(options(), 'allowExcelExport', true)"
+        [toolbar]="sfOption(options(), 'toolbar', defaultToolbar)"
+        [splitterSettings]="sfOption(options(), 'splitterSettings', { position: '36%' })"
+        [timelineSettings]="sfOption(options(), 'timelineSettings', {})"
+        [labelSettings]="sfOption(options(), 'labelSettings', {})"
+        [editSettings]="sfOption(options(), 'editSettings', { allowEditing: false })"
+        [projectStartDate]="sfOption(options(), 'projectStartDate', undefined)"
+        [projectEndDate]="sfOption(options(), 'projectEndDate', undefined)"
+        [eventMarkers]="sfOption(options(), 'eventMarkers', [])"
+        [workWeek]="sfOption(options(), 'workWeek', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])"
+        [treeColumnIndex]="sfOption(options(), 'treeColumnIndex', 1)"
+        [allowSelection]="sfOption(options(), 'allowSelection', true)"
+        [enableVirtualization]="sfOption(options(), 'enableVirtualization', false)"
+        [gridLines]="sfOption(options(), 'gridLines', 'Horizontal')"
         (created)="onCreated()"
         (dataBound)="onDataBound()"
         (actionComplete)="actionComplete.emit($event)"
@@ -147,12 +187,18 @@ export interface SfGanttOptions {
 export class SfGanttComponent implements AfterViewInit, OnDestroy {
   @ViewChild('ganttRef') private ganttRef?: GanttComponent;
   @ViewChild('hostBox') private hostBox?: ElementRef<HTMLElement>;
+  private readonly ganttQuery = viewChild<GanttComponent>('ganttRef');
+  protected readonly sfOption = sfOption;
 
   readonly data = input<object[]>([]);
   readonly resources = input<object[]>([]);
   readonly taskFields = input<TaskFieldsModel>({});
   readonly columns = input<ColumnModel[]>([]);
   readonly options = input<SfGanttOptions>({});
+
+  constructor() {
+    watchSfOptions(this.ganttQuery, this.options, GANTT_BOUND);
+  }
 
   readonly created = output<void>();
   readonly dataBound = output<void>();

@@ -12,6 +12,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import {
   AreaSeriesService,
@@ -19,6 +20,7 @@ import {
   BarSeriesService,
   CategoryService,
   ChartComponent,
+  ChartModel,
   ChartModule,
   ColumnSeriesService,
   CrosshairService,
@@ -60,6 +62,33 @@ import {
   resolveMarker,
   resolveChartHeight,
 } from '../chart-template';
+import { sfOption, watchSfOptions } from '../sf-options';
+
+const CHART_BOUND = [
+  'width',
+  'height',
+  'title',
+  'titleStyle',
+  'theme',
+  'background',
+  'palettes',
+  'primaryXAxis',
+  'primaryYAxis',
+  'axes',
+  'chartArea',
+  'legendSettings',
+  'tooltip',
+  'crosshair',
+  'zoomSettings',
+  'enableAnimation',
+  'margin',
+  'exportable',
+  'exportFileName',
+  'zoomable',
+  'fullscreenable',
+  'legend',
+  'motion',
+] as const;
 
 export interface SfChartSeriesConfig {
   type:
@@ -151,8 +180,12 @@ export function scorePartWaterfallSeries(points: readonly object[]): SfChartSeri
   ];
 }
 
-/** Template chart cannot carry Radar/Polar/Waterfall, pointClick, or Prism colors. */
-export interface SfChartOptions {
+/**
+ * Adapted from the enterprise-shell chart. Series still include Radar, Polar,
+ * and Waterfall. Pages still listen to `pointClick`. Colors stay on the Prism
+ * palette. Template pie/doughnut series are not the Scorecard donut contract.
+ */
+export interface SfChartOptions extends Partial<Omit<ChartModel, 'height' | 'title' | 'tooltip' | 'series' | 'crosshair'>> {
   height?: string;
   title?: string;
   exportable?: boolean;
@@ -246,7 +279,7 @@ export interface SfChartOptions {
         background="transparent"
         [theme]="theme.sfTheme()"
         [palettes]="prismPalettes()"
-        [title]="options().title ?? ''"
+        [title]="sfOption(options(), 'title', '')"
         [titleStyle]="titleStyle()"
         [primaryXAxis]="resolvedXAxis()"
         [primaryYAxis]="resolvedYAxis()"
@@ -257,7 +290,7 @@ export interface SfChartOptions {
         [tooltip]="resolvedTooltip()"
         [zoomSettings]="zoomSettings()"
         [crosshair]="crosshairSettings()"
-        [enableAnimation]="options().enableAnimation ?? true"
+        [enableAnimation]="sfOption(options(), 'enableAnimation', true)"
         (loaded)="drawnKey = chartKey"
         (pointClick)="pointClick.emit($event)"
       >
@@ -339,6 +372,8 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild('chartRef') private chartRef?: ChartComponent;
   @ViewChild('hostBox') private hostBox?: ElementRef<HTMLElement>;
+  private readonly chartQuery = viewChild<ChartComponent>('chartRef');
+  protected readonly sfOption = sfOption;
 
   readonly series = input<readonly SfChartSeriesConfig[]>([]);
   readonly primaryXAxis = input<AxisModel>({ valueType: 'Category' });
@@ -398,7 +433,7 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
   private resizeTimer?: ReturnType<typeof setTimeout>;
   private isDestroyed = false;
 
-  protected readonly resolvedHeight = computed(() => resolveChartHeight(this.options().height));
+  protected readonly resolvedHeight = computed(() => resolveChartHeight(sfOption(this.options(), 'height', undefined)));
   protected readonly motionRefreshKey = computed(() =>
     this.series()
       .map((s) => `${s.name ?? s.yName}:${s.dataSource?.length ?? 0}`)
@@ -408,10 +443,10 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
     () => Boolean(this.options().exportable || this.options().fullscreenable),
   );
   protected readonly resolvedMargin = computed(
-    () => this.options().margin ?? { top: 14, right: 20, bottom: 20, left: 12 },
+    () => sfOption(this.options(), 'margin', { top: 14, right: 20, bottom: 20, left: 12 }),
   );
   protected readonly resolvedLegend = computed<LegendSettingsModel>(() =>
-    decorateChartLegend(this.options().legend, {
+    decorateChartLegend(this.options().legend ?? this.options().legendSettings, {
       visible: true,
       position: 'Top',
       enablePages: false,
@@ -434,6 +469,7 @@ export class SfChartComponent implements AfterViewInit, OnDestroy {
   );
 
   constructor() {
+    watchSfOptions(this.chartQuery, this.options, CHART_BOUND);
     effect(() => {
       this.series();
       this.primaryXAxis();

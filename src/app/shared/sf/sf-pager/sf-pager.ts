@@ -9,7 +9,10 @@ export interface SfPagerChange {
   pageSize: number;
 }
 
-/** Template has no pager. The Scorecard pager stays for page, pageSize, total, and pageChange. */
+/**
+ * Template has no pager wrapper. The Scorecard pager stays for `page`,
+ * `pageSize`, `total`, and `pageChange`, including the mobile previous/next buttons.
+ */
 let nextPagerId = 1;
 
 @Component({
