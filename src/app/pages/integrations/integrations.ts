@@ -20,12 +20,13 @@ import {
 import {
   canEditAdmin,
   masterPriorities,
+  masterStatuses,
   masterTypes,
 } from '../../core/admin-settings';
 import { ScorecardService } from '../../core/scorecard.service';
 import { GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
 import { ShellNotice } from '../../core/shell-notice';
-import { TicketType, WORKFLOW_STATUSES } from '../../core/models';
+import { TicketType } from '../../core/models';
 import {
   AutoSlaConfig,
   AutoSlaPriorityTypeRule,
@@ -327,7 +328,7 @@ export class IntegrationsPage {
   });
   protected readonly intNavItems = computed<AsideNavItem[]>(() => [
     { id: 'op-conn', label: 'เชื่อมต่อ myProject', description: 'URL · Token · โปรเจกต์', icon: 'e-icons e-link', ...this.navBadge(this.data()?.configured, this.enabled()) },
-    { id: 'op-audit', label: 'แมปสถานะ & ผู้ใช้', description: 'Sync Audit · Status/Type · Users', icon: 'e-icons e-list-unordered' },
+    { id: 'op-audit', label: 'แมปสถานะ & ผู้ใช้', description: 'สถานะ · ประเภทใบงาน · จับคู่คน', icon: 'e-icons e-list-unordered' },
     { id: 'op-sla', label: 'Custom Fields & SLA', description: 'Policy/Receipt/Reply · Auto-SLA', icon: 'e-icons e-clock' },
     { id: 'op-logs', label: 'ประวัติซิงก์ OP', description: 'บันทึกการดึงข้อมูลล่าสุด', icon: 'e-icons e-table', badge: this.data()?.lastRuns?.length || null },
     { id: 'gitlab', label: 'GitLab / mygit MR', description: 'API v4 · Repo · ประวัติซิงก์', icon: 'e-icons e-timeline-work-week', ...this.navBadge(this.gitlabData()?.configured, this.gitlabEnabled()) },
@@ -394,10 +395,6 @@ export class IntegrationsPage {
   protected readonly rosterGroupIds = signal<number[]>([]);
   protected readonly syncAudit = signal<OpenProjectSyncAudit | null>(null);
   protected readonly auditLoading = signal(false);
-  protected readonly statusMapText = signal('');
-  protected readonly typeMapText = signal('');
-  protected readonly newStatusKey = signal('');
-  protected readonly newStatusValue = signal<string>(WORKFLOW_STATUSES[0]);
   protected readonly customFields = signal<Record<CustomFieldKey, string>>(emptyCustomFields());
   protected readonly discoveredFields = signal<DiscoveredOpCustomFieldDto[]>([]);
   protected readonly useManualFieldInput = signal(false);
@@ -704,20 +701,36 @@ export class IntegrationsPage {
   protected readonly glUserGridOptions: SfGridOptions = listGridOptions({ pageSize: 10, search: false });
 
   protected readonly fields = { text: 'text', value: 'value' };
-  protected readonly workflowHint = WORKFLOW_STATUSES.join(', ');
-  protected readonly workflowOptions = WORKFLOW_STATUSES.map((status) => ({
-    text: status,
-    value: status,
-  }));
 
-  protected readonly statusMapEntries = computed(() => {
-    try {
-      const parsed = JSON.parse(this.statusMapText() || '{}') as Record<string, string>;
-      return Object.entries(parsed).map(([key, value]) => ({ key, value }));
-    } catch {
-      return [];
-    }
-  });
+  /** What the sync really uses for each status and type; it is changed on the system registry page. */
+  protected readonly statusRows = computed(() =>
+    masterStatuses().map((s) => ({
+      name: s.name,
+      stageBucket: s.stageBucket,
+      effect:
+        [
+          s.isClosed || s.stageBucket === 'Done' ? 'ปิดงาน' : '',
+          s.isFairCutoff ? 'นับเป็นวันส่งงาน' : '',
+          s.isReopenTrigger ? 'นับเป็นตีกลับ' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') || '—',
+    })),
+  );
+  protected readonly typeRows = computed(() =>
+    masterTypes().map((t) => ({ name: t.name, scoringCategory: t.scoringCategory, trackLabel: t.defaultTrack ?? '—' })),
+  );
+  protected readonly statusColumns: SfGridColumn[] = [
+    { field: 'name', headerText: 'สถานะใน myProject', width: 200 },
+    { field: 'stageBucket', headerText: 'ขั้นงานบนบอร์ด', width: 130, cellType: 'badge' },
+    { field: 'effect', headerText: 'ผลกับคะแนน', width: 140 },
+  ];
+  protected readonly typeColumns: SfGridColumn[] = [
+    { field: 'name', headerText: 'ประเภทใน myProject', width: 200 },
+    { field: 'scoringCategory', headerText: 'หมวดคิดคะแนน', width: 130, cellType: 'badge', badgeTone: 'primary' },
+    { field: 'trackLabel', headerText: 'สายงานตั้งต้น', width: 120 },
+  ];
+  protected readonly registryGridOptions: SfGridOptions = listGridOptions({ pageSize: 25, search: false });
 
   private readonly route = inject(ActivatedRoute);
 
@@ -758,8 +771,6 @@ export class IntegrationsPage {
       this.projectsText.set(mappedProjects.join(', '));
       this.projectTrackText.set(JSON.stringify(info.mapping['projectTrack'] ?? {}, null, 2));
       this.defaultTrack.set(String(info.mapping['defaultTrack'] ?? 'Implement'));
-      this.statusMapText.set(JSON.stringify(info.mapping['statusMap'] ?? {}, null, 2));
-      this.typeMapText.set(JSON.stringify(info.mapping['typeMap'] ?? {}, null, 2));
       const custom = (info.mapping['customFields'] ?? {}) as Record<string, string>;
       const next = emptyCustomFields();
       for (const row of this.customFieldRows) {
@@ -833,32 +844,6 @@ export class IntegrationsPage {
     }
   }
 
-  protected addStatusMapping(): void {
-    const key = this.newStatusKey().trim();
-    const val = this.newStatusValue();
-    if (!key || !val) {
-      return;
-    }
-    try {
-      const current = JSON.parse(this.statusMapText() || '{}') as Record<string, string>;
-      current[key] = val;
-      this.statusMapText.set(JSON.stringify(current, null, 2));
-      this.newStatusKey.set('');
-    } catch {
-      this.error.set('แก้ไข JSON statusMap ให้ถูกต้องก่อนเพิ่มรายการ');
-    }
-  }
-
-  protected removeStatusMapping(key: string): void {
-    try {
-      const current = JSON.parse(this.statusMapText() || '{}') as Record<string, string>;
-      delete current[key];
-      this.statusMapText.set(JSON.stringify(current, null, 2));
-    } catch {
-      // ignore invalid JSON
-    }
-  }
-
   protected personOptions(): { text: string; value: string }[] {
     return (this.data()?.people ?? []).map((person) => ({
       text: person.nickname,
@@ -880,15 +865,11 @@ export class IntegrationsPage {
     this.saving.set(true);
     this.error.set('');
     try {
-      let statusMap: Record<string, string> = {};
-      let typeMap: Record<string, string> = {};
       let projectTrack: Record<string, string> = {};
       try {
-        statusMap = JSON.parse(this.statusMapText() || '{}') as Record<string, string>;
-        typeMap = JSON.parse(this.typeMapText() || '{}') as Record<string, string>;
         projectTrack = JSON.parse(this.projectTrackText() || '{}') as Record<string, string>;
       } catch {
-        this.error.set('statusMap / typeMap / projectTrack ต้องเป็น JSON object');
+        this.error.set('projectTrack ต้องเป็น JSON object');
         return;
       }
       const current = this.data()?.mapping ?? {};
@@ -915,8 +896,6 @@ export class IntegrationsPage {
       const mapping = {
         ...current,
         projects,
-        statusMap,
-        typeMap,
         projectTrack,
         defaultTrack: this.defaultTrack(),
         customFields: {
@@ -1512,14 +1491,6 @@ export class IntegrationsPage {
 
   protected onHoursPerMd(value: number): void {
     this.hoursPerMd.set(Number.isFinite(value) ? value : 6);
-  }
-
-  protected onStatusMapText(value: string): void {
-    this.statusMapText.set(value ?? '');
-  }
-
-  protected onTypeMapText(value: string): void {
-    this.typeMapText.set(value ?? '');
   }
 
   protected setCustomField(key: CustomFieldKey, value: string): void {

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { readConfig } from '../../src/config';
+import { IntegrationsController } from '../../src/api/integrations.controller';
+import type { VisibilityScopeService } from '../../src/auth/visibility-scope.service';
+import { AppConfig, readConfig } from '../../src/config';
 import { updateSettingsTransactional } from '../../src/data/settings.repo';
 import { getWorkItem, queryWorkItemsPage, upsertWorkItem } from '../../src/data/work-items.repo';
 import { Db } from '../../src/db/db.service';
@@ -14,13 +16,14 @@ describe('e2e: myProject sync writes only what changed', () => {
   let op: FakeOpenProject;
   let db: Db;
   let sync: OpenProjectSyncService;
+  let config: AppConfig;
 
   before(async () => {
     const url = testDatabaseUrl();
     await resetDatabase(url);
     await migrateWithUrl(url, false);
     op = await startFakeOpenProject();
-    const config = readConfig({ DATABASE_URL: url, OPENPROJECT_URL: op.url, OPENPROJECT_API_TOKEN: 'test' });
+    config = readConfig({ DATABASE_URL: url, OPENPROJECT_URL: op.url, OPENPROJECT_API_TOKEN: 'test' });
     db = new Db(config);
     sync = new OpenProjectSyncService(db, config, new SchedulerRegistry());
   });
@@ -348,6 +351,19 @@ describe('e2e: myProject sync writes only what changed', () => {
       await db.query(`UPDATE master_statuses SET stage_bucket = 'Backlog' WHERE op_status_id = 2`);
       await sync.sync('manual', null);
       assert.deepEqual((await registry())[2], ['Waiting for Code Review', 'Backlog', false]);
+    });
+
+    it('the live check reports only the names the system registry lacks', async () => {
+      const report = async () => {
+        const controller = new IntegrationsController(db, sync, {} as VisibilityScopeService, config);
+        const audit = (await controller.openProjectSyncAudit()) as { statuses?: { unmapped: { name: string }[] } };
+        return audit.statuses?.unmapped.map((s) => s.name);
+      };
+      await sync.sync('manual', null);
+      // The registry has both renamed statuses, though the pairs in the settings do not.
+      assert.deepEqual(await report(), []);
+      op.statuses.push({ id: 15, name: 'Brand new status' });
+      assert.deepEqual(await report(), ['Brand new status']);
     });
 
     it('reads a ticket again when it is open or closed against its status', async () => {
