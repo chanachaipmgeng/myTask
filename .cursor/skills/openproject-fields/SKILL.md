@@ -15,7 +15,7 @@ description: >-
 - `server/src/integrations/openproject/openproject.client.ts` — `patchAssignee`, `patchDates`
 - `server/src/integrations/openproject/openproject.sync.ts` — `sync`, `writebackAssignee`, `writebackDates`
 - `server/src/api/integrations.controller.ts` — OpenProject, GitLab MR sync (`gitlab`), Teams Webhook (`teams`)
-- `src/app/pages/integrations/` — `ejs-tab` 3 ระบบ (OpenProject, GitLab, Microsoft Teams) + ตัวช่วย `statusMap` + ฟอร์ม `customFields`
+- `src/app/pages/integrations/` — `ejs-tab` 3 ระบบ (OpenProject, GitLab, Microsoft Teams) + ตารางสถานะ/ประเภทจากทะเบียนระบบ (อ่านอย่างเดียว) + ฟอร์ม `customFields`
 - `docs/คู่มือ.md` — ตารางฟิลด์แนะนำและตัวอย่าง `.env`
 - `server/test/unit/openproject.mapper.spec.ts` & `openproject.client.spec.ts` — เทสแมปและ PATCH
 

@@ -19,7 +19,7 @@ alwaysApply: false
 - `POST /api/work-items/:id/assign` และ `POST /api/work-items/:id/dates` จำกัด `@Roles('admin', 'lead')` เท่านั้น
 - เมื่อ writeback เปิดและใบมี `opId` → UI คิวต้องแสดง Dialog ยืนยันก่อนเรียก assign; แสดง `writebackError` ถ้า PATCH ล้ม
 - หน้า `/integrations` แบ่งเป็น 3 แท็บ (`ejs-tab`):
-  1. **OpenProject (myProject)**: URL/token, `statusMap` (ตัวช่วยเพิ่ม/ลบคู่สถานะ + JSON), `typeMap`, `customFields`, `user-map`, `lastRuns`
+  1. **OpenProject (myProject)**: URL/token, ตารางสถานะ/ประเภทจากทะเบียนระบบ (อ่านอย่างเดียว แก้ที่ `/admin/master-data` · `statusMap`/`typeMap` ใช้เฉพาะชื่อที่ทะเบียนไม่มี), `customFields`, `user-map`, `lastRuns`
   2. **GitLab (mygit MR)**: `GET/PUT /api/integrations/gitlab` + `POST /api/integrations/gitlab/sync` (ดึง MR ที่ merged แล้วจับคู่รหัสใบงานผ่าน `shared/domain/gitlab-mr.ts` โดยไม่นับจำนวนไฟล์/commit เป็นคะแนน)
   3. **Microsoft Teams**: `GET/PUT /api/integrations/teams` + `POST /api/integrations/teams/send` (ส่งแจ้งเตือน `deadline`/`overrun` ผ่าน `TEAMS_WEBHOOK_URL` โดยไม่ส่งลำดับคะแนนคน)
 - **Resilient Connection Token Decryption**:

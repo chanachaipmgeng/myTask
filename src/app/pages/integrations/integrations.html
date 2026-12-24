@@ -234,7 +234,7 @@
                         }
                       </div>
                     } @else {
-                      <div class="text-muted text-xs mt-1">typeMap ครอบคลุมครบ</div>
+                      <div class="text-muted text-xs mt-1">ทะเบียนระบบมีครบทุกประเภท</div>
                     }
                   </div>
                   <div>
@@ -246,7 +246,7 @@
                         }
                       </div>
                     } @else {
-                      <div class="text-muted text-xs mt-1">statusMap ครอบคลุมครบ</div>
+                      <div class="text-muted text-xs mt-1">ทะเบียนระบบมีครบทุกสถานะ</div>
                     }
                   </div>
                 </div>
@@ -313,82 +313,55 @@
         <div class="card-grid-2">
           <app-section-card
             variant="nested"
-            title="Status → workflow"
-            subtitle="เพิ่ม/ลบคู่สถานะ หรือแก้ JSON โดยตรง · ค่าที่ใช้ได้: {{ workflowHint }}"
+            title="สถานะ → ขั้นงาน"
+            subtitle="ค่าที่ระบบใช้จริงจากทะเบียนระบบ · ถ้าแก้ แต่ละใบเปลี่ยนตามเมื่อถูกซิงก์ครั้งถัดไป"
           >
-            <div class="flex flex-wrap gap-2 items-center">
-              @for (item of statusMapEntries(); track item.key) {
-                <span class="e-badge e-badge-info flex items-center gap-1">
-                  {{ item.key }} → {{ item.value }}
-                  @if (canEdit()) {
-                    <app-sf-tooltip content="ลบคู่สถานะ" position="TopCenter">
-                      <app-sf-button cssClass="e-flat e-small" type="button" aria-label="ลบคู่สถานะ" (click)="removeStatusMapping(item.key)">×</app-sf-button>
-                    </app-sf-tooltip>
-                  }
-                </span>
-              }
+            <div actions>
+              <app-sf-button cssClass="e-outline e-small" routerLink="/admin/master-data" [queryParams]="{ tab: 'statuses' }">แก้สถานะในทะเบียนระบบ</app-sf-button>
             </div>
-            @if (canEdit()) {
-              <div class="form-grid grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-                <label class="field">
-                  <span>ชื่อสถานะใน myProject</span>
-                  <app-sf-textbox [value]="newStatusKey()" (valueChange)="newStatusKey.set($event)" placeholder="เช่น In testing" />
-                </label>
-                <label class="field">
-                  <span>Workflow ในระบบ</span>
-                  <app-sf-dropdown [items]="workflowOptions" [value]="newStatusValue()" (valueChange)="newStatusValue.set($event)" />
-                </label>
-                <app-sf-button cssClass="e-outline" type="button" (click)="addStatusMapping()">+ เพิ่มคู่สถานะ</app-sf-button>
-              </div>
-            }
-            <app-sf-textbox
-              [multiline]="true"
-              [rows]="6"
-              [value]="statusMapText()"
-              (valueChange)="onStatusMapText($event)"
-              [disabled]="!canEdit()"
-              cssClass="map-textarea"
-            />
+            <app-sf-grid [data]="statusRows()" [columns]="statusColumns" [options]="registryGridOptions" />
           </app-section-card>
 
           <app-section-card
             variant="nested"
-            title="แมปชนิดใบงานและผู้ใช้"
-            subtitle="แมปชนิด Work Package และจับคู่ผู้ใช้ myProject กับคนในระบบ"
+            title="ประเภทใบงาน → หมวดคิดคะแนน"
+            subtitle="ค่าที่ระบบใช้จริงจากทะเบียนระบบ · การเปลี่ยนหมวดมีผลกับคะแนน"
           >
             <div actions>
-              <app-sf-button
-                cssClass="e-outline e-primary e-small"
-                type="button"
-                iconCss="e-icons e-user"
-                [disabled]="!canEdit() || saving() || loading()"
-                (click)="syncUsersNow()"
-              >
-                ซิงก์รายชื่อพนักงานจาก myProject
-              </app-sf-button>
+              <app-sf-button cssClass="e-outline e-small" routerLink="/admin/master-data" [queryParams]="{ tab: 'types' }">แก้ประเภทในทะเบียนระบบ</app-sf-button>
             </div>
-            <app-sf-textbox
-              [multiline]="true"
-              [rows]="5"
-              [value]="typeMapText()"
-              (valueChange)="onTypeMapText($event)"
-              [disabled]="!canEdit()"
-              cssClass="map-textarea"
-            />
-
-            <div class="form-grid grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-2">
-              <label class="field">
-                <span>คนในระบบ</span>
-                <app-sf-dropdown [items]="personOptions()" [value]="mapPersonId()" [allowFiltering]="true" [personMode]="true" (valueChange)="onPerson($event)" [disabled]="!canEdit()" />
-              </label>
-              <label class="field">
-                <span>ผู้ใช้ myProject ที่ยังไม่จับคู่</span>
-                <app-sf-dropdown [items]="unmappedOptions()" [value]="mapOpUserId()" (valueChange)="onOpUser($event)" [disabled]="!canEdit()" />
-              </label>
-              <app-sf-button cssClass="e-primary" type="button" [disabled]="!canEdit() || saving()" (click)="mapUser()">จับคู่</app-sf-button>
-            </div>
+            <app-sf-grid [data]="typeRows()" [columns]="typeColumns" [options]="registryGridOptions" />
           </app-section-card>
         </div>
+
+        <app-section-card
+          variant="nested"
+          title="จับคู่ผู้ใช้"
+          subtitle="ผู้ใช้ myProject คนไหนคือใครในระบบ ใช้บอกว่าใบเป็นของใครและใครได้คะแนน · ปกติระบบจับคู่ให้เองตอนซิงก์"
+        >
+          <div actions>
+            <app-sf-button
+              cssClass="e-outline e-primary e-small"
+              type="button"
+              iconCss="e-icons e-user"
+              [disabled]="!canEdit() || saving() || loading()"
+              (click)="syncUsersNow()"
+            >
+              ซิงก์รายชื่อพนักงานจาก myProject
+            </app-sf-button>
+          </div>
+          <div class="form-grid grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-2">
+            <label class="field">
+              <span>คนในระบบ</span>
+              <app-sf-dropdown [items]="personOptions()" [value]="mapPersonId()" [allowFiltering]="true" [personMode]="true" (valueChange)="onPerson($event)" [disabled]="!canEdit()" />
+            </label>
+            <label class="field">
+              <span>ผู้ใช้ myProject ที่ยังไม่จับคู่</span>
+              <app-sf-dropdown [items]="unmappedOptions()" [value]="mapOpUserId()" (valueChange)="onOpUser($event)" [disabled]="!canEdit()" />
+            </label>
+            <app-sf-button cssClass="e-primary" type="button" [disabled]="!canEdit() || saving()" (click)="mapUser()">จับคู่</app-sf-button>
+          </div>
+        </app-section-card>
       </div>
       }
 

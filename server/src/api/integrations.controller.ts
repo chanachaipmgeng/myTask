@@ -2329,23 +2329,23 @@ export class IntegrationsController {
             })
             .filter((row): row is NonNullable<typeof row> => row != null);
 
-    const [liveTypes, liveStatuses, liveEnums, liveCfs] = await Promise.all([
+    const [registry, liveTypes, liveStatuses, liveEnums, liveCfs] = await Promise.all([
+      getMasterRegistrySnapshot(this.db, { activeOnly: false }),
       client.listTypes().catch(() => []),
       client.listStatuses().catch(() => []),
       client.listEnumerations().catch(() => []),
       client.discoverCustomFieldsFromSchemas(40).catch(() => []),
     ]);
 
-    const statusMapKeys = new Set(
-      Object.keys(mapping.statusMap ?? {}).map((k) => k.trim().toLowerCase()),
-    );
-    const typeMapKeys = new Set(Object.keys(mapping.typeMap ?? {}).map((k) => k.trim().toLowerCase()));
-    const unmappedStatuses = liveStatuses
-      .filter((s) => s.name?.trim() && !statusMapKeys.has(s.name.trim().toLowerCase()))
-      .map((s) => ({ id: s.id, name: s.name ?? '' }));
-    const unmappedTypes = liveTypes
-      .filter((t) => t.name?.trim() && !typeMapKeys.has(t.name.trim().toLowerCase()))
-      .map((t) => ({ id: t.id, name: t.name ?? '' }));
+    // The registry decides the stage and the category; the pairs in the settings only stand in for names it lacks.
+    const missingFrom = (known: readonly { name: string }[], live: readonly { id: number; name?: string }[]) => {
+      const names = new Set(known.map((k) => k.name.trim().toLowerCase()));
+      return live
+        .filter((l) => l.name?.trim() && !names.has(l.name.trim().toLowerCase()))
+        .map((l) => ({ id: l.id, name: l.name ?? '' }));
+    };
+    const unmappedStatuses = missingFrom(registry.statuses, liveStatuses);
+    const unmappedTypes = missingFrom(registry.types, liveTypes);
 
     const mappedCfEntries = Object.entries(mapping.customFields ?? {}).filter(
       ([, v]) => typeof v === 'string' && v.trim(),
