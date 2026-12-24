@@ -1,0 +1,807 @@
+@use '../mixins' as *;
+
+/* Shell appearance: mode and tone overrides, region tones, and shell layout CSS. Loaded right after the tokens (angular.json) and before Tailwind and styles.scss, so the cascade matches the old tokens/ location. */
+
+html:root {
+  --header-bg: color-mix(in srgb, var(--paper) 82%, transparent);
+  --header-ink: var(--ink);
+  --header-muted: var(--muted);
+  --header-border: var(--line);
+  --header-blur: var(--blur-glass);
+  --appbar-bg: var(--surface-glass-strong);
+}
+
+/* —— Modes —— */
+html:root[data-shell-mode='regular'] {
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-tile: var(--radius-sm);
+  --radius-nested: var(--radius-md);
+  --radius-card: var(--radius-lg);
+  --radius-panel: var(--radius-xl);
+  --blur-glass: blur(10px) saturate(120%);
+  --blur-soft: blur(12px);
+  --atmosphere-stars: 0.18;
+  --shadow-card: 0 8px 20px -14px rgba(15, 23, 42, 0.35);
+  --shadow-card-hover: 0 10px 24px -12px rgba(15, 23, 42, 0.4);
+}
+
+html:root.e-light-mode[data-shell-mode='regular'] {
+  --atmosphere-stars: 0;
+  --shadow-card: 0 6px 16px -12px rgba(20, 43, 80, 0.16);
+}
+
+html:root[data-shell-mode='classic'] {
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-pill: 9999px;
+  --radius-tile: 3px;
+  --radius-nested: 4px;
+  --radius-card: 4px;
+  --radius-panel: 6px;
+  --radius-rail: 6px;
+  --blur-glass: none;
+  --blur-soft: none;
+  --atmosphere-stars: 0;
+  --surface-glass: var(--surface);
+  --surface-glass-strong: var(--surface);
+  --card: var(--surface);
+  --border-glass: var(--line);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.12);
+  --shadow-card-hover: 0 2px 8px rgba(15, 23, 42, 0.16);
+  --shadow-floating: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+
+html:root[data-shell-mode='classic'] body::before {
+  opacity: 0.28;
+}
+
+html:root[data-shell-mode='classic'] body::after,
+html:root[data-shell-mode='regular'] body::after {
+  opacity: 0;
+}
+
+html:root[data-shell-mode='classic'] .login-card,
+html:root[data-shell-mode='classic'] .ui-glass-card,
+html:root[data-shell-mode='classic'] .bento-obsidian-panel {
+  backdrop-filter: none;
+}
+
+/* —— Paper / background tones —— */
+html:root.e-dark-mode[data-paper-tone='mist'] {
+  --paper: #0b1220;
+  --surface: #121a2c;
+}
+
+html:root.e-light-mode[data-paper-tone='mist'] {
+  --paper: #eef3fb;
+  --surface: #ffffff;
+}
+
+html:root.e-dark-mode[data-paper-tone='slate'] {
+  --paper: #0f141b;
+  --surface: #171e28;
+  --ink: #e8eef6;
+  --muted: #9aa8b8;
+}
+
+html:root.e-light-mode[data-paper-tone='slate'] {
+  --paper: #e8edf2;
+  --surface: #f8fafc;
+  --ink: #1e293b;
+  --muted: #526074;
+}
+
+html:root.e-dark-mode[data-paper-tone='warm'] {
+  --paper: #16110d;
+  --surface: #211913;
+  --ink: #f6efe6;
+  --muted: #c4b4a4;
+}
+
+html:root.e-light-mode[data-paper-tone='warm'] {
+  --paper: #f7f1e8;
+  --surface: #fffaf3;
+  --ink: #3f2e22;
+  --muted: #7a6554;
+}
+
+html:root.e-dark-mode[data-paper-tone='cool'] {
+  --paper: #07141c;
+  --surface: #0d1d28;
+  --ink: #e7f4fb;
+  --muted: #93b0c0;
+}
+
+html:root.e-light-mode[data-paper-tone='cool'] {
+  --paper: #eaf4f8;
+  --surface: #f7fcfe;
+  --ink: #163445;
+  --muted: #4d6b7a;
+}
+
+html:root.e-dark-mode[data-paper-tone='ink'] {
+  --paper: #05060a;
+  --surface: #0b0d14;
+}
+
+html:root.e-light-mode[data-paper-tone='ink'] {
+  --paper: #dfe5ee;
+  --surface: #f4f7fb;
+  --ink: #122033;
+}
+
+/* —— Sidebar tones —— */
+html:root[data-nav-tone='ink'] {
+  --nav-grad-from: #0b1020;
+  --nav-grad-to: #070b14;
+  --nav-ink: #f8fafc;
+  --nav-ink-muted: rgba(248, 250, 252, 0.78);
+  --nav-pill: rgba(255, 255, 255, 0.14);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: #1e293b;
+}
+
+html:root[data-nav-tone='paper'] {
+  --nav-grad-from: #f8fafc;
+  --nav-grad-to: #eef2f7;
+  --nav-ink: #142033;
+  --nav-ink-muted: rgba(20, 32, 51, 0.72);
+  --nav-pill: rgba(20, 32, 51, 0.1);
+  --nav-brand-mark-bg: #142033;
+  --nav-brand-mark-ink: #fff;
+}
+
+html:root[data-nav-tone='accent'] {
+  --nav-grad-from: var(--brand-1);
+  --nav-grad-to: var(--brand-3);
+  --nav-ink: #ffffff;
+  --nav-ink-muted: rgba(255, 255, 255, 0.82);
+  --nav-pill: rgba(255, 255, 255, 0.18);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: var(--brand-1);
+}
+
+html:root[data-nav-tone='slate'] {
+  --nav-grad-from: #1e293b;
+  --nav-grad-to: #0f172a;
+  --nav-ink: #f8fafc;
+  --nav-ink-muted: rgba(248, 250, 252, 0.78);
+  --nav-pill: rgba(255, 255, 255, 0.14);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: #1e293b;
+}
+
+html:root[data-nav-tone='ocean'] {
+  --nav-grad-from: #0e7490;
+  --nav-grad-to: #155e75;
+  --nav-ink: #f0fdff;
+  --nav-ink-muted: rgba(240, 253, 255, 0.82);
+  --nav-pill: rgba(255, 255, 255, 0.16);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: #0e7490;
+}
+
+html:root[data-nav-tone='forest'] {
+  --nav-grad-from: #047857;
+  --nav-grad-to: #065f46;
+  --nav-ink: #ecfdf5;
+  --nav-ink-muted: rgba(236, 253, 245, 0.82);
+  --nav-pill: rgba(255, 255, 255, 0.16);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: #047857;
+}
+
+html:root[data-nav-tone='wine'] {
+  --nav-grad-from: #9f1239;
+  --nav-grad-to: #4c0519;
+  --nav-ink: #fff1f2;
+  --nav-ink-muted: rgba(255, 241, 242, 0.82);
+  --nav-pill: rgba(255, 255, 255, 0.16);
+  --nav-brand-mark-bg: #fff;
+  --nav-brand-mark-ink: #9f1239;
+}
+
+/* —— Header tones —— */
+html:root[data-header-tone='glass'] {
+  --header-bg: color-mix(in srgb, var(--paper) 62%, transparent);
+  --appbar-bg: color-mix(in srgb, var(--surface) 48%, transparent);
+  --header-blur: var(--blur-glass);
+  --header-ink: var(--ink);
+  --header-muted: var(--muted);
+  --header-border: var(--line);
+}
+
+html:root[data-header-tone='solid'] {
+  --header-bg: var(--surface);
+  --appbar-bg: var(--surface);
+  --header-blur: none;
+  --header-ink: var(--ink);
+  --header-muted: var(--muted);
+  --header-border: var(--line);
+}
+
+html:root[data-header-tone='accent'] {
+  --header-bg: var(--brand-1);
+  --appbar-bg: var(--brand-1);
+  --header-blur: none;
+  --header-ink: #ffffff;
+  --header-muted: rgba(255, 255, 255, 0.78);
+  --header-border: color-mix(in srgb, #fff 18%, transparent);
+}
+
+html:root[data-header-tone='ink'] {
+  --header-bg: #0b1020;
+  --appbar-bg: #0b1020;
+  --header-blur: none;
+  --header-ink: #f8fafc;
+  --header-muted: rgba(248, 250, 252, 0.86);
+  --header-border: rgba(255, 255, 255, 0.16);
+}
+
+html:root[data-header-tone='paper'] {
+  --header-bg: #f8fafc;
+  --appbar-bg: #f8fafc;
+  --header-blur: none;
+  --header-ink: #142033;
+  --header-muted: rgba(20, 32, 51, 0.68);
+  --header-border: rgba(20, 32, 51, 0.12);
+}
+
+html:root[data-header-tone='accent'] .shell-search,
+html:root[data-header-tone='ink'] .shell-search,
+html:root[data-header-tone='paper'] .shell-search {
+  color: var(--header-muted);
+  border-color: var(--header-border);
+  background: color-mix(in srgb, var(--header-ink) 8%, transparent);
+}
+
+html:root[data-header-tone='accent'] .shell-page,
+html:root[data-header-tone='ink'] .shell-page,
+html:root[data-header-tone='paper'] .shell-page,
+html:root[data-header-tone='accent'] .shell-user__mark,
+html:root[data-header-tone='ink'] .shell-user__mark,
+html:root[data-header-tone='paper'] .shell-user__mark {
+  color: var(--header-ink);
+}
+
+html:root[data-header-tone='accent'] .shell-user__name,
+html:root[data-header-tone='ink'] .shell-user__name,
+html:root[data-header-tone='paper'] .shell-user__name,
+html:root[data-header-tone='accent'] .shell-search kbd,
+html:root[data-header-tone='ink'] .shell-search kbd,
+html:root[data-header-tone='paper'] .shell-search kbd {
+  color: var(--header-muted);
+}
+
+html:root[data-header-tone='accent'] .shell-appbar .e-btn,
+html:root[data-header-tone='ink'] .shell-appbar .e-btn,
+html:root[data-header-tone='accent'] .shell-appbar .e-icons,
+html:root[data-header-tone='ink'] .shell-appbar .e-icons {
+  color: var(--header-ink) !important;
+}
+
+html:root[data-header-tone='accent'] .shell-search,
+html:root[data-header-tone='ink'] .shell-search {
+  color: var(--header-ink);
+  border-color: var(--header-border);
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+}
+
+/* —— Layouts —— */
+.shell {
+  transition:
+    gap var(--ui-dur-base) var(--ui-ease),
+    padding var(--ui-dur-base) var(--ui-ease),
+    background-color var(--ui-dur-base) var(--ui-ease);
+}
+
+.shell-nav,
+.shell-body,
+.shell-chrome {
+  transition:
+    width var(--ui-dur-base) var(--ui-ease),
+    flex-basis var(--ui-dur-base) var(--ui-ease),
+    border-radius var(--ui-dur-base) var(--ui-ease),
+    box-shadow var(--ui-dur-base) var(--ui-ease),
+    background-color var(--ui-dur-base) var(--ui-ease),
+    opacity var(--ui-dur) var(--ui-ease),
+    transform var(--ui-dur-base) var(--ui-ease),
+    margin-right var(--ui-dur-layout) var(--ui-ease-layout);
+}
+
+/* Top nav stays in the layout flow but collapses to zero height, so switching layouts glides. */
+.shell-topnav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-height: 0;
+  overflow: hidden;
+  padding: 0 10px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  scrollbar-width: thin;
+  transition:
+    max-height var(--ui-dur-base) var(--ui-ease),
+    padding var(--ui-dur-base) var(--ui-ease),
+    opacity var(--ui-dur-base) var(--ui-ease),
+    visibility var(--ui-dur-base) linear;
+}
+
+.shell[data-layout='top'] .shell-topnav {
+  max-height: 64px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 10px 10px;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.shell-topnav__indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-flat);
+  border: 1px solid color-mix(in srgb, var(--header-ink) 18%, transparent);
+  border-radius: var(--radius-nested);
+  background: color-mix(in srgb, var(--header-ink) 12%, transparent);
+  box-shadow: var(--shadow-card);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.shell-topnav__indicator.is-ready {
+  opacity: 1;
+  transition:
+    transform var(--ui-dur-spring) var(--ease-spring-soft),
+    width var(--ui-dur-spring) var(--ease-spring-soft),
+    height var(--ui-dur-stretch) var(--ui-ease),
+    opacity calc(160ms * var(--ui-t)) ease;
+}
+
+.shell-topnav__indicator.is-ready.is-stretch {
+  transition:
+    transform var(--ui-dur-stretch) var(--ease-stretch),
+    width var(--ui-dur-stretch) var(--ease-stretch),
+    height var(--ui-dur-stretch) var(--ui-ease),
+    opacity calc(160ms * var(--ui-t)) ease;
+}
+
+.shell-topnav__indicator.is-ready.is-tracking {
+  transition: opacity calc(160ms * var(--ui-t)) ease;
+}
+
+/* Side nav collapses to zero width in top layout instead of disappearing. */
+.shell:not(.is-mobile)[data-layout='top'] .shell-nav {
+  width: 0;
+  flex-basis: 0;
+  padding-inline: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  border-right-width: 0;
+}
+
+.shell-topnav a {
+  position: relative;
+  z-index: var(--z-base);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-nested);
+  color: var(--header-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--ui-dur) var(--ui-ease),
+    background-color var(--ui-dur) var(--ui-ease),
+    border-color var(--ui-dur) var(--ui-ease),
+    box-shadow var(--ui-dur) var(--ui-ease);
+}
+
+.shell-topnav a:hover {
+  color: var(--header-ink);
+  background: color-mix(in srgb, var(--header-ink) 10%, transparent);
+}
+
+/* The sliding indicator carries the active surface. */
+.shell-topnav a.is-active {
+  color: var(--header-ink);
+}
+
+.shell-topnav a:focus-visible {
+  outline: 2px solid var(--primary-bright);
+  outline-offset: 2px;
+}
+
+.shell:not(.is-mobile)[data-layout='rail'] .shell-nav {
+  width: var(--shell-nav-collapsed);
+  flex-basis: var(--shell-nav-collapsed);
+  padding-inline: 8px;
+}
+
+.shell:not(.is-mobile)[data-layout='rail'] .shell-brand {
+  justify-content: center;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.shell:not(.is-mobile)[data-layout='rail'] .shell-nav__item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.shell:not(.is-mobile)[data-layout='rail'] .shell-nav__foot {
+  align-items: center;
+  padding-inline: 0;
+}
+
+.shell[data-layout='inset'] {
+  gap: 12px;
+  padding: 12px;
+  /* Transparent so the aurora (body::before) shows around the panels. */
+  background: transparent;
+}
+
+.shell[data-layout='inset'] .shell-nav {
+  height: auto;
+  align-self: stretch;
+  border-radius: var(--radius-panel);
+  border: 1px solid color-mix(in srgb, var(--nav-ink) 10%, transparent);
+  box-shadow: var(--shadow-card);
+}
+
+.shell[data-layout='inset'] .shell-body {
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 24%, transparent);
+  -webkit-backdrop-filter: var(--blur-glass);
+  backdrop-filter: var(--blur-glass);
+  box-shadow: var(--shadow-card);
+}
+
+.shell.is-mobile[data-layout='inset'] {
+  padding: 0;
+  gap: 0;
+}
+
+.shell.is-mobile[data-layout='inset'] .shell-nav,
+.shell.is-mobile[data-layout='inset'] .shell-body {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/*
+ * Floating layout (Sylva overview): a glass sidebar panel, a header with no bar, and content placed
+ * straight on the aurora. The sidebar folds into the dock like inset.
+ */
+html:root[data-shell-layout='floating'][data-nav-tone='auto'] {
+  --nav-grad-from: var(--surface-glass);
+  --nav-grad-to: var(--surface-glass);
+  --nav-ink: var(--ink);
+  --nav-ink-muted: var(--muted);
+  --nav-pill: color-mix(in srgb, var(--primary) 18%, transparent);
+  --nav-brand-mark-bg: var(--primary);
+  --nav-brand-mark-ink: var(--on-primary);
+}
+
+html:root[data-shell-layout='floating']:is([data-header-tone='glass'], [data-header-tone='auto']) {
+  --header-bg: transparent;
+  --appbar-bg: transparent;
+  --header-border: transparent;
+  --header-blur: none;
+}
+
+.shell[data-layout='floating'] {
+  gap: 12px;
+  padding: 12px;
+  background: transparent;
+}
+
+.shell[data-layout='floating'] .shell-nav {
+  height: auto;
+  align-self: stretch;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-card);
+  -webkit-backdrop-filter: var(--blur-glass);
+  backdrop-filter: var(--blur-glass);
+}
+
+.shell[data-layout='floating'] .shell-dock {
+  border-color: var(--border-glass);
+  -webkit-backdrop-filter: var(--blur-glass);
+  backdrop-filter: var(--blur-glass);
+}
+
+.shell[data-layout='floating'] .shell-body {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.shell[data-layout='floating'] .shell-chrome {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.shell[data-layout='floating'] .shell-appbar.e-appbar {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* Header: breadcrumb on the left, avatar mark only on the right. */
+.shell[data-layout='floating'] .shell-page {
+  margin-left: var(--space-2);
+  font-size: var(--text-md);
+}
+
+.shell[data-layout='floating'] .shell-page__root {
+  display: inline;
+  font-weight: 500;
+  color: var(--header-muted);
+}
+
+.shell[data-layout='floating'] .shell-page__root::after {
+  content: '/';
+  margin-inline: var(--space-2);
+  opacity: 0.5;
+}
+
+.shell[data-layout='floating'] .shell-search {
+  border-color: var(--border-glass);
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: var(--blur-glass);
+  backdrop-filter: var(--blur-glass);
+}
+
+.shell[data-layout='floating'] .shell-user__name {
+  display: none;
+}
+
+.shell[data-layout='floating'] .shell-user__mark {
+  width: 34px;
+  height: 34px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Active row: filled pill plus a dot at the end, like the sample's Overview row. */
+.shell[data-layout='floating'] .shell-nav__item.is-active::after {
+  content: '';
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--primary-bright);
+}
+
+.shell[data-layout='floating'] .shell-nav__label {
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.shell.is-mobile[data-layout='floating'] {
+  padding: 0;
+  gap: 0;
+}
+
+.shell.is-mobile[data-layout='floating'] .shell-nav,
+.shell.is-mobile[data-layout='floating'] .shell-body {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* The phone drawer sits over a scrim, so it gets the near-opaque glass. */
+html:root[data-shell-layout='floating'][data-nav-tone='auto'] .shell.is-mobile .shell-nav {
+  --nav-grad-from: var(--surface-glass-strong);
+  --nav-grad-to: var(--surface-glass-strong);
+}
+
+@media (max-width: 640px) {
+  .shell[data-layout='top'] .shell-topnav {
+    display: none;
+  }
+}
+
+/* First paint of the shell: top bar items drop in, menu rows and the dock glide from the left (Sylva boot). */
+@keyframes shellBootDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shellBootSlide {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shellBootDock {
+  from {
+    opacity: 0;
+    transform: translate(-36px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+.shell.is-booting .shell-appbar > * {
+  animation: shellBootDrop calc(600ms * var(--ui-t)) var(--ease-out-expo) both;
+}
+
+.shell.is-booting .shell-appbar > :nth-child(1) { animation-delay: calc(120ms * var(--ui-t)); }
+.shell.is-booting .shell-appbar > :nth-child(2) { animation-delay: calc(170ms * var(--ui-t)); }
+.shell.is-booting .shell-appbar > :nth-child(3) { animation-delay: calc(220ms * var(--ui-t)); }
+.shell.is-booting .shell-appbar > :nth-child(4) { animation-delay: calc(270ms * var(--ui-t)); }
+.shell.is-booting .shell-appbar > :nth-child(5) { animation-delay: calc(320ms * var(--ui-t)); }
+.shell.is-booting .shell-appbar > :nth-child(n + 6) { animation-delay: calc(370ms * var(--ui-t)); }
+
+.shell.is-booting .shell-brand,
+.shell.is-booting .shell-nav__label,
+.shell.is-booting .shell-nav__item {
+  animation: shellBootSlide calc(600ms * var(--ui-t)) var(--ease-out-expo) calc((80ms + var(--i, 0) * 30ms) * var(--ui-t)) both;
+}
+
+.shell.is-booting .shell-dock.is-visible {
+  animation: shellBootDock calc(900ms * var(--ui-t)) var(--ease-out-expo) calc(100ms * var(--ui-t)) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full']) .shell.is-booting * {
+    animation: none !important;
+  }
+}
+
+html[data-motion='reduce'] .shell.is-booting * {
+  animation: none !important;
+}
+
+/*
+ * Appearance inspector. On desktop (1100px and up) it docks at the right edge and the shell body makes
+ * room for it, so the page stays visible, undimmed and usable while you tweak. Below that it floats over
+ * a scrim. Both stay mounted after the first open and animate with transform and opacity only.
+ */
+.appearance-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-drawer) - 2);
+  border: 0;
+  background: color-mix(in srgb, var(--scrim) 45%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--ui-dur-layout) var(--ui-ease-layout),
+    visibility 0s linear var(--ui-dur-layout);
+}
+
+.appearance-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity var(--ui-dur-layout) var(--ui-ease-layout);
+}
+
+.appearance-dock {
+  position: fixed;
+  top: 68px;
+  right: 16px;
+  z-index: var(--z-drawer);
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 88px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 16px;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border-glass);
+  background: var(--surface-glass-strong);
+  box-shadow: var(--shadow-floating);
+  backdrop-filter: var(--blur-glass);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(24px);
+  transition:
+    transform var(--ui-dur-layout) var(--ui-ease-layout),
+    opacity var(--ui-dur-layout) var(--ui-ease-layout),
+    visibility 0s linear var(--ui-dur-layout);
+}
+
+.appearance-dock.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    transform var(--ui-dur-layout) var(--ui-ease-layout),
+    opacity var(--ui-dur-layout) var(--ui-ease-layout);
+}
+
+/* First open: the panel is inserted already open, so start it from the hidden pose. */
+@starting-style {
+  .appearance-dock.is-open {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  .appearance-backdrop.is-open {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .appearance-backdrop {
+    display: none;
+  }
+
+  .appearance-dock {
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: var(--inspector-w);
+    max-height: none;
+  }
+
+  /* The body gives up the dock's width, so content reflows beside the panel instead of hiding under it. */
+  .shell.is-inspecting .shell-body {
+    margin-right: calc(var(--inspector-w) + 24px);
+  }
+
+  .shell[data-layout='floating'].is-inspecting .shell-body {
+    margin-right: calc(var(--inspector-w) + 12px);
+  }
+}
+/*
+ * Reduced motion. The motion clock (--ui-t, tokens/_scale.scss) is already 0 here, so token-driven timing collapses
+ * by itself. These parts also carry inherited or literal timings (Syncfusion, keyframes), so they are stopped outright.
+ */
+$shell-motion-parts:
+  '.shell', '.shell-nav', '.shell-nav__item', '.shell-nav__label', '.shell-nav__foot', '.shell-nav__who',
+  '.shell-nav__indicator', '.shell-nav__toggle', '.shell-nav__toggle .e-icons', '.shell-nav__text', '.shell-brand',
+  '.shell-brand__text', '.shell-body', '.shell-chrome', '.shell-topnav', '.shell-topnav a', '.shell-topnav__indicator',
+  '.shell-backdrop', '.shell-dock', '.shell-dock__btn', '.shell-dock__tip', '.ws-aside--right', '.ws-aside__panel',
+  '.ws-aside__panel-body', '.page-status__fade', '.appearance-backdrop', '.appearance-dock';
+
+/* Component-level shell motion has higher specificity than these selectors, hence !important. */
+:is(#{$shell-motion-parts}) {
+  @include when-motion-reduced {
+    animation: none !important;
+    transition: none !important;
+  }
+}

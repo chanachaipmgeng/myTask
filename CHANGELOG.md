@@ -6,6 +6,11 @@
 
 ## ยังไม่ออกเวอร์ชัน
 
+### ทดลองลุคเชลล์ enterprise-shell (Tailwind 4)
+- ย้ายสายพาน CSS จาก Tailwind 3.4 ไป 4.3 (`@tailwindcss/postcss`, ไม่มี preflight, `dark:` ผูก `.e-dark-mode`)
+- ยกโทเคน พื้นหลังออโรรา ฟอนต์ Montserrat + Sarabun และเชลล์กระจกลอยพร้อมแถบบนโปร่งมาใช้กับเมนูและหน้าจอเดิมของ myTask
+- คงคอนทราสต์ตัวหนังสือรองและโทเคนสถานะของ Scorecard ไม่เปลี่ยนสูตรคะแนน และไม่เปิด writeback
+
 ### ยุบ Component ซ้ำ ลบไฟล์เก่า และจัดแนว Toolbar หน้า Admin (ชุดที่ 1)
 - **ยุบ `app-data-source-notice` เข้ากับ `app-empty-state`**: เพิ่ม `variant="banner"` ใน `EmptyStateComponent` แล้วเปลี่ยนหน้า `/quality/ai`, `/mygit`, `/team/time` มาใช้ตัวเดียวกัน พร้อมลบ `src/app/shared/ui/data-source-notice`
 - **ลบไฟล์หน้าเก่าที่ไม่ได้ใช้งาน**: ลบ `src/app/pages/analytics/analytics.ts` และ `analytics.html` (เส้นทาง `/analytics` redirect ไป `/quality/time-audit?tab=bottlenecks` แล้ว)

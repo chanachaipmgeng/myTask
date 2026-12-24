@@ -1,0 +1,91 @@
+/*
+ * Scorecard contrast and product tokens the template does not carry.
+ * Loaded after the template semantic tokens so these values win.
+ * Muted text, glass opacity, and status-on-surface colors stay at the current scorecard contrast.
+ */
+
+:root,
+html.e-dark-mode {
+  --muted: #b4c0d6;
+  --card: rgba(12, 15, 28, 0.86);
+  --card-hover: rgba(17, 21, 40, 0.96);
+  --line: rgba(139, 92, 246, 0.14);
+  --line-bright: rgba(124, 92, 246, 0.45);
+  --primary-rgb: 49, 84, 204;
+  --link: #93c5fd;
+  --secondary: #5b72f2;
+  --ai-accent-rgb: 139, 92, 246;
+  --indigo: #818cf8;
+  --emerald: #34d399;
+  --navy: #06070d;
+  --text: var(--ink);
+  --text-high: var(--ink);
+  --text-muted: var(--muted);
+  --ink-1: var(--ink);
+  --ink-2: #c3cde2;
+  --ink-3: var(--muted);
+  --emerald-text: #34d399;
+  --teal-text: #2dd4bf;
+  --cyan-text: #38bdf8;
+  --amber-text: #fbbf24;
+  --coral-text: #fdba74;
+  --rose-text: #fb7185;
+  --violet-text: #c4b5fd;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-nordic: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-deliberate: 460ms;
+  --surface-glass: rgba(11, 14, 26, 0.8);
+  --surface-glass-hover: rgba(139, 92, 246, 0.08);
+  --border-glass: rgba(148, 163, 255, 0.14);
+  --blur-glass: blur(20px) saturate(165%);
+  --tw-primary: #3154cc;
+  --color-sf-primary: #3154cc;
+  --color-sf-primary-hover: #2746b3;
+  --color-sf-primary-active: #1c3690;
+  --color-sf-surface: #0c0f1c;
+  --color-sf-neutral-background1: #06070d;
+  --color-sf-stroke-accessible: rgba(148, 163, 255, 0.18);
+  --color-sf-neutral-foreground1: #f1f5ff;
+}
+
+:root.e-light-mode,
+html.e-light-mode {
+  --muted: #4b5d7a;
+  --card: rgba(255, 255, 255, 0.86);
+  --card-hover: rgba(255, 255, 255, 0.98);
+  --line: rgba(39, 70, 179, 0.1);
+  --line-bright: rgba(39, 70, 179, 0.42);
+  --primary-rgb: 39, 70, 179;
+  --link: var(--primary);
+  --secondary: #4c68e5;
+  --ai-accent-rgb: 124, 58, 237;
+  --indigo: #4f46e5;
+  --emerald: #059669;
+  --navy: #f8fafc;
+  --text: var(--ink);
+  --text-high: var(--ink);
+  --text-muted: var(--muted);
+  --ink-1: var(--ink);
+  --ink-2: #33466b;
+  --ink-3: var(--muted);
+  --emerald-text: #047857;
+  --teal-text: #0f766e;
+  --cyan-text: #0369a1;
+  --amber-text: #b45309;
+  --coral-text: #c2410c;
+  --rose-text: #be123c;
+  --violet-text: #6d28d9;
+  --surface-glass: rgba(255, 255, 255, 0.8);
+  --surface-glass-hover: rgba(39, 70, 179, 0.045);
+  --border-glass: rgba(39, 70, 179, 0.1);
+  --tw-primary: #2746b3;
+  --color-sf-primary: #2746b3;
+  --color-sf-primary-hover: #1f3999;
+  --color-sf-primary-active: #1c3690;
+  --color-sf-surface: #ffffff;
+  --color-sf-neutral-background1: #f8fafc;
+  --color-sf-stroke-accessible: #e5ecf5;
+  --color-sf-neutral-foreground1: #142b50;
+}

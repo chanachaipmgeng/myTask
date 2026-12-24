@@ -279,9 +279,9 @@ export class App implements AfterViewInit {
     buildSidebarSections(this.role()),
   );
 
-  // Hover Flyout Submenu state (works in both expanded 244px and collapsed 64px modes)
+  // Hover Flyout Submenu state (works in both expanded 244px and collapsed 80px modes)
   protected readonly flyoutItem = signal<SidebarNavItem | null>(null);
-  protected readonly flyoutPos = signal<{ top: number; left: number }>({ top: 72, left: 252 });
+  protected readonly flyoutPos = signal<{ top: number; left: number }>({ top: 72, left: 268 });
   private flyoutCloseTimer: ReturnType<typeof setTimeout> | null = null;
   /** The hub link the flyout hangs off; keyboard focus returns here when the flyout closes. */
   private flyoutAnchor: HTMLElement | null = null;
@@ -300,11 +300,10 @@ export class App implements AfterViewInit {
     const target = event.currentTarget as HTMLElement | null;
     if (target) {
       const rect = target.getBoundingClientRect();
-      const sidebarWidth = this.collapsed() ? 64 : 244;
       const estimatedHeight = 56 + item.children.length * 38;
       const maxTop = Math.max(62, window.innerHeight - estimatedHeight - 16);
       const top = Math.min(Math.max(62, rect.top - 8), maxTop);
-      this.flyoutPos.set({ top, left: sidebarWidth + 10 });
+      this.flyoutPos.set({ top, left: Math.round(rect.right + 10) });
       this.flyoutAnchor = target;
     }
     this.flyoutItem.set(item);
@@ -628,7 +627,7 @@ export class App implements AfterViewInit {
     const isNarrowNow = typeof window !== 'undefined' ? window.innerWidth <= 800 : false;
     this.narrow.set(isNarrowNow);
     this.navOpen.set(!isNarrowNow);
-    // Tablets (801-1180px) start with the 64px icon rail so content keeps most of the width;
+    // Tablets (801-1180px) start with the 80px icon rail so content keeps most of the width;
     // Ctrl+B or the toggle still expands it.
     const railMedia = window.matchMedia('(min-width: 801px) and (max-width: 1180px)');
     if (railMedia.matches) this.collapsed.set(true);
