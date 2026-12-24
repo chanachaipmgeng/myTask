@@ -163,6 +163,7 @@ export interface PersonRow {
   trackLabel: string;
   quota: number;
   index: number;
+  closedCount: number;
   planRawPct: number;
   planLabel: string;
   weighted: number;
@@ -1144,6 +1145,7 @@ export class ScorecardService {
         trackLabel: trackShortLabel(person.track),
         quota: quotas[person.level],
         index: score.developmentIndex,
+        closedCount: score.closedCount,
         planRawPct: score.planRawPct,
         planLabel: `${formatPercent(score.planRawPct)}% · ${formatMd(score.closedMd)}/${formatMd(score.plannedMd)}${planCap}`,
         weighted,

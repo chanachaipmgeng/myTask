@@ -26,7 +26,7 @@ import { scoreTicket } from '../../core/scoring';
 import { CATEGORY_LABELS, workflowStatusOf } from '../../core/workflow';
 import { ShellNotice } from '../../core/shell-notice';
 import { accuracyScatterPoints, mdCompositionTrend, scoreWaterfall } from '../../core/dashboard-charts';
-import { RECENT_CLOSED_LIMIT, personDashboard } from '../../core/person-dashboard';
+import { RECENT_CLOSED_LIMIT, personDashboard, radarBenchmark, radarSideScore } from '../../core/person-dashboard';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { ThemeService } from '../../core/theme.service';
@@ -514,6 +514,7 @@ export class PersonDashboard {
     const v = this.view();
     const rows = this.scorecard.personRows();
     const myRow = rows.find((r) => r.id === this.personId());
+    const peers = myRow ? radarBenchmark(rows, myRow.track) : null;
 
     // 1. On-Time Delivery
     const closed = v.closedWork;
@@ -536,21 +537,15 @@ export class PersonDashboard {
 
     // 4. Quota Fulfillment
     const myQuotaPct = Math.min(100, Math.round(myRow ? myRow.planRawPct : 0));
-    const teamQuotaPct = rows.length > 0
-      ? Math.min(100, Math.round(rows.reduce((s, r) => s + r.planRawPct, 0) / rows.length))
-      : 80;
+    const teamQuotaPct = peers?.quota ?? 80;
 
     // 5. Average ticket score
     const myTicketScore = Math.min(100, Math.round(myRow ? myRow.weighted : 0));
-    const teamTicketScore = rows.length > 0
-      ? Math.min(100, Math.round(rows.reduce((s, r) => s + r.weighted, 0) / rows.length))
-      : 80;
+    const teamTicketScore = peers?.ticketScore ?? 80;
 
     // 6. Spike Research & AI Innovation
-    const mySpike = Math.min(100, Math.round(myRow && myRow.sidePct > 0 ? Math.min(100, myRow.sidePct * 3) : 0));
-    const teamSpike = rows.length > 0
-      ? Math.min(100, Math.round(rows.reduce((s, r) => s + Math.min(100, r.sidePct * 3), 0) / rows.length))
-      : 75;
+    const mySpike = Math.round(radarSideScore(myRow?.sidePct ?? 0));
+    const teamSpike = peers?.side ?? 75;
 
     return [
       { dimension: 'ส่งตรง (On-Time)', personScore: myOnTime, teamAvg: teamOnTime },

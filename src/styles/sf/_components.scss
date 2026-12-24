@@ -573,6 +573,23 @@ body.e-light-mode .e-kanban.pipeline-board {
   max-width: 100%;
 }
 
+/* ไทม์ไลน์ใช้ taskMode Manual (วันตรงกับใบ) ซึ่งธีมให้แท่งสีเขียว — คืนสีหลัก เพราะเขียวในแอปนี้แปลว่าเสร็จ */
+.e-gantt .e-gantt-chart .e-gantt-child-manualtaskbar {
+  background: var(--color-sf-primary-light);
+  outline-color: var(--color-sf-primary-bg-color);
+
+  .e-gantt-child-progressbar-inner-div {
+    background-color: var(--color-sf-primary-bg-color);
+  }
+}
+
+/* ใบแม่: เส้นสีหลักคือวันของใบแม่เอง ส่วนแถบเทาใต้เส้นคือช่วงของใบลูก */
+.e-gantt .e-gantt-chart .e-gantt-manualparenttaskbar,
+.e-gantt .e-gantt-chart .e-gantt-manualparenttaskbar-left,
+.e-gantt .e-gantt-chart .e-gantt-manualparenttaskbar-right {
+  background-color: var(--color-sf-primary-bg-color);
+}
+
 @media (max-width: 640px) {
   .e-gantt.e-control,
   .e-schedule.team-schedule {

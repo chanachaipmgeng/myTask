@@ -1,6 +1,6 @@
 import { KpiExplanation } from './kpi-meaning';
 import { displayDate, displayMonthLabel } from './date-display';
-import { Person, Ticket, TrackCode, WorkCategory, normalizeTrack, trackShortLabel } from './models';
+import { Person, Ticket, Track, TrackCode, WorkCategory, normalizeTrack, trackShortLabel } from './models';
 import { CATEGORY_LABELS, todayInBangkok, workflowStatusOf } from './workflow';
 import { chartPeriodScoreOptions } from './kpi-snapshot';
 import {
@@ -495,4 +495,43 @@ function quarterOf(iso: string): { key: string; label: string; order: number } {
 
 function round1(value: number): number {
   return Math.round(value * 10) / 10;
+}
+
+export interface RadarPeer {
+  track: Track;
+  closedCount: number;
+  planRawPct: number;
+  weighted: number;
+  sidePct: number;
+}
+
+/** น้อยกว่านี้ ค่าเฉลี่ยจะเผยคะแนนของเพื่อนร่วมสายทีละคน */
+const RADAR_MIN_PEOPLE = 3;
+
+/** สัดส่วน Spike (R&D) หรืองานนอกแผน (สายอื่น) บนแกน 0–100 ของเรดาร์ */
+export function radarSideScore(sidePct: number): number {
+  return Math.min(100, Math.max(0, sidePct) * 3);
+}
+
+/**
+ * เส้นเกณฑ์ของเรดาร์ในมิติที่ไม่มีเป้าตายตัว: ค่าเฉลี่ยของคนสายงานเดียวกันที่มีใบปิด
+ * คนที่ไม่มีงานได้ 0 และสายงานอื่นลง MD คนละแบบ ถ้านับรวมเส้นจะต่ำจนทุกคนดูเกินเกณฑ์
+ */
+export function radarBenchmark(
+  rows: readonly RadarPeer[],
+  track: Track,
+): { people: number; quota: number; ticketScore: number; side: number } | null {
+  const code = normalizeTrack(track);
+  const peers = rows.filter((row) => row.closedCount > 0 && normalizeTrack(row.track) === code);
+  if (peers.length < RADAR_MIN_PEOPLE) {
+    return null;
+  }
+  const mean = (value: (row: RadarPeer) => number) =>
+    Math.round(peers.reduce((sum, row) => sum + Math.min(100, value(row)), 0) / peers.length);
+  return {
+    people: peers.length,
+    quota: mean((row) => row.planRawPct),
+    ticketScore: mean((row) => row.weighted),
+    side: mean((row) => radarSideScore(row.sidePct)),
+  };
 }

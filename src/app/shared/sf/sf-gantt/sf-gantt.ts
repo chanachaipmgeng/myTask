@@ -21,6 +21,7 @@ import {
   GanttModule,
   LabelSettingsModel,
   ResizeService,
+  ScheduleMode,
   SelectionService,
   SortService,
   SplitterSettingsModel,
@@ -43,6 +44,8 @@ export interface SfGanttOptions {
   id?: string;
   height?: string;
   viewType?: ViewType;
+  /** Manual = แท่งอยู่ตรงวันที่ส่งมา ไม่เลื่อนหนีวันหยุดและไม่คิดวันของใบแม่จากใบลูก · Custom = เลือกทีละแถวด้วย taskFields.manual */
+  taskMode?: ScheduleMode;
   renderBaseline?: boolean;
   enableCriticalPath?: boolean;
   allowSorting?: boolean;
@@ -99,6 +102,7 @@ export interface SfGanttOptions {
         [taskFields]="taskFields()"
         [columns]="columns()"
         [viewType]="options().viewType ?? 'ProjectView'"
+        [taskMode]="options().taskMode ?? 'Auto'"
         [height]="options().height ?? '520px'"
         [renderBaseline]="options().renderBaseline ?? true"
         [enableCriticalPath]="options().enableCriticalPath ?? false"
