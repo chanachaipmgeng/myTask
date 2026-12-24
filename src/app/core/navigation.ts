@@ -68,8 +68,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     exact: true,
     children: [
       { id: 'me-bento', text: 'ภาพรวมของฉัน', route: '/me', iconCss: 'e-icons e-home' },
-      { id: 'me-time', text: 'ลงเวลางานของฉัน', route: '/me/time', iconCss: 'e-icons e-day' },
-      { id: 'me-schedule', text: 'ปฏิทิน & วันลาของฉัน', route: '/schedule', iconCss: 'e-icons e-timeline-today' },
+      { id: 'me-time', text: 'ปฏิทิน & ลงเวลาของฉัน', route: '/me/time', iconCss: 'e-icons e-timeline-today' },
       { id: 'me-git', text: 'Git & MR ของฉัน', route: '/mygit', queryParams: { scope: 'mine' }, iconCss: 'e-icons e-refresh' },
     ],
   },
@@ -198,8 +197,6 @@ export function isNavChildActive(child: Pick<SidebarSubItem, 'route' | 'queryPar
     return path === child.route && Object.entries(child.queryParams).every(([k, v]) => qs.get(k) === v);
   }
   if (child.route === '/mygit' && qs.get('scope') === 'mine') return false;
-  if (child.route === '/schedule' && qs.get('scope') === 'team') return false;
-  if (child.route === '/team/schedule' && path === '/schedule' && qs.get('scope') === 'team') return true;
   if (child.route === '/work/backlog' && qs.get('assign') === 'unassigned') return false;
   if (child.route === '/admin' && path === '/admin') return !SCORING_ADMIN_TABS.includes(qs.get('tab') ?? '');
   // The org chart and a team's workspace are opened from the tabs of the people directory, like a person's workspace.
@@ -304,10 +301,13 @@ function activeNavChild(url: string, role: AccessRole): SidebarSubItem | null {
   return hub?.children?.find((c) => isNavChildActive(c, url)) ?? null;
 }
 
-/** The same page for myself and for the team: two menu entries that link to each other. */
+/**
+ * The same page for myself and for the team: menu entries that link to each other. My calendar holds my time log
+ * and my leave, so both team pages link back to it; it links to the first of them.
+ */
 const SCOPE_PAIRS: readonly { mine: string; team: string }[] = [
   { mine: 'me-time', team: 'gt-team-time' },
-  { mine: 'me-schedule', team: 'gt-team-sched' },
+  { mine: 'me-time', team: 'gt-team-sched' },
   { mine: 'me-git', team: 'gt-mygit' },
 ];
 
@@ -491,7 +491,6 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   if (
     path === '/me' ||
     path.startsWith('/me/') ||
-    (path === '/schedule' && scope !== 'team') ||
     (path === '/mygit' && scope === 'mine')
   ) {
     return 'hub-home';
@@ -522,8 +521,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path === '/mygit' ||
     path.startsWith('/mygit/') ||
     path === '/team/schedule' ||
-    path === '/team/time' ||
-    (path === '/schedule' && scope === 'team')
+    path === '/team/time'
   ) {
     return role === 'member' ? 'hub-home' : 'hub-git';
   }
@@ -597,16 +595,13 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   const fromMenu = activeNavChild(url, role);
   if (fromMenu) return fromMenu.text;
   const isMember = role === 'member';
-  const [rawPath, rawQuery] = url.split('?');
+  const rawPath = url.split('?')[0];
   if (rawPath === '/reports' || rawPath.startsWith('/reports/')) return 'รายงาน';
-  const queryParams = new URLSearchParams(rawQuery || '');
-  const scope = queryParams.get('scope');
 
   if (rawPath === '/me/privacy') return 'ความเป็นส่วนตัวของฉัน';
-  if (rawPath === '/me/time') return 'ลงเวลางานของฉัน';
+  if (rawPath === '/me/time') return 'ปฏิทิน & ลงเวลาของฉัน';
   if (rawPath === '/team/time' || rawPath === '/work/team-time') return isMember ? 'เวลาทีมของฉัน' : 'ลงเวลาทีม';
-  if (rawPath === '/team/schedule' || (rawPath === '/schedule' && scope === 'team')) return 'ปฏิทินทีม & วันลา';
-  if (rawPath === '/schedule') return 'ปฏิทิน & วันลาของฉัน';
+  if (rawPath === '/team/schedule') return 'ปฏิทินทีม & วันลา';
   if (rawPath === '/team/members' || rawPath.startsWith('/team/members/')) return 'สมาชิกทีม';
   if (rawPath === '/team' || rawPath.startsWith('/team/')) return isMember ? 'ทีมของฉัน' : 'ผลงานทีม';
   if (url.startsWith('/workspace/people')) {
@@ -655,14 +650,12 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/admin/projects')) return 'จัดการโปรเจกต์';
   if (url.startsWith('/admin/rubrics')) return 'เกณฑ์คะแนน';
   if (url.startsWith('/admin/snapshot-check')) return 'ตรวจและล็อกคะแนน';
-  if (url.startsWith('/work/team-time')) return isMember ? 'ลงเวลางานของฉัน' : 'ลงเวลาทีม';
   if (url.startsWith('/work/handoff')) return 'งานค้าง & SLA';
   if (url.startsWith('/work/queue') || url.startsWith('/queue')) return 'คิวจ่ายงาน';
   if (url.startsWith('/work/board')) return isMember ? 'บอร์ดงานของฉัน' : 'บอร์ดงาน';
   if (url.startsWith('/work/timeline')) return isMember ? 'ไทม์ไลน์ของฉัน' : 'ไทม์ไลน์งาน';
   if (url.startsWith('/work/projects')) return isMember ? 'โปรเจกต์ของฉัน' : 'โปรเจกต์ที่ดูแล';
   if (url.startsWith('/work')) return isMember ? 'งานของฉัน' : 'งานทีม';
-  if (url.startsWith('/schedule')) return isMember ? 'ปฏิทินงานของฉัน' : 'ปฏิทิน & วันลา';
   if (url.startsWith('/me')) return 'หน้าแรก';
   if (url.startsWith('/login')) return 'เข้าสู่ระบบ';
   if (url.startsWith('/analytics')) return 'วิเคราะห์ข้อมูล';

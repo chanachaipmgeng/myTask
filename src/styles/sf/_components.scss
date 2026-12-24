@@ -605,6 +605,11 @@ body.e-light-mode .e-kanban.pipeline-board {
   }
 }
 
+/* ปฏิทินตั้งความสูงช่องแล้ววัดทันที · กฎ prefers-reduced-motion ใส่ transition 0.01ms ให้ทุกอย่าง จึงวัดได้ค่าเก่าและแถวไม่ขยายตามรายการ */
+.e-schedule .e-work-cells {
+  transition-property: none !important;
+}
+
 .team-schedule .e-appointment.ticket-slipped {
   background-color: #9a3412 !important;
   color: #fff7ed !important;

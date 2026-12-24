@@ -11,7 +11,7 @@ description: >-
 
 ## หลัก
 
-- **ไม่**สร้างหน้ากรองกลางใหม่ — คงแถบ Global Filter สำหรับ `/cockpit` `/team` `/work` `/people` `/quality` `/mygit` `/schedule`
+- **ไม่**สร้างหน้ากรองกลางใหม่ — คงแถบ Global Filter สำหรับ `/cockpit` `/team` `/work` `/people` `/quality` `/mygit`
 - แต่ละหน้าเป็นเจ้าของมิติที่ตัวเองควรมี; ห้ามรั่ว `personId` / `teamId` ข้าม hub โดยไม่ตั้งใจ
 
 ## `WorkspaceFilter` (`src/app/core/workspace-filter.ts`)
@@ -38,7 +38,7 @@ description: >-
 | Person WS | directory search/sort/view คน\|ทีม · **route** `/workspace/people/:id` | `setPerson` ตอนคลิกการ์ด — เจาะรายการงานส่ง `focus` ให้หน้างาน ไม่เขียน `person` ลง Global |
 | `/team` | การ์ดทีมที่ดูแล → `setTeam` · roster คลิกได้ | member: roster ต้องเป็นทั้งทีม (อย่าใช้ `applyToPeople` ที่ force self สำหรับรายชื่อ) |
 | `/work/handoff` | SLA chips ของหน้า | ฐานรายงานต้องมาจาก `applyToTickets` (ไม่ใช่ handoffReport ทั้ง org ดิบ) · track sync Global |
-| `/schedule` โหมดทีม | คนในหน้า (ไม่เขียน Global) · resource page size / day filter | dropdown ทีมเรียก `workspace.setTeam` · dropdown คนอยู่แค่หน้าปฏิทิน |
+| `/team/schedule` | resource page size / day filter | ทีมและคนมาจากแถบกลาง |
 | `/admin/projects` | `filterTeam` ของแคตตาล็อก | ไม่ผูก Global |
 | `/quality/tickets` | ค้นหา + ชิปสถานะ/จัดกลุ่ม | dropdown สาย/ชนิดในหน้า — ใช้แถบหลัก (`team`/`track`/`type`) จุดเดียว |
 | `/workspace/people` | ค้นหา/เรียง/มุมมอง | ชิปสายในหน้า — สายอยู่บนแถบหลัก |

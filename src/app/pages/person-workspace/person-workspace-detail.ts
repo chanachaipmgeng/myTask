@@ -31,8 +31,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { trackDisplayLabel } from '../../core/models';
 import { todayInBangkok } from '../../core/workflow';
-import { displayDate, displayWeekdayDate } from '../../../../shared/domain/date-display';
-import { leaveTypeLabel } from '../../../../shared/domain/leaves';
+import { displayDate } from '../../../../shared/domain/date-display';
 import { formatDateTime } from '../../shared/ui/date-format';
 import {
   HeroBandMetric,
@@ -59,6 +58,7 @@ import { SfHeatmapComponent, SfHeatmapOptions } from '../../shared/sf/sf-heatmap
 import type { ICellClickEventArgs } from '@syncfusion/ej2-angular-heatmap';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 import { HeldTicketsComponent } from '../my-workspace/held-tickets/held-tickets';
+import { PersonCalendarComponent } from '../person-calendar/person-calendar';
 import { PersonDashboard } from '../person-dashboard/person-dashboard';
 import { PersonOverviewComponent } from '../person-overview/person-overview';
 import { PersonOverviewCardsComponent } from '../person-overview/person-overview-cards';
@@ -73,7 +73,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
   { id: 'overview', text: 'ภาพรวม', icon: 'e-icons e-home' },
   { id: 'work', text: 'งาน', icon: 'e-icons e-timeline-work-week' },
   { id: 'tickets', text: 'คะแนน', icon: 'e-icons e-table' },
-  { id: 'schedule', text: 'ปฏิทิน', icon: 'e-icons e-timeline-today' },
+  { id: 'schedule', text: 'ปฏิทิน & เวลา', icon: 'e-icons e-timeline-today' },
   { id: 'analysis', text: 'วิเคราะห์', icon: 'e-icons e-chart' },
   { id: 'git', text: 'Git & โค้ด', icon: 'e-icons e-refresh' },
 ];
@@ -89,6 +89,7 @@ const TABS: { id: PersonWsTab; text: string; icon: string }[] = [
     SfHeatmapComponent,
     SfProgressComponent,
     HeldTicketsComponent,
+    PersonCalendarComponent,
     PersonDashboard,
     PersonOverviewCardsComponent,
     PersonOverviewComponent,
@@ -142,7 +143,6 @@ export class PersonWorkspaceDetailPage {
   protected readonly gitHighlightFrom = signal('');
   protected readonly gitActivityDays = signal(90);
   protected readonly tabs = TABS;
-  protected readonly workflowStatusToneMap = workflowStatusToneMap;
   protected readonly activeTab = signal<PersonWsTab>('overview');
 
   private readonly routePersonId = toSignal(
@@ -415,7 +415,6 @@ export class PersonWorkspaceDetailPage {
 
   /** Member cannot open the directory (/workspace/people) — they go back to their own page instead. */
   protected readonly canOpenDirectory = computed(() => canOpen('/workspace/people'));
-  protected readonly canOpenTeamSchedule = computed(() => canOpen('/team/schedule'));
 
   protected clearSelectedPerson(): void {
     this.workspace.setPerson('');
@@ -425,52 +424,6 @@ export class PersonWorkspaceDetailPage {
     }
     void this.workspace.navigateWithFilter(['/workspace/people']);
   }
-
-  // ---- แท็บปฏิทิน: วันลา/วันหยุด + ใบที่ครบกำหนด 14 วันข้างหน้า ----
-  private readonly calendarWindow = computed(() => {
-    const today = todayInBangkok();
-    const end = new Date(`${today}T12:00:00Z`);
-    end.setUTCDate(end.getUTCDate() + 14);
-    return { from: today, to: end.toISOString().slice(0, 10) };
-  });
-
-  protected readonly calendarLeaves = computed(() => {
-    const id = this.selectedPersonId();
-    const { from, to } = this.calendarWindow();
-    return this.scorecard
-      .leaves()
-      .filter((leave) => leave.userId === id && leave.leaveDate >= from && leave.leaveDate <= to)
-      .slice()
-      .sort((a, b) => a.leaveDate.localeCompare(b.leaveDate))
-      .map((leave) => ({
-        id: leave.id,
-        dateLabel: displayWeekdayDate(leave.leaveDate),
-        typeLabel: leaveTypeLabel(leave.leaveType),
-        dayLabel: leave.deductMd > 0 && leave.deductMd < 1 ? 'ครึ่งวัน' : 'เต็มวัน',
-      }));
-  });
-
-  protected readonly calendarHolidays = computed(() => {
-    const { from, to } = this.calendarWindow();
-    return this.scorecard
-      .holidays()
-      .filter((h) => h.date >= from && h.date <= to)
-      .map((h) => ({ ...h, dateLabel: displayWeekdayDate(h.date) }));
-  });
-
-  protected readonly calendarDue = computed(() => {
-    const { from, to } = this.calendarWindow();
-    return this.openTickets()
-      .map((ticket) => ({ ticket, due: ticket.dueOn || ticket.firstDueOn || '' }))
-      .filter((row) => row.due && row.due >= from && row.due <= to)
-      .sort((a, b) => a.due.localeCompare(b.due))
-      .map((row) => ({
-        id: row.ticket.id,
-        title: row.ticket.title || row.ticket.module,
-        dueLabel: displayWeekdayDate(row.due),
-        status: row.ticket.workflowStatus || 'In Progress',
-      }));
-  });
 
   protected selectPerson(personId: string): void {
     if (!personId) {

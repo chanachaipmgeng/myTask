@@ -20,7 +20,7 @@ const childIds = (role: AccessRole, hubId: string) =>
   (hubs(role).find((hub) => hub.id === hubId)?.children ?? []).map((child) => child.id);
 
 // Menu regroup (Phase 2 IA): 5 Workspace hubs + 4 Admin hubs.
-assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento', 'me-time', 'me-schedule', 'me-git']);
+assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento', 'me-time', 'me-git']);
 assert.deepEqual(childIds('admin', 'hub-git'), ['ov-cockpit', 'gt-team', 'gt-team-members', 'gt-team-sched', 'gt-team-time', 'gt-mygit']);
 assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ql-disputes', 'ql-audit', 'ql-reports']);
 assert.deepEqual(childIds('admin', 'hub-data'), ['dt-gaps', 'dt-time']);
@@ -61,7 +61,6 @@ assert.deepEqual(buildContextualTabs('/quality/ai', 'admin'), []);
 // My own page and the team's are two menu entries: each links to the other, with the filters kept.
 const SCOPE_PAIRS = [
   ['/me/time', '/team/time'],
-  ['/schedule', '/team/schedule'],
   ['/mygit?scope=mine', '/mygit'],
 ];
 for (const role of ROLES) {
@@ -80,9 +79,12 @@ for (const role of ROLES) {
     assert.equal(toMine?.queryParams.scope, mine.includes('scope=mine') ? 'mine' : null, `${role} ${team}`);
   }
 }
-// The old address of the team calendar still shows it, under its own tab.
-assert.equal(otherScopePage('/schedule?scope=team', 'lead')?.route, '/schedule');
-assert.equal(buildContextualTabs('/schedule?scope=team', 'lead').find((tab) => tab.active)?.route, '/team/schedule');
+// My calendar holds my time log too, so the team's calendar links back to the same page as the team's time log.
+assert.deepEqual(
+  [otherScopePage('/team/schedule', 'lead')?.text, otherScopePage('/team/schedule', 'lead')?.route],
+  ['ดูของฉัน', '/me/time'],
+);
+assert.equal(navLabel('me-time', 'lead'), 'ปฏิทิน & ลงเวลาของฉัน');
 // Pages without a counterpart offer nothing, nor does the time log inside a team's workspace.
 for (const url of ['/me', '/team', '/work/board', '/org/teams/rd/work/team-time']) {
   assert.equal(otherScopePage(url, 'admin'), null, url);

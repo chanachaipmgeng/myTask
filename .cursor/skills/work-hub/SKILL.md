@@ -36,7 +36,7 @@ description: >-
 - UI: `src/app/shared/ui/ticket-detail-dialog/` (`app-ticket-detail-dialog`) = `ejs-sidebar` Right · Over · ~560px · แท็บ รายละเอียด/เวลา/MR/ประวัติ
 - ติดตั้งครั้งเดียวใน `app.html` — หน้าอื่นแค่ `inject(TicketDetailService).open(id)`
 - ต่อจุดเข้า: List · Backlog · Queue · Tickets · Disputes · Quality/Time-audit · MyGit · Summary · Team-time · ค้นหาโกลบอล · แจ้งเตือน AppBar · Person Workspace · My Workspace · Gantt (`rowSelected`/`taskbarClick`) · Schedule · Handoff
-- อย่าใช้ Over drawer แทนคอลัมน์ขวาของ `/schedule` หรือ splitter ของ disputes — drawer ใบงานอยู่ระดับ shell
+- อย่าใช้ Over drawer แทนคอลัมน์ขวาของ `/team/schedule` หรือ splitter ของ disputes — drawer ใบงานอยู่ระดับ shell
 
 ## Bento Grid Cockpit (`/cockpit` & `/me/cockpit`)
 

@@ -40,7 +40,6 @@ const RULES: RouteRule[] = [
   { path: '/people', roles: ROUTE_ROLES.directory },
   { path: '/work/handoff', roles: ROUTE_ROLES.leadOnly },
   { path: '/work', roles: ROUTE_ROLES.workspace },
-  { path: '/schedule', roles: ROUTE_ROLES.workspace },
   { path: '/teams', roles: ROUTE_ROLES.directory },
   { path: '/integrations', roles: ROUTE_ROLES.admin },
   { path: '/admin/projects', roles: ROUTE_ROLES.adminProjects },

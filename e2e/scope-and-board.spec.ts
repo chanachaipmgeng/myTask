@@ -99,7 +99,6 @@ test('person page: a Support person is labelled Support and sees the Support for
 
 for (const [name, mine, team] of [
   ['Git & MR', '/mygit?scope=mine', '/mygit'],
-  ['calendar', '/schedule', '/team/schedule'],
   ['time log', '/me/time', '/team/time'],
 ]) {
   test(`${name}: my page and the team page link to each other instead of a switch inside the page`, async ({ page }) => {
@@ -118,7 +117,7 @@ for (const [name, mine, team] of [
 
 test('a member is not offered the team pages', async ({ page }) => {
   await loginAs(page, 'kanchawee');
-  for (const path of ['/mygit?scope=mine', '/schedule', '/me/time']) {
+  for (const path of ['/mygit?scope=mine', '/me/time']) {
     await page.goto(path);
     await expect(page.locator('app-page-head')).toBeVisible();
     await expect(page.getByRole('link', { name: 'ดูของทีม' })).toHaveCount(0);

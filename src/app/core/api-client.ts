@@ -2132,11 +2132,13 @@ export class ApiClient {
   }
 
   /** `withGit: false` skips the slow GitLab activity dots (fast first paint). */
-  getTeamTime(from?: string, to?: string, withGit = true): Promise<TeamTimeResponse> {
+  /** `personId`: only that person's hours, for anyone whose page the caller may open. */
+  getTeamTime(from?: string, to?: string, withGit = true, personId?: string): Promise<TeamTimeResponse> {
     const query = new URLSearchParams();
     if (from) query.set('from', from);
     if (to) query.set('to', to);
     if (!withGit) query.set('git', '0');
+    if (personId) query.set('personId', personId);
     const qs = query.toString();
     return api(`/api/team-time${qs ? `?${qs}` : ''}`);
   }

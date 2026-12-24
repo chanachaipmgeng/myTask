@@ -71,11 +71,6 @@ export function pageFilterProfile(url: string): PageFilterProfile {
   if (path === '/team' || path.startsWith('/team/')) {
     return { org: TEAM, hideBar: false };
   }
-  if (path === '/schedule' || path.startsWith('/schedule')) {
-    // ปฏิทินของฉันไม่ต้องมีแถบ · มุมทีมใช้ทีม/คนจากแถบกลาง (ไม่มี dropdown คนซ้ำในหน้า)
-    const scope = new URLSearchParams(url.split('?')[1] || '').get('scope');
-    return { org: TEAM, hideBar: scope !== 'team' };
-  }
   if (path === '/reports' || path.startsWith('/reports/')) {
     return { org: ['team'], hideBar: false };
   }

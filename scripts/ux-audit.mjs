@@ -84,7 +84,7 @@ const SCREENS = [
   { id: 'work-list-drawer', path: '/work/list', action: 'open-ticket-drawer' },
   { id: 'work-backlog-assign', path: '/work/backlog?assign=unassigned' },
   { id: 'work-handoff', path: '/work/handoff' },
-  { id: 'schedule', path: '/schedule', personas: ['admin', 'member'] },
+  { id: 'my-calendar', path: '/me/time', personas: ['admin', 'member'] },
   { id: 'quality-tickets', path: '/quality/tickets', personas: ['admin', 'member'] },
   { id: 'quality-ticket-drawer', path: '/quality/tickets', action: 'open-ticket-drawer' },
   { id: 'quality-ols', path: '/insights/ols' },

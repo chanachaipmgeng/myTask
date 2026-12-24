@@ -1136,15 +1136,15 @@ assert.equal(isManagerOrAdminOnlyPath('/reports'), true);
 // Navigation & role audit (A4–A6, A8, B3, C1): a member has no「ทีม」hub, so the two team pages they use sit
 // in「หน้าแรก」and every page a member can open highlights a hub they have.
 for (const role of ['member', 'lead', 'admin'] as const) {
-  assert.deepEqual(childRoutes(role, 'hub-home'), ['/me', '/me/time', '/schedule', '/mygit?scope=mine']);
+  assert.deepEqual(childRoutes(role, 'hub-home'), ['/me', '/me/time', '/mygit?scope=mine']);
 }
-for (const url of ['/team', '/team/time', '/mygit?scope=mine', '/workspace/people/aphisit', '/org/projects/9102', '/schedule']) {
+for (const url of ['/team', '/team/time', '/mygit?scope=mine', '/workspace/people/aphisit', '/org/projects/9102']) {
   assert.ok(idsFor('member').includes(matchNavId(url, 'member')), `member hub for ${url}`);
 }
 assert.equal(matchNavId('/team/time', 'member'), 'hub-home');
 assert.equal(matchNavId('/team/time', 'lead'), 'hub-git');
 assert.equal(matchNavId('/team', 'member'), 'hub-home');
-assert.equal(buildContextualTabs('/me/time', 'member').find((tab) => tab.active)?.text, 'ลงเวลางานของฉัน');
+assert.equal(buildContextualTabs('/me/time', 'member').find((tab) => tab.active)?.text, 'ปฏิทิน & ลงเวลาของฉัน');
 assert.equal(buildContextualTabs('/team/time', 'lead').find((tab) => tab.active)?.text, 'ลงเวลาทีม');
 // No tab strip at all when the page is not one of the hub's tabs (it used to show tabs with none active).
 assert.equal(buildContextualTabs('/team', 'member').length, 0);
@@ -1172,14 +1172,13 @@ assert.equal(canOpenRoute('/cockpit', 'member'), false);
 assert.equal(matchNavId('/org/teams/rd/work/summary', 'admin'), 'hub-org');
 assert.deepEqual(buildContextualTabs('/org/teams/rd/work/summary', 'admin'), []);
 // Page names come from the menu, per role: the tab, the sidebar entry and the page header read the same.
-assert.equal(navLabel('me-time', 'member'), 'ลงเวลางานของฉัน');
+assert.equal(navLabel('me-time', 'member'), 'ปฏิทิน & ลงเวลาของฉัน');
 assert.equal(navLabel('gt-team-time', 'lead'), 'ลงเวลาทีม');
 assert.equal(navLabel('org-people', 'admin'), 'พนักงาน & ทีม');
 assert.equal(navLabel('org-people', 'lead'), 'คนในทีม');
 assert.equal(navCrumb('ql-disputes', 'member'), 'คุณภาพ & คะแนน > ขอทบทวนคะแนน');
 assert.equal(navCrumb('sc-rubrics', 'admin'), 'เกณฑ์ & รอบคะแนน > เกณฑ์คะแนน Rubric');
 for (const [url, role] of [
-  ['/schedule', 'member'],
   ['/quality/tickets', 'member'],
   ['/quality/data-gaps', 'member'],
   ['/quality/time-audit', 'member'],

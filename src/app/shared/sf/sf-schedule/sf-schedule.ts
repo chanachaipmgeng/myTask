@@ -81,7 +81,7 @@ export interface SfScheduleOptions extends Partial<ScheduleModel> {
   rowAutoHeight?: boolean;
   readonly?: boolean;
   /**
-   * Syncfusion's own default is true. Leave unset so /schedule stays as it is today.
+   * Syncfusion's own default is true. Leave unset so /team/schedule stays as it is today.
    * That page sets `readonly: true`, which still blocks moving events.
    */
   allowDragAndDrop?: boolean;
@@ -240,7 +240,12 @@ export class SfScheduleComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     if (typeof ResizeObserver !== 'undefined' && this.hostBox?.nativeElement) {
-      this.resizeObserver = new ResizeObserver(() => {
+      // Width only: a schedule with an automatic height changes height whenever it is laid out, so laying it out
+      // for that would never end. A new `height` option is laid out by Syncfusion itself.
+      let width = -1;
+      this.resizeObserver = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === width) return;
+        width = entry.contentRect.width;
         if (this.resizeTimer) clearTimeout(this.resizeTimer);
         this.resizeTimer = setTimeout(() => {
           try {
