@@ -1,0 +1,207 @@
+@let o = overview();
+<!-- Priority 1: Actionable Todo Agenda -->
+<app-section-card
+  title="สิ่งที่ต้องทำวันนี้"
+  subtitle="เรียงตามความเสี่ยงและกำหนดส่งมอบถัดไป · คลิกเพื่อดูรายละเอียด"
+  [badge]="o.dataState() === 'ready' ? o.topTodoItems().length.toLocaleString('th-TH') + ' รายการ' : ''"
+  badgeTone="warning"
+>
+  <div actions class="flex flex-wrap items-center gap-2">
+    <app-filter-chips
+      [options]="o.todoFilterOptions()"
+      [value]="o.todoFilter()"
+      [nowrap]="true"
+      (valueChange)="o.setTodoFilter($event)"
+    />
+    <app-sf-button cssClass="e-flat e-small" routerLink="/work/list" [queryParams]="listParams()" queryParamsHandling="merge">
+      ดูทั้งหมด{{ o.dataState() === 'ready' ? ' (' + o.view().openWork.length + ')' : '' }}
+    </app-sf-button>
+  </div>
+
+  @if (o.dataState() === 'loading') {
+    <app-loading-skeleton variant="table" [rows]="4" />
+  } @else if (o.dataState() === 'failed') {
+    <app-sf-message severity="Error" content="โหลดใบงานไม่สำเร็จ จึงยังบอกไม่ได้ว่ามีงานค้างหรือไม่ ลองรีเฟรชหน้า" />
+  } @else if (o.topTodoItems().length === 0) {
+    <div class="me-empty-state">
+      <span class="me-empty-state__icon e-icons e-check"></span>
+      <p class="me-empty-state__title">{{ o.todoFilter() === 'focus' && o.dueAgenda().length > 0 ? 'ไม่มีงานครบกำหนดในสัปดาห์นี้' : 'ไม่มีใบงานค้างในมือ' }}</p>
+      <p class="me-empty-state__sub">
+        @if (o.todoFilter() === 'focus' && o.dueAgenda().length > 0) {
+          สลับไปแท็บ "ค้างทั้งหมด" เพื่อดูงานที่เลยกำหนดอีก {{ o.dueAgenda().length }} ใบ
+        } @else if (!o.mine) {
+          รับงานเพิ่มได้ ดูโควตาว่างสัปดาห์นี้จากการ์ดด้านบน
+        } @else if (o.isDevTrack()) {
+          พร้อมรับภารกิจใหม่หรือช่วยรีวิว MR ของทีม
+        } @else {
+          พร้อมรับภารกิจใหม่หรือช่วยดูแลงานในทีม
+        }
+      </p>
+    </div>
+  } @else {
+    <div class="me-todo-list">
+      @for (item of o.topTodoItems(); track item.id) {
+        <div class="me-todo-wrap">
+          <div class="me-todo-row" (click)="openTicket(item.id)">
+            <button type="button" class="me-todo-row__main">
+              <span class="me-todo-row__icon" [attr.data-level]="item.priorityLevel" aria-hidden="true">
+                <span class="e-icons" [class.e-warning]="item.priorityLevel === 'high'" [class.e-check-box]="item.priorityLevel === 'medium'" [class.e-clock]="item.priorityLevel === 'normal'"></span>
+              </span>
+              <span class="me-todo-row__content">
+                <span class="me-todo-row__title">{{ item.id }} · {{ item.title }}</span>
+                <span class="me-todo-row__meta">
+                  <span>กำหนดส่ง {{ item.dueLabel }}</span>
+                  <span>·</span>
+                  <span>{{ item.nextAction }}</span>
+                </span>
+              </span>
+            </button>
+            <div class="me-todo-row__right">
+              <app-assignee-button [ticketId]="item.id" [iconOnly]="true" />
+              <app-sf-button
+                cssClass="e-outline e-small"
+                type="button"
+                [title]="'ดู Checklist ส่งมอบ'"
+                (click)="toggleAgendaChecklist(item.id, $event)"
+              >
+                {{ checklistProgress(item) }}
+              </app-sf-button>
+              <span class="me-priority-pill" [attr.data-level]="item.priorityLevel">
+                <span class="me-priority-pill__dot"></span>
+                <span>{{ item.priorityText }}</span>
+              </span>
+              <span class="me-todo-row__chev e-icons e-chevron-right" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          @if (revealedAgendaId() === item.id) {
+            <div class="me-todo-checklist">
+              @for (check of item.checklist; track check.id) {
+                <span class="me-todo-checklist__item" [class.is-done]="check.done">
+                  <span class="e-icons" [class.e-check]="check.done" [class.e-circle-info]="!check.done"></span>
+                  <span>{{ check.label }}</span>
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</app-section-card>
+
+<!-- Priority 2: Overview Donut + Index Sparkline -->
+<app-section-card
+  title="ภาพรวมสถานะงาน"
+  [subtitle]="'ใบที่เปิดอยู่ + ใบที่ปิดในปีนี้ · ดัชนีกลางวงคิดจาก' + o.indexWindowNote() + ' · กดที่กราฟเพื่อดูใบงาน'"
+  badge="ปิดในปีนี้"
+  badgeTone="violet"
+>
+  <div class="me-overview-grid">
+    <div class="me-overview-donut">
+      @if (o.donutData().length > 0) {
+        <app-sf-donut-chart
+          [data]="o.donutData()"
+          xName="label"
+          yName="count"
+          [options]="donutOptions()"
+          (pointClick)="o.onOverviewPointClick($event)"
+        />
+      } @else {
+        <div class="me-empty-state">
+          <span class="me-empty-state__icon e-icons e-chart" aria-hidden="true"></span>
+          <p class="me-empty-state__title">{{ o.dataState() === 'loading' ? 'กำลังโหลด…' : o.dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีใบงานในรอบนี้' }}</p>
+        </div>
+      }
+    </div>
+
+    <ul class="me-overview-legend">
+      @for (seg of o.overviewSegments(); track seg.label) {
+        <li class="me-overview-legend__row">
+          <span class="me-overview-legend__left">
+            <span class="me-overview-legend__dot" [style.background]="seg.color"></span>
+            <span class="me-overview-legend__label">{{ seg.label }}</span>
+          </span>
+          <span class="me-overview-legend__val tabular-nums">
+            <strong>{{ seg.count }}</strong>
+            <span class="me-overview-legend__pct">({{ seg.pct }}%)</span>
+          </span>
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div class="me-overview-foot">
+    <div class="me-sparkline-box">
+      <div class="me-sparkline-box__meta">
+        <span>แนวโน้ม {{ spark().count }} งวด</span>
+        <strong class="tabular-nums">{{ o.view().indexLabel }}</strong>
+      </div>
+      <app-sf-chart
+        [series]="spark().series"
+        [primaryXAxis]="sparkXAxis"
+        [primaryYAxis]="sparkYAxis"
+        [options]="sparkChartOptions"
+        (pointClick)="o.onSparkPointClick($event)"
+      />
+    </div>
+    @if (o.coaching(); as coach) {
+      <div class="me-overview-badges">
+        <app-status-badge [label]="'ตรงเวลา ' + coach.onTimePct + '%'" tone="success"></app-status-badge>
+        <app-status-badge
+          [label]="
+            coach.estimationAccuracyPct === 0
+              ? 'ความแม่นยำ: รอ Actual MD'
+              : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
+          "
+          [tone]="coach.estimationAccuracyPct === 0 ? 'secondary' : 'info'"
+        ></app-status-badge>
+        <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
+      </div>
+    }
+  </div>
+</app-section-card>
+
+<!-- Priority 3: Recent Activity Timeline -->
+<app-section-card
+  title="ไทม์ไลน์กิจกรรมล่าสุด"
+  subtitle="ความเคลื่อนไหวใบงาน สัญญาณความเสี่ยง และผลคะแนนที่ปิดล่าสุด"
+>
+  <app-sf-button actions cssClass="e-flat e-small" type="button" (click)="historyClick.emit()">
+    ประวัติทั้งหมด
+  </app-sf-button>
+
+  @if (activityFeed().length === 0) {
+    <div class="me-empty-state">
+      <span class="me-empty-state__icon e-icons e-timeline-today"></span>
+      <p class="me-empty-state__title">{{ o.dataState() === 'loading' ? 'กำลังโหลด…' : o.dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีประวัติกิจกรรมในรอบนี้' }}</p>
+    </div>
+  } @else {
+    <ng-template #activityStepTpl let-data>
+      @if (activityFeed()[data.itemIndex]; as ev) {
+        <button
+          type="button"
+          class="delivery-timeline__hit"
+          [attr.aria-label]="ev.title"
+          (click)="openTicket(ev.ticketId)"
+        >
+          <div class="delivery-timeline__card" [attr.data-tone]="activityTone(ev.tone)">
+            <div class="delivery-timeline__dot" aria-hidden="true">
+              <span [class]="ev.iconCss"></span>
+            </div>
+            <div class="delivery-timeline__body">
+              <p class="delivery-timeline__title m-0">{{ ev.title }}</p>
+              <p class="delivery-timeline__detail fine m-0">{{ ev.sublabel }}</p>
+            </div>
+            <div class="delivery-timeline__when tabular-nums">{{ ev.timeLabel }}</div>
+          </div>
+        </button>
+      }
+    </ng-template>
+    <app-sf-timeline
+      [items]="activityTimelineItems()"
+      [itemTemplate]="activityStepTpl"
+      [options]="{ cssClass: 'delivery-timeline', orientation: 'Vertical', align: 'Before' }"
+    />
+  }
+</app-section-card>

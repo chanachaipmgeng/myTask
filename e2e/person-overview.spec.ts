@@ -1,0 +1,98 @@
+import { expect, Locator, Page, test } from '@playwright/test';
+
+// The page of a person shows the same work as that person's own first page. watchara leads kanchawee.
+const WEB = 'http://127.0.0.1:4310';
+const CARDS = ['กำลังทำ', 'ปิดสมบูรณ์แล้ว', 'เลยกำหนด / เสี่ยง', /โควตา(ว่าง)?สัปดาห์นี้/];
+
+async function openAs(page: Page, personId: string, path: string): Promise<void> {
+  const res = await page.request.post('/api/auth/dev', { data: { personId }, headers: { Origin: WEB } });
+  expect(res.ok(), `dev login as ${personId}`).toBeTruthy();
+  await page.goto(path);
+  await page.waitForLoadState('networkidle');
+}
+
+/** One ticket as the server sends it, wherever the app reads tickets from. */
+async function patchTicket(page: Page, id: string, patch: Record<string, unknown>): Promise<void> {
+  await page.route(/\/api\/bootstrap(\/tickets)?(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.tickets = body.tickets.map((t: { id: string }) => (t.id === id ? { ...t, ...patch } : t));
+    await route.fulfill({ response, json: body });
+  });
+}
+
+const card = (page: Page, title: string | RegExp): Locator =>
+  page.locator('app-kpi-stat').filter({ has: page.locator('.kpi-stat__title', { hasText: title }) });
+const section = (page: Page, title: string): Locator => page.locator('app-section-card').filter({ hasText: title }).first();
+
+/** The card values once their count-up has stopped. */
+async function numbers(page: Page): Promise<string[]> {
+  const read = () => Promise.all(CARDS.map((title) => card(page, title).locator('.kpi-stat__value').innerText()));
+  let last = await read();
+  await expect
+    .poll(async () => {
+      const now = await read();
+      const same = now.join() === last.join();
+      last = now;
+      return same;
+    }, { intervals: [600] })
+    .toBe(true);
+  return last;
+}
+
+test('a lead sees the same numbers and work on a person’s page as that person on their first page', async ({ page }) => {
+  await patchTicket(page, 'ALERT-BURN', { dueOn: '2026-01-05', firstDueOn: '2026-01-05', workingDaysLeft: -1 });
+  await openAs(page, 'kanchawee', '/me');
+  const own = await numbers(page);
+  const todo = await section(page, 'สิ่งที่ต้องทำวันนี้').locator('.me-todo-row__title').allInnerTexts();
+  const legend = await section(page, 'ภาพรวมสถานะงาน').locator('.me-overview-legend__row').allInnerTexts();
+  expect(todo.length).toBeGreaterThan(0);
+
+  await openAs(page, 'watchara', '/workspace/people/kanchawee');
+  expect(await numbers(page)).toEqual(own);
+  expect(await section(page, 'สิ่งที่ต้องทำวันนี้').locator('.me-todo-row__title').allInnerTexts()).toEqual(todo);
+  expect(await section(page, 'ภาพรวมสถานะงาน').locator('.me-overview-legend__row').allInnerTexts()).toEqual(legend);
+  await expect(section(page, 'ไทม์ไลน์กิจกรรมล่าสุด')).toBeVisible();
+});
+
+test('the page of another person speaks of them, not of the reader', async ({ page }) => {
+  await openAs(page, 'watchara', '/workspace/people/kanchawee');
+  await expect(section(page, 'สิ่งที่ต้องทำวันนี้')).toBeVisible();
+  const main = await page.locator('app-page-workspace').innerText();
+  expect(main).not.toMatch(/ของฉัน|ของคุณ|ให้คุณ|AI Coach|ทางลัด/);
+  await expect(page.locator('.hero-band__kpi-strip')).toContainText('ดัชนีพัฒนาการ');
+  await expect(page.locator('.hero-band__kpi-strip')).toContainText('แผนส่งมอบ');
+
+  await card(page, 'ปิดสมบูรณ์แล้ว').locator('.kpi-stat').click();
+  await expect(page.locator('app-chart-drill-drawer')).toContainText('IMP-KAN-FEAT');
+});
+
+test('tickets the person holds to check are listed on their page, asked for by person', async ({ page }) => {
+  const asked: (string | null)[] = [];
+  await page.route(/\/api\/work-items\/held(\?.*)?$/, async (route) => {
+    asked.push(new URL(route.request().url()).searchParams.get('personId'));
+    const row = {
+      id: 'OP-9011', title: 'Ready to test', status: '*Developed', stage: 'Ready for QA', ownerId: 'nakarin',
+      ownerName: 'นครินทร์', dueOn: '2026-12-20', opUrl: null, canOpen: false,
+    };
+    await route.fulfill({ json: { total: 1, rows: [row] } });
+  });
+  await openAs(page, 'watchara', '/workspace/people/kanchawee');
+  await expect(section(page, 'ใบที่ถือไว้ตรวจ')).toContainText('OP-9011');
+  expect(new Set(asked)).toEqual(new Set(['kanchawee']));
+  await page.getByRole('button', { name: /ถือไว้ตรวจ 1 ใบ/ }).click();
+  await expect(section(page, 'ใบที่ถือไว้ตรวจ')).toBeInViewport();
+});
+
+test('switching to another person changes every number to theirs', async ({ page }) => {
+  await openAs(page, 'natthaphat', '/me');
+  const own = await numbers(page);
+  await openAs(page, 'watchara', '/workspace/people/kanchawee');
+  await page.evaluate(() => {
+    history.pushState(null, '', '/workspace/people/natthaphat');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByRole('heading', { name: 'พนักงาน · ณัฐภัทร' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(await numbers(page)).toEqual(own);
+});

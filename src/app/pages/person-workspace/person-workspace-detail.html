@@ -12,6 +12,7 @@
       [title]="'พนักงาน · ' + person.nickname"
       [avatarPersonId]="person.id"
       [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
+      [metrics]="headMetrics()"
     >
       <div actions class="flex flex-wrap items-center gap-2">
         @if (gitlabBadge(); as gl) {
@@ -36,48 +37,7 @@
     </app-page-head>
 
     <app-closed-data-notice notices [source]="closedSource" />
-    <div kpi class="pw-kpi-grid-4" appStagger [staggerStep]="45">
-      <app-kpi-stat
-        title="ดัชนีพัฒนาการ"
-        [value]="closedTickets().length > 0 && personRow() ? personRow()!.index.toFixed(1) : '—'"
-        [progress]="closedTickets().length > 0 && personRow() ? personRow()!.index : null"
-        [hint]="'เป้า ' + (personRow()?.target ?? 75)"
-        [accent]="closedTickets().length === 0 ? 'default' : ((personRow()?.index ?? 0) >= (personRow()?.target ?? 75) ? 'success' : 'warning')"
-        iconCss="e-icons e-star-filled"
-        layout="icon-start"
-      ></app-kpi-stat>
-      <app-kpi-stat
-        title="แผนส่งมอบ"
-        [value]="planDelivery()?.pct != null ? planDelivery()!.pct!.toFixed(0) + '%' : '—'"
-        [hint]="planDeliveryHint() || 'ยังไม่มีโควต้าในช่วงนี้'"
-        [progress]="planDelivery()?.pct != null ? planDelivery()!.pct! : null"
-        [iconCss]="(planDelivery()?.pct ?? 0) >= 80 ? 'e-icons e-check' : 'e-icons e-warning'"
-        [accent]="planDelivery()?.pct == null ? 'default' : planDelivery()!.pct! >= 80 ? 'teal' : 'warning'"
-        layout="icon-start"
-      ></app-kpi-stat>
-      <app-kpi-stat
-        title="ใบเปิด"
-        [value]="openTickets().length + ' ใบ'"
-        hint="กำลังดำเนินการ"
-        iconCss="e-icons e-folder-open"
-        [accent]="openTickets().length > 3 ? 'coral' : 'info'"
-        layout="icon-start"
-        [clickable]="true"
-        clickLabel="ดูใบเปิด"
-        (activate)="openOpenTicketsDrill()"
-      ></app-kpi-stat>
-      <app-kpi-stat
-        title="ปิดแล้ว"
-        [value]="closedTickets().length + ' ใบ'"
-        hint="ส่งมอบในขอบเขต"
-        iconCss="e-icons e-timeline-today"
-        accent="violet"
-        layout="icon-start"
-        [clickable]="true"
-        clickLabel="ดูใบที่ปิด"
-        (activate)="openClosedTicketsDrill()"
-      ></app-kpi-stat>
-    </div>
+    <app-person-overview-cards kpi [overview]="overview" (heldClick)="showHeld()" />
 
     <nav tabs class="hub-underline-tabs" appTabScroller role="tablist" aria-label="มุมมองคน">
       @for (tab of tabs; track tab.id) {
@@ -97,28 +57,10 @@
 
     <div main class="person-ws__main flex flex-col gap-3 min-w-0">
       @if (activeTab() === 'overview') {
-        <app-section-card title="งานเปิดล่าสุด" [subtitle]="person.nickname">
-          <ul class="person-ws__ticket-list">
-            @for (ticket of recentOpen(); track ticket.id) {
-              <li>
-                <button
-                  type="button"
-                  class="person-ws__ticket-open"
-                  (click)="openTicket(ticket.id, $event)"
-                >
-                  <span class="person-ws__ticket-id">{{ ticket.id }}</span>
-                  <span>{{ ticket.title || ticket.module }}</span>
-                </button>
-                <app-status-badge
-                  [value]="ticket.workflowStatus || (ticket.closed ? 'Done' : 'In Progress')"
-                  [toneMap]="workflowStatusToneMap"
-                ></app-status-badge>
-              </li>
-            } @empty {
-              <li class="person-ws__empty">ไม่มีใบเปิด</li>
-            }
-          </ul>
-        </app-section-card>
+        <app-person-overview [overview]="overview" (historyClick)="setTab('tickets')" />
+        @if (showHeldCard()) {
+          <app-held-tickets #heldCard [held]="overview.held()" [personName]="person.nickname" />
+        }
       }
 
       @if (activeTab() === 'work') {

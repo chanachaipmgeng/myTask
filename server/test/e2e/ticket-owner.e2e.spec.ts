@@ -15,6 +15,8 @@ describe('e2e: who does a ticket and who holds it', () => {
   const admin = new Client();
   const developer = new Client();
   const tester = new Client();
+  const lead = new Client();
+  const colleague = new Client();
 
   before(async () => {
     const url = testDatabaseUrl();
@@ -24,6 +26,8 @@ describe('e2e: who does a ticket and who holds it', () => {
     await admin.login('chanachai');
     await developer.login('nakarin');
     await tester.login('natthaphat');
+    await lead.login('watchara');
+    await colleague.login('itsara');
   });
 
   after(async () => {
@@ -89,8 +93,25 @@ describe('e2e: who does a ticket and who holds it', () => {
     assert.deepEqual(Object.keys(body.rows[0]!).sort(), ['canOpen', 'dueOn', 'id', 'opUrl', 'ownerId', 'ownerName', 'stage', 'status', 'title']);
   });
 
-  it('shows nobody else’s list', async () => {
+  it('without a person it is the caller’s own list', async () => {
     assert.deepEqual((await developer.get<HeldTicketsResponse>('/api/work-items/held')).body, { total: 0, rows: [] });
     assert.equal((await new Client().get('/api/work-items/held')).status, 401);
+  });
+
+  it('a lead sees the list of a person on their team, the same rows that person sees', async () => {
+    const own = await tester.get<HeldTicketsResponse>('/api/work-items/held');
+    const seen = await lead.get<HeldTicketsResponse>('/api/work-items/held?personId=natthaphat');
+    assert.equal(seen.status, 200);
+    assert.deepEqual(seen.body.rows.map((r) => r.id), own.body.rows.map((r) => r.id));
+    assert.equal(seen.body.total, 2);
+    // Opening a ticket still follows the lead's own teams.
+    assert.equal(seen.body.rows[0]!.canOpen, false);
+  });
+
+  it('refuses the list of a person the caller may not open', async () => {
+    assert.equal((await lead.get('/api/work-items/held?personId=nakarin')).status, 403);
+    // A member opens only their own, a colleague of the same team included.
+    assert.equal((await colleague.get('/api/work-items/held?personId=natthaphat')).status, 403);
+    assert.equal((await tester.get('/api/work-items/held?personId=natthaphat')).status, 200);
   });
 });

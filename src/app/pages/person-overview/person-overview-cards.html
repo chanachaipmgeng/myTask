@@ -1,0 +1,95 @@
+@let o = overview();
+<div class="pw-kpi-grid-4">
+  @if (o.hasActions()) {
+    <div class="me-action-strip col-span-full" role="group" aria-label="ต้องจัดการก่อน">
+      <span class="me-action-strip__label">ต้องจัดการก่อน</span>
+      @if (o.heldCount() > 0) {
+        <app-sf-button cssClass="e-outline e-small e-primary" iconCss="e-icons e-check-box" (click)="heldClick.emit()">
+          ถือไว้ตรวจ {{ o.heldCount().toLocaleString('th-TH') }} ใบ
+        </app-sf-button>
+      }
+      @if (o.qaWait().tickets.length > 0) {
+        <app-sf-button cssClass="e-outline e-small e-info" iconCss="e-icons e-check-box" (click)="o.openQaWait()">
+          รอ QA {{ o.qaWait().tickets.length.toLocaleString('th-TH') }} ใบ{{ o.qaWait().oldestDays > 0 ? ' · นานสุด ' + o.qaWait().oldestDays + ' วัน' : '' }}
+        </app-sf-button>
+      }
+      @if (o.closedNoActualTickets().length > 0) {
+        <app-sf-button cssClass="e-outline e-small e-warning" iconCss="e-icons e-clock" (click)="o.openClosedNoActual()">
+          ปิดแล้วยังไม่ลงเวลา {{ o.closedNoActualTickets().length.toLocaleString('th-TH') }} ใบ
+        </app-sf-button>
+      }
+      @if (o.staleTickets().length > 0) {
+        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-folder" (click)="o.openStale()">
+          ค้างนานเกิน {{ o.staleOverdueDays }} วัน {{ o.staleTickets().length.toLocaleString('th-TH') }} ใบ
+        </app-sf-button>
+      }
+      @if (o.openNoEstimateCount() > 0) {
+        @if (o.mine) {
+          <app-sf-button
+            cssClass="e-outline e-small e-warning"
+            iconCss="e-icons e-edit"
+            routerLink="/quality/data-gaps"
+            [queryParams]="{ view: 'gaps' }"
+          >
+            เติม Estimate {{ o.openNoEstimateCount() }} ใบ
+          </app-sf-button>
+        } @else {
+          <app-sf-button cssClass="e-outline e-small e-warning" iconCss="e-icons e-edit" (click)="o.openNoEstimate()">
+            ยังไม่มี Estimate {{ o.openNoEstimateCount() }} ใบ
+          </app-sf-button>
+        }
+      }
+    </div>
+  }
+  <app-kpi-stat
+    title="กำลังทำ"
+    [state]="o.dataState()"
+    [value]="o.activeWipCount()"
+    [trendValue]="o.activeWipInHandCount() <= 2 ? 'งานค้างปกติ' : 'งานค้างล้น'"
+    [trendDirection]="o.activeWipInHandCount() <= 2 ? 'up' : 'down'"
+    [hint]="o.activeWipHint()"
+    iconCss="e-icons e-clock"
+    accent="violet"
+    layout="icon-start"
+    [clickable]="true"
+    clickLabel="ดูใบที่กำลังทำ"
+    (activate)="o.openActiveWip()"
+  />
+  <app-kpi-stat
+    title="ปิดสมบูรณ์แล้ว"
+    [state]="o.dataState()"
+    [value]="o.view().closedCount"
+    [trendValue]="o.view().closedCount === 0 ? 'ยังไม่มีงานปิด' : o.closedProgressPct() + '% ปิดแล้ว'"
+    [trendDirection]="o.view().closedCount > 0 && o.view().index >= o.view().target ? 'up' : 'flat'"
+    [hint]="o.view().closedCount === 0 ? 'ดัชนีคะแนนเริ่มนับเมื่อปิดใบแรก · เป้า ' + o.view().target : 'ปิดในปีนี้ · ดัชนีคะแนน ' + o.view().indexLabel + ' (คิดจาก' + o.indexWindowNote() + ') / เป้า ' + o.view().target"
+    iconCss="e-icons e-check"
+    accent="success"
+    layout="icon-start"
+    [clickable]="true"
+    clickLabel="ดูใบที่ปิด"
+    (activate)="o.openClosedTickets()"
+  />
+  <app-kpi-stat
+    title="เลยกำหนด / เสี่ยง"
+    [state]="o.dataState()"
+    [value]="o.overdueOrRiskCount()"
+    [trendValue]="o.overdueOrRiskCount() === 0 ? 'ปลอดภัย' : 'ต้องติดตาม'"
+    [trendDirection]="o.overdueOrRiskCount() === 0 ? 'up' : 'down'"
+    [hint]="'เลยกำหนด ' + o.overdueCount() + ' ใบ' + (o.dueTodayCount() > 0 ? ' · ครบกำหนดวันนี้ ' + o.dueTodayCount() + ' ใบ' : '') + ' · ' + o.overdueRuleHint"
+    iconCss="e-icons e-warning"
+    accent="danger"
+    layout="icon-start"
+    [clickable]="true"
+    clickLabel="ดูใบที่เสี่ยง"
+    (activate)="o.openOverdueOrRisk()"
+  />
+  <app-kpi-stat
+    [title]="o.freeMd() < 0 ? 'งานเกินโควตาสัปดาห์นี้' : 'โควตาว่างสัปดาห์นี้'"
+    [state]="o.dataState()"
+    [value]="o.freeMdLabel()"
+    [hint]="o.quotaHint()"
+    iconCss="e-icons e-timeline-today"
+    [accent]="o.freeMd() < 0 ? 'danger' : o.freeMd() < 1 ? 'warning' : 'success'"
+    layout="icon-start"
+  />
+</div>

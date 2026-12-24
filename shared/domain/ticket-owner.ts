@@ -58,7 +58,7 @@ export interface HeldTicketRow {
   dueOn: string | null;
   /** The ticket in myProject. */
   opUrl: string | null;
-  /** False when the ticket belongs to a team this person may not open in myTask. */
+  /** False when the ticket belongs to a team the reader may not open in myTask. */
   canOpen: boolean;
 }
 

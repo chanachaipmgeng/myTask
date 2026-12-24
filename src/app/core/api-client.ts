@@ -787,8 +787,9 @@ export class ApiClient {
   }
 
   /** Tickets the signed-in person holds to review or test while somebody else does the work. */
-  getHeldTickets(): Promise<HeldTicketsResponse> {
-    return api('/api/work-items/held');
+  /** The caller's own list, or that of a person whose page the caller may open. */
+  getHeldTickets(personId?: string): Promise<HeldTicketsResponse> {
+    return api(personId ? `/api/work-items/held?personId=${encodeURIComponent(personId)}` : '/api/work-items/held');
   }
 
   getTicketAssignee(ticketId: string): Promise<TicketAssigneeResponse> {
