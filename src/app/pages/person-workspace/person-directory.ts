@@ -10,15 +10,18 @@ import {
   listTeamWorkspaceCards,
 } from '../../../../shared/domain/workspace-scope';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
+import { workflowStatusLabel } from '../../../../shared/domain/project-work';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { currentSession } from '../../core/session';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { ScorecardService } from '../../core/scorecard.service';
 import { ChartDrillService } from '../../core/chart-drill.service';
+import { TicketDetailService } from '../../core/ticket-detail.service';
 import { GITLAB_LINK_LABEL, GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { Person, trackDisplayLabel } from '../../core/models';
+import { Person, Ticket, trackDisplayLabel } from '../../core/models';
+import { todayInBangkok, workflowStatusOf } from '../../core/workflow';
 import {
   CARD_PAGE_SIZE,
   CardSortMode,
@@ -31,13 +34,17 @@ import {
   ProfileCardComponent,
   SectionCardComponent,
   StaggerDirective,
+  StatusBadgeComponent,
+  formatDateOnly,
   levelToneMap,
   lookupTeamName,
   pageSlice,
   totalPages,
   trackToneMap,
+  workflowStatusToneMap,
   ClosedDataNoticeComponent,
 } from '../../shared/ui';
+import { DetailDrawerComponent } from '../../shared/ui/detail-drawer/detail-drawer';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
 import {
   SfGridColumn,
@@ -55,6 +62,7 @@ type DirectoryView = 'people' | 'teams';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ClosedDataNoticeComponent,
+    DetailDrawerComponent,
     OrgPeopleTabsComponent,
     RouterLink,
     SfButtonComponent,
@@ -69,6 +77,7 @@ type DirectoryView = 'people' | 'teams';
     ProfileCardComponent,
     SectionCardComponent,
     StaggerDirective,
+    StatusBadgeComponent,
   ],
   templateUrl: './person-directory.html',
   styleUrl: './person-workspace.scss',
@@ -79,10 +88,18 @@ export class PersonDirectoryPage {
   private readonly router = inject(Router);
   private readonly scorecard = inject(ScorecardService);
   private readonly chartDrill = inject(ChartDrillService);
+  private readonly ticketDetail = inject(TicketDetailService);
   protected readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
+
+  protected readonly trackToneMap = trackToneMap;
+  protected readonly workflowStatusToneMap = workflowStatusToneMap;
+  protected readonly statusLabel = workflowStatusLabel;
+  protected readonly formatDateOnly = formatDateOnly;
+
+  protected readonly selectedPersonId = signal<string | null>(null);
 
   protected readonly query = signal('');
   protected readonly sortMode = signal<CardSortMode>('name');
@@ -389,9 +406,54 @@ export class PersonDirectoryPage {
     pageSlice(this.personCards(), this.cardPage(), this.cardPageSize),
   );
 
+  protected readonly selectedCard = computed(() => {
+    const id = this.selectedPersonId();
+    return id ? this.personCards().find((c) => c.person.id === id) ?? null : null;
+  });
+
+  protected readonly previewTickets = computed<Ticket[]>(() => {
+    const id = this.selectedPersonId();
+    if (!id) return [];
+    return this.closedSource
+      .tickets()
+      .filter((t) => !t.closed && t.assigneeId === id && workflowStatusOf(t) !== 'Done')
+      .slice()
+      .sort((a, b) =>
+        (a.dueOn || a.firstDueOn || '9999-12-31').localeCompare(b.dueOn || b.firstDueOn || '9999-12-31'),
+      )
+      .slice(0, 10);
+  });
+
+  protected readonly previewOverdueCount = computed(() => {
+    const id = this.selectedPersonId();
+    if (!id) return 0;
+    const today = todayInBangkok();
+    return this.closedSource
+      .tickets()
+      .filter((t) => !t.closed && t.assigneeId === id && Boolean(t.dueOn || t.firstDueOn) && (t.dueOn || t.firstDueOn || '') < today)
+      .length;
+  });
+
   protected selectPerson(personId: string): void {
     if (!personId) return;
+    this.selectedPersonId.set(personId);
+  }
+
+  protected closePreview(): void {
+    this.selectedPersonId.set(null);
+  }
+
+  protected openPersonFullPage(personId: string): void {
+    this.closePreview();
     void this.workspace.navigateWithFilter(['/workspace/people', personId]);
+  }
+
+  protected openTicket(id: string): void {
+    this.ticketDetail.open(id);
+  }
+
+  protected ticketStatus(t: Ticket): string {
+    return workflowStatusOf(t);
   }
 
   protected setQuery(value: string): void {
