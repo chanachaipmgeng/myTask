@@ -1375,34 +1375,36 @@ body:not(.e-dark-mode) .hub-underline-tab {
    ========================================================================== */
 body.e-light-mode {
   h2 {
-    background: linear-gradient(135deg, #142b50 0%, #2e4fc8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--ink);
+    background: none;
+    -webkit-text-fill-color: unset;
   }
 
   h3 {
-    color: #142b50;
+    color: var(--ink);
   }
 
   h3::before {
-    background: linear-gradient(180deg, #2e4fc8, #4c68e5);
+    background: linear-gradient(180deg, #2746b3, #3b60dc);
   }
 
   .page-head {
-    background: linear-gradient(135deg, #ffffff 0%, #f0f4fd 100%);
-    border: 1px solid #e5ecf5;
-    box-shadow: 0 8px 24px -8px rgba(46, 79, 200, 0.08);
+    background: var(--card);
+    border: 1px solid var(--border-glass);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: var(--blur-glass);
+    -webkit-backdrop-filter: var(--blur-glass);
 
     &:hover {
-      border-color: rgba(46, 79, 200, 0.35);
-      box-shadow: 0 12px 28px -8px rgba(46, 79, 200, 0.16);
+      border-color: color-mix(in srgb, var(--primary) 22%, var(--border-glass));
+      box-shadow: var(--shadow-card-hover);
     }
   }
 
   .kpi-value {
-    background: linear-gradient(135deg, #142b50 15%, #2e4fc8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--ink);
+    background: none;
+    -webkit-text-fill-color: unset;
   }
 
   .avatar-badge {
@@ -1418,9 +1420,11 @@ body.e-light-mode {
 
   .page-toolbar,
   .work-hub-tabs {
-    background: rgba(255, 255, 255, 0.95) !important;
-    border: 1px solid #e5ecf5 !important;
-    box-shadow: 0 4px 16px -4px rgba(100, 116, 139, 0.1);
+    background: var(--surface-glass-strong) !important;
+    border: 1px solid var(--border-glass) !important;
+    box-shadow: var(--shadow-pill);
+    backdrop-filter: var(--blur-glass);
+    -webkit-backdrop-filter: var(--blur-glass);
   }
 
   .ticket-form,
@@ -1428,10 +1432,12 @@ body.e-light-mode {
   .section-card,
   .e-card.section-card,
   .e-dashboardlayout .e-panel {
-    background: #ffffff !important;
-    border: 1px solid #e6ecf8 !important;
+    background: var(--card) !important;
+    border: 1px solid var(--border-glass) !important;
     border-radius: var(--radius-card) !important;
     box-shadow: var(--shadow-card) !important;
+    backdrop-filter: var(--blur-glass);
+    -webkit-backdrop-filter: var(--blur-glass);
   }
 
   .e-card.section-card[data-variant='nested'] {
@@ -1442,17 +1448,17 @@ body.e-light-mode {
   .chart-frame:hover,
   app-section-card:hover .e-card.section-card,
   .e-card.section-card:hover {
-    border-color: #c7d7f8 !important;
+    border-color: color-mix(in srgb, var(--primary) 22%, var(--border-glass)) !important;
     box-shadow: var(--shadow-card-hover) !important;
   }
 
   .section-card-head,
   .e-card.section-card > .e-card-header.section-card-head {
-    border-bottom-color: #eef3fc !important;
+    border-bottom-color: var(--line) !important;
   }
 
   .e-card.section-card .e-card-header-title {
-    color: #14213d !important;
+    color: var(--ink) !important;
   }
 
   /* Floating glass shell — light mode keeps the MyHR gradient and white ink. */
@@ -1474,7 +1480,7 @@ body.e-light-mode {
   }
 
   .shell-appbar {
-    background: color-mix(in srgb, var(--surface) 52%, transparent) !important;
+    background: color-mix(in srgb, var(--surface) 84%, transparent) !important;
     border: 1px solid var(--border-glass) !important;
     box-shadow: var(--shadow-card) !important;
     -webkit-backdrop-filter: var(--blur-glass);
@@ -1482,7 +1488,7 @@ body.e-light-mode {
   }
 
   .appbar-title {
-    color: #14213d !important;
+    color: var(--ink) !important;
   }
 
   .appbar-note {
@@ -1490,26 +1496,26 @@ body.e-light-mode {
   }
 
   .appbar-chip-btn {
-    background: #f0f4fd !important;
-    border: 1px solid rgba(46, 79, 200, 0.2) !important;
-    color: #1e3690 !important;
+    background: var(--surface-glass) !important;
+    border: 1px solid var(--border-glass) !important;
+    color: var(--ink) !important;
 
     &:hover {
-      border-color: #2e4fc8 !important;
-      background: #ffffff !important;
-      color: #2e4fc8 !important;
+      border-color: color-mix(in srgb, var(--primary) 28%, var(--border-glass)) !important;
+      background: var(--surface) !important;
+      color: var(--primary) !important;
     }
   }
 
   .appbar-alert-btn.e-btn {
-    background: #f0f4fd !important;
-    border: 1px solid rgba(46, 79, 200, 0.2) !important;
-    color: #1e3690 !important;
+    background: var(--surface-glass) !important;
+    border: 1px solid var(--border-glass) !important;
+    color: var(--ink) !important;
 
     &:hover {
-      border-color: #2e4fc8 !important;
-      background: #ffffff !important;
-      color: #2e4fc8 !important;
+      border-color: color-mix(in srgb, var(--primary) 28%, var(--border-glass)) !important;
+      background: var(--surface) !important;
+      color: var(--primary) !important;
     }
   }
 
@@ -1759,12 +1765,13 @@ body.e-dark-mode .e-card.section-card:hover {
 }
 
 body.e-light-mode .bento-obsidian-panel {
-  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
-  border-color: rgba(39, 70, 179, 0.12);
+  background: var(--card);
+  border-color: var(--border-glass);
+  box-shadow: var(--shadow-card);
 }
 
 body.e-light-mode .bento-obsidian-panel:hover {
-  border-color: rgba(39, 70, 179, 0.32);
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border-glass));
 }
 
 @media (prefers-reduced-motion: reduce) {
