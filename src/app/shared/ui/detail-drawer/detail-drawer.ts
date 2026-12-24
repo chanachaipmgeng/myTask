@@ -1,7 +1,12 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   HostListener,
+  afterNextRender,
+  inject,
   input,
   output,
 } from '@angular/core';
@@ -17,14 +22,14 @@ import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
     @if (open()) {
       <!-- Backdrop -->
       <div
-        class="fixed inset-x-0 top-[56px] bottom-0 z-40 bg-slate-950/60 backdrop-blur-xs transition-opacity duration-200"
+        class="fixed inset-x-0 top-[56px] bottom-0 z-[1250] bg-slate-950/60 backdrop-blur-xs transition-opacity duration-200"
         aria-hidden="true"
         (click)="close.emit()"
       ></div>
 
       <!-- Drawer Panel -->
       <aside
-        class="fixed right-0 top-[56px] bottom-0 z-50 flex flex-col bg-[color:var(--surface)] border-l border-[color:var(--border)] shadow-2xl transition-transform duration-300 ease-out"
+        class="fixed right-0 top-[56px] bottom-0 z-[1260] flex flex-col bg-[color:var(--surface)] border-l border-[color:var(--border)] shadow-2xl transition-transform duration-300 ease-out"
         [style.width]="width()"
         role="dialog"
         aria-modal="true"
@@ -75,6 +80,9 @@ import { SfTooltipComponent } from '../../sf/sf-tooltip/sf-tooltip';
   `],
 })
 export class DetailDrawerComponent {
+  private readonly doc = inject(DOCUMENT);
+  private readonly el = inject(ElementRef<HTMLElement>);
+
   readonly open = input<boolean>(false);
   readonly title = input<string>('รายละเอียด');
   readonly subtitle = input<string>('');
@@ -82,8 +90,19 @@ export class DetailDrawerComponent {
 
   readonly close = output<void>();
 
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      this.doc.body.appendChild(this.el.nativeElement);
+      destroyRef.onDestroy(() => {
+        this.el.nativeElement.remove();
+      });
+    });
+  }
+
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
+    if (this.doc.querySelector('#ticket-detail-drawer.e-open')) return;
     if (this.open()) {
       this.close.emit();
     }

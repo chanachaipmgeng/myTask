@@ -5,14 +5,19 @@ import {
   ProjectHealth,
   ProjectRollup,
   buildProjectRollups,
+  workflowStatusLabel,
 } from '../../../../shared/domain/project-work';
+import { resolveProjectKey } from '../../../../shared/domain/work-views';
 import { currentViewer, openprojectProjectCatalog } from '../../core/admin-settings';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
+import { Ticket } from '../../core/models';
 import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { viewerTeamId } from '../../core/ticket-browse';
+import { TicketDetailService } from '../../core/ticket-detail.service';
+import { workflowStatusOf } from '../../core/workflow';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfDropdownComponent } from '../../shared/sf/sf-dropdown/sf-dropdown';
@@ -36,7 +41,9 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   formatDateOnly,
+  workflowStatusToneMap,
 } from '../../shared/ui';
+import { DetailDrawerComponent } from '../../shared/ui/detail-drawer/detail-drawer';
 import { workHubPeopleTickets } from './work-browse';
 import { WorkHubFilter } from './work-hub-filter';
 
@@ -61,12 +68,14 @@ const HEALTH_TONES: Record<ProjectHealth, BadgeTone> = {
   imports: [
     RouterLink,
     ClosedDataNoticeComponent,
+    DetailDrawerComponent,
     EmptyStateComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     PageWorkspaceComponent,
     PersonAvatarComponent,
     SectionCardComponent,
+    StatusBadgeComponent,
     SfButtonComponent,
     SfDropdownComponent,
     SfGridComponent,
@@ -81,8 +90,14 @@ export class WorkProjects {
   private readonly workspace = inject(WorkspaceFilter);
   private readonly hub = inject(WorkHubFilter);
   private readonly browse = inject(TicketBrowseState);
+  private readonly ticketDetail = inject(TicketDetailService);
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
 
+  protected readonly workflowStatusToneMap = workflowStatusToneMap;
+  protected readonly statusLabel = workflowStatusLabel;
+  protected readonly formatDateOnly = formatDateOnly;
+
+  protected readonly selectedProjectKey = signal<string | null>(null);
   protected readonly query = signal('');
   protected readonly sortMode = signal<'open' | 'overdue' | 'name' | 'progress'>('open');
   protected readonly viewMode = signal<'cards' | 'table'>('cards');
@@ -234,6 +249,39 @@ export class WorkProjects {
 
   protected personNickname(id: string): string {
     return this.peopleById().get(id)?.nickname || id;
+  }
+
+  protected readonly selectedProject = computed<WorkProjectRow | null>(() => {
+    const key = this.selectedProjectKey();
+    return key ? this.projects().find((p) => p.projectKey === key) ?? null : null;
+  });
+
+  protected readonly previewTickets = computed<Ticket[]>(() => {
+    const key = this.selectedProjectKey();
+    if (!key) return [];
+    return this.scopedTickets()
+      .filter((t) => resolveProjectKey(t) === key && workflowStatusOf(t) !== 'Done')
+      .slice()
+      .sort((a, b) =>
+        (a.dueOn || a.firstDueOn || '9999-12-31').localeCompare(b.dueOn || b.firstDueOn || '9999-12-31'),
+      )
+      .slice(0, 10);
+  });
+
+  protected openPreview(projectKey: string): void {
+    this.selectedProjectKey.set(projectKey);
+  }
+
+  protected closePreview(): void {
+    this.selectedProjectKey.set(null);
+  }
+
+  protected openTicket(id: string): void {
+    this.ticketDetail.open(id);
+  }
+
+  protected ticketStatus(t: Ticket): string {
+    return workflowStatusOf(t);
   }
 
   protected openProjectTickets(projectKey: string): void {
