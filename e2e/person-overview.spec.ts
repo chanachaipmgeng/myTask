@@ -25,6 +25,23 @@ const card = (page: Page, title: string | RegExp): Locator =>
   page.locator('app-kpi-stat').filter({ has: page.locator('.kpi-stat__title', { hasText: title }) });
 const section = (page: Page, title: string): Locator => page.locator('app-section-card').filter({ hasText: title }).first();
 
+/** Shown on a person page until that person's closed tickets for this year have arrived. */
+const CLOSED_LOADING = 'กำลังโหลดใบปิดของปีนี้ ตัวเลขในหน้านี้ยังไม่ครบ';
+
+/**
+ * A person page asks for the closed list after the route changes, and the cards stay at 0 until it arrives.
+ * `/me` already has the signed-in person's closed tickets, so this wait is only for `/workspace/people/:id`.
+ */
+async function waitForPersonClosedTickets(page: Page): Promise<void> {
+  const loading = page.getByText(CLOSED_LOADING);
+  try {
+    await loading.waitFor({ state: 'visible', timeout: 5_000 });
+  } catch {
+    // The list for this person was already loaded, so the notice never appeared.
+  }
+  await expect(loading).toHaveCount(0);
+}
+
 /** The card values once their count-up has stopped. */
 async function numbers(page: Page): Promise<string[]> {
   const read = () => Promise.all(CARDS.map((title) => card(page, title).locator('.kpi-stat__value').innerText()));
@@ -49,6 +66,7 @@ test('a lead sees the same numbers and work on a person’s page as that person 
   expect(todo.length).toBeGreaterThan(0);
 
   await openAs(page, 'watchara', '/workspace/people/kanchawee');
+  await waitForPersonClosedTickets(page);
   expect(await numbers(page)).toEqual(own);
   expect(await section(page, 'สิ่งที่ต้องทำวันนี้').locator('.me-todo-row__title').allInnerTexts()).toEqual(todo);
   expect(await section(page, 'ภาพรวมสถานะงาน').locator('.me-overview-legend__row').allInnerTexts()).toEqual(legend);
@@ -93,6 +111,7 @@ test('switching to another person changes every number to theirs', async ({ page
     dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page.getByRole('heading', { name: 'พนักงาน · ณัฐภัทร' })).toBeVisible();
+  await waitForPersonClosedTickets(page);
   await page.waitForLoadState('networkidle');
   expect(await numbers(page)).toEqual(own);
 });

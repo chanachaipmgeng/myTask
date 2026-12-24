@@ -6,6 +6,9 @@
 
 ## ยังไม่ออกเวอร์ชัน
 
+### เทสรายคนรอตัวเลข KPI หลังสลับคน
+- `e2e/person-overview.spec.ts` รอให้ใบปิดของคนที่เพิ่งเลือกโหลดครบ แล้วค่อยอ่านการ์ด ตัวเลขที่คาดไว้ยังเป็นชุดเดิม
+
 ### ปรับตัวห่อ Syncfusion ที่เหลือ 12 ตัวตามเชลล์ enterprise-shell
 - ตัวห่อ `button` `dialog` `grid` `gantt` `kanban` `schedule` `chart` `heatmap` `donut-chart` `progress` `rating` รับ `options` แบบเชลล์ (`options` ชนะ input ชั้นแรก, คีย์ที่เทมเพลตไม่ได้ผูกส่งต่อ Syncfusion) โดยคง selector และสัญญาหน้าเดิม
 - คงปุ่ม `ng-content` / `routerLink` / `href` / teal-violet, ไดอะล็อก `visible` / `sf-dialog-footer` / กัน Esc, กริดระยะไกล `dataStateChange` / freeze / persistence, เหตุการณ์ Gantt Kanban Schedule, กราฟ Radar Polar Waterfall และโดนัท `pointClick`, ความคืบหน้าโทนและ `id`, ดาวค่าว่าง, pager มือถือหน้าก่อน/ถัดไป
