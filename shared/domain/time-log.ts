@@ -1,6 +1,22 @@
-import type { Ticket } from './models';
+import type { Ticket, Track } from './models';
 import { ticketDueDay } from './work-views';
 import { workflowStatusOf } from './workflow';
+
+/**
+ * The developers log their hours day by day, on their tickets, from this date (decided 25 December 2026).
+ * The others may log too, and are never told that days are missing.
+ */
+const DEVELOPERS_LOG_FROM = '2027-01-01';
+
+/** Since when someone on this track must log hours every working day; null when they need not. */
+export function dailyTimeLogFrom(track: Track | undefined): string | null {
+  return track === 'RD' || track === 'RND' ? DEVELOPERS_LOG_FROM : null;
+}
+
+export function mustLogTime(track: Track | undefined, date: string): boolean {
+  const from = dailyTimeLogFrom(track);
+  return from !== null && date >= from;
+}
 
 /** Hours of a ticket are often filled in some days after it closed. */
 const CLOSED_DAYS_KEPT = 14;
