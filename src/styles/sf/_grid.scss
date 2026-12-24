@@ -27,9 +27,14 @@
   border-bottom: 1px solid var(--border-glass);
 }
 
+/* Beat the section-card header tint in _components.scss, including the light-mode body rules. */
 .sf-grid-host .e-grid .e-gridheader .e-headercell,
 .e-card.section-card .sf-grid-host .e-grid .e-headercell,
-.section-card .sf-grid-host .e-grid .e-headercell {
+.section-card .sf-grid-host .e-grid .e-headercell,
+body.e-light-mode .e-card.section-card .sf-grid-host .e-grid .e-headercell,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell,
+body:not(.e-dark-mode) .e-card.section-card .sf-grid-host .e-grid .e-headercell,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell {
   background: color-mix(in srgb, var(--primary) 5%, transparent) !important;
   color: var(--muted);
   font-size: var(--text-sm);
@@ -44,7 +49,11 @@
 
 .sf-grid-host .e-grid .e-gridheader .e-headercell:hover,
 .e-card.section-card .sf-grid-host .e-grid .e-headercell:hover,
-.section-card .sf-grid-host .e-grid .e-headercell:hover {
+.section-card .sf-grid-host .e-grid .e-headercell:hover,
+body.e-light-mode .e-card.section-card .sf-grid-host .e-grid .e-headercell:hover,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell:hover,
+body:not(.e-dark-mode) .e-card.section-card .sf-grid-host .e-grid .e-headercell:hover,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell:hover {
   background: color-mix(in srgb, var(--primary) 11%, transparent) !important;
   color: var(--ink);
 }
@@ -232,4 +241,26 @@ html.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-leftfreez
 html.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-rightfreeze,
 html.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-fixedfreeze {
   background-color: #f8fafc !important;
+}
+
+/* Header tint is more specific than the frozen-cell rules, so freeze headers stay opaque. */
+body.e-dark-mode .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-dark-mode .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-dark-mode .sf-grid-host .e-grid .e-headercell.e-fixedfreeze,
+body.e-dark-mode .section-card .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-dark-mode .section-card .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-dark-mode .section-card .sf-grid-host .e-grid .e-headercell.e-fixedfreeze {
+  background: #0f172a !important;
+}
+
+body.e-light-mode .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-headercell.e-fixedfreeze,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell.e-fixedfreeze,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell.e-fixedfreeze {
+  background: #ffffff !important;
 }
