@@ -51,7 +51,9 @@
     />
     <app-kpi-stat
       [title]="indexIsMine() ? 'ดัชนีของฉัน' : 'ดัชนีเฉลี่ย'"
-      [value]="dataLoading() ? '…' : liveContext().avgIndex"
+      [value]="dataLoading() ? '…' : liveContext().avgIndexLabel"
+      [trendValue]="!dataLoading() && !liveContext().hasClosed ? 'ยังไม่มีใบปิด' : ''"
+      trendDirection="flat"
       [hint]="(indexIsMine() ? 'สมาชิกเห็นเฉพาะคะแนนของตัวเอง' : 'เฉลี่ย ' + liveContext().indexedCount + ' คนที่มีคะแนน') + ' · เป้า ' + target"
       iconCss="e-icons e-star-filled"
       accent="violet"

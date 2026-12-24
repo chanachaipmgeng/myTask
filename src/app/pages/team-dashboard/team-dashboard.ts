@@ -612,7 +612,7 @@ export class TeamDashboard {
           ? 0
           : countUnownedOpenForPeople(this.scorecard.tickets(), this.scorecard.people(), this.scopedPeople()),
       ),
-      avgIndex,
+      avgIndexLabel: indexed.length ? String(avgIndex) : '—',
       indexedCount: indexed.length,
     };
   });

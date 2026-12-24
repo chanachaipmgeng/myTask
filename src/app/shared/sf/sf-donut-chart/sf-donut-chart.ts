@@ -10,6 +10,8 @@ import {
   inject,
   input,
   output,
+  signal,
+  untracked,
 } from '@angular/core';
 import {
   AccumulationChartComponent,
@@ -81,6 +83,7 @@ export interface SfDonutChartOptions {
           PNG
         </app-sf-button>
       }
+      @for (key of [rebuilds()]; track key) {
       <ejs-accumulationchart
         #donutRef
         style="display: block; width: 100%"
@@ -92,6 +95,7 @@ export interface SfDonutChartOptions {
         [centerLabel]="centerLabelConfig()"
         [enableSmartLabels]="options().enableSmartLabels ?? true"
         [enableAnimation]="true"
+        (loaded)="drawnKey = key"
         (pointClick)="pointClick.emit($event)"
       >
         <e-accumulation-series-collection>
@@ -107,6 +111,7 @@ export interface SfDonutChartOptions {
           ></e-accumulation-series>
         </e-accumulation-series-collection>
       </ejs-accumulationchart>
+      }
     </div>
     </app-motion-wrapper>
   `,
@@ -154,6 +159,14 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
     font: { fontFamily: CHART_FONT, fontWeight: '600', size: '12px', color: '#ffffff' },
   }));
 
+  /**
+   * New data that comes before the first drawing is done makes Syncfusion read an undefined series list
+   * ("changeVisibleSeries … reading 'length'"), so that chart is built again. After that, data updates in place.
+   */
+  protected readonly rebuilds = signal(0);
+  /** Build that finished its first drawing. */
+  protected drawnKey = -1;
+
   private resizeObserver?: ResizeObserver;
   private resizeTimer?: ReturnType<typeof setTimeout>;
   private effectTimer?: ReturnType<typeof setTimeout>;
@@ -195,6 +208,13 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
   });
 
   constructor() {
+    effect(() => {
+      this.data();
+      this.options();
+      untracked(() => {
+        if (this.drawnKey !== this.rebuilds()) this.rebuilds.update((n) => n + 1);
+      });
+    });
     effect(() => {
       // Refresh reactive centerLabel color whenever theme switches
       this.theme.isDark();

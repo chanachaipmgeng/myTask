@@ -28,7 +28,7 @@ import {
   openprojectProjectCatalog,
   openprojectTypeCatalog,
 } from './admin-settings';
-import { pageFilterProfile, profileHas } from './page-filter-profile';
+import { StatusScope, pageFilterProfile, profileHas } from './page-filter-profile';
 import { ScorecardService } from './scorecard.service';
 import { currentSession } from './session';
 
@@ -160,7 +160,12 @@ export class WorkspaceFilter {
     const ids = this.personIds();
     return ids.length === 1 ? ids[0]! : '';
   });
-  readonly statusScope = signal<'unclosed' | 'closed' | 'all'>('unclosed');
+  /** สถานะที่ผู้ใช้เลือกเอง ('' = ยังไม่ได้เลือก ให้ใช้ค่าเริ่มต้นของหน้า) */
+  readonly statusChoice = signal<StatusScope | ''>('');
+  readonly statusScope = computed<StatusScope>(() => this.statusChoice() || this.statusDefault());
+  private readonly statusDefault = computed<StatusScope>(() => this.pageProfile().statusDefault ?? 'all');
+  /** เลือกสถานะต่างจากค่าเริ่มต้นของหน้านี้ */
+  readonly statusPicked = computed(() => this.statusScope() !== this.statusDefault());
   readonly cycleId = signal('');
   readonly fromDate = signal('');
   readonly toDate = signal('');
@@ -284,7 +289,7 @@ export class WorkspaceFilter {
       (has('type') && !!this.opType()) ||
       (has('priority') && !!this.priority()) ||
       (!isMember && has('track') && this.track() !== 'All') ||
-      (has('status') && this.statusScope() !== 'unclosed') ||
+      (has('status') && this.statusPicked()) ||
       (has('cycle') && !!this.cycleId()) ||
       (has('dates') && (!!this.fromDate() || !!this.toDate())) ||
       (has('year') && this.yearCe() != null)
@@ -614,10 +619,13 @@ export class WorkspaceFilter {
       const chip = this.trackChipOptions().find((row) => row.id === this.track());
       parts.push(chip?.label ?? this.track());
     }
-    if (has('status') && this.statusScope() === 'closed') {
-      parts.push('เฉพาะงานที่ปิดแล้ว');
-    } else if (has('status') && this.statusScope() === 'all') {
-      parts.push('ทุกสถานะ (รวมปิดแล้ว)');
+    if (has('status') && this.statusPicked()) {
+      const label: Record<StatusScope, string> = {
+        unclosed: 'เฉพาะงานที่ยังไม่ปิด',
+        closed: 'เฉพาะงานที่ปิดแล้ว',
+        all: 'ทุกสถานะ (รวมปิดแล้ว)',
+      };
+      parts.push(label[this.statusScope()]);
     }
     if (isMember) {
       return parts.length ? `งานของฉัน · ${parts.join(' · ')}` : 'เฉพาะงานของฉัน';
@@ -717,7 +725,7 @@ export class WorkspaceFilter {
       const track = this.track();
       const personIds = this.personIds();
       const cycleId = this.cycleId();
-      const statusScope = this.statusScope();
+      const statusScope = this.statusChoice() || undefined;
       const fromDate = this.fromDate();
       const toDate = this.toDate();
       const yearCe = this.yearCe();
@@ -787,7 +795,7 @@ export class WorkspaceFilter {
       track: this.track(),
       personId: '',
       personIds: [],
-      statusScope: this.statusScope(),
+      statusScope: this.statusChoice() || undefined,
       cycleId: this.cycleId(),
       fromDate: this.fromDate(),
       toDate: this.toDate(),
@@ -802,7 +810,6 @@ export class WorkspaceFilter {
     const opProject = scope.opProject?.trim() ?? '';
     const opType = scope.opType?.trim() ?? '';
     const priority = scope.priority?.trim() ?? '';
-    const statusScope = scope.statusScope ?? 'unclosed';
     const cycleId = scope.cycleId?.trim() ?? '';
     const fromDate = isIsoDay(scope.fromDate) ? scope.fromDate : '';
     const toDate = isIsoDay(scope.toDate) ? scope.toDate : '';
@@ -815,7 +822,7 @@ export class WorkspaceFilter {
     params['priority'] = priority || null;
     // คนเป็นเลนส์ของหน้า ไม่เขียนลง URL องค์กร
     params['person'] = null;
-    params['statusScope'] = statusScope === 'unclosed' ? null : statusScope;
+    params['statusScope'] = scope.statusScope ?? null;
     params['track'] = track === 'All' ? null : track;
     params['cycle'] = cycleId || null;
     params['from'] = fromDate || null;
@@ -968,8 +975,8 @@ export class WorkspaceFilter {
     this.personIds.set(next);
   }
 
-  setStatusScope(scope: 'unclosed' | 'closed' | 'all'): void {
-    this.statusScope.set(scope);
+  setStatusScope(scope: StatusScope): void {
+    this.statusChoice.set(scope === this.statusDefault() ? '' : scope);
   }
 
   toggleMineOnly(): void {
@@ -1043,7 +1050,7 @@ export class WorkspaceFilter {
     this.priority.set('');
     this.track.set('All');
     this.setPersonIds([]);
-    this.statusScope.set('unclosed');
+    this.statusChoice.set('');
     this.cycleId.set('');
     this.fromDate.set('');
     this.toDate.set('');
@@ -1081,8 +1088,10 @@ export class WorkspaceFilter {
     const nextPriority = normalizeParam(params['priority'] as string | undefined);
     const nextPersonIds = parsePersonIds(params['person'] as string | undefined);
     const nextStatusScopeRaw = normalizeParam(params['statusScope'] as string | undefined).toLowerCase();
-    const nextStatusScope =
-      nextStatusScopeRaw === 'closed' || nextStatusScopeRaw === 'all' ? (nextStatusScopeRaw as 'closed' | 'all') : 'unclosed';
+    const nextStatus: StatusScope | '' =
+      nextStatusScopeRaw === 'unclosed' || nextStatusScopeRaw === 'closed' || nextStatusScopeRaw === 'all'
+        ? nextStatusScopeRaw
+        : '';
     const nextTrack = parseTrack(params['track'] as string | undefined);
     const nextCycle = normalizeParam(params['cycle'] as string | undefined);
     const nextFrom = isIsoDay(params['from'] as string | undefined) ? String(params['from']) : '';
@@ -1095,7 +1104,7 @@ export class WorkspaceFilter {
       nextType ||
       nextPriority ||
       nextPersonIds.length > 0 ||
-      nextStatusScope !== 'unclosed' ||
+      nextStatus ||
       nextTrack !== 'All' ||
       nextCycle ||
       nextFrom ||
@@ -1113,7 +1122,7 @@ export class WorkspaceFilter {
     if (this.opType() !== nextType) this.opType.set(nextType);
     if (this.priority() !== nextPriority) this.priority.set(nextPriority);
     if (!samePersonIds(this.personIds(), nextPersonIds)) this.personIds.set(nextPersonIds);
-    if (this.statusScope() !== nextStatusScope) this.statusScope.set(nextStatusScope);
+    if (this.statusChoice() !== nextStatus) this.statusChoice.set(nextStatus);
     if (this.track() !== nextTrack) this.track.set(nextTrack);
     if (this.cycleId() !== nextCycle) this.cycleId.set(nextCycle);
     if (this.fromDate() !== nextFrom) this.fromDate.set(nextFrom);
@@ -1127,8 +1136,9 @@ export class WorkspaceFilter {
       !!this.groupId() ||
       !!this.opProject() ||
       !!this.opType() ||
+      !!this.priority() ||
       this.track() !== 'All' ||
-      this.statusScope() !== 'unclosed' ||
+      !!this.statusChoice() ||
       !!this.cycleId() ||
       !!this.fromDate() ||
       !!this.toDate() ||
