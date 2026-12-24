@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
+import { rememberOutsideAddresses } from './common/dns-cache';
 import { loggerFor } from './common/json-logger';
 import { requestObservabilityMiddleware } from './common/observability';
 import {
@@ -19,6 +20,7 @@ import { repairDemoSeed, seedEnterpriseIfEmpty, seedIfEmpty } from './db/seed';
 
 async function bootstrap(): Promise<void> {
   loadEnv();
+  rememberOutsideAddresses();
   const config = readConfig();
   if (config.appRole === 'worker') {
     throw new Error('APP_ROLE=worker has no HTTP server: start dist/server/src/worker.js instead');

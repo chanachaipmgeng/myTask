@@ -547,8 +547,12 @@ export class TicketDetailDialogComponent {
   protected onDrawerClose(args?: SidebarEventArgs): void {
     // closeOnDocumentClick treats any click outside the sidebar element as 'outside', but dropdown /
     // date picker popups, confirm dialogs and toasts opened from the drawer are rendered under <body>.
+    // The × of a chosen value is gone from the page by the time the click gets here, so it is in nothing at all.
     const target = (args?.event as Event | undefined)?.target;
-    if (target instanceof Element && target.closest('.e-popup, .e-dlg-container, .e-toast-container, .e-tooltip-wrap')) {
+    if (
+      target instanceof Element &&
+      (!target.isConnected || target.closest('.e-popup, .e-dlg-container, .e-toast-container, .e-tooltip-wrap'))
+    ) {
       if (args) args.cancel = true;
       return;
     }

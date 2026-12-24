@@ -53,6 +53,7 @@ export interface OpTimeEntry {
   id: number;
   hours?: string | null;
   spentOn?: string;
+  updatedAt?: string;
   comment?: { raw?: string; html?: string } | string | null;
   _links?: {
     workPackage?: { href?: string | null; title?: string };
@@ -335,12 +336,18 @@ export class OpenProjectClient {
   async listTimeEntries(params: {
     pageSize?: number;
     offset?: number;
+    updatedSince?: string | null;
     spentFrom?: string | null;
     spentTo?: string | null;
     userId?: number | null;
     workPackageId?: number | null;
   }): Promise<OpCollection<OpTimeEntry>> {
     const filters: unknown[] = [];
+    if (params.updatedSince) {
+      filters.push({
+        updatedAt: { operator: '<>d', values: [params.updatedSince, updatedWindowEnd(new Date())] },
+      });
+    }
     if (params.spentFrom || params.spentTo) {
       filters.push({
         spentOn: {
@@ -366,6 +373,7 @@ export class OpenProjectClient {
   }
 
   async *paginateTimeEntries(params: {
+    updatedSince?: string | null;
     spentFrom?: string | null;
     spentTo?: string | null;
     userId?: number | null;

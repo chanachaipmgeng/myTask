@@ -29,7 +29,7 @@ export interface SfMultiSelectOptions {
     <ejs-multiselect
       [dataSource]="items()"
       [fields]="fields()"
-      [value]="value()"
+      [value]="shown()"
       [enabled]="!disabled()"
       [placeholder]="options().placeholder ?? placeholder()"
       [mode]="options().mode ?? 'Box'"
@@ -68,6 +68,13 @@ export class SfMultiSelectComponent {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly rendered = signal(false);
+  /**
+   * The value, passed on only when it holds something else. A new array with the same items would put back
+   * a choice the user has just taken off, since `change` comes only when they leave the field.
+   */
+  protected readonly shown = computed(() => this.value(), {
+    equal: (a, b) => a === b || (a?.length === b?.length && !!a?.every((item, i) => item === b[i])),
+  });
   private readonly accessibleName = computed(
     () => this.ariaLabel() || this.options().placeholder || this.placeholder(),
   );

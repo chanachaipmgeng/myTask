@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { rememberOutsideAddresses } from './common/dns-cache';
 import { HEARTBEAT_EVERY_MS, WORKER_HEARTBEAT_FILE, beat } from './common/heartbeat';
 import { loggerFor } from './common/json-logger';
 import { loadEnv, readConfig } from './config';
@@ -15,6 +16,7 @@ import { migrateWithUrl } from './db/migrate';
  */
 async function bootstrap(): Promise<void> {
   loadEnv();
+  rememberOutsideAddresses();
   process.env['APP_ROLE'] = 'worker';
   const config = readConfig();
   const log = new Logger('Worker');
