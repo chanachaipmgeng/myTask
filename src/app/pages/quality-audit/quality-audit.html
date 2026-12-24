@@ -162,15 +162,15 @@
 
     <ng-template #reopenTabTpl>
       <div class="pt-4 flex flex-col gap-5">
-        <!-- Pareto 80/20 Root-Cause Analysis Chart -->
-        <app-section-card
-          variant="nested"
-          title="แผนภูมิพาเรโตวิเคราะห์สาเหตุการตีกลับ"
-          [subtitle]="'นับเฉพาะใบที่ผู้ทดสอบระบุสาเหตุไว้ ทั้งที่เปิดอยู่และปิดแล้ว · แท่งซ้าย: จำนวนครั้ง · เส้นขวา: เปอร์เซ็นต์สะสม · กดที่กราฟเพื่อดูรายละเอียด'"
-          [badge]="'ระบุสาเหตุแล้ว ' + paretoReport().recordedTickets + ' จาก ' + paretoReport().totalTickets + ' ใบ'"
-          badgeTone="warning"
-        >
-          @if (paretoReport().points.length > 0) {
+        <!-- Pareto 80/20 Root-Cause Analysis Chart (above table only when data exists) -->
+        @if (paretoReport().points.length > 0) {
+          <app-section-card
+            variant="nested"
+            title="แผนภูมิพาเรโตวิเคราะห์สาเหตุการตีกลับ"
+            [subtitle]="'นับเฉพาะใบที่ผู้ทดสอบระบุสาเหตุไว้ ทั้งที่เปิดอยู่และปิดแล้ว · แท่งซ้าย: จำนวนครั้ง · เส้นขวา: เปอร์เซ็นต์สะสม · กดที่กราฟเพื่อดูรายละเอียด'"
+            [badge]="'ระบุสาเหตุแล้ว ' + paretoReport().recordedTickets + ' จาก ' + paretoReport().totalTickets + ' ใบ'"
+            badgeTone="warning"
+          >
             <app-sf-chart
               [series]="paretoSeries()"
               [primaryXAxis]="paretoXAxis"
@@ -178,10 +178,9 @@
               [options]="paretoChartOptions"
               (pointClick)="onParetoPointClick($event)"
             />
-          }
-
-          <app-sf-message severity="Info" [content]="paretoReport().insight" />
-        </app-section-card>
+            <app-sf-message severity="Info" [content]="paretoReport().insight" />
+          </app-section-card>
+        }
 
         <ng-template #reopenTicketTpl let-data>
           <app-sf-button cssClass="e-link e-small font-semibold" type="button" (click)="openTicket(data.ticketId)">
@@ -212,6 +211,18 @@
             isBugEscape: escapeTpl
           }"
         />
+
+        @if (paretoReport().points.length === 0) {
+          <app-section-card
+            variant="nested"
+            title="แผนภูมิพาเรโตวิเคราะห์สาเหตุการตีกลับ"
+            [subtitle]="'นับเฉพาะใบที่ผู้ทดสอบระบุสาเหตุไว้ ทั้งที่เปิดอยู่และปิดแล้ว'"
+            [badge]="'ระบุสาเหตุแล้ว ' + paretoReport().recordedTickets + ' จาก ' + paretoReport().totalTickets + ' ใบ'"
+            badgeTone="warning"
+          >
+            <app-sf-message severity="Info" [content]="paretoReport().insight" />
+          </app-section-card>
+        }
       </div>
     </ng-template>
 

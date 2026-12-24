@@ -117,6 +117,41 @@
           </div>
         }
       </app-section-card>
+    } @else if (viewTab() === 'bottlenecks') {
+      <div class="tab-stage-in flex flex-col gap-3">
+        <app-section-card
+          title="จุดติดขัดตามโมดูล (Top 10)"
+          subtitle="เปรียบเทียบรอบรีวิวเฉลี่ยกับจำนวนการตีกลับ (Reopen) แยกตามโมดูล"
+          [badge]="bottleneckRows().length + ' โมดูล'"
+          badgeTone="violet"
+        >
+          @if (bottleneckRows().length === 0) {
+            <app-sf-message content="ยังไม่พบข้อมูลโมดูลที่มีการรีวิวหรือตีกลับในขอบเขตนี้" severity="Info" />
+          } @else {
+            <div class="chart-frame m-0">
+              <app-sf-chart
+                [series]="bottleneckSeries()"
+                [primaryXAxis]="bottleneckCategoryAxis"
+                [primaryYAxis]="bottleneckCountAxis"
+                [options]="bottleneckChartOptions"
+              />
+            </div>
+          }
+        </app-section-card>
+
+        <app-section-card
+          title="ตารางสรุปจุดติดขัดรายโมดูล"
+          subtitle="เรียงตามโมดูลที่มีความถี่รีวิวและตีกลับสูง"
+          [badge]="bottleneckRows().length + ' โมดูล'"
+          badgeTone="info"
+        >
+          <app-sf-grid
+            [data]="bottleneckRows()"
+            [columns]="bottleneckColumns"
+            [options]="bottleneckGridOptions"
+          />
+        </app-section-card>
+      </div>
     } @else {
       <app-section-card
         class="tab-stage-in"

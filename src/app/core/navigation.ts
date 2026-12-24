@@ -74,17 +74,6 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     ],
   },
   {
-    id: 'hub-cockpit',
-    text: 'ภาพรวม & วิเคราะห์',
-    iconCss: 'e-icons e-grid-view',
-    route: '/cockpit',
-    children: [
-      // Members start at /me, which already sums up their own work.
-      { id: 'ov-cockpit', text: 'ภาพรวมทุกสายงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
-      { id: 'ov-ols', text: 'วิเคราะห์รายคน', route: '/insights/ols', iconCss: 'e-icons e-user' },
-    ],
-  },
-  {
     id: 'hub-work',
     text: 'จัดการงาน',
     textFor: { member: 'งานของฉัน' },
@@ -101,15 +90,16 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
   },
   {
     id: 'hub-git',
-    text: 'ทีม',
+    text: 'ภาพรวม & ทีม',
     iconCss: 'e-icons e-people',
-    route: '/team',
+    route: '/cockpit',
     children: [
+      // Members start at /me, which already sums up their own work.
+      { id: 'ov-cockpit', text: 'ภาพรวมทุกสายงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'gt-team', text: 'ผลงานทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
       { id: 'gt-team-sched', text: 'ปฏิทินทีม & วันลา', route: '/team/schedule', iconCss: 'e-icons e-timeline-today', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'gt-team-time', text: 'ลงเวลาทีม', route: '/team/time', iconCss: 'e-icons e-day' },
       { id: 'gt-mygit', text: 'Git & MR ทีม', route: '/mygit', iconCss: 'e-icons e-refresh' },
-      { id: 'gt-notify', text: 'แจ้งเตือน & AI Briefing', route: '/teams', iconCss: 'e-icons e-comment-show', roles: ['admin', 'executive', 'manager', 'lead'] },
     ],
   },
   {
@@ -121,8 +111,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'ql-tickets', text: 'ตารางคะแนน', route: '/quality/tickets', iconCss: 'e-icons e-table' },
       // The one page that compares everyone's index; other pages link here instead of repeating the numbers.
       { id: 'ql-people-board', text: 'กระดานดัชนีพนักงาน', route: '/people', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
-      // Members have no「ภาพรวม & วิเคราะห์」hub: their own analysis sits with their own scores.
-      { id: 'ql-my-analysis', text: 'วิเคราะห์คะแนนของฉัน', route: '/insights/ols', iconCss: 'e-icons e-user', onlyRoles: ['member'] },
+      { id: 'ov-ols', text: 'วิเคราะห์รายคน', textFor: { member: 'วิเคราะห์คะแนนของฉัน' }, route: '/insights/ols', iconCss: 'e-icons e-user' },
       { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
       { id: 'ql-audit', text: 'ตรวจคุณภาพ QA', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
       { id: 'ql-reports', text: 'รายงาน', route: '/reports', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
@@ -135,8 +124,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     route: '/quality/data-gaps',
     children: [
       { id: 'dt-gaps', text: 'ข้อมูลใบงานไม่ครบ', route: '/quality/data-gaps', iconCss: 'e-icons e-warning' },
-      { id: 'dt-time', text: 'เวลาทำงานไม่ตรง', route: '/quality/time-audit', iconCss: 'e-icons e-clock' },
-      { id: 'dt-risk', text: 'ข้อมูลผิดปกติ & จุดติดขัด', route: '/insights/report', iconCss: 'e-icons e-chart', roles: ['admin', 'lead'] },
+      { id: 'dt-time', text: 'เวลาทำงานไม่ตรง & จุดติดขัด', route: '/quality/time-audit', iconCss: 'e-icons e-clock' },
     ],
   },
 ];
@@ -162,8 +150,8 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
     route: '/admin/rubrics',
     children: [
       { id: 'sc-rubrics', text: 'เกณฑ์คะแนน Rubric', route: '/admin/rubrics', iconCss: 'e-icons e-bookmark', roles: ['admin'] },
-      { id: 'sc-weights', text: 'โควตา & น้ำหนัก', route: '/admin', queryParams: { tab: 'scoring' }, iconCss: 'e-icons e-settings', roles: ['admin'] },
-      { id: 'sc-cycles', text: 'รอบประเมิน', route: '/admin', queryParams: { tab: 'cycles' }, iconCss: 'e-icons e-day', roles: ['admin'] },
+      { id: 'sc-weights', text: 'โควตา & น้ำหนัก', route: '/admin/scoring', iconCss: 'e-icons e-settings', roles: ['admin'] },
+      { id: 'sc-cycles', text: 'รอบประเมิน', route: '/admin/cycles', iconCss: 'e-icons e-day', roles: ['admin'] },
       { id: 'sc-snapshot', text: 'ตรวจและล็อกคะแนน', route: '/admin/snapshot-check', iconCss: 'e-icons e-check-box', roles: ['admin'] },
     ],
   },
@@ -181,6 +169,7 @@ export const MANAGEMENT_HUB_ITEMS: SidebarNavItem[] = [
         iconCss: 'e-icons e-refresh',
         roles: ['admin'],
       },
+      { id: 'gt-notify', text: 'แจ้งเตือน & AI Briefing', route: '/teams', iconCss: 'e-icons e-comment-show', roles: ['admin', 'executive', 'manager', 'lead'] },
     ],
   },
   {
@@ -241,7 +230,7 @@ function hubForRole(item: SidebarNavItem, role: AccessRole): SidebarNavItem {
 }
 
 /** A member's team pages show only their own data, and their one analysis page sits with their scores. */
-const MEMBER_HIDDEN_HUBS: readonly string[] = ['hub-git', 'hub-cockpit'];
+const MEMBER_HIDDEN_HUBS: readonly string[] = ['hub-git'];
 
 export function buildSidebarSections(role: AccessRole): SidebarSection[] {
   const workspaceItems = WORKSPACE_HUB_ITEMS
@@ -506,16 +495,14 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   ) {
     return 'hub-home';
   }
-  // Hub 2: ภาพรวม & วิเคราะห์
+  // Hub: คุณภาพ & คะแนน (รวมวิเคราะห์รายคน)
   if (
-    path === '/cockpit' ||
-    path.startsWith('/cockpit/') ||
+    path === '/insights/ols' ||
     path === '/insights' ||
-    path.startsWith('/insights/') ||
+    (path.startsWith('/insights/') && path !== '/insights/report') ||
     (path.startsWith('/analytics') && !path.startsWith('/analytics/time-audit'))
   ) {
-    // /insights/report belongs to the data-check hub (below); a member's analysis sits with their scores.
-    if (path !== '/insights/report') return role === 'member' ? 'hub-quality' : 'hub-cockpit';
+    return 'hub-quality';
   }
   // ตรวจข้อมูล
   if (
@@ -526,17 +513,18 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   ) {
     return 'hub-data';
   }
-  // Hub 4: ทีม
+  // Hub: ภาพรวม & ทีม
   if (
+    path === '/cockpit' ||
+    path.startsWith('/cockpit/') ||
     path === '/team' ||
     path === '/mygit' ||
     path.startsWith('/mygit/') ||
     path === '/team/schedule' ||
     path === '/team/time' ||
-    path === '/teams' ||
     (path === '/schedule' && scope === 'team')
   ) {
-    return 'hub-git';
+    return role === 'member' ? 'hub-home' : 'hub-git';
   }
   // Hub 3: งานทีม / งานของฉัน
   if (
@@ -547,7 +535,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   ) {
     return 'hub-work';
   }
-  // Hub 5: คุณภาพ & คะแนน
+  // Hub: คุณภาพ & คะแนน
   if (
     path === '/quality' ||
     path.startsWith('/quality/') ||
@@ -560,7 +548,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   ) {
     return 'hub-quality';
   }
-  // Hub 6: องค์กร & บุคลากร
+  // Hub: องค์กร & บุคลากร
   if (
     path.startsWith('/workspace/people') ||
     path.startsWith('/people/') ||
@@ -574,32 +562,33 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   ) {
     return role === 'member' ? 'hub-home' : 'hub-org';
   }
-  // Hub 7: เกณฑ์ & รอบคะแนน
+  // Hub: เกณฑ์ & รอบคะแนน
   if (
     path.startsWith('/admin/rubrics') ||
+    path.startsWith('/admin/scoring') ||
+    path.startsWith('/admin/cycles') ||
     path.startsWith('/admin/snapshot-check') ||
     (path === '/admin' && SCORING_ADMIN_TABS.includes(queryParams.get('tab') ?? ''))
   ) {
-    return role === 'admin' ? 'hub-scoring' : 'hub-cockpit';
+    return role === 'admin' ? 'hub-scoring' : 'hub-git';
   }
   // เชื่อมต่อ & ซิงก์
   if (
     path.startsWith('/integrations') ||
-    path.startsWith('/admin/data-integration')
+    path.startsWith('/admin/data-integration') ||
+    path === '/teams'
   ) {
-    return role === 'admin' ? 'hub-sync' : 'hub-cockpit';
+    return role === 'admin' ? 'hub-sync' : 'hub-git';
   }
   // สิทธิ์ & ทะเบียน
   if (
     path === '/admin' ||
-    path.startsWith('/admin/') ||
-    path.startsWith('/integrations') ||
-    path === '/teams'
+    path.startsWith('/admin/')
   ) {
-    return role === 'admin' ? 'hub-admin' : 'hub-cockpit';
+    return role === 'admin' ? 'hub-admin' : 'hub-git';
   }
 
-  return role === 'member' ? 'hub-home' : 'hub-cockpit';
+  return role === 'member' ? 'hub-home' : 'hub-git';
 }
 
 /** Name of the page at `url`: its menu name when the menu has it, else a name for the off-menu page. */

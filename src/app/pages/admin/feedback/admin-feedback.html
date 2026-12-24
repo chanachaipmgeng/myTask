@@ -8,12 +8,7 @@
   ></app-page-head>
 
   <div kpi>
-    @if (!loading() && rows().length === 0) {
-      <app-data-source-notice
-        title="ยังไม่มีความเห็นจากผู้ใช้"
-        detail="เมื่อพนักงานส่งปัญหา ข้อเสนอแนะ หรือคำถามผ่านปุ่ม “ส่งความเห็น” ท้ายเมนูด้านซ้าย รายการจะปรากฏที่นี่"
-      />
-    } @else {
+    @if (loading() || rows().length > 0) {
       <div class="pw-kpi-grid-4">
         <app-kpi-stat
           title="ความเห็นทั้งหมด"
@@ -51,18 +46,20 @@
     }
   </div>
 
-  <div tabs class="flex flex-wrap items-center justify-between gap-2">
-    <app-filter-chips
-      [options]="kindChips()"
-      [value]="kindFilter()"
-      (valueChange)="setKind($event)"
-    ></app-filter-chips>
-    <app-filter-chips
-      [options]="statusChips()"
-      [value]="statusFilter()"
-      (valueChange)="setStatusFilter($event)"
-    ></app-filter-chips>
-  </div>
+  @if (rows().length > 0) {
+    <div tabs class="flex flex-wrap items-center justify-between gap-2">
+      <app-filter-chips
+        [options]="kindChips()"
+        [value]="kindFilter()"
+        (valueChange)="setKind($event)"
+      ></app-filter-chips>
+      <app-filter-chips
+        [options]="statusChips()"
+        [value]="statusFilter()"
+        (valueChange)="setStatusFilter($event)"
+      ></app-filter-chips>
+    </div>
+  }
 
   <app-section-card
     main
@@ -72,8 +69,18 @@
     badgeTone="info"
     [loading]="loading()"
   >
-    @if (!loading() && filtered().length === 0) {
-      <p class="fine m-0">{{ rows().length === 0 ? 'ยังไม่มีความเห็นจากผู้ใช้' : 'ยังไม่มีความเห็นในตัวกรองนี้' }}</p>
+    @if (!loading() && rows().length === 0) {
+      <app-empty-state
+        iconCss="e-icons e-comment-show"
+        title="ยังไม่มีความเห็นจากผู้ใช้"
+        detail="เมื่อพนักงานส่งปัญหา ข้อเสนอแนะ หรือคำถามผ่านปุ่ม “ส่งความเห็น” ท้ายเมนูด้านซ้าย รายการจะปรากฏที่นี่"
+      />
+    } @else if (!loading() && filtered().length === 0) {
+      <app-empty-state
+        iconCss="e-icons e-filter"
+        title="ยังไม่มีความเห็นในตัวกรองนี้"
+        detail="ลองสลับชิปประเภทหรือสถานะด้านบน"
+      />
     } @else {
       <app-sf-grid
         [data]="filtered()"

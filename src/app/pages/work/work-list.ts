@@ -114,7 +114,7 @@ export class WorkList {
     { id: 'today', label: 'วันนี้' },
     { id: 'tomorrow', label: 'พรุ่งนี้' },
     { id: 'thisWeek', label: 'ในสัปดาห์' },
-    { id: 'later', label: 'ภายหลัง' },
+    { id: 'later', label: 'หลังจากนี้' },
     { id: 'stale', label: 'ค้างนาน' },
   ];
   protected weekChipValue(): string {

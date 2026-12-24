@@ -44,66 +44,11 @@
     }
   </app-page-head>
 
-  <div kpi class="pw-kpi-grid-5">
-    <app-kpi-stat
-      title="กรุ๊ป (Groups)"
-      [value]="activeCounts().groups"
-      [hint]="'ทั้งหมด ' + groups().length + ' กรุ๊ป'"
-      accent="default"
-      iconCss="e-icons e-people"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="เปิดรายการ"
-      [active]="activeTab() === 'groups'"
-      (activate)="setTab('groups')"
-    />
-    <app-kpi-stat
-      title="ประเภทใบงาน (Types)"
-      [value]="activeCounts().types"
-      [hint]="'ทั้งหมด ' + types().length + ' ชนิด'"
-      accent="teal"
-      iconCss="e-icons e-folder"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="เปิดรายการ"
-      [active]="activeTab() === 'types'"
-      (activate)="setTab('types')"
-    />
-    <app-kpi-stat
-      title="สถานะ (Statuses)"
-      [value]="activeCounts().statuses"
-      [hint]="'ใช้งานอยู่ ' + activeCounts().statuses + ' / ทั้งหมด ' + statuses().length + ' สถานะ'"
-      accent="info"
-      iconCss="e-icons e-check-box"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="เปิดรายการ"
-      [active]="activeTab() === 'statuses'"
-      (activate)="setTab('statuses')"
-    />
-    <app-kpi-stat
-      title="ความสำคัญ (Priorities)"
-      [value]="activeCounts().priorities"
-      [hint]="'ทั้งหมด ' + priorities().length + ' ระดับ'"
-      accent="warning"
-      iconCss="e-icons e-arrow-up"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="เปิดรายการ"
-      [active]="activeTab() === 'priorities'"
-      (activate)="setTab('priorities')"
-    />
-    <app-kpi-stat
-      title="บทบาท (Roles)"
-      [value]="activeCounts().roles"
-      [hint]="'ทั้งหมด ' + roles().length + ' บทบาท'"
-      accent="violet"
-      iconCss="e-icons e-lock"
-      layout="icon-start"
-      [clickable]="true"
-      clickLabel="เปิดรายการ"
-      [active]="activeTab() === 'roles'"
-      (activate)="setTab('roles')"
+  <div tabs>
+    <app-filter-chips
+      [options]="masterTabOptions()"
+      [value]="activeTab()"
+      (valueChange)="onMasterTabChange($event)"
     />
   </div>
 

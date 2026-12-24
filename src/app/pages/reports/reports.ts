@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { KpiPeriodType } from '../../../../shared/domain/kpi-snapshot';
+import { createClosedTicketsSource } from '../../core/closed-tickets-source';
+import { trackWeights } from '../../core/admin-settings';
+import { indexTicketsByPerson, scorePersonIndexed } from '../../core/scoring';
 import { teamLabelForId } from '../../../../shared/domain/op-team-staging';
 import {
   FrozenCompareKey,
@@ -49,12 +53,15 @@ const COMPARE_LABEL: Record<FrozenCompareKey, string> = {
 };
 
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
+import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
 
 @Component({
   selector: 'app-reports',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     SfButtonComponent,
+    SfMessageComponent,
     FilterChipsComponent,
     KpiStatCardComponent,
     LoadingSkeletonComponent,
@@ -74,6 +81,7 @@ export class ReportsPage {
   private pullGen = 0;
 
   protected readonly canLock = computed(() => canOpen('/admin/snapshot-check'));
+  protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
   protected readonly pageLoading = signal(true);
   protected readonly rowsLoading = signal(false);
   protected readonly error = signal('');
@@ -91,22 +99,50 @@ export class ReportsPage {
   private readonly ready = signal(false);
   private loadedKey = '';
 
+  protected readonly isLivePreview = computed(() => !this.pageLoading() && this.periods().length === 0);
+
+  protected readonly livePreviewRows = computed<FrozenScoreRow[]>(() => {
+    if (!this.isLivePreview()) return [];
+    const people = this.workspace.applyToPeople(this.scorecard.people());
+    const teams = this.scorecard.teams();
+    const index = indexTicketsByPerson(this.closedSource.tickets());
+    const weights = trackWeights();
+    const leaves = this.scorecard.leaves();
+    return people.map((person) => {
+      const teamId = resolvePersonTeamId(person, person.track);
+      return {
+        personId: person.id,
+        nickname: person.nickname,
+        teamId,
+        teamName: teamLabelForId(teamId, teams),
+        score: scorePersonIndexed(person, index, weights, { leaves }),
+      };
+    });
+  });
+
+  protected readonly activeRows = computed(() =>
+    this.isLivePreview() ? this.livePreviewRows() : this.currentRows(),
+  );
+
   protected readonly sourceNote = computed(() =>
-    this.offline()
-      ? 'ชุดตัวอย่างที่ล็อกคะแนนไว้แล้ว เพราะไม่ได้ต่อเซิร์ฟเวอร์'
-      : 'อ่านจากคะแนนที่ล็อกไว้',
+    this.isLivePreview()
+      ? 'ตัวอย่างรายงานสดจากข้อมูลปีนี้ (ยังไม่ได้ล็อกคะแนน)'
+      : this.offline()
+        ? 'ชุดตัวอย่างที่ล็อกคะแนนไว้แล้ว เพราะไม่ได้ต่อเซิร์ฟเวอร์'
+        : 'อ่านจากคะแนนที่ล็อกไว้',
   );
 
   protected readonly periodBadge = computed(() => {
+    if (this.isLivePreview()) return 'ตัวอย่างสด · ยังไม่ล็อกคะแนน';
     const current = this.periodLabel(this.periodId());
     const compare = this.compareId() ? this.periodLabel(this.compareId()) : 'ไม่มีรอบเทียบ';
     return current ? `${current} · เทียบ ${compare}` : this.periods().length === 0 ? 'ยังไม่มีรอบที่ล็อกคะแนน' : 'ยังไม่เลือกรอบ';
   });
 
   protected readonly teamOptions = computed<FilterChipOption[]>(() => {
-    const teams = teamFrozenSummaries(this.currentRows());
+    const teams = teamFrozenSummaries(this.activeRows());
     return [
-      { id: 'all', label: 'ทุกทีม', count: this.currentRows().length },
+      { id: 'all', label: 'ทุกทีม', count: this.activeRows().length },
       ...teams.map((team) => ({ id: team.teamId, label: team.teamName, count: team.headcount })),
     ];
   });
@@ -134,12 +170,12 @@ export class ReportsPage {
       }));
   });
 
-  protected readonly scopeSummary = computed(() => this.summaryFor(this.currentRows(), this.teamId()));
+  protected readonly scopeSummary = computed(() => this.summaryFor(this.activeRows(), this.teamId()));
 
-  protected readonly orgSummary = computed(() => orgFrozenOverview(this.currentRows()));
+  protected readonly orgSummary = computed(() => orgFrozenOverview(this.activeRows()));
 
   protected readonly teamTable = computed(() => {
-    const teams = teamFrozenSummaries(this.currentRows());
+    const teams = teamFrozenSummaries(this.activeRows());
     const teamId = this.teamId();
     return teamId === 'all' ? teams : teams.filter((team) => team.teamId === teamId);
   });

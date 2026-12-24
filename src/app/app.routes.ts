@@ -188,8 +188,11 @@ export const routes: Routes = [
   },
   {
     path: 'insights/report',
-    canActivate: [requireRoles(...ROUTE_ROLES.leadOnly)],
-    loadComponent: () => import('./pages/analytics/analytics').then((m) => m.AnalyticsPage),
+    redirectTo: () =>
+      inject(Router).createUrlTree(['/quality/time-audit'], {
+        queryParams: { tab: 'bottlenecks' },
+        queryParamsHandling: 'merge',
+      }),
   },
   { path: 'insights/mygit', redirectTo: 'mygit', pathMatch: 'full' },
   { path: 'insights/ai', redirectTo: 'quality/ai', pathMatch: 'full' },
@@ -333,6 +336,18 @@ export const routes: Routes = [
     path: 'integrations',
     canActivate: [requireRoles(...ROUTE_ROLES.admin)],
     loadComponent: () => import('./pages/integrations/integrations').then((m) => m.IntegrationsPage),
+  },
+  {
+    path: 'admin/scoring',
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
+    loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminPage),
+    data: { initialSection: 'scoring' },
+  },
+  {
+    path: 'admin/cycles',
+    canActivate: [requireRoles(...ROUTE_ROLES.admin)],
+    loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminPage),
+    data: { initialSection: 'cycles' },
   },
   {
     path: 'admin',

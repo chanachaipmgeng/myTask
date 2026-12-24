@@ -149,7 +149,11 @@ export class AdminPage {
   /** Section clicks go through the URL so the hub menu and top tabs follow. */
   protected openAdminSection(id: string): void {
     if (!isAdminSection(id) || id === this.adminSection()) return;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: id }, queryParamsHandling: 'merge' });
+    if (SCORING_ADMIN_TABS.includes(id)) {
+      void this.router.navigate(['/admin', id]);
+      return;
+    }
+    void this.router.navigate(['/admin'], { queryParams: { tab: id === 'users' ? null : id } });
   }
 
   protected setAdminSection(id: string): void {
@@ -702,9 +706,21 @@ export class AdminPage {
   constructor() {
     void this.scorecard.whenReady().then(() => this.loadAuditLogs());
     void this.loadRbacMatrix();
-    // Follow ?tab= on every change: the page is reused when only the query string changes.
+    // Follow route data (scoring/cycles) and ?tab= on every change.
+    const routeSection = this.route.snapshot.data['initialSection'] as string | undefined;
+    if (routeSection && isAdminSection(routeSection)) {
+      this.setAdminSection(routeSection);
+    }
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (routeSection && isAdminSection(routeSection)) {
+        this.setAdminSection(routeSection);
+        return;
+      }
       const tab = params.get('tab');
+      if (tab && SCORING_ADMIN_TABS.includes(tab)) {
+        void this.router.navigate(['/admin', tab], { replaceUrl: true });
+        return;
+      }
       this.setAdminSection(tab && isAdminSection(tab) ? tab : 'users');
     });
     effect(() => {

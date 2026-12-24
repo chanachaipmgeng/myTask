@@ -15,7 +15,7 @@
   ></app-page-head>
 
   <div kpi>
-    @if (!pageLoading() && periods().length > 0) {
+    @if (!pageLoading()) {
       <div class="pw-kpi-grid-4">
         <app-kpi-stat
           title="จำนวนคน"
@@ -65,41 +65,36 @@
     }
   </div>
 
-  <div notices>
+  <div notices class="flex flex-col gap-2">
     @if (error()) {
       <p class="reports-error m-0" role="alert">{{ error() }}</p>
+    }
+    @if (isLivePreview()) {
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <app-sf-message
+          class="flex-1 min-w-[260px]"
+          severity="Info"
+          content="ยังไม่มีรอบที่ล็อกคะแนน — กำลังแสดงตัวอย่างรายงานสดจากข้อมูลปีนี้ (ร่าง)"
+        />
+        @if (canLock()) {
+          <app-sf-button cssClass="e-primary e-small shrink-0" routerLink="/admin/snapshot-check">
+            ไปหน้าตรวจและล็อกคะแนน
+          </app-sf-button>
+        }
+      </div>
     }
   </div>
 
   <div main class="flex flex-col gap-3 min-w-0">
     @if (pageLoading()) {
       <app-loading-skeleton variant="cards" [rows]="3"></app-loading-skeleton>
-    } @else if (periods().length === 0) {
-      <app-section-card
-        class="w-full"
-        title="ยังไม่มีรอบที่ล็อกคะแนน"
-        [subtitle]="
-          canLock()
-            ? 'ตรวจสอบความพร้อมและล็อกคะแนนที่หน้าตรวจและล็อกคะแนน แล้วกลับมาเปิดรายงานนี้'
-            : 'รายงานจะแสดงเมื่อผู้ดูแลระบบล็อกคะแนนของรอบแล้ว'
-        "
-      >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <p class="fine m-0">หน้ารายงานจะไม่นำใบงานปัจจุบันมาคิดแทนแถวที่ยังไม่ได้ล็อกคะแนน</p>
-          @if (canLock()) {
-            <app-sf-button cssClass="e-primary e-small" routerLink="/admin/snapshot-check">
-              ไปหน้าตรวจและล็อกคะแนน
-            </app-sf-button>
-          }
-        </div>
-      </app-section-card>
     } @else {
       <app-section-card
         title="คะแนนรวมรายทีม"
-        subtitle="ผลรวมจากแถวที่ล็อกคะแนนของรอบที่เลือก"
-        badge="ล็อกรอบแล้ว"
-        badgeTone="info"
-        [loading]="rowsLoading()"
+        [subtitle]="isLivePreview() ? 'คำนวณสดจากใบงานที่ปิดในปีนี้ (ยังไม่ได้ล็อกรอบ)' : 'ผลรวมจากแถวที่ล็อกคะแนนของรอบที่เลือก'"
+        [badge]="isLivePreview() ? 'ร่าง · ข้อมูลสด' : 'ล็อกรอบแล้ว'"
+        [badgeTone]="isLivePreview() ? 'warning' : 'info'"
+        [loading]="rowsLoading() || (isLivePreview() && closedSource.pending())"
       >
         <app-sf-button
           actions
@@ -189,54 +184,56 @@
         </div>
       </app-section-card>
 
-      <app-section-card
-        title="เทียบรอบที่ล็อกคะแนน"
-        [subtitle]="'เทียบ ' + (periodLabel(periodId()) || 'รอบนี้') + ' กับ ' + (compareId() ? periodLabel(compareId()) : 'ไม่มีรอบก่อน')"
-        badge="ส่วนต่าง"
-        badgeTone="warning"
-        [loading]="rowsLoading()"
-      >
-        <p class="fine tabular-nums" data-testid="reports-compare-closed-delta">
-          ส่วนต่างใบปิด {{ compareClosedDeltaText() }}
-        </p>
-        @if (!compareId()) {
-          <p class="fine">
-            {{
-              compareOptions().length
-                ? 'เลือกรอบเทียบที่ “เทียบกับ” ในแผงเลือกทีมและรอบด้านขวา เพื่อดูส่วนต่างจากแถวที่ล็อกคะแนนอีกชุด'
-                : 'ยังไม่มีรอบชนิดเดียวกันอีกรอบให้เทียบ จึงยังไม่มีส่วนต่าง'
-            }}
+      @if (!isLivePreview()) {
+        <app-section-card
+          title="เทียบรอบที่ล็อกคะแนน"
+          [subtitle]="'เทียบ ' + (periodLabel(periodId()) || 'รอบนี้') + ' กับ ' + (compareId() ? periodLabel(compareId()) : 'ไม่มีรอบก่อน')"
+          badge="ส่วนต่าง"
+          badgeTone="warning"
+          [loading]="rowsLoading()"
+        >
+          <p class="fine tabular-nums" data-testid="reports-compare-closed-delta">
+            ส่วนต่างใบปิด {{ compareClosedDeltaText() }}
           </p>
-        }
-        <div class="reports-table-wrap" tabindex="0" role="region" aria-label="ตารางรายงาน เลื่อนแนวนอนได้">
-          <table class="reports-table">
-            <thead>
-              <tr>
-                <th>ตัวชี้วัด</th>
-                <th class="num">รอบที่เลือก</th>
-                <th class="num">รอบเทียบ</th>
-                <th class="num">ส่วนต่าง</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of compareDeltas(); track row.key) {
+          @if (!compareId()) {
+            <p class="fine">
+              {{
+                compareOptions().length
+                  ? 'เลือกรอบเทียบที่ “เทียบกับ” ในแผงเลือกทีมและรอบด้านขวา เพื่อดูส่วนต่างจากแถวที่ล็อกคะแนนอีกชุด'
+                  : 'ยังไม่มีรอบชนิดเดียวกันอีกรอบให้เทียบ จึงยังไม่มีส่วนต่าง'
+              }}
+            </p>
+          }
+          <div class="reports-table-wrap" tabindex="0" role="region" aria-label="ตารางรายงาน เลื่อนแนวนอนได้">
+            <table class="reports-table">
+              <thead>
                 <tr>
-                  <td>{{ deltaLabel(row.key) }}</td>
-                  <td class="num tabular-nums">{{ formatMeasure(row.key, row.current) }}</td>
-                  <td class="num tabular-nums">{{ formatMeasure(row.key, row.previous) }}</td>
-                  <td
-                    class="num tabular-nums"
-                    [class.reports-delta-up]="row.delta != null && row.delta > 0"
-                    [class.reports-delta-down]="row.delta != null && row.delta < 0"
-                  >
-                    {{ formatDelta(row.delta, deltaDigits(row.key)) }}
-                  </td>
+                  <th>ตัวชี้วัด</th>
+                  <th class="num">รอบที่เลือก</th>
+                  <th class="num">รอบเทียบ</th>
+                  <th class="num">ส่วนต่าง</th>
                 </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </app-section-card>
+              </thead>
+              <tbody>
+                @for (row of compareDeltas(); track row.key) {
+                  <tr>
+                    <td>{{ deltaLabel(row.key) }}</td>
+                    <td class="num tabular-nums">{{ formatMeasure(row.key, row.current) }}</td>
+                    <td class="num tabular-nums">{{ formatMeasure(row.key, row.previous) }}</td>
+                    <td
+                      class="num tabular-nums"
+                      [class.reports-delta-up]="row.delta != null && row.delta > 0"
+                      [class.reports-delta-down]="row.delta != null && row.delta < 0"
+                    >
+                      {{ formatDelta(row.delta, deltaDigits(row.key)) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </app-section-card>
+      }
     }
   </div>
 

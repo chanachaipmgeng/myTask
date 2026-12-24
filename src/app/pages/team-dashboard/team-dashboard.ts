@@ -1,5 +1,6 @@
 import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { RelockDialogComponent } from '../../shared/ui/relock-dialog/relock-dialog';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -80,6 +81,7 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   selector: 'app-team-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     RelockDialogComponent,
     TimeCoverageNoticeComponent,
     TicketAssigneeComponent,

@@ -9,7 +9,7 @@
   } @else {
     <app-page-head
       [title]="pageName('adm-rbac')"
-      description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดย่อยด้านบนหรือด้านซ้าย"
+      description="จัดการสิทธิ์และระดับพนักงาน เมทริกซ์บทบาท สิทธิ์ข้ามทีม ประวัติ Audit Log และธรรมาภิบาลข้อมูล — เลือกหมวดย่อยที่แถบด้านบน"
     />
   }
 
@@ -17,7 +17,7 @@
   <app-workspace-asidebar
     [mode]="inScoringHub() ? 'none' : 'left-nav'"
     [lockViewport]="false"
-    [asideTitle]="inScoringHub() ? 'เกณฑ์ & รอบคะแนน' : 'สิทธิ์ & ทะเบียน'"
+    [asideTitle]="inScoringHub() ? 'เกณฑ์ & รอบคะแนน' : 'หมวดย่อย'"
     asideSubtitle="เลือกหมวดที่ต้องการจัดการ"
     asideWidth="224px"
     chromeOffset="184px"

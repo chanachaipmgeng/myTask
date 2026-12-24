@@ -20,7 +20,7 @@ import {
   SfGridOptions,
   listGridOptions,
 } from '../../../shared/sf/sf-grid/sf-grid';
-import { BadgeTone, DataSourceNoticeComponent, FilterChipsComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent } from '../../../shared/ui';
+import { BadgeTone, EmptyStateComponent, FilterChipsComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent } from '../../../shared/ui';
 import { DetailDrawerComponent } from '../../../shared/ui/detail-drawer/detail-drawer';
 
 interface FeedbackGridRow extends UserFeedback {
@@ -52,7 +52,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     SfButtonComponent,
-    DataSourceNoticeComponent,
+    EmptyStateComponent,
     KpiStatCardComponent,
     PageHeadComponent,
     PageWorkspaceComponent,

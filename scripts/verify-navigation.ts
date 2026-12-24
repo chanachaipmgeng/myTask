@@ -19,15 +19,17 @@ const hubs = (role: AccessRole) => buildSidebarSections(role).flatMap((section) 
 const childIds = (role: AccessRole, hubId: string) =>
   (hubs(role).find((hub) => hub.id === hubId)?.children ?? []).map((child) => child.id);
 
-// Menu regroup (2026-12-24): each page sits with the pages it belongs to.
+// Menu regroup (Phase 2 IA): 5 Workspace hubs + 4 Admin hubs.
 assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento', 'me-time', 'me-schedule', 'me-git']);
-assert.deepEqual(childIds('admin', 'hub-cockpit'), ['ov-cockpit', 'ov-ols']);
-assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ql-disputes', 'ql-audit', 'ql-reports']);
+assert.deepEqual(childIds('admin', 'hub-git'), ['ov-cockpit', 'gt-team', 'gt-team-sched', 'gt-team-time', 'gt-mygit']);
+assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ov-ols', 'ql-disputes', 'ql-audit', 'ql-reports']);
+assert.deepEqual(childIds('admin', 'hub-data'), ['dt-gaps', 'dt-time']);
 assert.deepEqual(childIds('admin', 'hub-org'), ['org-people', 'org-projects', 'adm-holidays']);
-assert.deepEqual(childIds('admin', 'hub-sync'), ['adm-integrations', 'adm-data-integration']);
+assert.deepEqual(childIds('admin', 'hub-scoring'), ['sc-rubrics', 'sc-weights', 'sc-cycles', 'sc-snapshot']);
+assert.deepEqual(childIds('admin', 'hub-sync'), ['adm-integrations', 'adm-data-integration', 'gt-notify']);
 // Members get four groups; their one analysis page sits with their scores.
 assert.deepEqual(hubs('member').map((hub) => hub.id), ['hub-home', 'hub-work', 'hub-quality', 'hub-data']);
-assert.deepEqual(childIds('member', 'hub-quality'), ['ql-tickets', 'ql-my-analysis', 'ql-disputes']);
+assert.deepEqual(childIds('member', 'hub-quality'), ['ql-tickets', 'ov-ols', 'ql-disputes']);
 
 for (const role of ROLES) {
   const leaves = leavesFor(role);

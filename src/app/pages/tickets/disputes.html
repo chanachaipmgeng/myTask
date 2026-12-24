@@ -12,47 +12,53 @@
     </div>
   </app-page-head>
 
-  <div kpi class="pw-kpi-grid-4">
-    <app-kpi-stat
-      title="คำขอทั้งหมด"
-      [value]="disputeStats().total"
-      hint="คำขอในขอบเขตปัจจุบัน"
-      iconCss="e-icons e-table"
-      accent="default"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="รอพิจารณา"
-      [value]="disputeStats().pending"
-      hint="รอหัวหน้าทีมหรือผู้ดูแลระบบตรวจสอบ"
-      iconCss="e-icons e-clock"
-      [accent]="disputeStats().pending > 0 ? 'warning' : 'success'"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="อนุมัติแล้ว"
-      [value]="disputeStats().approved"
-      hint="ปรับยกเว้นและคำนวณคะแนนใหม่"
-      iconCss="e-icons e-check"
-      accent="success"
-      layout="icon-start"
-    />
-    <app-kpi-stat
-      title="ปฏิเสธคำขอ"
-      [value]="disputeStats().rejected"
-      hint="คงผลคะแนนเดิม"
-      iconCss="e-icons e-close"
-      [accent]="disputeStats().rejected > 0 ? 'danger' : 'default'"
-      layout="icon-start"
-    />
+  <div kpi>
+    @if (disputeStats().total > 0) {
+      <div class="pw-kpi-grid-4">
+        <app-kpi-stat
+          title="คำขอทั้งหมด"
+          [value]="disputeStats().total"
+          hint="คำขอในขอบเขตปัจจุบัน"
+          iconCss="e-icons e-table"
+          accent="default"
+          layout="icon-start"
+        />
+        <app-kpi-stat
+          title="รอพิจารณา"
+          [value]="disputeStats().pending"
+          hint="รอหัวหน้าทีมหรือผู้ดูแลระบบตรวจสอบ"
+          iconCss="e-icons e-clock"
+          [accent]="disputeStats().pending > 0 ? 'warning' : 'success'"
+          layout="icon-start"
+        />
+        <app-kpi-stat
+          title="อนุมัติแล้ว"
+          [value]="disputeStats().approved"
+          hint="ปรับยกเว้นและคำนวณคะแนนใหม่"
+          iconCss="e-icons e-check"
+          accent="success"
+          layout="icon-start"
+        />
+        <app-kpi-stat
+          title="ปฏิเสธคำขอ"
+          [value]="disputeStats().rejected"
+          hint="คงผลคะแนนเดิม"
+          iconCss="e-icons e-close"
+          [accent]="disputeStats().rejected > 0 ? 'danger' : 'default'"
+          layout="icon-start"
+        />
+      </div>
+    }
   </div>
 
-  <app-filter-chips
-    tabs
-    [options]="statusChipOptions()"
-    [value]="statusFilter()"
-    (valueChange)="setStatus($event)"
-  ></app-filter-chips>
+  @if (disputeStats().total > 0) {
+    <app-filter-chips
+      tabs
+      [options]="statusChipOptions()"
+      [value]="statusFilter()"
+      (valueChange)="setStatus($event)"
+    ></app-filter-chips>
+  }
 
   <ng-template #listPaneTpl>
     <div class="disputes-pane">
@@ -292,11 +298,23 @@
   </ng-template>
 
   <div main class="min-w-0">
-    <app-sf-splitter
-      [panes]="splitterPanes"
-      [paneTemplates]="{ list: listPaneTpl, detail: detailPaneTpl }"
-      [options]="splitterOptions()"
-    />
+    @if (disputeStats().total === 0) {
+      <app-section-card [showHead]="false">
+        <app-empty-state
+          iconCss="e-icons e-edit"
+          title="ยังไม่มีคำขอทบทวนคะแนนในขอบเขตนี้"
+          detail="พนักงานสามารถยื่นขอติดป้ายยกเว้น (BLK, ENV, REQ) และหัวหน้างานสามารถจำลองผลคะแนนก่อนกดอนุมัติได้"
+          actionLabel="ยื่นขอทบทวนคะแนนใบงาน"
+          (actionClick)="openCreateDialog()"
+        />
+      </app-section-card>
+    } @else {
+      <app-sf-splitter
+        [panes]="splitterPanes"
+        [paneTemplates]="{ list: listPaneTpl, detail: detailPaneTpl }"
+        [options]="splitterOptions()"
+      />
+    }
   </div>
 </app-page-workspace>
 

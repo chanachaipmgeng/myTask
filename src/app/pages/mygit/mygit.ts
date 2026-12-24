@@ -89,7 +89,7 @@ export class MyGitPage {
       effectiveRole() === 'member',
   );
   /** One tab shows one list; each tab carries its count (blank while that list is loading). */
-  private readonly selectedTab = signal<InboxTab>('activity');
+  private readonly selectedTab = signal<InboxTab | null>(null);
   /**
    * GitLab is not set up or is switched off (same definition as /integrations). The tabs and
    * sync buttons that only work with GitLab are then left out; the notice at the top says why.
@@ -98,10 +98,16 @@ export class MyGitPage {
   /** The tab on screen: a GitLab-only tab is not shown while GitLab is off. */
   protected readonly inboxTab = computed((): InboxTab | null => {
     const tab = this.selectedTab();
-    if (!this.gitlabOff() || tab === 'tickets') {
-      return tab;
+    if (tab) {
+      if (!this.gitlabOff() || tab === 'tickets') return tab;
+      return this.isMine() ? 'tickets' : null;
     }
-    return this.isMine() ? 'tickets' : null;
+    if (this.gitlabOff()) return this.isMine() ? 'tickets' : null;
+    if (!this.isMine()) {
+      if (this.gitKpis().openMrs > 0) return 'mrs';
+      if (this.gitKpis().unmatchedBranches > 0) return 'unmatched';
+    }
+    return 'activity';
   });
   protected readonly activityTotal = signal<number | null>(null);
   /** Some ticket carries an MR link, so a repository is linked and「no MR」means something. */

@@ -109,7 +109,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   protected readonly searchQuery = signal('');
   protected readonly filterStatus = signal<'all' | 'active' | 'inactive'>('all');
   protected readonly filterTeam = signal('');
-  protected readonly viewMode = signal<'cards' | 'table'>('cards');
+  protected readonly viewMode = signal<'cards' | 'table'>('table');
   protected readonly page = signal(1);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
   protected readonly sortField = signal('name');

@@ -22,6 +22,7 @@ export { EcosystemHubComponent, type EcosystemHubNode } from './ecosystem-hub/ec
 export { HeroBandComponent, type HeroBandMetric } from './hero-band/hero-band';
 export { SectionCardComponent } from './section-card/section-card';
 export { DataSourceNoticeComponent } from './data-source-notice/data-source-notice';
+export { EmptyStateComponent } from './empty-state/empty-state';
 export { StatusBadgeComponent } from './status-badge/status-badge';
 export { FormFieldComponent } from './form-field/form-field';
 export type { FilterChipOption } from './filter-chips/filter-chips';

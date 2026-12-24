@@ -63,7 +63,7 @@ export type WorkFilterOptions = {
 };
 
 export const DUE_BUCKET_LABELS: Record<Exclude<DueBucket, 'all'>, string> = {
-  overdue: 'เกินกำหนด',
+  overdue: 'เลยกำหนด',
   today: 'วันนี้',
   tomorrow: 'พรุ่งนี้',
   thisWeek: 'สัปดาห์นี้',

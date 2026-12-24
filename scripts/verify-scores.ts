@@ -1056,13 +1056,14 @@ assert.equal(matchNavId('/quality/time-audit', 'member'), 'hub-data');
 assert.equal(matchNavId('/quality/data-gaps', 'member'), 'hub-data');
 assert.equal(matchNavId('/people', 'lead'), 'hub-quality');
 assert.equal(matchNavId('/teams', 'lead'), 'hub-git');
+assert.equal(matchNavId('/teams', 'admin'), 'hub-sync');
 assert.equal(matchNavId('/quality/tickets', 'member'), 'hub-quality');
 assert.equal(matchNavId('/quality/audit', 'lead'), 'hub-quality');
 assert.equal(isAdminAreaPath('/teams'), true);
 assert.equal(isAdminAreaPath('/people'), true);
 assert.deepEqual(
   buildContextualTabs('/quality/data-gaps', 'lead').map((tab) => tab.route),
-  ['/quality/data-gaps', '/quality/time-audit', '/insights/report'],
+  ['/quality/data-gaps', '/quality/time-audit'],
 );
 assert.deepEqual(buildContextualTabs('/quality/tickets', 'member').map((tab) => tab.route), ['/quality/tickets', '/insights/ols', '/quality/disputes']);
 assert.equal(buildContextualTabs('/work/board', 'lead').length, 0);
@@ -1080,31 +1081,30 @@ assert.equal(matchNavId('/admin/feedback', 'admin'), 'hub-admin');
 assert.equal(isAdminAreaPath('/admin/holidays'), true);
 const idsFor = (role: 'admin' | 'lead' | 'member' | 'executive' | 'manager') =>
   buildSidebarSections(role).flatMap((section) => section.items.map((item) => item.id));
-assert.deepEqual(idsFor('admin'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org', 'hub-scoring', 'hub-sync', 'hub-admin']);
-assert.deepEqual(idsFor('lead'), ['hub-home', 'hub-cockpit', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org']);
+assert.deepEqual(idsFor('admin'), ['hub-home', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org', 'hub-scoring', 'hub-sync', 'hub-admin']);
+assert.deepEqual(idsFor('lead'), ['hub-home', 'hub-work', 'hub-git', 'hub-quality', 'hub-data', 'hub-org']);
 assert.deepEqual(idsFor('member'), ['hub-home', 'hub-work', 'hub-quality', 'hub-data']);
 const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
   buildSidebarSections(role)
     .flatMap((section) => section.items)
     .find((item) => item.id === hub)
     ?.children?.map((child) => child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : ''));
-assert.deepEqual(childRoutes('lead', 'hub-cockpit'), ['/cockpit', '/insights/ols']);
 assert.deepEqual(childRoutes('member', 'hub-data'), ['/quality/data-gaps', '/quality/time-audit']);
 assert.deepEqual(childRoutes('lead', 'hub-work')?.includes('/work/backlog?assign=unassigned'), false);
-assert.deepEqual(childRoutes('lead', 'hub-git'), ['/team', '/team/schedule', '/team/time', '/mygit', '/teams']);
-assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin?tab=scoring', '/admin?tab=cycles', '/admin/snapshot-check']);
-assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/quality/disputes', '/quality/audit', '/reports']);
+assert.deepEqual(childRoutes('lead', 'hub-git'), ['/cockpit', '/team', '/team/schedule', '/team/time', '/mygit']);
+assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin/scoring', '/admin/cycles', '/admin/snapshot-check']);
+assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/insights/ols', '/quality/disputes', '/quality/audit', '/reports']);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=cycles'), false);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=rbac'), true);
 assert.equal(isNavChildActive({ route: '/admin', queryParams: { tab: 'cycles' } }, '/admin?tab=cycles'), true);
 assert.equal(isNavChildActive({ route: '/mygit' }, '/mygit?scope=mine'), false);
 assert.equal(isNavChildActive({ route: '/work/board' }, '/work/board/123'), true);
-const adminTabs = buildContextualTabs('/admin?tab=cycles', 'admin');
-assert.equal(adminTabs.find((tab) => tab.active)?.route, '/admin?tab=cycles');
+const adminTabs = buildContextualTabs('/admin/cycles', 'admin');
+assert.equal(adminTabs.find((tab) => tab.active)?.route, '/admin/cycles');
 assert.equal(buildContextualTabs('/insights/ols', 'member').find((tab) => tab.active)?.route, '/insights/ols');
 assert.equal(leavesFor('member').some((leaf) => leaf.route === '/reports'), false);
 assert.equal(leavesFor('lead').some((leaf) => leaf.route === '/reports'), true);
-assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin?tab=cycles'), true);
+assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin/cycles'), true);
 assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin/master-data'), true);
 assert.equal(isManagerOrAdminOnlyPath('/reports'), true);
 // Navigation & role audit (A4–A6, A8, B3, C1): a member has no「ทีม」hub, so the two team pages they use sit
@@ -1161,7 +1161,8 @@ for (const [url, role] of [
   ['/mygit?scope=mine', 'member'],
   ['/insights/ols', 'lead'],
   ['/insights/ols', 'admin'],
-  ['/admin?tab=cycles', 'admin'],
+  ['/admin/cycles', 'admin'],
+  ['/admin/scoring', 'admin'],
 ] as const) {
   assert.equal(screenTitle(url, role), buildContextualTabs(url, role).find((tab) => tab.active)?.text, `title = tab on ${url}`);
 }

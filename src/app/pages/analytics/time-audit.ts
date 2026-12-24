@@ -1,7 +1,9 @@
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { buildBottlenecks } from '../../core/analytics';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartSeriesIndex } from '../../core/chart-drill.service';
@@ -133,7 +135,19 @@ export class TimeAuditPage {
   });
 
   protected readonly filterType = signal<string>('ALL');
-  protected readonly viewTab = signal<'table' | 'scatter'>('table');
+  protected readonly canSeeBottlenecks = computed(() => !this.isMine());
+  protected readonly viewTab = signal<'table' | 'scatter' | 'bottlenecks'>(
+    this.route.snapshot.queryParamMap.get('tab') === 'bottlenecks' && effectiveRole() !== 'member'
+      ? 'bottlenecks'
+      : 'table',
+  );
+  private readonly tabParamSub = this.route.queryParamMap
+    .pipe(takeUntilDestroyed())
+    .subscribe((params) => {
+      if (params.get('tab') === 'bottlenecks' && this.canSeeBottlenecks()) {
+        this.viewTab.set('bottlenecks');
+      }
+    });
   protected readonly report = computed(() =>
     computeThreeWayTimeAudit(
       this.scopedAllTickets(),
@@ -165,11 +179,68 @@ export class TimeAuditPage {
   protected readonly viewTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'table', label: 'ตาราง', count: this.filteredRows().length },
     { id: 'scatter', label: 'กราฟความแม่น' },
+    ...(this.canSeeBottlenecks()
+      ? [{ id: 'bottlenecks', label: 'จุดติดขัดโมดูล', count: this.bottleneckRows().length }]
+      : []),
   ]);
 
   protected setViewTab(id: string): void {
-    this.viewTab.set(id === 'scatter' ? 'scatter' : 'table');
+    this.viewTab.set(id === 'scatter' ? 'scatter' : id === 'bottlenecks' && this.canSeeBottlenecks() ? 'bottlenecks' : 'table');
   }
+
+  protected readonly bottlenecks = computed(() =>
+    buildBottlenecks(this.scopedAllTickets()),
+  );
+  protected readonly bottleneckRows = computed(() => this.bottlenecks().modules);
+  protected readonly bottleneckCategoryAxis = {
+    valueType: 'Category' as const,
+    majorGridLines: { width: 0 },
+    labelIntersectAction: 'Rotate45' as const,
+    labelStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+  };
+  protected readonly bottleneckCountAxis = {
+    minimum: 0,
+    title: 'จำนวน / รอบ',
+    titleStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+    labelStyle: { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' },
+    majorTickLines: { width: 0 },
+    lineStyle: { width: 0 },
+  };
+  protected readonly bottleneckSeries = computed<SfChartSeriesConfig[]>(() => {
+    const mods = this.bottleneckRows().slice(0, 10).map((m) => ({
+      ...m,
+      shortModule: m.module.length > 18 ? `${m.module.slice(0, 16)}…` : m.module,
+    }));
+    return [
+      { type: 'Column', dataSource: mods, xName: 'shortModule', yName: 'avgReviewRounds', name: 'รอบรีวิวเฉลี่ย', fill: '#7c3aed', columnWidth: 0.45, cornerRadius: { topLeft: 4, topRight: 4 } },
+      { type: 'Column', dataSource: mods, xName: 'shortModule', yName: 'reopenTotal', name: 'จำนวน Reopen รวม', fill: '#e11d48', columnWidth: 0.45, cornerRadius: { topLeft: 4, topRight: 4 } },
+    ];
+  });
+  protected readonly bottleneckChartOptions: SfChartOptions = {
+    height: '300px',
+    margin: { top: 18, right: 16, bottom: 16, left: 8 },
+    exportable: true,
+    fullscreenable: true,
+    exportFileName: 'bottleneck-modules',
+    enableAnimation: true,
+    legend: { visible: true, position: 'Top', alignment: 'Center' },
+    tooltip: { enable: true, shared: true, enableMarker: true, header: '${point.x}', format: '${series.name}: <b>${point.y}</b>' },
+  };
+  protected readonly bottleneckColumns: SfGridColumn[] = [
+    { field: 'module', headerText: 'โมดูล / ระบบงาน', width: 210 },
+    { field: 'ticketCount', headerText: 'จำนวนใบงาน', width: 115, textAlign: 'Right' },
+    { field: 'avgReviewRounds', headerText: 'รอบรีวิวเฉลี่ย', width: 120, textAlign: 'Right', format: 'N2' },
+    { field: 'reopenTotal', headerText: 'ตีกลับรวม', width: 115, textAlign: 'Right' },
+    { field: 'avgRatio', headerText: 'ใช้จริง/ประมาณ เฉลี่ย', width: 145, textAlign: 'Right', format: 'N2' },
+  ];
+  protected readonly bottleneckGridOptions: SfGridOptions = listGridOptions({
+    id: 'time-audit-bottleneck-grid-v1',
+    height: '360px',
+    filtering: 'Excel',
+    excelExport: true,
+    csvExport: true,
+    exportFileName: 'bottleneck-modules',
+  });
 
   protected readonly scopedRows = computed(() => {
     const rows = this.report().rows.map((r) => ({ ...r, title: decodeHtmlEntities(r.title) }));
