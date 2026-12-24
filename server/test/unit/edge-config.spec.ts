@@ -26,12 +26,12 @@ describe('https front door (docker/edge/site.conf)', () => {
 
 describe('https sites (docker/edge/40-sites.sh)', { skip: spawnSync('sh', ['-c', 'exit 0']).status !== 0 }, () => {
   /** The server blocks written for these domains: the catch-all first, then one per copy. */
-  function serversFor(domains: { PRD_DOMAIN?: string; UAT_DOMAIN?: string }): string[] {
+  function serversFor(domains: { PRD_DOMAIN?: string; UAT_DOMAIN?: string; FRONT_PROXY?: string }): string[] {
     const dir = mkdtempSync(join(tmpdir(), 'edge-'));
     try {
       const out = join(dir, 'sites.conf').replace(/\\/g, '/');
       const run = spawnSync('sh', [join(edge, '40-sites.sh').replace(/\\/g, '/')], {
-        env: { ...process.env, PRD_DOMAIN: '', UAT_DOMAIN: '', ...domains, SITES_CONF: out },
+        env: { ...process.env, PRD_DOMAIN: '', UAT_DOMAIN: '', FRONT_PROXY: '', ...domains, SITES_CONF: out },
         encoding: 'utf8',
       });
       assert.equal(run.status, 0, run.stderr);
@@ -66,5 +66,39 @@ describe('https sites (docker/edge/40-sites.sh)', { skip: spawnSync('sh', ['-c',
     assert.match(uat, /allow 10\.0\.0\.0\/8;/);
     assert.match(uat, /deny all;/);
     assert.doesNotMatch(serversFor({ UAT_DOMAIN: '203.0.113.7' })[1]!, /deny all;/);
+  });
+
+  // A company proxy in front ends https itself and comes here on port 80. Sending it to https as if it
+  // were a visitor made the browser go round in circles.
+  it('answers the front proxy on port 80 and sends everyone else through it', () => {
+    const servers = serversFor({ PRD_DOMAIN: 'app.example.com', FRONT_PROXY: '10.0.0.2' });
+    const prd = servers.filter((body) => /server_name app\.example\.com;/.test(body));
+    assert.equal(prd.length, 1);
+    assert.match(prd[0]!, /listen 8080;/);
+    assert.match(prd[0]!, /if \(\$realip_remote_addr != 10\.0\.0\.2\) \{\s*return 301 https:\/\/\$host\$request_uri;/);
+    assert.match(prd[0]!, /include \/etc\/nginx\/snippets\/site\.conf;/);
+    // No certificate of its own: the visitor sees the front proxy's.
+    assert.doesNotMatch(prd[0]!, /ssl/);
+  });
+
+  it('takes the visitor address from the front proxy only', () => {
+    const [, prd] = serversFor({ PRD_DOMAIN: 'app.example.com', FRONT_PROXY: '10.0.0.2' });
+    assert.match(prd!, /set_real_ip_from 10\.0\.0\.2;/);
+    assert.match(prd!, /real_ip_header X-Forwarded-For;/);
+    // Recursive would step past the address the proxy added, to the ones a visitor can make up.
+    assert.doesNotMatch(prd!, /real_ip_recursive on/);
+  });
+
+  it('keeps a copy opened by address off the front proxy', () => {
+    const servers = serversFor({ PRD_DOMAIN: 'app.example.com', UAT_DOMAIN: '10.0.0.5', FRONT_PROXY: '10.0.0.2' });
+    const uat = servers.filter((body) => /server_name 10\.0\.0\.5;/.test(body));
+    assert.equal(uat.length, 1);
+    assert.match(uat[0]!, /listen 8443 ssl;/);
+    assert.match(uat[0]!, /deny 10\.0\.0\.2;\s*allow 10\.0\.0\.0\/8;/);
+    assert.doesNotMatch(uat[0]!, /real_ip/);
+  });
+
+  it('refuses a front proxy that is not one address', () => {
+    assert.throws(() => serversFor({ PRD_DOMAIN: 'app.example.com', FRONT_PROXY: '10.0.0.0/8' }));
   });
 });

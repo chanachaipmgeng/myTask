@@ -40,6 +40,12 @@ value() {
 
 server_value() { value "$SERVER_ENV" "$1"; }
 
+# A domain (not an address) is answered by the company's own proxy first when FRONT_PROXY is set.
+behind_proxy() {
+  [ -n "$(server_value FRONT_PROXY)" ] || return 1
+  case "$1" in *[!0-9.]*) return 0 ;; *) return 1 ;; esac
+}
+
 lock() {
   mkdir -p "$STATE"
   exec 9> "$STATE/lock"
@@ -258,6 +264,9 @@ OFFSITE_TARGET=
 IMAGE_PREFIX=
 EDGE_HTTP_PORT=80
 EDGE_HTTPS_PORT=443
+# Address of a company proxy that ends https for our domains and passes them to port 80 here.
+# Empty = people reach this server directly.
+FRONT_PROXY=
 EOF
   fi
   say "wrote $file"
@@ -344,6 +353,11 @@ check_front() {
   running mytask-edge || { warn "the https nginx is not running yet: run 'edge'"; return 0; }
   command -v curl > /dev/null 2>&1 || return 0
   host=$(value "$ENV_FILE" APP_URL | sed 's#^https://##; s#[:/].*##')
+  if behind_proxy "$host"; then
+    curl -fsS --max-time 15 "https://$host/api/health" > /dev/null ||
+      warn "$COPY is healthy but https://$host did not answer through $(server_value FRONT_PROXY): check that proxy and 'docker logs mytask-edge'"
+    return 0
+  fi
   port=$(server_value EDGE_HTTPS_PORT)
   curl -fsSk --max-time 15 --resolve "$host:${port:-443}:${EDGE_ADDRESS:-127.0.0.1}" "https://$host:${port:-443}/api/health" > /dev/null ||
     warn "$COPY is healthy but https://$host did not answer: check 'docker logs mytask-edge'"
@@ -434,26 +448,28 @@ cmd_edge() {
   lock
   export IMAGE_PREFIX="$(server_value IMAGE_PREFIX)" CERT_DIR="$CERTS" PRD_DOMAIN= UAT_DOMAIN=
   export EDGE_HTTP_PORT="$(server_value EDGE_HTTP_PORT)" EDGE_HTTPS_PORT="$(server_value EDGE_HTTPS_PORT)"
+  export FRONT_PROXY="$(server_value FRONT_PROXY)"
   image="${IMAGE_PREFIX}manday-edge:local"
   docker image inspect "$image" > /dev/null 2>&1 || die "$image is not on this server: run 'build <version>'"
   for copy in prd uat; do
     network "mytask-$copy-net"
     host=$(value "$HOME_DIR/$copy.env" APP_URL | sed 's#^https://##; s#[:/].*##')
     [ -n "$host" ] || continue
-    if [ ! -f "$CERTS/$host.crt" ] || [ ! -f "$CERTS/$host.key" ]; then
+    if behind_proxy "$host"; then
+      : # that proxy has the certificate
+    elif [ ! -f "$CERTS/$host.crt" ] || [ ! -f "$CERTS/$host.key" ]; then
       # A real system that is already running must not lose its https because of a misplaced file.
       [ "$copy" = uat ] || [ ! -f "$STATE/prd.tag" ] || die "$CERTS/$host.crt and .key are missing"
       warn "$CERTS/$host.crt or .key is missing: $host is left out"
       continue
-    fi
-    if command -v openssl > /dev/null 2>&1 && ! openssl x509 -checkend 2592000 -noout -in "$CERTS/$host.crt" > /dev/null; then
+    elif command -v openssl > /dev/null 2>&1 && ! openssl x509 -checkend 2592000 -noout -in "$CERTS/$host.crt" > /dev/null; then
       warn "the certificate of $host expires within 30 days"
     fi
     if [ "$copy" = prd ]; then PRD_DOMAIN=$host; else UAT_DOMAIN=$host; fi
   done
   [ -n "$PRD_DOMAIN$UAT_DOMAIN" ] || die "no certificate found in $CERTS"
   # nginx runs as user 101 inside the container and must be able to read the keys.
-  docker run --rm --entrypoint sh -v "$CERTS:/c:ro" "$image" -c 'for f in /c/*.crt /c/*.key; do [ -r "$f" ] || { echo "$f"; exit 1; }; done' ||
+  docker run --rm --entrypoint sh -v "$CERTS:/c:ro" "$image" -c 'for f in /c/*.crt /c/*.key; do [ ! -e "$f" ] || [ -r "$f" ] || { echo "$f"; exit 1; }; done' ||
     die "nginx cannot read the certificates: sudo chown 101 $CERTS/* && sudo chmod 400 $CERTS/*.key"
   docker compose --project-directory "$APP" --env-file /dev/null -f "$APP/docker-compose.edge.yml" up -d --no-build --force-recreate
   STACK=mytask
