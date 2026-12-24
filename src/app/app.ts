@@ -279,7 +279,7 @@ export class App implements AfterViewInit {
     buildSidebarSections(this.role()),
   );
 
-  // Hover Flyout Submenu state (works in both expanded 244px and collapsed 80px modes)
+  // Hover Flyout Submenu state (works in both expanded 244px and collapsed 64px modes)
   protected readonly flyoutItem = signal<SidebarNavItem | null>(null);
   protected readonly flyoutPos = signal<{ top: number; left: number }>({ top: 72, left: 268 });
   private flyoutCloseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -627,7 +627,7 @@ export class App implements AfterViewInit {
     const isNarrowNow = typeof window !== 'undefined' ? window.innerWidth <= 800 : false;
     this.narrow.set(isNarrowNow);
     this.navOpen.set(!isNarrowNow);
-    // Tablets (801-1180px) start with the 80px icon rail so content keeps most of the width;
+    // Tablets (801-1180px) start with the 64px icon rail so content keeps most of the width;
     // Ctrl+B or the toggle still expands it.
     const railMedia = window.matchMedia('(min-width: 801px) and (max-width: 1180px)');
     if (railMedia.matches) this.collapsed.set(true);
