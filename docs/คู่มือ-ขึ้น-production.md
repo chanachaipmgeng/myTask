@@ -44,7 +44,7 @@ sh scripts/mytask.sh init prd <โดเมนจริง>
 | ที่อยู่ | มีอะไร |
 |---|---|
 | `/opt/mytask/uat.env` · `prd.env` | ค่าของแต่ละชุด รหัสฐานข้อมูลและคีย์สุ่มมาให้แล้ว |
-| `/opt/mytask/server.env` | ค่าร่วมของเครื่อง: `SYNCFUSION_LICENSE` `OFFSITE_TARGET` พอร์ต |
+| `/opt/mytask/server.env` | ค่าร่วมของเครื่อง: `SYNCFUSION_LICENSE` `OFFSITE_TARGET` `FRONT_PROXY` พอร์ต |
 | `/opt/mytask/certs/` | `<โดเมน>.crt` และ `<โดเมน>.key` |
 | `/opt/mytask/backups/<ชุด>/` | ไฟล์สำรองตามรอบ และ `releases/` ก่อนอัปเดตทุกครั้ง |
 
@@ -90,6 +90,17 @@ cd /opt/mytask/certs && openssl req -x509 -newkey rsa:2048 -nodes -days 397 -sub
 - เบราว์เซอร์จะเตือนว่าใบรับรองไม่น่าเชื่อถือ เพราะสร้างเอง
 - IP ภายใน (10.x · 172.16–31.x · 192.168.x) เปิดได้เฉพาะจากเครือข่ายภายใน แม้พอร์ต 443 จะถูกส่งต่อมาจากอินเทอร์เน็ต
 - เพิ่ม Redirect URI ของ IP นั้นใน Entra ด้วย · ได้โดเมนแล้วให้แก้ `APP_URL` วางใบรับรองจริง แล้ว `start uat` และ `edge`
+
+**โดเมนผ่าน proxy ของบริษัทก่อน** (proxy ถือใบรับรอง แล้วส่งต่อมาที่พอร์ต 80 ของเครื่องนี้) ใส่ IP ของ proxy ใน `server.env` แล้วสั่ง `edge`
+
+```sh
+FRONT_PROXY=10.0.0.2
+```
+
+- โดเมนไม่ต้องมีไฟล์ใบรับรองในเครื่องนี้ · ชุดที่เปิดด้วย IP ยังใช้ใบรับรองของตัวเองเหมือนเดิม และเปิดผ่าน proxy ไม่ได้
+- ตอบเฉพาะคำขอที่มาจาก proxy นั้น คนที่เข้าพอร์ต 80 ตรงๆ ถูกพาไปที่โดเมน
+- proxy ต้องส่งชื่อโดเมนเดิม (`Host`) และต่อ IP ผู้ใช้ท้าย `X-Forwarded-For` · รับไฟล์อย่างน้อย 2 MB · รอคำตอบได้ 120 วินาที
+- ถ้า proxy ใส่ `Content-Security-Policy` เอง ต้องยอม `script-src-elem` และ `style-src-elem` แบบ `'unsafe-inline'` และ `img-src` แบบ `data:`
 
 **ยังเพิ่ม Redirect URI ไม่ได้** เปิดทางเข้าทดสอบที่ UAT ไว้ก่อนได้ ใส่ `AUTH_TEST_PASSWORD=<รหัส 12 ตัวขึ้นไป>` ใน `uat.env` แล้ว `sh scripts/mytask.sh start uat` หน้าเข้าระบบจะมีช่องชื่อผู้ใช้และรหัสทดสอบ
 
@@ -214,6 +225,7 @@ PRD สำรองทุกชั่วโมง UAT วันละครั�
 | กดเข้าระบบแล้ว Microsoft แจ้ง redirect URI ไม่ตรง | เพิ่ม `https://<โดเมน>/api/auth/oidc/callback` ใน Entra และตรวจ `APP_URL` |
 | API ไม่ขึ้นและแจ้งเรื่อง `TOKEN_ENC_KEY` | คีย์ว่าง สั้นกว่า 32 ตัว หรือเป็นค่าตัวอย่าง |
 | `stored tokens could not be read` หลังกู้ข้อมูล | ใส่คีย์ของเครื่องที่สร้างไฟล์ไว้ที่ `TOKEN_ENC_KEY_PREV` แล้ว `sh scripts/mytask.sh rotate-keys <ชุด>` |
+| เบราว์เซอร์แจ้งว่าเปลี่ยนเส้นทางหลายครั้งเกินไป (too many redirects) | โดเมนผ่าน proxy แต่ยังไม่ได้ใส่ `FRONT_PROXY` ใน `server.env` ใส่แล้วสั่ง `edge` |
 | `nginx cannot read the certificates` | ตั้งเจ้าของและสิทธิ์ไฟล์ตามข้อ 3 |
 | `has not run on UAT (or was rebuilt since)` | build ใหม่หลังทดสอบ ต้อง `deploy uat` อีกครั้ง |
 | `another mytask.sh is running` | มีคำสั่งอื่นทำงานอยู่ รอให้จบก่อน |
