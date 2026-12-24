@@ -9,6 +9,7 @@ import {
   ViewChild,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import {
   ActionEventArgs,
@@ -24,6 +25,7 @@ import {
   PopupOpenEventArgs,
   RenderCellEventArgs,
   ScheduleComponent,
+  ScheduleModel,
   ScheduleModule,
   TimelineMonthService,
   TimelineViewsService,
@@ -32,6 +34,26 @@ import {
   WorkWeekService,
 } from '@syncfusion/ej2-angular-schedule';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { sfOption, watchSfOptions } from '../sf-options';
+
+const SCHEDULE_BOUND = [
+  'id',
+  'cssClass',
+  'width',
+  'height',
+  'selectedDate',
+  'currentView',
+  'views',
+  'firstDayOfWeek',
+  'rowAutoHeight',
+  'readonly',
+  'allowDragAndDrop',
+  'allowResizing',
+  'showQuickInfo',
+  'group',
+  'eventSettings',
+  'motion',
+] as const;
 
 export interface SfScheduleResource {
   field: string;
@@ -43,8 +65,13 @@ export interface SfScheduleResource {
   colorField?: string;
 }
 
-/** Template schedule cannot carry Scorecard event templates, TimelineMonth, or page events. */
-export interface SfScheduleOptions {
+/**
+ * Adapted from the enterprise-shell schedule. Pages still bind `eventSettings`,
+ * `eventTemplate`, `tooltipTemplate`, `resources`, and listen to `created`,
+ * `actionBegin`, `actionComplete`, `dataBound`, and `navigating`. Default view
+ * stays `TimelineMonth`. Spinner hides on `actionComplete` and `dataBound`.
+ */
+export interface SfScheduleOptions extends Partial<ScheduleModel> {
   id?: string;
   cssClass?: string;
   height?: string;
@@ -83,20 +110,20 @@ export interface SfScheduleOptions {
     <div #hostBox class="sf-schedule-wrap">
       <ejs-schedule
         #scheduleRef
-        [id]="options().id ?? 'sf-schedule'"
-        [cssClass]="options().cssClass ?? ''"
+        [id]="sfOption(options(), 'id', 'sf-schedule')"
+        [cssClass]="sfOption(options(), 'cssClass', '')"
         width="100%"
-        [height]="options().height ?? '520px'"
+        [height]="sfOption(options(), 'height', '520px')"
         [selectedDate]="selectedDate()"
-        [currentView]="options().currentView ?? 'TimelineMonth'"
-        [views]="options().views ?? defaultViews"
-        [firstDayOfWeek]="options().firstDayOfWeek ?? 1"
-        [rowAutoHeight]="options().rowAutoHeight ?? true"
-        [readonly]="options().readonly ?? true"
-        [allowDragAndDrop]="options().allowDragAndDrop ?? true"
-        [allowResizing]="options().allowResizing ?? true"
-        [showQuickInfo]="options().showQuickInfo ?? true"
-        [group]="resources().length > 0 ? (options().group ?? { resources: [] }) : { resources: [] }"
+        [currentView]="sfOption(options(), 'currentView', 'TimelineMonth')"
+        [views]="sfOption(options(), 'views', defaultViews)"
+        [firstDayOfWeek]="sfOption(options(), 'firstDayOfWeek', 1)"
+        [rowAutoHeight]="sfOption(options(), 'rowAutoHeight', true)"
+        [readonly]="sfOption(options(), 'readonly', true)"
+        [allowDragAndDrop]="sfOption(options(), 'allowDragAndDrop', true)"
+        [allowResizing]="sfOption(options(), 'allowResizing', true)"
+        [showQuickInfo]="sfOption(options(), 'showQuickInfo', true)"
+        [group]="resources().length > 0 ? (sfOption(options(), 'group', { resources: [] })) : { resources: [] }"
         [eventSettings]="eventSettings()"
         (created)="created.emit()"
         (actionBegin)="actionBegin.emit($event)"
@@ -147,6 +174,8 @@ export interface SfScheduleOptions {
 export class SfScheduleComponent implements AfterViewInit, OnDestroy {
   @ViewChild('scheduleRef') private scheduleRef?: ScheduleComponent;
   @ViewChild('hostBox') private hostBox?: ElementRef<HTMLElement>;
+  private readonly scheduleQuery = viewChild<ScheduleComponent>('scheduleRef');
+  protected readonly sfOption = sfOption;
 
   readonly selectedDate = input<Date>(new Date());
   readonly eventSettings = input<EventSettingsModel>({});
@@ -154,6 +183,10 @@ export class SfScheduleComponent implements AfterViewInit, OnDestroy {
   readonly eventTemplate = input<TemplateRef<{ $implicit: any }> | null>(null);
   readonly tooltipTemplate = input<TemplateRef<{ $implicit: any }> | null>(null);
   readonly options = input<SfScheduleOptions>({});
+
+  constructor() {
+    watchSfOptions(this.scheduleQuery, this.options, SCHEDULE_BOUND);
+  }
 
   readonly created = output<void>();
   readonly actionBegin = output<ActionEventArgs>();

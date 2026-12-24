@@ -6,6 +6,7 @@ import {
   ViewChild,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import {
   CardClickEventArgs,
@@ -14,13 +15,34 @@ import {
   DialogEventArgs,
   DragEventArgs,
   KanbanComponent,
+  KanbanModel,
   KanbanModule,
   SwimlaneSettingsModel,
 } from '@syncfusion/ej2-angular-kanban';
 import { MotionInput, MotionWrapperComponent } from '../../motion/motion-wrapper';
+import { sfOption, watchSfOptions } from '../sf-options';
 
-/** Template kanban cannot carry Scorecard data, cardTemplate, cardClick, or dialogOpen. */
-export interface SfKanbanOptions {
+const KANBAN_BOUND = [
+  'id',
+  'cssClass',
+  'keyField',
+  'height',
+  'width',
+  'columns',
+  'dataSource',
+  'cardSettings',
+  'swimlaneSettings',
+  'allowDragAndDrop',
+  'enableTooltip',
+  'motion',
+] as const;
+
+/**
+ * Adapted from the enterprise-shell kanban. Pages still bind Scorecard `data`,
+ * Syncfusion `columns`, `cardTemplate`, `cardClick`, and `dialogOpen`. Template
+ * `cards` with `id` / `title` / `status` is not the board contract.
+ */
+export interface SfKanbanOptions extends Partial<KanbanModel> {
   id?: string;
   keyField?: string;
   height?: string;
@@ -43,17 +65,17 @@ export interface SfKanbanOptions {
     >
       <ejs-kanban
         #kanbanRef
-        [id]="options().id ?? 'sf-kanban'"
+        [id]="sfOption(options(), 'id', 'sf-kanban')"
         [cssClass]="resolvedCssClass()"
-        [keyField]="options().keyField ?? 'status'"
-        [height]="options().height ?? 'auto'"
+        [keyField]="sfOption(options(), 'keyField', 'status')"
+        [height]="sfOption(options(), 'height', 'auto')"
         width="100%"
         [columns]="columns()"
         [dataSource]="data()"
         [cardSettings]="cardSettings()"
         [swimlaneSettings]="swimlaneSettings()"
-        [allowDragAndDrop]="options().allowDragAndDrop ?? true"
-        [enableTooltip]="options().enableTooltip ?? false"
+        [allowDragAndDrop]="sfOption(options(), 'allowDragAndDrop', true)"
+        [enableTooltip]="sfOption(options(), 'enableTooltip', false)"
         (dragStop)="dragStop.emit($event)"
         (cardClick)="cardClick.emit($event)"
         (dialogOpen)="dialogOpen.emit($event)"
@@ -69,6 +91,8 @@ export interface SfKanbanOptions {
 })
 export class SfKanbanComponent {
   @ViewChild('kanbanRef') private kanbanRef?: KanbanComponent;
+  private readonly kanbanQuery = viewChild<KanbanComponent>('kanbanRef');
+  protected readonly sfOption = sfOption;
 
   readonly data = input<object[]>([]);
   readonly columns = input<ColumnsModel[]>([]);
@@ -81,8 +105,12 @@ export class SfKanbanComponent {
   readonly cardClick = output<CardClickEventArgs>();
   readonly dialogOpen = output<DialogEventArgs>();
 
+  constructor() {
+    watchSfOptions(this.kanbanQuery, this.options, KANBAN_BOUND);
+  }
+
   protected resolvedCssClass(): string {
-    const extra = this.options().cssClass;
+    const extra = sfOption(this.options(), 'cssClass', '');
     return extra ? `pipeline-board ${extra}` : 'pipeline-board';
   }
 

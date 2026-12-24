@@ -10,10 +10,12 @@ import {
   inject,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import {
   AdaptorService,
   HeatMapComponent,
+  HeatMapModel,
   HeatMapModule,
   ICellClickEventArgs,
   LegendService,
@@ -22,6 +24,29 @@ import {
 import type { AxisModel, CellSettingsModel, DataModel, LegendSettingsModel, PaletteSettingsModel } from '@syncfusion/ej2-heatmap';
 import { ThemeService } from '../../../core/theme.service';
 import { CHART_FONT, CHART_HEIGHT, resolveChartHeight } from '../chart-template';
+import { sfOption, watchSfOptions } from '../sf-options';
+
+const HEATMAP_BOUND = [
+  'width',
+  'height',
+  'theme',
+  'backgroundColor',
+  'dataSource',
+  'dataSourceSettings',
+  'xAxis',
+  'yAxis',
+  'paletteSettings',
+  'cellSettings',
+  'legendSettings',
+  'tooltipSettings',
+  'showTooltip',
+  'allowSelection',
+  'xTitle',
+  'yTitle',
+  'variant',
+  'showLabel',
+  'minWidth',
+] as const;
 
 export interface SfHeatmapCell {
   x: string;
@@ -29,7 +54,7 @@ export interface SfHeatmapCell {
   value: number;
 }
 
-export interface SfHeatmapOptions {
+export interface SfHeatmapOptions extends Partial<HeatMapModel> {
   height?: string;
   xTitle?: string;
   yTitle?: string;
@@ -83,14 +108,18 @@ function rawActivityPalette(emptyPointColor: string): PaletteSettingsModel {
   };
 }
 
-/** Template heatmap cannot carry cells, paletteMode, or cellClick. */
+/**
+ * Adapted from the enterprise-shell heatmap. Pages still bind `cells`,
+ * `xLabels`, `yLabels`, `paletteMode`, and `(cellClick)`. Template `data` and
+ * `cellSelected` are not the Scorecard contract.
+ */
 @Component({
   selector: 'app-sf-heatmap',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [HeatMapModule],
   providers: [LegendService, TooltipService, AdaptorService],
   template: `
-    <div #hostBox class="sf-heatmap-wrap" [style.min-width]="options().minWidth ?? null">
+    <div #hostBox class="sf-heatmap-wrap" [style.min-width]="sfOption(options(), 'minWidth', null)">
       @for (themeName of [theme.sfTheme()]; track themeName) {
         <ejs-heatmap
           #heatRef
@@ -129,6 +158,8 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild('heatRef') private heatRef?: HeatMapComponent;
   @ViewChild('hostBox') private hostBox?: ElementRef<HTMLElement>;
+  private readonly heatQuery = viewChild<HeatMapComponent>('heatRef');
+  protected readonly sfOption = sfOption;
 
   readonly cells = input<readonly SfHeatmapCell[]>([]);
   readonly xLabels = input<readonly string[]>([]);
@@ -161,8 +192,8 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
     textStyle: { fontFamily: CHART_FONT, size: '12px' },
   };
   protected readonly cellSettings = computed<CellSettingsModel>(() => ({
-    showLabel: this.options().showLabel ?? this.showLabels(),
-    format: this.options().showLabel === false ? '' : this.valueFormat(),
+    showLabel: sfOption(this.options(), 'showLabel', this.showLabels()),
+    format: sfOption(this.options(), 'showLabel', this.showLabels()) === false ? '' : this.valueFormat(),
     border: {
       width: 2,
       radius: 4,
@@ -177,7 +208,7 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
   protected readonly matrix = computed(() =>
     this.cells().map((cell) => ({ x: cell.x, y: cell.y, value: cell.value })),
   );
-  protected readonly resolvedHeight = computed(() => resolveChartHeight(this.options().height, CHART_HEIGHT));
+  protected readonly resolvedHeight = computed(() => resolveChartHeight(sfOption(this.options(), 'height', undefined), CHART_HEIGHT));
   protected readonly xAxis = computed<AxisModel>(() => ({
     labels: [...this.xLabels()],
     valueType: 'Category',
@@ -185,7 +216,7 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
     labelIntersectAction: 'Rotate45',
     textStyle: { fontFamily: CHART_FONT, size: '12px' },
     title: {
-      text: this.options().xTitle ?? '',
+      text: sfOption(this.options(), 'xTitle', ''),
       textStyle: { fontFamily: CHART_FONT, size: '12px' },
     },
   }));
@@ -195,7 +226,7 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
     isInversed: true,
     textStyle: { fontFamily: CHART_FONT, size: '12px' },
     title: {
-      text: this.options().yTitle ?? '',
+      text: sfOption(this.options(), 'yTitle', ''),
       textStyle: { fontFamily: CHART_FONT, size: '12px' },
     },
   }));
@@ -205,6 +236,7 @@ export class SfHeatmapComponent implements AfterViewInit, OnDestroy {
   private viewReady = false;
 
   constructor() {
+    watchSfOptions(this.heatQuery, this.options, HEATMAP_BOUND);
     effect(() => {
       this.matrix();
       this.xLabels();

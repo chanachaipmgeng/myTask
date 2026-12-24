@@ -13,12 +13,44 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, type Params, type QueryParamsHandling } from '@angular/router';
-import { ButtonComponent, ButtonModule } from '@syncfusion/ej2-angular-buttons';
+import { ButtonComponent, ButtonModule, type ButtonModel } from '@syncfusion/ej2-angular-buttons';
+import { sfOption, watchSfOptions } from '../sf-options';
 
-/** Maps to classes already used in the app. No new color tokens. */
-export type SfButtonVariant = 'primary' | 'success' | 'info' | 'teal' | 'violet' | 'warning' | 'danger';
+const BUTTON_BOUND = [
+  'content',
+  'cssClass',
+  'disabled',
+  'iconCss',
+  'iconPosition',
+  'isPrimary',
+  'variant',
+  'size',
+  'loading',
+  'motion',
+] as const;
+
+/** Maps to classes already used in the app. No new color tokens. Includes template variants plus Scorecard teal/violet. */
+export type SfButtonVariant =
+  | 'primary'
+  | 'success'
+  | 'info'
+  | 'teal'
+  | 'violet'
+  | 'warning'
+  | 'danger'
+  | 'normal'
+  | 'flat'
+  | 'outline'
+  | 'round';
 export type SfButtonType = 'button' | 'submit' | 'reset';
 export type SfButtonIconPosition = 'Left' | 'Right' | 'Top' | 'Bottom';
+export type SfButtonSize = 'small' | 'normal';
+
+export interface SfButtonOptions extends Partial<ButtonModel> {
+  variant?: SfButtonVariant;
+  size?: SfButtonSize;
+  loading?: boolean;
+}
 
 const VARIANT_CLASS: Record<SfButtonVariant, string> = {
   primary: 'e-primary',
@@ -28,6 +60,10 @@ const VARIANT_CLASS: Record<SfButtonVariant, string> = {
   violet: 'e-btn-violet',
   warning: 'e-warning',
   danger: 'e-danger',
+  normal: '',
+  flat: 'e-flat',
+  outline: 'e-outline',
+  round: 'e-round',
 };
 
 /**
@@ -36,7 +72,9 @@ const VARIANT_CLASS: Record<SfButtonVariant, string> = {
  * Parent encapsulated styles still match because _ngcontent-* is copied onto the control.
  * Neither href nor routerLink → <button type="button">. routerLink → <a ejs-button> with
  * RouterLink (external href is never passed through the router).
- * Template button cannot carry ng-content, routerLink, href, teal/violet, or display:contents.
+ * Adapted from the enterprise-shell button: `options` wins, size and loading fold in.
+ * Pages still project labels with ng-content, navigate with routerLink/href, and keep
+ * teal/violet classes. Host stays display:contents. No hover transform.
  */
 @Component({
   selector: 'app-sf-button',
@@ -57,14 +95,16 @@ const VARIANT_CLASS: Record<SfButtonVariant, string> = {
         [target]="target() ?? undefined"
         [attr.rel]="resolvedRel()"
         [cssClass]="resolvedCssClass()"
-        [disabled]="disabled()"
-        [iconCss]="iconCss()"
-        [iconPosition]="iconPosition()"
+        [disabled]="resolvedDisabled()"
+        [iconCss]="resolvedIconCss()"
+        [iconPosition]="resolvedIconPosition()"
         [isPrimary]="isPrimary()"
         [attr.title]="title() || null"
         [attr.id]="buttonId() || null"
-        [attr.aria-disabled]="disabled() ? 'true' : null"
-        [attr.tabindex]="disabled() ? -1 : null"
+        [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-busy]="resolvedLoading() ? 'true' : null"
+        [attr.aria-disabled]="resolvedDisabled() ? 'true' : null"
+        [attr.tabindex]="resolvedDisabled() ? -1 : null"
         (click)="onClick($event)"
         (created)="syncHost()"
       ></a>
@@ -76,14 +116,16 @@ const VARIANT_CLASS: Record<SfButtonVariant, string> = {
         [attr.rel]="resolvedRel()"
         [attr.download]="download() || null"
         [cssClass]="resolvedCssClass()"
-        [disabled]="disabled()"
-        [iconCss]="iconCss()"
-        [iconPosition]="iconPosition()"
+        [disabled]="resolvedDisabled()"
+        [iconCss]="resolvedIconCss()"
+        [iconPosition]="resolvedIconPosition()"
         [isPrimary]="isPrimary()"
         [attr.title]="title() || null"
         [attr.id]="buttonId() || null"
-        [attr.aria-disabled]="disabled() ? 'true' : null"
-        [attr.tabindex]="disabled() ? -1 : null"
+        [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-busy]="resolvedLoading() ? 'true' : null"
+        [attr.aria-disabled]="resolvedDisabled() ? 'true' : null"
+        [attr.tabindex]="resolvedDisabled() ? -1 : null"
         (click)="onClick($event)"
         (created)="syncHost()"
       ></a>
@@ -92,13 +134,15 @@ const VARIANT_CLASS: Record<SfButtonVariant, string> = {
         ejs-button
         [attr.type]="type()"
         [cssClass]="resolvedCssClass()"
-        [disabled]="disabled()"
-        [iconCss]="iconCss()"
-        [iconPosition]="iconPosition()"
+        [disabled]="resolvedDisabled()"
+        [iconCss]="resolvedIconCss()"
+        [iconPosition]="resolvedIconPosition()"
         [isPrimary]="isPrimary()"
         [attr.form]="formId() || null"
         [attr.title]="title() || null"
         [attr.id]="buttonId() || null"
+        [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-busy]="resolvedLoading() ? 'true' : null"
         (click)="onClick($event)"
         (created)="syncHost()"
       ></button>
@@ -128,13 +172,17 @@ export class SfButtonComponent {
 
   readonly cssClass = input('');
   readonly variant = input<SfButtonVariant | ''>('');
+  readonly size = input<SfButtonSize>('normal');
   readonly disabled = input(false, { transform: booleanAttribute });
+  readonly loading = input(false, { transform: booleanAttribute });
   readonly type = input<SfButtonType>('button');
   readonly iconCss = input('');
   readonly iconPosition = input<SfButtonIconPosition>('Left');
   readonly isPrimary = input(false, { transform: booleanAttribute });
   /** Plain label. Leave empty to project icons and text with ng-content. */
   readonly content = input('');
+  readonly ariaLabel = input('');
+  readonly options = input<SfButtonOptions>({});
   readonly formId = input<string | null>(null, { alias: 'form' });
   readonly title = input<string | null>(null);
   readonly buttonId = input<string | null>(null, { alias: 'id' });
@@ -160,10 +208,21 @@ export class SfButtonComponent {
 
   protected readonly isHrefLink = computed(() => !this.isRouterLink() && typeof this.href() === 'string');
 
-  /** Null while disabled so RouterLink's url tree is empty and the browser cannot follow it. */
-  protected readonly activeRouterLink = computed(() => (this.disabled() ? null : (this.routerLink() ?? null)));
+  protected readonly resolvedLoading = computed(() => sfOption(this.options(), 'loading', this.loading()));
+  protected readonly resolvedDisabled = computed(
+    () => sfOption(this.options(), 'disabled', this.disabled()) || this.resolvedLoading(),
+  );
+  protected readonly resolvedIconCss = computed(() =>
+    this.resolvedLoading() ? 'e-icons e-spinner e-spin' : sfOption(this.options(), 'iconCss', this.iconCss()),
+  );
+  protected readonly resolvedIconPosition = computed(
+    () => (sfOption(this.options(), 'iconPosition', this.iconPosition()) as SfButtonIconPosition) ?? 'Left',
+  );
 
-  protected readonly activeHref = computed(() => (this.disabled() ? null : (this.href() ?? null)));
+  /** Null while disabled so RouterLink's url tree is empty and the browser cannot follow it. */
+  protected readonly activeRouterLink = computed(() => (this.resolvedDisabled() ? null : (this.routerLink() ?? null)));
+
+  protected readonly activeHref = computed(() => (this.resolvedDisabled() ? null : (this.href() ?? null)));
 
   protected readonly resolvedRel = computed(() => {
     const explicit = this.rel()?.trim() ?? '';
@@ -172,14 +231,17 @@ export class SfButtonComponent {
   });
 
   protected readonly resolvedCssClass = computed(() => {
-    const variant = this.variant();
-    const variantClass = variant ? VARIANT_CLASS[variant] : '';
-    const extra = this.cssClass().trim();
-    const anchorDisabled = (this.isRouterLink() || this.isHrefLink()) && this.disabled() ? 'e-disabled' : '';
-    return [variantClass, extra, anchorDisabled].filter(Boolean).join(' ');
+    const variant = (sfOption(this.options(), 'variant', this.variant()) || '') as SfButtonVariant | '';
+    const variantClass = variant ? VARIANT_CLASS[variant] ?? '' : '';
+    const size = sfOption(this.options(), 'size', this.size());
+    const sizeClass = size === 'small' ? 'e-small' : '';
+    const extra = String(sfOption(this.options(), 'cssClass', this.cssClass()) ?? '').trim();
+    const anchorDisabled = (this.isRouterLink() || this.isHrefLink()) && this.resolvedDisabled() ? 'e-disabled' : '';
+    return [variantClass, sizeClass, extra, anchorDisabled].filter(Boolean).join(' ');
   });
 
   constructor() {
+    watchSfOptions(this.buttonCmp, this.options, BUTTON_BOUND);
     const hostLink = this.hostRouterLink;
     if (hostLink) hostLink.onClick = () => true;
 
@@ -192,8 +254,8 @@ export class SfButtonComponent {
       this.resolvedCssClass();
       this.isPrimary();
       this.buttonId();
-      this.disabled();
-      const label = this.content();
+      this.resolvedDisabled();
+      const label = sfOption(this.options(), 'content', this.content());
       const cmp = this.buttonCmp();
       if (cmp && label && cmp.content !== label) cmp.content = label;
       this.queueSync();
@@ -201,7 +263,7 @@ export class SfButtonComponent {
   }
 
   protected onClick(event: MouseEvent): void {
-    if (this.disabled() && (this.isRouterLink() || this.isHrefLink())) {
+    if (this.resolvedDisabled() && (this.isRouterLink() || this.isHrefLink())) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -248,7 +310,7 @@ export class SfButtonComponent {
 
   /** One ng-content slot, then move into the real button or anchor. Multiple slots drop the label. */
   private placeProjected(el: HTMLElement): void {
-    if (this.content()) return;
+    if (sfOption(this.options(), 'content', this.content())) return;
     const bucket = this.projected()?.nativeElement;
     if (!bucket || bucket.childNodes.length === 0) return;
     while (bucket.firstChild) el.appendChild(bucket.firstChild);
@@ -256,7 +318,7 @@ export class SfButtonComponent {
     const icon = el.querySelector(':scope > .e-btn-icon');
     if (!hasText || !icon) return;
     el.classList.remove('e-icon-btn');
-    const pos = this.iconPosition().toLowerCase();
+    const pos = this.resolvedIconPosition().toLowerCase();
     icon.classList.add('e-icon-' + pos);
     if (pos === 'left' || pos === 'top') el.insertBefore(icon, el.firstChild);
   }

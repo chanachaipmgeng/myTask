@@ -12,9 +12,11 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import {
   AccumulationChartComponent,
+  AccumulationChartModel,
   AccumulationChartModule,
   AccumulationDataLabelService,
   AccumulationLegendService,
@@ -36,8 +38,29 @@ import {
   resolveChartPalette,
   resolveChartHeight,
 } from '../chart-template';
+import { sfOption, watchSfOptions } from '../sf-options';
 
-export interface SfDonutChartOptions {
+const DONUT_BOUND = [
+  'height',
+  'theme',
+  'background',
+  'legendSettings',
+  'tooltip',
+  'centerLabel',
+  'enableSmartLabels',
+  'enableAnimation',
+  'innerRadius',
+  'radius',
+  'centerSubLabel',
+  'exportable',
+  'exportFileName',
+  'showDataLabel',
+  'palettes',
+  'legend',
+  'motion',
+] as const;
+
+export interface SfDonutChartOptions extends Partial<Omit<AccumulationChartModel, 'centerLabel'>> {
   height?: string;
   innerRadius?: string;
   radius?: string;
@@ -55,8 +78,9 @@ export interface SfDonutChartOptions {
 }
 
 /**
- * No template donut wrapper. Template `app-sf-chart` cannot carry data, xName,
- * yName, and pointClick, so this Scorecard donut stays.
+ * No template donut wrapper. Template `app-sf-chart` cannot carry `data`,
+ * `xName`, `yName`, and `pointClick`, so this Scorecard donut stays. Leftover
+ * accumulation keys still pass through `options`.
  */
 @Component({
   selector: 'app-sf-donut-chart',
@@ -97,7 +121,7 @@ export interface SfDonutChartOptions {
         [legendSettings]="resolvedLegend()"
         [tooltip]="resolvedTooltip()"
         [centerLabel]="centerLabelConfig()"
-        [enableSmartLabels]="options().enableSmartLabels ?? true"
+        [enableSmartLabels]="sfOption(options(), 'enableSmartLabels', true)"
         [enableAnimation]="true"
         (loaded)="drawnKey = key"
         (pointClick)="pointClick.emit($event)"
@@ -107,8 +131,8 @@ export interface SfDonutChartOptions {
             [dataSource]="data()"
             [xName]="xName()"
             [yName]="yName()"
-            [innerRadius]="options().innerRadius ?? '68%'"
-            [radius]="options().radius ?? '86%'"
+            [innerRadius]="sfOption(options(), 'innerRadius', '68%')"
+            [radius]="sfOption(options(), 'radius', '86%')"
             [palettes]="resolvedPalettes()"
             [border]="sliceBorder()"
             [dataLabel]="dataLabel()"
@@ -141,6 +165,8 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
 
   @ViewChild('donutRef') private donutRef?: AccumulationChartComponent;
   @ViewChild('hostBox') private hostBox?: ElementRef<HTMLElement>;
+  private readonly donutQuery = viewChild<AccumulationChartComponent>('donutRef');
+  protected readonly sfOption = sfOption;
 
   readonly data = input<object[]>([]);
   readonly xName = input<string>('x');
@@ -152,7 +178,7 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
   protected readonly resolvedPalettes = computed(
     () => resolveChartPalette(this.options().palettes, this.theme.isDark()) ?? this.defaultPalettes(),
   );
-  protected readonly resolvedHeight = computed(() => resolveChartHeight(this.options().height));
+  protected readonly resolvedHeight = computed(() => resolveChartHeight(sfOption(this.options(), 'height', undefined)));
   protected readonly sliceBorder = computed(() => ({
     width: 2.5,
     color: this.theme.isDark() ? '#0c0f1c' : '#ffffff',
@@ -212,6 +238,7 @@ export class SfDonutChartComponent implements AfterViewInit, OnDestroy {
   });
 
   constructor() {
+    watchSfOptions(this.donutQuery, this.options, DONUT_BOUND);
     effect(() => {
       this.data();
       this.options();

@@ -15,11 +15,30 @@ import {
 import { AnimationSettingsModel, BeforeCloseEventArgs, DialogComponent, DialogModule } from '@syncfusion/ej2-angular-popups';
 import type { DialogModel } from '@syncfusion/ej2-popups';
 import { ViewportService } from '../../../core/viewport.service';
-import { sfOption } from '../sf-options';
+import { sfOption, watchSfOptions } from '../sf-options';
+
+const DIALOG_BOUND = [
+  'id',
+  'header',
+  'width',
+  'height',
+  'minHeight',
+  'visible',
+  'isModal',
+  'showCloseIcon',
+  'allowDragging',
+  'enableResize',
+  'closeOnEscape',
+  'animationSettings',
+  'cssClass',
+  'animationEffect',
+  'fullscreenOnMobile',
+] as const;
 
 /**
- * Adapted with template option folding. Keeps visible, title, isModal,
- * sf-dialog-footer, opened, and the Esc guard. Template dialog cannot carry those.
+ * Adapted from the enterprise-shell dialog. Pages still bind `visible`, `title`,
+ * `isModal`, `[sf-dialog-footer]`, and `(opened)`. Esc stays guarded while a
+ * dropdown or date picker popup is open. Mobile width stays `calc(100vw - 16px)`.
  */
 export interface SfDialogOptions extends Partial<DialogModel> {
   width?: string;
@@ -49,13 +68,13 @@ export interface SfDialogOptions extends Partial<DialogModel> {
       [header]="resolvedHeader()"
       [width]="resolvedWidth()"
       [height]="resolvedHeight()"
-      [minHeight]="options().minHeight ?? ''"
-      [visible]="visible()"
-      [isModal]="options().isModal ?? isModal()"
-      [showCloseIcon]="options().showCloseIcon ?? showCloseIcon()"
-      [allowDragging]="options().allowDragging ?? allowDragging()"
-      [enableResize]="options().enableResize ?? enableResize()"
-      [closeOnEscape]="options().closeOnEscape ?? true"
+      [minHeight]="sfOption(options(), 'minHeight', '')"
+      [visible]="sfOption(options(), 'visible', visible())"
+      [isModal]="sfOption(options(), 'isModal', isModal())"
+      [showCloseIcon]="sfOption(options(), 'showCloseIcon', showCloseIcon())"
+      [allowDragging]="sfOption(options(), 'allowDragging', allowDragging())"
+      [enableResize]="sfOption(options(), 'enableResize', enableResize())"
+      [closeOnEscape]="sfOption(options(), 'closeOnEscape', true)"
       [animationSettings]="animationSettings()"
       [cssClass]="resolvedCssClass()"
       (open)="onOpen()"
@@ -84,6 +103,10 @@ export class SfDialogComponent implements OnDestroy {
   private readonly dialogRef = viewChild<DialogComponent>('dlg');
   @ViewChild('dlg') private dlg?: DialogComponent;
   protected readonly sfOption = sfOption;
+
+  constructor() {
+    watchSfOptions(this.dialogRef, this.options, DIALOG_BOUND);
+  }
 
   readonly id = input<string>('');
   readonly header = input<string>('');
@@ -118,16 +141,16 @@ export class SfDialogComponent implements OnDestroy {
     if (this.viewport.isMobile()) {
       return this.mobileFullscreen() ? '100%' : 'calc(100vw - 16px)';
     }
-    return sfOption(this.options(), 'width', this.width());
+    return String(sfOption(this.options(), 'width', this.width()));
   });
 
   protected readonly resolvedHeight = computed(() => {
     if (this.mobileFullscreen()) return '100%';
-    return this.options().height ?? 'auto';
+    return String(sfOption(this.options(), 'height', 'auto'));
   });
 
   protected readonly resolvedCssClass = computed(() => {
-    const extra = this.options().cssClass ?? this.cssClass();
+    const extra = sfOption(this.options(), 'cssClass', this.cssClass());
     const fullscreen = this.mobileFullscreen() ? 'app-modal-fullscreen' : '';
     return ['app-modal', extra, fullscreen].filter(Boolean).join(' ');
   });
@@ -141,7 +164,7 @@ export class SfDialogComponent implements OnDestroy {
     const el = this.dlg?.element;
     if (el) {
       el.setAttribute('role', 'dialog');
-      el.setAttribute('aria-modal', String(this.options().isModal ?? this.isModal()));
+      el.setAttribute('aria-modal', String(sfOption(this.options(), 'isModal', this.isModal())));
     }
     this.opened.emit();
   }

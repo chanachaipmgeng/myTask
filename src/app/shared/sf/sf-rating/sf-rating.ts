@@ -2,11 +2,12 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, 
 import { RatingComponent, RatingModule } from '@syncfusion/ej2-angular-inputs';
 import type { RatingModel } from '@syncfusion/ej2-inputs';
 import { opinionStarsOrNull } from '../../../../../shared/domain/opinion-stars';
-import { sfPassThrough } from '../sf-options';
+import { sfOption, sfPassThrough } from '../sf-options';
 
 /**
- * Template rating cannot carry null values, Thai labels, compact mode, or the
- * grid destroy patch. Scorecard rating stays, with leftover options passed through.
+ * Adapted from the enterprise-shell rating. Pages still bind `value` that may
+ * be null, `compact`, Thai labels, and the row-click guard. Template rating
+ * starts at 0, has no compact mode, and emits on every value change.
  */
 let nextRatingId = 1;
 
@@ -72,9 +73,9 @@ interface RatingLabelContext {
       precision="Full"
       [allowReset]="false"
       [enableAnimation]="false"
-      [readOnly]="readOnly()"
-      [disabled]="disabled()"
-      [showLabel]="showLabel()"
+      [readOnly]="resolvedReadOnly()"
+      [disabled]="resolvedDisabled()"
+      [showLabel]="resolvedShowLabel()"
       [showTooltip]="true"
       labelPosition="Right"
       [emptyTemplate]="emptyTpl"
@@ -174,6 +175,9 @@ export class SfRatingComponent {
   readonly options = input<Partial<RatingModel>>({});
 
   protected readonly displayValue = computed(() => opinionStarsOrNull(this.value()) ?? 0);
+  protected readonly resolvedReadOnly = computed(() => sfOption(this.options(), 'readOnly', this.readOnly()));
+  protected readonly resolvedDisabled = computed(() => sfOption(this.options(), 'disabled', this.disabled()));
+  protected readonly resolvedShowLabel = computed(() => sfOption(this.options(), 'showLabel', this.showLabel()));
 
   constructor() {
     afterNextRender(() => adoptDetachedParts(this.rating()));
@@ -202,7 +206,7 @@ export class SfRatingComponent {
   }
 
   protected onChanged(event: RatingValueEvent): void {
-    if (this.readOnly() || this.disabled()) return;
+    if (this.resolvedReadOnly() || this.resolvedDisabled()) return;
     if (!event?.isInteracted) return;
     const stars = opinionStarsOrNull(event.value);
     if (stars == null || stars === opinionStarsOrNull(this.value())) return;
@@ -211,7 +215,7 @@ export class SfRatingComponent {
 
   /** Keep a grid row click from swallowing the star pick. */
   protected keepGridRow(event: Event): void {
-    if (!this.readOnly()) {
+    if (!this.resolvedReadOnly()) {
       event.stopPropagation();
     }
   }
