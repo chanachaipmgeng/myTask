@@ -177,7 +177,7 @@
       type="button"
       (click)="selectPerson(data.id)"
     >
-      เปิดหน้ารายคน
+      ดูภาพรวม
     </app-sf-button>
   </ng-template>
   <app-sf-grid
@@ -199,7 +199,7 @@
         [badges]="card.badges"
         [stats]="card.stats"
         [interactive]="true"
-        cta="เปิดหน้ารายคน →"
+        cta="ดูภาพรวม →"
         (activate)="selectPerson(card.person.id)"
       />
     }
@@ -232,3 +232,103 @@
 }
   </div>
 </app-page-workspace>
+
+<app-detail-drawer
+  [open]="selectedCard() !== null"
+  [title]="selectedCard()?.person?.fullName || selectedCard()?.person?.nickname || ''"
+  [subtitle]="(selectedCard()?.person?.jobTitle || selectedCard()?.person?.role || '—') + ' · ' + (selectedCard()?.teamName || '')"
+  width="min(620px, 100vw)"
+  (close)="closePreview()"
+>
+  @if (selectedCard(); as card) {
+    <div headerActions>
+      <app-status-badge [label]="card.trackLabel" [value]="card.person.track" [toneMap]="trackToneMap" />
+    </div>
+  }
+
+  @if (selectedCard(); as card) {
+    <div class="flex flex-col gap-5">
+      <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[color:var(--line)]">
+        <div class="flex items-center gap-3 min-w-0">
+          <app-person-avatar [personId]="card.person.id" [name]="card.person.nickname" size="md" />
+          <div class="min-w-0">
+            <div class="font-bold text-sm truncate">{{ card.person.nickname }}</div>
+            <div class="text-xs text-muted truncate">{{ card.person.email || card.person.id }}</div>
+          </div>
+        </div>
+        @if (card.gitlab) {
+          <app-status-badge [label]="card.gitlab.label" [tone]="card.gitlab.tone" />
+        }
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">ใบเปิด</div>
+          <div class="font-bold text-base tabular-nums mt-0.5">{{ card.openCount }}</div>
+        </div>
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">ปิดแล้วปีนี้</div>
+          <div class="font-bold text-base tabular-nums mt-0.5">{{ card.closedCount }}</div>
+        </div>
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">เกินกำหนด</div>
+          <div class="font-bold text-base tabular-nums mt-0.5" [class.text-tone-danger]="previewOverdueCount() > 0">
+            {{ previewOverdueCount() }}
+          </div>
+        </div>
+        <div class="rounded-xl border border-[color:var(--line)] p-3">
+          <div class="text-muted">ระดับ</div>
+          <div class="font-bold text-base mt-0.5">{{ card.person.level }}</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="text-xs font-semibold text-muted mb-2">ใบงานที่เปิดอยู่ (แสดงสูงสุด 10 ใบ · กดเพื่อดูรายละเอียด)</div>
+        @if (previewTickets().length === 0) {
+          <p class="text-sm text-muted m-0">ไม่มีใบงานที่เปิดอยู่</p>
+        } @else {
+          <div class="flex flex-col divide-y divide-[color:var(--line)]/60 border border-[color:var(--line)] rounded-xl overflow-hidden">
+            @for (t of previewTickets(); track t.id) {
+              <button
+                type="button"
+                class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 bg-transparent border-0 hover:bg-[color:var(--primary)]/5 cursor-pointer"
+                (click)="openTicket(t.id)"
+              >
+                <div class="flex flex-col min-w-0 flex-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-mono font-semibold text-[color:var(--primary)] shrink-0">{{ t.id }}</span>
+                    <span class="text-sm font-medium truncate">{{ t.title || t.module }}</span>
+                  </div>
+                  <div class="flex items-center gap-2 text-xs text-muted mt-0.5">
+                    @if (t.dueOn || t.firstDueOn) {
+                      <span class="tabular-nums">กำหนด {{ formatDateOnly(t.dueOn || t.firstDueOn || '') }}</span>
+                    }
+                    @if (t.opProject || t.module) {
+                      <span class="truncate">· {{ t.opProject || t.module }}</span>
+                    }
+                  </div>
+                </div>
+                <app-status-badge
+                  [label]="statusLabel(ticketStatus(t))"
+                  [value]="ticketStatus(t)"
+                  [toneMap]="workflowStatusToneMap"
+                />
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (selectedCard(); as card) {
+    <div footer class="flex flex-wrap items-center justify-end gap-2">
+      <app-sf-button cssClass="e-outline e-small" type="button" (click)="closePreview()">
+        ปิด
+      </app-sf-button>
+      <app-sf-button cssClass="e-primary e-small" type="button" (click)="openPersonFullPage(card.person.id)">
+        เปิดหน้าเต็ม ↗
+      </app-sf-button>
+    </div>
+  }
+</app-detail-drawer>
