@@ -1,0 +1,266 @@
+// =============================================================================
+// Data grid skin — from the enterprise-shell template, scoped to app-sf-grid
+// =============================================================================
+// Quiet header, roomier rows, soft hover, a leading bar on the selected row,
+// pill pager and search. Timing uses --ui-dur / --ui-ease so reduced motion
+// switches it off with the rest of the shell.
+//
+// Left out on purpose:
+//   - no second glass card around .sf-grid-host (grids already sit in section-card)
+//   - no text-transform: uppercase on Thai headers
+//   - no transform on hover or press of pager items or toolbar buttons
+//   - no row-rise animation (remote grids redraw often; frozen columns clip)
+// Frozen columns keep the solid backgrounds in _components.scss.
+// =============================================================================
+
+.sf-grid-host .e-grid {
+  --grid-row-hover: color-mix(in srgb, var(--primary) 7%, transparent);
+  --grid-row-selected: color-mix(in srgb, var(--primary) 13%, transparent);
+  background: transparent;
+  border-color: var(--border-glass);
+  color: var(--ink);
+}
+
+.sf-grid-host .e-grid .e-gridheader {
+  background: transparent;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+/* Beat the section-card header tint in _components.scss, including the light-mode body rules. */
+.sf-grid-host .e-grid .e-gridheader .e-headercell,
+.e-card.section-card .sf-grid-host .e-grid .e-headercell,
+.section-card .sf-grid-host .e-grid .e-headercell,
+body.e-light-mode .e-card.section-card .sf-grid-host .e-grid .e-headercell,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell,
+body:not(.e-dark-mode) .e-card.section-card .sf-grid-host .e-grid .e-headercell,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell {
+  background: color-mix(in srgb, var(--primary) 5%, transparent) !important;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: none;
+  border-color: transparent;
+  transition:
+    background-color var(--ui-dur) var(--ui-ease),
+    color var(--ui-dur) var(--ui-ease);
+}
+
+.sf-grid-host .e-grid .e-gridheader .e-headercell:hover,
+.e-card.section-card .sf-grid-host .e-grid .e-headercell:hover,
+.section-card .sf-grid-host .e-grid .e-headercell:hover,
+body.e-light-mode .e-card.section-card .sf-grid-host .e-grid .e-headercell:hover,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell:hover,
+body:not(.e-dark-mode) .e-card.section-card .sf-grid-host .e-grid .e-headercell:hover,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell:hover {
+  background: color-mix(in srgb, var(--primary) 11%, transparent) !important;
+  color: var(--ink);
+}
+
+.sf-grid-host .e-grid .e-headercell .e-sortfilterdiv {
+  opacity: 0.55;
+  transition: opacity var(--ui-dur) var(--ui-ease);
+}
+
+.sf-grid-host .e-grid .e-headercell:hover .e-sortfilterdiv,
+.sf-grid-host .e-grid .e-headercell[aria-sort='ascending'] .e-sortfilterdiv,
+.sf-grid-host .e-grid .e-headercell[aria-sort='descending'] .e-sortfilterdiv {
+  opacity: 1;
+  color: var(--primary-bright);
+}
+
+.sf-grid-host .e-grid .e-content,
+.sf-grid-host .e-grid .e-gridcontent {
+  background: transparent;
+}
+
+.sf-grid-host .e-grid .e-rowcell {
+  padding-block: var(--space-3);
+  border-color: color-mix(in srgb, var(--border-glass) 70%, transparent);
+  color: var(--ink);
+  transition:
+    background-color var(--ui-dur) var(--ui-ease),
+    box-shadow var(--ui-dur) var(--ui-ease);
+}
+
+.sf-grid-host[data-density='compact'] .e-grid .e-rowcell,
+.sf-grid-host[data-density='compact'] .e-grid .e-headercell {
+  padding-block: var(--space-1-5);
+}
+
+.sf-grid-host[data-density='comfortable'] .e-grid .e-rowcell {
+  padding-block: var(--space-3);
+}
+
+.sf-grid-host .e-grid.e-gridhover tr.e-row:not(.e-editedrow):hover .e-rowcell:not(.e-cellselectionbackground):not(.e-active):not(.e-leftfreeze):not(.e-rightfreeze):not(.e-fixedfreeze),
+.e-card.section-card .sf-grid-host .e-grid .e-row:hover .e-rowcell:not(.e-leftfreeze):not(.e-rightfreeze):not(.e-fixedfreeze),
+.section-card .sf-grid-host .e-grid .e-row:hover .e-rowcell:not(.e-leftfreeze):not(.e-rightfreeze):not(.e-fixedfreeze) {
+  background: var(--grid-row-hover) !important;
+}
+
+.sf-grid-host .e-grid .e-content td.e-selectionbackground,
+.sf-grid-host .e-grid .e-content tr.e-row[aria-selected='true'] .e-rowcell:not(.e-leftfreeze):not(.e-rightfreeze):not(.e-fixedfreeze) {
+  background: var(--grid-row-selected) !important;
+  color: var(--ink);
+}
+
+.sf-grid-host .e-grid .e-content tr.e-row[aria-selected='true'] .e-rowcell:first-child,
+.sf-grid-host .e-grid .e-content td.e-selectionbackground:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+/* Alert rows keep the copper bar; it wins over the selection bar. */
+.sf-grid-host .e-grid .alert-row .e-rowcell:first-child {
+  box-shadow: inset 4px 0 0 var(--copper);
+}
+
+.sf-grid-host .e-grid .e-groupcaption,
+.sf-grid-host .e-grid .e-groupheadercell {
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.sf-grid-host .e-grid .e-groupdroparea {
+  background: transparent;
+  border-color: var(--border-glass);
+  color: var(--muted);
+}
+
+.sf-grid-host .e-grid .e-summarycell,
+.sf-grid-host .e-grid .e-summaryrow .e-summarycell {
+  background: color-mix(in srgb, var(--primary) 5%, transparent) !important;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-grid-host .e-grid .e-toolbar {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border-glass) !important;
+}
+
+.sf-grid-host .e-grid .e-toolbar .e-search .e-input-group,
+.sf-grid-host .e-grid .e-toolbar .e-search.e-input-group {
+  border-radius: var(--radius-pill);
+}
+
+.sf-grid-host .e-grid .e-gridpager {
+  background: transparent !important;
+  border-top: 1px solid var(--border-glass) !important;
+  color: var(--muted);
+}
+
+.sf-grid-host .e-grid .e-gridpager .e-numericitem,
+.sf-grid-host .e-grid .e-gridpager .e-prevpage,
+.sf-grid-host .e-grid .e-gridpager .e-nextpage,
+.sf-grid-host .e-grid .e-gridpager .e-firstpage,
+.sf-grid-host .e-grid .e-gridpager .e-lastpage,
+.sf-grid-host .e-grid .e-gridpager .e-prevpagedisabled,
+.sf-grid-host .e-grid .e-gridpager .e-nextpagedisabled {
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--ui-dur) var(--ui-ease),
+    color var(--ui-dur) var(--ui-ease);
+}
+
+.sf-grid-host .e-grid .e-gridpager .e-numericitem:hover:not(.e-currentitem) {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--ink);
+}
+
+.sf-grid-host .e-grid .e-gridpager .e-currentitem,
+.sf-grid-host .e-grid .e-gridpager .e-currentitem:hover {
+  background: var(--primary) !important;
+  color: var(--on-primary) !important;
+  font-weight: 700;
+  border-radius: var(--radius-pill) !important;
+}
+
+.sf-grid-host .e-grid .e-emptyrow td {
+  color: var(--muted);
+  padding-block: var(--space-6);
+}
+
+/* Frozen cells stay opaque so scrolled text cannot show through the skin. */
+.sf-grid-host .e-grid .e-leftfreeze,
+.sf-grid-host .e-grid .e-rightfreeze,
+.sf-grid-host .e-grid .e-fixedfreeze,
+.sf-grid-host .e-grid .e-frozenheader,
+.sf-grid-host .e-grid .e-frozencontent,
+.sf-grid-host .e-grid .e-frozencontent .e-rowcell,
+.sf-grid-host .e-grid .e-gridheader .e-frozenheader .e-headercell,
+.sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-leftfreeze,
+.sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-rightfreeze,
+.sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-fixedfreeze {
+  background-color: #0f172a !important;
+  opacity: 1 !important;
+}
+
+.sf-grid-host .e-grid .e-row:hover .e-leftfreeze,
+.sf-grid-host .e-grid .e-row:hover .e-rightfreeze,
+.sf-grid-host .e-grid .e-row:hover .e-fixedfreeze,
+.sf-grid-host .e-grid .e-row:hover .e-frozencontent .e-rowcell {
+  background-color: #1e293b !important;
+}
+
+body.e-light-mode .sf-grid-host .e-grid .e-leftfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-rightfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-fixedfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-frozenheader,
+body.e-light-mode .sf-grid-host .e-grid .e-frozencontent,
+body.e-light-mode .sf-grid-host .e-grid .e-frozencontent .e-rowcell,
+body.e-light-mode .sf-grid-host .e-grid .e-gridheader .e-frozenheader .e-headercell,
+html.e-light-mode .sf-grid-host .e-grid .e-leftfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-rightfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-fixedfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-frozenheader,
+html.e-light-mode .sf-grid-host .e-grid .e-frozencontent,
+html.e-light-mode .sf-grid-host .e-grid .e-frozencontent .e-rowcell,
+html.e-light-mode .sf-grid-host .e-grid .e-gridheader .e-frozenheader .e-headercell {
+  background-color: #ffffff !important;
+}
+
+body.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-leftfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-rightfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-fixedfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-frozencontent .e-rowcell,
+html.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-leftfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-rightfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-fixedfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-row:hover .e-frozencontent .e-rowcell {
+  background-color: #f4f6fb !important;
+}
+
+body.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-leftfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-rightfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-fixedfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-leftfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-rightfreeze,
+html.e-light-mode .sf-grid-host .e-grid .e-summaryrow .e-summarycell.e-fixedfreeze {
+  background-color: #f8fafc !important;
+}
+
+/* Header tint is more specific than the frozen-cell rules, so freeze headers stay opaque. */
+body.e-dark-mode .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-dark-mode .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-dark-mode .sf-grid-host .e-grid .e-headercell.e-fixedfreeze,
+body.e-dark-mode .section-card .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-dark-mode .section-card .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-dark-mode .section-card .sf-grid-host .e-grid .e-headercell.e-fixedfreeze {
+  background: #0f172a !important;
+}
+
+body.e-light-mode .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-light-mode .sf-grid-host .e-grid .e-headercell.e-fixedfreeze,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body.e-light-mode .section-card .sf-grid-host .e-grid .e-headercell.e-fixedfreeze,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell.e-leftfreeze,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell.e-rightfreeze,
+body:not(.e-dark-mode) .section-card .sf-grid-host .e-grid .e-headercell.e-fixedfreeze {
+  background: #ffffff !important;
+}
