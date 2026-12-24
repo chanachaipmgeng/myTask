@@ -7,36 +7,7 @@
     [description]="directoryDescription()"
   >
     <div actions class="flex flex-wrap items-center gap-2">
-      @if (directoryView() === 'people') {
-        <app-sf-textbox
-          placeholder="ค้นหาชื่อหรือตำแหน่ง..."
-          [value]="query()"
-          [clearButton]="true"
-          width="220px"
-          (valueInput)="setQuery($event)"
-          (valueChange)="setQuery($event)"
-        />
-        <app-sf-dropdown
-          [items]="sortOptions"
-          [value]="sortMode()"
-          [options]="{ width: '190px', placeholder: 'เรียงลำดับ' }"
-          (valueChange)="setSortMode($event)"
-        />
-        <app-filter-chips
-          [options]="viewModeOptions"
-          [value]="viewMode()"
-          (valueChange)="setViewMode($event)"
-        ></app-filter-chips>
-      } @else {
-        <app-sf-textbox
-          placeholder="ค้นหาชื่อทีมหรือสายงาน..."
-          [value]="teamQuery()"
-          [clearButton]="true"
-          width="240px"
-          (valueInput)="setTeamQuery($event)"
-          (valueChange)="setTeamQuery($event)"
-        />
-      }
+      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/people">ดูดัชนีของทุกคน</app-sf-button>
     </div>
   </app-page-head>
 
@@ -80,12 +51,47 @@
     />
   </div>
 
-  <div tabs class="flex flex-wrap items-center justify-between gap-2">
-    <app-org-people-tabs [active]="directoryView()" />
-    <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/people">ดูดัชนีของทุกคน</app-sf-button>
-  </div>
+  <app-org-people-tabs tabs [active]="directoryView()" />
 
   <div main class="flex flex-col gap-3 min-w-0">
+    <div class="list-toolbar">
+      <div class="list-toolbar__left">
+        @if (directoryView() === 'people') {
+          <app-sf-textbox
+            placeholder="ค้นหาชื่อหรือตำแหน่ง..."
+            [value]="query()"
+            [clearButton]="true"
+            width="240px"
+            (valueInput)="setQuery($event)"
+            (valueChange)="setQuery($event)"
+          />
+        } @else {
+          <app-sf-textbox
+            placeholder="ค้นหาชื่อทีมหรือสายงาน..."
+            [value]="teamQuery()"
+            [clearButton]="true"
+            width="240px"
+            (valueInput)="setTeamQuery($event)"
+            (valueChange)="setTeamQuery($event)"
+          />
+        }
+      </div>
+      @if (directoryView() === 'people') {
+        <div class="list-toolbar__right">
+          <app-sf-dropdown
+            [items]="sortOptions"
+            [value]="sortMode()"
+            [options]="{ width: '190px', placeholder: 'เรียงลำดับ' }"
+            (valueChange)="setSortMode($event)"
+          />
+          <app-filter-chips
+            [options]="viewModeOptions"
+            [value]="viewMode()"
+            (valueChange)="setViewMode($event)"
+          ></app-filter-chips>
+        </div>
+      }
+    </div>
 
 @if (directoryView() === 'teams') {
   <div class="person-ws__teams-grid" role="list">

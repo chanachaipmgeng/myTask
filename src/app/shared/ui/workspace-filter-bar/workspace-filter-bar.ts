@@ -3,16 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   HostListener,
-  NgZone,
-  afterNextRender,
-  effect,
   computed,
   inject,
   input,
   signal,
-  viewChild,
 } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
@@ -109,89 +104,18 @@ export class WorkspaceFilterBarComponent {
   });
 
   /**
-   * แถบแถวเดียวเสมอ: วางตัวกรองเพิ่มในแถบเมื่อพอที่ · ไม่พอ → พับเข้าปุ่ม「ตัวกรอง」
-   * จำความกว้างที่ต้องใช้ตอนวางครบ แล้วกางกลับเมื่อแถบกว้างพอ
+   * แถบแถวเดียวเสมอ: ถ้ามีตัวกรองรองนอกเหนือจาก「กลุ่ม」ให้พับเข้าปุ่ม「ตัวกรองเพิ่ม」บนเดสก์ท็อปเหมือนกันทุกหน้า
    */
-  protected readonly compact = signal(false);
-  private readonly controls = viewChild<ElementRef<HTMLElement>>('controls');
-  private neededWidth = 0;
+  protected readonly hasExtraFilters = computed(() => this.profile().org.some((k) => k !== 'team'));
+  protected readonly compact = computed(() => this.hasExtraFilters());
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    const zone = inject(NgZone);
     const sub = inject(Router)
       .events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => this.filterPopoverOpen.set(false));
     destroyRef.onDestroy(() => sub.unsubscribe());
     this.workspaceFilter.loadGroups();
-
-    // ตัวกรองของหน้าเปลี่ยน (หรือสาย/ทีมเปลี่ยนจำนวนชิป) → ลองวางครบแถวใหม่
-    effect(() => {
-      void this.profile();
-      void this.workspaceFilter.trackChipOptions();
-      this.neededWidth = 0;
-      this.compact.set(false);
-      requestAnimationFrame(() => this.measure());
-    });
-
-    afterNextRender(() => {
-      const el = this.controls()?.nativeElement;
-      if (!el || typeof ResizeObserver === 'undefined') return;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      zone.runOutsideAngular(() => {
-        const ro = new ResizeObserver(() => {
-          clearTimeout(timer);
-          timer = setTimeout(() => zone.run(() => this.measure()), 60);
-        });
-        // วัดใหม่ทั้งเมื่อแถบเปลี่ยนขนาด และเมื่อของข้างในกว้างขึ้น/แคบลง (เช่น สลับ「เลือกคน」)
-        const observeAll = () => {
-          ro.disconnect();
-          ro.observe(el);
-          for (const child of Array.from(el.querySelectorAll(':scope > *, :scope > .workspace-filter-bar__desktop > *'))) {
-            ro.observe(child);
-          }
-        };
-        observeAll();
-        const mo = new MutationObserver(() => observeAll());
-        mo.observe(el, { childList: true, subtree: true });
-        destroyRef.onDestroy(() => {
-          clearTimeout(timer);
-          ro.disconnect();
-          mo.disconnect();
-        });
-      });
-    });
-  }
-
-  private measure(): void {
-    const el = this.controls()?.nativeElement;
-    if (!el || window.matchMedia('(max-width: 640px)').matches) return;
-    // ความกว้างของตัวกรองเพิ่ม (วัดตอนวางในแถบ) — ใช้คำนวณว่ากางกลับได้หรือยัง
-    const extras = el.querySelector<HTMLElement>('.workspace-filter-bar__extras');
-    const widthOf = (node: Element | null) =>
-      node ? Array.from(node.children).reduce((sum, c) => sum + (c as HTMLElement).offsetWidth + 10, 0) : 0;
-    if (!this.compact()) {
-      if (el.scrollWidth > el.clientWidth + 1) {
-        this.neededWidth = widthOf(extras);
-        this.compact.set(true);
-      }
-      return;
-    }
-    // ความกว้างของที่เหลือในแถบ (ไม่นับปุ่ม「ตัวกรอง」) — กล่องแสดงผลแบบ contents ให้นับลูกแทน
-    const items: HTMLElement[] = [];
-    for (const child of Array.from(el.children) as HTMLElement[]) {
-      if (child.classList.contains('filter-popover-anchor')) continue;
-      if (getComputedStyle(child).display === 'contents') {
-        items.push(...(Array.from(child.children) as HTMLElement[]));
-      } else {
-        items.push(child);
-      }
-    }
-    const rest = items.reduce((sum, item) => sum + (item.offsetWidth ? item.offsetWidth + 10 : 0), 0);
-    if (this.neededWidth > 0 && rest + this.neededWidth <= el.clientWidth) {
-      this.compact.set(false);
-      requestAnimationFrame(() => this.measure());
-    }
   }
 
   protected orgOn(key: OrgFilterKey): boolean {

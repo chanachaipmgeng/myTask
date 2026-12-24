@@ -8,14 +8,6 @@
       <app-sf-button cssClass="e-primary e-small" routerLink="/workspace/people" queryParamsHandling="preserve">
         รายชื่อพนักงาน
       </app-sf-button>
-      <app-form-field label="ค้นหาชื่อ" variant="filter">
-        <app-sf-textbox
-          placeholder="ชื่อหรือบทบาท"
-          width="200px"
-          (valueInput)="query.set($event)"
-          (valueChange)="query.set($event)"
-        />
-      </app-form-field>
     </div>
   </app-page-head>
 
@@ -85,6 +77,18 @@
       [badge]="rows().length.toLocaleString('th-TH') + ' คน'"
       badgeTone="info"
     >
+      <div class="list-toolbar mb-3">
+        <div class="list-toolbar__left">
+          <app-sf-textbox
+            placeholder="ค้นหาชื่อหรือบทบาท..."
+            [value]="query()"
+            [clearButton]="true"
+            width="240px"
+            (valueInput)="query.set($event)"
+            (valueChange)="query.set($event)"
+          />
+        </div>
+      </div>
       <ng-template #personTpl let-data>
         <app-person-avatar [personId]="data.id" [name]="data.personLabel" [showName]="true" size="sm" />
       </ng-template>

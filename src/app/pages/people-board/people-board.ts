@@ -11,7 +11,6 @@ import { ViewportService } from '../../core/viewport.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import { INDEX_TARGET } from '../../core/scoring';
 import {
-  FormFieldComponent,
   KpiStatCardComponent,
   PageHeadComponent,
   PageWorkspaceComponent,
@@ -51,7 +50,6 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
     PersonAvatarComponent,
     StatusBadgeComponent,
     SectionCardComponent,
-    FormFieldComponent,
     SfChartComponent,
     SfGridComponent,
     SfProgressComponent,

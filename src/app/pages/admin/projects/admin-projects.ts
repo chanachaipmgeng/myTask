@@ -181,40 +181,40 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   );
 
   protected readonly gridColumns: SfGridColumn[] = [
-    { field: 'identifier', headerText: 'รหัสโปรเจกต์', width: 105 },
-    { field: 'name', headerText: 'ชื่อโปรเจกต์', width: 155, minWidth: 120 },
+    { field: 'identifier', headerText: 'รหัสโปรเจกต์', width: 92 },
+    { field: 'name', headerText: 'ชื่อโปรเจกต์', width: 145, minWidth: 115 },
     {
       field: 'activeTicketsCount',
       headerText: 'ใบงานคงค้าง',
-      width: 95,
+      width: 84,
       textAlign: 'Right',
       type: 'number',
     },
     {
       field: 'progressPercent',
       headerText: 'ความคืบหน้า %',
-      width: 105,
+      width: 95,
       textAlign: 'Right',
       type: 'number',
     },
-    { field: 'assignedTeamIds', headerText: 'ทีมที่รับผิดชอบ', width: 160, minWidth: 135 },
+    { field: 'assignedTeamIds', headerText: 'ทีมที่รับผิดชอบ', width: 135, minWidth: 115 },
     {
       field: 'membershipCount',
       headerText: 'สมาชิก',
-      width: 80,
+      width: 68,
       textAlign: 'Right',
       type: 'number',
     },
     {
       field: 'active',
       headerText: 'สถานะใช้งาน',
-      width: 98,
+      width: 86,
       textAlign: 'Center',
     },
     {
       field: 'actions',
       headerText: 'จัดการ',
-      width: 180,
+      width: 170,
       textAlign: 'Center',
       allowFiltering: false,
       allowSorting: false,
@@ -222,7 +222,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   ];
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'admin-projects-catalog-grid-v5',
+    id: 'admin-projects-catalog-grid-v6',
     height: 520,
     search: false,
     filtering: false,

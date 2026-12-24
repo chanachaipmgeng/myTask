@@ -20,31 +20,33 @@
       routerLink="/quality/tickets"
       queryParamsHandling="preserve"
     >ดูคะแนนตอนปิด →</app-sf-button>
-    <div class="flex flex-wrap items-center gap-2">
-      @if (hub.dueBucket() === 'thisWeek') {
-        <app-filter-chips class="!w-auto"
-          [options]="weekChipOptions"
-          [value]="weekChipValue()"
-          [nowrap]="true"
-          (valueChange)="setWeekChip($event)"
+    <div class="list-toolbar">
+      <div class="list-toolbar__left">
+        <app-sf-textbox class="!w-[240px] max-w-full"
+          placeholder="ค้นหารหัสหรือชื่อใบ..."
+          [value]="hub.query()"
+          [clearButton]="true"
+          width="240px"
+          (valueInput)="hub.query.set($event)"
+          (valueChange)="hub.query.set($event)"
         />
-      }
-      <app-filter-chips class="!w-auto"
-        [options]="dueChipOptions"
-        [value]="hub.dueBucket()"
-        [nowrap]="true"
-        (valueChange)="setDueChip($event)"
-      />
-      <app-sf-textbox class="!w-[220px] max-w-full"
-        placeholder="ค้นหารหัสหรือชื่อใบ..."
-        [value]="hub.query()"
-        width="220px"
-        (valueInput)="hub.query.set($event)"
-        (valueChange)="hub.query.set($event)"
-      />
-      @if (hub.query()) {
-        <app-sf-button cssClass="e-outline e-small" type="button" (click)="hub.query.set('')">ล้าง</app-sf-button>
-      }
+      </div>
+      <div class="list-toolbar__right">
+        @if (hub.dueBucket() === 'thisWeek') {
+          <app-filter-chips class="!w-auto"
+            [options]="weekChipOptions"
+            [value]="weekChipValue()"
+            [nowrap]="true"
+            (valueChange)="setWeekChip($event)"
+          />
+        }
+        <app-filter-chips class="!w-auto"
+          [options]="dueChipOptions"
+          [value]="hub.dueBucket()"
+          [nowrap]="true"
+          (valueChange)="setDueChip($event)"
+        />
+      </div>
     </div>
 
     <app-closed-data-notice [source]="closedSource" />

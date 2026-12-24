@@ -42,7 +42,7 @@ export function pageFilterProfile(url: string): PageFilterProfile {
     return { org: TEAM, hideBar: false };
   }
   if (path === '/admin/projects' || path.startsWith('/admin/projects')) {
-    return { org: TEAM, hideBar: false };
+    return { org: ['team'], hideBar: false };
   }
   if (
     path === '/login' ||

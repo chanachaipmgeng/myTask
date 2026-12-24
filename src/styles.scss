@@ -2743,3 +2743,29 @@ body .workspace-filter-bar app-filter-chips.workspace-filter-track {
   font-weight: 700;
   letter-spacing: 0.04em;
 }
+
+/* แถบเครื่องมือเหนือตาราง/รายการมาตรฐาน (ซ้าย: ค้นหา/ตัวกรอง · ขวา: เรียง/สลับมุมมอง) */
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.list-toolbar__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.list-toolbar__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
