@@ -24,6 +24,8 @@ export interface PersonOverviewOptions {
   personId: () => string;
   /** The app's tickets with every ticket this person closed this year in them. */
   tickets: () => readonly Ticket[];
+  /** True while closed tickets are still on their way, so a count would be too low. */
+  closedPending?: () => boolean;
   /** The signed-in person reading their own first page. */
   mine: boolean;
 }
@@ -43,11 +45,13 @@ export class PersonOverview {
   readonly mine: boolean;
   readonly personId: () => string;
   private readonly allTickets: () => readonly Ticket[];
+  readonly closedPending: () => boolean;
 
   constructor(options: PersonOverviewOptions) {
     this.mine = options.mine;
     this.personId = options.personId;
     this.allTickets = options.tickets;
+    this.closedPending = options.closedPending ?? (() => false);
     effect(() => {
       this.assigneeSaves();
       const id = this.personId();
@@ -376,6 +380,11 @@ export class PersonOverview {
   }
 
   readonly dataState = this.scorecard.ticketsDataState;
+  /** The same for numbers that count closed tickets. */
+  readonly closedState = computed(() => {
+    const state = this.dataState();
+    return state === 'ready' && this.closedPending() ? 'loading' : state;
+  });
 
   readonly topTodoItems = computed(() => {
     const source = this.todoFilter() === 'focus' ? this.focusTodoItems() : this.dueAgenda();

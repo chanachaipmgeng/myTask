@@ -130,6 +130,34 @@ async function drag(page: Page, id: string, part: 'start' | 'middle' | 'end', da
   await page.mouse.up();
 }
 
+test('timeline: the chart is not drawn again after it opened, which would drop a drag', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { drawnAgain: number };
+    w.drawnAgain = 0;
+    let known: unknown = null;
+    const look = (): void => {
+      const chart = (document.querySelector('.e-gantt') as unknown as { ej2_instances?: any[] } | null)?.ej2_instances?.[0];
+      if (chart && chart !== known && document.querySelector('.e-gantt .e-taskbar-main-container')) {
+        known = chart;
+        const refresh = chart.refresh.bind(chart);
+        chart.refresh = () => {
+          w.drawnAgain++;
+          refresh();
+        };
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await openTimeline(page);
+  await page.waitForTimeout(700);
+  const drawnAgain = () => page.evaluate(() => (window as unknown as { drawnAgain: number }).drawnAgain);
+  expect(await drawnAgain()).toBe(0);
+  // A new width does need a new drawing.
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect.poll(drawnAgain).toBe(1);
+});
+
 test('timeline: dragging the end of a bar saves the due date only', async ({ page }) => {
   const saved = await openTimeline(page);
   await drag(page, 'TL-WEEK', 'end', 2);

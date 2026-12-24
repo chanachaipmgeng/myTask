@@ -219,6 +219,8 @@ export class SfGanttComponent implements AfterViewInit, OnDestroy {
 
   private resizeObserver?: ResizeObserver;
   private resizeTimer?: ReturnType<typeof setTimeout>;
+  /** The width the chart was last drawn for; undefined until the first measurement. */
+  private drawnWidth?: number;
   private restoreScroll: { left: number; top: number } | null = null;
 
   private chartScroller(): HTMLElement | null {
@@ -251,7 +253,13 @@ export class SfGanttComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     if (typeof ResizeObserver !== 'undefined' && this.hostBox?.nativeElement) {
-      this.resizeObserver = new ResizeObserver(() => {
+      this.resizeObserver = new ResizeObserver(([entry]) => {
+        // The box also grows from empty to the chart's height when the chart first draws itself. Drawing
+        // again for that threw away a drag made in the first second, so only a new width counts.
+        const width = Math.round(entry.contentRect.width);
+        const known = this.drawnWidth;
+        this.drawnWidth = width;
+        if (known === undefined || known === width) return;
         if (this.resizeTimer) clearTimeout(this.resizeTimer);
         this.resizeTimer = setTimeout(() => {
           const gantt = this.ganttRef;

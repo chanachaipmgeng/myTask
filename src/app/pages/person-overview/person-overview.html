@@ -97,69 +97,76 @@
   badge="ปิดในปีนี้"
   badgeTone="violet"
 >
-  <div class="me-overview-grid">
-    <div class="me-overview-donut">
-      @if (o.donutData().length > 0) {
-        <app-sf-donut-chart
-          [data]="o.donutData()"
-          xName="label"
-          yName="count"
-          [options]="donutOptions()"
-          (pointClick)="o.onOverviewPointClick($event)"
+  @if (o.closedPending()) {
+    <div class="me-empty-state">
+      <span class="me-empty-state__icon e-icons e-chart" aria-hidden="true"></span>
+      <p class="me-empty-state__title">กำลังโหลดใบที่ปิดในปีนี้…</p>
+    </div>
+  } @else {
+    <div class="me-overview-grid">
+      <div class="me-overview-donut">
+        @if (o.donutData().length > 0) {
+          <app-sf-donut-chart
+            [data]="o.donutData()"
+            xName="label"
+            yName="count"
+            [options]="donutOptions()"
+            (pointClick)="o.onOverviewPointClick($event)"
+          />
+        } @else {
+          <div class="me-empty-state">
+            <span class="me-empty-state__icon e-icons e-chart" aria-hidden="true"></span>
+            <p class="me-empty-state__title">{{ o.dataState() === 'loading' ? 'กำลังโหลด…' : o.dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีใบงานในรอบนี้' }}</p>
+          </div>
+        }
+      </div>
+
+      <ul class="me-overview-legend">
+        @for (seg of o.overviewSegments(); track seg.label) {
+          <li class="me-overview-legend__row">
+            <span class="me-overview-legend__left">
+              <span class="me-overview-legend__dot" [style.background]="seg.color"></span>
+              <span class="me-overview-legend__label">{{ seg.label }}</span>
+            </span>
+            <span class="me-overview-legend__val tabular-nums">
+              <strong>{{ seg.count }}</strong>
+              <span class="me-overview-legend__pct">({{ seg.pct }}%)</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="me-overview-foot">
+      <div class="me-sparkline-box">
+        <div class="me-sparkline-box__meta">
+          <span>แนวโน้ม {{ spark().count }} งวด</span>
+          <strong class="tabular-nums">{{ o.view().indexLabel }}</strong>
+        </div>
+        <app-sf-chart
+          [series]="spark().series"
+          [primaryXAxis]="sparkXAxis"
+          [primaryYAxis]="sparkYAxis"
+          [options]="sparkChartOptions"
+          (pointClick)="o.onSparkPointClick($event)"
         />
-      } @else {
-        <div class="me-empty-state">
-          <span class="me-empty-state__icon e-icons e-chart" aria-hidden="true"></span>
-          <p class="me-empty-state__title">{{ o.dataState() === 'loading' ? 'กำลังโหลด…' : o.dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีใบงานในรอบนี้' }}</p>
+      </div>
+      @if (o.coaching(); as coach) {
+        <div class="me-overview-badges">
+          <app-status-badge [label]="'ตรงเวลา ' + coach.onTimePct + '%'" tone="success"></app-status-badge>
+          <app-status-badge
+            [label]="
+              coach.estimationAccuracyPct === 0
+                ? 'ความแม่นยำ: รอ Actual MD'
+                : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
+            "
+            [tone]="coach.estimationAccuracyPct === 0 ? 'secondary' : 'info'"
+          ></app-status-badge>
+          <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
         </div>
       }
     </div>
-
-    <ul class="me-overview-legend">
-      @for (seg of o.overviewSegments(); track seg.label) {
-        <li class="me-overview-legend__row">
-          <span class="me-overview-legend__left">
-            <span class="me-overview-legend__dot" [style.background]="seg.color"></span>
-            <span class="me-overview-legend__label">{{ seg.label }}</span>
-          </span>
-          <span class="me-overview-legend__val tabular-nums">
-            <strong>{{ seg.count }}</strong>
-            <span class="me-overview-legend__pct">({{ seg.pct }}%)</span>
-          </span>
-        </li>
-      }
-    </ul>
-  </div>
-
-  <div class="me-overview-foot">
-    <div class="me-sparkline-box">
-      <div class="me-sparkline-box__meta">
-        <span>แนวโน้ม {{ spark().count }} งวด</span>
-        <strong class="tabular-nums">{{ o.view().indexLabel }}</strong>
-      </div>
-      <app-sf-chart
-        [series]="spark().series"
-        [primaryXAxis]="sparkXAxis"
-        [primaryYAxis]="sparkYAxis"
-        [options]="sparkChartOptions"
-        (pointClick)="o.onSparkPointClick($event)"
-      />
-    </div>
-    @if (o.coaching(); as coach) {
-      <div class="me-overview-badges">
-        <app-status-badge [label]="'ตรงเวลา ' + coach.onTimePct + '%'" tone="success"></app-status-badge>
-        <app-status-badge
-          [label]="
-            coach.estimationAccuracyPct === 0
-              ? 'ความแม่นยำ: รอ Actual MD'
-              : 'แม่นยำ ' + coach.estimationAccuracyPct + '%'
-          "
-          [tone]="coach.estimationAccuracyPct === 0 ? 'secondary' : 'info'"
-        ></app-status-badge>
-        <app-status-badge [label]="'รีวิวรอบแรก ' + coach.firstPassPct + '%'" tone="violet"></app-status-badge>
-      </div>
-    }
-  </div>
+  }
 </app-section-card>
 
 <!-- Priority 3: Recent Activity Timeline -->
@@ -171,10 +178,10 @@
     ประวัติทั้งหมด
   </app-sf-button>
 
-  @if (activityFeed().length === 0) {
+  @if (o.closedPending() || activityFeed().length === 0) {
     <div class="me-empty-state">
       <span class="me-empty-state__icon e-icons e-timeline-today"></span>
-      <p class="me-empty-state__title">{{ o.dataState() === 'loading' ? 'กำลังโหลด…' : o.dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีประวัติกิจกรรมในรอบนี้' }}</p>
+      <p class="me-empty-state__title">{{ o.dataState() === 'loading' || o.closedPending() ? 'กำลังโหลด…' : o.dataState() === 'failed' ? 'โหลดใบงานไม่สำเร็จ' : 'ยังไม่มีประวัติกิจกรรมในรอบนี้' }}</p>
     </div>
   } @else {
     <ng-template #activityStepTpl let-data>
