@@ -68,7 +68,7 @@ import {
 } from './core/navigation';
 import { withoutOlderClosed } from '../../shared/domain/closed-window';
 import { environmentBadge } from '../../shared/domain/deployment';
-import { countTeamOpenTickets } from '../../shared/domain/ticket-counts';
+import { countTeamOpenTickets, formatSidebarCount, formatSidebarRailCount } from '../../shared/domain/ticket-counts';
 import { resolvePersonTeamId } from '../../shared/domain/work-views';
 
 /** Workspace-wide filters (WorkspaceFilter) that follow the user from page to page. */
@@ -465,17 +465,27 @@ export class App implements AfterViewInit {
   protected readonly sidebarCountTips = computed<Record<string, string>>(() => {
     const counts = this.sidebarCounts();
     const tips: Record<string, string> = {};
-    const mine = (count: number) => `ใบงานที่ฉันรับผิดชอบและยังไม่ปิด ${count} ใบ`;
+    const mine = (count: number) => `ใบงานที่ฉันรับผิดชอบและยังไม่ปิด ${formatSidebarCount(count)} ใบ`;
     if (counts['hub-home']) tips['hub-home'] = mine(counts['hub-home']);
     if (counts['hub-work']) {
       tips['hub-work'] =
         this.role() === 'member'
           ? mine(counts['hub-work'])
-          : `ใบงานของทีมที่ยังไม่ปิด ${counts['hub-work']} ใบ`;
+          : `ใบงานของทีมที่ยังไม่ปิด ${formatSidebarCount(counts['hub-work'])} ใบ`;
     }
-    if (counts['hub-git']) tips['hub-git'] = `ใบงานที่รอตรวจโค้ดหรือมี MR ค้าง ${counts['hub-git']} ใบ`;
+    if (counts['hub-git']) tips['hub-git'] = `ใบงานที่รอตรวจโค้ดหรือมี MR ค้าง ${formatSidebarCount(counts['hub-git'])} ใบ`;
     return tips;
   });
+
+  /** Expanded menu and mobile drawer show the real count. */
+  protected sidebarCountLabel(count: number): string {
+    return formatSidebarCount(count);
+  }
+
+  /** Collapsed icon rail is too narrow for thousands, so counts over 99 stay 99+. */
+  protected sidebarRailCountLabel(count: number): string {
+    return formatSidebarRailCount(count);
+  }
 
   /** Accessible name of a hub link on the icon rail: the hub name plus what its count means. */
   protected navItemAriaLabel(item: SidebarNavItem): string | null {

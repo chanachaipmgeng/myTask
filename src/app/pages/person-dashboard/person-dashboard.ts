@@ -494,7 +494,7 @@ export class PersonDashboard {
   );
 
   protected readonly personPickerOptions = computed(() =>
-    this.browsablePeople().map((p) => ({ value: p.id, text: `${p.nickname} · ${p.role || p.track}` })),
+    this.browsablePeople().map((p) => ({ value: p.id, text: `${p.nickname} · ${p.jobTitle || p.role}` })),
   );
 
   protected readonly recentClosedLimit = RECENT_CLOSED_LIMIT;

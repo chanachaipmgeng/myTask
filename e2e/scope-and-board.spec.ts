@@ -232,6 +232,7 @@ test('people cards: the picture stays clear of the name, team and badges', async
       .filter((card) => card.gap < 8),
   );
   expect(overlaps).toEqual([]);
+  await expect(cards.locator('app-status-badge').filter({ hasText: /R&D \(FE \/ BE \/ AI\)|QA \/ Tester|Implement|Infra \/ DevOps/ })).toHaveCount(0);
 });
 
 test('QA page: with writeback off sending back a myProject ticket says why it cannot, without asking', async ({ page }) => {

@@ -40,7 +40,6 @@ import {
   lookupTeamName,
   pageSlice,
   totalPages,
-  trackToneMap,
   workflowStatusToneMap,
   ClosedDataNoticeComponent,
 } from '../../shared/ui';
@@ -94,7 +93,6 @@ export class PersonDirectoryPage {
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
   protected readonly closedSource = createClosedTicketsSource(() => this.workspace.teamPeopleIds());
 
-  protected readonly trackToneMap = trackToneMap;
   protected readonly workflowStatusToneMap = workflowStatusToneMap;
   protected readonly statusLabel = workflowStatusLabel;
   protected readonly formatDateOnly = formatDateOnly;
@@ -339,7 +337,6 @@ export class PersonDirectoryPage {
         teamName: lookupTeamName(resolvePersonTeamId(person), teams),
         gitlab: showGitlabBadge ? GITLAB_LINK_LABEL[gitlab.status] : null,
         badges: [
-          { label: trackLabel, tone: trackToneMap[person.track] ?? 'info' as const },
           { label: person.level, tone: levelToneMap[person.level] ?? 'secondary' as const },
           ...(showGitlabBadge ? [{ label: GITLAB_LINK_LABEL[gitlab.status].label, tone: GITLAB_LINK_LABEL[gitlab.status].tone }] : []),
         ],

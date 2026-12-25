@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { resolvePersonTeamId } from '../../../../shared/domain/work-views';
-import { trackDisplayLabel } from '../../core/models';
 import { ScorecardService } from '../../core/scorecard.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
 import {
@@ -11,7 +10,6 @@ import {
   SectionCardComponent,
   StaggerDirective,
   levelToneMap,
-  trackToneMap,
 } from '../../shared/ui';
 
 /**
@@ -72,13 +70,11 @@ export class TeamPeoplePage {
       .map((person) => {
         const mine = tickets.filter((t) => t.assigneeId === person.id);
         const openCount = mine.filter((t) => !t.closed).length;
-        const trackLabel = trackDisplayLabel(person.track);
         return {
           id: person.id,
           nickname: person.nickname,
           subtitle: person.jobTitle || person.role,
           badges: [
-            { label: trackLabel, tone: trackToneMap[person.track] ?? ('info' as const) },
             { label: person.level, tone: levelToneMap[person.level] ?? ('secondary' as const) },
           ],
           stats: [

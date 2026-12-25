@@ -24,7 +24,6 @@ import {
   badgeToneClass,
   resolveBadgeTone,
   sizeToneMap,
-  trackToneMap,
 } from '../../shared/ui';
 import { SfCheckboxComponent } from '../../shared/sf/sf-checkbox/sf-checkbox';
 import { SfDatePickerComponent } from '../../shared/sf/sf-datepicker/sf-datepicker';
@@ -49,7 +48,6 @@ import {
   WORKFLOW_STATUSES,
   WorkCategory,
   WorkflowStatus,
-  normalizeTrack,
 } from '../../core/models';
 import {
   CATEGORY_LABELS,
@@ -133,14 +131,6 @@ export class WorkBoard {
 
   protected sizeBadgeClass(size: string): string {
     return badgeToneClass(resolveBadgeTone(size, sizeToneMap, 'info'));
-  }
-
-  protected trackBadgeClass(track: string): string {
-    return badgeToneClass(resolveBadgeTone(track, trackToneMap, 'primary'));
-  }
-
-  protected trackShortLabel(track: string | undefined): string {
-    return normalizeTrack(track);
   }
 
   @ViewChild('blockDialog') private blockDialog?: ConfirmDialogComponent;

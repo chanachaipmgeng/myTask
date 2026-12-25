@@ -25,11 +25,7 @@
     @default {
       <app-page-head
         [title]="'ทีม · ' + heading()"
-        [description]="
-          (card()?.trackSummary || 'หน้าทีม') +
-          ' · หัวหน้าทีม: ' +
-          (card()?.leadName || '—')
-        "
+        [description]="'หัวหน้าทีม: ' + (card()?.leadName || '—')"
         [metrics]="[
           { label: 'สมาชิก', value: '' + (card()?.memberCount ?? 0) },
           { label: 'ใบเปิด', value: openTicketCount().toLocaleString('th-TH') },

@@ -72,7 +72,7 @@
                     <app-person-avatar [personId]="p.id" [name]="p.nickname" [avatarUrl]="p.avatarUrl" size="sm" [linkToWorkspace]="false" />
                     <span class="gpf__who">
                       <span class="gpf__name">{{ p.nickname }}</span>
-                      <span class="gpf__meta">{{ p.fullName && p.fullName !== p.nickname ? p.fullName + ' · ' : '' }}{{ trackLabel(p) }}</span>
+                      <span class="gpf__meta">{{ personMeta(p) }}</span>
                     </span>
                     <span class="gpf__check e-icons" [class.e-check]="isSelected(p.id)" aria-hidden="true"></span>
                   </button>

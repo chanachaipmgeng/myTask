@@ -24,6 +24,8 @@ import { disputeScoreDisplay, formatDisputeScore } from '../../../shared/domain/
 import {
   countTeamOpenTickets,
   countUnownedOpenForPeople,
+  formatSidebarCount,
+  formatSidebarRailCount,
   isUnassignedTicket,
   ticketAssigneeLabel,
   ticketAssigneeState,
@@ -232,6 +234,21 @@ describe('ticket counters shared by the work hub, sidebar and dashboards', () =>
     assert.deepEqual(unownedTicketTracksForTeams(['rd']), ['RD', 'RND']);
     assert.deepEqual(unownedTicketTracksForTeams(['implement']), ['Implement', 'IMP']);
     assert.deepEqual(unownedTicketTracksForTeams(['platform']), []);
+  });
+
+  it('shows the real sidebar count on the expanded menu, including thousands', () => {
+    assert.equal(formatSidebarCount(7), '7');
+    assert.equal(formatSidebarCount(35), '35');
+    assert.equal(formatSidebarCount(99), '99');
+    assert.equal(formatSidebarCount(100), '100');
+    assert.equal(formatSidebarCount(1354), '1,354');
+  });
+
+  it('keeps 99+ only on the collapsed icon rail', () => {
+    assert.equal(formatSidebarRailCount(7), '7');
+    assert.equal(formatSidebarRailCount(99), '99');
+    assert.equal(formatSidebarRailCount(100), '99+');
+    assert.equal(formatSidebarRailCount(1354), '99+');
   });
 });
 

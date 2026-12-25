@@ -123,3 +123,14 @@ export function countUnownedOpenForPeople(
   }
   return countTeamOpenTickets(tickets, active, [...teams]).unowned;
 }
+
+/** ป้ายจำนวนบนเมนูที่กาง — โชว์จำนวนจริง มีจุลภาคหลักพัน */
+export function formatSidebarCount(count: number): string {
+  return Math.max(0, Math.floor(count)).toLocaleString('th-TH');
+}
+
+/** ป้ายบนแถบไอคอนพับ กว้างไม่พอสำหรับหลักพัน — เกิน 99 ขึ้น 99+ */
+export function formatSidebarRailCount(count: number): string {
+  const n = Math.max(0, Math.floor(count));
+  return n > 99 ? '99+' : String(n);
+}

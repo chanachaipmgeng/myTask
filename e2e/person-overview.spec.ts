@@ -126,3 +126,25 @@ test('the closed tickets are not counted before all of them are there', async ({
   answer();
   await expect(value(page, 'ปิดสมบูรณ์แล้ว')).toHaveText('3');
 });
+
+test('the score tab shows the score of each closed ticket', async ({ page }) => {
+  await openAs(page, 'kanchawee', '/me?tab=tickets');
+  const own = page.locator('app-section-card').filter({ hasText: 'คะแนนใบงาน' });
+  await expect(own.getByRole('columnheader', { name: 'คะแนน' })).toBeVisible();
+  await expect(own.getByRole('columnheader', { name: 'ใช้จริง' })).toBeVisible();
+  await own.getByRole('textbox', { name: 'ค้นหา' }).fill('IMP-KAN-FEAT');
+  await own.getByRole('textbox', { name: 'ค้นหา' }).press('Enter');
+  const ownRow = own.locator('.e-gridcontent tr.e-row').filter({ hasText: 'IMP-KAN-FEAT' });
+  await expect(ownRow).toBeVisible();
+  await expect(ownRow.locator('.sf-grid-score')).toHaveText(/^\d+(\.\d+)?$/);
+  await expect(ownRow).toContainText('1.60');
+
+  await openAs(page, 'watchara', '/workspace/people/kanchawee?tab=tickets');
+  await waitForPersonClosedTickets(page);
+  const other = page.locator('app-section-card').filter({ hasText: 'คะแนนใบงาน' });
+  await expect(other.getByRole('columnheader', { name: 'คะแนน' })).toBeVisible();
+  await other.getByRole('textbox', { name: 'ค้นหา' }).fill('IMP-KAN-FEAT');
+  await other.getByRole('textbox', { name: 'ค้นหา' }).press('Enter');
+  const otherRow = other.locator('.e-gridcontent tr.e-row').filter({ hasText: 'IMP-KAN-FEAT' });
+  await expect(otherRow.locator('.sf-grid-score')).toHaveText(/^\d+(\.\d+)?$/);
+});

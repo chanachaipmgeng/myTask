@@ -996,7 +996,7 @@ function buildTeamSchedule(
   return {
     people: visiblePeople.map((person) => ({
       Id: person.id,
-      Text: `${person.nickname} · ${shortTrackCode(person.track)}`,
+      Text: person.nickname,
       Color: colorFor(person.id),
     })),
     events,
@@ -1004,25 +1004,6 @@ function buildTeamSchedule(
     slipped: events.filter((event) => event.Slipped).length,
     hidden,
   };
-}
-
-function shortTrackCode(track: string): string {
-  switch (normalizeTrack(track)) {
-    case 'RND':
-      return 'R&D';
-    case 'IMP':
-      return 'IMP';
-    case 'QA':
-      return 'QA';
-    case 'UXBA':
-      return 'UX/BA';
-    case 'SUP':
-      return 'SUP';
-    case 'INFRA':
-      return 'INFRA';
-    default:
-      return track;
-  }
 }
 
 function ticketSpan(ticket: Ticket): { start: Date; endExclusive: Date } | null {

@@ -425,8 +425,6 @@
       [periodBadge]="view().name + ' · ' + view().role"
       [avatarName]="view().name"
       [description]="
-        view().trackLabel +
-        ' · ' +
         view().level +
         ' · โควต้า ' +
         view().quota +
@@ -537,7 +535,7 @@
       <app-kpi-stat
         title="โควต้าต่อสัปดาห์"
         [value]="view().quota + ' MD'"
-        [hint]="view().trackLabel + ' · ' + view().level"
+        [hint]="view().level"
         accent="violet"
         iconCss="e-icons e-timeline-today"
         layout="icon-start"

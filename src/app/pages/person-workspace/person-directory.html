@@ -69,7 +69,7 @@
           />
         } @else {
           <app-sf-textbox
-            placeholder="ค้นหาชื่อทีมหรือสายงาน..."
+            placeholder="ค้นหาชื่อทีมหรือหัวหน้าทีม..."
             [value]="teamQuery()"
             [clearButton]="true"
             width="240px"
@@ -101,7 +101,6 @@
       <div class="org-team-card" role="listitem" (click)="openTeamCard(card.id)">
         <app-section-card
           [title]="card.name"
-          [subtitle]="card.trackSummary"
           [badge]="card.memberCount + ' คน'"
           badgeTone="info"
           variant="nested"
@@ -240,12 +239,6 @@
   width="min(620px, 100vw)"
   (close)="closePreview()"
 >
-  @if (selectedCard(); as card) {
-    <div headerActions>
-      <app-status-badge [label]="card.trackLabel" [value]="card.person.track" [toneMap]="trackToneMap" />
-    </div>
-  }
-
   @if (selectedCard(); as card) {
     <div class="flex flex-col gap-5">
       <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[color:var(--line)]">

@@ -142,14 +142,14 @@
                   <span class="saas-nav__icon">
                     <span [class]="item.iconCss"></span>
                     @if (!narrow() && collapsed() && sidebarCounts()[item.id]; as badgeCount) {
-                      <span class="saas-nav__rail-badge tabular-nums" [attr.title]="sidebarCountTips()[item.id]">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
+                      <span class="saas-nav__rail-badge tabular-nums" [attr.title]="sidebarCountTips()[item.id]">{{ sidebarRailCountLabel(badgeCount) }}</span>
                     }
                   </span>
                   @if (narrow() || !collapsed()) {
                     <span class="saas-nav__text">{{ item.text }}</span>
                     @if (sidebarCounts()[item.id]; as badgeCount) {
                       <span class="saas-nav__count tabular-nums" [attr.title]="sidebarCountTips()[item.id]">
-                        {{ badgeCount > 99 ? '99+' : badgeCount }}
+                        {{ sidebarCountLabel(badgeCount) }}
                         <span class="sr-only">{{ sidebarCountTips()[item.id] }}</span>
                       </span>
                     }

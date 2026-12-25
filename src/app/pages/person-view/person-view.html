@@ -5,14 +5,14 @@
     [asideWidth]="home() ? '336px' : '310px'"
     [persistKey]="home() ? 'me-workspace' : 'person-ws-detail-v2'"
     [asideTitle]="home() ? 'myTask AI Coach' : 'โปรไฟล์พนักงาน'"
-    [asideSubtitle]="home() ? overview.view().trackLabel + ' · ' + overview.view().level : (selectedPerson()?.department || (selectedPerson() ? trackLabel(selectedPerson()!) : ''))"
+    [asideSubtitle]="home() ? (selectedPerson()?.jobTitle || selectedPerson()?.role || overview.view().level) : (selectedPerson()?.department || selectedPerson()?.jobTitle || selectedPerson()?.role || '')"
   >
     @if (home()) {
       <app-page-head
         head
         [title]="pageName('me-bento')"
         [description]="greetingLine() + ' — ศูนย์ควบคุมภาระงาน ดัชนีคะแนน และ AI Coach ส่วนตัว'"
-        [badge]="overview.view().trackLabel + ' · ' + overview.view().level"
+        [badge]="overview.view().level"
       >
         <div actions class="flex flex-wrap items-center gap-2">
           @if (gitlabBadge(); as gl) {
@@ -36,7 +36,7 @@
         head
         [title]="'พนักงาน · ' + person.nickname"
         [avatarPersonId]="person.id"
-        [description]="(person.jobTitle || person.role) + ' · ' + trackLabel(person)"
+        [description]="person.jobTitle || person.role"
         [metrics]="headMetrics()"
       >
         <div actions class="flex flex-wrap items-center gap-2">
@@ -133,6 +133,7 @@
             · แผน {{ closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—' }}
             · ปิดแล้ว {{ closedTickets().length }} ใบ
             · เปิด {{ openTickets().length }} ใบ
+            · กดแถวเพื่อดูที่มาของคะแนน
           </p>
           <div class="flex flex-wrap gap-2">
             <app-sf-button cssClass="e-primary" routerLink="/quality/tickets" queryParamsHandling="preserve">เปิดตารางใบงาน</app-sf-button>
@@ -522,7 +523,7 @@
         <div class="person-ws__profile-head">
           <app-person-avatar [personId]="person.id" [name]="person.fullName || person.nickname" size="lg" />
           <div class="min-w-0">
-            <p class="person-ws__profile-role">{{ person.jobTitle || person.role }} · {{ trackLabel(person) }}</p>
+            <p class="person-ws__profile-role">{{ person.jobTitle || person.role }}</p>
           </div>
         </div>
         <ul class="person-ws__profile-facts">

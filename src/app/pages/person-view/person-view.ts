@@ -41,7 +41,7 @@ import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { countTicketBrowseStatuses, ticketMatchesBrowseStatus } from '../../core/ticket-browse';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import { WorkspaceFilter } from '../../core/workspace-filter';
-import { Ticket, trackDisplayLabel } from '../../core/models';
+import { Ticket } from '../../core/models';
 import { todayInBangkok } from '../../core/workflow';
 import { displayDate } from '../../../../shared/domain/date-display';
 import { formatDateTime } from '../../shared/ui/date-format';
@@ -280,7 +280,7 @@ export class PersonViewComponent {
     const list = current && !people.some((p) => p.id === current.id) ? [current, ...people] : people;
     return list.map((p) => ({
       value: p.id,
-      text: `${p.nickname} · ${p.jobTitle || p.role} (${trackDisplayLabel(p.track)})`,
+      text: `${p.nickname} · ${p.jobTitle || p.role}`,
     }));
   });
 
@@ -391,13 +391,15 @@ export class PersonViewComponent {
 
   protected readonly closedWorkColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'ใบงาน', width: 120 },
-    { field: 'title', headerText: 'เรื่อง', width: 220 },
-    { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 110 },
+    { field: 'score', headerText: 'คะแนน', width: 168, textAlign: 'Right', cellType: 'score', incompleteField: 'dataIncomplete' },
+    { field: 'actualMd', headerText: 'ใช้จริง', width: 90, textAlign: 'Right', format: 'N2', cellType: 'metric' },
     { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 100, textAlign: 'Right', format: 'N2' },
-    { field: 'workflowStatus', headerText: 'สถานะ', width: 120, cellType: 'badge', toneMap: workflowStatusToneMap, filterLabels: WORKFLOW_STATUS_LABEL_TH },
+    { field: 'closedOnLabel', headerText: 'วันที่ปิด', width: 110 },
+    { field: 'title', headerText: 'เรื่อง', width: 220 },
+    { field: 'workflowStatus', headerText: 'สถานะ', width: 120, visible: false, cellType: 'badge', toneMap: workflowStatusToneMap, filterLabels: WORKFLOW_STATUS_LABEL_TH },
   ];
   protected readonly closedWorkGridOptions: SfGridOptions = listGridOptions({
-    id: 'person-view-closed-work-grid',
+    id: 'person-view-closed-work-grid-v2',
     height: '280px',
     pageSize: 12,
     filtering: 'Excel',
@@ -406,18 +408,25 @@ export class PersonViewComponent {
     csvExport: true,
     exportFileName: 'person-closed-work',
   });
-  protected readonly closedWorkRows = computed(() =>
-    this.closedTickets()
+  protected readonly closedWorkRows = computed(() => {
+    const scored = new Map(this.scorecard.mapTicketsToRows(this.closedTickets()).map((row) => [row.id, row]));
+    return this.closedTickets()
       .slice()
       .sort((a, b) => (b.closedOn || '').localeCompare(a.closedOn || ''))
-      .map((ticket) => ({
-        id: ticket.id,
-        title: ticket.title || ticket.module,
-        closedOnLabel: displayDate(ticket.closedOn),
-        estimateMd: ticket.estimateMd,
-        workflowStatus: ticket.workflowStatus || 'Done',
-      })),
-  );
+      .map((ticket) => {
+        const row = scored.get(ticket.id);
+        return {
+          id: ticket.id,
+          title: ticket.title || ticket.module,
+          closedOnLabel: displayDate(ticket.closedOn),
+          estimateMd: ticket.estimateMd,
+          actualMd: ticket.actualMd,
+          score: row?.score ?? null,
+          dataIncomplete: row?.dataIncomplete ?? (ticket.closed && !(ticket.estimateMd > 0 && ticket.actualMd > 0)),
+          workflowStatus: ticket.workflowStatus || 'Done',
+        };
+      });
+  });
 
   protected readonly openWorkRows = computed(() =>
     this.browsedTickets().map((ticket) => ({
@@ -531,10 +540,6 @@ export class PersonViewComponent {
   protected onOpenWorkRowSelected(event: { data?: unknown }): void {
     const id = (event.data as { id?: string } | undefined)?.id;
     if (id) this.openTicket(id);
-  }
-
-  protected trackLabel(person: { track: string }): string {
-    return trackDisplayLabel(person.track);
   }
 
   protected openAnalysis(): void {

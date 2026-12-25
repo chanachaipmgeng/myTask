@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { TICKET_PEOPLE_SCOPE_OPTIONS } from '../../../../../shared/domain/ticket-browse';
 import { resolvePersonTeamId } from '../../../../../shared/domain/work-views';
-import { Person, trackDisplayLabel } from '../../../core/models';
+import { Person } from '../../../core/models';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { TicketBrowseBridge } from '../../../core/ticket-browse-bridge';
 import { WorkspaceFilter } from '../../../core/workspace-filter';
@@ -106,8 +106,10 @@ export class GlobalPersonFilterComponent {
     return `${people.length} คน`;
   });
 
-  protected trackLabel(p: Person): string {
-    return trackDisplayLabel(p.track);
+  protected personMeta(p: Person): string {
+    const name = p.fullName && p.fullName !== p.nickname ? p.fullName : '';
+    const place = p.department || p.jobTitle || p.role || '';
+    return [name, place].filter(Boolean).join(' · ');
   }
 
   protected isSelected(id: string): boolean {

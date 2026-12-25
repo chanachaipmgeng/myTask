@@ -59,10 +59,6 @@
                         </app-sf-button>
                         <app-status-badge [label]="sizeLabel(item.ticket) + ' · ' + item.ticket.estimateMd + ' MD'" tone="info" />
                         <app-status-badge
-                          [label]="item.ticket.track === 'RD' || item.ticket.track === 'RND' ? 'R&D' : item.ticket.track"
-                          [tone]="item.ticket.track === 'RD' || item.ticket.track === 'RND' ? 'teal' : 'primary'"
-                        />
-                        <app-status-badge
                           [label]="item.personId ? 'พร้อมจ่ายงาน' : 'ลงสัปดาห์นี้ไม่ได้'"
                           [tone]="item.personId ? 'success' : 'warning'"
                         />
@@ -236,7 +232,7 @@
               <app-person-avatar [personId]="person.id" [name]="person.personLabel" size="xs" />
               <div class="min-w-0">
                 <div class="text-xs font-bold truncate text-[color:var(--ink)]">{{ person.personLabel }}</div>
-                <div class="text-[11px] text-muted truncate">{{ person.trackLabel }} · งานค้าง {{ person.wipLabel }}</div>
+                <div class="text-[11px] text-muted truncate">{{ person.level }} · งานค้าง {{ person.wipLabel }}</div>
               </div>
             </div>
             <span class="e-badge e-badge-success e-badge-pill tabular-nums shrink-0">

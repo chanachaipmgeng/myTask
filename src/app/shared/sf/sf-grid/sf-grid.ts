@@ -104,6 +104,8 @@ export interface SfGridColumn {
   badgeTone?: BadgeTone;
   /** For cellType: 'metric' | 'progress' | 'score' | 'delta' — optional suffix (e.g. ' MD', '%') */
   suffix?: string;
+  /** For cellType: 'score' — row field that is true when the score rests on a missing estimate or actual time */
+  incompleteField?: string;
   /** For cellType: 'title-sub' — field holding the secondary muted subtitle */
   subtitleField?: string;
   /** For cellType: 'code' | 'link' — optional field holding external URL */
@@ -469,8 +471,17 @@ const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegi
               } @else if (col.cellType === 'score') {
                 <ng-template #template let-rowData>
                   @if (isFiniteNum(rowData[col.field!])) {
-                    <span class="sf-grid-score" [attr.data-band]="scoreBand(rowData[col.field!])">
-                      {{ formatMetric(rowData[col.field!], col.format) }}{{ col.suffix ?? '' }}
+                    <span class="sf-grid-score-cell">
+                      <span class="sf-grid-score" [attr.data-band]="scoreBand(rowData[col.field!])">
+                        {{ formatMetric(rowData[col.field!], col.format) }}{{ col.suffix ?? '' }}
+                      </span>
+                      @if (col.incompleteField && rowData[col.incompleteField]) {
+                        <app-status-badge
+                          label="ข้อมูลไม่ครบ"
+                          tone="warning"
+                          title="ไม่มี Estimate หรือเวลาใช้จริง คะแนนนี้จึงยังเชื่อไม่ได้เต็มที่"
+                        />
+                      }
                     </span>
                   } @else {
                     <span class="sf-grid-muted">—</span>
@@ -614,6 +625,13 @@ const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegi
     }
     .sf-grid-ticket-btn:hover {
       text-decoration: underline;
+    }
+    .sf-grid-score-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .sf-grid-score {
       display: inline-flex;

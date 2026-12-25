@@ -19,7 +19,7 @@ import { computeEffectiveAllowedTeams } from '../../../shared/domain/team-visibi
 import { ApiClient, registerTeamScopeProvider } from './api-client';
 import type { TrackingGroup } from '../../../shared/domain/tracking-groups';
 import { isAdminAreaPath } from './navigation';
-import { Person, Ticket, trackDisplayLabel } from './models';
+import { Person, Ticket } from './models';
 import {
   currentViewer,
   effectiveRole,
@@ -409,7 +409,7 @@ export class WorkspaceFilter {
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));
 
     return people.map((p) => ({
-      text: `${p.nickname}${p.fullName && p.fullName !== p.nickname ? ` · ${p.fullName}` : ''} (${trackDisplayLabel(p.track)})`,
+      text: `${p.nickname}${p.fullName && p.fullName !== p.nickname ? ` · ${p.fullName}` : ''}${p.department ? ` (${p.department})` : ''}`,
       value: p.id,
     }));
   });
