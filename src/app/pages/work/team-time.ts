@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { dayOffBook } from '../../../../shared/domain/person-calendar';
-import { mustLogTime } from '../../../../shared/domain/time-log';
+import { dailyTimeLogFrom, mustLogTime } from '../../../../shared/domain/time-log';
 import { ApiClient, TeamTimeResponse } from '../../core/api-client';
 import { pageName } from '../../core/page-name';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -18,6 +18,7 @@ import {
   ScopeLinkComponent,
   SectionCardComponent,
   formatDateOnly,
+  lookupTeamName,
 } from '../../shared/ui';
 import { dayOffNote, weekdayLabel } from '../person-calendar/calendar-labels';
 import { DayDrawerComponent, DrawerDay } from '../person-calendar/day-drawer';
@@ -89,6 +90,18 @@ export class TeamTimePage {
 
   protected readonly pageName = pageName;
   protected readonly weekdayLabel = weekdayLabel;
+  /** Names the team on screen, and mentions the R&D daily-log rule only when someone here is on that track. */
+  protected readonly pageDescription = computed(() => {
+    const teamId = this.workspace.teamId() || this.workspace.selfTeamId();
+    const teamName = teamId ? lookupTeamName(teamId, this.scorecard.teams()) : '';
+    const people = this.workspace.applyToPeople(this.scorecard.people());
+    const hasDailyLog = people.some((person) => dailyTimeLogFrom(person.track) !== null);
+    const teamBit = teamName ? `ทีม ${teamName}` : 'ทีมที่เลือก';
+    const rule = hasDailyLog
+      ? ' · คนสาย R&D ในหน้านี้ลงรายวันเทียบเกณฑ์ 6 ชม./วัน ตั้งแต่ 1 ม.ค. 2027'
+      : '';
+    return `ตารางชั่วโมงลงงานจันทร์–ศุกร์ของ${teamBit}${rule} · กดช่องเพื่อดูรายละเอียดของวัน`;
+  });
 
   protected readonly summaryStats = computed(() => {
     const matrix = this.data();

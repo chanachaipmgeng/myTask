@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { AccessLogEntryDto, ApiClient } from '../../core/api-client';
 import { FeedbackLauncher } from '../../core/feedback-launcher';
@@ -39,7 +40,7 @@ export function thaiRetentionLabel(days: number): string {
 @Component({
   selector: 'app-my-privacy',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfButtonComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, SfGridComponent, StatusBadgeComponent],
+  imports: [RouterLink, SfButtonComponent, KpiStatCardComponent, PageHeadComponent, PageWorkspaceComponent, SectionCardComponent, SfGridComponent, StatusBadgeComponent],
   templateUrl: './my-privacy.html',
 })
 export class MyPrivacyPage {

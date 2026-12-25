@@ -1,8 +1,9 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, RouterStateSnapshot, Routes, UrlTree } from '@angular/router';
-import { currentViewer } from './core/admin-settings';
+import { currentViewer, effectiveRole } from './core/admin-settings';
 import { currentSession } from './core/session';
 import { ScorecardService } from './core/scorecard.service';
+import { ShellNotice } from './core/shell-notice';
 import { requireRoles, requireRolesOrSendMembers } from './core/role.guard';
 import { ROUTE_ROLES } from './core/route-access';
 
@@ -199,27 +200,43 @@ export const routes: Routes = [
         const scorecard = inject(ScorecardService);
         await scorecard.whenReady();
         const selfId = currentSession()?.person.id ?? currentViewer().id;
-        if (!selfId) return router.createUrlTree(['/workspace/people']);
-        return router.createUrlTree(['/workspace/people', selfId], {
-          queryParams: { tab: 'analysis' },
-        });
+        if (!selfId) return router.createUrlTree(['/me'], { queryParams: { tab: 'analysis' } });
+        // Own analysis is the first-page tab. The person page stays for looking at someone else.
+        return router.createUrlTree(['/me'], { queryParams: { tab: 'analysis' } });
       },
     ],
   },
   {
     path: 'insights/report',
-    redirectTo: () =>
-      inject(Router).createUrlTree(['/quality/time-audit'], {
-        queryParams: { tab: 'bottlenecks' },
-        queryParamsHandling: 'merge',
-      }),
+    pathMatch: 'full',
+    children: [],
+    canActivate: [
+      async () => {
+        const router = inject(Router);
+        const scorecard = inject(ScorecardService);
+        const notice = inject(ShellNotice);
+        await scorecard.whenReady();
+        if (effectiveRole() === 'member') {
+          notice.info('จุดติดขัดโมดูลเปิดได้เฉพาะหัวหน้าทีมหรือผู้ดูแลระบบ · เปิดตารางเวลาทำงานของคุณแทน');
+          return router.createUrlTree(['/quality/time-audit']);
+        }
+        return router.createUrlTree(['/quality/time-audit'], {
+          queryParams: { tab: 'bottlenecks' },
+          queryParamsHandling: 'merge',
+        });
+      },
+    ],
   },
   { path: 'insights/mygit', redirectTo: 'mygit', pathMatch: 'full' },
   { path: 'insights/ai', redirectTo: 'quality/ai', pathMatch: 'full' },
   { path: 'insights/mockup', redirectTo: 'quality/tickets', pathMatch: 'full' },
   { path: 'analytics/time-audit', redirectTo: 'quality/time-audit', pathMatch: 'full' },
   { path: 'tickets/disputes', redirectTo: 'quality/disputes', pathMatch: 'full' },
-  { path: 'analytics', redirectTo: 'insights/report', pathMatch: 'full' },
+  {
+    path: 'analytics',
+    canActivate: [requireRoles(...ROUTE_ROLES.everyone)],
+    loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFoundPage),
+  },
   { path: 'ai', redirectTo: 'quality/ai', pathMatch: 'full' },
   { path: 'tickets', redirectTo: 'quality/tickets', pathMatch: 'full' },
 
@@ -230,7 +247,16 @@ export const routes: Routes = [
   },
   {
     path: 'team/members',
-    canActivate: [requireRoles(...ROUTE_ROLES.directory)],
+    canActivate: [
+      requireRoles(...ROUTE_ROLES.directory),
+      async () => {
+        const router = inject(Router);
+        const scorecard = inject(ScorecardService);
+        // Guards on one route run together, so wait until the signed-in role is known.
+        await scorecard.whenReady();
+        return effectiveRole() === 'lead' ? router.createUrlTree(['/workspace/people']) : true;
+      },
+    ],
     loadComponent: () =>
       import('./pages/person-workspace/person-directory').then((m) => m.PersonDirectoryPage),
     data: { scope: 'team-members' },
@@ -445,6 +471,7 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'me',
+    canActivate: [requireRoles(...ROUTE_ROLES.everyone)],
+    loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFoundPage),
   },
 ];

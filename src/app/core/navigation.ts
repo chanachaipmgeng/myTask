@@ -68,6 +68,7 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
     exact: true,
     children: [
       { id: 'me-bento', text: 'ภาพรวมของฉัน', route: '/me', iconCss: 'e-icons e-home' },
+      { id: 'me-privacy', text: 'ความเป็นส่วนตัวของฉัน', route: '/me/privacy', iconCss: 'e-icons e-lock' },
     ],
   },
   {
@@ -95,10 +96,27 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       // Members start at /me, which already sums up their own work.
       { id: 'ov-cockpit', text: 'ภาพรวมทุกสายงาน', route: '/cockpit', iconCss: 'e-icons e-grid-view', roles: ['admin', 'executive', 'manager', 'lead'] },
       { id: 'gt-team', text: 'ผลงานทีม', route: '/team', iconCss: 'e-icons e-people', roles: ['admin', 'lead'] },
-      { id: 'gt-team-members', text: 'สมาชิกทีม', route: '/team/members', iconCss: 'e-icons e-people', roles: ['admin', 'executive', 'manager', 'lead'] },
+      // Lead keeps one people list at「คนในทีม」. Admin still has the team roster beside the org directory.
+      { id: 'gt-team-members', text: 'สมาชิกทีม', route: '/team/members', iconCss: 'e-icons e-people', onlyRoles: ['admin', 'executive', 'manager'] },
       { id: 'gt-team-sched', text: 'ปฏิทินทีม & วันลา', route: '/team/schedule', iconCss: 'e-icons e-timeline-today', roles: ['admin', 'executive', 'manager', 'lead'] },
+      {
+        id: 'gt-holidays',
+        text: 'วันหยุดบริษัท',
+        route: '/team/schedule',
+        queryParams: { tab: 'holidays' },
+        iconCss: 'e-icons e-day',
+        roles: ['admin', 'executive', 'manager', 'lead'],
+      },
       { id: 'gt-team-time', text: 'ลงเวลาทีม', route: '/team/time', iconCss: 'e-icons e-day' },
       { id: 'gt-mygit', text: 'Git & MR ทีม', route: '/mygit', iconCss: 'e-icons e-refresh' },
+      // Admin already opens this page from「เชื่อมต่อ & ซิงก์」. Lead has no sync hub, so the team group holds it.
+      {
+        id: 'gt-notify',
+        text: 'แจ้งเตือน & AI Briefing',
+        route: '/teams',
+        iconCss: 'e-icons e-comment-show',
+        onlyRoles: ['lead', 'executive', 'manager'],
+      },
     ],
   },
   {
@@ -110,8 +128,10 @@ export const WORKSPACE_HUB_ITEMS: SidebarNavItem[] = [
       { id: 'ql-tickets', text: 'ตารางคะแนน', route: '/quality/tickets', iconCss: 'e-icons e-table' },
       // The one page that compares everyone's index; other pages link here instead of repeating the numbers.
       { id: 'ql-people-board', text: 'กระดานดัชนีพนักงาน', route: '/people', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
-      { id: 'ov-ols', text: 'วิเคราะห์คะแนนของฉัน', route: '/insights/ols', iconCss: 'e-icons e-user', onlyRoles: ['member'] },
+      // Own analysis lives on the first page. The person page stays for looking at someone else.
+      { id: 'ov-ols', text: 'วิเคราะห์คะแนนของฉัน', route: '/me', queryParams: { tab: 'analysis' }, iconCss: 'e-icons e-user', onlyRoles: ['member'] },
       { id: 'ql-disputes', text: 'ขอทบทวนคะแนน', route: '/quality/disputes', iconCss: 'e-icons e-edit' },
+      { id: 'ql-ai', text: 'สัดส่วนงาน AI & Spike', route: '/quality/ai', iconCss: 'e-icons e-chart' },
       { id: 'ql-audit', text: 'ตรวจคุณภาพ QA', route: '/quality/audit', iconCss: 'e-icons e-check-box', roles: ['admin', 'manager', 'lead'] },
       { id: 'ql-reports', text: 'รายงาน', route: '/reports', iconCss: 'e-icons e-chart', roles: ['admin', 'executive', 'manager', 'lead'] },
     ],
@@ -196,6 +216,8 @@ export function isNavChildActive(child: Pick<SidebarSubItem, 'route' | 'queryPar
   }
   if (child.route === '/mygit' && qs.get('scope') === 'mine') return false;
   if (child.route === '/work/backlog' && qs.get('assign') === 'unassigned') return false;
+  if (child.route === '/me' && !child.queryParams && qs.get('tab')) return false;
+  if (child.route === '/team/schedule' && !child.queryParams && qs.get('tab') === 'holidays') return false;
   if (child.route === '/admin' && path === '/admin') return !SCORING_ADMIN_TABS.includes(qs.get('tab') ?? '');
   // The org chart and a team's workspace are opened from the tabs of the people directory, like a person's workspace.
   if (
@@ -380,7 +402,7 @@ export const ADMIN_SIDEBAR_SECTION: SidebarSection = {
 export function isAdminAreaPath(url: string): boolean {
   const path = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
   // `/people` and `/teams` sit in workspace groups but still cover the whole organisation.
-  const roots = new Set<string>(['/org', '/projects', '/teams', '/people']);
+  const roots = new Set<string>(['/org', '/projects', '/teams', '/people', '/admin/holidays']);
   for (const hub of MANAGEMENT_HUB_ITEMS) {
     roots.add(hub.route);
     for (const child of hub.children ?? []) {
@@ -418,6 +440,7 @@ export function buildContextualTabs(url: string, role: AccessRole): ContextualTa
   const path = (rawPath || '/').replace(/\/$/, '') || '/';
   // The work shell and a team's own page already render their own tab bar — avoid a second hub bar.
   if (
+    path === '/me' ||
     path === '/me/privacy' ||
     path === '/work' ||
     path.startsWith('/work/') ||
@@ -505,6 +528,10 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     return 'hub-work';
   }
 
+  // A member's own analysis is a tab of the first page, opened from the scores menu.
+  if (role === 'member' && path === '/me' && queryParams.get('tab') === 'analysis') {
+    return 'hub-quality';
+  }
   // Hub 1: หน้าแรก
   if (
     path === '/me' ||
@@ -539,6 +566,7 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
     path === '/mygit' ||
     path.startsWith('/mygit/') ||
     path === '/team/schedule' ||
+    path.startsWith('/admin/holidays') ||
     path === '/team/time'
   ) {
     return role === 'member' ? 'hub-home' : 'hub-git';
@@ -569,7 +597,6 @@ export function matchNavId(url: string, role: AccessRole = 'member'): string {
   if (
     path.startsWith('/workspace/people') ||
     path.startsWith('/people/') ||
-    path.startsWith('/admin/holidays') ||
     path.startsWith('/org/structure') ||
     path === '/org/teams' ||
     path.startsWith('/org/teams/') ||
@@ -617,7 +644,10 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (rawPath === '/reports' || rawPath.startsWith('/reports/')) return 'รายงาน';
 
   if (rawPath === '/me/privacy') return 'ความเป็นส่วนตัวของฉัน';
-  if (rawPath === '/me/time') return 'ภาพรวมของฉัน';
+  if (rawPath === '/me' && new URLSearchParams(url.split('?')[1] || '').get('tab') === 'analysis' && isMember) {
+    return 'วิเคราะห์คะแนนของฉัน';
+  }
+  if (rawPath === '/me' || rawPath === '/me/time') return 'ภาพรวมของฉัน';
   if (rawPath === '/team/time' || rawPath === '/work/team-time') return isMember ? 'เวลาทีมของฉัน' : 'ลงเวลาทีม';
   if (rawPath === '/team/schedule') return 'ปฏิทินทีม & วันลา';
   if (rawPath === '/team/members' || rawPath.startsWith('/team/members/')) return 'สมาชิกทีม';
@@ -662,7 +692,10 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/org/projects') || url.startsWith('/projects/')) return 'รายละเอียดโปรเจกต์';
   if (url.startsWith('/cockpit')) return isMember ? 'ภาพรวมของฉัน' : 'ภาพรวมทุกสายงาน';
   if (url.startsWith('/admin/feedback')) return 'ความเห็นผู้ใช้';
-  if (url.startsWith('/admin/holidays')) return 'ปฏิทินวันหยุด';
+  if (url.startsWith('/admin/holidays')) return 'วันหยุดบริษัท';
+  if (url.startsWith('/team/schedule') && new URLSearchParams(url.split('?')[1] || '').get('tab') === 'holidays') {
+    return 'วันหยุดบริษัท';
+  }
   if (url.startsWith('/admin/data-integration')) return 'เชื่อมต่อข้อมูล HR';
   if (url.startsWith('/admin/master-data')) return 'ทะเบียนระบบ';
   if (url.startsWith('/admin/projects')) return 'จัดการโปรเจกต์';
@@ -676,11 +709,12 @@ export function screenTitle(url: string, role: AccessRole = 'member'): string {
   if (url.startsWith('/work')) return isMember ? 'งานของฉัน' : 'งานทีม';
   if (url.startsWith('/me')) return 'หน้าแรก';
   if (url.startsWith('/login')) return 'เข้าสู่ระบบ';
+  if (url.split('?')[0] === '/analytics') return 'ไม่พบหน้านี้';
   if (url.startsWith('/analytics')) return 'วิเคราะห์ข้อมูล';
   if (url.startsWith('/people/')) return 'โปรไฟล์พนักงาน';
   if (url.startsWith('/people')) return 'กระดานดัชนีพนักงาน';
   if (url.startsWith('/teams')) return 'แจ้งเตือน & AI Briefing';
   if (url.startsWith('/integrations')) return 'เชื่อมต่อระบบ';
   if (url.startsWith('/admin')) return 'สิทธิ์ & ตั้งค่า';
-  return 'ผลงานทีม';
+  return 'ไม่พบหน้านี้';
 }

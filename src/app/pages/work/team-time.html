@@ -5,7 +5,7 @@
   persistKey="team-time-v2"
   asideTitle="สรุป & สัญลักษณ์"
 >
-  <app-page-head head [title]="pageName('gt-team-time')" description="ตารางชั่วโมงลงงานจันทร์–ศุกร์ของทีม · ทีม R&D ลงรายวันเทียบเกณฑ์ 6 ชม./วัน ตั้งแต่ 1 ม.ค. 2027 · กดช่องเพื่อดูรายละเอียดของวัน">
+  <app-page-head head [title]="pageName('gt-team-time')" [description]="pageDescription()">
     <div actions class="head-actions flex flex-wrap items-center gap-1.5">
       <app-scope-link />
       <app-sf-button cssClass="e-outline e-small" type="button" [disabled]="loading()" (click)="shiftWeek(-1)">

@@ -21,6 +21,14 @@
           <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
             ตารางคะแนน
           </app-sf-button>
+          <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-lock" routerLink="/me/privacy">
+            ความเป็นส่วนตัว
+          </app-sf-button>
+          @if (memberHome()) {
+            <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-people" routerLink="/team">
+              ผลงานทีม
+            </app-sf-button>
+          }
         </div>
       </app-page-head>
     } @else if (selectedPerson(); as person) {
@@ -395,7 +403,7 @@
             >
               AI Copilot
             </app-sf-button>
-            <app-sf-button cssClass="e-flat e-small" routerLink="/insights/ols">วิเคราะห์เต็ม</app-sf-button>
+            <app-sf-button cssClass="e-flat e-small" routerLink="/me" [queryParams]="{ tab: 'analysis' }">วิเคราะห์เต็ม</app-sf-button>
           </div>
 
           <div class="me-coach-insights">

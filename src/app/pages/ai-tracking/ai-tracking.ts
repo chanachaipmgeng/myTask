@@ -9,6 +9,7 @@ import {
   researchSpikeShare,
 } from '../../core/ai-tracking';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
+import { pageName } from '../../core/page-name';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { WorkspaceFilter } from '../../core/workspace-filter';
@@ -50,6 +51,7 @@ import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
   templateUrl: './ai-tracking.html',
 })
 export class AiTrackingPage {
+  protected readonly pageName = pageName;
   private readonly route = inject(ActivatedRoute);
   private readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);

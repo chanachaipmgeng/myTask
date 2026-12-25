@@ -14,6 +14,9 @@
     <div actions class="flex flex-wrap items-end gap-2">
       <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToWork()">ดูบอร์ดงาน</app-sf-button>
       <app-sf-button cssClass="e-outline e-small" type="button" (click)="drillToTickets()">ดูตารางคะแนน</app-sf-button>
+      @if (showPeopleScores()) {
+        <app-sf-button cssClass="e-outline e-small" type="button" [routerLink]="peopleListRoute()">{{ peopleListLabel() }}</app-sf-button>
+      }
       <app-sf-button cssClass="e-outline e-btn-violet e-small" type="button" routerLink="/teams">AI Executive Briefing</app-sf-button>
     </div>
   </app-page-head>

@@ -20,24 +20,31 @@ const childIds = (role: AccessRole, hubId: string) =>
   (hubs(role).find((hub) => hub.id === hubId)?.children ?? []).map((child) => child.id);
 
 // Menu regroup (Phase 2 IA): 5 Workspace hubs + 4 Admin hubs.
-assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento']);
-assert.deepEqual(childIds('admin', 'hub-git'), ['ov-cockpit', 'gt-team', 'gt-team-members', 'gt-team-sched', 'gt-team-time', 'gt-mygit']);
-assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ql-disputes', 'ql-audit', 'ql-reports']);
+assert.deepEqual(childIds('admin', 'hub-home'), ['me-bento', 'me-privacy']);
+assert.deepEqual(childIds('admin', 'hub-git'), ['ov-cockpit', 'gt-team', 'gt-team-members', 'gt-team-sched', 'gt-holidays', 'gt-team-time', 'gt-mygit']);
+assert.deepEqual(childIds('lead', 'hub-git'), ['ov-cockpit', 'gt-team', 'gt-team-sched', 'gt-holidays', 'gt-team-time', 'gt-mygit', 'gt-notify']);
+assert.deepEqual(childIds('admin', 'hub-quality'), ['ql-tickets', 'ql-people-board', 'ql-disputes', 'ql-ai', 'ql-audit', 'ql-reports']);
 assert.deepEqual(childIds('admin', 'hub-data'), ['dt-gaps', 'dt-time']);
 assert.deepEqual(childIds('admin', 'hub-org'), ['org-people', 'org-projects']);
 assert.deepEqual(childIds('admin', 'hub-scoring'), ['sc-rubrics', 'sc-weights', 'sc-cycles', 'sc-snapshot']);
 assert.deepEqual(childIds('admin', 'hub-sync'), ['adm-integrations', 'adm-data-integration', 'gt-notify']);
 // Members get four groups; their one analysis page sits with their scores.
 assert.deepEqual(hubs('member').map((hub) => hub.id), ['hub-home', 'hub-work', 'hub-quality', 'hub-data']);
-assert.deepEqual(childIds('member', 'hub-quality'), ['ql-tickets', 'ov-ols', 'ql-disputes']);
+assert.deepEqual(childIds('member', 'hub-quality'), ['ql-tickets', 'ov-ols', 'ql-disputes', 'ql-ai']);
+assert.equal(leavesFor('member').some((leaf) => leaf.route === '/me?tab=analysis'), true);
+assert.equal(leavesFor('lead').some((leaf) => leaf.route === '/team/members'), false);
+assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/team/members'), true);
+assert.equal(leavesFor('lead').some((leaf) => leaf.route === '/teams'), true);
+assert.equal(leavesFor('admin').some((leaf) => leaf.text.includes('วันหยุด')), true);
+assert.equal(leavesFor('member').some((leaf) => leaf.text.includes('AI & Spike')), true);
+assert.equal(leavesFor('member').some((leaf) => leaf.route === '/me/privacy'), true);
 
 for (const role of ROLES) {
   const leaves = leavesFor(role);
   assert.ok(childIds(role, 'hub-home').includes('me-bento'), `${role} opens their own first page`);
   assert.equal(canOpenRoute('/me/time', role), true, `${role} can still open the old calendar link`);
-  for (const route of ['/quality/ai', '/org/structure']) {
-    assert.ok(!leaves.some((leaf) => leaf.route === route), `${role}: ${route} is not a menu entry of its own`);
-  }
+  assert.ok(!leaves.some((leaf) => leaf.route === '/org/structure'), `${role}: /org/structure is not a menu entry of its own`);
+  assert.ok(leaves.some((leaf) => leaf.route === '/quality/ai'), `${role}: AI & Spike is in the scores menu`);
   for (const leaf of leaves) assert.ok(canOpenRoute(leaf.route, role), `${role} cannot open ${leaf.route}`);
   // No two entries share a name. A group with a single page may carry that page's name.
   const groups = hubs(role).filter((hub) => (hub.children?.length ?? 0) > 1);
@@ -54,10 +61,16 @@ for (const role of ROLES) {
   }
 }
 
-// The org chart is a tab of พนักงาน & ทีม. The AI & Spike page opens from old links only, without a tab bar.
+// The org chart is a tab of พนักงาน & ทีม. AI & Spike is a tab of the scores hub.
 assert.equal(buildContextualTabs('/org/structure', 'admin').find((tab) => tab.active)?.route, '/workspace/people');
 assert.equal(matchNavId('/quality/ai', 'admin'), 'hub-quality');
-assert.deepEqual(buildContextualTabs('/quality/ai', 'admin'), []);
+assert.equal(buildContextualTabs('/quality/ai', 'admin').find((tab) => tab.active)?.route, '/quality/ai');
+assert.equal(matchNavId('/me?tab=analysis', 'member'), 'hub-quality');
+assert.equal(screenTitle('/me?tab=analysis', 'member'), 'วิเคราะห์คะแนนของฉัน');
+assert.equal(matchNavId('/team/schedule?tab=holidays', 'lead'), 'hub-git');
+assert.equal(screenTitle('/team/schedule?tab=holidays', 'lead'), 'วันหยุดบริษัท');
+assert.equal(screenTitle('/this-route-does-not-exist', 'admin'), 'ไม่พบหน้านี้');
+assert.equal(screenTitle('/analytics', 'admin'), 'ไม่พบหน้านี้');
 
 // My own page and the team's are two menu entries: each links to the other, with the filters kept.
 const SCOPE_PAIRS = [

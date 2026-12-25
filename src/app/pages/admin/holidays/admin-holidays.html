@@ -14,6 +14,7 @@
         [value]="'' + year()"
         (valueChange)="setYear($event)"
       />
+      @if (canManage()) {
       <app-sf-button
         cssClass="e-info e-small"
         type="button"
@@ -27,6 +28,7 @@
       <app-sf-button cssClass="e-success e-small" type="button" iconCss="e-icons e-plus" (click)="openCreate()">
         เพิ่มวันหยุด
       </app-sf-button>
+      }
     </div>
   </app-page-head>
   }
@@ -78,7 +80,7 @@
   <div notices>
     @if (!loading() && !hrplusConfigured()) {
       <p class="holiday-notice">
-        ยังไม่ได้ตั้งค่า <code>HRPLUS_TOKEN</code> บนเซิร์ฟเวอร์ จึงซิงก์จาก HRPlus ไม่ได้ เพิ่มวันหยุดเองได้ตามปกติ
+        {{ canManage() ? 'ยังไม่ได้ตั้งค่า HRPLUS_TOKEN บนเซิร์ฟเวอร์ จึงซิงก์จาก HRPlus ไม่ได้ เพิ่มวันหยุดเองได้ตามปกติ' : 'ยังไม่ได้ตั้งค่า HRPLUS_TOKEN บนเซิร์ฟเวอร์ จึงซิงก์จาก HRPlus ไม่ได้' }}
       </p>
     }
     @if (lastSync()) {
@@ -89,7 +91,7 @@
   <app-section-card
     main
     [title]="view() === 'calendar' ? 'ปฏิทินปี ' + year() + ' (พ.ศ. ' + yearBe() + ')' : 'รายการวันหยุดปี ' + year() + ' (พ.ศ. ' + yearBe() + ')'"
-    [subtitle]="view() === 'calendar' ? 'คลิกวันหยุดเพื่อแก้ไข หรือคลิกวันว่างเพื่อเพิ่มวันหยุด' : 'คลิกแถวเพื่อแก้ไข'"
+    [subtitle]="canManage() ? (view() === 'calendar' ? 'คลิกวันหยุดเพื่อแก้ไข หรือคลิกวันว่างเพื่อเพิ่มวันหยุด' : 'คลิกแถวเพื่อแก้ไข') : 'ดูวันหยุดบริษัทได้อย่างเดียว · แก้ไขได้เฉพาะผู้ดูแลระบบ'"
     [badge]="yearHolidays().length + ' วัน'"
     badgeTone="info"
     [loading]="loading()"
@@ -104,6 +106,7 @@
             (valueChange)="setYear($event)"
           />
         </div>
+        @if (canManage()) {
         <div class="list-toolbar__right">
           <app-sf-button
             cssClass="e-info e-small"
@@ -119,6 +122,7 @@
             เพิ่มวันหยุด
           </app-sf-button>
         </div>
+        }
       </div>
     }
     @if (view() === 'calendar') {
@@ -160,7 +164,7 @@
               <ul class="holiday-month__list">
                 @for (h of month.holidays; track h.date) {
                   <li [class.is-inactive]="!h.active">
-                    <button type="button" (click)="openEdit(h)">
+                    <button type="button" (click)="canManage() && openEdit(h)">
                       <span class="holiday-month__date tabular-nums">{{ +h.date.slice(8) }}</span>
                       <span class="holiday-month__name">{{ h.nameTh }}</span>
                       @if (h.source === 'manual') {
@@ -182,7 +186,7 @@
       </div>
     } @else {
       @if (!loading() && gridRows().length === 0) {
-        <p class="fine m-0">ยังไม่มีวันหยุดในปีนี้ กด“ซิงก์จาก HRPlus”หรือ“เพิ่มวันหยุด”</p>
+        <p class="fine m-0">{{ canManage() ? 'ยังไม่มีวันหยุดในปีนี้ กด“ซิงก์จาก HRPlus”หรือ“เพิ่มวันหยุด”' : 'ยังไม่มีวันหยุดในปีนี้' }}</p>
       } @else {
         <div class="pb-16">
           <app-sf-grid
