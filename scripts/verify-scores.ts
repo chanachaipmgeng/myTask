@@ -1091,7 +1091,7 @@ assert.deepEqual(
   buildContextualTabs('/quality/data-gaps', 'lead').map((tab) => tab.route),
   ['/quality/data-gaps', '/quality/time-audit'],
 );
-assert.deepEqual(buildContextualTabs('/quality/tickets', 'member').map((tab) => tab.route), ['/quality/tickets', '/insights/ols', '/quality/disputes']);
+assert.deepEqual(buildContextualTabs('/quality/tickets', 'member').map((tab) => tab.route), ['/quality/tickets', '/me?tab=analysis', '/quality/disputes', '/quality/ai']);
 assert.equal(buildContextualTabs('/work/board', 'lead').length, 0);
 assert.equal(matchNavId('/admin/rubrics', 'admin'), 'hub-scoring');
 assert.equal(matchNavId('/admin/snapshot-check', 'admin'), 'hub-scoring');
@@ -1100,7 +1100,7 @@ assert.equal(matchNavId('/admin?tab=scoring', 'admin'), 'hub-scoring');
 assert.equal(matchNavId('/admin?tab=rbac', 'admin'), 'hub-admin');
 assert.equal(matchNavId('/admin', 'admin'), 'hub-admin');
 assert.equal(matchNavId('/integrations', 'admin'), 'hub-sync');
-assert.equal(matchNavId('/admin/holidays', 'admin'), 'hub-org');
+assert.equal(matchNavId('/admin/holidays', 'admin'), 'hub-git');
 assert.equal(matchNavId('/admin/data-integration', 'admin'), 'hub-sync');
 assert.equal(matchNavId('/admin/master-data', 'admin'), 'hub-admin');
 assert.equal(matchNavId('/admin/feedback', 'admin'), 'hub-admin');
@@ -1117,9 +1117,9 @@ const childRoutes = (role: 'admin' | 'lead' | 'member', hub: string) =>
     ?.children?.map((child) => child.route + (child.queryParams ? `?${new URLSearchParams(child.queryParams)}` : ''));
 assert.deepEqual(childRoutes('member', 'hub-data'), ['/quality/data-gaps', '/quality/time-audit']);
 assert.deepEqual(childRoutes('lead', 'hub-work')?.includes('/work/backlog?assign=unassigned'), false);
-assert.deepEqual(childRoutes('lead', 'hub-git'), ['/cockpit', '/team', '/team/members', '/team/schedule', '/team/time', '/mygit']);
+assert.deepEqual(childRoutes('lead', 'hub-git'), ['/cockpit', '/team', '/team/schedule', '/team/schedule?tab=holidays', '/team/time', '/mygit', '/teams']);
 assert.deepEqual(childRoutes('admin', 'hub-scoring'), ['/admin/rubrics', '/admin/scoring', '/admin/cycles', '/admin/snapshot-check']);
-assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/quality/disputes', '/quality/audit', '/reports']);
+assert.deepEqual(childRoutes('lead', 'hub-quality'), ['/quality/tickets', '/people', '/quality/disputes', '/quality/ai', '/quality/audit', '/reports']);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=cycles'), false);
 assert.equal(isNavChildActive({ route: '/admin' }, '/admin?tab=rbac'), true);
 assert.equal(isNavChildActive({ route: '/admin', queryParams: { tab: 'cycles' } }, '/admin?tab=cycles'), true);
@@ -1127,7 +1127,7 @@ assert.equal(isNavChildActive({ route: '/mygit' }, '/mygit?scope=mine'), false);
 assert.equal(isNavChildActive({ route: '/work/board' }, '/work/board/123'), true);
 const adminTabs = buildContextualTabs('/admin/cycles', 'admin');
 assert.equal(adminTabs.find((tab) => tab.active)?.route, '/admin/cycles');
-assert.equal(buildContextualTabs('/insights/ols', 'member').find((tab) => tab.active)?.route, '/insights/ols');
+assert.equal(buildContextualTabs('/me?tab=analysis', 'member').length, 0);
 assert.equal(leavesFor('member').some((leaf) => leaf.route === '/reports'), false);
 assert.equal(leavesFor('lead').some((leaf) => leaf.route === '/reports'), true);
 assert.equal(leavesFor('admin').some((leaf) => leaf.route === '/admin/cycles'), true);
@@ -1136,7 +1136,7 @@ assert.equal(isManagerOrAdminOnlyPath('/reports'), true);
 // Navigation & role audit (A4–A6, A8, B3, C1): a member has no「ทีม」hub, so their own calendar and Git
 // open from the tabs of「หน้าแรก」, and every page a member can open highlights a hub they have.
 for (const role of ['member', 'lead', 'admin'] as const) {
-  assert.deepEqual(childRoutes(role, 'hub-home'), ['/me']);
+  assert.deepEqual(childRoutes(role, 'hub-home'), ['/me', '/me/privacy']);
 }
 for (const url of ['/team', '/team/time', '/mygit?scope=mine', '/me?tab=schedule', '/me?tab=git', '/workspace/people/aphisit', '/org/projects/9102']) {
   assert.ok(idsFor('member').includes(matchNavId(url, 'member')), `member hub for ${url}`);
@@ -1186,7 +1186,6 @@ for (const [url, role] of [
   ['/quality/data-gaps', 'member'],
   ['/quality/time-audit', 'member'],
   ['/mygit', 'lead'],
-  ['/insights/ols', 'member'],
   ['/admin/cycles', 'admin'],
   ['/admin/scoring', 'admin'],
 ] as const) {

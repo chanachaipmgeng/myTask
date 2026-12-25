@@ -9,6 +9,7 @@ import {
   isIsoDate,
   isWeekendDate,
 } from '../../../../../shared/domain/holidays';
+import { actualRole, effectiveRole } from '../../../core/admin-settings';
 import { ApiClient } from '../../../core/api-client';
 import { ScorecardService } from '../../../core/scorecard.service';
 import { ShellNotice } from '../../../core/shell-notice';
@@ -102,6 +103,8 @@ function emptyForm(date = ''): HolidayForm {
 })
 export class AdminHolidaysPage implements OnInit {
   readonly embedded = input(false);
+  /** Leads can open the calendar. Only an admin adds, edits, or syncs a holiday. */
+  protected readonly canManage = computed(() => effectiveRole() === 'admin' || actualRole() === 'admin');
   protected readonly pageName = pageName;
   protected readonly pageCrumb = pageCrumb;
   private readonly api = inject(ApiClient);
@@ -247,18 +250,19 @@ export class AdminHolidaysPage implements OnInit {
   }
 
   protected dayTitle(cell: DayCell): string {
-    if (!cell.holiday) return cell.weekend ? '' : 'คลิกเพื่อเพิ่มวันหยุดวันนี้';
+    if (!cell.holiday) return cell.weekend || !this.canManage() ? '' : 'คลิกเพื่อเพิ่มวันหยุดวันนี้';
     const h = cell.holiday;
     return `${h.nameTh}${h.nameEn ? ` · ${h.nameEn}` : ''}${h.active ? '' : ' (ปิดใช้)'}`;
   }
 
   protected onDayClick(cell: DayCell): void {
-    if (!cell.inMonth) return;
+    if (!cell.inMonth || !this.canManage()) return;
     if (cell.holiday) this.openEdit(cell.holiday);
     else this.openCreate(cell.date);
   }
 
   protected onRowSelected(args: { data?: unknown }): void {
+    if (!this.canManage()) return;
     const raw = Array.isArray(args.data) ? args.data[0] : args.data;
     if (raw && typeof raw === 'object' && 'date' in raw) this.openEdit(raw as PublicHoliday);
   }

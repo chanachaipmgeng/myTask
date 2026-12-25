@@ -219,6 +219,9 @@ export class TeamDashboard {
 
   /** Member: per-person scores of teammates (snapshot table, heatmap) stay hidden. */
   protected readonly showPeopleScores = computed(() => effectiveRole() !== 'member');
+  /** Lead has one people list. Admin keeps the team roster separate from the org directory. */
+  protected readonly peopleListRoute = computed(() => (effectiveRole() === 'lead' ? '/workspace/people' : '/team/members'));
+  protected readonly peopleListLabel = computed(() => (effectiveRole() === 'lead' ? 'คนในทีม' : 'สมาชิกทีม'));
 
   protected readonly teamTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'charts', label: 'กราฟแนวโน้ม & โควตา' },

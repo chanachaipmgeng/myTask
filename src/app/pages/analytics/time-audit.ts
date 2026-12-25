@@ -2,7 +2,7 @@ import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { buildBottlenecks } from '../../core/analytics';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
@@ -65,6 +65,7 @@ export class TimeAuditPage {
   protected readonly pageName = pageName;
   protected readonly pageCrumb = pageCrumb;
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly scorecard = inject(ScorecardService);
   private readonly workspace = inject(WorkspaceFilter);
   /** App tickets plus every ticket closed this year: the numbers here must not come from the capped list. */
@@ -146,6 +147,15 @@ export class TimeAuditPage {
     .subscribe((params) => {
       if (params.get('tab') === 'bottlenecks' && this.canSeeBottlenecks()) {
         this.viewTab.set('bottlenecks');
+      } else if (params.get('tab') === 'bottlenecks') {
+        // A member has no bottlenecks chip. Drop the query so the address matches the table that is selected.
+        this.viewTab.set('table');
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tab: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
       }
     });
   protected readonly report = computed(() =>

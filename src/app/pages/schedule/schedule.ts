@@ -163,23 +163,25 @@ export class SchedulePage {
   private readonly workspace = inject(WorkspaceFilter);
   protected readonly browse = inject(TicketBrowseState);
   protected readonly isAdmin = computed(() => effectiveRole() === 'admin' || actualRole() === 'admin');
+  /** Anyone who can open the team calendar can open the company holiday tab. Only an admin edits it. */
+  protected readonly canSeeHolidayTab = computed(() => effectiveRole() !== 'member');
+  protected readonly scheduleTabOptions = computed<FilterChipOption[]>(() => [
+    { id: 'calendar', label: 'ปฏิทินทีม & วันลา' },
+    { id: 'holidays', label: this.isAdmin() ? 'จัดการวันหยุดบริษัท' : 'วันหยุดบริษัท' },
+  ]);
   private readonly holidaysDialog = viewChild<SfDialogComponent>('holidaysDialog');
   protected readonly holidaysDialogOpen = signal(false);
   protected readonly scheduleTab = signal<'calendar' | 'holidays'>('calendar');
-  protected readonly scheduleTabOptions: FilterChipOption[] = [
-    { id: 'calendar', label: 'ปฏิทินทีม & วันลา' },
-    { id: 'holidays', label: 'จัดการวันหยุดบริษัท' },
-  ];
   private readonly queryTab = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('tab'))),
     { initialValue: this.route.snapshot.queryParamMap.get('tab') },
   );
   private readonly syncTabEffect = effect(() => {
     const tab = this.queryTab();
-    this.scheduleTab.set(tab === 'holidays' && this.isAdmin() ? 'holidays' : 'calendar');
+    this.scheduleTab.set(tab === 'holidays' && this.canSeeHolidayTab() ? 'holidays' : 'calendar');
   });
   protected setScheduleTab(tab: string): void {
-    const next = tab === 'holidays' && this.isAdmin() ? 'holidays' : 'calendar';
+    const next = tab === 'holidays' && this.canSeeHolidayTab() ? 'holidays' : 'calendar';
     this.scheduleTab.set(next);
     void this.router.navigate([], {
       relativeTo: this.route,

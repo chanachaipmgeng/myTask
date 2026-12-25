@@ -33,6 +33,7 @@ import type { ClosedTicketsSource } from '../../core/closed-tickets-source';
 import { ApiClient } from '../../core/api-client';
 import { ChartDrillService } from '../../core/chart-drill.service';
 import { canOpen } from '../../core/route-access';
+import { effectiveRole } from '../../core/admin-settings';
 import { projectDetailCommands } from '../../core/project-link';
 import { ScorecardService } from '../../core/scorecard.service';
 import { GITLAB_LINK_LABEL, GitLabLinkStatusService } from '../../core/gitlab-link-status.service';
@@ -144,6 +145,8 @@ export class PersonViewComponent {
   readonly mine = input(false);
   /** Rendered as the signed-in person's first page, not as a person page opened from the directory. */
   readonly home = input(false);
+  /** Members have no team hub, so the first page links to the team overview they can open. */
+  protected readonly memberHome = computed(() => this.home() && effectiveRole() === 'member');
   /** Open work plus the closed tickets this page's numbers must count. */
   readonly tickets = input.required<readonly Ticket[]>();
   readonly closedPending = input(false);

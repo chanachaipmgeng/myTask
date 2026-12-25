@@ -1,7 +1,7 @@
 <section id="schedule-page" class="page schedule-page">
   <app-page-head
-    [title]="pageName('gt-team-sched')"
-    description="แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน"
+    [title]="scheduleTab() === 'holidays' ? pageName('gt-holidays') : pageName('gt-team-sched')"
+    [description]="scheduleTab() === 'holidays' ? 'วันหยุดบริษัทที่ใช้หักวันทำงานของทีม · หัวหน้าทีมดูได้อย่างเดียว ผู้ดูแลระบบแก้ไขได้' : 'แต่ละคนเป็นแถว ใบงานเป็นช่วงจากวันเริ่มจริงถึงวันครบกำหนด ถ้าไม่มีวันครบกำหนดใช้วันส่งครั้งแรก แถบสีส้มคือใบที่เลื่อนจากสัปดาห์ที่กำหนดส่งครั้งแรก ปฏิทินนี้อ่านอย่างเดียว ไม่เขียนวันกลับไปที่ใบงาน'"
   >
     <div actions class="flex flex-wrap items-center gap-2">
       <app-sf-button
@@ -16,10 +16,10 @@
     </div>
   </app-page-head>
 
-  @if (isAdmin()) {
+  @if (canSeeHolidayTab()) {
     <div class="mb-3">
       <app-filter-chips
-        [options]="scheduleTabOptions"
+        [options]="scheduleTabOptions()"
         [value]="scheduleTab()"
         (valueChange)="setScheduleTab($event)"
       />
@@ -305,7 +305,7 @@
       }
     </div>
   </app-workspace-asidebar>
-  } @else if (isAdmin()) {
+  } @else if (canSeeHolidayTab()) {
     <app-admin-holidays [embedded]="true" />
   }
 </section>
