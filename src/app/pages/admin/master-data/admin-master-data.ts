@@ -332,7 +332,6 @@ export class AdminMasterDataPage {
     { field: 'name', headerText: 'ประเภทใบงาน (OP Type)', width: 200 },
     { field: 'opTypeId', headerText: 'รหัส myProject', width: 126, textAlign: 'Right', cellType: 'code' },
     { field: 'scoringCategory', headerText: 'หมวดคิดคะแนน', width: 130, cellType: 'badge', badgeTone: 'primary' },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 88 },
     { field: 'milestoneLabel', headerText: 'ชนิด', width: 108 },
     { field: 'sourceLabel', headerText: 'แหล่งข้อมูล', width: 96, cellType: 'badge', toneMap: this.sourceToneMap },
     { field: 'activeLabel', headerText: 'สถานะ', width: 92, cellType: 'badge', toneMap: this.activeToneMap },

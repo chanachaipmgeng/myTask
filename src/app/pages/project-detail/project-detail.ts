@@ -713,7 +713,6 @@ export class ProjectDetailPage {
   readonly ticketGridColumns: SfGridColumn[] = [
     { field: 'id', headerText: 'รหัส', width: 100, cellType: 'ticket-link' },
     { field: 'title', headerText: 'หัวข้อใบงาน', minWidth: 200 },
-    { field: 'track', headerText: 'สายงาน', width: 115, cellType: 'badge' },
     { field: 'status', headerText: 'สถานะ', width: 130, cellType: 'badge', filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'assigneeName', headerText: 'ผู้รับผิดชอบ', width: 140, cellType: 'person', personIdField: 'assigneeId' },
     { field: 'estimateMd', headerText: 'ประมาณ MD', width: 95, textAlign: 'Right', format: 'N2' },

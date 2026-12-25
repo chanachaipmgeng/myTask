@@ -233,17 +233,15 @@ export class WorkHandoffPage {
     { field: 'status', headerText: 'สถานะค้าง', width: 140, textAlign: 'Left', filterLabels: WORKFLOW_STATUS_LABEL_TH },
     { field: 'title', headerText: 'ชื่องาน / รายละเอียด', width: 190, textAlign: 'Left' },
     { field: 'owner', headerText: 'เจ้าของงานหลัก', width: 150, textAlign: 'Left', cellType: 'person' },
-    { field: 'ownerTrack', headerText: 'สายเจ้าของ', width: 105, visible: false, cellType: 'badge' },
     { field: 'reviewerOrQa', headerText: 'ผู้ตรวจ/ผู้รับช่วง', width: 150, textAlign: 'Left', cellType: 'person' },
     { field: 'waitDays', headerText: 'ค้างมาแล้ว', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'slaHours', headerText: 'เกณฑ์ SLA', width: 125, textAlign: 'Right', cellType: 'metric', format: 'N0' },
     { field: 'action', headerText: 'การจัดการ', width: 150, textAlign: 'Center' },
   ];
 
-  protected readonly groupBy = signal<'none' | 'track' | 'assignee' | 'status'>('none');
+  protected readonly groupBy = signal<'none' | 'assignee' | 'status'>('none');
   protected readonly groupByChips: FilterChipOption[] = [
     { id: 'none', label: 'ไม่จัดกลุ่ม' },
-    { id: 'track', label: 'ตามสาย' },
     { id: 'assignee', label: 'ตามเจ้าของงาน' },
     { id: 'status', label: 'ตามสถานะ' },
   ];
@@ -251,13 +249,11 @@ export class WorkHandoffPage {
   protected readonly gridOptions = computed<SfGridOptions>(() => {
     const groupBy = this.groupBy();
     const groupField =
-      groupBy === 'track'
-        ? 'ownerTrack'
-        : groupBy === 'assignee'
-          ? 'owner'
-          : groupBy === 'status'
-            ? 'status'
-            : '';
+      groupBy === 'assignee'
+        ? 'owner'
+        : groupBy === 'status'
+          ? 'status'
+          : '';
     return listGridOptions({
       id: 'work-handoff-grid-v4',
       filtering: 'Excel',
@@ -272,7 +268,7 @@ export class WorkHandoffPage {
   });
 
   protected setGroupBy(id: string): void {
-    if (id === 'track' || id === 'assignee' || id === 'status' || id === 'none') {
+    if (id === 'assignee' || id === 'status' || id === 'none') {
       this.groupBy.set(id);
     }
   }

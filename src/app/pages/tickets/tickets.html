@@ -196,9 +196,6 @@
     <ng-template #titleTpl let-data>
       <span class="block truncate" [title]="data.title + (data.module && data.module !== data.title ? ' · ' + data.module : '')">{{ data.title }}</span>
     </ng-template>
-    <ng-template #trackTpl let-data>
-      <app-status-badge [value]="data.trackLabel" [toneMap]="trackToneMap"></app-status-badge>
-    </ng-template>
     <ng-template #typeTpl let-data>
       <app-status-badge [label]="data.displayType" [tone]="typeTone(data.displayType)"></app-status-badge>
     </ng-template>
@@ -260,7 +257,6 @@
         title: titleTpl,
         workflowStatus: wfStatusTpl,
         manage: manageTpl,
-        trackLabel: trackTpl,
         displayType: typeTpl,
         assignee: assigneeTpl,
         weekOffsetLabel: weekTpl,

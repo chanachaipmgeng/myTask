@@ -63,7 +63,6 @@ export class QueuePage {
   protected readonly sizeLabel = sizeDisplayLabel;
   protected readonly capacityColumns: SfGridColumn[] = [
     { field: 'personLabel', headerText: 'พนักงาน', width: 220, cellType: 'person', personIdField: 'id' },
-    { field: 'trackLabel', headerText: 'สาย', width: 120, cellType: 'badge' },
     { field: 'level', headerText: 'ระดับ', width: 105, cellType: 'badge' },
     { field: 'quota', headerText: 'โควต้า', width: 95, textAlign: 'Right', format: 'N1', cellType: 'metric' },
     { field: 'openMd', headerText: 'MD ที่เปิดอยู่', width: 120, textAlign: 'Right', format: 'N2', cellType: 'metric' },

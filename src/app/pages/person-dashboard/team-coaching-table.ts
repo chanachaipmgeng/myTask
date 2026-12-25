@@ -58,7 +58,6 @@ export class TeamCoachingTableComponent {
 
   protected readonly columns: SfGridColumn[] = [
     { field: 'nickname', headerText: 'พนักงาน', width: 160 },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 95 },
     { field: 'trendLabel', headerText: 'แนวโน้ม', width: 155 },
     { field: 'trendSlope', headerText: 'เปลี่ยนต่อเดือน', width: 100, textAlign: 'Right', format: 'N2' },
     { field: 'onTimePct', headerText: 'ตรงเวลา %', width: 98, textAlign: 'Right', format: 'N1' },

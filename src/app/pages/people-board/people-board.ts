@@ -18,7 +18,6 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   toneForAlertLabel,
-  trackToneMap,
   type BadgeTone,
   ClosedDataNoticeComponent,
   TimeCoverageNoticeComponent,
@@ -102,7 +101,6 @@ export class PeopleBoard {
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'personLabel', headerText: 'พนักงาน', width: 245, isFrozen: true },
     { field: 'levelLabel', headerText: 'ระดับ', width: 110 },
-    { field: 'trackLabel', headerText: 'สาย', width: 110 },
     { field: 'quota', headerText: 'โควต้า', width: 95, textAlign: 'Right', format: 'N1' },
     { field: 'openCount', headerText: 'งานค้าง', width: 85, textAlign: 'Right' },
     { field: 'closedCount', headerText: 'ปิดแล้ว', width: 105, textAlign: 'Right' },
@@ -134,7 +132,6 @@ export class PeopleBoard {
     pdfExport: true,
     exportFileName: 'people-scorecard',
   });
-  protected readonly trackToneMap = trackToneMap;
   /** Board summary over the people shown: index comes from tickets closed this year. */
   protected readonly summary = computed(() => {
     const rows = this.rows();

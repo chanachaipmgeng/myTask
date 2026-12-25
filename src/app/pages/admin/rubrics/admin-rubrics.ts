@@ -494,7 +494,6 @@ export class AdminRubricsPage implements OnInit {
   protected readonly columns: SfGridColumn[] = [
     { field: 'rubric_id', headerText: 'รหัส Rubric', width: 130, isPrimaryKey: true, cellType: 'code' },
     { field: 'category', headerText: 'หมวดหมู่', width: 110, allowEditing: false, textAlign: 'Center', cellType: 'badge' },
-    { field: 'applicable_track', headerText: 'สายงาน', width: 95, textAlign: 'Center', cellType: 'code' },
     { field: 'title', headerText: 'ชื่อเกณฑ์', width: 180 },
     { field: 'paramsSummary', headerText: 'สรุปพารามิเตอร์คำนวณ', width: 220, allowEditing: false },
     { field: 'is_active', headerText: 'เปิดใช้งาน', width: 90, displayAsCheckBox: true, type: 'boolean', textAlign: 'Center' },
@@ -1017,7 +1016,7 @@ export class AdminRubricsPage implements OnInit {
 
   protected async onActionComplete(args: any): Promise<void> {
     if (args.requestType === 'save') {
-      // แก้ในตารางได้เฉพาะชื่อ/สายงาน/เปิดใช้งาน — พารามิเตอร์แก้ผ่านฟอร์ม「ตั้งเกณฑ์」เท่านั้น
+      // แก้ในตารางได้เฉพาะชื่อและเปิดใช้งาน — สายงานและพารามิเตอร์แก้ผ่านฟอร์ม「ตั้งเกณฑ์」
       const row = args.data as RubricGridRow;
       try {
         const patch: Partial<RubricDefinition> = {

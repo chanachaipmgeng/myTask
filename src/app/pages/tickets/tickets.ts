@@ -67,7 +67,6 @@ import {
   dodToneMap,
   toneForAlertLabel,
   toneForTicketType,
-  trackToneMap,
   unplannedYesNoToneMap,
   weekToneMap,
   workflowStatusToneMap,
@@ -269,7 +268,6 @@ export class TicketsPage {
     { field: 'module', headerText: 'โมดูล', width: 130, visible: false },
     { field: 'workflowStatus', headerText: 'สถานะงาน', width: 98, filterLabels: WORKFLOW_STATUS_LABEL_TH, remoteFilter: 'workflowStatus' },
     { field: 'manage', headerText: 'จัดการ', width: 128, allowFiltering: false, allowSorting: false },
-    { field: 'trackLabel', headerText: 'สาย', width: 100, visible: false },
     { field: 'displayType', headerText: 'ชนิด', width: 96, visible: false, remoteFilter: 'displayType' },
     { field: 'size', headerText: 'ขนาด', width: 84, visible: false, remoteFilter: 'size' },
     { field: 'points', headerText: 'แต้มขนาด', width: 88, textAlign: 'Right', visible: false },
@@ -309,10 +307,9 @@ export class TicketsPage {
     { field: 'score', type: 'Average', format: 'N1', prefix: 'เฉลี่ย ' },
   ];
 
-  protected readonly groupBy = signal<'none' | 'track' | 'assignee' | 'project'>('none');
+  protected readonly groupBy = signal<'none' | 'assignee' | 'project'>('none');
   protected readonly groupByChips: FilterChipOption[] = [
     { id: 'none', label: 'ไม่จัดกลุ่ม' },
-    { id: 'track', label: 'ตามสาย' },
     { id: 'assignee', label: 'ตามผู้รับ' },
     { id: 'project', label: 'ตามโมดูล' },
   ];
@@ -320,15 +317,15 @@ export class TicketsPage {
   protected readonly ticketGridOptions = computed<SfGridOptions>(() => {
     const groupBy = this.useRemote() ? 'none' : this.groupBy();
     const groupField =
-      groupBy === 'track' ? 'trackLabel' : groupBy === 'assignee' ? 'assignee' : groupBy === 'project' ? 'module' : '';
+      groupBy === 'assignee' ? 'assignee' : groupBy === 'project' ? 'module' : '';
     return listGridOptions({
       id: this.isMine()
         ? this.useRemote()
-          ? 'my-tickets-score-grid-v18-remote'
-          : 'my-tickets-score-grid-v18'
+          ? 'my-tickets-score-grid-v19-remote'
+          : 'my-tickets-score-grid-v19'
         : this.useRemote()
-          ? 'tickets-score-grid-v18-remote'
-          : 'tickets-score-grid-v18',
+          ? 'tickets-score-grid-v19-remote'
+          : 'tickets-score-grid-v19',
       enablePersistence: true,
       searchKey: this.initialSearch,
       // Online the server opens on the latest closed tickets (remoteSort), which is not a grid column.
@@ -354,11 +351,10 @@ export class TicketsPage {
   });
 
   protected setGroupBy(id: string): void {
-    if (id === 'track' || id === 'assignee' || id === 'project' || id === 'none') {
+    if (id === 'assignee' || id === 'project' || id === 'none') {
       this.groupBy.set(id);
     }
   }
-  protected readonly trackToneMap = trackToneMap;
   protected readonly blockerToneMap = blockerToneMap;
   protected readonly closedToneMap = closedToneMap;
   protected readonly dodToneMap = dodToneMap;

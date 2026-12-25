@@ -143,7 +143,6 @@ export class PersonDirectoryPage {
   protected readonly directoryColumns: SfGridColumn[] = [
     { field: 'nickname', headerText: 'พนักงาน', width: 185, cellType: 'person', personIdField: 'id' },
     { field: 'jobTitle', headerText: 'ตำแหน่ง', width: 180 },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 155, cellType: 'badge' },
     { field: 'level', headerText: 'ระดับ', width: 90, cellType: 'badge' },
     { field: 'openCount', headerText: 'งานเปิด', width: 95, textAlign: 'Right', cellType: 'metric' },
     { field: 'closedCount', headerText: 'ปิดแล้ว', width: 95, textAlign: 'Right', cellType: 'metric' },
@@ -166,7 +165,7 @@ export class PersonDirectoryPage {
       excelExport: true,
       exportFileName: 'people-directory',
       searchKey: this.query(),
-      searchFields: ['nickname', 'fullName', 'jobTitle', 'trackLabel', 'level', 'id'],
+      searchFields: ['nickname', 'fullName', 'jobTitle', 'level', 'id'],
     }),
   );
 

@@ -236,14 +236,6 @@
       </div>
     </ng-template>
 
-    <ng-template #rosterTrackTpl let-data>
-      <app-status-badge
-        [label]="trackShortLabel(data.track)"
-        [value]="data.track"
-        [toneMap]="trackToneMap"
-      />
-    </ng-template>
-
     <ng-template #rosterAccessTpl let-data>
       <app-sf-dropdown
         [items]="accessOptions"
@@ -292,7 +284,6 @@
         [cellTemplates]="{
           nickname: rosterPersonTpl,
           role: rosterRoleTpl,
-          track: rosterTrackTpl,
           access: rosterAccessTpl,
           manager: rosterManagerTpl,
           level: rosterLevelTpl,

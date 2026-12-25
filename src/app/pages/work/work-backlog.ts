@@ -180,7 +180,6 @@ export class WorkBacklog {
   protected readonly columns = computed<SfGridColumn[]>(() => [
     { field: 'id', headerText: 'รหัส', width: 92, cellType: 'ticket-link' },
     { field: 'title', headerText: 'ชื่องาน', width: 190, cellType: 'title-sub' },
-    { field: 'trackLabel', headerText: 'สาย', width: 85, visible: false, cellType: 'badge' },
     { field: 'type', headerText: 'ประเภท', width: 96, visible: false, cellType: 'badge' },
     { field: 'size', headerText: 'ขนาด', width: 72, cellType: 'badge', textAlign: 'Center' },
     { field: 'estimateMd', headerText: 'ประมาณ (MD)', width: 96, textAlign: 'Right', format: 'N2', cellType: 'metric', suffix: ' MD' },

@@ -62,7 +62,6 @@ export class SnapshotCheckPage {
   protected readonly pageCrumb = pageCrumb;
   protected readonly gridColumns: SfGridColumn[] = [
     { field: 'nickname', headerText: 'พนักงาน', width: 160, cellType: 'person', personIdField: 'personId' },
-    { field: 'trackLabel', headerText: 'สายงาน', width: 125, cellType: 'badge' },
     { field: 'previousIndex', headerText: 'ดัชนีงวดก่อน', width: 115, textAlign: 'Right', cellType: 'metric', format: 'N1' },
     { field: 'currentIndex', headerText: 'ดัชนีงวดนี้', width: 125, textAlign: 'Right', cellType: 'progress', format: 'N1' },
     { field: 'diff', headerText: 'ส่วนต่าง', width: 105, textAlign: 'Right', cellType: 'delta', format: 'N1' },

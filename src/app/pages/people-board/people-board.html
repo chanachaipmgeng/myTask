@@ -80,9 +80,6 @@
       <ng-template #personTpl let-data>
         <app-person-avatar [personId]="data.id" [name]="data.personLabel" [showName]="true" size="sm" />
       </ng-template>
-      <ng-template #trackTpl let-data>
-        <app-status-badge [value]="data.trackLabel" [toneMap]="trackToneMap" />
-      </ng-template>
       <ng-template #indexTpl let-data>
         @if (data.index > 0) {
           <div class="grid-index-cell">
@@ -108,7 +105,6 @@
         [columns]="gridColumns"
         [cellTemplates]="{
           personLabel: personTpl,
-          trackLabel: trackTpl,
           index: indexTpl,
           alertLabel: alertTpl
         }"

@@ -774,7 +774,6 @@ export class IntegrationsPage {
   protected readonly typeColumns: SfGridColumn[] = [
     { field: 'name', headerText: 'ประเภทใน myProject', width: 200 },
     { field: 'scoringCategory', headerText: 'หมวดคิดคะแนน', width: 130, cellType: 'badge', badgeTone: 'primary' },
-    { field: 'trackLabel', headerText: 'สายงานตั้งต้น', width: 120 },
   ];
   protected readonly registryGridOptions: SfGridOptions = listGridOptions({ pageSize: 25 });
 

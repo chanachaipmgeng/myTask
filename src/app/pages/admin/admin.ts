@@ -121,7 +121,6 @@ function isAdminSection(id: string): id is AdminSection {
 })
 export class AdminPage {
   protected readonly pageName = pageName;
-  protected readonly trackShortLabel = trackShortLabel;
   protected readonly trackToneMap = trackToneMap;
   protected readonly Math = Math;
   private readonly scorecard = inject(ScorecardService);
@@ -489,7 +488,6 @@ export class AdminPage {
   protected readonly rosterGridColumns: SfGridColumn[] = [
     { field: 'nickname', headerText: 'พนักงาน', width: 165 },
     { field: 'role', headerText: 'ตำแหน่ง / อีเมล', width: 165, visible: false },
-    { field: 'track', headerText: 'สายงาน', width: 80, textAlign: 'Center' },
     { field: 'access', headerText: 'บทบาท (Role)', width: 135 },
     { field: 'manager', headerText: 'หัวหน้าสายงาน', width: 140 },
     { field: 'level', headerText: 'ระดับ', width: 95 },

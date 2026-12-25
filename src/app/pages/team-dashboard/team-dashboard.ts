@@ -334,7 +334,6 @@ export class TeamDashboard {
 
   protected readonly snapshotColumns: SfGridColumn[] = [
     { field: 'nickname', headerText: 'พนักงาน', width: 175, cellType: 'person', personIdField: 'personId' },
-    { field: 'trackLabel', headerText: 'สาย', width: 115, cellType: 'badge' },
     { field: 'index', headerText: 'ดัชนี', width: 140, format: 'N1', cellType: 'progress' },
     { field: 'closedCount', headerText: 'ใบปิด', width: 90, textAlign: 'Right', cellType: 'metric' },
     { field: 'closedMd', headerText: 'MD ปิด', width: 105, textAlign: 'Right', format: 'N2', cellType: 'metric' },
