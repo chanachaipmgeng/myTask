@@ -66,14 +66,16 @@
   >
     <div class="admin-projects-toolbar">
       <div class="admin-projects-toolbar__filters">
-        <div class="admin-projects-toolbar__search">
-          <app-sf-textbox
-            [value]="searchQuery()"
-            [options]="{ placeholder: 'ค้นหาชื่อหรือรหัสโปรเจกต์...', clearButton: true }"
-            (valueInput)="onSearchInput($event)"
-            (valueChange)="onSearchInput($event)"
-          />
-        </div>
+        @if (viewMode() === 'cards') {
+          <div class="admin-projects-toolbar__search">
+            <app-sf-textbox
+              [value]="searchQuery()"
+              [options]="{ placeholder: 'ค้นหาชื่อหรือรหัสโปรเจกต์...', clearButton: true }"
+              (valueInput)="onSearchInput($event)"
+              (valueChange)="onSearchInput($event)"
+            />
+          </div>
+        }
 
         <div class="admin-projects-toolbar__sort">
           <app-sf-dropdown
@@ -99,7 +101,7 @@
       </div>
     </div>
 
-    @if (loading()) {
+    @if (loading() && projects().length === 0) {
       <p class="admin-projects-empty">กำลังโหลดโปรเจกต์…</p>
     } @else if (viewMode() === 'cards') {
       <div class="admin-projects-card-grid" role="list">
@@ -350,7 +352,7 @@
             active: activeTpl,
             actions: actionsTpl
           }"
-          [options]="gridOptions"
+          [options]="gridOptions()"
           (dataStateChange)="onGridDataStateChange($event)"
         />
       </div>

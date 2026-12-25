@@ -702,7 +702,6 @@ export class ProjectDetailPage {
     paging: true,
     pageSize: 15,
     pageSizes: [10, 15, 25, 50],
-    search: false,
     height: 'auto',
     filtering: 'Excel',
     columnChooser: true,

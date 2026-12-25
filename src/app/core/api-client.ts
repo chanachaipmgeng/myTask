@@ -149,6 +149,11 @@ export interface ListPageResult<T> {
   count?: number;
 }
 
+/** คำค้นจาก DataStateChange ของตาราง — ว่างเมื่อผู้ใช้ล้างช่องค้นหา */
+export function gridStateSearch(state: { search?: { key?: string }[] }): string {
+  return state.search?.find((item) => !!item.key?.trim())?.key?.trim() ?? '';
+}
+
 /** แปลง DataStateChange ของ Syncfusion Grid → ListQueryParams */
 export function listQueryFromGridState(state: {
   skip?: number;

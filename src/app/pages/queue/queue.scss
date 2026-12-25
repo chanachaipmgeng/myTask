@@ -1,0 +1,8 @@
+:host {
+  display: block;
+}
+
+.queue-capacity-row {
+  border-color: var(--nested-line, var(--line));
+  background: var(--nested-fill, var(--card));
+}

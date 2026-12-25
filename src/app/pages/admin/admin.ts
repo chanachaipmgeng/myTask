@@ -577,11 +577,11 @@ export class AdminPage {
 
   protected readonly rosterGridOptions: SfGridOptions = listGridOptions({
     id: 'admin-roster-grid-v2',
-    search: false,
     columnChooser: true,
     excelExport: true,
     csvExport: true,
     exportFileName: 'team-roster-roles',
+    searchFields: ['nickname', 'fullName', 'email', 'role', 'jobTitle', 'id', 'department', 'track', 'level', 'access'],
   });
 
   protected rosterTeamName(person: Person): string {
@@ -632,7 +632,7 @@ export class AdminPage {
 
   protected readonly hasRosterFilter = computed(
     () =>
-      !!this.personQuery().trim() ||
+      (this.rosterViewMode() === 'card' && !!this.personQuery().trim()) ||
       !!this.rosterTeamFilter() ||
       this.rosterTrackFilter() !== 'All' ||
       !!this.rosterRoleFilter(),
@@ -667,7 +667,7 @@ export class AdminPage {
   }
 
   protected readonly filteredRoster = computed(() => {
-    const q = this.personQuery().trim().toLowerCase();
+    const q = this.rosterViewMode() === 'card' ? this.personQuery().trim().toLowerCase() : '';
     const team = this.rosterTeamFilter();
     const track = this.rosterTrackFilter();
     const role = this.rosterRoleFilter();

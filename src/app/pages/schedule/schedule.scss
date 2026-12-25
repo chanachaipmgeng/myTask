@@ -326,6 +326,15 @@
   color: #ffffff !important;
 }
 
+.schedule-aside-item {
+  border-color: var(--nested-line, var(--line));
+  background: var(--nested-fill, var(--surface));
+}
+
+.schedule-aside-item:hover {
+  border-color: color-mix(in srgb, var(--primary, #2746b3) 50%, transparent);
+}
+
 .schedule-leave-source {
   margin-bottom: 12px;
 }

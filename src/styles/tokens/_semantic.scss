@@ -54,6 +54,8 @@ html.e-dark-mode {
   --border-glow: color-mix(in srgb, var(--ai-accent) 34%, transparent);
   --color-bg-subtle: rgba(17, 21, 38, 0.72);
   --color-border-subtle: rgba(148, 163, 255, 0.12);
+  --nested-fill: color-mix(in srgb, #0f1838 80%, transparent);
+  --nested-line: transparent;
   --color-fg-default: #e6ecff;
 
   --nav-grad-from: #12182c;
@@ -141,6 +143,8 @@ html.e-light-mode {
   --blur-glass: blur(22px) saturate(158%);
   --color-bg-subtle: #f5f7fc;
   --color-border-subtle: rgba(26, 39, 68, 0.08);
+  --nested-fill: color-mix(in srgb, var(--primary) 8%, #ffffff);
+  --nested-line: color-mix(in srgb, var(--primary) 16%, transparent);
   --color-fg-default: #1a2744;
 
   --nav-grad-from: var(--brand-1);

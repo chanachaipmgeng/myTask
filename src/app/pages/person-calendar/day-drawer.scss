@@ -68,8 +68,8 @@
   gap: 2px;
   padding: 0.45rem 0.65rem;
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, #94a3b8 22%, transparent);
-  background: color-mix(in srgb, #94a3b8 5%, transparent);
+  border: 1px solid var(--nested-line, color-mix(in srgb, #94a3b8 22%, transparent));
+  background: var(--nested-fill, color-mix(in srgb, #94a3b8 5%, transparent));
 }
 
 .muted {

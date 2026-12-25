@@ -41,7 +41,6 @@ export class HeldTicketsComponent {
   protected readonly gridOptions = computed<SfGridOptions>(() =>
     listGridOptions({
       id: 'my-held-tickets-grid-v2',
-      search: false,
       filtering: 'Excel',
       exportFileName: this.personName() ? 'held-tickets' : 'my-held-tickets',
     }),

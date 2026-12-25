@@ -208,7 +208,6 @@ export class WorkBacklog {
       excelExport: true,
       csvExport: true,
       exportFileName: this.isMine() ? 'my-backlog' : 'team-backlog',
-      search: false,
     }),
   );
 

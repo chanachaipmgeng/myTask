@@ -18,6 +18,7 @@ import {
   ListQueryParams,
   gridFilterPredicates,
   remoteFilterFieldMap,
+  gridStateSearch,
   listQueryFromGridState,
 } from '../../core/api-client';
 import { ScorecardService } from '../../core/scorecard.service';
@@ -63,7 +64,6 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
-import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 import { WorkHubFilter } from './work-hub-filter';
 
 const WORK_LIST_REMOTE_SORT = new Set([
@@ -96,7 +96,6 @@ const WORK_LIST_REMOTE_SORT = new Set([
     PersonAvatarComponent,
     SfGridComponent,
     SfMessageComponent,
-    SfTextBoxComponent,
     TicketBrowseBarComponent,
   ],
   templateUrl: './work-list.html',
@@ -252,7 +251,7 @@ export class WorkList {
       csvExport: true,
       pdfExport: true,
       exportFileName: this.isMine() ? 'my-work-list' : 'team-work-list',
-      search: false,
+      searchKey: this.initialSearch,
       remote: this.useRemote(),
     }),
   );
@@ -265,7 +264,12 @@ export class WorkList {
     this.browse.snapshot(this.selfId(), viewerTeamId(this.scorecard.people(), this.selfId())),
   );
 
-  private readonly hubOptions = computed(() => this.hub.filterOptions(this.scorecard.people(), true));
+  private readonly initialSearch = this.hub.query().trim();
+  /** สัปดาห์/ถังวันของหน้ารายการ — คำค้นอยู่ที่ช่องค้นหาของตาราง */
+  private readonly hubOptions = computed(() => ({
+    ...this.hub.filterOptions(this.scorecard.people(), true),
+    query: '',
+  }));
 
   /** ใบที่ผ่านสัปดาห์/ถังวัน/ค้นหา และทีม-สายจาก Global — คนที่เลือกบน Global มาก่อนแถบสถานะ */
   private readonly peopleTickets = computed(() =>
@@ -432,8 +436,9 @@ export class WorkList {
       this.remoteSort.set('id');
     }
     if (mapped.dir) this.remoteDir.set(mapped.dir);
-    if (mapped.q != null) {
-      this.hub.query.set(mapped.q);
+    const nextSearch = gridStateSearch(state);
+    if (nextSearch !== this.hub.query().trim()) {
+      this.hub.query.set(nextSearch);
       this.remotePage.set(1);
     }
     const filters = gridFilterPredicates(

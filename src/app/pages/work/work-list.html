@@ -21,16 +21,6 @@
       queryParamsHandling="preserve"
     >ดูคะแนนตอนปิด →</app-sf-button>
     <div class="list-toolbar">
-      <div class="list-toolbar__left">
-        <app-sf-textbox class="!w-[240px] max-w-full"
-          placeholder="ค้นหารหัสหรือชื่อใบ..."
-          [value]="hub.query()"
-          [clearButton]="true"
-          width="240px"
-          (valueInput)="hub.query.set($event)"
-          (valueChange)="hub.query.set($event)"
-        />
-      </div>
       <div class="list-toolbar__right">
         @if (hub.dueBucket() === 'thisWeek') {
           <app-filter-chips class="!w-auto"

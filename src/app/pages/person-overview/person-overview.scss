@@ -105,14 +105,11 @@
 .me-todo-list {
   display: flex;
   flex-direction: column;
+  gap: 6px;
 }
 
 .me-todo-wrap {
-  border-bottom: 1px solid var(--color-border-subtle);
-
-  &:last-child {
-    border-bottom: 0;
-  }
+  border-bottom: 0;
 }
 
 .me-todo-row {
@@ -120,12 +117,14 @@
   align-items: center;
   gap: 12px;
   padding: 11px 8px;
-  border-radius: 12px;
+  border: 1px solid var(--nested-line);
+  border-radius: var(--radius-tile, 10px);
+  background: var(--nested-fill);
   cursor: pointer;
   transition: background-color 150ms ease;
 
   &:hover {
-    background: var(--surface-glass-hover, rgba(139, 92, 246, 0.08));
+    background: color-mix(in srgb, var(--primary) 12%, var(--nested-fill, #ffffff));
   }
 }
 

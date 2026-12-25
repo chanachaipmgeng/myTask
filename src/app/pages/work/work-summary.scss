@@ -24,6 +24,7 @@
   border: 1px solid var(--line);
   border-left: 3px solid var(--health-tone, #94a3b8);
   border-radius: var(--radius-tile, 10px);
+  background: var(--nested-fill);
 
   &[data-health='closed'] {
     --health-tone: #10b981;
@@ -200,8 +201,9 @@ a.health-row__title {
   justify-content: space-between;
   gap: 0.45rem 0.75rem;
   padding: 0.4rem 0.5rem;
+  border: 1px solid var(--nested-line);
   border-radius: var(--radius-tile);
-  background: color-mix(in srgb, #fff 70%, transparent);
+  background: var(--nested-fill);
 }
 
 .stuck-list__item > app-sf-button {
@@ -257,6 +259,7 @@ a.health-row__title {
 
 :host-context(.e-dark-mode) {
   .stuck-list__item {
+    border-color: transparent;
     background: color-mix(in srgb, #0f1838 80%, transparent);
   }
 

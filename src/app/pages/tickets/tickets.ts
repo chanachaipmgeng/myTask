@@ -17,6 +17,7 @@ import {
   ListQueryParams,
   gridFilterPredicates,
   remoteFilterFieldMap,
+  gridStateSearch,
   listQueryFromGridState,
 } from '../../core/api-client';
 import { scorePartNotes } from '../../core/kpi-meaning';
@@ -329,7 +330,7 @@ export class TicketsPage {
           ? 'tickets-score-grid-v18-remote'
           : 'tickets-score-grid-v18',
       enablePersistence: true,
-      search: false,
+      searchKey: this.initialSearch,
       // Online the server opens on the latest closed tickets (remoteSort), which is not a grid column.
       sortSettings: this.useRemote() ? { columns: [] } : {
         columns: [
@@ -419,9 +420,10 @@ export class TicketsPage {
   protected readonly referenceSpike = REFERENCE_SPIKE_ID;
   protected readonly trackFilter = signal<TrackFilter>('All');
   protected readonly typeFilter = signal<TypeFilter>('All');
-  /** Search box text exactly as typed; `searchText` is what the lists filter by. */
+  /** คำค้นจาก `?q=` ตอนเปิดหน้า และจากช่องค้นหาของตารางเมื่อแบ่งหน้าฝั่งเซิร์ฟเวอร์ */
   protected readonly query = signal('');
   private readonly searchText = computed(() => this.query().trim());
+  private readonly initialSearch = this.route.snapshot.queryParamMap.get('q')?.trim() ?? '';
   protected readonly message = signal('');
   protected readonly error = signal('');
   /** Validation error shown inside the add-ticket dialog (the page-level error sits behind the modal). */
@@ -629,7 +631,6 @@ export class TicketsPage {
   protected readonly localRows = computed(() => {
     const track = this.trackFilter();
     const type = this.typeFilter();
-    const query = this.searchText().toLowerCase();
     const scopedIds = new Set(
       filterTicketsForBrowse(this.workspaceTickets(), this.scorecard.people(), this.browseQuery()).map(
         (ticket) => ticket.id,
@@ -642,11 +643,6 @@ export class TicketsPage {
         (row) =>
           (track === 'All' || normalizeTrack(row.track) === normalizeTrack(track)) &&
           (type === 'All' || row.displayType === type || row.type === type),
-      )
-      .filter(
-        (row) =>
-          query === '' ||
-          `${row.id} ${row.title} ${row.module} ${row.displayType} ${row.assignee}`.toLowerCase().includes(query),
       );
   });
 
@@ -752,6 +748,11 @@ export class TicketsPage {
       this.remoteSort.set('id');
     }
     if (mapped.dir) this.remoteDir.set(mapped.dir);
+    const nextSearch = gridStateSearch(state);
+    if (nextSearch !== this.searchText()) {
+      this.query.set(nextSearch);
+      this.remotePage.set(1);
+    }
     const filters = gridFilterPredicates(
       (state as { where?: unknown }).where,
       remoteFilterFieldMap(this.ticketColumns()),
@@ -995,12 +996,6 @@ export class TicketsPage {
 
   protected previewNotes(): string {
     return scorePartNotes(this.preview());
-  }
-
-  protected onSearch(value: string): void {
-    if (value === this.query()) return;
-    this.query.set(value);
-    this.remotePage.set(1);
   }
 
   protected typeTone(label: string): BadgeTone {

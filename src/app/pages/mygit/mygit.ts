@@ -185,7 +185,6 @@ export class MyGitPage {
     id: 'mygit-unmatched-branches-grid',
     paging: true,
     pageSize: 10,
-    search: false,
     excelExport: true,
   });
   protected readonly myTicketsWithMr = computed(() => {

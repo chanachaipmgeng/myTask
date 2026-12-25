@@ -38,8 +38,9 @@
 }
 
 .bell-group {
-  border: 1px solid var(--bell-line);
+  border: 1px solid var(--nested-line, var(--bell-line));
   border-radius: var(--radius-nested, 14px);
+  background: var(--nested-fill, transparent);
   overflow: hidden;
 
   &.is-read {

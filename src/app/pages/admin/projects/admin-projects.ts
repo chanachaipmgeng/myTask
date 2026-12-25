@@ -21,6 +21,7 @@ import {
   ApiClient,
   ListQueryParams,
   OpenProjectCatalogEntry,
+  gridStateSearch,
   listQueryFromGridState,
 } from '../../../core/api-client';
 import { ScorecardService } from '../../../core/scorecard.service';
@@ -107,6 +108,8 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
   protected readonly summaryState = signal<'ready' | 'loading' | 'failed'>('loading');
   protected readonly syncing = signal(false);
   protected readonly searchQuery = signal('');
+  /** คำค้นตอนเปิดตาราง — ไม่ตามช่องค้นหาของตาราง เพื่อไม่ให้ตัวเลือกตารางรีเซ็ตระหว่างพิมพ์ */
+  private readonly tableSearchSeed = signal('');
   protected readonly filterStatus = signal<'all' | 'active' | 'inactive'>('all');
   protected readonly filterTeam = signal('');
   protected readonly viewMode = signal<'cards' | 'table'>('table');
@@ -221,20 +224,22 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
     },
   ];
 
-  protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'admin-projects-catalog-grid-v6',
-    height: 520,
-    search: false,
-    filtering: false,
-    paging: true,
-    pageSize: DEFAULT_PAGE_SIZE,
-    pageSizes: [...LIST_PAGE_SIZES],
-    excelExport: true,
-    exportFileName: 'openproject-catalog',
-    autoFreezeDesktop: 1,
-    remote: true,
-    sortSettings: { columns: [{ field: 'name', direction: 'Ascending' }] },
-  });
+  protected readonly gridOptions = computed<SfGridOptions>(() =>
+    listGridOptions({
+      id: 'admin-projects-catalog-grid-v6',
+      height: 520,
+      filtering: false,
+      paging: true,
+      pageSize: DEFAULT_PAGE_SIZE,
+      pageSizes: [...LIST_PAGE_SIZES],
+      excelExport: true,
+      exportFileName: 'openproject-catalog',
+      autoFreezeDesktop: 1,
+      remote: true,
+      searchKey: this.tableSearchSeed(),
+      sortSettings: { columns: [{ field: 'name', direction: 'Ascending' }] },
+    }),
+  );
 
   async ngOnInit(): Promise<void> {
     await this.loadProjects();
@@ -256,6 +261,7 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
 
   protected onViewMode(id: string): void {
     if (id === 'cards' || id === 'table') {
+      if (id === 'table') this.tableSearchSeed.set(this.searchQuery().trim());
       this.viewMode.set(id);
       this.page.set(1);
       void this.loadProjects();
@@ -314,7 +320,8 @@ export class AdminProjectsComponent implements OnInit, OnDestroy {
     if (mapped.pageSize) this.pageSize.set(mapped.pageSize);
     if (mapped.sort) this.sortField.set(mapped.sort);
     if (mapped.dir) this.sortDir.set(mapped.dir);
-    if (mapped.q != null) this.searchQuery.set(mapped.q);
+    const nextSearch = gridStateSearch(state);
+    if (nextSearch !== this.searchQuery().trim()) this.searchQuery.set(nextSearch);
     void this.loadProjects();
   }
 

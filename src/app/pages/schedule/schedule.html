@@ -244,7 +244,7 @@
             @for (leave of scopedLeaves(); track leave.id) {
               <button
                 type="button"
-                class="w-full text-left rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--surface)]/60 p-2.5 flex flex-col gap-1.5 hover:border-[color:var(--primary)]/50 cursor-pointer"
+                class="schedule-aside-item w-full text-left rounded-[var(--radius-nested)] border p-2.5 flex flex-col gap-1.5 cursor-pointer"
                 (click)="jumpToIsoDate(leave.leaveDate)"
               >
                 <div class="flex items-center justify-between gap-2">
@@ -278,7 +278,7 @@
             @for (h of allHolidaysThisYear(); track h.date) {
               <button
                 type="button"
-                class="w-full text-left rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--surface)]/60 p-2.5 flex items-center justify-between gap-2 hover:border-[color:var(--primary)]/50 cursor-pointer"
+                class="schedule-aside-item w-full text-left rounded-[var(--radius-nested)] border p-2.5 flex items-center justify-between gap-2 cursor-pointer"
                 [class.opacity-60]="h.isPast"
                 (click)="jumpToIsoDate(h.date)"
               >

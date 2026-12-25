@@ -182,7 +182,7 @@ test('scores table: the search filters while typing and keeps the text as it was
   const id = (await ids.first().innerText()).trim();
   expect(id).toMatch(/[A-Z]/);
 
-  const box = page.locator('.ticket-search input');
+  const box = page.locator('.e-grid .e-toolbar input');
   await box.pressSequentially(id, { delay: 30 });
   await expect(ids).toHaveText([id]);
   await expect(box).toHaveValue(id);
@@ -202,7 +202,7 @@ test('scores table: the search finds tickets by the name of the person who holds
   const count = await theirs.count();
   expect(count).toBeLessThan(await rows.count());
 
-  await page.locator('.ticket-search input').pressSequentially('กัณชวีร์', { delay: 30 });
+  await page.locator('.e-grid .e-toolbar input').pressSequentially('กัณชวีร์', { delay: 30 });
   await expect(rows).toHaveCount(count);
   await expect(theirs).toHaveCount(count);
 });
@@ -210,7 +210,7 @@ test('scores table: the search finds tickets by the name of the person who holds
 test('people list for the admin: the search filters while typing', async ({ page }) => {
   await loginAs(page, 'chanachai');
   await page.goto('/admin');
-  const box = page.locator('app-sf-textbox[placeholder^="ค้นหาชื่อ / อีเมล"] input');
+  const box = page.locator('.e-grid .e-toolbar input');
   await expect(page.locator('.e-grid .e-row').nth(1)).toBeVisible();
   await box.pressSequentially('kanchawee', { delay: 30 });
   await expect(page.locator('.e-grid .e-row')).toHaveCount(1);

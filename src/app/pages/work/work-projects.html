@@ -45,14 +45,16 @@
 
     <div class="list-toolbar">
       <div class="list-toolbar__left">
-        <app-sf-textbox
-          placeholder="ค้นหาชื่อหรือรหัสโปรเจกต์..."
-          [value]="query()"
-          [clearButton]="true"
-          width="240px"
-          (valueInput)="onSearchInput($event)"
-          (valueChange)="onSearchInput($event)"
-        />
+        @if (viewMode() === 'cards') {
+          <app-sf-textbox
+            placeholder="ค้นหาชื่อหรือรหัสโปรเจกต์..."
+            [value]="query()"
+            [clearButton]="true"
+            width="240px"
+            (valueInput)="onSearchInput($event)"
+            (valueChange)="onSearchInput($event)"
+          />
+        }
       </div>
       <div class="list-toolbar__right">
         <app-sf-dropdown
@@ -195,7 +197,8 @@
             closedPct: progressTpl,
             actions: actionsTpl
           }"
-          [options]="gridOptions"
+          [options]="gridOptions()"
+          (actionComplete)="onGridSearch($event)"
         />
       </app-section-card>
     }

@@ -157,15 +157,18 @@ export class PersonDirectoryPage {
     { field: 'actions', headerText: 'จัดการ', width: 140, allowSorting: false },
   ];
 
-  protected readonly directoryGridOptions: SfGridOptions = listGridOptions({
-    id: 'people-directory-grid-v4',
-    height: '480',
-    search: false,
-    pageSize: 15,
-    pageSizes: [15, 30, 50, 100],
-    excelExport: true,
-    exportFileName: 'people-directory',
-  });
+  protected readonly directoryGridOptions = computed<SfGridOptions>(() =>
+    listGridOptions({
+      id: 'people-directory-grid-v4',
+      height: '480',
+      pageSize: 15,
+      pageSizes: [15, 30, 50, 100],
+      excelExport: true,
+      exportFileName: 'people-directory',
+      searchKey: this.query(),
+      searchFields: ['nickname', 'fullName', 'jobTitle', 'trackLabel', 'level', 'id'],
+    }),
+  );
 
   protected readonly sortOptions = [
     { text: 'เรียงตามชื่อ', value: 'name' },
@@ -304,18 +307,16 @@ export class PersonDirectoryPage {
       );
       return related.length > 0 ? related : base;
     })();
-    return scoped
-      .slice()
-      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'))
-      .filter((person) => {
-        if (!q) return true;
-        return (
-          person.nickname.toLowerCase().includes(q) ||
-          person.fullName.toLowerCase().includes(q) ||
-          (person.role ?? '').toLowerCase().includes(q) ||
-          (person.jobTitle ?? '').toLowerCase().includes(q)
-        );
-      });
+    const named = scoped.slice().sort((a, b) => a.nickname.localeCompare(b.nickname, 'th'));
+    // มุมตารางค้นในแถบตาราง จึงไม่กรองรายชื่อซ้ำด้วยช่องค้นหาของการ์ด
+    if (!q || this.viewMode() === 'table') return named;
+    return named.filter(
+      (person) =>
+        person.nickname.toLowerCase().includes(q) ||
+        person.fullName.toLowerCase().includes(q) ||
+        (person.role ?? '').toLowerCase().includes(q) ||
+        (person.jobTitle ?? '').toLowerCase().includes(q),
+    );
   });
 
   protected readonly personCards = computed(() => {

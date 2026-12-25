@@ -227,7 +227,7 @@
         <app-sf-message content="สัปดาห์นี้ยังไม่มีพนักงานที่มีโควตาว่าง" severity="Warning" />
       } @else {
         @for (person of freePeople().slice(0, 20); track person.id) {
-          <div class="p-2.5 rounded-[var(--radius-nested)] border border-[color:var(--line)] bg-[color:var(--card)] flex items-center justify-between gap-2">
+          <div class="queue-capacity-row p-2.5 rounded-[var(--radius-nested)] border flex items-center justify-between gap-2">
             <div class="min-w-0 flex items-center gap-2">
               <app-person-avatar [personId]="person.id" [name]="person.personLabel" size="xs" />
               <div class="min-w-0">

@@ -175,14 +175,16 @@
   >
     <div class="list-toolbar mb-3">
       <div class="list-toolbar__left">
-        <app-sf-textbox
-          placeholder="ค้นหาชื่อ / อีเมล / ตำแหน่ง..."
-          [value]="personQuery()"
-          [clearButton]="true"
-          width="240px"
-          (valueInput)="onPersonQuery($event)"
-          (valueChange)="onPersonQuery($event)"
-        />
+        @if (rosterViewMode() === 'card') {
+          <app-sf-textbox
+            placeholder="ค้นหาชื่อ / อีเมล / ตำแหน่ง..."
+            [value]="personQuery()"
+            [clearButton]="true"
+            width="240px"
+            (valueInput)="onPersonQuery($event)"
+            (valueChange)="onPersonQuery($event)"
+          />
+        }
         <app-sf-dropdown
           [items]="rosterTeamFilterOptions()"
           [value]="rosterTeamFilter()"

@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { canOpenPersonWorkspace } from '../../core/person-nav';
 import { ChartDrillService, ChartPointArgs, chartPointIndex } from '../../core/chart-drill.service';
@@ -32,7 +32,6 @@ import {
   listGridOptions,
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
-import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 
@@ -53,7 +52,6 @@ import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
     SfChartComponent,
     SfGridComponent,
     SfProgressComponent,
-    SfTextBoxComponent,
   ],
   templateUrl: './people-board.html',
   styleUrl: './people-board.scss',
@@ -127,7 +125,6 @@ export class PeopleBoard {
 
   protected readonly gridOptions: SfGridOptions = listGridOptions({
     id: 'people-board-grid-v2',
-    search: false,
     sortSettings: { columns: [{ field: 'index', direction: 'Descending' }] },
     filtering: 'Menu',
     autoFreezeDesktop: 1,
@@ -167,7 +164,6 @@ export class PeopleBoard {
       emptyText: 'ไม่มีใบเปิด',
     });
   }
-  protected readonly query = signal('');
   protected readonly axisFont = { fontFamily: 'Sarabun, Tahoma, sans-serif', size: '12px' };
   protected readonly primaryXAxis = {
     valueType: 'Category' as const,
@@ -236,17 +232,8 @@ export class PeopleBoard {
     // สายงาน/ทีมมาจาก Global Filter ผ่าน applyToPeople (normalizeTrack)
     void this.workspace.track();
     const scopedIds = new Set(this.workspace.applyToPeople(this.scorecard.people()).map((p) => p.id));
-    const q = this.query().trim().toLowerCase();
     return this.roster()
-      .filter((row) => {
-        if (!scopedIds.has(row.id)) {
-          return false;
-        }
-        if (!q) {
-          return true;
-        }
-        return `${row.nickname} ${row.role} ${row.personLabel}`.toLowerCase().includes(q);
-      })
+      .filter((row) => scopedIds.has(row.id))
       .map((row) => {
         const rawAlert = String(row.alertLabel ?? '').trim();
         if (!rawAlert) return row;

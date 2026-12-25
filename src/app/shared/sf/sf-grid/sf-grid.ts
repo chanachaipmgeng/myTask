@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  OnDestroy,
   TemplateRef,
   ViewChild,
   computed,
@@ -148,6 +149,10 @@ export interface SfGridOptions {
   grouping?: boolean;
   groupColumns?: string[];
   search?: boolean;
+  /** คำค้นเริ่มต้น เช่น จาก `?q=` หรือช่องค้นหาของการ์ดก่อนสลับมาตาราง */
+  searchKey?: string;
+  /** ฟิลด์ที่ค้นเพิ่มจากคอลัมน์ที่เห็น เช่น อีเมลที่อยู่ในเซลล์แต่ไม่ได้เป็นคอลัมน์ */
+  searchFields?: string[];
   columnChooser?: boolean;
   excelExport?: boolean;
   csvExport?: boolean;
@@ -202,7 +207,7 @@ export const LIST_PAGE_SIZES = [10, 15, 25, 50, 100] as const;
 
 /**
  * ตัวเลือกตารางรายการมาตรฐาน: ค้นหา · แบ่งหน้า · เรียง · ปรับคอลัมน์
- * ส่งทับเฉพาะฟิลด์ที่หน้าต้องการ (เช่น `search: false` เมื่อมีช่องค้นหาด้านนอกแล้ว)
+ * ส่งทับเฉพาะฟิลด์ที่หน้าต้องการ (`search: false` เฉพาะตารางที่ไม่มีรายการให้ค้น)
  */
 export function listGridOptions(overrides: SfGridOptions = {}): SfGridOptions {
   return {
@@ -761,7 +766,7 @@ const FILTER_CHOICE_REQUESTS = new Set(['filterchoicerequest', 'filterSearchBegi
     }
   `,
 })
-export class SfGridComponent {
+export class SfGridComponent implements OnDestroy {
   protected readonly viewport = inject(ViewportService);
   private readonly ticketDetail = inject(TicketDetailService);
   private readonly autoId = `sf-grid-${nextGridId++}`;
@@ -816,6 +821,18 @@ export class SfGridComponent {
    */
   protected readonly firstDrawDone = signal(false);
 
+  private searchSeeded = false;
+  private liveSearchInput: HTMLInputElement | null = null;
+  private liveSearchTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly onLiveSearchInput = (): void => {
+    if (this.liveSearchTimer) clearTimeout(this.liveSearchTimer);
+    this.liveSearchTimer = setTimeout(() => this.applyLiveSearch(), 220);
+  };
+
+  ngOnDestroy(): void {
+    this.unbindLiveSearch();
+  }
+
   protected onDataBound(): void {
     if (!this.firstDrawDone()) {
       this.firstDrawDone.set(true);
@@ -825,6 +842,66 @@ export class SfGridComponent {
         this.gridRef.clearFiltering();
       }
     }
+    const key = this.options().searchKey?.trim() ?? '';
+    if (!this.searchSeeded && key && this.gridRef) {
+      this.searchSeeded = true;
+      if ((this.gridRef.searchSettings?.key ?? '') !== key) this.gridRef.search(key);
+    }
+    this.applySearchFields();
+    this.bindLiveSearch();
+    this.restoreSearchBox();
+  }
+
+  /** ตารางรีโมตโหลดหน้าใหม่แล้วช่องค้นหาว่าง ทั้งที่คำค้นยังอยู่ — คืนข้อความในช่อง */
+  private restoreSearchBox(): void {
+    const input = this.liveSearchInput;
+    const key = this.gridRef?.searchSettings?.key ?? '';
+    if (!input || !key || input.value === key) return;
+    if (document.activeElement === input) return;
+    input.value = key;
+  }
+
+  private applySearchFields(): void {
+    const fields = this.options().searchFields;
+    const settings = this.gridRef?.searchSettings;
+    if (!fields?.length || !settings) return;
+    const current = settings.fields ?? [];
+    if (current.length === fields.length && current.every((field, index) => field === fields[index])) return;
+    settings.fields = [...fields];
+  }
+
+  /** Syncfusion ค้นเมื่อกด Enter — ช่องค้นหาเดิมกรองระหว่างพิมพ์ จึงค้นตามตัวอักษรที่พิมพ์ด้วย */
+  private bindLiveSearch(): void {
+    if (this.options().search === false) {
+      this.unbindLiveSearch();
+      return;
+    }
+    const input = this.gridRef?.element?.querySelector('.e-toolbar input.e-search') as HTMLInputElement | null;
+    if (!input || input === this.liveSearchInput) return;
+    const previous = this.liveSearchInput?.value ?? '';
+    this.liveSearchInput?.removeEventListener('input', this.onLiveSearchInput);
+    this.liveSearchInput = input;
+    if (previous && !input.value && document.activeElement !== input) input.value = previous;
+    input.addEventListener('input', this.onLiveSearchInput);
+  }
+
+  private unbindLiveSearch(): void {
+    if (this.liveSearchTimer) {
+      clearTimeout(this.liveSearchTimer);
+      this.liveSearchTimer = null;
+    }
+    this.liveSearchInput?.removeEventListener('input', this.onLiveSearchInput);
+    this.liveSearchInput = null;
+  }
+
+  private applyLiveSearch(): void {
+    this.liveSearchTimer = null;
+    const input = this.liveSearchInput;
+    const grid = this.gridRef;
+    if (!input || !grid) return;
+    const next = input.value;
+    if ((grid.searchSettings?.key ?? '') === next) return;
+    grid.search(next);
   }
 
   protected readonly gridDataSource = computed(() => {

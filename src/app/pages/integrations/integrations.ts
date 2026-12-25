@@ -744,7 +744,7 @@ export class IntegrationsPage {
     { field: 'suggestionText', headerText: 'ชื่อที่แนะนำ', width: 170, templateKey: 'suggestion' },
     { field: 'sourceText', headerText: 'ที่มา', width: 140 },
   ];
-  protected readonly glUserGridOptions: SfGridOptions = listGridOptions({ pageSize: 10, search: false });
+  protected readonly glUserGridOptions: SfGridOptions = listGridOptions({ pageSize: 10 });
 
   protected readonly fields = { text: 'text', value: 'value' };
 
@@ -776,7 +776,7 @@ export class IntegrationsPage {
     { field: 'scoringCategory', headerText: 'หมวดคิดคะแนน', width: 130, cellType: 'badge', badgeTone: 'primary' },
     { field: 'trackLabel', headerText: 'สายงานตั้งต้น', width: 120 },
   ];
-  protected readonly registryGridOptions: SfGridOptions = listGridOptions({ pageSize: 25, search: false });
+  protected readonly registryGridOptions: SfGridOptions = listGridOptions({ pageSize: 25 });
 
   private readonly route = inject(ActivatedRoute);
 

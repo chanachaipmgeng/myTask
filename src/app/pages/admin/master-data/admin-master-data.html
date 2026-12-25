@@ -59,19 +59,6 @@
   </div>
 
   <app-section-card main [title]="activeTabTitle()">
-    <div class="list-toolbar mb-3">
-      <div class="list-toolbar__left">
-        <app-sf-textbox
-          placeholder="ค้นหาชื่อ, รหัส, หมวด..."
-          [value]="searchQuery()"
-          [clearButton]="true"
-          width="260px"
-          (valueInput)="searchQuery.set($event)"
-          (valueChange)="searchQuery.set($event)"
-        />
-      </div>
-    </div>
-
     <ng-template #swatchNameTpl let-row>
       <div class="flex items-center gap-2 min-w-0">
         @if (row.color) {

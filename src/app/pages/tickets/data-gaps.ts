@@ -35,7 +35,6 @@ import {
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { SfGridColumn, SfGridComponent, SfGridOptions, listGridOptions } from '../../shared/sf/sf-grid/sf-grid';
 import { SfMessageComponent } from '../../shared/sf/sf-message/sf-message';
-import { SfTextBoxComponent } from '../../shared/sf/sf-textbox/sf-textbox';
 
 type ViewId = 'gaps' | 'scored' | 'unscored' | 'all';
 
@@ -88,7 +87,6 @@ const SEVERITY_LABEL: Record<DataGapSeverity | 'ok', string> = {
     StatusBadgeComponent,
     SfGridComponent,
     SfMessageComponent,
-    SfTextBoxComponent,
   ],
   templateUrl: './data-gaps.html',
   providers: [TicketBrowseState],
@@ -115,7 +113,7 @@ export class DataGapsPage {
 
   protected readonly view = signal<ViewId>('gaps');
   protected readonly gapFilter = signal<DataGapCode | 'ALL'>('ALL');
-  protected readonly query = signal('');
+  private readonly initialSearch = signal('');
 
   constructor() {
     const q = this.route.snapshot.queryParamMap;
@@ -124,7 +122,7 @@ export class DataGapsPage {
     inject(TicketBrowseBridge).attach(this.browse, inject(DestroyRef));
     const view = q.get('view');
     if (view === 'scored' || view === 'unscored' || view === 'all') this.view.set(view);
-    this.query.set(q.get('q') ?? '');
+    this.initialSearch.set(q.get('q') ?? '');
   }
 
   private readonly scopedTickets = computed(() => {
@@ -186,25 +184,11 @@ export class DataGapsPage {
     return true;
   }
 
-  private readonly searchedRows = computed(() => {
-    const terms = this.query()
-      .toLowerCase()
-      .split(/[\s,]+/)
-      .map((t) => t.replace(/^op-?/, ''))
-      .filter(Boolean);
-    const rows = this.allRows();
-    if (!terms.length) return rows;
-    return rows.filter((r) => {
-      const hay = `${r.ticketId} ${r.title}`.toLowerCase();
-      return terms.some((t) => hay.includes(t));
-    });
-  });
-
   protected setView(id: string): void {
     if (id === 'gaps' || id === 'scored' || id === 'unscored' || id === 'all') this.view.set(id);
   }
 
-  private readonly viewRows = computed(() => this.searchedRows().filter((r) => this.matchesView(r, this.view())));
+  private readonly viewRows = computed(() => this.allRows().filter((r) => this.matchesView(r, this.view())));
 
   protected readonly gapOptions = computed<FilterChipOption[]>(() => {
     const rows = this.viewRows();
@@ -251,7 +235,7 @@ export class DataGapsPage {
   protected readonly gridOptions = computed<SfGridOptions>(() =>
     listGridOptions({
       id: this.isMine() ? 'my-data-gaps-grid-v3' : 'data-gaps-grid-v3',
-      search: false,
+      searchKey: this.initialSearch(),
       filtering: 'Excel',
       columnChooser: true,
       excelExport: true,

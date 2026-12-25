@@ -18,6 +18,8 @@
   gap: 0;
   padding: 0.7rem 0.85rem;
   border-radius: var(--radius-nested, 12px);
+  border-color: var(--nested-line, var(--border-glass, rgba(39, 70, 179, 0.12)));
+  background: var(--nested-fill, var(--surface-glass, rgba(255, 255, 255, 0.78)));
   box-shadow: none;
 }
 

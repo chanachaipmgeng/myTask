@@ -121,6 +121,8 @@ export class WorkProjects {
 
   protected readonly selectedProjectKey = signal<string | null>(null);
   protected readonly query = signal('');
+  /** คำค้นตอนสลับมาตาราง — ไม่ผูกกับ query สด เพื่อไม่ให้ตารางรีเซ็ตระหว่างพิมพ์ */
+  private readonly tableSearchSeed = signal('');
   protected readonly sortMode = signal<'activeTicketsCount' | 'name' | 'progressPercent' | 'membershipCount'>('activeTicketsCount');
   protected readonly viewMode = signal<'cards' | 'table'>('cards');
 
@@ -166,11 +168,15 @@ export class WorkProjects {
     },
   ];
 
-  protected readonly gridOptions: SfGridOptions = listGridOptions({
-    id: 'work-projects-grid-v2',
-    pageSize: 15,
-    search: false,
-  });
+  protected readonly gridOptions = computed<SfGridOptions>(() =>
+    listGridOptions({
+      id: 'work-projects-grid-v2',
+      pageSize: 15,
+      paging: false,
+      searchKey: this.tableSearchSeed(),
+      searchFields: ['label', 'identifier', 'projectKey', 'healthLabel'],
+    }),
+  );
 
   protected readonly isMineScope = computed(
     () => effectiveRole() === 'member' || this.browse.peopleScope() === 'mine',
@@ -280,6 +286,15 @@ export class WorkProjects {
     this.page.set(1);
   }
 
+  /** ตารางแบ่งหน้าจาก API แล้ว — คำค้นของตารางต้องไปกรองทั้งรายการ ไม่ใช่แค่หน้าปัจจุบัน */
+  protected onGridSearch(args: { requestType?: string; searchString?: string }): void {
+    if (args.requestType !== 'searching') return;
+    const next = (args.searchString ?? '').trim();
+    if (next === this.query().trim()) return;
+    this.query.set(next);
+    this.page.set(1);
+  }
+
   protected setSortMode(value: string): void {
     if (
       value === 'activeTicketsCount' ||
@@ -294,6 +309,7 @@ export class WorkProjects {
 
   protected setViewMode(value: string): void {
     if (value === 'cards' || value === 'table') {
+      if (value === 'table') this.tableSearchSeed.set(this.query().trim());
       this.viewMode.set(value);
     }
   }

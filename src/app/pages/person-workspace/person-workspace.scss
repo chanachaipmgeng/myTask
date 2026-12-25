@@ -211,8 +211,8 @@
   gap: 0.65rem;
   padding: 0.65rem 0.75rem;
   border-radius: var(--radius-nested, 12px);
-  border: 1px solid var(--line, rgba(39, 70, 179, 0.12));
-  background: var(--surface, transparent);
+  border: 1px solid var(--nested-line, var(--line, rgba(39, 70, 179, 0.12)));
+  background: var(--nested-fill, var(--surface, transparent));
 }
 
 .git-feed__row.is-highlight {

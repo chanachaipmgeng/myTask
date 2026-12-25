@@ -107,7 +107,6 @@ export class AdminMasterDataPage {
       this.setTab(id);
     }
   }
-  protected readonly searchQuery = signal('');
   protected readonly loading = signal(true);
   protected readonly syncing = signal(false);
   protected readonly saving = signal(false);
@@ -243,10 +242,8 @@ export class AdminMasterDataPage {
 
   // Filtered datasets for grids
   protected readonly filteredGroups = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
     const teamNameById = new Map(this.scorecard.teams().map((t) => [t.id, t.name]));
     return this.groups()
-      .filter((g) => !q || g.name.toLowerCase().includes(q) || (g.description ?? '').toLowerCase().includes(q))
       .map((g) => ({
         ...g,
         teamLabel: g.teamId ? (teamNameById.get(g.teamId) ?? g.teamId) : '—',
@@ -256,9 +253,7 @@ export class AdminMasterDataPage {
   });
 
   protected readonly filteredTypes = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
     return this.types()
-      .filter((t) => !q || t.name.toLowerCase().includes(q) || t.scoringCategory.toLowerCase().includes(q))
       .map((t) => ({
         ...t,
         milestoneLabel: t.isMilestone ? 'Milestone' : 'Work Package',
@@ -269,9 +264,7 @@ export class AdminMasterDataPage {
   });
 
   protected readonly filteredStatuses = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
     return this.statuses()
-      .filter((s) => !q || s.name.toLowerCase().includes(q) || s.stageBucket.toLowerCase().includes(q))
       .map((s) => ({
         ...s,
         flagsLabel: [
@@ -287,9 +280,7 @@ export class AdminMasterDataPage {
   });
 
   protected readonly filteredPriorities = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
     return this.priorities()
-      .filter((p) => !q || p.name.toLowerCase().includes(q))
       .map((p) => ({
         ...p,
         defaultLabel: p.isDefault ? 'ค่าเริ่มต้น' : '—',
@@ -299,15 +290,7 @@ export class AdminMasterDataPage {
   });
 
   protected readonly filteredRoles = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
     return this.roles()
-      .filter(
-        (r) =>
-          !q ||
-          r.name.toLowerCase().includes(q) ||
-          (r.code ?? '').toLowerCase().includes(q) ||
-          r.baseAccess.toLowerCase().includes(q),
-      )
       .map((r) => ({
         ...r,
         codeLabel: r.code ?? '—',
@@ -386,11 +369,11 @@ export class AdminMasterDataPage {
     { field: 'actions', headerText: 'จัดการ', width: 192, textAlign: 'Center', allowFiltering: false, allowSorting: false },
   ];
 
-  protected readonly groupGridOptions: SfGridOptions = listGridOptions({ id: 'master-groups-grid-v3', pageSize: 15, search: false });
-  protected readonly typeGridOptions: SfGridOptions = listGridOptions({ id: 'master-types-grid-v2', pageSize: 15, search: false });
-  protected readonly statusGridOptions: SfGridOptions = listGridOptions({ id: 'master-statuses-grid-v2', pageSize: 15, search: false });
-  protected readonly priorityGridOptions: SfGridOptions = listGridOptions({ id: 'master-priorities-grid-v2', pageSize: 15, search: false });
-  protected readonly roleGridOptions: SfGridOptions = listGridOptions({ id: 'master-roles-grid-v3', pageSize: 15, search: false });
+  protected readonly groupGridOptions: SfGridOptions = listGridOptions({ id: 'master-groups-grid-v3', pageSize: 15 });
+  protected readonly typeGridOptions: SfGridOptions = listGridOptions({ id: 'master-types-grid-v2', pageSize: 15 });
+  protected readonly statusGridOptions: SfGridOptions = listGridOptions({ id: 'master-statuses-grid-v2', pageSize: 15 });
+  protected readonly priorityGridOptions: SfGridOptions = listGridOptions({ id: 'master-priorities-grid-v2', pageSize: 15 });
+  protected readonly roleGridOptions: SfGridOptions = listGridOptions({ id: 'master-roles-grid-v3', pageSize: 15 });
 
   private readonly route = inject(ActivatedRoute);
 
@@ -406,7 +389,6 @@ export class AdminMasterDataPage {
   protected setTab(id: string): void {
     if (id === 'groups' || id === 'types' || id === 'statuses' || id === 'priorities' || id === 'roles') {
       this.activeTab.set(id);
-      this.searchQuery.set('');
     }
   }
 

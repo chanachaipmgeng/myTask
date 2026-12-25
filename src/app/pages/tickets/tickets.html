@@ -139,16 +139,12 @@
   <app-section-card
     main
     title="รายการใบงานและผลคะแนน"
-    subtitle="กรองตามสายงาน ชนิดใบงาน หรือค้นหารหัส/โมดูล · ส่งออกได้จากแถบตารางเท่านั้น"
+    subtitle="กรองตามสายงานหรือชนิดใบงาน · ค้นหาและส่งออกจากแถบตาราง"
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
-    <!-- ค้นหาซ้าย · ชิปกรองสถานะ/จัดกลุ่มชิดขวา (「งานที่เปิด」อยู่ที่แท็บ/ชิป「เปิด」แล้ว ไม่ต้องมีชิปสลับหน้าซ้ำ) -->
-    <div class="mt-1 flex flex-wrap items-end justify-between gap-2">
-      <label class="toolbar-field ticket-search">
-        <span>ค้นหา</span>
-        <app-sf-textbox placeholder="รหัส โมดูล หรือผู้รับ" width="220px" [clearButton]="true" [options]="{ debounceMs: 300 }" [value]="query()" (valueInput)="onSearch($event)" (valueChange)="onSearch($event)" />
-      </label>
+    <!-- ชิปกรองสถานะ/จัดกลุ่มชิดขวา · ค้นหาอยู่ในแถบตาราง -->
+    <div class="mt-1 flex flex-wrap items-end justify-end gap-2">
       <div class="flex flex-wrap items-center justify-end gap-2">
         <app-ticket-browse-bar
           [status]="browse.status()"

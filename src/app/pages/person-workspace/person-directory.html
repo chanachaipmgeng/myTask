@@ -58,7 +58,7 @@
   <div main class="flex flex-col gap-3 min-w-0">
     <div class="list-toolbar">
       <div class="list-toolbar__left">
-        @if (directoryView() === 'people') {
+        @if (directoryView() === 'people' && viewMode() !== 'table') {
           <app-sf-textbox
             placeholder="ค้นหาชื่อหรือตำแหน่ง..."
             [value]="query()"
@@ -67,7 +67,7 @@
             (valueInput)="setQuery($event)"
             (valueChange)="setQuery($event)"
           />
-        } @else {
+        } @else if (directoryView() !== 'people') {
           <app-sf-textbox
             placeholder="ค้นหาชื่อทีมหรือหัวหน้าทีม..."
             [value]="teamQuery()"
@@ -182,7 +182,7 @@
   <app-sf-grid
     [data]="directoryTableRows()"
     [columns]="directoryColumns"
-    [options]="directoryGridOptions"
+    [options]="directoryGridOptions()"
     [cellTemplates]="{ actions: actionsTpl }"
   />
 } @else {

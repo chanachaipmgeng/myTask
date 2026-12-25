@@ -2157,8 +2157,20 @@ body.e-light-mode .nav-flyout__item.is-active .nav-flyout__icon {
   }
 }
 
+body.e-light-mode .saas-nav__count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+body.e-light-mode .saas-nav__item.is-active .saas-nav__count {
+  background: rgba(39, 70, 179, 0.12);
+  color: #2746b3;
+}
+
 body.e-light-mode .saas-nav__rail-badge {
-  box-shadow: 0 0 0 2px var(--surface);
+  background: #ffffff;
+  color: #2746b3;
+  box-shadow: 0 0 0 2px rgba(17, 36, 110, 0.28);
 }
 
 body.e-light-mode .saas-sidebar.is-collapsed .saas-nav__item.is-active,

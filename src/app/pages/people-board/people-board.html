@@ -77,18 +77,6 @@
       [badge]="rows().length.toLocaleString('th-TH') + ' คน'"
       badgeTone="info"
     >
-      <div class="list-toolbar mb-3">
-        <div class="list-toolbar__left">
-          <app-sf-textbox
-            placeholder="ค้นหาชื่อหรือบทบาท..."
-            [value]="query()"
-            [clearButton]="true"
-            width="240px"
-            (valueInput)="query.set($event)"
-            (valueChange)="query.set($event)"
-          />
-        </div>
-      </div>
       <ng-template #personTpl let-data>
         <app-person-avatar [personId]="data.id" [name]="data.personLabel" [showName]="true" size="sm" />
       </ng-template>

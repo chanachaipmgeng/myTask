@@ -77,14 +77,6 @@
 
   <div tabs class="flex flex-col gap-2">
     <div class="flex flex-wrap items-center gap-2">
-      <app-sf-textbox
-        class="!w-[300px] max-w-full"
-        width="300px"
-        placeholder="ค้นรหัสใบงาน เช่น 73655 72775"
-        [value]="query()"
-        (valueInput)="query.set($event)"
-        (valueChange)="query.set($event)"
-      />
       <app-filter-chips [options]="gapOptions()" [value]="gapFilter()" (valueChange)="setGapFilter($event)" />
     </div>
   </div>
@@ -99,12 +91,8 @@
     >
       @if (rows().length === 0) {
         <app-sf-message
-          [content]="
-            query()
-              ? 'ไม่พบใบงานที่ตรงกับคำค้นในมุมมองนี้ — ลองเลือก“ทั้งหมด”หรือขยายช่วงเวลาในแถบตัวกรองด้านบน'
-              : 'ไม่มีใบงานในมุมมองนี้ — ข้อมูลครบแล้ว'
-          "
-          [severity]="query() ? 'Info' : 'Success'"
+          content="ไม่มีใบงานในมุมมองนี้ — ข้อมูลครบแล้ว"
+          severity="Success"
         />
       } @else {
         <ng-template #idTpl let-data>

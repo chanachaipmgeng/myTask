@@ -321,8 +321,8 @@
   gap: 0.65rem;
   padding: 0.85rem 1rem;
   border-radius: var(--radius-nested, 12px);
-  border: 1px solid color-mix(in srgb, var(--primary, #2746b3) 14%, transparent);
-  background: var(--surface, transparent);
+  border: 1px solid var(--nested-line, color-mix(in srgb, var(--primary, #2746b3) 14%, transparent));
+  background: var(--nested-fill, var(--surface, transparent));
 }
 
 .project-git-release-group__title {
@@ -349,8 +349,8 @@
   gap: 0.5rem;
   padding: 0.55rem 0.7rem;
   border-radius: var(--radius-nested, 12px);
-  border: 1px solid color-mix(in srgb, #94a3b8 28%, transparent);
-  background: color-mix(in srgb, var(--surface, #fff) 92%, #e2e8f0);
+  border: 1px solid var(--nested-line, color-mix(in srgb, #94a3b8 28%, transparent));
+  background: var(--nested-fill, color-mix(in srgb, var(--surface, #fff) 92%, #e2e8f0));
 }
 
 .pd-stage-delays {
