@@ -51,9 +51,6 @@
       [loading]="loading()"
     >
       <div actions class="flex flex-wrap items-center gap-2">
-        @if (canOpenTeamCalendar()) {
-          <app-sf-button cssClass="e-outline e-small" routerLink="/team/schedule" queryParamsHandling="preserve">เปิดปฏิทินทีม</app-sf-button>
-        }
         @if (canSeeHours()) {
           <app-sf-button cssClass="e-outline e-small e-btn-teal" type="button" [disabled]="loading()" (click)="load()">
             {{ loading() ? 'กำลังโหลด…' : 'รีเฟรช' }}

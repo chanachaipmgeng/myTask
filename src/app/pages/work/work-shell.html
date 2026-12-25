@@ -29,11 +29,6 @@
           (click)="openCreateTicket()"
         >+ สร้างใบงาน</app-sf-button>
       }
-      @if (!isMine()) {
-        <app-sf-button cssClass="e-outline e-small" routerLink="/quality/tickets">คะแนนใบงาน</app-sf-button>
-      } @else {
-        <app-sf-button cssClass="e-outline e-small" routerLink="/me">ผลงานของฉัน</app-sf-button>
-      }
     </div>
   </div>
 

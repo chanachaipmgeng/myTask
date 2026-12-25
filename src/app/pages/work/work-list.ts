@@ -27,6 +27,7 @@ import { TicketDetailService } from '../../core/ticket-detail.service';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
 import {
   browseRemoteQuery,
+  browseStatusFilters,
   workHubRemoteScope,
   countTicketBrowseStatuses,
   ticketMatchesBrowseStatus,
@@ -183,8 +184,12 @@ export class WorkList {
    */
   protected readonly remoteReady = signal(false);
 
+  /**
+   * Due buckets stay on this page: the list API pages before those dates are applied, so a remote
+   * page can come back empty while the chip still counts the matching tickets.
+   */
   protected readonly useRemote = computed(
-    () => Boolean(this.api) && this.scorecard.usingApi(),
+    () => Boolean(this.api) && this.scorecard.usingApi() && this.hub.dueBucket() === 'all',
   );
 
   private readonly viewport = inject(ViewportService);
@@ -470,6 +475,7 @@ export class WorkList {
       this.hub.assigneeIds(),
       this.workspace.scope().groupPersonIds ?? null,
     );
+    const filters = [...browseStatusFilters(this.browseQuery().status), ...this.remoteFilters()];
     return {
       page: Math.max(1, this.remotePage()),
       pageSize: Math.max(1, this.remotePageSize()),
@@ -485,7 +491,7 @@ export class WorkList {
       opType: opType || undefined,
       priority: priority || undefined,
       statusScope: remote.statusScope,
-      filters: this.remoteFilters().length ? this.remoteFilters() : undefined,
+      filters: filters.length ? filters : undefined,
     };
   }
 

@@ -2,7 +2,7 @@ import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { map } from 'rxjs';
 import {
@@ -63,7 +63,6 @@ type DirectoryView = 'people' | 'teams';
     ClosedDataNoticeComponent,
     DetailDrawerComponent,
     OrgPeopleTabsComponent,
-    RouterLink,
     SfButtonComponent,
     SfDropdownComponent,
     SfTextBoxComponent,

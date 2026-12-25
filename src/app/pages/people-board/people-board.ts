@@ -32,15 +32,12 @@ import {
 } from '../../shared/sf/sf-grid/sf-grid';
 import { SfProgressComponent } from '../../shared/sf/sf-progress/sf-progress';
 
-import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
-
 @Component({
   selector: 'app-people-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ClosedDataNoticeComponent,
     TimeCoverageNoticeComponent,
-    SfButtonComponent,
     DecimalPipe,
     KpiStatCardComponent,
     PageHeadComponent,

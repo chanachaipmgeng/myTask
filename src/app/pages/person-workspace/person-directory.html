@@ -5,11 +5,7 @@
     [title]="directoryTitle()"
     [badge]="directoryView() === 'teams' ? teamCards().length + ' ทีม · ' + teamMemberTotal() + ' คน' : personCards().length + ' คน'"
     [description]="directoryDescription()"
-  >
-    <div actions class="flex flex-wrap items-center gap-2">
-      <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-chart" routerLink="/people">ดูดัชนีของทุกคน</app-sf-button>
-    </div>
-  </app-page-head>
+  />
 
   <app-closed-data-notice notices [source]="closedSource" />
   <div kpi class="pw-kpi-grid-4">

@@ -711,11 +711,6 @@ export class CockpitPage {
     this.ticketDetail.open(id);
   }
 
-  protected openHandoffFromMaximize(): void {
-    this.closeMaximize();
-    void this.workspace.navigateWithFilter(['/work/handoff']);
-  }
-
   /** มาตรวัดอัตราในการ์ดจังหวะส่งมอบ — ไม่มีใบปิดในช่วง = ไม่มีอัตราให้แสดง (ไม่ใช่ 0%) */
   protected readonly paceMeters = computed(() => {
     const kpis = this.heroKpis();
@@ -995,18 +990,6 @@ export class CockpitPage {
 
   protected closeMaximize(): void {
     this.maximizedCard.set(null);
-  }
-
-  protected drillToWork(): void {
-    void this.workspace.navigateWithFilter(['/work']);
-  }
-
-  protected drillToTickets(): void {
-    void this.workspace.navigateWithFilter(['/quality/tickets']);
-  }
-
-  protected drillToPeople(): void {
-    void this.workspace.navigateWithFilter(['/people']);
   }
 
   // ==========================================

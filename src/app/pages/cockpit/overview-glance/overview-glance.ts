@@ -1,10 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { SfButtonComponent } from '../../../shared/sf/sf-button/sf-button';
-import { SfTooltipComponent } from '../../../shared/sf/sf-tooltip/sf-tooltip';
 import { EmployeeLeave, Person, Ticket } from '../../../core/models';
 import { STALE_OVERDUE_DAYS } from '../../../core/work-views';
 import { ThemeService } from '../../../core/theme.service';
-import { WorkspaceFilter } from '../../../core/workspace-filter';
 import { ChartDrillService, ChartPointArgs, chartPointIndex, chartPointX } from '../../../core/chart-drill.service';
 import { SfChartComponent, SfChartOptions, SfChartSeriesConfig } from '../../../shared/sf/sf-chart/sf-chart';
 import { SfDonutChartComponent, SfDonutChartOptions } from '../../../shared/sf/sf-donut-chart/sf-donut-chart';
@@ -33,12 +30,11 @@ const SLICE_COLOR: Record<TaskSliceId, { light: string; dark: string }> = {
 @Component({
   selector: 'app-overview-glance',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SfButtonComponent, SfTooltipComponent, SectionCardComponent, FilterChipsComponent, SfDonutChartComponent, SfChartComponent],
+  imports: [SectionCardComponent, FilterChipsComponent, SfDonutChartComponent, SfChartComponent],
   templateUrl: './overview-glance.html',
   styleUrl: './overview-glance.scss',
 })
 export class OverviewGlanceComponent {
-  private readonly workspace = inject(WorkspaceFilter);
   protected readonly theme = inject(ThemeService);
   private readonly chartDrill = inject(ChartDrillService);
 
@@ -215,7 +211,6 @@ export class OverviewGlanceComponent {
     const part = stance ? ` · ${this.stanceLabel(stance, row.id)}` : '';
     this.chartDrill.openTickets(`${row.label}${part}`, tickets, {
       note: row.id === 'projects' ? 'ใบงานทั้งหมดของโปรเจกต์ในกลุ่มนี้' : row.detail,
-      more: { label: `เปิด${row.label}`, commands: [row.route] },
     });
   }
 
@@ -249,10 +244,6 @@ export class OverviewGlanceComponent {
     if (id === '7d' || id === '8w' || id === '6m') {
       this.pulseRange.set(id);
     }
-  }
-
-  protected open(route: string): void {
-    void this.workspace.navigateWithFilter([route]);
   }
 
 }

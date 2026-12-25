@@ -450,14 +450,6 @@
         >
           พื้นที่ทำงานของคนนี้
         </app-sf-button>
-        @if (isMine()) {
-          <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
-            ตารางคะแนนใบงานของฉัน
-          </app-sf-button>
-          <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-clock" routerLink="/quality/time-audit">
-            เช็กเวลา 3 ทาง
-          </app-sf-button>
-        }
         @if (canManagePerson()) {
           <app-sf-button
             cssClass="e-primary e-small"

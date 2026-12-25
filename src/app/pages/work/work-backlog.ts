@@ -1,7 +1,7 @@
 import { WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { canAssignWork, currentViewer } from '../../core/admin-settings';
 import { QueuePage } from '../queue/queue';
@@ -45,7 +45,6 @@ function assignChipFrom(value: string | null): AssignChip | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AssigneeButtonComponent,
-    RouterLink,
     SfButtonComponent,
     PageWorkspaceComponent,
     SectionCardComponent,
@@ -130,12 +129,9 @@ export class WorkBacklog {
       return 'ใบ DEV ที่มีคนถืออยู่แต่ยังไม่ได้เลือกคนทำ · ใส่ Programmer แล้วคะแนนจะเข้าคนนั้น แม้ใบจะถูกส่งต่อให้คนตรวจหรือคนทดสอบ';
     }
     return this.isMine()
-      ? 'ใบ Backlog ที่รับผิดชอบแล้วยังรอเริ่มงาน (ไม่รวมใบเปิดซ้ำ) · เปิดบอร์ดเพื่อเริ่มได้'
+      ? 'ใบ Backlog ที่รับผิดชอบแล้วยังรอเริ่มงาน (ไม่รวมใบเปิดซ้ำ)'
       : 'ใบ Backlog ทั้งที่มีผู้รับแล้วและยังไม่มีผู้รับ (ไม่รวมใบเปิดซ้ำ ซึ่งนับในชิป“รอเริ่ม”) · คิวจ่ายงานนับเฉพาะใบที่ยังไม่มีผู้รับ';
   });
-
-  /** Sibling of this page inside whichever work shell hosts it (/work or /org/teams/:id/work). */
-  protected readonly boardLink = '../board';
 
   private readonly allBacklogRows = computed(() => {
     const people = this.scorecard.people();

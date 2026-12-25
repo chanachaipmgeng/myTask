@@ -35,16 +35,10 @@
       <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-settings" type="button" (click)="toggleToolsAside()">
         {{ isMine() ? (toolsAsideCollapsed() ? 'ดูสูตรคะแนน' : 'ซ่อนสูตรคะแนน') : (toolsAsideCollapsed() ? 'เปิดสูตร & นำเข้า' : 'ซ่อนสูตร & นำเข้า') }}
       </app-sf-button>
-      @if (isMine()) {
-        <!-- 「ขอทบทวนคะแนน」is the tab above and the board is in the sidebar. -->
-        <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-chart" routerLink="/insights/ols">
-          วิเคราะห์รายคน
-        </app-sf-button>
-      } @else {
+      @if (!isMine()) {
         <app-sf-button cssClass="e-success e-small" iconCss="e-icons e-plus" type="button" (click)="openAddTicketDialog()">
           เพิ่มใบงาน
         </app-sf-button>
-        <app-sf-button cssClass="e-outline e-small" routerLink="/work">เปิดหน้าจัดการงาน</app-sf-button>
       }
     </div>
   </app-page-head>

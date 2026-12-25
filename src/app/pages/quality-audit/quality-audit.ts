@@ -3,7 +3,6 @@ import { hasMrData } from '../../../../shared/domain/mr-data';
 import { createClosedTicketsSource } from '../../core/closed-tickets-source';
 import { pageCrumb, pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { SfButtonComponent } from '../../shared/sf/sf-button/sf-button';
 import { filterTicketsByWorkspace, resolveWorkspaceDateRange } from '../../../../shared/domain/workspace-scope';
 import { canAssignWork, currentViewer, effectiveRole, openprojectWriteback } from '../../core/admin-settings';
@@ -52,7 +51,6 @@ const STAGING_LABELS = { done: 'แนบผลแล้ว', missing: 'ยั�
     PageWorkspaceComponent,
     SectionCardComponent,
     StatusBadgeComponent,
-    RouterLink,
     KpiStatCardComponent,
     SfChartComponent,
     SfGridComponent,

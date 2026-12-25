@@ -773,16 +773,6 @@ export class App implements AfterViewInit {
     this.alertsOpen.set(false);
   }
 
-  protected goToTicketBoard(): void {
-    this.closeAlerts();
-    void this.router.navigate(['/work/board']);
-  }
-
-  protected goToTicketScores(): void {
-    this.closeAlerts();
-    void this.router.navigate(['/quality/tickets']);
-  }
-
   protected openMyWorkspace(): void {
     void this.workspaceFilter.navigateWithFilter(['/me']);
   }

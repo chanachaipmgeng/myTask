@@ -32,10 +32,6 @@
 
   <div notices class="flex flex-col gap-2">
     <app-closed-data-notice [source]="closedSource" />
-    <p class="fine m-0 hidden sm:block">{{ boardWeekNote() }}</p>
-    @if (boardNotice(); as note) {
-      <app-sf-message [content]="note" severity="Info" />
-    }
   </div>
 
   <div main class="flex flex-col gap-2.5 min-w-0">

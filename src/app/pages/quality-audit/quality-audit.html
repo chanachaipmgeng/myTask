@@ -13,9 +13,6 @@
     [description]="'งานผ่านรอบแรก อัตราตีกลับ บั๊กหลุดขึ้นระบบจริง และสาเหตุ' + (hasMr() ? ' · หลักฐานส่งมอบก่อนเข้า QA' : '')"
     [periodBadge]="periodBadge()"
   >
-    <div actions class="flex flex-wrap gap-2">
-      <app-sf-button cssClass="e-outline e-small" routerLink="/work/board">เปิดบอร์ดงาน</app-sf-button>
-    </div>
   </app-page-head>
 
   <!-- Bento KPI Metrics Row -->
@@ -74,8 +71,7 @@
 
   <div tabs class="flex flex-col gap-1.5">
     <p class="fine m-0">
-      เลือกเฉพาะฉัน / ของทีม / เลือกคน บนแถบตัวกรองด้านบนเพื่อกรองชุดใบที่ใช้คำนวณคุณภาพ ขั้นตรวจดูบน
-      <a routerLink="/work/board" class="font-semibold text-primary">บอร์ด</a>
+      เลือกเฉพาะฉัน / ของทีม / เลือกคน บนแถบตัวกรองด้านบนเพื่อกรองชุดใบที่ใช้คำนวณคุณภาพ
     </p>
   </div>
 

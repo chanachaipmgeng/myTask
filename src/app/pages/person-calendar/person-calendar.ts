@@ -21,7 +21,6 @@ import { dailyTimeLogFrom, mustLogTime } from '../../../../shared/domain/time-lo
 import { currentViewer, effectiveRole } from '../../core/admin-settings';
 import { ApiClient, TeamTimeResponse } from '../../core/api-client';
 import { injectLeaveSyncNote } from '../../core/leave-sync-note';
-import { canOpen } from '../../core/route-access';
 import { ScorecardService } from '../../core/scorecard.service';
 import { currentSession } from '../../core/session';
 import { todayInBangkok } from '../../core/workflow';
@@ -109,8 +108,6 @@ export class PersonCalendarComponent {
   readonly tickets = input.required<readonly Ticket[]>();
 
   protected readonly isSelf = computed(() => this.personId() === (currentSession()?.person.id ?? currentViewer().id));
-  /** A member who opens the team calendar is sent back to their own. */
-  protected readonly canOpenTeamCalendar = computed(() => effectiveRole() !== 'member' && canOpen('/team/schedule'));
   protected readonly leaveNote = injectLeaveSyncNote();
 
   // ---- The month on screen ----

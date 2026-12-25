@@ -3,13 +3,7 @@
     head
     title="กระดานดัชนีพนักงาน"
     [description]="'เปรียบเทียบดัชนีรายคน · เป้า ' + target + ' · ดูงานและจัดการลูกทีมที่หน้าพนักงาน & ทีม'"
-  >
-    <div actions class="flex flex-wrap gap-3 items-end">
-      <app-sf-button cssClass="e-primary e-small" routerLink="/workspace/people" queryParamsHandling="preserve">
-        รายชื่อพนักงาน
-      </app-sf-button>
-    </div>
-  </app-page-head>
+  />
 
   <div notices class="flex flex-col gap-2">
     <app-closed-data-notice [source]="closedSource" />

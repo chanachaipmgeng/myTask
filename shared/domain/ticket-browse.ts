@@ -37,6 +37,30 @@ export const TICKET_BROWSE_STATUS_OPTIONS: readonly { id: TicketBrowseStatus; la
 
 const REVIEW_STATUSES: readonly WorkflowStatus[] = ['Code Review', 'Ready for QA', 'In QA'];
 
+/** สถานะขั้นที่ชิปส่งให้ list API กรองก่อนแบ่งหน้า — เปิด/เสร็จ/ทั้งหมดใช้ statusScope */
+export function browseWorkflowStatuses(status: TicketBrowseStatus): readonly WorkflowStatus[] {
+  if (status === 'progress') {
+    return ['In Progress'];
+  }
+  if (status === 'review') {
+    return REVIEW_STATUSES;
+  }
+  if (status === 'upNext') {
+    return ['Backlog', 'Reopened'];
+  }
+  return [];
+}
+
+export function browseStatusFilters(
+  status: TicketBrowseStatus,
+): { field: 'workflowStatus'; operator: 'equal'; value: WorkflowStatus }[] {
+  return browseWorkflowStatuses(status).map((value) => ({
+    field: 'workflowStatus',
+    operator: 'equal',
+    value,
+  }));
+}
+
 export function parseTicketPeopleScope(value: string): TicketPeopleScope | null {
   if (value === 'mine' || value === 'team' || value === 'people') {
     return value;
@@ -240,7 +264,7 @@ export function countTicketBrowseStatuses(tickets: readonly Ticket[]): Record<Ti
   return counts;
 }
 
-/** พารามิเตอร์ list API ที่ใกล้เคียงที่สุด — ชิปขั้นละเอียดยังกรองซ้ำฝั่งหน้า */
+/** พารามิเตอร์ list API — ชิปขั้นละเอียดส่ง workflowStatus ไปกรองก่อนแบ่งหน้า */
 /**
  * API people/team filter for the work hub list (/work/list). Matches workHubPeopleTickets: in the work hub
  * "ของทีม" follows the global team filter (empty = every team in the viewer's scope) instead of the viewer's
@@ -285,13 +309,11 @@ export function browseRemoteQuery(query: TicketBrowseQuery): {
 } {
   const statusScope: 'unclosed' | 'closed' | 'all' =
     query.status === 'all' ? 'all' : query.status === 'done' ? 'closed' : 'unclosed';
-  const stageNarrows =
-    query.status === 'upNext' || query.status === 'progress' || query.status === 'review';
   if (query.peopleScope === 'mine') {
     return {
       assigneeId: query.selfId.trim() || undefined,
       statusScope,
-      clientNarrows: stageNarrows,
+      clientNarrows: false,
       emptySelection: !query.selfId.trim(),
     };
   }
@@ -299,16 +321,16 @@ export function browseRemoteQuery(query: TicketBrowseQuery): {
     return {
       teamId: query.teamId.trim() || undefined,
       statusScope,
-      clientNarrows: stageNarrows,
+      clientNarrows: false,
       emptySelection: false,
     };
   }
   const ids = explicitPeopleIds(query);
   if (ids.length === 0) {
-    return { statusScope, clientNarrows: stageNarrows, emptySelection: false };
+    return { statusScope, clientNarrows: false, emptySelection: false };
   }
   if (ids.length === 1) {
-    return { assigneeId: ids[0], statusScope, clientNarrows: stageNarrows, emptySelection: false };
+    return { assigneeId: ids[0], statusScope, clientNarrows: false, emptySelection: false };
   }
-  return { assigneeIds: ids, statusScope, clientNarrows: stageNarrows, emptySelection: false };
+  return { assigneeIds: ids, statusScope, clientNarrows: false, emptySelection: false };
 }

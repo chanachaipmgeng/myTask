@@ -16,10 +16,6 @@
     [badge]="dataState() === 'ready' ? rows().length.toLocaleString('th-TH') + ' ใบ' : ''"
     badgeTone="info"
   >
-    @if (isMine()) {
-      <app-sf-button actions cssClass="e-outline e-small" [routerLink]="boardLink">เปิดบอร์ดของฉัน</app-sf-button>
-    }
-
     @if (dataState() === 'loading') {
       <app-loading-skeleton variant="table" [rows]="6" />
     } @else if (dataState() === 'failed') {

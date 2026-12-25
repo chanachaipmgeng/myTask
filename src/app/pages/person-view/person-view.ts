@@ -518,16 +518,6 @@ export class PersonViewComponent {
     return (row.createdAt ?? '').slice(0, 10) >= from;
   }
 
-  protected openWorkList(): void {
-    const id = this.personId();
-    if (!id) return;
-    if (this.mine()) {
-      void this.router.navigate(['/work/list'], { queryParams: { people: 'mine' }, queryParamsHandling: 'merge' });
-      return;
-    }
-    void this.workspace.navigateWithFilter(['/work/list'], { queryParams: { focus: id } });
-  }
-
   protected projectCommands(key: string | null | undefined): string[] | null {
     return projectDetailCommands(key);
   }

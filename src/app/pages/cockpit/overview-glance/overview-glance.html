@@ -81,15 +81,6 @@
                 </button>
               }
             </div>
-            <app-sf-tooltip [content]="'เปิด ' + row.label" position="LeftCenter">
-            <app-sf-button
-              cssClass="e-flat e-small"
-              type="button"
-              iconCss="e-icons e-chevron-right"
-              [attr.aria-label]="'เปิด ' + row.label"
-              (click)="open(row.route)"
-            ></app-sf-button>
-            </app-sf-tooltip>
           </div>
         </li>
       }
@@ -126,9 +117,6 @@
         }
       </ul>
     </div>
-    <app-sf-button class="task-board-link" cssClass="e-flat e-small" type="button" (click)="open('/work/board')">
-      เปิดบอร์ด →
-    </app-sf-button>
   </app-section-card>
 
   <app-section-card [title]="isMine() ? 'จังหวะงานของฉัน' : 'จังหวะทีม'" subtitle="ภาระวันทำงานเทียบโควตาสุทธิ · กดที่กราฟเพื่อดูใบงาน" variant="nested">

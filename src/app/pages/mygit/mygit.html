@@ -39,11 +39,6 @@
         </app-sf-button>
       }
 
-      @if (isMine() && hasMr()) {
-        <app-sf-button cssClass="e-outline e-btn-violet e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
-          แนบลิงก์ MR ในตารางใบงานของฉัน
-        </app-sf-button>
-      }
       @if (!isMine() && gitlabInfo() && !gitlabNotConnected()) {
         <span class="e-badge e-badge-success">GitLab (mygit) พร้อมซิงก์</span>
       }

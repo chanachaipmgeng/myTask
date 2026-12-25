@@ -4,7 +4,6 @@ import type { DeliveryTimelineTone } from '../../core/delivery-timeline';
 import { TicketDetailService } from '../../core/ticket-detail.service';
 import {
   AssigneeButtonComponent,
-  FilterChipsComponent,
   LoadingSkeletonComponent,
   SectionCardComponent,
   StatusBadgeComponent,
@@ -32,7 +31,6 @@ interface ActivityEventItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AssigneeButtonComponent,
-    FilterChipsComponent,
     LoadingSkeletonComponent,
     SectionCardComponent,
     SfButtonComponent,

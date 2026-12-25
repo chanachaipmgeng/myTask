@@ -8,6 +8,8 @@ import {
   TICKET_BROWSE_STATUS_OPTIONS,
   browseAssigneeIds,
   browseRemoteQuery,
+  browseStatusFilters,
+  browseWorkflowStatuses,
   countTicketBrowseStatuses,
   browseTeamClashes,
   filterBacklogForBrowse,
@@ -153,6 +155,24 @@ assert.equal(remoteEmpty.emptySelection, false);
 assert.equal(remoteEmpty.assigneeId, undefined);
 assert.equal(remoteEmpty.assigneeIds, undefined);
 assert.equal(remoteEmpty.clientNarrows, false);
+assert.deepEqual(browseWorkflowStatuses('progress'), ['In Progress']);
+assert.deepEqual(browseWorkflowStatuses('upNext'), ['Backlog', 'Reopened']);
+assert.deepEqual(browseWorkflowStatuses('review'), ['Code Review', 'Ready for QA', 'In QA']);
+assert.deepEqual(browseWorkflowStatuses('open'), []);
+assert.equal(
+  browseRemoteQuery({
+    peopleScope: 'team',
+    personIds: [],
+    status: 'progress',
+    selfId: 'itsara',
+    teamId: itsaraTeam,
+  }).clientNarrows,
+  false,
+);
+assert.deepEqual(
+  browseStatusFilters('progress'),
+  [{ field: 'workflowStatus', operator: 'equal', value: 'In Progress' }],
+);
 
 const remoteMulti = browseRemoteQuery({
   peopleScope: 'people',

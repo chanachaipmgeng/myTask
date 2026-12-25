@@ -13,13 +13,6 @@
     [badge]="totalRowCount().toLocaleString('th-TH') + ' ใบ'"
     badgeTone="info"
   >
-    <!-- 「คะแนนตอนปิด」เป็นอีกหน้า (/quality/tickets) — ใช้ลิงก์แทนชิปที่ดูเหมือนตัวกรอง -->
-    <app-sf-button
-      actions
-      cssClass="e-link e-small"
-      routerLink="/quality/tickets"
-      queryParamsHandling="preserve"
-    >ดูคะแนนตอนปิด →</app-sf-button>
     <div class="list-toolbar">
       <div class="list-toolbar__right">
         @if (hub.dueBucket() === 'thisWeek') {

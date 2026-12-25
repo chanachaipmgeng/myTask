@@ -7,12 +7,6 @@
   badgeTone="warning"
 >
   <div actions class="flex flex-wrap items-center gap-2">
-    <app-filter-chips
-      [options]="o.todoFilterOptions()"
-      [value]="o.todoFilter()"
-      [nowrap]="true"
-      (valueChange)="o.setTodoFilter($event)"
-    />
     <app-sf-button cssClass="e-flat e-small" routerLink="/work/list" [queryParams]="listParams()" queryParamsHandling="merge">
       ดูทั้งหมด{{ o.dataState() === 'ready' ? ' (' + o.view().openWork.length + ')' : '' }}
     </app-sf-button>
@@ -25,11 +19,9 @@
   } @else if (o.topTodoItems().length === 0) {
     <div class="me-empty-state">
       <span class="me-empty-state__icon e-icons e-check"></span>
-      <p class="me-empty-state__title">{{ o.todoFilter() === 'focus' && o.dueAgenda().length > 0 ? 'ไม่มีงานครบกำหนดในสัปดาห์นี้' : 'ไม่มีใบงานค้างในมือ' }}</p>
+      <p class="me-empty-state__title">ไม่มีใบงานค้างในมือ</p>
       <p class="me-empty-state__sub">
-        @if (o.todoFilter() === 'focus' && o.dueAgenda().length > 0) {
-          สลับไปแท็บ "ค้างทั้งหมด" เพื่อดูงานที่เลยกำหนดอีก {{ o.dueAgenda().length }} ใบ
-        } @else if (!o.mine) {
+        @if (!o.mine) {
           รับงานเพิ่มได้ ดูโควตาว่างสัปดาห์นี้จากการ์ดด้านบน
         } @else if (o.isDevTrack()) {
           พร้อมรับภารกิจใหม่หรือช่วยรีวิว MR ของทีม

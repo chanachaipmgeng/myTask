@@ -8,35 +8,7 @@
     [metrics]="bandMetrics()"
     actionsLayout="row"
     ariaLabel="หัวข้อภาพรวม"
-  >
-    <app-sf-button
-      cssClass="e-outline e-small"
-      iconCss="e-icons e-table"
-      type="button"
-      (click)="drillToWork()"
-    >
-      บอร์ดงาน
-    </app-sf-button>
-    <app-sf-button
-      cssClass="e-outline e-small"
-      iconCss="e-icons e-list-unordered"
-      type="button"
-      (click)="drillToTickets()"
-    >
-      ตารางคะแนน
-    </app-sf-button>
-    <!-- Only jumps that carry this page's filter; /me and /team are one click away in the sidebar. -->
-    @if (!isMine()) {
-      <app-sf-button
-        cssClass="e-outline e-small"
-        iconCss="e-icons e-people"
-        type="button"
-        (click)="drillToPeople()"
-      >
-        คน
-      </app-sf-button>
-    }
-  </app-hero-band>
+  />
   }
 
   <app-overview-glance
@@ -256,11 +228,6 @@
         badge="ส่งต่องาน"
         badgeTone="indigo"
       >
-        @if (canOpenHandoff()) {
-          <app-sf-button actions cssClass="e-flat e-small" routerLink="/work/handoff" queryParamsHandling="preserve">
-            งานค้าง &amp; SLA
-          </app-sf-button>
-        }
         <app-sf-tooltip actions content="ขยายเต็มจอ" position="TopCenter">
         <app-sf-button
           cssClass="e-flat e-small"
@@ -512,13 +479,6 @@
             (pointClick)="onStagePointClick($event)"
           />
         </div>
-        @if (!isMine()) {
-          <div class="mt-4 flex justify-end">
-            <app-sf-button cssClass="e-outline e-small" type="button" (click)="openHandoffFromMaximize()">
-              เปิดหน้างานค้าง &amp; SLA
-            </app-sf-button>
-          </div>
-        }
       }
       @case ('bottlenecks') {
         <div class="flex flex-col gap-4">
@@ -547,13 +507,6 @@
               }
             }
           </div>
-          @if (!isMine()) {
-            <div class="flex justify-end">
-              <app-sf-button cssClass="e-outline e-small" type="button" (click)="openHandoffFromMaximize()">
-                ดูใบงานค้างทั้งหมดใน งานค้าง &amp; SLA
-              </app-sf-button>
-            </div>
-          }
         </div>
       }
       @default {

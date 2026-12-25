@@ -1,6 +1,5 @@
 import { pageName } from '../../core/page-name';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { RelockDialogComponent } from '../../shared/ui/relock-dialog/relock-dialog';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
@@ -81,7 +80,6 @@ import { TicketAssigneeComponent } from '../../shared/ui/ticket-assignee/ticket-
   selector: 'app-team-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
     RelockDialogComponent,
     TimeCoverageNoticeComponent,
     TicketAssigneeComponent,
@@ -219,9 +217,6 @@ export class TeamDashboard {
 
   /** Member: per-person scores of teammates (snapshot table, heatmap) stay hidden. */
   protected readonly showPeopleScores = computed(() => effectiveRole() !== 'member');
-  /** Lead has one people list. Admin keeps the team roster separate from the org directory. */
-  protected readonly peopleListRoute = computed(() => (effectiveRole() === 'lead' ? '/workspace/people' : '/team/members'));
-  protected readonly peopleListLabel = computed(() => (effectiveRole() === 'lead' ? 'คนในทีม' : 'สมาชิกทีม'));
 
   protected readonly teamTabOptions = computed<FilterChipOption[]>(() => [
     { id: 'charts', label: 'กราฟแนวโน้ม & โควตา' },
@@ -630,14 +625,6 @@ export class TeamDashboard {
   protected setTrackChip(value: string): void {
     this.workspace.setTrack(value);
     this.track.set(this.workspace.track());
-  }
-
-  protected drillToWork(): void {
-    void this.workspace.navigateWithFilter(['/work']);
-  }
-
-  protected drillToTickets(): void {
-    void this.workspace.navigateWithFilter(['/quality/tickets']);
   }
 
   /** Every ticket with an alert, in the drill dialog (which orders by MD). */

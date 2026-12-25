@@ -18,9 +18,6 @@
           @if (gitlabBadge(); as gl) {
             <span [title]="gl.title"><app-status-badge [label]="gl.label" [tone]="gl.tone" /></span>
           }
-          <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-table" routerLink="/quality/tickets">
-            ตารางคะแนน
-          </app-sf-button>
           <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-lock" routerLink="/me/privacy">
             ความเป็นส่วนตัว
           </app-sf-button>
@@ -65,8 +62,6 @@
     @if (closedSource(); as source) {
       <app-closed-data-notice notices [source]="source" />
     }
-    <app-person-overview-cards kpi [overview]="overview" (heldClick)="showHeld()" />
-
     <nav tabs class="hub-underline-tabs" appTabScroller role="tablist" aria-label="มุมมองคน">
       @for (tab of tabs; track tab.id) {
         <button
@@ -85,6 +80,7 @@
 
     <div main class="person-ws__main flex flex-col gap-3 min-w-0">
       @if (activeTab() === 'overview') {
+        <app-person-overview-cards [overview]="overview" (heldClick)="showHeld()" />
         <app-person-overview [overview]="overview" (historyClick)="setTab('tickets')" />
         @if (showHeldCard()) {
           <app-held-tickets
@@ -105,12 +101,6 @@
             [statusCounts]="statusCounts()"
             (statusChange)="onBrowseStatus($event)"
           />
-          <p class="person-ws__hint">ใบที่ตรงชิป {{ openWorkRows().length }} ใบ · เปิดทั้งหมด {{ openTickets().length }} ใบ · กดเพื่อไปฮับงานพร้อมตัวกรองคนนี้</p>
-          <div class="flex flex-wrap gap-2">
-            <app-sf-button cssClass="e-primary" type="button" (click)="openWorkList()">ไปรายการงาน</app-sf-button>
-            <app-sf-button cssClass="e-outline" routerLink="/work/board" queryParamsHandling="preserve">บอร์ดทีม</app-sf-button>
-            <app-sf-button cssClass="e-outline" routerLink="/work/backlog" [queryParams]="{ assign: 'unassigned' }" queryParamsHandling="merge">คิวจ่ายงาน</app-sf-button>
-          </div>
           @if (openWorkRows().length === 0) {
             <p class="person-ws__empty m-0 mt-3">ไม่มีใบงานที่ตรงกับชิปสถานะ</p>
           } @else {
@@ -133,10 +123,8 @@
             · แผน {{ closedTickets().length > 0 && personRow() ? personRow()!.planRawPct.toFixed(1) + '%' : '—' }}
             · ปิดแล้ว {{ closedTickets().length }} ใบ
             · เปิด {{ openTickets().length }} ใบ
-            · กดแถวเพื่อดูที่มาของคะแนน
           </p>
           <div class="flex flex-wrap gap-2">
-            <app-sf-button cssClass="e-primary" routerLink="/quality/tickets" queryParamsHandling="preserve">เปิดตารางใบงาน</app-sf-button>
             <app-sf-button cssClass="e-outline" type="button" (click)="openAnalysis()">วิเคราะห์รายคน</app-sf-button>
             <app-sf-button cssClass="e-info e-outline" type="button" (click)="jumpToGitForScore()">
               ดูกิจกรรม Git ในช่วงคะแนน
@@ -177,13 +165,11 @@
       }
 
       @if (activeTab() === 'git') {
-        <div class="flex flex-wrap gap-2">
-          @if (home()) {
+        @if (home()) {
+          <div class="flex flex-wrap gap-2">
             <app-scope-link />
-          } @else {
-            <app-sf-button cssClass="e-outline e-small" routerLink="/mygit" queryParamsHandling="preserve">เปิด Git &amp; MR ของทีม</app-sf-button>
-          }
-        </div>
+          </div>
+        }
         <div class="person-ws__kpi-grid" appStagger [staggerStep]="45">
           <app-kpi-stat
             title="Branch ใช้งาน"
@@ -508,13 +494,6 @@
                 </app-sf-button>
               </app-sf-tooltip>
             </form>
-          </div>
-        </app-section-card>
-
-        <app-section-card variant="nested" title="ทางลัดของฉัน">
-          <div class="grid grid-cols-2 gap-1.5">
-            <app-sf-button cssClass="e-outline e-small" routerLink="/quality/disputes">ขอทบทวนคะแนน</app-sf-button>
-            <app-sf-button cssClass="e-outline e-small" routerLink="/me/privacy">ความเป็นส่วนตัว</app-sf-button>
           </div>
         </app-section-card>
       </div>

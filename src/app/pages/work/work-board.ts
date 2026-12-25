@@ -69,12 +69,7 @@ import { ACCESS_LABEL_TH } from '../../../../shared/domain/access-from-roles';
 import { interruptedByLabel } from '../../../../shared/domain/interrupts';
 import { PROJECT_STAGE_COLUMNS, WORKFLOW_STATUS_LABEL_TH } from '../../../../shared/domain/project-work';
 import { TicketBrowseState } from '../../core/ticket-browse-state';
-import {
-  countTicketBrowseStatuses,
-  ticketMatchesBrowseStatus,
-  viewerTeamId,
-} from '../../core/ticket-browse';
-import { closedCountLabel, splitDoneByWindow } from '../../../../shared/domain/closed-window';
+import { countTicketBrowseStatuses, viewerTeamId } from '../../core/ticket-browse';
 import { ticketAssigneeLabel } from '../../../../shared/domain/ticket-counts';
 import { workHubBrowsedTickets, workHubPeopleTickets } from './work-browse';
 import { currentSession } from '../../core/session';
@@ -238,7 +233,7 @@ export class WorkBoard {
     });
   });
 
-  /** ยอดใบจริงต่อคอลัมน์ก่อนตัด — ใช้ทั้งหัวคอลัมน์และข้อความแจ้งเตือน */
+  /** ยอดใบจริงต่อคอลัมน์ก่อนตัด — ใช้หัวคอลัมน์ เช่น「50/873」 */
   private readonly columnTotals = computed(() => {
     const totals = new Map<string, number>();
     for (const ticket of this.visibleTickets()) {
@@ -393,21 +388,6 @@ export class WorkBoard {
     });
   });
 
-  /** แจ้งเตือนชัดเจนเมื่อมีคอลัมน์เกิน 50 การ์ด เพื่อไม่ให้เข้าใจผิดว่าข้อมูลหาย */
-  protected readonly cappedColumnsHint = computed<string | null>(() => {
-    const totals = this.columnTotals();
-    const capped: string[] = [];
-    for (const status of WORKFLOW_STATUSES) {
-      const count = totals.get(status) ?? 0;
-      if (count > MAX_CARDS_PER_COLUMN) {
-        const label = PROJECT_STAGE_COLUMNS.find((col) => col.status === status)?.label ?? status;
-        capped.push(`${label} ${count}`);
-      }
-    }
-    if (capped.length === 0) return null;
-    return `แสดง ${MAX_CARDS_PER_COLUMN} การ์ดที่ใกล้วันส่งที่สุดต่อคอลัมน์ (${capped.join(', ')}) ใบค้างนานอยู่ท้าย — ดูครบที่แท็บ“รายการใบงาน”`;
-  });
-
   // Velocity / on-time / first-pass are team KPIs over every status in the people scope: the board opens
   // on the「เปิด」chip, so computing them from the visible cards always read「ยังไม่มีใบ Done」.
   protected readonly report = computed(() => pipelineReport(this.peopleTickets(), this.scorecard.people()));
@@ -436,39 +416,6 @@ export class WorkBoard {
       return `กรอกแต้มขนาด ${report.donePointed} จาก ${report.doneTotal} ใบที่ปิดแล้ว`;
     }
     return '';
-  });
-
-  /** คอลัมน์ Done ว่างในตัวกรองสัปดาห์ แต่ยังมีใบปิดนอกช่วง — อธิบายให้ไม่ดูเหมือนงานหาย */
-  protected readonly doneOutsideFilterHint = computed(() => {
-    const doneOnBoard = this.cards().filter((card) => card.status === 'Done').length;
-    if (doneOnBoard > 0) {
-      return '';
-    }
-    const chip = this.browse.status();
-    if (chip === 'done' || chip === 'all') {
-      return '';
-    }
-    const done = this.peopleTickets().filter((ticket) => ticketMatchesBrowseStatus(ticket, 'done'));
-    if (done.length === 0) {
-      return '';
-    }
-    // The window is stated only for what was really closed inside it (locally created tickets stay loaded for good).
-    return `เสร็จแล้ว ${closedCountLabel(splitDoneByWindow(done, todayInBangkok()))} — กดชิป“เสร็จ”เพื่อดู`;
-  });
-
-  protected readonly boardNotice = computed(() => {
-    const parts = [this.doneOutsideFilterHint(), this.cappedColumnsHint()].filter((part) => !!part);
-    return parts.length ? parts.join(' · ') : null;
-  });
-
-  protected readonly boardWeekNote = computed(() => {
-    const offset = this.hub.weekOffset();
-    const due = this.hub.dueBucket();
-    if (offset === 0 && due === 'all') {
-      return 'บอร์ดแสดงงานทุกสัปดาห์ · สัปดาห์และถังวันใช้กรองเฉพาะหน้ารายการใบงาน';
-    }
-    const week = offset === 0 ? 'สัปดาห์นี้' : offset < 0 ? `ย้อน ${Math.abs(offset)} สัปดาห์` : `ถัดไป ${offset} สัปดาห์`;
-    return `บอร์ดยังแสดงงานทุกสัปดาห์ · ตัวกรอง${week}บนหน้ารายการใช้กับรายการเท่านั้น`;
   });
 
   protected readonly categoryHint = computed(() =>

@@ -13,7 +13,7 @@ import { ScorecardService } from '../../core/scorecard.service';
 import { ThemeService } from '../../core/theme.service';
 import { OVERDUE_RULE_HINT, overdueAgeOf, STALE_OVERDUE_DAYS } from '../../core/work-views';
 import { isOnHold, todayInBangkok } from '../../core/workflow';
-import { FilterChipOption, formatDateOnly } from '../../shared/ui';
+import { formatDateOnly } from '../../shared/ui';
 import { workflowStageHexColor } from '../../shared/ui/palette';
 
 /** null while loading, 'denied' when the reader may not see this person's list. */
@@ -351,39 +351,6 @@ export class PersonOverview {
       });
   });
 
-  private readonly todoFilterChoice = linkedSignal<string, 'focus' | 'all' | null>({
-    source: () => this.personId(),
-    computation: () => null,
-  });
-
-  readonly focusTodoItems = computed(() => {
-    const today = todayInBangkok();
-    const limitDate = new Date(`${today}T00:00:00+07:00`);
-    limitDate.setDate(limitDate.getDate() + 7);
-    const limitKey = limitDate.toISOString().slice(0, 10);
-    return this.dueAgenda().filter((item) => {
-      if (item.dueKey && item.dueKey >= today && item.dueKey <= limitKey) return true;
-      return item.weekOffset === 0;
-    });
-  });
-
-  readonly todoFilter = computed<'focus' | 'all'>(() => {
-    const chosen = this.todoFilterChoice();
-    if (chosen) return chosen;
-    return this.focusTodoItems().length > 0 ? 'focus' : 'all';
-  });
-
-  readonly todoFilterOptions = computed<FilterChipOption[]>(() => [
-    { id: 'focus', label: 'วันนี้ & สัปดาห์นี้', count: this.focusTodoItems().length },
-    { id: 'all', label: 'ค้างทั้งหมด', count: this.dueAgenda().length },
-  ]);
-
-  setTodoFilter(id: string): void {
-    if (id === 'focus' || id === 'all') {
-      this.todoFilterChoice.set(id);
-    }
-  }
-
   readonly dataState = this.scorecard.ticketsDataState;
   /** The same for numbers that count closed tickets. */
   readonly closedState = computed(() => {
@@ -391,10 +358,7 @@ export class PersonOverview {
     return state === 'ready' && this.closedPending() ? 'loading' : state;
   });
 
-  readonly topTodoItems = computed(() => {
-    const source = this.todoFilter() === 'focus' ? this.focusTodoItems() : this.dueAgenda();
-    return source.slice(0, 5);
-  });
+  readonly topTodoItems = computed(() => this.dueAgenda().slice(0, 5));
 
   readonly totalTaskCount = computed(() => this.view().openCount + this.view().closedCount);
 

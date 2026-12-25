@@ -16,11 +16,6 @@
       : 'เทียบประมาณการกับเวลาที่ลงใน myProject · หาใบที่ลืมลงเวลาและใบที่ใช้เวลาเกิน'"
   >
     <div actions class="flex flex-wrap gap-2">
-      @if (isMine()) {
-        <app-sf-button cssClass="e-outline e-small" iconCss="e-icons e-table-1" routerLink="/quality/tickets">
-          อัปเดตเวลาในตารางใบงานของฉัน
-        </app-sf-button>
-      }
       <app-sf-button cssClass="e-primary e-small" iconCss="e-icons e-refresh" (click)="rerunAudit()">
         โหลดข้อมูลล่าสุด &amp; คำนวณใหม่
       </app-sf-button>

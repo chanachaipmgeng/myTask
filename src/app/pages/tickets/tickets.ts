@@ -39,6 +39,7 @@ import { TicketBrowseState } from '../../core/ticket-browse-state';
 import { TicketBrowseBridge } from '../../core/ticket-browse-bridge';
 import {
   browseRemoteQuery,
+  browseStatusFilters,
   countTicketBrowseStatuses,
   filterTicketsByPeople,
   filterTicketsForBrowse,
@@ -801,6 +802,7 @@ export class TicketsPage {
       remote.teamId && globalTeam && remote.teamId !== globalTeam
         ? undefined
         : remote.teamId || globalTeam || undefined;
+    const filters = [...browseStatusFilters(this.browseQuery().status), ...this.remoteFilters()];
     return {
       page: Math.max(1, this.remotePage()),
       pageSize: Math.max(1, this.remotePageSize()),
@@ -819,7 +821,7 @@ export class TicketsPage {
       project: this.workspace.opProject() || undefined,
       priority: this.workspace.priority() || undefined,
       ...(resolveWorkspaceDateRange(this.workspace.scope(), this.workspace.activeCycle()) ?? {}),
-      filters: this.remoteFilters().length ? this.remoteFilters() : undefined,
+      filters: filters.length ? filters : undefined,
     };
   }
 
