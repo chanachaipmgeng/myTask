@@ -249,7 +249,13 @@ export const routes: Routes = [
     path: 'team/members',
     canActivate: [
       requireRoles(...ROUTE_ROLES.directory),
-      () => (effectiveRole() === 'lead' ? inject(Router).createUrlTree(['/workspace/people']) : true),
+      async () => {
+        const router = inject(Router);
+        const scorecard = inject(ScorecardService);
+        // Guards on one route run together, so wait until the signed-in role is known.
+        await scorecard.whenReady();
+        return effectiveRole() === 'lead' ? router.createUrlTree(['/workspace/people']) : true;
+      },
     ],
     loadComponent: () =>
       import('./pages/person-workspace/person-directory').then((m) => m.PersonDirectoryPage),
